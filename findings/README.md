@@ -1,0 +1,23 @@
+# Findings
+
+Keep one short Markdown file per decision here. Start with what a team should do differently. A recommendation to leave Tram unchanged is useful. Keep unverified work on [the handoff](../NEXT.md) until it can support a conclusion or explain a concrete blocker.
+
+## A finding someone else can check
+
+| Include | Enough detail to repeat it |
+| --- | --- |
+| Decision | What was uncertain, what outcome would change the choice and what do we recommend now? |
+| Starting point | App commit, resolved Tram version, reference revision, tools, database and synthetic data recipe. Distinguish source inspection from measured runs. |
+| Reproduction | Exact commands and user actions, expected behavior, observed result and a deliberately wrong case the check caught. |
+| Cost | Code and workarounds the app owns, first place a newcomer needed outside context, operating costs and what could be deleted. |
+| Limits | Independent check and revision, skipped cases, failed attempts, repeats and the smallest remaining uncertainty. |
+
+Link a repeatable check or include the short reproduction. Keep measurements with their workload and environment. Update the finding with a dated verification against the new published version, preserving the original result.
+
+## When a finding belongs upstream
+
+First isolate whether the problem belongs to the app, its documentation, an optional integration or the framework. For a temporary bridge, name the point at which it can safely be removed. For a recurring problem, describe what would prevent it.
+
+Check for an existing discussion. Prepare the smallest example using Tram’s [adoption blocker template](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/.github/ISSUE_TEMPLATE/adoption_blocker.md). Describe the developer’s task, the first failure, the desired outcome and any lasting or transitional constraints. Share only material cleared for public use. Route security concerns through [private reporting](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/SECURITY.md).
+
+An upstream merge changes what we can test. Close the local blocker after the original application passes on the new pinned dependency without the workaround.

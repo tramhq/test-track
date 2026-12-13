@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Start the same way as a consumer. No Tram checkout or globally installed CLI.
+set -euo pipefail
+module=github.com/tramhq/tram
+revision=48de5321250d36b72c17d9c306bd8b9286251962
+root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --create ) ]]; then
+    echo "Usage: bin/try-tram [--create]" >&2
+    exit 2
+fi
+if [[ $# -eq 1 && ( -e "$root/board" || -L "$root/board" ) ]]; then
+    echo "board/ already exists. Keep the existing app and use its own guide." >&2
+    exit 2
+fi
+
+export GOWORK=off
+unset DATABASE_URL TRAM_TEST_POSTGRES_URL SOURCE_DATABASE_URL
+if ! version=$(go env GOVERSION 2>/dev/null) || [[ ! $version =~ ^go[0-9]+\. ]]; then
+    echo "Install the Go toolchain (1.26 or 1.27) and check go version." >&2
+    exit 2
+fi
+printf 'Go %s, Tram %s\n' "$version" "$revision"
+if [[ $# -eq 1 ]]; then
+    cd "$root"
+else
+    work=$(mktemp -d)
+    work=$(cd "$work" && pwd -P)
+    trap 'rm -rf -- "$work"' EXIT
+    cd "$work"
+fi
+
+go run "$module/cmd/tram@$revision" new board
+cd board
+pin=$(go list -mod=readonly -m -f '{{if .Replace}}replacement{{else}}{{.Version}}{{end}}' "$module")
+if [[ $pin != *-"${revision:0:12}" ]]; then
+    echo "Expected a public pseudo-version for $revision, got $pin." >&2
+    exit 1
+fi
+printf 'Generated app uses %s %s\n' "$module" "$pin"
+go tool tram generate --check
+go tool tram test
+go tool tram generate --check
+printf 'Starter passed. The pins trial is a separate check.\n'
