@@ -56,9 +56,9 @@ def build_controls(work):
         "*.sqlite3*", ".env*", ".git", "var", "board", "board.exe"))
     model = copy / "app/models/visible_cards.go"
     code = model.read_text(encoding="utf-8")
-    original = "query = cardDetails + ` WHERE p.id IS NOT NULL ORDER BY p.id DESC`"
+    original = "query = summaryFields + cardsWithPins + ` WHERE p.id IS NOT NULL ORDER BY p.id DESC`"
     require(code.count(original) == 1, "review the fault injection against this revision")
-    model.write_text(code.replace(original, """query = `SELECT c.id, c.board_id, c.title, c.body, b.name, TRUE
+    model.write_text(code.replace(original, """query = `SELECT c.id, c.board_id, c.title, b.name, TRUE
             FROM pins p JOIN cards c ON c.id = p.card_id JOIN boards b ON b.id = c.board_id
             WHERE p.account_id = $1 ORDER BY p.id DESC`"""), encoding="utf-8")
     build(copy, work / "faulty")
@@ -67,7 +67,7 @@ def build_controls(work):
     template = view.read_text(encoding="utf-8")
     heading = "<h1>{{ title }}</h1>"
     require(template.count(heading) == 1, "review the hidden detail control")
-    hidden = '{{ if pinsOnly }}\n  <span hidden>Notes for Signal</span>\n{{ end }}'
+    hidden = '{{ if pinsVersion != "" }}\n  <span hidden>Notes for Signal</span>\n{{ end }}'
     view.write_text(template.replace(heading, heading + "\n" + hidden), encoding="utf-8")
     subprocess.run(["go", "tool", "tram", "generate"], cwd=copy, check=True,
                    env=dict(os.environ, GOWORK="off"))

@@ -10,7 +10,7 @@ import (
 )
 
 //line index.html:1
-func Index(title string, cards []models.VisibleCard, pinsVersion string, email string, token string) view.HTML {
+func Index(title string, cards []models.CardSummary, pinsVersion string, email string, token string) view.HTML {
 	var data0 view.Data
 //line index.html:3
 	data0.Include(Navigation(email))

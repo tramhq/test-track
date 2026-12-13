@@ -21,7 +21,7 @@ func Show(card models.VisibleCard, destinations []models.Board, email string, to
 //line show.html:7
 	data0.Text(view.Text(card.Body))
 //line show.html:8
-	data0.Include(PinForm(card, token))
+	data0.Include(PinForm(card.CardSummary, token))
 	add1 := data0.Group()
 //line show.html:10
 	if card.Manager {

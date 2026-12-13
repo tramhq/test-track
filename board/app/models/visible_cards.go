@@ -1,15 +1,18 @@
 package models
 
-import (
-	"github.com/tramhq/tram/db"
-)
+import "github.com/tramhq/tram/db"
 
-// VisibleCard pairs current card and board data with one account's pin state.
+// CardSummary holds just the fields used in a list and its change check.
+type CardSummary struct {
+	ID, BoardID      int64
+	Title, BoardName string
+	Pinned           bool
+}
+
 type VisibleCard struct {
-	Card
-	BoardName string
-	Pinned    bool
-	Manager   bool
+	CardSummary
+	Body    string
+	Manager bool
 }
 
 // A pin follows the card, but never grants access to it. Reuse the same
@@ -19,31 +22,32 @@ const accessibleCards = `
 	JOIN boards b ON b.id = c.board_id
 	JOIN memberships m ON m.board_id = b.id AND m.account_id = $1`
 
-const cardDetails = `
-	SELECT c.id, c.board_id, c.title, c.body, b.name, p.id IS NOT NULL, m.manager` +
-	accessibleCards + `
+const summaryFields = `SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL`
+const cardsWithPins = accessibleCards + `
 	LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id`
 
-func scanVisibleCard(row db.Scanner) (VisibleCard, error) {
-	var c VisibleCard
-	err := row.Scan(&c.ID, &c.BoardID, &c.Title, &c.Body, &c.BoardName, &c.Pinned, &c.Manager)
-	return c, err
-}
-
-func ListCards(ctx db.Context, accountID string, pinsOnly bool) ([]VisibleCard, error) {
-	query := cardDetails + ` ORDER BY b.name, c.title, c.id`
+func ListCards(ctx db.Context, accountID string, pinsOnly bool) ([]CardSummary, error) {
+	query := summaryFields + cardsWithPins + ` ORDER BY b.name, c.title, c.id`
 	if pinsOnly {
-		query = cardDetails + ` WHERE p.id IS NOT NULL ORDER BY p.id DESC`
+		query = summaryFields + cardsWithPins + ` WHERE p.id IS NOT NULL ORDER BY p.id DESC`
 	}
 	rows, err := ctx.DB().QueryContext(ctx, query, accountID)
 	if err != nil {
 		return nil, err
 	}
-	return db.Collect(rows, scanVisibleCard)
+	return db.Collect(rows, func(row db.Scanner) (CardSummary, error) {
+		var c CardSummary
+		err := row.Scan(&c.ID, &c.BoardID, &c.Title, &c.BoardName, &c.Pinned)
+		return c, err
+	})
 }
 
 func OpenCard(ctx db.Context, accountID string, cardID int64) (VisibleCard, error) {
-	return scanVisibleCard(ctx.DB().QueryRowContext(ctx, cardDetails+` WHERE c.id = $2`, accountID, cardID))
+	const query = summaryFields + `, c.body, m.manager` + cardsWithPins + ` WHERE c.id = $2`
+	var c VisibleCard
+	err := ctx.DB().QueryRowContext(ctx, query, accountID, cardID).
+		Scan(&c.ID, &c.BoardID, &c.Title, &c.BoardName, &c.Pinned, &c.Body, &c.Manager)
+	return c, err
 }
 
 // RenameCard rejects an old edit if the card moved, the title changed or the

@@ -9,7 +9,7 @@ import (
 )
 
 //line pin_form.html:1
-func PinForm(card models.VisibleCard, token string) view.HTML {
+func PinForm(card models.CardSummary, token string) view.HTML {
 	var data0 view.Data
 //line pin_form.html:2
 	data0.Text(view.Text(routes.PersonalPinsPath()))
