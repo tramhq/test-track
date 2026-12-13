@@ -222,8 +222,8 @@ class Stage:
         self.logs = [self.database / f"statements-{n}.tsv" for n in range(processes)]
         for log in self.logs:
             log.touch()
-        self.origins = [self.stack.enter_context(server(work / "server", self.database, QUIET_SQL_LOG=str(log)))
-                        for log in self.logs]
+        self.binary, self.running = work / "server", {}
+        self.origins = [self.start(number) for number in range(processes)]
         self.link = None
         entry = self.origins[0]
         if linked:
@@ -244,6 +244,19 @@ class Stage:
             act({"Jules": self.page}, "pin", "Jules", title)
         check_list(self.page, "Tide", "Signal")
         self.page.wait_for_load_state("load")
+
+    def start(self, number, address="127.0.0.1:0"):
+        running = ExitStack()
+        self.stack.callback(running.close)
+        self.running[number] = running
+        return running.enter_context(server(self.binary, self.database, address,
+                                            QUIET_SQL_LOG=str(self.logs[number])))
+
+    def stop(self, number):
+        """Ask one process to stop, as a deploy would, and return the seconds it took."""
+        asked = monotonic()
+        self.running.pop(number).close()
+        return monotonic() - asked
 
     def new_context(self, origin):
         # Ask for plain bodies so the bytes crossing a Link can be searched.
@@ -476,7 +489,39 @@ def signed_out(browser, work, through):
         stage.close()
 
 
-CASES = ("quiet", "tabs", "empty", "fresh", "single", "direct", "away", "signed-out")
+def deploy(browser, work, tabs=8):
+    """Not in the plan. Restart the reader's process under open tabs and save a title meanwhile."""
+    stage = Stage(browser, work, "deploy")
+    try:
+        pages = [stage.page]
+        for _ in range(tabs - 1):
+            page = stage.context.new_page()
+            visit(page, "/pins")
+            check_list(page, "Tide", "Signal")
+            page.wait_for_load_state("load")
+            pages.append(page)
+        stage.page.wait_for_timeout(2000)
+        address = urlsplit(stage.origins[0]).netloc
+        took = stage.stop(0)
+        stage.rename(TITLES[0])
+        stage.page.wait_for_timeout(5000)
+        started = time_ns()
+        stage.start(0, address)
+        back = monotonic()
+        times = [stage.arrives([TITLES[0], "Tide"], back, page) for page in pages]
+        stage.page.wait_for_timeout(3000)
+        count = summarize(statements(stage.logs[0], started))
+        late = [taken for taken in times if taken is None]
+        print(f"deploy with {tabs} tabs open: the process stopped in {took:.2f} s, "
+              + (f"{len(late)} tab(s) did NOT catch up within 12 s" if late
+                 else f"every tab showed the title saved meanwhile within {max(times):.2f} s")
+              + f", statements on the new process since its start: {dict(count)}", flush=True)
+        return not late and max(times) <= BUDGET
+    finally:
+        stage.close()
+
+
+CASES = ("quiet", "tabs", "empty", "fresh", "single", "direct", "away", "signed-out", "deploy")
 
 
 def main():
@@ -520,6 +565,8 @@ def main():
             results = [signed_out(browser, work, through) for through in ("same", "other")]
             if not all(results):
                 failures.append("8")
+        if "deploy" in chosen and not deploy(browser, work):
+            failures.append("deploy")
         browser.close()
     print("Outside the budgets: observation " + ", ".join(failures) if failures else "Inside every budget run",
           flush=True)

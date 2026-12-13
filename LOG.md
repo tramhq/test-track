@@ -191,3 +191,37 @@ Two things were learned on the way.
   work once a second. Board passes none, which is why no tabs cost no
   statements. An attempt that reaches across processes through the job
   queue would start that standing work. Watch for it in observation 3.
+
+## 2026-12-13 · Two maintainers built the same signal and stopped at the same wall
+
+Both maintainers finished a first working version of the quiet list
+without knowing the plan or the two-process condition. Both used Tram's
+stream as a message with no content for each account and kept the
+authorized read. Both wrote their own socket code and a dummy update to
+get there. Both wrote in the app's guide that a signal stays inside one
+server process and kept a slow timed check for that reason. Measured on
+two processes, neither showed an edit within 12 seconds, and a list
+stayed on screen after a sign-out handled by the other process.
+[Numbers](trials/quiet/observations.md#two-first-attempts).
+
+**Decided.** Run the second round the plan called for. Give each
+maintainer the unseen cases and the two-process condition. Hold them to
+the pinned Tram with no fork. Ask them to stop and name the missing call
+if a budget cannot be met in a way they would maintain. The second round
+answers what an application has to own to cross processes today. That is
+the evidence Tram's own decision D66 says it lacks.
+
+**Why not stop here.** The first round already matches the plan's second
+verdict. Stopping would leave "the smallest thing that would have let
+the maintainer finish" as the Lead's guess. A guess about another team's
+framework is what this project exists to replace.
+
+**Kept in mind.** The two maintainers are the same kind of agent. They
+chose the same query and the same reconnect delays. Treat their
+agreement as one strong case, not two.
+
+**Added outside the plan.** A deploy case. Stop the reader's process
+with eight tabs connected, save a title through the other process and
+start it again. The old app and both attempts caught up within two
+seconds and the process exited at once. Nothing to report to Tram there
+except that it held.
