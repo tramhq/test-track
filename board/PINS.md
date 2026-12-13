@@ -41,7 +41,7 @@ a different title in the other, then submit the draft. Compare the two
 titles before choosing **Keep saved title** or **Save my title**. A manager
 can also review a draft after a move if they still manage the new board.
 
-Each visible **My pins** page checks `/pins?version` about every three seconds
+Each visible **My pins** page checks `/pin-version` about every three seconds
 and on return to the tab. Only a session-specific digest comes back. A
 change triggers an ordinary read of `/pins`. Board checks the version again
 before updating the list in place. Try focusing **Unpin** with Tab. After
@@ -50,7 +50,8 @@ a rename, pressing Enter should still unpin that card.
 If a refresh fails, the last list stays visible with a retry message.
 Changes can arrive after the final check. The next check catches them.
 With JavaScript disabled, reload **My pins** manually. Existing databases
-need no new migration.
+need no new migration. A server rolled back to the previous app returns
+404 for the new address. The tab then reloads the older, manual list.
 
 ## Check a move or membership change
 

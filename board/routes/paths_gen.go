@@ -15,6 +15,7 @@ const (
 	removalsSuffix        = "/removals"
 	BoardRemovalsPattern  = BoardsPattern + "/{board_id}" + removalsSuffix
 	PersonalPinsPattern   = "/pins"
+	PinVersionsPattern    = "/pin-version"
 	SessionsPattern       = "/sessions"
 	PasswordsPattern      = "/passwords"
 	PasswordResetsPattern = "/password_resets"
@@ -36,6 +37,8 @@ func BoardRemovalsPath(boardID int64) string {
 }
 
 func PersonalPinsPath() string { return PersonalPinsPattern }
+
+func PinVersionsPath() string { return PinVersionsPattern }
 
 func SessionsPath() string { return SessionsPattern }
 

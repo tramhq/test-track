@@ -10,6 +10,7 @@ var Routes = route.Map{
 	{Name: "boards", Only: route.Index},
 	{Name: "removals", Under: "boards", Only: route.Create, Form: true},
 	{Name: "personal_pins", Segment: "pins", Only: route.Index | route.Create, Form: true},
+	{Name: "pin_versions", Segment: "pin-version", Only: route.Index},
 	{Name: "sessions", Only: route.Index | route.Create, Form: true, Permit: []string{"email", "password"}},
 	{Name: "passwords", Only: route.Index | route.Create, Form: true, Permit: []string{"email"}},
 	{Name: "password_resets", Only: route.Index | route.Create, Form: true, Permit: []string{"code", "password", "confirmation"}},

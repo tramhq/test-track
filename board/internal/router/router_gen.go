@@ -27,6 +27,7 @@ func draw(handle func(string, func(*app.Context) error)) {
 	drawBoards(handle)
 	drawBoardRemovals(handle)
 	drawPersonalPins(handle)
+	drawPinVersions(handle)
 	drawSessions(handle)
 	drawPasswords(handle)
 	drawPasswordResets(handle)
@@ -105,6 +106,11 @@ func drawPersonalPins(handle func(string, func(*app.Context) error)) {
 		}
 		return personal_pins.Create(ctx)
 	})
+}
+
+func drawPinVersions(handle func(string, func(*app.Context) error)) {
+	pin_versions := new(controllers.PinVersionsController)
+	handle("GET "+routes.PinVersionsPattern, pin_versions.Index)
 }
 
 func drawSessions(handle func(string, func(*app.Context) error)) {

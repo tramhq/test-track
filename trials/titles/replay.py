@@ -5,7 +5,6 @@ import os
 import re
 import tempfile
 from contextlib import ExitStack
-from functools import partial
 from pathlib import Path
 from time import monotonic
 from urllib.parse import urlsplit
@@ -19,6 +18,7 @@ from trials.pins.replay import (
 FIRST = "Print at noon"
 LATEST = "Print at dusk"
 OTHER = {"Lee": "Map", "Jules": "Tide"}
+NOTICE = "/pin-version"
 
 
 def rename(editor, path, title):
@@ -47,11 +47,14 @@ class Delivery:
     def hold(self, route):
         self.route = route
 
-    def read(self):
+    def wait(self):
         deadline = monotonic() + 10
         while not self.route:
             require(monotonic() < deadline, "no pending delivery from the open page")
             self.page.wait_for_timeout(25)
+
+    def read(self):
+        self.wait()
         self.response = self.route.fetch(max_redirects=0)
         require(self.response.status == 200, f"unexpected status {self.response.status}")
         require(self.response.headers.get("cache-control") == "no-store", "expected no-store")
@@ -65,8 +68,8 @@ def delayed(readers, editor, path, mode):
     """Observe both panels first. Only then decide whether the delivered bytes were right."""
     traces = {name: [] for name in readers}
     for name, page in readers.items():
-        page.route("**/pins*", partial(record, traces[name]))
-    checks = {name: Delivery(page, "/pins?version") for name, page in readers.items()}
+        page.on("response", lambda response, trace=traces[name]: trace.append(response))
+    checks = {name: Delivery(page, NOTICE) for name, page in readers.items()}
     rename(editor, path, FIRST)
     for name, check in checks.items():
         body = check.read()
@@ -85,7 +88,6 @@ def delayed(readers, editor, path, mode):
     for name, check in checks.items():
         check_list(readers[name], OTHER[name], "Signal")
         payload = frozen if mode == "frozen" else check.response.body()
-        traces[name].append((check.response.url, payload))
         check.release(body=payload)
 
     for name, page in readers.items():
@@ -97,16 +99,22 @@ def delayed(readers, editor, path, mode):
         fresh.close()
 
     # Each reader must actually have received a notice and fetched a list.
-    for name, wire in traces.items():
-        require(any(urlsplit(url).query == "version" for url, _ in wire), "notice missing")
-        lists = [data for url, data in wire if not urlsplit(url).query]
+    for name, responses in traces.items():
+        wire = []
+        for response in responses:
+            endpoint = urlsplit(response.url).path
+            if endpoint in (NOTICE, "/pins"):
+                require(response.status == 200, f"{name}: {response.status} from {endpoint}")
+                wire.append((endpoint, response.body()))
+        require(any(url == NOTICE for url, _ in wire), "notice missing")
+        lists = [data for url, data in wire if url == "/pins"]
         require(lists, f"{name}: no new list")
         require(all(FIRST.encode() not in data for data in lists), "old list delivered")
         latest = LATEST.encode()
         if name == "Jules" and mode != "both":
-            exposed = [urlsplit(url).query for url, data in wire if frozen in data or latest in data]
+            exposed = [url for url, data in wire if frozen in data or latest in data]
             if mode == "frozen":
-                require(exposed == ["version"], "missed frozen recipient or wrong failure")
+                require(exposed == [NOTICE], "missed frozen recipient or wrong failure")
                 print("Expected rejection: a title in Jules's delayed notice despite two correct lists")
             else:
                 require(not exposed, "title delivered after removal")
@@ -219,15 +227,6 @@ def exercise(browser, work, mode):
             after_read(readers, editor, path)
         else:
             delayed(readers, editor, path, mode)
-
-
-def record(trace, route):
-    # A full navigation can discard the preceding response before a browser
-    # observer can read it. Capture each body immediately before forwarding.
-    response = route.fetch(max_redirects=0)
-    require(response.status == 200, f"unexpected list status {response.status}")
-    trace.append((response.url, response.body()))
-    route.fulfill(response=response)
 
 
 def main():

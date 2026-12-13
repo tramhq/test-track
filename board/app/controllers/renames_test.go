@@ -32,7 +32,7 @@ func TestDelayedPinRefreshReadsLatestVisibleTitle(t *testing.T) {
 	g.maya.Post(rename, form).AssertRedirect(card)
 
 	// Even if this response arrives later, it cannot display a stale title.
-	version := g.leo.Get(pins + "?version")
+	version := g.leo.Get(routes.PinVersionsPath())
 	version.AssertHeader("Cache-Control", "no-store")
 	version.AssertHeader("Content-Type", "text/plain; charset=utf-8")
 	version.AssertNotContains("First edit")
@@ -71,7 +71,7 @@ func TestRenameRequiresCurrentManagerAndCurrentCard(t *testing.T) {
 	form := renameForm(g.Poster, "New title")
 	guest := g.maya.NewBrowser()
 	guest.Post(rename, form).AssertStatus(http.StatusUnauthorized)
-	guest.Get(routes.PersonalPinsPath() + "?version").AssertRedirect(routes.SessionsPath())
+	guest.Get(routes.PinVersionsPath()).AssertStatus(http.StatusUnauthorized)
 	g.leo.Get(card).AssertNotContains("Rename card")
 	form["account_id"] = g.first.ID
 	g.leo.Post(rename, form).AssertStatus(http.StatusNotFound)

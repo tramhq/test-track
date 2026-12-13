@@ -36,13 +36,6 @@ func listCards(ctx *app.Context, pinsOnly bool) error {
 	if pinsOnly {
 		title = "My pins"
 		version = pinsVersion(cards, session.FormToken)
-		query, err := ctx.Query()
-		if err != nil {
-			return err
-		}
-		if query.Has("version") {
-			return ctx.TextStatus(http.StatusOK, version)
-		}
 	}
 	return ctx.HTML(pages.Index(title, cards, version, session.Email, session.FormToken))
 }

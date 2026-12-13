@@ -4,6 +4,7 @@ import argparse
 import sqlite3
 import subprocess
 import tempfile
+from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -12,11 +13,11 @@ from playwright.sync_api import expect, sync_playwright
 from trials.pins.replay import (
     BOARD, HERE as PINS, act, build, launch, require, seed, server, sign_in, submit, visit,
 )
-from trials.titles.replay import FIRST, check_list, rename
+from trials.titles.replay import FIRST, NOTICE, Delivery, check_list, rename
 
 
 def records(directory):
-    with sqlite3.connect(directory / "tram.sqlite3") as database:
+    with closing(sqlite3.connect(directory / "tram.sqlite3")) as database:
         return [database.execute(f"SELECT * FROM {table} ORDER BY id").fetchall()
                 for table in ("boards", "memberships", "cards", "pins")]
 
@@ -50,6 +51,9 @@ def exercise(browser, work):
         check_list(old_tab, "Tide", "Signal")
         visit(old_tab, "/pins")
         check_list(old_tab, "Tide", FIRST)
+        # Put the next check on the far side of the rollback and the unpin.
+        pending = Delivery(new_tab, NOTICE)
+        pending.wait()
         print("upgrade: same data, new tab updated, old tab needed a fresh read", flush=True)
 
     with server(previous, work, address):
@@ -58,7 +62,11 @@ def exercise(browser, work):
         check_list(old_tab, "Tide", FIRST)
         submit(old_tab, f"Unpin {FIRST}", "/pins")
         expect(old_tab.locator("h2 a")).to_have_text(["Tide"])
+        with new_tab.expect_response(lambda r: urlsplit(r.url).path == NOTICE) as result:
+            pending.route.continue_()
+        require(result.value.status == 404, "old build unexpectedly understood the new check")
         check_list(new_tab, "Tide", None)
+        expect(new_tab.locator("[data-pins-version]")).to_have_count(0)
         print("rollback: older server read the rename and both tabs saw its unpin", flush=True)
 
     with server(current, work, address):

@@ -3,6 +3,7 @@
 package pages
 
 import (
+	"example.com/board/routes"
 	"github.com/tramhq/tram/view"
 )
 
@@ -11,11 +12,13 @@ func WatchPins(version string) view.HTML {
 	var data0 view.Data
 //line watch_pins.html:3
 	data0.Text(view.Text(version))
+//line watch_pins.html:3
+	data0.Text(view.Text(routes.PinVersionsPath()))
 	return templateWatchPins.Render(data0)
 }
 
 var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-status" role="status"></small>
-<script data-pins-version="{{index . 0}}">
+<script data-pins-version="{{index . 0}}" data-check="{{index . 1}}">
   (() => {
     const list = document.getElementById("card-list")
     const status = document.getElementById("pins-status")
@@ -28,10 +31,19 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
       const response = await fetch(url, {
         cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15000)
       })
-      if (response.type === "opaqueredirect" && !stopped) {
-        // The next ordinary request will follow the sign-in redirect.
+      if (stopped) throw new Error("Left the page")
+      if (response.status === 401 || response.type === "opaqueredirect") {
         document.querySelector("main").textContent = "Refreshing…"
         location.reload()
+      }
+      if (url === current.check && response.status === 404) {
+        // Confirm the older, manual page. A missing check route on its
+        // own must not send the current app into a reload loop.
+        const html = await read(location.pathname)
+        const page = new DOMParser().parseFromString(html, "text/html")
+        if (page.querySelector("nav .account") && !page.querySelector("[data-pins-version]")) {
+          location.reload()
+        }
       }
       if (!response.ok) throw new Error("Could not refresh pins")
       return response.text()
@@ -46,7 +58,7 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
 
       // A slow list request can outlive a second edit or a board move.
       // Confirm the actual page we received before replacing anything.
-      if (await read("?version") !== version || stopped || document.hidden) return
+      if (await read(current.check) !== version || stopped || document.hidden) return
       const focus = list.contains(document.activeElement) ? document.activeElement.id : null
       const account = page.querySelector("nav .account").textContent
       document.querySelector("nav .account").textContent = account
@@ -63,7 +75,7 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
       clearTimeout(timer)
       checking = true
       try {
-        const version = await read("?version")
+        const version = await read(current.check)
         if (!stopped && !document.hidden && version !== current.pinsVersion) await refresh()
         status.textContent = ""
       } catch {
