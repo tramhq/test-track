@@ -1,24 +1,58 @@
-# Current assignment
+# Next assignment · a late title change
 
-**Can a Tram app keep a personal pin list correct when access changes after a save?** Use the [Fizzy trial](trials/pins/README.md) to decide whether ordinary app code is sufficient and where a maintainer first needs help.
+**Can the same Board app update an already-open pin list after a delay
+without sending the new title to someone who lost access while waiting?**
+Decide whether a fresh read in app code is sufficient or the public
+delivery tools leave a recurring gap.
 
-| Evidence | Starting state |
-| --- | --- |
-| Reference | Public Fizzy tests inspected. No live Rails replay yet. |
-| Evaluator | Synthetic input and checker controls available. |
-| Tram | Public revision pinned in [bin/try-tram](bin/try-tram). Installation and app behavior await a verified run. |
-| Verdict | Open. No framework change requested. |
+## Starting evidence
 
-## First session
+* [First decision](findings/001-personal-pins.md) and [replays](trials/pins/README.md).
+  The independent builder started at `57d16c7`. The reviewer checked
+  `5322b73` and `5a639c1`. Keep Board at `5a639c1` as the next baseline
+  with Tram `48de5321250d` and both SQLite migrations.
+* Board retains hidden pins and checks membership on every fresh read.
+  Fizzy’s queued cleanup changed which preferences survived a round trip.
+  A restored browser document can still be stale with scripts disabled.
+  We have no evidence yet about an open tab receiving a delayed update.
+* The pinned [Fizzy broadcast tests](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/test/models/card/pinnable_test.rb)
+  passed in the Rails run. Read the [delivery code](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/card/pinnable.rb)
+  before designing the comparison. The first trial controlled cleanup
+  jobs only.
 
-1. On a clean checkout run the [starting checks](README.md#run-the-two-starting-checks). Record the Go version and actual module version. If installation fails, distinguish local tooling or network failures from a reproducible Tram problem.
-2. Run `./bin/try-tram --create` once to create `board/`. It refuses to overwrite an existing app. Commit the working starter and module files separately so a later team can reproduce the starting point. If the app already exists, read its guide and run its pinned checks.
-3. Give the builder the [user request](trials/pins/request.md) and the starter. Build a first version with persistent boards, membership, cards and personal pins. Start with SQLite. Keep the first working revision, a repeatable seed and a guide a newcomer can follow.
-4. Have an independent reviewer run the [comparison](trials/pins/README.md). Record what changes when a card moves, then when a membership changes. Prove a wrong implementation would be caught. Keep the outcomes for the two applications separate.
-5. Write a [finding](findings/README.md), including first friction and the strongest counterexample. Decide whether there is anything for Tram to change. Update this page before handing off.
+## Prepare a clean inheritance trial
 
-## After the first verdict
+From the repository root with Go 1.26 or 1.27, run
 
-Keep the same app and records. Give a fresh maintainer the next request. “When a card title changes, update my pinned view even if the update is delivered later.” What if access changes while delivery waits? Use the [Fizzy job tests](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/test/models/card/pinnable_test.rb) to design the follow-up.
+```sh
+(
+  set -eu
+  export GOWORK=off
+  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+  handoff=$(mktemp -d)
+  printf 'App and request in %s\n' "$handoff"
+  git archive 5a639c1 board | tar -x -C "$handoff"
+  cp trials/titles/request.md "$handoff/request.md"
+  cd "$handoff/board"
+  go tool tram generate --check
+  go tool tram test
+)
+```
 
-Choose later work by the uncertainty it resolves. An upgrade with saved state, a second database, a reversible Rails handoff or a workload with a busy board may each be more useful than another feature.
+Give a fresh maintainer only that directory. Keep the original history
+here, including the saved-state [upgrade recipe](trials/pins/observations.md#repeat-the-saved-state-check).
+Use [Board’s own guide](board/PINS.md) to seed a development copy once.
+Have both people pin the poster and Maya pin the map before changing code.
+Keep that database through the change. Record the first attempt and the
+first need for outside context before sharing the reviewer’s cases.
+
+## Reviewer only
+
+Start by asking what refreshing the page already achieves. Then hold a
+title update, remove one reader’s access and release it. Check the bytes
+sent to each session as well as the displayed titles. The remaining
+reader should see the current title. A revoked reader receiving the new
+title is a failure even if the page hides it. Compare against a broken
+copy that chooses recipients only at enqueue time. Keep job execution
+and permission changes separately observable. No framework change is
+requested.

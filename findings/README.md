@@ -14,6 +14,15 @@ Keep one short Markdown file per decision here. Start with what a team should do
 
 Link a repeatable check or include the short reproduction. Keep measurements with their workload and environment. Update the finding with a dated verification against the new published version, preserving the original result.
 
+## Challenge a passing result
+
+In the [pins trial](001-personal-pins.md), two users could see the right lists
+and still lose saved work. Before building, name two implementations that
+could both pass. Pick one more user action that would distinguish them.
+Report it separately if the request leaves the outcome open. When a view
+can outlive a request, compare what a fresh response says with what the
+person actually sees. Record which questions came up only after the run.
+
 ## When a finding belongs upstream
 
 First isolate whether the problem belongs to the app, its documentation, an optional integration or the framework. For a temporary bridge, name the point at which it can safely be removed. For a recurring problem, describe what would prevent it.

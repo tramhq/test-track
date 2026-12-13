@@ -10,7 +10,11 @@ Test Track is the independent application team for [Tram](https://github.com/tra
 
 Mira and Jules pin the same card. Lee moves it to a board only Jules and Lee can open. Mira should lose the card, Jules should keep it, and Lee should still have no pins. Now Jules loses access too.
 
-This small change in access tests a larger question. How easily can a team keep access rules correct as a feature evolves? The [Fizzy comparison](trials/pins/README.md) defines the observation, its public sources and the failure cases.
+**[First finding](findings/001-personal-pins.md)** — Both applications passed all nine fresh lists. Moving the card back exposed four different outcomes in Fizzy. Using Back exposed a stale page in Board.
+
+* [Try Board with two accounts](board/PINS.md) using Go and SQLite.
+* [Replay the three-person comparison](trials/pins/README.md) in Board or in the pinned Rails app.
+* [Inspect the observations and repeat an upgrade](trials/pins/observations.md).
 
 ## Run the two starting checks
 
@@ -28,4 +32,4 @@ On Linux or WSL2 with Bash, a current Go 1.26 or 1.27 toolchain and network acce
 
 The script creates a disposable app, verifies its dependency, checks generated files, runs the app tests and removes the temporary copy. Go may download modules. It ignores workspace overrides and database URLs. No Tram checkout is needed.
 
-The first check tests the evaluator. The second tests installation. **Neither answers the pins question.** [NEXT.md](NEXT.md) tracks the first real run.
+The first check tests the evaluator. The second tests installation. **Neither answers the pins question.** Use the [browser replay](trials/pins/README.md#run-board) for that. Keep the existing `board/` directory and its migrations.

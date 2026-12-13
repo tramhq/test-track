@@ -2,11 +2,79 @@
 
 **Decision.** Is a personal list with changing access rules straightforward to build and maintain using the public Tram dependency? Identify the least costly improvement the evidence supports. Give a builder only [the request](request.md) and the application.
 
+[First finding](../../findings/001-personal-pins.md) · [Observed outcomes](observations.md) · [Run Board](#run-board) · [Run Fizzy](#run-the-rails-comparison-separately)
+
 ## Public reference
 
 [Fizzy’s pin list](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/controllers/my/pins_controller.rb) starts with the current user’s pins. The [model](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/pin.rb) checks access to the card’s current board. The [request tests](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/test/controllers/my/pins_controller_test.rb) cover moves to accessible and inaccessible boards and loss of membership.
 
-These links establish the comparison from source. The people, names and sequence here are invented. If you run Fizzy, capture its revision, setup and output separately. The reference application is never required to build the Tram app.
+These links establish the comparison from source. The people, names and sequence here are invented. Keep the results of the two applications separate. The reference application is never required to build the Tram app.
+
+## Run Board
+
+Use a clean checkout on Linux with Go 1.26 or 1.27, Python 3.12 with
+`venv` and full Chromium or Chrome. From the repository root run
+
+```sh
+export GOWORK=off
+unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+(cd board && go tool tram generate --check && go tool tram test)
+python3 -m venv .local/browser
+.local/browser/bin/python -m pip install playwright==1.62.0
+.local/browser/bin/python trials/pins/replay.py
+.local/browser/bin/python trials/pins/history.py
+```
+
+Set `CHROME` to an absolute executable path if needed. With no system
+browser, install Playwright’s full build using
+`.local/browser/bin/python -m playwright install --no-shell chromium`
+before the replays. Both the app and its database run locally.
+
+[replay.py](replay.py) builds the server, migrates disposable SQLite
+databases and signs in with three separate browser profiles. It reads
+the HTML after real form submissions, checks empty states, scans for
+inaccessible details and tries direct links. It repeats the sequence
+across process restarts and checks sign-in and unpinning after the return.
+Only synthetic title lists go into the printed `.local/tram.*` directory.
+The last two runs deliberately break different copies of Board. Expect
+a mismatch for Mira after the move and three stale details in a copy
+whose titles pass. The command succeeds only if it detects both faults.
+
+[history.py](history.py) checks Back separately. It removes Playwright’s
+default `--disable-back-forward-cache` flag. If the browser never restores
+a document, the check exits unsuccessfully as inconclusive. See the
+[before and after comparison](observations.md#back-in-the-same-session)
+for the earlier app and the JavaScript-disabled control.
+
+### Run the exact three-person fixture by hand
+
+The [two-person demo](../../board/PINS.md) uses different data. For this
+trial run the following from the repository root in a private terminal.
+Use an unused local port. Keep the printed passwords private.
+
+```sh
+(
+  set -eu
+  export GOWORK=off
+  root=$PWD
+  work=$(mktemp -d)
+  printf 'Trial directory %s\n' "$work"
+  cd board
+  go build -o "$work/server" .
+  go build -o "$work/seed" ../trials/pins/seed.go
+  cd "$work"
+  env -i ./server migrate
+  env -i ./seed < "$root/trials/pins/scenario.json"
+  env -i ADDR=127.0.0.1:3001 ./server
+)
+```
+
+Open [Board](http://127.0.0.1:3001/cards) in three isolated browser
+profiles. Sign in with each generated account. Use **All cards** to pin,
+**My pins** to observe, **Signal → Move card** to move and **Boards →
+Studio → Remove access** beside Jules to revoke. Stop with Ctrl+C.
+To resume, run the last server command in the printed directory. The
+seed refuses to overwrite an existing set of boards.
 
 ## Reviewer procedure
 
@@ -18,7 +86,7 @@ Use [scenario.json](scenario.json) as the input. Each board lists its members. E
 
 Collect each list from the actual response or rendered page. Keep every occurrence. Use titles because the fixture titles are unique. Never derive the list from database access rules or the expected answers. A successful empty response and a failed request are different observations. Stop on a failed setup or request.
 
-Save one JSON object per run under `.local/` at the repository root. The top-level keys are `pinned`, `moved` and `revoked`. Each value is an object with keys `Mira`, `Jules` and `Lee`. Values are arrays of titles, including `[]` for an empty list. For example, the **first** snapshot alone looks like this.
+For a manual capture, save one JSON object per run under `.local/` at the repository root. The top-level keys are `pinned`, `moved` and `revoked`. Each value is an object with keys `Mira`, `Jules` and `Lee`. Values are arrays of titles, including `[]` for an empty list. For example, the **first** snapshot alone looks like this.
 
 ```json
 {"pinned":{"Mira":["Map","Signal"],"Jules":["Tide","Signal"],"Lee":[]}}
@@ -40,8 +108,9 @@ Check the full response separately for stale board or card details. Repeat with 
 
 The first run covers sequential requests. Broadcasts, concurrent edits, large lists, restoration after revocation and production throughput remain separate questions.
 
-## A separate question before we run the comparison
+## What survives a return to Commons?
 
+We recorded this question in `e697411`, before the first implementation.
 Can identical results here conceal different saved preferences? After the last
 snapshot, have Lee move Signal back to Commons without anyone touching a pin.
 Confirm both people can open it again. Read their lists and Lee’s once more.
