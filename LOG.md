@@ -145,3 +145,27 @@ Ruby 4.0.10, so that side stays a source reading and is labeled as one.
 
 **Would reopen this.** A measuring build that cannot reproduce 19 list
 reads on the old app.
+
+## 2026-12-13 · Integration waits for Drew, and a brief that stopped two maintainers
+
+**Integration.** All four hosted checks passed at `48535b6`. The Lead
+called for a merge commit of pull request 1. The session's permission
+system refused the merge. The Lead did not try another route to the same
+end. [NEXT.md](NEXT.md#waiting-on-drew) asks Drew. Until he answers, the
+rule that `main` is the handoff is an intention. The open pull request
+is the only signpost a newcomer gets.
+
+**The brief.** The first handoff asked each maintainer to keep a running
+journal of what they tried and why. The model's safeguards read that as
+a request for its internal reasoning and stopped both agents at their
+first message. Neither had touched its copy. The second brief asks for
+the change and a factual summary. That covers the files, the commands,
+the observed output, each document consulted outside the app in order
+and what stayed unverified.
+
+**What this costs the method.** We learn what a maintainer did and
+which document they opened first. We no longer get their account of why.
+Read first attempts from the commits they leave.
+
+**Would reopen this.** Drew declining the merge. Then the default branch
+needs a pointer some other way and the Lead should ask him how.

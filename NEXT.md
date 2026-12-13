@@ -33,11 +33,18 @@ itself or a specific gap in Tram deserves a separate example.
 
 ## In flight
 
-**The quiet trial.** Its branch is `trial/quiet-list`, cut from `main`
-once this handoff is integrated. [The plan](trials/quiet/README.md) and
-its budgets are committed. No maintainer has started. The next push holds
-a measuring program and its check against the old count of 19. If the
-branch does not exist, nothing was lost. Start at **Next step**.
+**This handoff is not on `main` yet.** It lives on `trial/personal-pins`,
+open as pull request 1 with all four hosted checks passing. The new Lead
+tried to integrate it on 13 December 2026 and the session's permission
+system refused. Drew has to approve that merge. Until then `main` still
+describes a first session that already happened. Use a merge commit.
+
+**The quiet trial.** Its branch is `trial/quiet-list`, stacked on
+`trial/personal-pins`. [The plan](trials/quiet/README.md) and its budgets
+were committed at `48535b6` before any maintainer started. Two maintainers
+were given identical clean copies. Read that branch's own `NEXT.md` for
+progress. If the branch does not exist, nothing was lost. Start at
+**Next step**.
 
 ## Next step
 
@@ -123,6 +130,8 @@ have not been run.
 
 ## Waiting on Drew
 
+* **Integrate pull request 1 into `main`?** The Lead may not do it alone
+  in this session. Everything else assumes it will happen.
 * **Send two guide requests to Tram?** [U1 and U2](findings/upstream.md#requests)
   are drafted and unsent. The Lead may not contact the Tram team.
 * **May the Lead open pull requests here without asking each time?**
