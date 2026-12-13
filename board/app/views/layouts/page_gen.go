@@ -43,7 +43,7 @@ var templatePage = view.MustParse("page.html", `<!doctype html>
     input:where(:not([type="checkbox"], [type="radio"])),textarea { width: 100%; margin-top: .25rem; border: 1px solid #88928d; resize: vertical }
     button { border: none; background: #96371d; color: white; font-weight: 600; padding-inline: 1.25rem; cursor: pointer }
     button:hover { background: #702813 }
-    :focus-visible { outline: .16rem solid #246e62; outline-offset: .2rem }
+    :focus-visible { outline: .16rem solid #246e62; outline-offset: .2rem; scroll-margin-block: .5rem }
     .actions,nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center }
     select { max-width: 100%; font: inherit; padding: .6rem; border: 1px solid #88928d; border-radius: .25rem; color: inherit; background: white }
     small { display: block; color: #465e58; margin-top: .8rem }

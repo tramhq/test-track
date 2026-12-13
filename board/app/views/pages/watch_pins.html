@@ -41,14 +41,20 @@
       // A slow list request can outlive a second edit or a board move.
       // Confirm the actual page we received before replacing anything.
       if (await read(current.check) !== version || stopped || document.hidden) return
-      const focus = list.contains(document.activeElement) ? document.activeElement.id : null
+      const active = list.contains(document.activeElement) ? document.activeElement : null
+      const bounds = active?.getBoundingClientRect()
       const account = page.querySelector("nav .account").textContent
       document.querySelector("nav .account").textContent = account
       list.replaceChildren(...next.childNodes)
       current.pinsVersion = version
-      if (focus !== null) {
-        const target = document.getElementById(focus) || list
+      if (active) {
+        const target = document.getElementById(active.id) || list
         target.focus({preventScroll: true})
+        // A longer title can push the focused button below the window.
+        // Leave the scroll position alone if the reader already moved away.
+        if (target !== list && bounds.bottom > 0 && bounds.top < innerHeight) {
+          target.scrollIntoView({block: "nearest", inline: "nearest"})
+        }
       }
     }
 
