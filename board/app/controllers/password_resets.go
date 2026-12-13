@@ -9,6 +9,7 @@ import (
 	"example.com/board/routes"
 	"github.com/tramhq/tram/app"
 	"github.com/tramhq/tram/auth"
+	"github.com/tramhq/tram/mail"
 )
 
 type PasswordResetsController struct{}
@@ -22,7 +23,12 @@ func (c *PasswordResetsController) Index(ctx *app.Context) error {
 }
 
 func (c *PasswordResetsController) Create(ctx *app.Context, params PasswordResetParams) error {
-	if err := auth.ResetPassword(ctx, params.Code, params.Password, params.Confirmation, mailers.PasswordChanged); err != nil {
+	var changed string
+	confirm := func(account auth.Account) mail.Message {
+		changed = account.ID
+		return mailers.PasswordChanged(account)
+	}
+	if err := auth.ResetPassword(ctx, params.Code, params.Password, params.Confirmation, confirm); err != nil {
 		if errors.Is(err, app.Forbidden) {
 			return c.form(ctx, http.StatusForbidden, "This form expired. If your code is still valid, try again with the same code.")
 		}
@@ -32,6 +38,8 @@ func (c *PasswordResetsController) Create(ctx *app.Context, params PasswordReset
 		}
 		return err
 	}
+	// The reset signed this account out everywhere. Tell its open My pins tabs.
+	signalPins(ctx, changed)
 	ctx.SetCookie(passwordChangedNotice(ctx, 60))
 	return ctx.Redirect(routes.SessionsPath())
 }

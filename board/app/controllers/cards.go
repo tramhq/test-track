@@ -96,6 +96,8 @@ func (*RenamesController) Create(ctx *app.Context, cardID int64) error {
 		}
 	} else if err != nil {
 		return err
+	} else {
+		signalCardPins(ctx, cardID, boardID, boardID)
 	}
 	return ctx.Redirect(routes.CardPath(cardID))
 }

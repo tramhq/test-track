@@ -15,7 +15,7 @@ import (
 
 type PersonalPinsController struct{}
 
-// Only signal changes to this browser's visible list. Bind the version to the
+// The version changes only with this browser's visible list. Bind it to the
 // session so signing in again refreshes the page's forms even for identical pins.
 func pinsVersion(cards []models.CardSummary, token string) string {
 	mac := hmac.New(sha256.New, []byte(token))
@@ -27,12 +27,17 @@ func pinsVersion(cards []models.CardSummary, token string) string {
 
 // Keep the change check on a separate path. Earlier Board builds ignore
 // a query on /pins and send an entire HTML page instead of a version.
+// A WebSocket request to the same path waits for signals instead. A build
+// without it answers with the version, and the tab keeps checking by timer.
 type PinVersionsController struct{}
 
 func (*PinVersionsController) Index(ctx *app.Context) error {
 	session, err := auth.Require(ctx)
 	if err != nil {
 		return err
+	}
+	if ctx.StreamRequested() {
+		return watchPins(ctx, session)
 	}
 	cards, err := models.ListCards(ctx, session.ID, true)
 	if err != nil {
@@ -65,5 +70,7 @@ func (*PersonalPinsController) Create(ctx *app.Context) error {
 	if err := models.SetPinned(ctx, session.ID, cardID, pinned); err != nil {
 		return err
 	}
+	// The same person may have My pins open in another tab or browser.
+	signalPins(ctx, session.ID)
 	return ctx.Redirect(routes.PersonalPinsPath())
 }

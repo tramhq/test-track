@@ -23,9 +23,20 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
     const list = document.getElementById("card-list")
     const status = document.getElementById("pins-status")
     const current = document.currentScript.dataset
+    // The server signals a change over a WebSocket on the check address.
+    // While that signal is live, a slow check only covers what it can miss.
+    // Without it, check as often as the earlier pages did.
+    const quick = 3000
+    const slow = 60000
     let checking = false
+    let again = false
     let stopped = false
-    let timer = setTimeout(check, 3000)
+    let timer = setTimeout(check, quick, true)
+    let socket = null
+    let live = false
+    let doubted = false
+    let retry = 0
+    let wait = 250
 
     async function read(url) {
       const response = await fetch(url, {
@@ -49,6 +60,7 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
       return response.text()
     }
 
+    // Reports whether the list now matches the server.
     async function refresh() {
       const html = await read(location.pathname)
       const page = new DOMParser().parseFromString(html, "text/html")
@@ -58,7 +70,7 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
 
       // A slow list request can outlive a second edit or a board move.
       // Confirm the actual page we received before replacing anything.
-      if (await read(current.check) !== version || stopped || document.hidden) return
+      if (await read(current.check) !== version || stopped || document.hidden) return false
       const active = list.contains(document.activeElement) ? document.activeElement : null
       const bounds = active?.getBoundingClientRect()
       const account = page.querySelector("nav .account").textContent
@@ -74,31 +86,107 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
           target.scrollIntoView({block: "nearest", inline: "nearest"})
         }
       }
+      return true
     }
 
-    async function check() {
-      if (stopped || checking || document.hidden) return
+    // A routine check comes from the timer. The others answer a signal or
+    // a return to the tab or the network.
+    async function check(routine) {
+      if (stopped || document.hidden) return
+      if (checking) {
+        // A signal during a check can describe a newer change. Check once more.
+        again = true
+        return
+      }
       clearTimeout(timer)
       checking = true
+      let settled = false
       try {
         const version = await read(current.check)
-        if (!stopped && !document.hidden && version !== current.pinsVersion) await refresh()
+        if (stopped || document.hidden) return
+        const unannounced = routine === true && version !== current.pinsVersion
+        settled = version === current.pinsVersion || await refresh()
         status.textContent = ""
+        // A socket can look open after its connection is lost. Replace one
+        // that stayed silent about a change or through a failed check.
+        if (live && (doubted || unannounced && !again)) listen()
       } catch {
+        doubted = live
         status.textContent = "Couldn’t refresh your pins. Retrying…"
       } finally {
         checking = false
-        if (!stopped) timer = setTimeout(check, 3000)
+        if (again) {
+          again = false
+          check()
+        } else if (!stopped) {
+          timer = setTimeout(check, live && settled ? slow : quick, true)
+        }
       }
     }
 
-    document.addEventListener("visibilitychange", check)
-    addEventListener("online", check)
+    // The messages carry no pins. Each one only asks for a check, and the
+    // server sends one on every connection to cover the time spent away.
+    function listen() {
+      hangUp()
+      if (stopped || document.hidden) return
+      const url = new URL(current.check, location.href)
+      url.protocol = location.protocol === "https:" ? "wss:" : "ws:"
+      const opened = socket = new WebSocket(url)
+      let since = 0
+      doubted = false
+      opened.onopen = () => {
+        live = true
+        since = Date.now()
+      }
+      opened.onmessage = () => check()
+      opened.onclose = () => {
+        const wasLive = live
+        socket = null
+        live = false
+        // Reconnect quickly after a connection that lasted. One that keeps
+        // failing or dropping waits longer each time, up to eight seconds.
+        if (wasLive && Date.now() - since >= 8000) wait = 250
+        retry = setTimeout(listen, wait)
+        wait = Math.min(2 * wait, 8000)
+        // The server also closes the socket of a session that has ended.
+        // A check then finds the sign-in page. Otherwise it starts the
+        // quick checks that cover the time without a signal.
+        if (wasLive) check()
+      }
+    }
+
+    function hangUp() {
+      clearTimeout(retry)
+      live = false
+      if (!socket) return
+      socket.onopen = socket.onmessage = socket.onclose = null
+      socket.close()
+      socket = null
+    }
+
+    // A hidden tab neither listens nor checks. Catch up on return.
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return hangUp()
+      listen()
+      check()
+    })
+    // The browser reports a network change. The old socket can look open
+    // long after the network went away, so start over either way. Offline,
+    // the failed check shows the retry message at once.
+    for (const type of ["online", "offline"]) {
+      addEventListener(type, () => {
+        wait = 250
+        listen()
+        check()
+      })
+    }
     // A canceled form submission leaves the same page open.
     addEventListener("pagehide", () => {
       stopped = true
       clearTimeout(timer)
+      hangUp()
     })
+    listen()
   })()
 </script>
 `)

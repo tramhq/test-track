@@ -2,10 +2,12 @@ module example.com/board
 
 go 1.26.0
 
-require github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
+require (
+	github.com/coder/websocket v1.8.16
+	github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
+)
 
 require (
-	github.com/coder/websocket v1.8.16 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/lib/pq v1.12.3 // indirect
