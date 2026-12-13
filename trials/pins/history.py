@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import os
+import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -113,11 +115,13 @@ def exercise(browser, origin, users, scripts):
     if "stale restored document" in cases:
         raise SystemExit("FAIL Back restored old details despite the correct fresh response")
     if "restored and refreshed" not in cases:
-        raise SystemExit("Inconclusive: no back/forward cache restoration observed")
+        print("Inconclusive: no back/forward cache restoration observed", file=sys.stderr)
+        raise SystemExit(2)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--engine", choices=("chromium", "firefox", "webkit"), default="chromium")
     parser.add_argument("--no-javascript", action="store_true", help="probe the limit of the page script")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
@@ -125,7 +129,12 @@ def main():
         build(BOARD, work / "server")
         build(BOARD, work / "seed", HERE / "seed.go")
         credentials = seed(work / "server", work / "seed", work)
-        browser = launch(playwright, history=True)
+        if args.engine == "chromium":
+            browser = launch(playwright, history=True)
+        else:
+            engine = getattr(playwright, args.engine)
+            browser = engine.launch(executable_path=os.environ.get(args.engine.upper()))
+            print(args.engine, browser.version, flush=True)
         with server(work / "server", work) as origin:
             exercise(browser, origin, credentials, not args.no_javascript)
         browser.close()

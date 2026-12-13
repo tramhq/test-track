@@ -26,8 +26,9 @@ Lee moved Signal, and Chromium restored Signal without a request despite
 now clears the old content before the browser saves the page and reloads
 when the browser restores it.
 An independent reviewer confirmed all three list cases on both revisions.
-Disabling scripts brought the stale pages back. Fresh reads still enforced
-access. An already-open tab still needs a refresh.
+Disabling scripts brought the stale pages back in Chromium. Firefox and
+WebKit requested fresh pages even on the old build. An already-open tab
+still needs a refresh.
 
 ## First friction and replay
 

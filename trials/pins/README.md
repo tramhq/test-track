@@ -41,10 +41,17 @@ a mismatch for Mira after the move and three stale details in a copy
 whose titles pass. The command succeeds only if it detects both faults.
 
 [history.py](history.py) checks Back separately. It removes Playwright’s
-default `--disable-back-forward-cache` flag. If the browser never restores
-a document, the check exits unsuccessfully as inconclusive. See the
+default `--disable-back-forward-cache` flag for Chromium. Exit 0 requires
+correct results and at least one real restoration. A stale document fails
+with exit 1. If every navigation goes to the network, the restoration test
+is inconclusive and exits 2. See the
 [before and after comparison](observations.md#back-in-the-same-session)
 for the earlier app and the JavaScript-disabled control.
+
+To compare other engines, install their Linux libraries and use
+`.local/browser/bin/python -m playwright install firefox webkit`.
+Repeat the history command with `--engine firefox` or `--engine webkit`.
+`FIREFOX` and `WEBKIT` can point to local Playwright-compatible builds.
 
 ### Run the exact three-person fixture by hand
 

@@ -97,10 +97,16 @@ cp trials/pins/replay.py trials/pins/history.py "$old/trials/pins/"
 ```
 
 Each command running Python should report stale documents in the tested
-browser. The [page script](../../board/app/views/pages/navigation.html)
+Chromium builds. Playwright’s Firefox 153.0 and WebKit 26.5 on Linux
+made fresh requests on all eight Back navigations in each of the three
+conditions. Even the old build showed the right pages. Those runs cannot
+establish whether the restoration handler works. Repeat each command
+with `--engine firefox` or `--engine webkit` to check that distinction.
+
+The [page script](../../board/app/views/pages/navigation.html)
 costs one request per restored view and discards unsent selections. Only
 the card, list and board pages use it. These DOM observations cannot
-exclude a transient frame or establish behavior in other engines, offline,
+exclude a transient frame or establish behavior in other builds, offline,
 in open tabs or during concurrent edits.
 
 ## Cost and inheritance
