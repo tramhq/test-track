@@ -49,11 +49,23 @@ progress. If the branch does not exist, nothing was lost. Start at
 On that branch the [measuring program](trials/quiet/measure.py) exists
 and [reproduces the old app](trials/quiet/observations.md#the-old-app).
 It found the 19 list reads per quiet minute at the database and rejected
-a reader that never checks again. The two maintainers' copies live only
-in the Lead's container until they are reviewed. If the session was lost
-before a review appears in the observations, their work is gone. Give two
-new maintainers the clean app from **Next step** and judge them with
-`python3 -m trials.quiet.measure --app <their copy>/board`.
+a reader that never checks again.
+
+Where the trial stood at the last push:
+
+* Both first attempts are [measured](trials/quiet/observations.md#two-first-attempts)
+  and saved as patches under `trials/quiet/attempts/`. Both cut the quiet
+  reads to almost nothing on one process. Neither crosses to a second
+  process.
+* Maintainer A finished the first round. The final patch is saved. A was
+  then given the unseen cases and the two-process condition for a second
+  attempt. Maintainer B was still on the first round.
+* Anything a maintainer did after the last saved patch lives only in the
+  Lead's container. If the session was lost, apply the newest patch for
+  each to the clean app from **Next step**, run `go tool tram generate`
+  and judge it with `python3 -m trials.quiet.measure --app <copy>/board`.
+  Then write the finding from the observations. Do not wait for a second
+  attempt that no longer exists.
 
 ## Next step
 
