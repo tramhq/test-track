@@ -10,17 +10,17 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-from replay import BOARD, HERE, SCENARIO, act, build, launch, require, seed, server, sign_in, visit
+from replay import BOARD, HERE, SCENARIO, act, build, contains_detail, launch, require, seed, server, sign_in, visit
 
 
 # Sample before the page's own pageshow handler can request a reload. Save
 # only a boolean per tab. A time origin also identifies a surviving document
 # when page scripts are disabled.
-OBSERVER = """
+OBSERVER = r"""
 addEventListener("pageshow", event => {
   if (event.persisted) {
     const text = document.title + document.body.innerHTML;
-    sessionStorage.setItem("restored", text.includes("Signal") || text.includes("Studio"));
+    sessionStorage.setItem("restored", /\b(Signal|Studio)\b/.test(text));
   }
 }, {capture: true});
 """
@@ -29,7 +29,7 @@ addEventListener("pageshow", event => {
 def leave(page, path, other):
     response = visit(page, path)
     require(response.headers.get("cache-control") == "no-store", "expected no-store")
-    require(("Studio" if path == "/boards" else "Signal") in response.text(), "no detail to restore")
+    require(contains_detail(response.text(), "Studio" if path == "/boards" else "Signal"), "no detail to restore")
     origin = page.evaluate("performance.timeOrigin")
     visit(page, other)
     return origin
@@ -59,7 +59,8 @@ def back(page, path, status, origin):
 
 def check_current(page, target, who, still_allowed):
     if not still_allowed:
-        require("Signal" not in page.content() and "Studio" not in page.content(), f"{target}: stale detail")
+        require(not any(contains_detail(page.content(), name) for name in ("Signal", "Studio")),
+                f"{target}: stale detail")
     if target == "/pins":
         rows = page.locator("ul.cards > li")
         actual = [(row.locator("h2 a").text_content(), row.locator(".board-name").text_content())

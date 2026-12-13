@@ -9,10 +9,9 @@ import subprocess
 import sys
 import tempfile
 from contextlib import ExitStack, contextmanager
+from html import unescape
 from pathlib import Path
 from urllib.parse import urlsplit
-
-from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -178,6 +177,14 @@ def compare(path, faulty):
         print(path.name, checked.stdout.strip())
 
 
+def contains_detail(body, detail):
+    # These are single-word fixture names. "AbortSignal" in a script did
+    # not name a card. Keep checking attributes, hidden text and scripts.
+    if detail in ("Signal", "Studio"):
+        return re.search(rf"\b{detail}\b", unescape(body)) is not None
+    return detail in body
+
+
 def check_access(pages, bodies, path, denied, board):
     stale = []
     for name, page in pages.items():
@@ -186,7 +193,7 @@ def check_access(pages, bodies, path, denied, board):
                          "/boards": visit(page, "/boards").text(), path: visit(page, path, 404).text()}
             for url, body in responses.items():
                 for detail in ("Studio", "Signal", path, f'name="card_id" value="{path.split("/")[-1]}"'):
-                    if detail in body:
+                    if contains_detail(body, detail):
                         stale.append((name, url, detail))
         else:
             visit(page, path)
@@ -261,6 +268,8 @@ def run(browser, work, output, mode):
 
 
 def main():
+    from playwright.sync_api import sync_playwright
+
     local = ROOT / ".local"
     local.mkdir(exist_ok=True)
     output = Path(tempfile.mkdtemp(dir=local, prefix="tram."))

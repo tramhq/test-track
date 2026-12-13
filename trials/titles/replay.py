@@ -1,6 +1,7 @@
 """Run from the root with python3 -m trials.titles.replay."""
 
 import argparse
+import os
 import re
 import tempfile
 from contextlib import ExitStack
@@ -212,12 +213,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     cases = ("both", "revoked", "frozen", "recovery", "canceled", "after-read")
     parser.add_argument("--case", choices=cases)
+    parser.add_argument("--engine", choices=("chromium", "firefox", "webkit"), default="chromium")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright:
         work = Path(directory)
         build(BOARD, work / "server")
         build(BOARD, work / "seed", PINS / "seed.go")
-        browser = launch(playwright)
+        if args.engine == "chromium":
+            browser = launch(playwright)
+        else:
+            engine = getattr(playwright, args.engine)
+            browser = engine.launch(executable_path=os.environ.get(args.engine.upper()))
+            print(args.engine, browser.version, flush=True)
         for mode in [args.case] if args.case else cases:
             exercise(browser, work, mode)
         browser.close()
