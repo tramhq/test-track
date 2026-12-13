@@ -49,3 +49,26 @@ when it runs. The [upstream tests](https://github.com/basecamp/fizzy/blob/64df0b
 include revocation with cleanup withheld. Observe the actual replacement
 for each pinner, including two renames before release. A queued job, a
 rendered message and a change on an open page are different observations.
+
+## Questions raised by the first attempts
+
+A reviewer lost keyboard focus on refresh. A single maintenance response
+replaced the whole list. What happens if the browser cancels a submission,
+or the response containing the list itself waits through a second edit?
+Repeat these independently. For two simultaneous edits, keep the saved
+title and make the unsaved draft recoverable by a current manager.
+
+A small notice need not mean a small read. Before measuring allocations,
+compare the full-row query at `62b229a` with the summary query at
+`43655a2`. Run on Linux amd64 with Go 1.26.12, one process, one reader,
+the pinned SQLite driver and 32 pinned cards. Keep the same short titles
+and change only the body size from zero to 64 KiB each. Use three separate
+runs per build. The change earns its place if list content and order stay
+the same and the median extra Go heap allocation per list stays under
+64 KiB for the 2 MiB of unseen text. Measure the model read alone.
+This says nothing about database page reads, throughput or total latency.
+
+Finally, start the first app on saved data, upgrade, accept a rename, then
+let the old app serve the same database. Compare an already-open tab with
+a fresh read during that rollback. A clean migration run alone would miss
+a change to what clients expect from the same URL.
