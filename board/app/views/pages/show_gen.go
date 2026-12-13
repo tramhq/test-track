@@ -24,25 +24,41 @@ func Show(card models.VisibleCard, destinations []models.Board, email string, to
 	data0.Include(PinForm(card, token))
 	add1 := data0.Group()
 //line show.html:10
+	if card.Manager {
+		var data1 view.Data
+//line show.html:12
+		data1.Text(view.Text(routes.CardRenamesPath(card.ID)))
+//line show.html:13
+		data1.Text(view.Text(token))
+//line show.html:14
+		data1.Text(view.Text(card.BoardID))
+//line show.html:15
+		data1.Text(view.Text(card.Title))
+//line show.html:17
+		data1.Text(view.Text(card.Title))
+		add1(data1)
+	}
+	add2 := data0.Group()
+//line show.html:23
 	if len(destinations) > 0 {
 		var data1 view.Data
-//line show.html:11
+//line show.html:24
 		data1.Text(view.Text(routes.CardMovesPath(card.ID)))
-//line show.html:12
+//line show.html:25
 		data1.Text(view.Text(token))
-//line show.html:13
+//line show.html:26
 		data1.Text(view.Text(card.BoardID))
-		add2 := data1.Group()
-//line show.html:18
+		add3 := data1.Group()
+//line show.html:31
 		for _, board := range destinations {
 			var data2 view.Data
-//line show.html:19
+//line show.html:32
 			data2.Text(view.Text(board.ID))
-//line show.html:19
+//line show.html:32
 			data2.Text(view.Text(board.Name))
-			add2(data2)
+			add3(data2)
 		}
-		add1(data1)
+		add2(data1)
 	}
 //line show.html:2
 	return layouts.Page(card.Title, templateShow.Render(data0))
@@ -56,6 +72,19 @@ var templateShow = view.MustParse("show.html", `{{index . 0}}
   {{index . 4}}
 </article>
 {{range index . 5}}
+  <section>
+    <form method="post" action="{{index . 0}}" autocomplete="off">
+      <input type="hidden" name="_csrf" value="{{index . 1}}">
+      <input type="hidden" name="from" value="{{index . 2}}">
+      <input type="hidden" name="original" value="{{index . 3}}">
+      <label>Card title
+        <input name="title" value="{{index . 4}}" required pattern=".*\S.*" title="Enter a card title.">
+      </label>
+      <button>Rename card</button>
+    </form>
+  </section>
+{{end}}
+{{range index . 6}}
   <form method="post" action="{{index . 0}}" autocomplete="off">
     <input type="hidden" name="_csrf" value="{{index . 1}}">
     <input type="hidden" name="from" value="{{index . 2}}">

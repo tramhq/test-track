@@ -1,6 +1,11 @@
 package controllers
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+
 	"example.com/board/app/models"
 	"example.com/board/routes"
 	"github.com/tramhq/tram/app"
@@ -8,6 +13,16 @@ import (
 )
 
 type PersonalPinsController struct{}
+
+// Only signal changes to this browser's visible list. Bind the version to the
+// session so signing in again refreshes the page's forms even for identical pins.
+func pinsVersion(cards []models.VisibleCard, token string) string {
+	mac := hmac.New(sha256.New, []byte(token))
+	for _, card := range cards {
+		fmt.Fprintf(mac, "%d %d %q %q\n", card.ID, card.BoardID, card.BoardName, card.Title)
+	}
+	return hex.EncodeToString(mac.Sum(nil))
+}
 
 func (*PersonalPinsController) Index(ctx *app.Context) error {
 	return listCards(ctx, true)

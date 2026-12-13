@@ -28,6 +28,21 @@ with the same data, run only `go tool tram dev`.
    open **My pins** and follow the poster link. **Unpin** it. Maya should
    still see her map, and Leo should still see his poster.
 
+## Try a title change
+
+With the poster pinned in both accounts after step 2, leave Leo's **My pins**
+open. As Maya, open the poster in another window, edit **Card title** and
+choose **Rename card**. Only managers of the card's current board can rename
+it. Try two quick changes. Leo should see the latest title and still be able
+to unpin it. Maya's map stays on her own list.
+
+Each visible **My pins** page checks `/pins?version` about every three seconds
+and on return to the tab. The response contains only a session-specific
+digest. A changed digest triggers a fresh page load, so a delayed response
+cannot restore an old title or a pin that is now hidden. Failed checks retry
+automatically. With JavaScript disabled, reload **My pins** manually.
+Existing databases need no new migration.
+
 ## Check a move or membership change
 
 In a fresh demo Maya manages all three boards. Only managers of **both**

@@ -10,7 +10,7 @@ import (
 )
 
 //line index.html:1
-func Index(title string, cards []models.VisibleCard, pinsOnly bool, email string, token string) view.HTML {
+func Index(title string, cards []models.VisibleCard, pinsVersion string, email string, token string) view.HTML {
 	var data0 view.Data
 //line index.html:3
 	data0.Include(Navigation(email))
@@ -22,7 +22,7 @@ func Index(title string, cards []models.VisibleCard, pinsOnly bool, email string
 		var data1 view.Data
 		add2 := data1.Group()
 //line index.html:6
-		if pinsOnly {
+		if pinsVersion != "" {
 			var data2 view.Data
 //line index.html:7
 			data2.Text(view.Text(routes.CardsPath()))
@@ -54,6 +54,14 @@ func Index(title string, cards []models.VisibleCard, pinsOnly bool, email string
 		}
 		add4(data1)
 	}
+	add6 := data0.Group()
+//line index.html:24
+	if pinsVersion != "" {
+		var data1 view.Data
+//line index.html:25
+		data1.Include(WatchPins(pinsVersion))
+		add6(data1)
+	}
 //line index.html:2
 	return layouts.Page(title, templateIndex.Render(data0))
 }
@@ -78,5 +86,8 @@ var templateIndex = view.MustParse("index.html", `{{index . 0}}
       </li>
     {{end}}
   </ul>
+{{end}}
+{{range index . 4}}
+  {{index . 0}}
 {{end}}
 `)

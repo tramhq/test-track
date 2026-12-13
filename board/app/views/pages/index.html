@@ -1,9 +1,9 @@
-{{ view Index(title string, cards []models.VisibleCard, pinsOnly bool, email string, token string) }}
+{{ view Index(title string, cards []models.VisibleCard, pinsVersion string, email string, token string) }}
 {{ layout layouts.Page(title) }}
 {{ render Navigation(email) }}
 <h1>{{ title }}</h1>
 {{ if len(cards) == 0 }}
-  {{ if pinsOnly }}
+  {{ if pinsVersion != "" }}
     <p>No pins to show. <a href="{{ routes.CardsPath() }}">Browse your cards</a> and choose Pin to save one here.</p>
   {{ else }}
     <p>No cards are available on your boards yet.</p>
@@ -20,4 +20,7 @@
       </li>
     {{ end }}
   </ul>
+{{ end }}
+{{ if pinsVersion != "" }}
+  {{ render WatchPins(pinsVersion) }}
 {{ end }}

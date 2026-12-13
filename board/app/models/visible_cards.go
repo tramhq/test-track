@@ -9,6 +9,7 @@ type VisibleCard struct {
 	Card
 	BoardName string
 	Pinned    bool
+	Manager   bool
 }
 
 // A pin follows the card, but never grants access to it. Reuse the same
@@ -19,13 +20,13 @@ const accessibleCards = `
 	JOIN memberships m ON m.board_id = b.id AND m.account_id = $1`
 
 const cardDetails = `
-	SELECT c.id, c.board_id, c.title, c.body, b.name, p.id IS NOT NULL` +
+	SELECT c.id, c.board_id, c.title, c.body, b.name, p.id IS NOT NULL, m.manager` +
 	accessibleCards + `
 	LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id`
 
 func scanVisibleCard(row db.Scanner) (VisibleCard, error) {
 	var c VisibleCard
-	err := row.Scan(&c.ID, &c.BoardID, &c.Title, &c.Body, &c.BoardName, &c.Pinned)
+	err := row.Scan(&c.ID, &c.BoardID, &c.Title, &c.Body, &c.BoardName, &c.Pinned, &c.Manager)
 	return c, err
 }
 
@@ -43,6 +44,23 @@ func ListCards(ctx db.Context, accountID string, pinsOnly bool) ([]VisibleCard, 
 
 func OpenCard(ctx db.Context, accountID string, cardID int64) (VisibleCard, error) {
 	return scanVisibleCard(ctx.DB().QueryRowContext(ctx, cardDetails+` WHERE c.id = $2`, accountID, cardID))
+}
+
+// RenameCard rejects an old edit if the card moved, the title changed or the
+// editor lost management rights. The saved pins keep pointing at this card.
+func RenameCard(ctx db.Context, actor string, cardID, boardID int64, original, title string) error {
+	if err := (CardParams{Title: title}).Validate(); err != nil {
+		return err
+	}
+	if err := db.ValidateText(original, title); err != nil {
+		return err
+	}
+	var id int64
+	return ctx.DB().QueryRowContext(ctx, `
+		UPDATE cards SET title = $5
+		WHERE id = $2 AND board_id = $3 AND title = $4
+		  AND EXISTS (SELECT 1 FROM memberships WHERE account_id = $1 AND board_id = $3 AND manager)
+		RETURNING id`, actor, cardID, boardID, original, title).Scan(&id)
 }
 
 // SetPinned checks access inside the write, including for old forms submitted

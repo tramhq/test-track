@@ -22,6 +22,7 @@ func draw(handle func(string, func(*app.Context) error)) {
 		return ctx.Redirect(routes.CardsPath())
 	})
 	drawCards(handle)
+	drawCardRenames(handle)
 	drawCardMoves(handle)
 	drawBoards(handle)
 	drawBoardRemovals(handle)
@@ -41,6 +42,21 @@ func drawCards(handle func(string, func(*app.Context) error)) {
 			return err
 		}
 		return cards.Show(ctx, id)
+	})
+}
+
+func drawCardRenames(handle func(string, func(*app.Context) error)) {
+	renames := new(controllers.RenamesController)
+	handle("POST "+routes.CardRenamesPattern, func(ctx *app.Context) error {
+		cardID, err := ctx.ID("card_id")
+		if err != nil {
+			return err
+		}
+		_, err = ctx.Form()
+		if err != nil {
+			return err
+		}
+		return renames.Create(ctx, cardID)
 	})
 }
 

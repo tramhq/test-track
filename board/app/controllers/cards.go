@@ -2,6 +2,8 @@ package controllers
 
 import (
 	"errors"
+	"net/http"
+	"strings"
 
 	"example.com/board/app/models"
 	"example.com/board/app/views/pages"
@@ -29,10 +31,19 @@ func listCards(ctx *app.Context, pinsOnly bool) error {
 		return err
 	}
 	title := "All cards"
+	version := ""
 	if pinsOnly {
 		title = "My pins"
+		version = pinsVersion(cards, session.FormToken)
+		query, err := ctx.Query()
+		if err != nil {
+			return err
+		}
+		if query.Has("version") {
+			return ctx.TextStatus(http.StatusOK, version)
+		}
 	}
-	return ctx.HTML(pages.Index(title, cards, pinsOnly, session.Email, session.FormToken))
+	return ctx.HTML(pages.Index(title, cards, version, session.Email, session.FormToken))
 }
 
 func (*CardsController) Show(ctx *app.Context, id int64) error {
@@ -49,4 +60,34 @@ func (*CardsController) Show(ctx *app.Context, id int64) error {
 		return err
 	}
 	return ctx.HTML(pages.Show(card, destinations, session.Email, session.FormToken))
+}
+
+type RenamesController struct{}
+
+func (*RenamesController) Create(ctx *app.Context, cardID int64) error {
+	session, err := auth.Require(ctx)
+	if err != nil {
+		return err
+	}
+	form, err := ctx.Form()
+	if err != nil {
+		return err
+	}
+	boardID, err := ctx.FormInt64(form, "from", false)
+	if err != nil {
+		return err
+	}
+	for _, field := range []string{"original", "title"} {
+		if len(form[field]) != 1 || ctx.File(field) != nil {
+			return ctx.TextStatus(http.StatusBadRequest, "Submit one original and one new card title.")
+		}
+	}
+	title := strings.TrimSpace(form.Get("title"))
+	if strings.ContainsAny(title, "\r\n") {
+		return app.Invalid("Use a single line for the card title.")
+	}
+	if err := models.RenameCard(ctx, session.ID, cardID, boardID, form.Get("original"), title); err != nil {
+		return err
+	}
+	return ctx.Redirect(routes.CardPath(cardID))
 }
