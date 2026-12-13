@@ -16,7 +16,9 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 git -C "$1" archive "$revision" | tar -xf - -C "$work"
 cd "$work"
-unset DATABASE_URL BUNDLE_GEMFILE BUNDLE_WITHOUT RAILS_MASTER_KEY
+# Rails also accepts URL overrides named for each connection in database.sqlite.yml.
+unset DATABASE_URL PRIMARY_DATABASE_URL CABLE_DATABASE_URL SCHEMA
+unset BUNDLE_GEMFILE BUNDLE_WITHOUT RAILS_MASTER_KEY
 export RAILS_ENV=test DATABASE_ADAPTER=sqlite SAAS=false PARALLEL_WORKERS=1 CI_PROGRESS_BAR=0
 export BUNDLE_FROZEN=true BUNDLE_PATH="${BUNDLE_PATH:-$root/.local/fizzy-gems}"
 printf 'Fizzy %s, %s\n' "$revision" "$(ruby -v)"

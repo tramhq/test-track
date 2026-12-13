@@ -1,6 +1,7 @@
 # Run from a disposable, pinned Fizzy checkout. See README.md.
 abort "Use the SQLite test environment" unless ENV["RAILS_ENV"] == "test" &&
-  ENV["DATABASE_ADAPTER"] == "sqlite" && !ENV["DATABASE_URL"]
+  ENV["DATABASE_ADAPTER"] == "sqlite" &&
+  ENV.values_at("DATABASE_URL", "PRIMARY_DATABASE_URL", "CABLE_DATABASE_URL").all?(&:nil?)
 require "test_helper"
 
 class TestTrackPinsTest < ActionDispatch::IntegrationTest
