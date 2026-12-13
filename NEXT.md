@@ -46,6 +46,15 @@ were given identical clean copies. Read that branch's own `NEXT.md` for
 progress. If the branch does not exist, nothing was lost. Start at
 **Next step**.
 
+On that branch the [measuring program](trials/quiet/measure.py) exists
+and [reproduces the old app](trials/quiet/observations.md#the-old-app).
+It found the 19 list reads per quiet minute at the database and rejected
+a reader that never checks again. The two maintainers' copies live only
+in the Lead's container until they are reviewed. If the session was lost
+before a review appears in the observations, their work is gone. Give two
+new maintainers the clean app from **Next step** and judge them with
+`python3 -m trials.quiet.measure --app <their copy>/board`.
+
 ## Next step
 
 Start with a clean app. Run from the root using Go 1.26 or 1.27. Keep

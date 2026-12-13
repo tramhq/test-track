@@ -52,12 +52,13 @@ Then share the cases below and record the second attempt.
 ## Decide what a pass means
 
 Count at the database, not in the browser. A socket or a held request
-moves work off the request count. Build Board's own router into a
-measuring program, `counted.go` in this directory, that logs every SQL statement and every
-HTTP request for each process. Keep it out of `board/`. Before trusting
-it, point it at Board `3d5b09c`. It must report the known baseline of 19
-list reads in a quiet minute for one tab. An instrument that cannot
-reproduce the old number cannot judge the new one.
+moves work off the request count. [`measure.py`](measure.py) builds the
+app unchanged against a scratch copy of its Tram. In that copy
+[`counted.go`](counted.go) logs every SQL statement for each process.
+Nothing in `board/` changes. Before trusting it, point it at Board
+`3d5b09c`. It must report the known baseline of 19 list reads in a quiet
+minute for one tab. An instrument that cannot reproduce the old number
+cannot judge the new one. [It does](observations.md#the-old-app).
 
 All runs use Linux amd64, Go 1.26.12, Tram `48de5321250d`, one fresh
 local SQLite file, two Board processes and Chrome. The reader is on one
@@ -98,5 +99,37 @@ guides, any new dependency and what could be deleted if polling stayed.
 * A copy that never checks again must fail observations 4 and 7.
 * The measuring program on the old app must count 19, as above.
 
-Results go in `observations.md` beside this page. The verdict goes in
+Results go in [observations](observations.md). The verdict goes in
 [findings](../../findings/README.md).
+
+## Run it
+
+Use the [browser setup](../pins/README.md#run-board) from the pins trial.
+
+```sh
+python3 -m trials.quiet.measure                      # every observation, about 12 minutes
+python3 -m trials.quiet.measure --only quiet         # observation 1
+python3 -m trials.quiet.measure --app ../copy/board  # judge another copy
+python3 -m trials.quiet.measure --only fresh --only away --control deaf
+```
+
+The last line is the second control. The reader's pages load and submit
+forms but can never check again. It must end with observations 4 and 7
+outside their budgets.
+
+## Changed after the plan was committed
+
+The observations and budgets above stand as written at `48535b6`. The
+measuring program differs from the plan in four ways. Each was settled
+on the old app, before reading either maintainer's work.
+
+* The plan said to log HTTP requests in each process. The program counts
+  them in the browser, by server. Statements are still logged in each
+  process.
+* A Go overlay cannot replace files in the module cache. The program
+  copies Tram to a scratch directory and points a scratch `go.mod` at it.
+* Observation 7 cuts real connections through a small relay and also
+  tells the browser it is offline. After the reader returns it saves one
+  more title. A removed reader who is connected again is the sharper
+  case.
+* Observation 8 signs out twice, once through each process.

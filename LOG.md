@@ -169,3 +169,25 @@ Read first attempts from the commits they leave.
 
 **Would reopen this.** Drew declining the merge. Then the default branch
 needs a pointer some other way and the Lead should ask him how.
+
+## 2026-12-13 · The counter found the old 19 before judging anything new
+
+The quiet trial's measuring program logs SQL in each process through a
+patched scratch copy of Tram. On Board `3d5b09c` it counted 19 list reads
+and 19 session lookups per quiet tab-minute, 159 for eight tabs and none
+with no tabs. That matches the browser count in finding 002 and confirms
+by measurement what was only read in source. A reader that can never
+check again failed observations 4 and 7. Both happened before either
+maintainer's work was read. [Numbers](trials/quiet/observations.md#the-old-app).
+
+Two things were learned on the way.
+
+* A Go build overlay refuses files in the module cache. Counting inside
+  a dependency takes a copy and a `replace`. Tram has no hook for
+  logging statements, so an application that wants to know its own query
+  count has to wrap the driver itself.
+* Read in Tram's source at the pin, not run. `jobs.Serve` starts job
+  workers only when the app passes schedules. Each worker then looks for
+  work once a second. Board passes none, which is why no tabs cost no
+  statements. An attempt that reaches across processes through the job
+  queue would start that standing work. Watch for it in observation 3.

@@ -74,8 +74,8 @@ def build_controls(work):
 
 
 @contextmanager
-def server(binary, database, address="127.0.0.1:0"):
-    with subprocess.Popen([binary], cwd=database, env={"ADDR": address},
+def server(binary, database, address="127.0.0.1:0", **settings):
+    with subprocess.Popen([binary], cwd=database, env={"ADDR": address, **settings},
                           stdout=subprocess.PIPE, text=True) as child:
         try:
             require(select.select([child.stdout], [], [], 15)[0], "server startup timed out")
