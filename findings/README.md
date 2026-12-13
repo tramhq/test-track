@@ -36,4 +36,6 @@ First isolate whether the problem belongs to the app, its documentation, an opti
 
 Check for an existing discussion. Prepare the smallest example using Tram’s [adoption blocker template](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/.github/ISSUE_TEMPLATE/adoption_blocker.md). Describe the developer’s task, the first failure, the desired outcome and any lasting or transitional constraints. Share only material cleared for public use. Route security concerns through [private reporting](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/SECURITY.md).
 
+Track each request and its outcome in [For Tram](upstream.md). Sending one needs Drew’s yes.
+
 An upstream merge changes what we can test. Close the local blocker after the original application passes on the new pinned dependency without the workaround.
