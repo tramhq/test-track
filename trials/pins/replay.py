@@ -30,6 +30,25 @@ def build(source, program, package="."):
                    check=True, cwd=source, env=dict(os.environ, GOWORK="off"))
 
 
+def launch(playwright, *, history=False):
+    executable = os.environ.get("CHROME") or shutil.which("chromium") or shutil.which("google-chrome")
+    # Playwright's default headless shell and flags can mask history restores.
+    browser = playwright.chromium.launch(
+        executable_path=executable, channel=None if executable else "chromium",
+        ignore_default_args=["--disable-back-forward-cache"] if history else None,
+    )
+    print("Chromium", browser.version, flush=True)
+    return browser
+
+
+def seed(binary, seeder, database):
+    subprocess.run([binary, "migrate"], cwd=database, env={}, check=True)
+    credentials = json.loads(subprocess.check_output(
+        [seeder], input=SCENARIO, cwd=database, env={}, text=True))
+    require(set(credentials) == {"Mira", "Jules", "Lee"}, "incorrect fixture")
+    return credentials
+
+
 def build_controls(work):
     """Keep the real move. Break the list query, then the markup, separately."""
     copy = work / "fault"
@@ -181,10 +200,7 @@ def run(browser, work, output, mode):
     binary = work / (mode if mode in ("faulty", "hidden") else "server")
     database = work / ("db-" + mode)
     database.mkdir()
-    subprocess.run([binary, "migrate"], cwd=database, env={}, check=True)
-    credentials = json.loads(subprocess.check_output(
-        [work / "seed"], input=SCENARIO, cwd=database, env={}, text=True))
-    require(set(credentials) == {"Mira", "Jules", "Lee"}, "incorrect fixture")
+    credentials = seed(binary, work / "seed", database)
 
     with ExitStack() as clients, ExitStack() as servers:
         origin = servers.enter_context(server(binary, database))
@@ -254,9 +270,7 @@ def main():
         build(BOARD, work / "server")
         build(BOARD, work / "seed", HERE / "seed.go")
         build_controls(work)
-        executable = os.environ.get("CHROME") or shutil.which("chromium") or shutil.which("google-chrome")
-        browser = playwright.chromium.launch(executable_path=executable)
-        print("Chromium", browser.version, flush=True)
+        browser = launch(playwright)
         for mode in ("live", "restart", "faulty", "hidden"):
             run(browser, work, output, mode)
         browser.close()

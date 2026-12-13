@@ -1,27 +1,24 @@
-"""Check Back separately: a restored document can skip the server entirely."""
+"""Check Back separately. A restored document can skip the server entirely."""
 
+import argparse
 import json
-import os
-import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 
-from replay import BOARD, HERE, SCENARIO, act, build, require, server, sign_in, visit
+from replay import BOARD, HERE, SCENARIO, act, build, launch, require, seed, server, sign_in, visit
 
 
-# Observe before page code responds to pageshow. Store only booleans for the
-# test in this tab, including whether this was a real history restoration.
+# Sample before the page's own pageshow handler can request a reload. Save
+# only a boolean per tab. A time origin also identifies a surviving document
+# when page scripts are disabled.
 OBSERVER = """
 addEventListener("pageshow", event => {
   if (event.persisted) {
     const text = document.title + document.body.innerHTML;
-    sessionStorage.setItem("restored", JSON.stringify({
-      stale: text.includes("Signal") || text.includes("Studio")
-    }));
+    sessionStorage.setItem("restored", text.includes("Signal") || text.includes("Studio"));
   }
 }, {capture: true});
 """
@@ -30,12 +27,13 @@ addEventListener("pageshow", event => {
 def leave(page, path, other):
     response = visit(page, path)
     require(response.headers.get("cache-control") == "no-store", "expected no-store")
-    require("Signal" in response.text() or "Studio" in response.text(), "no detail to restore")
-    page.evaluate("sessionStorage.removeItem('restored')")
+    require(("Studio" if path == "/boards" else "Signal") in response.text(), "no detail to restore")
+    origin = page.evaluate("performance.timeOrigin")
     visit(page, other)
+    return origin
 
 
-def back(page, path, status):
+def back(page, path, status, origin):
     responses = []
 
     def record(response):
@@ -47,20 +45,35 @@ def back(page, path, status):
     page.wait_for_url("**" + path, wait_until="commit")
     # The restored page may be replaced between commit and our first read.
     page.wait_for_function("document.readyState === 'complete' && !document.querySelector('main[aria-busy=true]')")
-    restored = page.evaluate("JSON.parse(sessionStorage.getItem('restored'))")
-    if restored and restored["stale"]:
+    restored, current = page.evaluate("[sessionStorage.getItem('restored'), performance.timeOrigin]")
+    page.remove_listener("response", record)
+    if restored == "true" or (current == origin and not responses):
+        # Check the same user's actual access even in a failing run.
+        visit(page, path, status)
         return "stale restored document"
-    # A page cleared on the way out must obtain a fresh decision on return.
     require(responses == [status], f"{path}: expected one fresh {status}, got {responses}")
-    require("Signal" not in page.content() and "Studio" not in page.content(), f"{path}: stale detail")
-    return "restored and refreshed" if restored else "fresh navigation"
+    return "restored and refreshed" if restored == "false" else "fresh navigation"
 
 
-def exercise(browser, origin, users):
+def check_current(page, target, who, still_allowed):
+    if not still_allowed:
+        require("Signal" not in page.content() and "Studio" not in page.content(), f"{target}: stale detail")
+    if target == "/pins":
+        rows = page.locator("ul.cards > li")
+        actual = [(row.locator("h2 a").text_content(), row.locator(".board-name").text_content())
+                  for row in rows.all()]
+        expected = [("Map" if who == "Mira" else "Tide", "Commons")]
+        if still_allowed:
+            expected.append(("Signal", "Studio"))
+        require(sorted(actual) == sorted(expected), f"{who}: unexpected pins or board names {actual}")
+
+
+def exercise(browser, origin, users, scripts):
     pages = {}
     for name, login in users.items():
-        context = browser.new_context(base_url=origin)
-        context.add_init_script(OBSERVER)
+        context = browser.new_context(base_url=origin, java_script_enabled=scripts)
+        if scripts:
+            context.add_init_script(OBSERVER)
         context.set_default_timeout(8000)
         page = pages[name] = context.new_page()
         sign_in(page, login)
@@ -69,44 +82,52 @@ def exercise(browser, origin, users):
     for action in steps[0]["actions"]:
         act(pages, *action)
     cases = []
-    for step, person, other in zip(steps[1:], ("Mira", "Jules"), ("Map", "Tide"), strict=True):
-        pins = pages[person]
-        visit(pins, "/pins")
-        path = pins.get_by_role("link", name="Signal", exact=True).get_attribute("href")
-        other_path = pins.get_by_role("link", name=other, exact=True).get_attribute("href")
-        tabs = {"/pins": pins, path: pins.context.new_page(), "/cards": pins.context.new_page()}
-        if person == "Jules":
-            tabs["/boards"] = pins.context.new_page()
-        for target, tab in tabs.items():
-            leave(tab, target, other_path)
+    for step in steps[1:]:
+        moved = step["observe"] == "moved"
+        away = []
+        for person in (("Mira", "Jules") if moved else ("Jules",)):
+            pins = pages[person]
+            visit(pins, "/pins")
+            path = pins.get_by_role("link", name="Signal", exact=True).get_attribute("href")
+            other = "Map" if person == "Mira" else "Tide"
+            other_path = pins.get_by_role("link", name=other, exact=True).get_attribute("href")
+            # Jules still has Signal after the move, but the board name must change.
+            allowed = moved and person == "Jules"
+            targets = ["/pins"] if allowed else ["/pins", path, "/cards"]
+            if not moved:
+                targets.append("/boards")
+            for target in targets:
+                tab = pins.context.new_page()
+                previous = leave(tab, target, other_path)
+                away.append((person, tab, target, previous, 404 if target == path else 200, allowed))
+
         for action in step["actions"]:
             act(pages, *action)
-        for target, tab in tabs.items():
-            state = back(tab, target, 404 if target == path else 200)
-            print(person, target, state, flush=True)
+        for person, tab, target, previous, status, allowed in away:
+            state = back(tab, target, status, previous)
+            check_current(tab, target, person, allowed)
+            print(step["observe"], person, target, state, flush=True)
             cases.append(state)
-            if target == "/pins" and state != "stale restored document":
-                require(tab.locator("h2 a").all_text_contents() == [other], "unrelated pin lost")
             tab.close()
 
-    require("stale restored document" not in cases, "Back restored details after loss of access")
-    require("restored and refreshed" in cases, "inconclusive: no back/forward cache restoration observed")
+    if "stale restored document" in cases:
+        raise SystemExit("FAIL Back restored old details despite the correct fresh response")
+    if "restored and refreshed" not in cases:
+        raise SystemExit("Inconclusive: no back/forward cache restoration observed")
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-javascript", action="store_true", help="probe the limit of the page script")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as playwright:
         work = Path(tmp)
         build(BOARD, work / "server")
         build(BOARD, work / "seed", HERE / "seed.go")
-        subprocess.run([work / "server", "migrate"], cwd=work, env={}, check=True)
-        credentials = json.loads(subprocess.check_output(
-            [work / "seed"], input=SCENARIO, cwd=work, env={}, text=True))
-        executable = os.environ.get("CHROME") or shutil.which("chromium") or shutil.which("google-chrome")
-        browser = playwright.chromium.launch(executable_path=executable,
-            ignore_default_args=["--disable-back-forward-cache"])
-        print("Chromium", browser.version)
+        credentials = seed(work / "server", work / "seed", work)
+        browser = launch(playwright, history=True)
         with server(work / "server", work) as origin:
-            exercise(browser, origin, credentials)
+            exercise(browser, origin, credentials, not args.no_javascript)
         browser.close()
 
 
