@@ -66,7 +66,12 @@ func MoveDestinations(ctx db.Context, actor string, from int64) ([]Board, error)
 	if err != nil {
 		return nil, err
 	}
-	return db.Collect(rows, scanBoard)
+	// The menu asks for two columns even when the generated board changes.
+	return db.Collect(rows, func(row db.Scanner) (Board, error) {
+		var board Board
+		err := row.Scan(&board.ID, &board.Name)
+		return board, err
+	})
 }
 
 func MoveCard(ctx db.Context, actor string, cardID, from, to int64) error {
