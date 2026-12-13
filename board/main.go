@@ -1,0 +1,40 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"syscall"
+
+	_ "example.com/board/db/migrate"
+	"example.com/board/internal/router"
+	"github.com/tramhq/tram/app"
+	"github.com/tramhq/tram/db"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	if err := run(ctx, os.Args[1:]); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(ctx context.Context, args []string) error {
+	if len(args) == 1 && args[0] == "migrate" {
+		return db.Migrate(ctx, "")
+	}
+	if len(args) != 0 {
+		return fmt.Errorf("usage: board [migrate]")
+	}
+	database, err := db.Open(ctx, os.Getenv("DATABASE_URL"))
+	if err != nil {
+		return err
+	}
+	defer database.Close()
+	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM)
+	defer stop()
+	return app.Serve(ctx, os.Getenv("ADDR"), router.New(database))
+}

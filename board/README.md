@@ -1,0 +1,204 @@
+# Board
+
+Run these commands in the folder with `go.mod`. `go tool tram` uses this app’s version of Tram.
+
+Reviewing a change? On a clean copy, run `go tool tram generate --check` first. If it lists files, stop. Run `go tool tram generate` in the working copy, review and commit the generated changes and check the new commit. `go tool tram test` regenerates first and can hide an incomplete submission. A plain `go build` can still compile the previous page.
+
+Check that `DATABASE_URL` points to this app’s development database. If unset, migrations update `tram.sqlite3` here.
+
+For an **existing** database, inspect the recorded app versions before migrating. With trusted app code, run `DATABASE_URL=path/to/copy.sqlite3 go tool tram db:status` or use your PostgreSQL URL. A pending version is normal. If this build lacks an applied migration, stop and check the target and app revision. Restore the missing registration from version control. Never remove a history row to get past the check. This command builds and initializes `db/migrate` and its imports. It skips the rest of the app. See `go tool tram db:status --help` for limits.
+
+Tram’s migration commands stop before writing if the target schema has application tables but no Tram migration history. Leave `db/schema.json` for the generated schema. Use a separate SQLite filename or PostgreSQL URL. A deployed migration passes `""` as the dump path to `db.Migrate`.
+
+```sh
+go tool tram test
+go tool tram db:migrate
+go tool tram dev
+```
+
+Open [the app](http://127.0.0.1:3000/) once the server is ready.
+
+If the app needs sign-in, check [main.go](main.go) for the account command. After migrating, add a development account with `go run . account:add --dev` for generated authentication or `go run . author:add --dev` for the reference blog. Use the prompts. For a standalone deployment the same command omits `--dev`. Development accounts and deployed accounts are separate.
+
+## Read another app’s data
+
+Skip migrations on the source. Pass an existing SQLite filename or PostgreSQL URL to `db.OpenReader(ctx, source)`. Write the query against the existing columns and enforce your app’s publication and access rules. See `go doc github.com/tramhq/tram/db.OpenReader` for connection defaults and permissions.
+
+For standard resources you can choose a public URL without renaming the table or Go helpers. For example, add `Segment: "stories"` to an existing `posts` declaration and `Segment: "replies"` to its nested `comments` declaration. Keep `Under: "posts"`. After `go tool tram generate`, `routes.PostCommentsPath(7)` returns `/stories/7/replies`. The previous paths get no automatic redirects. Check links, form submissions and any URLs saved outside the app before switching.
+
+To keep an existing read address, give a `route.Show` resource a `Path` such as `"/{year}/{month}/posts/{id}.md"`. Each name supplies a string to `Show`. Generate the routes and try the exact old link in a test. See `go doc github.com/tramhq/tram/route.Resource`. Use `ctx.Markdown(text)` for the source without rendering it.
+
+## Follow one request
+
+Run `go tool tram --help` for the commands in your pinned version. Add `--help` after a command, as in `go tool tram generate --check --help`, to read about it without changing this app.
+
+1. Run `go tool tram routes` to find the method, URL, action, path helper and permitted body fields declared in [config/routes.go](config/routes.go). It works before migration and while the app is broken. A dash in `PERMIT` means Tram binds no fields for the action. Check the controller for other inputs, including uploads, and for access rules. Test a real request.
+2. Find the action and its tests in [app/controllers](app/controllers/). Follow calls into the model and the [HTML view](app/views/). Startup and the HTTP handler live in [main.go](main.go).
+3. Add a test for the behavior you want. Run `go tool tram test` to regenerate and test in isolation.
+
+For a GET form, call `query, err := ctx.Query()`. Return `err` for a malformed query. Check `len(query["q"])` before `query.Get("q")` if your action expects at most one value. Use `net/url` to build links, for example `url.Values{"q": {term}}.Encode()`. That keeps a literal plus sign distinct from a space. Submitted values can appear in shared links and browser history.
+
+For an example of `if`, `else` and `for` in a view, run `go doc github.com/tramhq/tram/view`.
+
+Edit source files. Tram owns `db/schema.json` and files ending in `_gen.go`. For a route or view change, run `go tool tram generate`. For a schema change, add a migration in [db/migrate](db/migrate/) and run `go tool tram db:migrate`. Both commands work while the controller is broken. Review the generated diff with your changes.
+
+## Test two people in one app
+
+In a controller test, import your app’s `apptest` package. Each `apptest.New(t)` creates an isolated app. Use `NewBrowser()` to share its data, fixtures, cache, jobs, mail and uploads. Each new browser starts signed out. With generated sign-in, try this in a test.
+
+```go
+author := apptest.New(t)
+author.As(author.LoginAccount("first"))
+reader := author.NewBrowser()
+reader.As(reader.LoginAccount("other"))
+```
+
+Make requests in turn with `author.Get(path)` and `reader.Post(path, form)`. Each browser keeps its own cookies. Calling `As` again switches that browser’s account.
+
+After `As`, `Post` supplies the browser’s current token unless you set `_csrf`, so use `FormToken()` only to read a hidden `_csrf` field. `AssertEmailEnqueued(want)` checks that the app queued one matching message and no others.
+
+## Recover from a migration error
+
+Check which version failed. If the command rejected a field before recording its version, correct that migration and rerun `go tool tram db:migrate`. For example, a required title uses `t.String("title").Null(false)`. For deployment, rebuild before retrying `./server migrate`. Earlier successful versions stay applied.
+
+An upgrade skips recorded versions. Editing one will not change an existing database. For a missing writable field, add a new migration. If an old command recorded an invalid field, plan a repair on a copy and preserve later writes. If the app owns its tables, also [try a fresh install](#run-the-compiled-app). Create each parent before the child that references it, even within a single version.
+
+## Run the compiled app
+
+For an app that owns its tables, first run its migrations and tests in development. Then try the built server in a fresh directory on Linux. These commands start with an empty SQLite database. The two `env -i` calls keep the parent shell’s database, storage and mail settings out of the trial.
+
+```sh
+(
+  set -e
+  demo=$(mktemp -d)
+  printf 'Trial directory %s\n' "$demo"
+  CGO_ENABLED=0 go build -o "$demo/server" .
+  cd "$demo"
+  env -i ./server migrate
+  env -i ADDR=127.0.0.1:3001 ./server
+)
+```
+
+Open [the local server](http://127.0.0.1:3001/) and stop it with Ctrl+C. To keep the same data on restart, run the last command in the printed directory. `./server migrate` runs the migrations in the binary. It cannot regenerate source files. Check [main.go](main.go) if this app has customized startup or uses someone else's schema.
+
+If the app requires sign-in, use a new test login for this empty database. In another terminal in the printed directory, run `env -i ./server account:add` for generated sign-in or `env -i ./server author:add` for the reference blog. Enter a test email address and a password of at least 15 characters. Visit [the sign-in page](http://127.0.0.1:3001/sessions) to sign in, check the current identity or sign out.
+
+## Add a feature
+
+A scaffold starts public. Anyone can submit a form and read saved fields. Use the auth generator for credentials. Check access before storing private data. If you take a field out of `Permit`, check the form and the values shown on a validation error too.
+
+For a new resource, try `go tool tram generate scaffold Article title:string body:text`, then migrate and test. Check existing routes and names first. Fields can use `string`, `text` or `integer` for a signed 64-bit whole number. Scaffold the parent first for a field such as `article:references`.
+
+For example, try these two public scaffolds in a fresh app with test data. Skip the first command if you already have the generated Account resource.
+
+```sh
+go tool tram generate scaffold Account name:string
+go tool tram generate scaffold Invoice account:references amount_cents:integer status:string
+go tool tram db:migrate
+go tool tram test
+```
+
+Start the server and open `/accounts`. Create an account, then add an invoice on that account’s page. Enter `1250` cents and `draft` for the status. Both fields are required. This account owns invoices. Signing in alone gives no protection to these public forms.
+
+If the app has no sign-in yet, `go tool tram generate auth` prints the next steps. Existing actions stay public. Protect the write itself with `auth.Require(ctx)`. See `go doc github.com/tramhq/tram/auth`.
+
+For one private row per signed-in account, set the owner from the session and check it on every read and write. In the migration, make the owner column non-null and add a unique index after creating the table, for example `return m.AddUniqueIndex("drafts", "author_id")`. Two tabs can both see an empty form. Let the database enforce the limit and handle the losing save in the app. See `go doc github.com/tramhq/tram/db.Migrator.AddUniqueIndex`.
+
+For a checkbox, `go tool tram generate migration add invoices recurring:boolean` adds a Go `bool` with a false default. [Review and apply the migration](#add-a-column). Permit a checkbox only when visitors may set the value. Set its `value="true"` and let an unchecked box omit the field. For a required yes or no decision, send exactly one `true` or `false`. See `go doc github.com/tramhq/tram/app.Context.FormBool`.
+
+For file uploads, see `go doc github.com/tramhq/tram/storage`. Keep local objects in `var/storage/` and back them up together with the database.
+
+When a form has no table, set `Form: true` in the route. List the accepted body fields in `Permit` and use string fields on the controller’s parameter struct. For a resource named `pairs`, put `PairsController` and `PairParams` in the controllers package. A permitted `draft_id` field maps to `DraftID`. If a field must be a single whole number, call `ctx.Form()` and then `ctx.FormInt64(form, "revision", false)`. Check both errors. Parsing only the first string misses duplicates. For an action that reads a boolean by hand, use `Form: true`, check access and call `ctx.FormBool(form, "saved", false)` on the form. This requires a single `true` or `false`. Leave `Permit` out if the action needs no generated fields. See `go doc github.com/tramhq/tram/app.Context.FormInt64`.
+
+When handing off a change, give the path to try, what a visitor can see or do, the files you edited, the checks you ran and anything still unverified.
+
+### Check a rejected form
+
+In the Article scaffold above, add this case beside the create test. Use the same app imports and add `net/http`.
+
+```go
+func TestArticleNeedsTitle(t *testing.T) {
+    s := apptest.New(t)
+    form := apptest.Form{"title": " ", "body": "Keep my draft"}
+    page := s.Post(routes.ArticlesPath(), form).AssertStatus(http.StatusUnprocessableEntity)
+    page.AssertContains("Title is required.")
+    page.AssertContains("Keep my draft")
+}
+```
+
+Keep the response **returned by** `AssertStatus`. A content check on the original response expects HTTP 200. See `go doc github.com/tramhq/tram/apptest.Response`.
+
+## Add a column
+
+Try this in a development app with a scaffolded Post whose `posts` table appears in `db/schema.json` without `reading_minutes`. Use the exact table name.
+
+```sh
+go tool tram generate migration add posts reading_minutes:integer
+```
+
+Tram writes one editable file in [db/migrate](db/migrate/). It builds and initializes that package and its imports without a database connection. Use trusted code that only registers migrations at startup. Review the file and check pending migrations and custom model methods for conflicts the generator can miss.
+
+The version string in `db.Migration` determines the order even if you rename the file. If Tram cannot choose a later timestamp, write a migration by hand with a version that sorts after all registered versions. Never edit an applied migration.
+
+To check the upgrade, point `DATABASE_URL` at a development copy with existing records. Run `go tool tram db:migrate` to apply the migration and regenerate. Check the records and the generated diff. Run `go tool tram test` to check a fresh install in isolation.
+
+Existing rows and old writers that omit the field get zero for `integer`, false for `boolean` or an empty string for `string` and `text`.
+
+### Let authors enter optional minutes
+
+The migration leaves forms and permissions alone. If visitors may set this field, add `"reading_minutes"` to the posts route’s `Permit` in `config/routes.go`. For a scaffolded Post, add `ReadingMinutes string` to `app/views/posts/input.go` and put this control inside the form in `app/views/posts/index.html`.
+
+```html
+<label>Reading time in minutes (optional)
+  <input type="text" name="reading_minutes" inputmode="numeric"
+         pattern="[+]?[0-9]+" title="Enter zero or a positive whole number."
+         data-tram-integer value="{{ input.ReadingMinutes }}">
+</label>
+```
+
+The pattern catches `4.0` before the browser sends the form. The starter’s script checks the signed 64-bit range. On the server, missing or blank input binds to zero for this column. A fraction, overflow or repeated value returns 400 before the action runs.
+
+If zero means no estimate, show only positive values. Reject negative minutes in `PostParams.Validate` with `db.Invalid`. The scaffolded controller returns 422 for that error. To keep the original spelling, including a blank or `007`, call `form, err := ctx.Form()` in the validation error branch, check the error and set `ReadingMinutes: form.Get("reading_minutes")` in `posts.Input`. Run `go tool tram test` after the route and view changes.
+
+## Save two changes together
+
+Use `ctx.Transaction` in an action when two database writes must succeed together. Pass `tx` to both model calls. With a Post and a nested Comment, the action can save the first reply along with the post.
+
+```go
+err := ctx.Transaction(func(tx *app.Tx) error {
+    post, err := models.Posts().Create(tx, postParams)
+    if err != nil {
+        return err
+    }
+    _, err = post.Comments().Create(tx, commentParams)
+    return err
+})
+if err != nil {
+    return err
+}
+```
+
+Here `postParams` and `commentParams` contain the permitted values. If the action already declared `err`, use `err = ctx.Transaction(...)`. A returned error rolls back both writes. Send the response after the transaction finishes. See `go doc github.com/tramhq/tram/app.Context.Transaction`.
+
+## Upgrade Tram
+
+Skip these steps if `go.mod` uses `replace` for a local Tram checkout. Back up the database and uploads together. On a development copy, set `TRAM_VERSION` to a version or commit.
+
+```sh
+go get "github.com/tramhq/tram@${TRAM_VERSION:?set TRAM_VERSION}"
+go mod tidy
+```
+
+Choose the regeneration step by who owns the schema.
+
+* **Tram owns the schema.** Check `DATABASE_URL` points at your development copy, then run `go tool tram db:migrate`.
+* **This app only reads another app’s tables.** Leave `DATABASE_URL` and any source connection settings unset. Run `go tool tram generate`. It uses the checked-in schema and does not contact the source.
+
+Finish the upgrade and run the app tests.
+
+```sh
+go mod tidy
+go tool tram test
+```
+
+The first `go mod tidy` adds checksums the new CLI may need. The second picks up imports after regeneration. Review the diff and check old links and uploads before deploying.
