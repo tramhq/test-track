@@ -39,3 +39,26 @@ Mira must lose Signal at the move. Jules must keep it until revocation. Both kee
 Check the full response separately for stale board or card details. Repeat with a restart and verify one user can unpin without affecting another. A matching JSON file alone proves neither the capture’s origin nor these additional behaviors. Before closing the trial, repeat it from a clean checkout and make a disposable faulty copy fail by ignoring the move.
 
 The first run covers sequential requests. Broadcasts, concurrent edits, large lists, restoration after revocation and production throughput remain separate questions.
+
+## A separate question before we run the comparison
+
+Can identical results here conceal different saved preferences? After the last
+snapshot, have Lee move Signal back to Commons without anyone touching a pin.
+Confirm both people can open it again. Read their lists and Lee’s once more.
+A missing pin on a readable card distinguishes forgetting from temporarily
+hiding it. The request leaves that choice open, so keep this observation out
+of the nine-list score.
+
+Fizzy queues cleanup on a [card move](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/card/accessible.rb)
+and on [access removal](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/access.rb).
+On fresh copies, vary just two things.
+
+* Run card cleanup just after the moved snapshot or wait until Signal returns.
+* Run membership cleanup just after the revoked snapshot or wait until Signal returns.
+
+Drain the remaining cleanup jobs after the return. Compare all four schedules
+with the same uninterrupted user actions. Record the first three snapshots
+in every run. For an app without those jobs, run the round trip once and
+repeat it across a process restart. If timing alone changes the outcome, a
+team needs to choose and test a retention policy before adopting a cleanup
+strategy. That result alone would give us no reason to change Tram.
