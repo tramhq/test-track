@@ -1,5 +1,7 @@
 # A title changes while My pins is open
 
+[Request](request.md) · [Decision](../../findings/002-delayed-titles.md) · [Observations](observations.md) · [Run Board](#run-board)
+
 **Decision before building.** Can a maintainer keep the list current
 with an ordinary read of Board's existing data? Ask Tram for a delivery
 change only if a repeatable failure survives a simple application
@@ -72,3 +74,95 @@ Finally, start the first app on saved data, upgrade, accept a rename, then
 let the old app serve the same database. Compare an already-open tab with
 a fresh read during that rollback. A clean migration run alone would miss
 a change to what clients expect from the same URL.
+
+## Cost of leaving a tab open
+
+Before counting requests, set a decision for the next handoff. Use
+Board `3d5b09c`, its pinned Tram and SQLite, Go 1.26.12 and full Chromium
+156 on Linux amd64. Start two local Board processes on one fresh database.
+Give Jules two pins in one visible tab. Count the tab's HTTP requests
+for 60 seconds without editing, navigating or intercepting responses.
+Then rename Signal as Lee through the other process. Check the open list
+against a fresh page. Run three times on separate databases.
+
+If the list falls behind, address delivery across processes first.
+If all three converge but the median exceeds two quiet requests per
+minute, investigate how to cut idle reads while keeping these semantics.
+Two is a research target, roughly one tenth of the nominal polling
+frequency. It is not a user requirement. Count HTTP requests and the
+list reads implied by these handlers. Leave server capacity, bytes on
+the network and latency under load open.
+
+## Run Board
+
+Follow the [browser setup](../pins/README.md#run-board) first. From the
+repository root with Go 1.26 or 1.27 and the Playwright environment active,
+run the following.
+
+```sh
+export GOWORK=off
+unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+go -C board tool tram generate --check
+go -C board tool tram test
+go -C board test -count=1 -v ../trials/titles/queue_test.go
+.local/browser/bin/python -m trials.titles.replay
+```
+
+The [job check](queue_test.go) uses Tram's test queue. It holds a job
+while a membership and a title change, then observes Board's query in
+that transaction. The app itself starts no title worker.
+
+The [browser replay](replay.py) builds Board and starts with a new SQLite
+file for each case. It uses the [three-person fixture](../pins/scenario.json).
+Lee moves Signal to Studio. Lee pins Map, Jules pins Tide and then both
+pin Signal. Lee edits in a separate tab. Neither list needs a manual reload.
+
+Use `--case revoked` to run only the delayed removal. Use `--case frozen`
+to see the expected rejection of a sender that chose recipients too early.
+Both lists should still be right in the broken run. Omit `--case` to also
+check ordinary delivery, a failed read, a canceled submission, late HTML,
+a late confirmation, competing edits, a changed login and a narrow window.
+The late confirmation reports whether an earlier title appeared briefly.
+The test requires the final list to match a fresh read. Repeat with
+`--engine firefox` or `--engine webkit` after installing those engines.
+
+## Repeat the rollback
+
+Use a checkout that includes the original commits. This starts both
+binaries in turn on the same local address with a disposable database.
+
+```sh
+old=$(mktemp -d)
+git archive 5a639c1 board | tar -x -C "$old"
+.local/browser/bin/python -m trials.titles.upgrade "$old/board"
+```
+
+Look for the new title after upgrading, a working Unpin after rolling
+back and both writes after restarting the new build. To repeat the
+earlier failure with the same old app, use a separate copy.
+
+```sh
+early=$(mktemp -d)
+git archive 44e7c1c board trials | tar -x -C "$early"
+py="$PWD/.local/browser/bin/python"
+(cd "$early" && "$py" -m trials.titles.upgrade "$old/board")
+```
+
+That command should fail while the new tab waits for the old server's
+unpin. Other counterexamples and the [allocation comparison](observations.md#cost-of-an-unchanged-list)
+have separate recipes.
+
+## Run Fizzy separately
+
+The [Rails setup](../pins/README.md#run-the-rails-comparison-separately)
+uses the pinned public repository with Ruby 4.0.10 and SQLite.
+
+```sh
+trials/pins/replay-fizzy /path/to/fizzy
+```
+
+After the upstream tests and the move comparison, this runs
+[five delivery tests](fizzy_test.rb) through Rails requests. They select
+jobs by class and inspect the recorded Turbo replacements for each user.
+This measures messages under the Rails test adapter. It does not run a
+Fizzy browser or require Rails to build Board.
