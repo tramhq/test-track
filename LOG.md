@@ -46,3 +46,75 @@ outside evidence.
 
 **Would reopen this.** A verification failure at `3cee869` that the
 hosted checks missed.
+
+## 2026-12-13 · History before this log, reconstructed
+
+Nobody wrote these down as decisions. The inheriting Lead read them out
+of commits and findings. Treat each as the record's best account, not
+as the earlier Lead's reasoning.
+
+| Decision | Reason the record gives | Where |
+| --- | --- | --- |
+| Start with Fizzy's personal pins after a board move. | A small change in access tests whether a team can keep rules correct as a feature evolves. | `3262e30` |
+| Keep one app, Board, with its migrations and history. | The vision asks for one substantial application so later changes have consequences. | `57d16c7` |
+| Pin public Tram `48de5321250d` and try newer revisions only in disposable copies. | A comparison needs a fixed dependency. Five upgrades were tried and none moved the pin. | [Baselines](BASELINES.md#pins) |
+| Record the retention question before the first build. | Two apps could show the same nine lists and keep different pins. | `e697411` |
+| Hide a pin while access is gone and keep the row. | It costs one row and no cleanup job. Fizzy's two cleanup jobs gave four outcomes by timing alone. | [Finding 001](findings/001-personal-pins.md) |
+| Clear and refresh a page that Back restores. | Chromium restored a stale private page without a request. | `5a639c1` |
+| Send a notice with no title and read the list again under the current login. | A sender that chose its recipients early leaked a title to a removed reader while both screens looked right. | [Finding 002](findings/002-delayed-titles.md) |
+| Check for changes every three seconds instead of using Tram's stream. | The maintainer read Tram's stream contract as public snapshots on one router. A personal list has per-session forms. | [Titles observations](trials/titles/observations.md#what-changed-hands) |
+| Work on idle reads before asking for delivery across processes. | The edit arrived in all three two-process runs. The quiet minute cost 19 list reads. | `74e9caa`, `9c35622` |
+| Ask Tram for two guide examples and no API. | Ordinary app code passed both trials. | [For Tram](findings/upstream.md#requests) |
+
+**Not in the record.** Who the maintainers and reviewers were, their
+own reports, whether Drew reviewed PR #1 and whether anything was sent
+to Tram.
+
+## 2026-12-13 · The inherited results hold on a second machine
+
+**Done.** From a clean checkout at `cb6ad51` the inheriting Lead repeated
+every check the machine could run. [Baselines](BASELINES.md#results-we-rely-on)
+lists each one. All held on Go 1.26.12 and Chrome for Testing 158, two
+major versions past the first runs. Board also took the documented
+upgrade to Tram `8851fe55dd89` with no edit.
+
+**Not repeated.** The Rails runs need Ruby 4.0.10. Firefox, WebKit,
+Go 1.27.5 and PostgreSQL 17.12 were not installed. Those rows stay
+first-run only.
+
+**What slowed the inheritor.** A clone with one branch. A stale handoff
+on the default branch. A prose count of four evaluator controls where
+five now run. Reviewers named in findings with nothing to say who they
+were. None of it was in the code. All of it was in how the work was
+left.
+
+**This is a self-check.** The Lead who repeated these results is the
+Lead who will build on them. A second machine and newer tools count
+for something. A second mind did not look.
+
+## 2026-12-13 · Conventions for surviving a lost session
+
+**Decided.** `main` is the handoff and always names unfinished work.
+[NEXT.md](NEXT.md) has five fixed sections. This log records why.
+[BASELINES.md](BASELINES.md) holds pins, numbers and every outside
+revision we cite. [findings/upstream.md](findings/upstream.md) tracks
+what we ask of Tram. [bin/check-handoff](bin/check-handoff) fails in
+hosted checks when a page, link, cited commit or pin goes wrong.
+[AGENTS.md](AGENTS.md#arriving-with-no-memory) tells a newcomer what to
+run first and records the Lead's brief in Drew's words.
+
+**Why a check.** The pull request asked whoever integrated it to keep
+the individual commits. A squash would have broken 24 cited revisions
+and every `git archive` recipe without any test noticing. A request in
+prose is a wish. Now a stranded commit fails the build.
+
+**Rejected.** A decision log as large as Tram's. It has 2,218 lines and
+a new Lead needs the last few decisions first. GitHub issues as the
+backlog. They are missing from a clone and a session may lack the
+credentials to read them, as happened with Tram's tracker today. Notes
+kept outside the repository. The next Lead may be a different kind of
+session with no access to them.
+
+**Would reopen this.** A fresh Lead who still starts in the wrong place.
+Try it. Hand a new session this repository with no prompt beyond
+"continue" and record its first wrong turn.

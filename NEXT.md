@@ -5,10 +5,12 @@ fewer repeated reads?** Use the [request](trials/quiet/request.md). Decide
 whether ordinary reads should stay, a small application change pays for
 itself or a specific gap in Tram deserves a separate example.
 
-## What we know
+[Lead instructions](AGENTS.md) · [Why we got here](LOG.md) · [Baselines](BASELINES.md) · [Asked of Tram](findings/upstream.md)
 
-* [Personal pins](findings/001-personal-pins.md) separates the saved
-  preference from current access. [Delayed titles](findings/002-delayed-titles.md)
+## State
+
+* Two findings stand. [Personal pins](findings/001-personal-pins.md)
+  separates the saved preference from current access. [Delayed titles](findings/002-delayed-titles.md)
   checks the responses and the final screen independently. Keep both
   behaviors and the [rollback check](trials/titles/README.md#repeat-the-rollback).
 * Board `3d5b09c` includes the application at `509c8fb` and the updated
@@ -24,10 +26,20 @@ itself or a specific gap in Tram deserves a separate example.
 * An earlier title already read before a move can briefly appear after
   it. Automatic recovery needs scripts and a connection. Preserve those
   limits when interpreting a pass.
+* A new Lead inherited the project on 13 December 2026 with no access to
+  the earlier conversation and [repeated the results](BASELINES.md#results-we-rely-on)
+  that the machine allowed. All of them held. The Rails runs, two browser
+  engines and PostgreSQL were not repeated.
 
-## Start with a clean app
+## In flight
 
-Run from the root using Go 1.26 or 1.27. Keep the Git history here.
+Nothing is half done. The quiet trial has a plan and no build. When it
+starts, name its branch here first.
+
+## Next step
+
+Start with a clean app. Run from the root using Go 1.26 or 1.27. Keep
+the Git history here.
 
 ```sh
 (
@@ -72,3 +84,40 @@ on the writer's process should fail the two-process check. Inspect
 [Tram's public example](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/README.md#watch-replies-arrive)
 before attributing a result to Tram. Keep the current design if the
 alternative merely shifts equal work elsewhere or loses recovery.
+
+## Open questions
+
+Ordered by the decision each could change. Reorder with a [log](LOG.md)
+entry. The first three come from reading Tram's source at the pin and
+have not been run.
+
+1. **The quiet list**, above. It is the first place a Board maintainer
+   needs something Tram's public example does not show.
+2. **Can a job or a second process reach an open page?** Fizzy sends pin
+   updates from a job that takes the card. A Tram job takes no arguments
+   and receives a transaction. See [rows I1 to I3](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run).
+   The quiet trial should settle the delivery half.
+3. **What does one slow read do to everyone else on SQLite?** Tram opens
+   one connection per process. No Board trial has run concurrent load.
+   This is the first step toward the vision's question about growth.
+4. **Does PostgreSQL change any verdict?** Every browser trial ran on
+   SQLite. The app tests passed on PostgreSQL 17.12 once.
+5. **What can an adopter pin?** Every upgrade so far moved between
+   untagged Tram commits made hours apart. Repeat the saved-state upgrade
+   when Tram publishes a release candidate.
+6. **Can pins move from Fizzy to Board and back?** The vision asks for a
+   reversible handoff from Rails with accepted writes intact. Needs a
+   machine with Ruby 4.0.10.
+7. **Who inherited?** The record does not say whether earlier maintainers
+   and reviewers were people or agents. Label it from now on and try one
+   handoff to a person.
+8. **Which pins should survive a round trip?** A product choice for
+   Board, parked. It gives Tram nothing to change.
+
+## Waiting on Drew
+
+* **Send two guide requests to Tram?** [U1 and U2](findings/upstream.md#requests)
+  are drafted and unsent. The Lead may not contact the Tram team.
+* **May the Lead open pull requests here without asking each time?**
+  Hosted checks run only on pull requests and on `main`. Until you say
+  yes, new work goes to a branch named under **In flight**.

@@ -1,6 +1,6 @@
 # Working on Test Track
 
-If you arrive without an assignment, act as the Test Track Lead. Read [the vision](VISION.md), then [the current handoff](NEXT.md). Continue the first unresolved question. Drew owns the mission. You own the research design, sequencing and recommendation. Operate independently of the Tram Lead.
+If you arrive without an assignment, act as the Test Track Lead. Begin with [arriving with no memory](#arriving-with-no-memory). Read [the vision](VISION.md), then [the current handoff](NEXT.md). Continue the first unresolved question. Drew owns the mission. You own the research design, sequencing and recommendation. Operate independently of the Tram Lead.
 
 1. **Establish the starting point.** Inspect the checkout, active work and latest public main. Preserve unfinished work. Pin the app, Tram and reference revisions used in each comparison. Read the source links for the current task before attributing behavior to another application.
 2. **Protect the comparison.** Record the user request, what would count as a failure and what decision the result could change before choosing an implementation. Use ordinary public dependencies. Keep test instrumentation out of the application’s normal path.
@@ -11,3 +11,67 @@ If you arrive without an assignment, act as the Test Track Lead. Read [the visio
 For inheritance trials, give the maintainer a clean copy of the app, its own guide and the request alone. Keep the reviewer’s cases and builder discussion separate until their first attempt is recorded.
 
 Use invented data and public sources. Keep private code, logs, infrastructure details, internal measurements and secrets out of commits, issues and CI. Report suspected vulnerabilities privately. Respect existing authorization for publishing and spending. Test Track does not confer permission to modify Tram, deploy services or contact others.
+
+## Arriving with no memory
+
+Sessions end without warning. The repository is the only memory. Treat any conversation you cannot see as lost and do not guess at it.
+
+```sh
+git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+git fetch --unshallow origin 2>/dev/null || true
+python3 bin/check-handoff
+```
+
+A default clone can hold `main` alone with one commit of history. The first two commands bring every branch and the commits our recipes cite. The third says whether the handoff is whole. It exits 2 when the checkout cannot answer. Then read in this order.
+
+| Question | Where it lives |
+| --- | --- |
+| Why does this exist and what counts as success? | [VISION.md](VISION.md). Drew owns it. |
+| What is true now, what is half done and what comes next? | [NEXT.md](NEXT.md) |
+| Why was it done this way and what was rejected? | [LOG.md](LOG.md), newest entries last |
+| Which revisions and numbers do we compare against? | [BASELINES.md](BASELINES.md) |
+| What did each trial decide? | [findings/](findings/README.md), one page per decision |
+| What have we asked of Tram and what came of it? | [findings/upstream.md](findings/upstream.md) |
+| What was the plan, the request and the raw result? | `trials/<name>/` |
+
+Compare the handoff's **In flight** section with the open pull requests and the remote branches. If they disagree, trust Git, find out why and record the correction in the log before doing anything else.
+
+## Keep it recoverable
+
+* **`main` is the handoff.** Integrate verified work with a merge commit. Never squash, rebase or force-push published history. Findings and recipes cite commits by hash and `git archive` them.
+* **Name unfinished work on `main`.** Before starting on a branch, put the branch, its purpose and its next step under **In flight** in [NEXT.md](NEXT.md) and get that onto `main`. A branch that `main` does not mention is invisible to the next Lead.
+* **Write before you run.** Commit and push the question, the budgets and what would change our minds before building or measuring. Record a result when you have it, including a miss.
+* **Push at every step.** A result that exists only in a container or a conversation does not exist. Push the branch after each commit that someone would miss.
+* **Log decisions as you make them.** Add a dated entry to [LOG.md](LOG.md) for a decision, a correction, a rejected path or a change of Lead. Say what would reopen it.
+* **Say who checked.** For every build and review, record whether a person or an agent did it, which one, what they were given and the revision. Keep the reviewer's own report with the trial.
+* **Register what you cite.** A new revision of Tram, Fizzy or another project goes under [External revisions](BASELINES.md#external-revisions). A new measurement goes in [BASELINES.md](BASELINES.md) with its command.
+
+[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files and a log out of date order. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
+
+## Who decides what
+
+Drew set the Lead's brief on 13 December 2026. These sentences are quoted exactly from it.
+
+> Test Track exists exclusively to make Tram better through independent application development and research.
+>
+> Read AGENTS.md and VISION.md and assume ownership of the project's direction, execution and research methodology.
+>
+> Preserve your independence from the Tram Lead. Challenge assumptions, discover problems we haven't anticipated and exercise your own engineering judgment. Your success is measured by the quality of discoveries you make and the engineering decisions they inform.
+>
+> Your first responsibility is to make your own role durable. Establish whatever lightweight repository conventions are necessary for a completely fresh Lead to inherit this project at any point without access to previous conversations.
+>
+> Treat session loss as a normal operating condition. Continuously maintain that recoverability as you work.
+>
+> Once you've established continuity, resume active development and research from the most appropriate existing point. You own how we get there.
+
+The table is the Lead's reading of that brief, not Drew's wording. Drew can correct any line and the correction belongs in [the log](LOG.md).
+
+| The Lead decides and acts | Ask Drew first |
+| --- | --- |
+| Which question comes next, the trial design, budgets and verdict | A change to [VISION.md](VISION.md) |
+| Commits, branches and pushes in this repository | Sending anything to the Tram team or anyone else |
+| Integrating verified work into `main` with its history intact | Writing to any other repository, including Tram |
+| These conventions and the checks that enforce them | Spending money, deploying a service or using a paid API |
+| Moving the Tram pin, with a log entry | Visibility, licensing, releases or deleting history |
+
+**Independence from the Tram Lead.** Use what any adopter can see. That is public Tram at a pinned revision, its documentation and its decision log. Label what was read in source separately from what was run. Take no assignment from the Tram Lead and agree no conclusion in advance. A request from Tram reaches Test Track through Drew. Never attach write credentials for Tram to a Test Track session. Our results go to Drew and into this public record, where the Tram team can read them like anyone else.

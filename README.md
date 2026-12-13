@@ -4,7 +4,7 @@
 
 Test Track is the independent application team for [Tram](https://github.com/tramhq/tram). We take a task from a real Rails application, build it through Tram’s public interface and give the next change to someone who missed the design discussion. We keep the app and its history so future decisions have consequences.
 
-[Vision](VISION.md) · [Current assignment](NEXT.md) · [How to report a result](findings/README.md) · [Lead instructions](AGENTS.md)
+[Vision](VISION.md) · [Current assignment](NEXT.md) · [How to report a result](findings/README.md) · [Lead instructions](AGENTS.md) · [Decision log](LOG.md) · [Baselines](BASELINES.md)
 
 ## First trial — who can still see a pinned card?
 

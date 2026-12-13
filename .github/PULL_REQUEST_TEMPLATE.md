@@ -8,4 +8,4 @@ Give the revisions, shortest reproduction and observed result. Which counterexam
 
 ## Limits and next step
 
-What remains unverified? For a change to a lasting app, explain what happens to existing data. Identify the smallest useful follow-up.
+What remains unverified? For a change to a lasting app, explain what happens to existing data. Identify the smallest useful follow-up. Say what changed in `NEXT.md`, `LOG.md` and `BASELINES.md`.
