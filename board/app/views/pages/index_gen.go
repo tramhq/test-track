@@ -17,14 +17,14 @@ func Index(title string, cards []models.VisibleCard, pinsVersion string, email s
 //line index.html:4
 	data0.Text(view.Text(title))
 	add1 := data0.Group()
-//line index.html:5
+//line index.html:6
 	if len(cards) == 0 {
 		var data1 view.Data
 		add2 := data1.Group()
-//line index.html:6
+//line index.html:7
 		if pinsVersion != "" {
 			var data2 view.Data
-//line index.html:7
+//line index.html:8
 			data2.Text(view.Text(routes.CardsPath()))
 			add2(data2)
 			data1.Group() // empty else branch
@@ -39,26 +39,28 @@ func Index(title string, cards []models.VisibleCard, pinsVersion string, email s
 		add4 := data0.Group()
 		var data1 view.Data
 		add5 := data1.Group()
-//line index.html:13
+//line index.html:14
 		for _, card := range cards {
 			var data2 view.Data
-//line index.html:16
+//line index.html:17
 			data2.Text(view.Text(card.BoardName))
-//line index.html:17
+//line index.html:18
+			data2.Text(view.Text(card.ID))
+//line index.html:18
 			data2.Text(view.Text(routes.CardPath(card.ID)))
-//line index.html:17
+//line index.html:18
 			data2.Text(view.Text(card.Title))
-//line index.html:19
+//line index.html:20
 			data2.Include(PinForm(card, token))
 			add5(data2)
 		}
 		add4(data1)
 	}
 	add6 := data0.Group()
-//line index.html:24
+//line index.html:26
 	if pinsVersion != "" {
 		var data1 view.Data
-//line index.html:25
+//line index.html:27
 		data1.Include(WatchPins(pinsVersion))
 		add6(data1)
 	}
@@ -68,25 +70,27 @@ func Index(title string, cards []models.VisibleCard, pinsVersion string, email s
 
 var templateIndex = view.MustParse("index.html", `{{index . 0}}
 <h1>{{index . 1}}</h1>
-{{range index . 2}}
-  {{range index . 0}}
-    <p>No pins to show. <a href="{{index . 0}}">Browse your cards</a> and choose Pin to save one here.</p>
-  {{end}}{{range index . 1}}
-    <p>No cards are available on your boards yet.</p>
-  {{end}}
-{{end}}{{range index . 3}}
-  <ul class="cards">
+<div id="card-list" tabindex="-1">
+  {{range index . 2}}
     {{range index . 0}}
-      <li>
-        <div>
-          <span class="board-name">{{index . 0}}</span>
-          <h2><a href="{{index . 1}}">{{index . 2}}</a></h2>
-        </div>
-        {{index . 3}}
-      </li>
+      <p>No pins to show. <a href="{{index . 0}}">Browse your cards</a> and choose Pin to save one here.</p>
+    {{end}}{{range index . 1}}
+      <p>No cards are available on your boards yet.</p>
     {{end}}
-  </ul>
-{{end}}
+  {{end}}{{range index . 3}}
+    <ul class="cards">
+      {{range index . 0}}
+        <li>
+          <div>
+            <span class="board-name">{{index . 0}}</span>
+            <h2><a id="open-{{index . 1}}" href="{{index . 2}}">{{index . 3}}</a></h2>
+          </div>
+          {{index . 4}}
+        </li>
+      {{end}}
+    </ul>
+  {{end}}
+</div>
 {{range index . 4}}
   {{index . 0}}
 {{end}}

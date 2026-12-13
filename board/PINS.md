@@ -37,11 +37,15 @@ it. Try two quick changes. Leo should see the latest title and still be able
 to unpin it. Maya's map stays on her own list.
 
 Each visible **My pins** page checks `/pins?version` about every three seconds
-and on return to the tab. The response contains only a session-specific
-digest. A changed digest triggers a fresh page load, so a delayed response
-cannot restore an old title or a pin that is now hidden. Failed checks retry
-automatically. With JavaScript disabled, reload **My pins** manually.
-Existing databases need no new migration.
+and on return to the tab. Only a session-specific digest comes back. A
+change triggers an ordinary read of `/pins`. Board checks the version again
+before updating the list in place. Try focusing **Unpin** with Tab. After
+a rename, pressing Enter should still unpin that card.
+
+If a refresh fails, the last list stays visible with a retry message.
+Changes can arrive after the final check. The next check catches them.
+With JavaScript disabled, reload **My pins** manually. Existing databases
+need no new migration.
 
 ## Check a move or membership change
 

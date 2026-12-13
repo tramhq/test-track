@@ -22,6 +22,8 @@ func PinForm(card models.VisibleCard, token string) view.HTML {
 	if card.Pinned {
 		var data1 view.Data
 //line pin_form.html:6
+		data1.Text(view.Text(card.ID))
+//line pin_form.html:6
 		data1.Text(view.Text(card.Title))
 		add1(data1)
 		data0.Group() // empty else branch
@@ -39,7 +41,7 @@ var templatePinForm = view.MustParse("pin_form.html", `<form class="pin" method=
   <input type="hidden" name="_csrf" value="{{index . 1}}">
   <input type="hidden" name="card_id" value="{{index . 2}}">
   {{range index . 3}}
-    <button name="pinned" value="false" aria-label="Unpin {{index . 0}}">Unpin</button>
+    <button id="unpin-{{index . 0}}" name="pinned" value="false" aria-label="Unpin {{index . 1}}">Unpin</button>
   {{end}}{{range index . 4}}
     <button name="pinned" value="true" aria-label="Pin {{index . 0}}">Pin</button>
   {{end}}

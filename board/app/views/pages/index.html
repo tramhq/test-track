@@ -2,25 +2,27 @@
 {{ layout layouts.Page(title) }}
 {{ render Navigation(email) }}
 <h1>{{ title }}</h1>
-{{ if len(cards) == 0 }}
-  {{ if pinsVersion != "" }}
-    <p>No pins to show. <a href="{{ routes.CardsPath() }}">Browse your cards</a> and choose Pin to save one here.</p>
-  {{ else }}
-    <p>No cards are available on your boards yet.</p>
-  {{ end }}
-{{ else }}
-  <ul class="cards">
-    {{ for _, card := range cards }}
-      <li>
-        <div>
-          <span class="board-name">{{ card.BoardName }}</span>
-          <h2><a href="{{ routes.CardPath(card.ID) }}">{{ card.Title }}</a></h2>
-        </div>
-        {{ render PinForm(card, token) }}
-      </li>
+<div id="card-list" tabindex="-1">
+  {{ if len(cards) == 0 }}
+    {{ if pinsVersion != "" }}
+      <p>No pins to show. <a href="{{ routes.CardsPath() }}">Browse your cards</a> and choose Pin to save one here.</p>
+    {{ else }}
+      <p>No cards are available on your boards yet.</p>
     {{ end }}
-  </ul>
-{{ end }}
+  {{ else }}
+    <ul class="cards">
+      {{ for _, card := range cards }}
+        <li>
+          <div>
+            <span class="board-name">{{ card.BoardName }}</span>
+            <h2><a id="open-{{ card.ID }}" href="{{ routes.CardPath(card.ID) }}">{{ card.Title }}</a></h2>
+          </div>
+          {{ render PinForm(card, token) }}
+        </li>
+      {{ end }}
+    </ul>
+  {{ end }}
+</div>
 {{ if pinsVersion != "" }}
   {{ render WatchPins(pinsVersion) }}
 {{ end }}

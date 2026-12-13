@@ -9,48 +9,78 @@ import (
 //line watch_pins.html:1
 func WatchPins(version string) view.HTML {
 	var data0 view.Data
-//line watch_pins.html:2
+//line watch_pins.html:3
 	data0.Text(view.Text(version))
 	return templateWatchPins.Render(data0)
 }
 
-var templateWatchPins = view.MustParse("watch_pins.html", `<script data-pins-version="{{index . 0}}">
+var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-status" role="status"></small>
+<script data-pins-version="{{index . 0}}">
   (() => {
-    // Never render a delayed notification. Reopen the list under the current
-    // login and board memberships, even if the card has since changed again.
-    const version = document.currentScript.dataset.pinsVersion
-    let stopped = false
+    const list = document.getElementById("card-list")
+    const status = document.getElementById("pins-status")
+    const current = document.currentScript.dataset
     let checking = false
+    let stopped = false
     let timer = setTimeout(check, 3000)
-    function stop() {
-      stopped = true
-      clearTimeout(timer)
+
+    async function read(url) {
+      const response = await fetch(url, {
+        cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15000)
+      })
+      if (response.type === "opaqueredirect" && !stopped) {
+        // The next ordinary request will follow the sign-in redirect.
+        document.querySelector("main").textContent = "Refreshing…"
+        location.reload()
+      }
+      if (!response.ok) throw new Error("Could not refresh pins")
+      return response.text()
     }
+
+    async function refresh() {
+      const html = await read(location.pathname)
+      const page = new DOMParser().parseFromString(html, "text/html")
+      const next = page.getElementById("card-list")
+      const version = page.querySelector("[data-pins-version]")?.dataset.pinsVersion
+      if (!next || !version) throw new Error("Missing pins")
+
+      // A slow list request can outlive a second edit or a board move.
+      // Confirm the actual page we received before replacing anything.
+      if (await read("?version") !== version || stopped || document.hidden) return
+      const focus = list.contains(document.activeElement) ? document.activeElement.id : null
+      const account = page.querySelector("nav .account").textContent
+      document.querySelector("nav .account").textContent = account
+      list.replaceChildren(...next.childNodes)
+      current.pinsVersion = version
+      if (focus !== null) {
+        const target = document.getElementById(focus) || list
+        target.focus({preventScroll: true})
+      }
+    }
+
     async function check() {
       if (stopped || checking || document.hidden) return
       clearTimeout(timer)
       checking = true
       try {
-        const response = await fetch("?version", {
-          cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15000)
-        })
-        const changed = response.type === "opaqueredirect" ||
-          (response.ok && await response.text() !== version)
-        if (changed && !stopped) {
-          stop()
-          location.reload()
-        }
+        const version = await read("?version")
+        if (!stopped && !document.hidden && version !== current.pinsVersion) await refresh()
+        status.textContent = ""
       } catch {
-        // Retry transient network failures on the next check.
+        status.textContent = "Couldn’t refresh your pins. Retrying…"
       } finally {
         checking = false
         if (!stopped) timer = setTimeout(check, 3000)
       }
     }
+
     document.addEventListener("visibilitychange", check)
     addEventListener("online", check)
-    addEventListener("pagehide", stop)
-    addEventListener("submit", stop)
+    // A canceled form submission leaves the same page open.
+    addEventListener("pagehide", () => {
+      stopped = true
+      clearTimeout(timer)
+    })
   })()
 </script>
 `)
