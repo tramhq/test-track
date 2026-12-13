@@ -62,3 +62,29 @@ in every run. For an app without those jobs, run the round trip once and
 repeat it across a process restart. If timing alone changes the outcome, a
 team needs to choose and test a retention policy before adopting a cleanup
 strategy. That result alone would give us no reason to change Tram.
+
+### Run the Rails comparison separately
+
+Use Ruby 4.0.10, Bundler 4.0.18, Git, Bash, Python 3.10+, a C toolchain,
+MySQL client headers for the locked driver and libvips. From Test Track
+with a local clone of [Fizzy](https://github.com/basecamp/fizzy) containing
+the reference commit, run the following.
+
+```sh
+trials/pins/replay-fizzy /path/to/fizzy
+```
+
+The script extracts the pinned Git tree into a fresh temporary directory,
+uses the frozen public bundle and prepares SQLite test databases. It runs
+Fizzy’s own pin request and broadcast tests first. Our [integration test](fizzy_test.rb)
+creates a separate synthetic account per schedule. Three Rails integration
+sessions sign in through Fizzy’s test helper. Requests pin, move and change
+membership. The test compares JSON titles with the rendered HTML list,
+checks denied reads and counts the selected jobs. Test mail stays local.
+This exercises Rails in process with its test queue and forgery protection
+disabled. It cannot measure production job timing or browser updates.
+
+Each run leaves four captures and four separate return observations in
+`.local/fizzy.*`. The script applies the unchanged nine-list checker only
+to the first three snapshots. The `late/late` run leaves both cleanup jobs
+pending until the card is back.
