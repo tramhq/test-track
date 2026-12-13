@@ -1,0 +1,8 @@
+{{ view ReviewTitle(card models.VisibleCard, draft string, email string, token string) }}
+{{ layout layouts.Page("Review your title") }}
+{{ render Navigation(email) }}
+<h1>Review your title</h1>
+<p role="alert">The card changed while you were editing. Your title hasn’t been saved.</p>
+<h2>Saved title on {{ card.BoardName }}</h2>
+<p>{{ card.Title }}</p>
+{{ render RenameForm(card, draft, token, true) }}

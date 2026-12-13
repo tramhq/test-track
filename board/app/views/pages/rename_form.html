@@ -1,0 +1,17 @@
+{{ view RenameForm(card models.VisibleCard, draft string, token string, review bool) }}
+<form method="post" action="{{ routes.CardRenamesPath(card.ID) }}" autocomplete="off">
+  <input type="hidden" name="_csrf" value="{{ token }}">
+  <input type="hidden" name="from" value="{{ card.BoardID }}">
+  <input type="hidden" name="original" value="{{ card.Title }}">
+  <label>Card title
+    <input name="title" value="{{ draft }}" required pattern=".*\S.*" title="Enter a card title.">
+  </label>
+  {{ if review }}
+    <div class="actions">
+      <button>Save my title</button>
+      <a href="{{ routes.CardPath(card.ID) }}">Keep saved title</a>
+    </div>
+  {{ else }}
+    <button>Rename card</button>
+  {{ end }}
+</form>

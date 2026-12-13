@@ -170,6 +170,25 @@ def after_read(readers, editor, path):
     print("discarded an old list read before the second edit", flush=True)
 
 
+def concurrent_edit(readers, editor, path):
+    draft = "Afternoon <edition> & prints"
+    other = editor.context.new_page()
+    visit(other, path)
+    other.get_by_label("Card title").fill(draft)
+    rename(editor, path, FIRST)
+    with other.expect_navigation(wait_until="domcontentloaded") as result:
+        other.get_by_role("button", name="Rename card", exact=True).click()
+    require(result.value.status == 409, "a concurrent edit should need a decision")
+    expect(other.get_by_role("alert")).to_contain_text("changed")
+    expect(other.get_by_text(FIRST, exact=True)).to_be_visible()
+    expect(other.get_by_label("Card title")).to_have_value(draft)
+    check_list(readers["Jules"], "Tide", FIRST)
+    submit(other, "Save my title", path)
+    expect(other.locator("article h1")).to_have_text(draft)
+    check_list(readers["Jules"], "Tide", draft)
+    print("reviewed the saved title and recovered the draft before replacing it", flush=True)
+
+
 def exercise(browser, work, mode):
     database = work / mode
     database.mkdir()
@@ -194,6 +213,8 @@ def exercise(browser, work, mode):
             recovery(readers, editor, path)
         elif mode == "canceled":
             canceled(readers, editor, path)
+        elif mode == "edits":
+            concurrent_edit(readers, editor, path)
         elif mode == "after-read":
             after_read(readers, editor, path)
         else:
@@ -211,7 +232,7 @@ def record(trace, route):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    cases = ("both", "revoked", "frozen", "recovery", "canceled", "after-read")
+    cases = ("both", "revoked", "frozen", "recovery", "canceled", "after-read", "edits")
     parser.add_argument("--case", choices=cases)
     parser.add_argument("--engine", choices=("chromium", "firefox", "webkit"), default="chromium")
     args = parser.parse_args()

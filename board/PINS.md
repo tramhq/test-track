@@ -36,6 +36,11 @@ choose **Rename card**. Only managers of the card's current board can rename
 it. Try two quick changes. Leo should see the latest title and still be able
 to unpin it. Maya's map stays on her own list.
 
+Open the same card in two manager tabs. Enter a draft title in one. Save
+a different title in the other, then submit the draft. Compare the two
+titles before choosing **Keep saved title** or **Save my title**. A manager
+can also review a draft after a move if they still manage the new board.
+
 Each visible **My pins** page checks `/pins?version` about every three seconds
 and on return to the tab. Only a session-specific digest comes back. A
 change triggers an ordinary read of `/pins`. Board checks the version again

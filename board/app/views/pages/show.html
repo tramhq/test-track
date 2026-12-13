@@ -9,15 +9,7 @@
 </article>
 {{ if card.Manager }}
   <section>
-    <form method="post" action="{{ routes.CardRenamesPath(card.ID) }}" autocomplete="off">
-      <input type="hidden" name="_csrf" value="{{ token }}">
-      <input type="hidden" name="from" value="{{ card.BoardID }}">
-      <input type="hidden" name="original" value="{{ card.Title }}">
-      <label>Card title
-        <input name="title" value="{{ card.Title }}" required pattern=".*\S.*" title="Enter a card title.">
-      </label>
-      <button>Rename card</button>
-    </form>
+    {{ render RenameForm(card, card.Title, token, false) }}
   </section>
 {{ end }}
 {{ if len(destinations) > 0 }}

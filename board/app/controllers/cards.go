@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"database/sql"
 	"errors"
 	"net/http"
 	"strings"
@@ -86,7 +87,21 @@ func (*RenamesController) Create(ctx *app.Context, cardID int64) error {
 	if strings.ContainsAny(title, "\r\n") {
 		return app.Invalid("Use a single line for the card title.")
 	}
-	if err := models.RenameCard(ctx, session.ID, cardID, boardID, form.Get("original"), title); err != nil {
+	err = models.RenameCard(ctx, session.ID, cardID, boardID, form.Get("original"), title)
+	if errors.Is(err, sql.ErrNoRows) {
+		// A lost edit and a lost right to edit both affect zero rows. Only
+		// show the saved title and offer a retry to a current manager.
+		card, readErr := models.OpenCard(ctx, session.ID, cardID)
+		if readErr != nil {
+			return readErr
+		}
+		if !card.Manager {
+			return err
+		}
+		if card.Title != title {
+			return ctx.HTMLStatus(http.StatusConflict, pages.ReviewTitle(card, title, session.Email, session.FormToken))
+		}
+	} else if err != nil {
 		return err
 	}
 	return ctx.Redirect(routes.CardPath(cardID))

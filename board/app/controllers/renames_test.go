@@ -86,17 +86,28 @@ func TestRenameRequiresCurrentManagerAndCurrentCard(t *testing.T) {
 	g.maya.Get(card).AssertContains(g.Poster.Title)
 
 	g.maya.Post(rename, form).AssertRedirect(card)
-	g.maya.Post(rename, renameForm(g.Poster, "Older edit")).AssertStatus(http.StatusNotFound)
+	review := g.maya.Post(rename, renameForm(g.Poster, "Older <edit>")).AssertStatus(http.StatusConflict)
+	review.AssertContains("New title")
+	review.AssertContains(`name="original" value="New title"`)
+	review.AssertContains(`name="title" value="Older &lt;edit&gt;"`)
+	review.AssertContains("Keep saved title")
+	review.AssertContains("Save my title")
+	// A retry of the already-saved title needs no further decision.
+	g.maya.Post(rename, form).AssertRedirect(card)
 	g.maya.Get(card).AssertContains("New title")
 	form["original"] = "New title"
 	form["title"] = "Another edit"
 	g.maya.Post(routes.CardMovesPath(g.Poster.ID), moveForm(g.Market.ID, g.Site.ID)).AssertRedirect(card)
-	g.maya.Post(rename, form).AssertStatus(http.StatusNotFound)
+	moved := g.maya.Post(rename, form).AssertStatus(http.StatusConflict)
+	moved.AssertContains("Saved title on " + g.Site.Name)
+	moved.AssertContains(`name="title" value="Another edit"`)
 	form["from"] = strconv.FormatInt(g.Site.ID, 10)
 	if _, err := g.maya.DB().ExecContext(g.maya,
 		"UPDATE memberships SET manager = false WHERE account_id = $1 AND board_id = $2", g.first.ID, g.Site.ID); err != nil {
 		t.Fatal(err)
 	}
-	g.maya.Post(rename, form).AssertStatus(http.StatusNotFound)
+	lost := g.maya.Post(rename, form).AssertStatus(http.StatusNotFound)
+	lost.AssertNotContains("New title")
+	lost.AssertNotContains("Save my title")
 	g.maya.Get(card).AssertContains("New title")
 }
