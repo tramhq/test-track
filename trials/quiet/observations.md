@@ -78,6 +78,7 @@ Neither could use the stream as Tram ships it.
 | 6 | Saved by SQL with no request | Not shown within 12 s | Not shown within 12 s |
 | 7 | Away and back | Returning list matched after 0.06 s. Nothing leaked. **The other reader, on the other process, never saw the latest title.** | Matched after 0.03 s. Nothing leaked. **Same failure.** |
 | 8 | Signed out in a second tab | No later title reached the first tab. **It still showed the private list after 6 s**, through either process. | Same. |
+| 9 | The ten delayed-title cases, one process | The first eight passed. **The ninth failed.** Another account signed in from a second tab of the same browser. The open tab kept showing the first account's list for the full 12 s. The tenth did not run. | Same failure at the same line. |
 
 App lines outside generated files, tests and guides: A added 142 and
 removed 7. B added 177 and removed 7. No migration. No new module.
@@ -86,4 +87,21 @@ Both are inside the first budget and outside the fourth and seventh.
 That is the second verdict the plan named: it passes on one process and
 fails on two. Observation 8 passes as written, because nothing new
 arrives. The list staying on screen after sign-out is a step back from
-the old app, which left in under three seconds.
+the old app, which left in under three seconds. The ninth title case
+catches the same step back on a single process. A signal for each
+account says nothing when the account behind the browser changes.
+
+Run the earlier cases against a copy with `BOARD_APP` set, for example
+`BOARD_APP=/tmp/copy/board python3 -m trials.titles.replay`.
+
+**What Rails gives the reference app here.** Read in Fizzy's source at
+`64df0b6fdd34`. Nothing was run.
+
+* Its cards and boards call [`broadcasts_refreshes`](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/card/broadcastable.rb#L5).
+  That is a message with no content. Each open page reads again under
+  its own login. Both maintainers rebuilt this by hand.
+* Signing out [closes that person's connections](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/controllers/concerns/authentication.rb#L203-L207)
+  on every process and makes them reconnect. So does
+  [deactivating a user](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/user.rb#L19-L25).
+* Tram at the pin bundles Turbo 8.0.23, which understands a `refresh`
+  message. `StreamUpdates` can only send `update` with content.
