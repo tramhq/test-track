@@ -18,6 +18,10 @@ Keep those passwords for repeat visits. The seed command refuses to add
 another set of boards. To start over, use another clean copy. To resume
 with the same data, run only `go tool tram dev`.
 
+If an exported copy reports `error obtaining VCS status` because a parent
+directory has incomplete Git metadata, use `GOFLAGS=-buildvcs=false`
+before the failing command, for example `GOFLAGS=-buildvcs=false go tool tram dev`.
+
 1. Open [All cards](http://127.0.0.1:3000/cards) as `maya@example.test`.
    In a private window, sign in as `leo@example.test`. Both can open **Night
    market** and **Site visit** cards. Only Maya sees **Print studio**.
