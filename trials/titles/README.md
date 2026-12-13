@@ -93,6 +93,10 @@ frequency. It is not a user requirement. Count HTTP requests and the
 list reads implied by these handlers. Leave server capacity, bytes on
 the network and latency under load open.
 
+After browser setup, run `.local/browser/bin/python -m trials.titles.idle`
+from the repository root. Allow just over three minutes for this
+[separate measurement](observations.md#two-server-processes).
+
 ## Run Board
 
 Follow the [browser setup](../pins/README.md#run-board) first. From the
