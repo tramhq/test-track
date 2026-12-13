@@ -57,9 +57,15 @@ Where the trial stood at the last push:
   and saved as patches under `trials/quiet/attempts/`. Both cut the quiet
   reads to almost nothing on one process. Neither crosses to a second
   process.
-* Maintainer A finished the first round. The final patch is saved. A was
-  then given the unseen cases and the two-process condition for a second
-  attempt. Maintainer B was still on the first round.
+* Both maintainers finished the first round. Their final patches are
+  saved and [measured](trials/quiet/observations.md#the-end-of-the-first-round).
+  Both were then given the unseen cases and the two-process condition.
+* A's second attempt is saved as `attempts/a-second.patch`. It passes
+  every budget on two processes with a relay through a new table. It is
+  measured but not yet written up. B was building the same kind of relay
+  and had not reported.
+* Tram's own stream element [reconnects in a loop](trials/quiet/observations.md#trams-own-element-reconnects-four-times-a-second)
+  when sockets drop after opening. Reproduced, not yet in the ledger.
 * Anything a maintainer did after the last saved patch lives only in the
   Lead's container. If the session was lost, apply the newest patch for
   each to the clean app from **Next step**, run `go tool tram generate`

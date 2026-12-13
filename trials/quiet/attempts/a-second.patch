@@ -1,0 +1,1284 @@
+diff --git a/board/PINS.md b/board/PINS.md
+index b2e25e3..6862508 100644
+--- a/board/PINS.md
++++ b/board/PINS.md
+@@ -45,34 +45,112 @@ a different title in the other, then submit the draft. Compare the two
+ titles before choosing **Keep saved title** or **Save my title**. A manager
+ can also review a draft after a move if they still manage the new board.
+ 
+-Each visible **My pins** page checks `/pin-version` about every three seconds
+-and on return to the tab. Only a session-specific digest comes back. A
+-change triggers an ordinary read of `/pins`. Board checks the version again
+-before updating the list in place. Try focusing **Unpin** with Tab. After
+-a rename, pressing Enter should still unpin that card.
++Each visible **My pins** page keeps one WebSocket open to `/pin-version`.
++Board signals it when that account's list may have changed. That covers
++a rename or move of a pinned card on a board the account belongs to, removal
++from a board and a pin or unpin in another tab. A sign-out, a password reset
++and a sign-in that replaces a session signal the account too. A signal
++names no card and carries no title, form or token. The page then asks
++`/pin-version` for its session-specific digest, as before.
++A change triggers an ordinary read of `/pins`. Board checks the version
++again before updating the list in place. Try focusing **Unpin** with Tab.
++After a rename, pressing Enter should still unpin that card.
++
++Board also signals each connection once when it opens, so a page checks as
++soon as it reconnects. To try it, open the browser's developer tools in
++Leo's window and set the network to **Offline**. A retry message appears.
++Rename the poster as Maya, then put Leo back online. His list catches up
++without a reload. After a dropped connection the page tries again in
++a quarter of a second, then waits twice as long each time, up to eight
++seconds.
++
++While its connection is up, an idle page asks for nothing except one safety
++check every five minutes. That check also replaces a connection that missed
++a change. While the connection is down the page checks every three seconds,
++as earlier versions always did. A hidden tab closes its connection and
++leaves its list alone. It reconnects and checks on return.
+ 
+ If a refresh fails, the last list stays visible with a retry message.
+-Changes can arrive after the final check. The next check catches them.
+-With JavaScript disabled, reload **My pins** manually. Existing databases
+-need no new migration. A server rolled back to the previous app returns
+-404 for the new address. The tab then reloads the older, manual list.
++Changes can arrive after the final check. The next signal or check catches
++them. With JavaScript disabled, reload **My pins** manually.
++
++A reverse proxy has to pass WebSocket upgrades and the browser's Host
++unchanged. Without HTTPS, Tram only accepts the upgrade on loopback. Where
++upgrades fail, pages fall back to the three-second check. A sign-out, a new
++sign-in in the same browser or a password reset closes the connections of
++the sessions it ends. A session that expires on its own loses its
++connection at the next signal.
++
++## Run more than one process
++
++Board can run as several processes on one database, for example two behind
++a balancer. Tram signals only the connections of the process that saved
++a change, and the processes share nothing but the database. So Board also
++saves every signal as a row in `pin_signals`. A row holds the account to
++tell and a random name for the process that wrote it, never a card or
++a title. A process with at least one **My pins** connection open reads the
++new rows every two seconds and passes on the signals another process saved.
++A rename saved through one process reaches a list served by another within
++about two seconds. A sign-out, a new sign-in or a password reset handled by
++one process ends the connections another process holds for that session
++just as quickly.
++
++This has a cost. A process with a connection open runs one small query
++every two seconds, 30 a minute, however many tabs it serves. A process with
++no connection open runs none. Each saved change adds one row for each
++account it concerns and deletes rows older than a minute. An idle page
++still causes no read of its list.
++
++To try it with the demo, start a second server in another terminal with
++`ADDR=127.0.0.1:3001 go tool tram dev`. Open Leo's **My pins** on port 3000
++and rename the poster as Maya on port 3001.
++
++Run the same build in every process. An older build saves no signals, so
++pages served by a newer process learn of its changes at their safety check.
++The same goes for a change written straight to the database without Board.
++Signals are read in the order of their row IDs, which is the order SQLite
++commits them. PostgreSQL can commit a lower ID after a higher one. This
++path is untested there and can miss a signal until the safety check.
++
++## Upgrade or roll back
++
++This version adds one migration, `20261213223000`. It creates the empty
++`pin_signals` table and changes no existing row. Stop the servers, back up
++the database and run `go tool tram db:migrate`, or `./server migrate` for
++a compiled server. `go tool tram db:status` lists the version as pending
++before and applied after.
++
++A server of this version still starts on a database without the table.
++Its connections then fail, each logged as `controller error on "GET
++/pin-version": HTTP 500`, and pages use the three-second check until you
++migrate.
++
++Older builds keep serving a migrated database and ignore the new table. An
++open page keeps working if the server is rolled back to a build without
++signals between processes, or to the build that only had the timed check,
++and reconnects when the newer app returns. The `migrate` command of an older
++build refuses a migrated database with `this build lacks an applied
++migration`. Leave the history row alone, as the README says. A server
++rolled back further still returns 404 for `/pin-version`. The tab then
++reloads the older, manual list.
+ 
+ ## Check a move or membership change
+ 
+ In a fresh demo Maya manages all three boards. Only managers of **both**
+ boards can move a card. As Maya open **Print the posters**, choose **Print
+-studio** and click **Move card**. Leo’s refreshed list should lose the
++studio** and click **Move card**. Leo’s open list should lose the
+ poster, and the old link should stop working. Move it back to **Night
+-market** and refresh as Leo. The pin should return.
++market**. The pin should return to Leo's list.
+ 
+ As Maya open **Boards**. Under **Night market**, use **Remove access**
+-for Leo. Refresh as Leo to check his other board is still available.
++for Leo. His open list keeps only pins from his other board.
+ There is no invitation screen, so do this last. The second migration
+ leaves earlier memberships intact and grants no manager roles. Keep an
+ older demo for its saved data and use a fresh copy to try management.
+ 
+ Run `go test -count=1 -v ./app/controllers` for isolated tests including
+-stale forms, permission changes and shared pins.
++stale forms, permission changes, shared pins and who receives a signal,
++from this process or another.
+ 
+ The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
+ check the card's current board. Losing access hides a saved pin until access
+diff --git a/board/app/controllers/boards.go b/board/app/controllers/boards.go
+index 4e4815b..10fa511 100644
+--- a/board/app/controllers/boards.go
++++ b/board/app/controllers/boards.go
+@@ -45,6 +45,8 @@ func (*RemovalsController) Create(ctx *app.Context, boardID int64) error {
+ 	if err := models.RemoveMember(ctx, session.ID, boardID, form.Get("member")); err != nil {
+ 		return err
+ 	}
++	// Their pins on this board just left their list.
++	announcePins(ctx, form.Get("member"))
+ 	return ctx.Redirect(routes.BoardsPath())
+ }
+ 
+@@ -70,5 +72,7 @@ func (*MovesController) Create(ctx *app.Context, cardID int64) error {
+ 	if err := models.MoveCard(ctx, session.ID, cardID, from, to); err != nil {
+ 		return err
+ 	}
++	// Members of the old board lose the card. Members of the new one gain it.
++	announceCard(ctx, cardID, from, to)
+ 	return ctx.Redirect(routes.CardPath(cardID))
+ }
+diff --git a/board/app/controllers/cards.go b/board/app/controllers/cards.go
+index e43b922..7997432 100644
+--- a/board/app/controllers/cards.go
++++ b/board/app/controllers/cards.go
+@@ -96,6 +96,8 @@ func (*RenamesController) Create(ctx *app.Context, cardID int64) error {
+ 		}
+ 	} else if err != nil {
+ 		return err
++	} else {
++		announceCard(ctx, cardID, boardID, boardID)
+ 	}
+ 	return ctx.Redirect(routes.CardPath(cardID))
+ }
+diff --git a/board/app/controllers/export_test.go b/board/app/controllers/export_test.go
+new file mode 100644
+index 0000000..3951cb4
+--- /dev/null
++++ b/board/app/controllers/export_test.go
+@@ -0,0 +1,24 @@
++package controllers
++
++import "time"
++
++// RelayEvery is how often a process with open streams reads other processes' signals.
++const RelayEvery = relayEvery
++
++// OpenRelays counts the databases this process is reading signals from.
++func OpenRelays() int {
++	relays.Lock()
++	defer relays.Unlock()
++	return len(relays.byDatabase)
++}
++
++// AwaitRelays waits for streams to open or close on the server side.
++func AwaitRelays(want int) bool {
++	for range 100 {
++		if OpenRelays() == want {
++			return true
++		}
++		time.Sleep(50 * time.Millisecond)
++	}
++	return false
++}
+diff --git a/board/app/controllers/password_resets.go b/board/app/controllers/password_resets.go
+index f4583fc..08911f0 100644
+--- a/board/app/controllers/password_resets.go
++++ b/board/app/controllers/password_resets.go
+@@ -9,6 +9,7 @@ import (
+ 	"example.com/board/routes"
+ 	"github.com/tramhq/tram/app"
+ 	"github.com/tramhq/tram/auth"
++	"github.com/tramhq/tram/mail"
+ )
+ 
+ type PasswordResetsController struct{}
+@@ -22,7 +23,12 @@ func (c *PasswordResetsController) Index(ctx *app.Context) error {
+ }
+ 
+ func (c *PasswordResetsController) Create(ctx *app.Context, params PasswordResetParams) error {
+-	if err := auth.ResetPassword(ctx, params.Code, params.Password, params.Confirmation, mailers.PasswordChanged); err != nil {
++	var accountID string
++	notice := func(account auth.Account) mail.Message {
++		accountID = account.ID
++		return mailers.PasswordChanged(account)
++	}
++	if err := auth.ResetPassword(ctx, params.Code, params.Password, params.Confirmation, notice); err != nil {
+ 		if errors.Is(err, app.Forbidden) {
+ 			return c.form(ctx, http.StatusForbidden, "This form expired. If your code is still valid, try again with the same code.")
+ 		}
+@@ -32,6 +38,8 @@ func (c *PasswordResetsController) Create(ctx *app.Context, params PasswordReset
+ 		}
+ 		return err
+ 	}
++	// The reset signed this account out everywhere. Close its open lists too.
++	announcePins(ctx, accountID)
+ 	ctx.SetCookie(passwordChangedNotice(ctx, 60))
+ 	return ctx.Redirect(routes.SessionsPath())
+ }
+diff --git a/board/app/controllers/personal_pins.go b/board/app/controllers/personal_pins.go
+index d148ea8..2885b78 100644
+--- a/board/app/controllers/personal_pins.go
++++ b/board/app/controllers/personal_pins.go
+@@ -27,6 +27,7 @@ func pinsVersion(cards []models.CardSummary, token string) string {
+ 
+ // Keep the change check on a separate path. Earlier Board builds ignore
+ // a query on /pins and send an entire HTML page instead of a version.
++// A WebSocket upgrade on the same path waits for changes instead.
+ type PinVersionsController struct{}
+ 
+ func (*PinVersionsController) Index(ctx *app.Context) error {
+@@ -34,6 +35,9 @@ func (*PinVersionsController) Index(ctx *app.Context) error {
+ 	if err != nil {
+ 		return err
+ 	}
++	if ctx.StreamRequested() {
++		return watchPins(ctx, session)
++	}
+ 	cards, err := models.ListCards(ctx, session.ID, true)
+ 	if err != nil {
+ 		return err
+@@ -65,5 +69,7 @@ func (*PersonalPinsController) Create(ctx *app.Context) error {
+ 	if err := models.SetPinned(ctx, session.ID, cardID, pinned); err != nil {
+ 		return err
+ 	}
++	// The same person may have My pins open in another tab or on another device.
++	announcePins(ctx, session.ID)
+ 	return ctx.Redirect(routes.PersonalPinsPath())
+ }
+diff --git a/board/app/controllers/pin_signals.go b/board/app/controllers/pin_signals.go
+new file mode 100644
+index 0000000..9ad7376
+--- /dev/null
++++ b/board/app/controllers/pin_signals.go
+@@ -0,0 +1,203 @@
++package controllers
++
++import (
++	"context"
++	"crypto/rand"
++	"log"
++	"sync"
++	"time"
++
++	"example.com/board/app/models"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/app"
++	"github.com/tramhq/tram/auth"
++	"github.com/tramhq/tram/db"
++)
++
++// How an open My pins page hears that its list may have changed.
++//
++// Each page holds a stream on a topic for its account. Tram's Broadcast
++// reaches the streams of the process that calls it and no other. Board can
++// run as several processes on one database, so every signal is also written
++// to pin_signals. A process with at least one stream open reads the new rows
++// every two seconds and passes on those another process wrote. A process
++// with no stream open reads nothing.
++
++// thisProcess marks the rows this process writes. Its own pages already had
++// the signal when the row was written.
++var thisProcess = rand.Text()
++
++// Other processes hear of a change within this interval.
++const relayEvery = 2 * time.Second
++
++// Each account has its own topic. The server derives it from the session.
++// A reader never names a topic, an account or a card.
++func pinsTopic(accountID string) string {
++	return routes.PersonalPinsPath() + " " + accountID
++}
++
++// announcePins asks one account's open My pins pages to check their version.
++// Call it after the change is committed.
++func announcePins(ctx *app.Context, accountID string) {
++	if accountID == "" {
++		return
++	}
++	if err := models.SignalAccount(ctx, thisProcess, accountID); err != nil {
++		// The change is saved and this process can still tell its own pages.
++		log.Print("pins: could not record a signal for other processes")
++	}
++	ctx.Broadcast(pinsTopic(accountID))
++}
++
++// announceCard reaches the accounts that can see this pinned card through
++// either board. The change is already saved, so a failure here must not turn
++// it into an error. Open pages catch up on their next timed check.
++func announceCard(ctx *app.Context, cardID, boardID, otherBoardID int64) {
++	holders, err := models.SignalPinHolders(ctx, thisProcess, cardID, boardID, otherBoardID)
++	if err != nil {
++		log.Print("pins: could not signal open lists after a card change")
++		return
++	}
++	for _, accountID := range holders {
++		ctx.Broadcast(pinsTopic(accountID))
++	}
++}
++
++// A signal says only that this account's list may have changed. It names the
++// status line and carries nothing to show there. Titles, forms and tokens stay
++// on /pins, which authorizes every read.
++func watchPins(ctx *app.Context, session auth.Session) error {
++	leave, err := followSignals(ctx, session.ID)
++	if err != nil {
++		return err
++	}
++	defer leave()
++	ended := false
++	err = ctx.StreamUpdates(pinsTopic(session.ID), func() ([]app.Update, error) {
++		// The connection can outlive its session. Look the session up again
++		// before every signal. Closing tells the page to check for itself,
++		// which sends a signed-out browser to the sign-in form.
++		current, err := auth.Current(ctx)
++		if err != nil {
++			return nil, err
++		}
++		if current.ID != session.ID {
++			ended = true
++			return nil, app.Unauthorized
++		}
++		return []app.Update{{Target: "pins-status"}}, nil
++	})
++	if ended || ctx.Err() != nil {
++		// A finished session or a reader who left is no server error.
++		return nil
++	}
++	return err
++}
++
++// A relay passes other processes' signals to the streams open in this one.
++// It exists only while a stream is open, so an idle process runs no queries.
++// A server has one database and so at most one relay. Tests have more.
++type signalRelay struct {
++	stop    context.CancelFunc
++	streams map[string]map[*app.Context]struct{} // open streams by account
++	open    int
++}
++
++var relays = struct {
++	sync.Mutex
++	byDatabase map[db.Executor]*signalRelay
++}{byDatabase: make(map[db.Executor]*signalRelay)}
++
++// followSignals makes sure signals from other processes reach this stream.
++// Call it before the stream registers and call the result when it closes.
++func followSignals(ctx *app.Context, accountID string) (leave func(), err error) {
++	database := ctx.DB()
++	// Note where the signals end before the stream registers. The page checks
++	// once on registration, which covers every change up to here.
++	last, err := models.LastSignal(ctx)
++	if err != nil {
++		return nil, err
++	}
++	relays.Lock()
++	defer relays.Unlock()
++	relay := relays.byDatabase[database]
++	if relay == nil {
++		// The relay outlives this request, so it gets a context of its own.
++		background, stop := context.WithCancel(context.Background())
++		relay = &signalRelay{stop: stop, streams: make(map[string]map[*app.Context]struct{})}
++		relays.byDatabase[database] = relay
++		go relay.run(relayContext{background, database}, last)
++	}
++	if relay.streams[accountID] == nil {
++		relay.streams[accountID] = make(map[*app.Context]struct{})
++	}
++	relay.streams[accountID][ctx] = struct{}{}
++	relay.open++
++	return func() {
++		relays.Lock()
++		defer relays.Unlock()
++		delete(relay.streams[accountID], ctx)
++		if len(relay.streams[accountID]) == 0 {
++			delete(relay.streams, accountID)
++		}
++		if relay.open--; relay.open == 0 {
++			relay.stop()
++			delete(relays.byDatabase, database)
++		}
++	}, nil
++}
++
++// relayContext runs the relay's queries outside any request.
++type relayContext struct {
++	context.Context
++	database db.Executor
++}
++
++func (c relayContext) DB() db.Executor { return c.database }
++
++func (r *signalRelay) run(ctx relayContext, last int64) {
++	ticker := time.NewTicker(relayEvery)
++	defer ticker.Stop()
++	failing := false
++	for {
++		select {
++		case <-ctx.Done():
++			return
++		case <-ticker.C:
++		}
++		signals, err := models.SignalsAfter(ctx, last)
++		if ctx.Err() != nil {
++			return
++		}
++		if err != nil {
++			if !failing {
++				log.Print("pins: cannot read signals from other processes. Open pages rely on their timed check until this recovers")
++			}
++			failing = true
++			continue
++		}
++		failing = false
++		elsewhere := make(map[string]bool)
++		for _, signal := range signals {
++			last = signal.ID
++			if signal.Origin != thisProcess {
++				elsewhere[signal.AccountID] = true
++			}
++		}
++		r.pass(elsewhere)
++	}
++}
++
++// pass repeats a signal for the streams of this process. Tram offers
++// Broadcast only on a request, so borrow the request of one open stream.
++// Any of them reaches every stream on the topic.
++func (r *signalRelay) pass(accounts map[string]bool) {
++	relays.Lock()
++	defer relays.Unlock()
++	for accountID := range accounts {
++		for stream := range r.streams[accountID] {
++			stream.Broadcast(pinsTopic(accountID))
++			break
++		}
++	}
++}
+diff --git a/board/app/controllers/pin_signals_test.go b/board/app/controllers/pin_signals_test.go
+new file mode 100644
+index 0000000..b8c1ea0
+--- /dev/null
++++ b/board/app/controllers/pin_signals_test.go
+@@ -0,0 +1,427 @@
++package controllers_test
++
++import (
++	"context"
++	"io"
++	"net/http"
++	"net/http/cookiejar"
++	"net/http/httptest"
++	"net/url"
++	"regexp"
++	"strconv"
++	"strings"
++	"testing"
++	"time"
++
++	"example.com/board/app/controllers"
++	"example.com/board/app/models"
++	_ "example.com/board/db/migrate"
++	"example.com/board/db/setup"
++	"example.com/board/internal/demo"
++	"example.com/board/internal/router"
++	"example.com/board/routes"
++	"github.com/coder/websocket"
++	tramtest "github.com/tramhq/tram/apptest"
++	"github.com/tramhq/tram/auth"
++	"github.com/tramhq/tram/db"
++)
++
++// The request tests in this package never open a connection. These tests
++// serve the same router over TCP so a signal has somewhere to go.
++type liveBoard struct {
++	demo.Cards
++	t           *testing.T
++	url         string
++	maya, leo   *liveBrowser
++	first, last auth.Account
++	records     records
++}
++
++type liveBrowser struct {
++	t        *testing.T
++	board    *liveBoard
++	client   *http.Client
++	email    string
++	password string
++}
++
++type records struct {
++	context.Context
++	database *db.Database
++}
++
++func (r records) DB() db.Executor { return r.database.DB }
++
++func newLiveBoard(t *testing.T) *liveBoard {
++	t.Helper()
++	database := tramtest.NewDatabase(t, setup.Systems...)
++	server := httptest.NewServer(router.New(database))
++	t.Cleanup(server.Close)
++	ctx := records{t.Context(), database}
++	b := &liveBoard{t: t, url: server.URL, records: ctx}
++	b.maya = b.browser("maya@example.test", "a long password for maya")
++	b.leo = b.browser("leo@example.test", "a long password for leo")
++	var err error
++	if b.first, err = auth.Create(ctx, b.maya.email, b.maya.password, false); err != nil {
++		t.Fatal(err)
++	}
++	if b.last, err = auth.Create(ctx, b.leo.email, b.leo.password, false); err != nil {
++		t.Fatal(err)
++	}
++	if b.Cards, err = demo.Populate(ctx, b.first, b.last); err != nil {
++		t.Fatal(err)
++	}
++	b.maya.signIn(b.maya)
++	b.leo.signIn(b.leo)
++	return b
++}
++
++func (b *liveBoard) browser(email, password string) *liveBrowser {
++	b.t.Helper()
++	jar, err := cookiejar.New(nil)
++	if err != nil {
++		b.t.Fatal(err)
++	}
++	client := &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error {
++		return http.ErrUseLastResponse
++	}}
++	return &liveBrowser{t: b.t, board: b, client: client, email: email, password: password}
++}
++
++var hiddenToken = regexp.MustCompile(`name="_csrf" value="([^"]+)"`)
++
++func (s *liveBrowser) token(path string) string {
++	s.t.Helper()
++	response, err := s.client.Get(s.board.url + path)
++	if err != nil {
++		s.t.Fatal(err)
++	}
++	defer response.Body.Close()
++	page, err := io.ReadAll(response.Body)
++	if err != nil {
++		s.t.Fatal(err)
++	}
++	match := hiddenToken.FindSubmatch(page)
++	if response.StatusCode != http.StatusOK || match == nil {
++		s.t.Fatalf("GET %s: status %d and no form token", path, response.StatusCode)
++	}
++	return string(match[1])
++}
++
++func (s *liveBrowser) post(path string, form url.Values) int {
++	s.t.Helper()
++	response, err := s.client.PostForm(s.board.url+path, form)
++	if err != nil {
++		s.t.Fatal(err)
++	}
++	response.Body.Close()
++	return response.StatusCode
++}
++
++// write submits a form with this browser's session token and expects the
++// redirect that follows every saved change.
++func (s *liveBrowser) write(path string, form url.Values) {
++	s.t.Helper()
++	form.Set("_csrf", s.token(routes.CardsPath()))
++	if status := s.post(path, form); status != http.StatusSeeOther {
++		s.t.Fatalf("POST %s: status %d", path, status)
++	}
++}
++
++// signIn uses this browser's cookies with any person's credentials.
++func (s *liveBrowser) signIn(person *liveBrowser) {
++	s.t.Helper()
++	form := url.Values{"email": {person.email}, "password": {person.password}}
++	form.Set("_csrf", s.token(routes.SessionsPath()))
++	if status := s.post(routes.SessionsPath(), form); status != http.StatusSeeOther {
++		s.t.Fatalf("sign-in: status %d", status)
++	}
++}
++
++func (s *liveBrowser) pin(card models.Card, pinned bool) {
++	s.t.Helper()
++	s.write(routes.PersonalPinsPath(), url.Values{
++		"card_id": {strconv.FormatInt(card.ID, 10)}, "pinned": {strconv.FormatBool(pinned)},
++	})
++}
++
++func (s *liveBrowser) rename(card models.Card, board models.Board, from, to string) {
++	s.t.Helper()
++	s.write(routes.CardRenamesPath(card.ID), url.Values{
++		"from": {strconv.FormatInt(board.ID, 10)}, "original": {from}, "title": {to},
++	})
++}
++
++func (s *liveBrowser) move(card models.Card, from, to models.Board) {
++	s.t.Helper()
++	s.write(routes.CardMovesPath(card.ID), url.Values{
++		"from": {strconv.FormatInt(from.ID, 10)}, "to": {strconv.FormatInt(to.ID, 10)},
++	})
++}
++
++type pinStream struct {
++	t        *testing.T
++	conn     *websocket.Conn
++	messages chan string
++	closed   chan struct{}
++}
++
++// dial requests the stream as a browser page on origin would.
++func (s *liveBrowser) dial(origin string) (*websocket.Conn, *http.Response, error) {
++	header := http.Header{}
++	if origin != "" {
++		header.Set("Origin", origin)
++	}
++	address := "ws" + strings.TrimPrefix(s.board.url, "http") + routes.PinVersionsPath()
++	return websocket.Dial(s.t.Context(), address, &websocket.DialOptions{HTTPClient: s.client, HTTPHeader: header})
++}
++
++// watch opens the stream My pins opens and consumes the signal Tram sends
++// once the connection is registered.
++func (s *liveBrowser) watch() *pinStream {
++	s.t.Helper()
++	conn, _, err := s.dial(s.board.url)
++	if err != nil {
++		s.t.Fatal(err)
++	}
++	s.t.Cleanup(func() { conn.CloseNow() })
++	stream := &pinStream{t: s.t, conn: conn, messages: make(chan string, 32), closed: make(chan struct{})}
++	go func() {
++		defer close(stream.closed)
++		for {
++			_, data, err := conn.Read(s.t.Context())
++			if err != nil {
++				return
++			}
++			stream.messages <- string(data)
++		}
++	}()
++	stream.signaled("registering the connection")
++	return stream
++}
++
++func (p *pinStream) signaled(after string) string {
++	p.t.Helper()
++	select {
++	case message := <-p.messages:
++		return message
++	case <-p.closed:
++		p.t.Fatalf("stream closed after %s", after)
++	case <-time.After(5 * time.Second):
++		p.t.Fatalf("no signal after %s", after)
++	}
++	return ""
++}
++
++// quiet fails if a signal arrives. Broadcast runs before the response to
++// the change is written, so a misdirected signal is already on its way.
++func (p *pinStream) quiet(after string) {
++	p.t.Helper()
++	p.quietFor(300*time.Millisecond, after)
++}
++
++func (p *pinStream) quietFor(wait time.Duration, after string) {
++	p.t.Helper()
++	select {
++	case <-p.messages:
++		p.t.Fatalf("unexpected signal after %s", after)
++	case <-p.closed:
++		p.t.Fatalf("stream closed after %s", after)
++	case <-time.After(wait):
++	}
++}
++
++// elsewhere stands in for a second Board process on the same database. It
++// leaves the row that process would write after saving a change.
++const elsewhere = "another process"
++
++func (b *liveBoard) signaledElsewhere(accountID string) {
++	b.t.Helper()
++	if err := models.SignalAccount(b.records, elsewhere, accountID); err != nil {
++		b.t.Fatal(err)
++	}
++}
++
++func (p *pinStream) ended(after string) {
++	p.t.Helper()
++	select {
++	case <-p.closed:
++	case <-time.After(5 * time.Second):
++		p.t.Fatalf("stream still open after %s", after)
++	}
++}
++
++func TestPinSignalsReachOnlyAccountsThatSeeTheChange(t *testing.T) {
++	b := newLiveBoard(t)
++	for _, browser := range []*liveBrowser{b.maya, b.leo} {
++		browser.pin(b.Poster, true)
++	}
++	b.maya.pin(b.Proofs, true)
++	maya, leo := b.maya.watch(), b.leo.watch()
++
++	b.maya.rename(b.Poster, b.Market, b.Poster.Title, "Private <draft>")
++	for _, stream := range []*pinStream{maya, leo} {
++		signal := stream.signaled("renaming a card both people pinned")
++		// A signal is the same for everyone. The list and its forms stay on /pins.
++		for _, private := range []string{
++			"Private", b.Poster.Title, b.Market.Name, b.maya.email, b.leo.email, b.first.ID, b.last.ID,
++			b.maya.token(routes.CardsPath()), b.leo.token(routes.CardsPath()), "form", "input", "href",
++		} {
++			if strings.Contains(signal, private) {
++				t.Fatal("a signal carried list or session data")
++			}
++		}
++	}
++
++	b.maya.rename(b.Proofs, b.Studio, b.Proofs.Title, "Choose two inks")
++	maya.signaled("renaming her private pinned card")
++	leo.quiet("a rename on a board he cannot open")
++
++	b.maya.rename(b.Stalls, b.Market, b.Stalls.Title, "Confirm stalls")
++	maya.quiet("renaming a card she has not pinned")
++	leo.quiet("renaming a card he has not pinned")
++
++	b.leo.pin(b.Stalls, true)
++	leo.signaled("pinning in another tab")
++	maya.quiet("Leo's own pin")
++
++	b.maya.move(b.Poster, b.Market, b.Studio)
++	maya.signaled("moving her pinned card")
++	leo.signaled("losing a pinned card to a private board")
++	b.maya.rename(b.Poster, b.Studio, "Private <draft>", "Studio only")
++	maya.signaled("renaming the moved card")
++	leo.quiet("a rename of a pin he can no longer open")
++	b.maya.move(b.Poster, b.Studio, b.Market)
++	maya.signaled("moving the card back")
++	leo.signaled("regaining a pinned card")
++
++	b.maya.write(routes.BoardRemovalsPath(b.Market.ID), url.Values{"member": {b.last.ID}})
++	leo.signaled("losing access to a board")
++	maya.quiet("removing another member")
++	b.maya.rename(b.Poster, b.Market, "Studio only", "Members only")
++	maya.signaled("renaming after the removal")
++	leo.quiet("a rename on the board he was removed from")
++}
++
++func TestPinStreamEndsWithItsSession(t *testing.T) {
++	b := newLiveBoard(t)
++	b.leo.pin(b.Poster, true)
++	maya, leo, phone := b.maya.watch(), b.leo.watch(), b.browser(b.leo.email, b.leo.password)
++	phone.signIn(b.leo)
++	other := phone.watch()
++
++	// Signing out reaches the same account's lists. Only the session that
++	// ended loses its stream, so its page checks and finds the sign-in form.
++	b.leo.write(routes.SignOutsPath(), url.Values{})
++	leo.ended("signing out")
++	other.signaled("signing out in another browser")
++	maya.quiet("someone else signing out")
++	if _, response, err := b.leo.dial(b.url); err == nil || response == nil || response.StatusCode != http.StatusUnauthorized {
++		t.Fatal("a signed-out browser must not open the stream")
++	}
++
++	// Switching accounts replaces the session the old stream was opened with.
++	b.leo.signIn(b.leo)
++	again := b.leo.watch()
++	b.leo.signIn(b.maya)
++	again.ended("signing in as someone else")
++	other.signaled("a session change on the same account")
++	maya.quiet("a sign-in that replaced Leo's session")
++	b.leo.watch()
++	b.maya.pin(b.Map, true)
++	maya.signaled("pinning")
++	other.quiet("Maya's pin")
++}
++
++func TestPinStreamRequiresSameOrigin(t *testing.T) {
++	b := newLiveBoard(t)
++	for _, origin := range []string{"", "https://example.test", strings.Replace(b.url, "127.0.0.1", "localhost", 1)} {
++		conn, response, err := b.leo.dial(origin)
++		if err == nil {
++			conn.CloseNow()
++		}
++		if err == nil || response == nil || response.StatusCode != http.StatusForbidden {
++			t.Fatalf("origin %q opened the stream", origin)
++		}
++	}
++	// The same address still answers an ordinary request with the digest.
++	response, err := b.leo.client.Get(b.url + routes.PinVersionsPath())
++	if err != nil {
++		t.Fatal(err)
++	}
++	response.Body.Close()
++	if response.StatusCode != http.StatusOK || response.Header.Get("Content-Type") != "text/plain; charset=utf-8" {
++		t.Fatalf("version check: status %d", response.StatusCode)
++	}
++}
++
++func TestPinSignalsCrossProcesses(t *testing.T) {
++	if !controllers.AwaitRelays(0) {
++		t.Fatal("streams of an earlier test are still open")
++	}
++	b := newLiveBoard(t)
++	for _, browser := range []*liveBrowser{b.maya, b.leo} {
++		browser.pin(b.Poster, true)
++	}
++	if controllers.OpenRelays() != 0 {
++		t.Fatal("a process with no stream open must not read signals")
++	}
++	maya, leo, tab := b.maya.watch(), b.leo.watch(), b.leo.watch()
++	if controllers.OpenRelays() != 1 {
++		t.Fatalf("%d relays for three streams on one database", controllers.OpenRelays())
++	}
++
++	// A change saved here leaves one row per holder for the other processes.
++	// This process told its own streams already and must not repeat itself.
++	b.maya.rename(b.Poster, b.Market, b.Poster.Title, "Saved here")
++	for _, stream := range []*pinStream{maya, leo, tab} {
++		stream.signaled("a rename saved by this process")
++	}
++	written, err := models.SignalsAfter(b.records, 0)
++	if err != nil {
++		t.Fatal(err)
++	}
++	told := map[string]int{}
++	for _, signal := range written[len(written)-2:] {
++		if signal.Origin == "" || signal.Origin == elsewhere {
++			t.Fatalf("signal written with origin %q", signal.Origin)
++		}
++		told[signal.AccountID]++
++	}
++	if told[b.first.ID] != 1 || told[b.last.ID] != 1 {
++		t.Fatalf("the rename left signals for %v", told)
++	}
++	leo.quietFor(controllers.RelayEvery+time.Second, "the relay read this process's own signal")
++
++	// A rename saved by another process reaches every holder's streams here.
++	if _, err := models.SignalPinHolders(b.records, elsewhere, b.Poster.ID, b.Market.ID, b.Market.ID); err != nil {
++		t.Fatal(err)
++	}
++	for _, stream := range []*pinStream{maya, leo, tab} {
++		stream.signaled("a rename saved by another process")
++	}
++	leo.quietFor(controllers.RelayEvery+time.Second, "the relay passed a signal on once")
++
++	// A pin saved by another process concerns one account only.
++	b.signaledElsewhere(b.last.ID)
++	leo.signaled("his pin saved by another process")
++	tab.signaled("his pin saved by another process")
++	maya.quiet("someone else's pin saved by another process")
++
++	// A sign-out or password reset handled by another process removes the
++	// session and leaves a signal. The stream here must end with it.
++	if _, err := b.records.DB().ExecContext(b.records, "DELETE FROM _tram_auth_sessions WHERE account_id = $1", b.first.ID); err != nil {
++		t.Fatal(err)
++	}
++	b.signaledElsewhere(b.first.ID)
++	maya.ended("another process ended the session")
++	leo.quiet("someone else's session ending")
++
++	// With the last stream closed the process stops reading signals.
++	for _, stream := range []*pinStream{leo, tab} {
++		stream.conn.CloseNow()
++	}
++	if !controllers.AwaitRelays(0) {
++		t.Fatal("still reading signals with no stream open")
++	}
++}
+diff --git a/board/app/controllers/sessions.go b/board/app/controllers/sessions.go
+index e0bcdad..15eaff3 100644
+--- a/board/app/controllers/sessions.go
++++ b/board/app/controllers/sessions.go
+@@ -21,6 +21,10 @@ func (c *SessionsController) Index(ctx *app.Context) error {
+ }
+ 
+ func (c *SessionsController) Create(ctx *app.Context, params SessionParams) error {
++	previous, err := auth.Current(ctx)
++	if err != nil {
++		return err
++	}
+ 	if err := auth.SignIn(ctx, params.Email, params.Password); err != nil {
+ 		var invalid app.Invalid
+ 		if errors.As(err, &invalid) {
+@@ -28,6 +32,11 @@ func (c *SessionsController) Create(ctx *app.Context, params SessionParams) erro
+ 		}
+ 		return err
+ 	}
++	if previous.ID != "" {
++		// Signing in replaced this browser's session. A My pins tab left
++		// open still holds the old account's connection and form tokens.
++		announcePins(ctx, previous.ID)
++	}
+ 	return ctx.Redirect("/")
+ }
+ 
+diff --git a/board/app/controllers/sign_outs.go b/board/app/controllers/sign_outs.go
+index da0d057..f24ddbd 100644
+--- a/board/app/controllers/sign_outs.go
++++ b/board/app/controllers/sign_outs.go
+@@ -8,8 +8,15 @@ import (
+ type SignOutsController struct{}
+ 
+ func (c *SignOutsController) Create(ctx *app.Context) error {
++	session, err := auth.Current(ctx)
++	if err != nil {
++		return err
++	}
+ 	if err := auth.SignOut(ctx); err != nil {
+ 		return err
+ 	}
++	// Another tab may still show this account's pins. Its connection closes
++	// on this signal and the page leaves for the sign-in form.
++	announcePins(ctx, session.ID)
+ 	return ctx.Redirect("/")
+ }
+diff --git a/board/app/models/pin_signals.go b/board/app/models/pin_signals.go
+new file mode 100644
+index 0000000..54f7244
+--- /dev/null
++++ b/board/app/models/pin_signals.go
+@@ -0,0 +1,82 @@
++package models
++
++import (
++	"time"
++
++	"github.com/tramhq/tram/db"
++)
++
++// Board processes that share a database tell each other about changes through
++// pin_signals. A row says that one account's My pins may have changed and
++// which process saved the change. It never names a card or holds a title.
++// Other processes read new rows within seconds, so a minute is ample.
++const signalsKept = time.Minute
++
++func forgetOldSignals(ctx db.Context, now time.Time) error {
++	_, err := ctx.DB().ExecContext(ctx, `DELETE FROM pin_signals WHERE sent_at < $1`, now.Add(-signalsKept).Unix())
++	return err
++}
++
++// SignalAccount records that one account's list may have changed.
++// Call it after the change is committed.
++func SignalAccount(ctx db.Context, origin, accountID string) error {
++	now := time.Now()
++	if err := forgetOldSignals(ctx, now); err != nil {
++		return err
++	}
++	_, err := PinSignals().Create(ctx, PinSignalParams{AccountID: accountID, Origin: origin, SentAt: now.Unix()})
++	return err
++}
++
++// SignalPinHolders records a signal for each account whose My pins could show
++// this card through either board, and returns those accounts. Give the same
++// board twice for a rename and both boards for a move. A pin kept without
++// access is left out, so its holder learns nothing about a card they can no
++// longer open. Start from the board's members to use the membership and pin
++// indexes.
++func SignalPinHolders(ctx db.Context, origin string, cardID, boardID, otherBoardID int64) ([]string, error) {
++	now := time.Now()
++	if err := forgetOldSignals(ctx, now); err != nil {
++		return nil, err
++	}
++	rows, err := ctx.DB().QueryContext(ctx, `
++		INSERT INTO pin_signals (account_id, origin, sent_at)
++		SELECT holder.account_id, $4, $5
++		FROM (
++			SELECT DISTINCT m.account_id
++			FROM memberships m
++			JOIN pins p ON p.account_id = m.account_id AND p.card_id = $1
++			WHERE m.board_id IN ($2, $3)
++		) AS holder
++		RETURNING account_id`, cardID, boardID, otherBoardID, origin, now.Unix())
++	if err != nil {
++		return nil, err
++	}
++	return db.Collect(rows, func(row db.Scanner) (string, error) {
++		var accountID string
++		err := row.Scan(&accountID)
++		return accountID, err
++	})
++}
++
++// LastSignal returns the ID of the newest signal, or zero if none is kept.
++// IDs are never reused, so every later signal has a higher one.
++func LastSignal(ctx db.Context) (int64, error) {
++	var id int64
++	err := ctx.DB().QueryRowContext(ctx, `SELECT COALESCE(MAX(id), 0) FROM pin_signals`).Scan(&id)
++	return id, err
++}
++
++// SignalsAfter lists the signals recorded after the given one, oldest first.
++// The lookup uses the primary key and usually finds nothing. SQLite commits
++// one writer at a time, so a higher ID is never visible before a lower one.
++// PostgreSQL gives no such promise. A reader there could step over a row
++// that commits late.
++func SignalsAfter(ctx db.Context, id int64) ([]PinSignal, error) {
++	rows, err := ctx.DB().QueryContext(ctx,
++		`SELECT `+pin_signalColumns+` FROM pin_signals WHERE id > $1 ORDER BY id`, id)
++	if err != nil {
++		return nil, err
++	}
++	return db.Collect(rows, scanPinSignal)
++}
+diff --git a/board/app/models/validation.go b/board/app/models/validation.go
+index 3f19938..6cba2bc 100644
+--- a/board/app/models/validation.go
++++ b/board/app/models/validation.go
+@@ -10,6 +10,7 @@ func (p BoardParams) Validate() error      { return required("Board name", p.Nam
+ func (p CardParams) Validate() error       { return required("Card title", p.Title) }
+ func (p MembershipParams) Validate() error { return required("Account", p.AccountID) }
+ func (p PinParams) Validate() error        { return required("Account", p.AccountID) }
++func (p PinSignalParams) Validate() error  { return required("Account", p.AccountID) }
+ 
+ func required(field, value string) error {
+ 	if strings.TrimSpace(value) == "" {
+diff --git a/board/app/views/pages/watch_pins.html b/board/app/views/pages/watch_pins.html
+index 505cd20..4e04546 100644
+--- a/board/app/views/pages/watch_pins.html
++++ b/board/app/views/pages/watch_pins.html
+@@ -5,9 +5,20 @@
+     const list = document.getElementById("card-list")
+     const status = document.getElementById("pins-status")
+     const current = document.currentScript.dataset
++    // With a live connection the server says when to look, and one slow
++    // check remains as a safety net. Without one, check as often as the
++    // page did before it had a connection.
++    const quiet = 300000
++    const retry = 3000
+     let checking = false
++    let recheck = false
+     let stopped = false
+-    let timer = setTimeout(check, 3000)
++    let socket = null
++    let live = false
++    let announced = false
++    let redial
++    let delay = 250
++    let timer = setTimeout(check, retry)
+ 
+     async function read(url) {
+       const response = await fetch(url, {
+@@ -31,6 +42,7 @@
+       return response.text()
+     }
+ 
++    // Resolves to true once the list on this page is the one we confirmed.
+     async function refresh() {
+       const html = await read(location.pathname)
+       const page = new DOMParser().parseFromString(html, "text/html")
+@@ -40,7 +52,7 @@
+ 
+       // A slow list request can outlive a second edit or a board move.
+       // Confirm the actual page we received before replacing anything.
+-      if (await read(current.check) !== version || stopped || document.hidden) return
++      if (await read(current.check) !== version || stopped || document.hidden) return false
+       const active = list.contains(document.activeElement) ? document.activeElement : null
+       const bounds = active?.getBoundingClientRect()
+       const account = page.querySelector("nav .account").textContent
+@@ -56,30 +68,108 @@
+           target.scrollIntoView({block: "nearest", inline: "nearest"})
+         }
+       }
++      return true
+     }
+ 
+     async function check() {
+-      if (stopped || checking || document.hidden) return
++      if (stopped || document.hidden) return
++      if (checking) {
++        // A change announced during a check can be newer than what it read.
++        recheck = true
++        return
++      }
+       clearTimeout(timer)
+       checking = true
++      let settled = false
++      let changed = false
+       try {
+-        const version = await read(current.check)
+-        if (!stopped && !document.hidden && version !== current.pinsVersion) await refresh()
++        do {
++          recheck = false
++          const version = await read(current.check)
++          changed ||= version !== current.pinsVersion
++          settled = version === current.pinsVersion || (!document.hidden && await refresh())
++        } while (recheck && !stopped && !document.hidden)
+         status.textContent = ""
+       } catch {
++        settled = false
+         status.textContent = "Couldn’t refresh your pins. Retrying…"
+       } finally {
+         checking = false
+-        if (!stopped) timer = setTimeout(check, 3000)
++        // A live connection should have announced this change. It can be
++        // dead without knowing it, or the change came from somewhere the
++        // server could not signal from. Start again to be sure.
++        if (changed && live && !announced) {
++          hangUp()
++          listen()
++        }
++        if (settled) announced = false
++        if (!stopped) timer = setTimeout(check, live && settled ? quiet : retry)
+       }
+     }
+ 
+-    document.addEventListener("visibilitychange", check)
+-    addEventListener("online", check)
++    // The server sends one message when the connection is registered and
++    // one after each change that can affect this list. A message carries
++    // no titles or forms. It only means that now is the time to check.
++    function listen() {
++      if (stopped || socket || document.hidden) return
++      let opened
++      try {
++        const url = new URL(current.check, location.href)
++        url.protocol = location.protocol === "https:" ? "wss:" : "ws:"
++        opened = new WebSocket(url)
++      } catch {
++        return
++      }
++      socket = opened
++      opened.onmessage = () => {
++        live = true
++        announced = true
++        delay = 250
++        check()
++      }
++      opened.onclose = () => {
++        if (socket !== opened) return
++        socket = null
++        redial = setTimeout(listen, delay)
++        delay = Math.min(2 * delay, 8000)
++        if (!live) return
++        // Return to timed checks. The first one also notices a sign-out.
++        live = false
++        check()
++      }
++    }
++
++    function hangUp() {
++      clearTimeout(redial)
++      const old = socket
++      socket = null
++      live = false
++      if (!old) return
++      old.onmessage = old.onclose = null
++      old.close()
++    }
++
++    document.addEventListener("visibilitychange", () => {
++      // Nobody reads a hidden tab. Let go of its connection so the server
++      // has no work to do for it, then reconnect and catch up on return.
++      if (document.hidden) return hangUp()
++      listen()
++      check()
++    })
++    // A failed check here shows the retry message while the network is away.
++    addEventListener("offline", check)
++    addEventListener("online", () => {
++      // The old connection can be dead without knowing it. Start a new one.
++      hangUp()
++      listen()
++      check()
++    })
+     // A canceled form submission leaves the same page open.
+     addEventListener("pagehide", () => {
+       stopped = true
+       clearTimeout(timer)
++      hangUp()
+     })
++    listen()
+   })()
+ </script>
+diff --git a/board/db/migrate/20261213223000_create_pin_signals.go b/board/db/migrate/20261213223000_create_pin_signals.go
+new file mode 100644
+index 0000000..c7e5c00
+--- /dev/null
++++ b/board/db/migrate/20261213223000_create_pin_signals.go
+@@ -0,0 +1,19 @@
++package migrate
++
++import "github.com/tramhq/tram/db"
++
++func init() {
++	db.Migration("20261213223000", func(m *db.Migrator) error {
++		// Board processes that share this database share nothing else. A
++		// change saved through one leaves a row here, and the others pass it
++		// on to their open My pins pages. A row names the account to tell
++		// and the process that wrote it, never a card. Rows older than a
++		// minute are deleted, so IDs must not be reused.
++		return m.CreateTable("pin_signals", func(t *db.Table) {
++			t.NoIDReuse()
++			t.String("account_id").Null(false)
++			t.String("origin").Null(false)
++			t.Integer("sent_at").Null(false)
++		})
++	})
++}
+diff --git a/board/db/schema.json b/board/db/schema.json
+index 0360d94..09b3ef1 100644
+--- a/board/db/schema.json
++++ b/board/db/schema.json
+@@ -67,6 +67,29 @@
+       "default": "''"
+     }
+   ],
++  "pin_signals": [
++    {
++      "name": "id",
++      "type": "integer",
++      "nullable": false,
++      "primary_key": true
++    },
++    {
++      "name": "account_id",
++      "type": "text",
++      "nullable": false
++    },
++    {
++      "name": "origin",
++      "type": "text",
++      "nullable": false
++    },
++    {
++      "name": "sent_at",
++      "type": "integer",
++      "nullable": false
++    }
++  ],
+   "pins": [
+     {
+       "name": "id",
+diff --git a/board/go.mod b/board/go.mod
+index b121795..1604d88 100644
+--- a/board/go.mod
++++ b/board/go.mod
+@@ -2,10 +2,12 @@ module example.com/board
+ 
+ go 1.26.0
+ 
+-require github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
++require (
++	github.com/coder/websocket v1.8.16
++	github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
++)
+ 
+ require (
+-	github.com/coder/websocket v1.8.16 // indirect
+ 	github.com/dustin/go-humanize v1.1.0 // indirect
+ 	github.com/google/uuid v1.6.0 // indirect
+ 	github.com/lib/pq v1.12.3 // indirect
