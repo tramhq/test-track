@@ -156,7 +156,9 @@ Fizzy’s own pin request and broadcast tests first. Our [integration test](fizz
 creates a separate synthetic account per schedule. Three Rails integration
 sessions sign in through Fizzy’s test helper. Requests pin, move and change
 membership. The test compares JSON titles with the rendered HTML list,
-checks denied reads and counts the selected jobs. Test mail stays local.
+checks denied reads and counts the selected jobs. The same command runs
+the [delayed title tests](../titles/fizzy_test.rb) in a separate process.
+Test mail stays local.
 This exercises Rails in process with its test queue and forgery protection
 disabled. It cannot measure production job timing or browser updates.
 

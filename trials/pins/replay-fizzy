@@ -26,6 +26,7 @@ bundle check || bundle install
 bin/rails db:prepare
 bin/rails test test/controllers/my/pins_controller_test.rb test/controllers/cards/pins_controller_test.rb test/models/card/pinnable_test.rb
 bundle exec ruby -Itest "$trial/fizzy_test.rb"
+bundle exec ruby -Itest "$trial/../titles/fizzy_test.rb"
 for trace in "$PINS_OUTPUT"/card-{early,late}-membership-{early,late}.json; do
     python3 "$trial/check.py" "$trace"
     printf '%s after return\n' "$(basename "$trace" .json)"
