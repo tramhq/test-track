@@ -101,12 +101,16 @@ def delayed(readers, editor, path, mode):
     # Each reader must actually have received a notice and fetched a list.
     for name, responses in traces.items():
         wire = []
-        for response in responses:
+        for response in list(responses):
             endpoint = urlsplit(response.url).path
             if endpoint in (NOTICE, "/pins"):
                 require(response.status == 200, f"{name}: {response.status} from {endpoint}")
                 wire.append((endpoint, response.body()))
-        require(any(url == NOTICE for url, _ in wire), "notice missing")
+        notices = [data for url, data in wire if url == NOTICE]
+        require(notices, "notice missing")
+        if mode != "frozen":
+            require(all(re.fullmatch(rb"[0-9a-f]{64}", data) for data in notices),
+                    "unexpected bytes in a change notice")
         lists = [data for url, data in wire if url == "/pins"]
         require(lists, f"{name}: no new list")
         require(all(FIRST.encode() not in data for data in lists), "old list delivered")
@@ -155,8 +159,7 @@ def canceled(readers, editor, path):
     print("still watching after a canceled form submission", flush=True)
 
 
-def after_read(readers, editor, path):
-    page = readers["Jules"]
+def observe_titles(page):
     # Record both in-page changes and full navigations on the first build.
     observer = """new MutationObserver(() => {
         for (const link of document.querySelectorAll('h2 a')) {
@@ -165,6 +168,15 @@ def after_read(readers, editor, path):
     }).observe(document, {childList: true, subtree: true})"""
     page.add_init_script(observer)
     page.evaluate(observer)
+
+
+def seen_titles(page):
+    return page.evaluate("Object.keys(sessionStorage).filter(k => k.startsWith('seen ')).map(k => k.slice(5))")
+
+
+def after_read(readers, editor, path):
+    page = readers["Jules"]
+    observe_titles(page)
     delayed_list = Delivery(page, "/pins")
     rename(editor, path, FIRST)
     require(FIRST.encode() in delayed_list.read(), "expected the first edit in the held list")
@@ -173,9 +185,53 @@ def after_read(readers, editor, path):
     rename(editor, path, LATEST)
     delayed_list.release()
     check_list(page, "Tide", LATEST)
-    seen = page.evaluate("Object.keys(sessionStorage).map(key => key.slice(5))")
+    seen = seen_titles(page)
     require(seen and FIRST not in seen and LATEST in seen, "installed a superseded response")
     print("discarded an old list read before the second edit", flush=True)
+
+
+def final_check(readers, editor, path):
+    """Observe the race after the final read. Only eventual convergence is required."""
+    page = readers["Jules"]
+    observe_titles(page)
+    notice = Delivery(page, NOTICE)
+    rename(editor, path, FIRST)
+    expected = notice.read()
+    confirm = Delivery(page, NOTICE)
+    with page.expect_response(lambda r: urlsplit(r.url).path == "/pins") as html:
+        notice.release()
+    require(FIRST.encode() in html.value.body(), "the first edit never reached the browser")
+    require(confirm.read() == expected, "expected a matching confirmation before removal")
+    act({"Lee": editor}, "revoke", "Lee", "Jules", "Studio")
+    rename(editor, path, LATEST)
+    fresh = page.context.new_page()
+    visit(fresh, "/pins")
+    check_list(fresh, "Tide", None)
+    fresh.close()
+    check_list(page, "Tide", "Signal")
+    confirm.release()
+    check_list(page, "Tide", None)
+    seen = seen_titles(page)
+    require("Tide" in seen and LATEST not in seen, "wrong list after the final check")
+    print("final check delayed until after removal, earlier title briefly displayed:",
+          FIRST in seen, "then matched a fresh read", flush=True)
+
+
+def account_change(readers, users):
+    page = readers["Jules"]
+    account = page.context.new_page()
+    sign_in(account, users["Lee"])
+    check_list(page, "Map", "Signal")
+    expect(page.locator("nav .account")).to_contain_text(users["Lee"]["Email"])
+    submit(page, "Unpin Map", "/pins")
+    expect(page.locator("h2 a")).to_have_text(["Signal"])
+    visit(account, "/sessions")
+    with page.expect_response(lambda r: r.status == 401 and urlsplit(r.url).path == NOTICE):
+        submit(account, "Sign out", "/sessions")
+    page.wait_for_url("**/sessions")
+    expect(page.get_by_role("heading", name="Sign in")).to_be_visible()
+    expect(page.locator("#card-list")).to_have_count(0)
+    print("switched accounts, used the new form and followed sign-out in another tab", flush=True)
 
 
 def concurrent_edit(readers, editor, path):
@@ -225,13 +281,18 @@ def exercise(browser, work, mode):
             concurrent_edit(readers, editor, path)
         elif mode == "after-read":
             after_read(readers, editor, path)
+        elif mode == "final-check":
+            final_check(readers, editor, path)
+        elif mode == "account":
+            account_change(readers, users)
         else:
             delayed(readers, editor, path, mode)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    cases = ("both", "revoked", "frozen", "recovery", "canceled", "after-read", "edits")
+    cases = ("both", "revoked", "frozen", "recovery", "canceled", "after-read", "final-check",
+             "edits", "account")
     parser.add_argument("--case", choices=cases)
     parser.add_argument("--engine", choices=("chromium", "firefox", "webkit"), default="chromium")
     args = parser.parse_args()

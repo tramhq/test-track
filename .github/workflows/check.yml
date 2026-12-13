@@ -36,7 +36,7 @@ jobs:
       - run: ./bin/try-tram
 
   board:
-    name: Board and the three signed-in sessions
+    name: Board, personal pins and delayed titles
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -57,6 +57,7 @@ jobs:
           go tool tram test
           go tool tram generate --check
           go vet ./...
+          go test -count=1 -v ../trials/titles/queue_test.go
           git diff --exit-code -- .
       - name: Exercise the app and both faulty copies in Chrome
         run: |
@@ -65,6 +66,11 @@ jobs:
           CHROME="$(command -v google-chrome)"
           export CHROME
           "$RUNNER_TEMP/browser/bin/python" trials/pins/replay.py
+      - name: Hold title updates and compare both open lists with fresh reads
+        run: |
+          CHROME="$(command -v google-chrome)"
+          export CHROME
+          "$RUNNER_TEMP/browser/bin/python" -m trials.titles.replay
       - name: Check browser history on a manual run
         if: github.event_name == 'workflow_dispatch'
         run: |
