@@ -5,7 +5,9 @@ package apptest
 import (
 	"testing"
 
+	"example.com/board/app/models"
 	_ "example.com/board/db/migrate"
+	"example.com/board/db/setup"
 	"example.com/board/internal/router"
 	"github.com/tramhq/tram/apptest"
 )
@@ -19,14 +21,24 @@ type Session struct {
 }
 
 type Fixtures struct {
-	t *testing.T
+	t           *testing.T
+	session     *apptest.Session
+	boards      *apptest.FixtureSet[models.Board, models.BoardParams]
+	cards       *apptest.FixtureSet[models.Card, models.CardParams]
+	memberships *apptest.FixtureSet[models.Membership, models.MembershipParams]
+	pins        *apptest.FixtureSet[models.Pin, models.PinParams]
 }
 
 func New(t *testing.T) *Session {
 	t.Helper()
-	s := apptest.New(t, router.New)
+	s := apptest.New(t, router.New, setup.Systems...)
 	return &Session{Session: s, fixtures: Fixtures{
-		t: t,
+		t:           t,
+		session:     s,
+		boards:      apptest.NewFixtureSet[models.Board, models.BoardParams](s),
+		cards:       apptest.NewFixtureSet[models.Card, models.CardParams](s),
+		memberships: apptest.NewFixtureSet[models.Membership, models.MembershipParams](s),
+		pins:        apptest.NewFixtureSet[models.Pin, models.PinParams](s),
 	}}
 }
 

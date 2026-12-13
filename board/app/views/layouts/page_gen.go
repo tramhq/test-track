@@ -11,7 +11,7 @@ func Page(title string, content view.HTML) view.HTML {
 	var data0 view.Data
 //line page.html:7
 	data0.Text(view.Text(title))
-//line page.html:35
+//line page.html:54
 	data0.Include(content)
 	return templatePage.Render(data0)
 }
@@ -25,8 +25,8 @@ var templatePage = view.MustParse("page.html", `<!doctype html>
   <script type="module" src="/_tram/turbo.js"></script>
   <style>
     * { box-sizing: border-box }
-    body { margin: auto; max-width: 46rem; padding: 0 5% 4rem; color: #20312e; background: #fcfbf7; font: 1rem/1.55 system-ui,sans-serif; overflow-wrap: anywhere }
-    header { border-bottom: .16rem solid; padding: 1.25rem 0; margin-bottom: 2.5rem }
+    body { margin: auto; max-width: 49rem; padding: 0 clamp(1rem,4vw,2rem) 4rem; color: #20312e; background: #fcfbf7; font: 1rem/1.55 system-ui,sans-serif; overflow-wrap: anywhere }
+    header { border-bottom: .16rem solid; padding: 1.25rem 0; margin-bottom: 1.5rem }
     header a { color: inherit; font-size: 1.25rem; font-weight: 800; text-decoration: none }
     header a::before { content: ""; display: inline-block; margin-right: .65rem; height: .85rem; width: .4rem; border-inline: .25rem solid #a1391e; transform: skew(-18deg) }
     a { color: #90351f; text-underline-offset: .18em }
@@ -43,6 +43,25 @@ var templatePage = view.MustParse("page.html", `<!doctype html>
     input:where(:not([type="checkbox"], [type="radio"])),textarea { width: 100%; margin-top: .25rem; border: 1px solid #88928d; resize: vertical }
     button { border: none; background: #96371d; color: white; font-weight: 600; padding-inline: 1.25rem; cursor: pointer }
     button:hover { background: #702813 }
+    :focus-visible { outline: .16rem solid #246e62; outline-offset: .2rem }
+    .actions,nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center }
+    .account-form + .account-form { margin-top: 1rem }
+    .account-form h1 { margin-top: 0 }
+    nav { font-weight: 650; margin-bottom: 2rem }
+    nav .account { color: #495f59; font-size: .92rem; font-weight: 450; margin-left: auto }
+    .cards { list-style: none; padding: 0 }
+    .cards li { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: 1.1rem 0; border-top: 1px solid #cdd4ca }
+    .cards li:last-child { border-bottom: 1px solid #cdd4ca }
+    .cards h2 { margin: .25rem 0; font-size: clamp(1.2rem,4vw,1.5rem) }
+    .cards h2 a { color: inherit; text-decoration: none }
+    .cards h2 a:hover { text-decoration: underline }
+    .board-name { color: #465e58; text-transform: uppercase; font-size: .78rem; font-weight: 700; letter-spacing: .08em }
+    article h1 { margin-top: .4rem }
+    .pin { background: transparent; padding: 0; flex: none }
+    .pin button { min-width: 5.3rem; padding-inline: .8rem }
+    .pin button[value="false"] { color: #7c321d; background: #f4e9de }
+    .pin button[value="false"]:hover { background: #ecd5c2 }
+    @media (max-width: 30rem) { nav .account { margin-left: 0; width: 100% } }
     turbo-frame { display: block }
     [role="alert"] { color: #90351f; font-weight: 600; margin-bottom: 1rem }
   </style>

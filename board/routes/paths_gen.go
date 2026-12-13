@@ -2,8 +2,28 @@
 
 package routes
 
+import "strconv"
+
 const (
-	PagesPattern = "/pages"
+	CardsPattern          = "/cards"
+	CardPattern           = CardsPattern + "/{id}"
+	PersonalPinsPattern   = "/pins"
+	SessionsPattern       = "/sessions"
+	PasswordsPattern      = "/passwords"
+	PasswordResetsPattern = "/password_resets"
+	SignOutsPattern       = "/sign_outs"
 )
 
-func PagesPath() string { return PagesPattern }
+func CardsPath() string { return CardsPattern }
+
+func CardPath(id int64) string { return CardsPath() + "/" + strconv.FormatInt(id, 10) }
+
+func PersonalPinsPath() string { return PersonalPinsPattern }
+
+func SessionsPath() string { return SessionsPattern }
+
+func PasswordsPath() string { return PasswordsPattern }
+
+func PasswordResetsPath() string { return PasswordResetsPattern }
+
+func SignOutsPath() string { return SignOutsPattern }

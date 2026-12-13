@@ -19,12 +19,92 @@ func New(database *db.Database) http.Handler {
 
 func draw(handle func(string, func(*app.Context) error)) {
 	handle("GET /{$}", func(ctx *app.Context) error {
-		return ctx.Redirect(routes.PagesPath())
+		return ctx.Redirect(routes.CardsPath())
 	})
-	drawPages(handle)
+	drawCards(handle)
+	drawPersonalPins(handle)
+	drawSessions(handle)
+	drawPasswords(handle)
+	drawPasswordResets(handle)
+	drawSignOuts(handle)
 }
 
-func drawPages(handle func(string, func(*app.Context) error)) {
-	pages := new(controllers.PagesController)
-	handle("GET "+routes.PagesPattern, pages.Index)
+func drawCards(handle func(string, func(*app.Context) error)) {
+	cards := new(controllers.CardsController)
+	handle("GET "+routes.CardsPattern, cards.Index)
+	handle("GET "+routes.CardPattern, func(ctx *app.Context) error {
+		id, err := ctx.ID("id")
+		if err != nil {
+			return err
+		}
+		return cards.Show(ctx, id)
+	})
+}
+
+func drawPersonalPins(handle func(string, func(*app.Context) error)) {
+	personal_pins := new(controllers.PersonalPinsController)
+	handle("GET "+routes.PersonalPinsPattern, personal_pins.Index)
+	handle("POST "+routes.PersonalPinsPattern, func(ctx *app.Context) error {
+		_, err := ctx.Form()
+		if err != nil {
+			return err
+		}
+		return personal_pins.Create(ctx)
+	})
+}
+
+func drawSessions(handle func(string, func(*app.Context) error)) {
+	sessions := new(controllers.SessionsController)
+	handle("GET "+routes.SessionsPattern, sessions.Index)
+	handle("POST "+routes.SessionsPattern, func(ctx *app.Context) error {
+		form, err := ctx.Form()
+		if err != nil {
+			return err
+		}
+		return sessions.Create(ctx, controllers.SessionParams{
+			Email:    form.Get("email"),
+			Password: form.Get("password"),
+		})
+	})
+}
+
+func drawPasswords(handle func(string, func(*app.Context) error)) {
+	passwords := new(controllers.PasswordsController)
+	handle("GET "+routes.PasswordsPattern, passwords.Index)
+	handle("POST "+routes.PasswordsPattern, func(ctx *app.Context) error {
+		form, err := ctx.Form()
+		if err != nil {
+			return err
+		}
+		return passwords.Create(ctx, controllers.PasswordParams{
+			Email: form.Get("email"),
+		})
+	})
+}
+
+func drawPasswordResets(handle func(string, func(*app.Context) error)) {
+	password_resets := new(controllers.PasswordResetsController)
+	handle("GET "+routes.PasswordResetsPattern, password_resets.Index)
+	handle("POST "+routes.PasswordResetsPattern, func(ctx *app.Context) error {
+		form, err := ctx.Form()
+		if err != nil {
+			return err
+		}
+		return password_resets.Create(ctx, controllers.PasswordResetParams{
+			Code:         form.Get("code"),
+			Password:     form.Get("password"),
+			Confirmation: form.Get("confirmation"),
+		})
+	})
+}
+
+func drawSignOuts(handle func(string, func(*app.Context) error)) {
+	sign_outs := new(controllers.SignOutsController)
+	handle("POST "+routes.SignOutsPattern, func(ctx *app.Context) error {
+		_, err := ctx.Form()
+		if err != nil {
+			return err
+		}
+		return sign_outs.Create(ctx)
+	})
 }

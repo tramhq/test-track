@@ -3,23 +3,80 @@
 package pages
 
 import (
+	"example.com/board/app/models"
 	"example.com/board/app/views/layouts"
+	"example.com/board/routes"
 	"github.com/tramhq/tram/view"
 )
 
 //line index.html:1
-func Index() view.HTML {
+func Index(title string, cards []models.VisibleCard, pinsOnly bool, email string, token string) view.HTML {
 	var data0 view.Data
+//line index.html:3
+	data0.Include(Navigation(email))
+//line index.html:4
+	data0.Text(view.Text(title))
+	add1 := data0.Group()
+//line index.html:5
+	if len(cards) == 0 {
+		var data1 view.Data
+		add2 := data1.Group()
+//line index.html:6
+		if pinsOnly {
+			var data2 view.Data
+//line index.html:7
+			data2.Text(view.Text(routes.CardsPath()))
+			add2(data2)
+			data1.Group() // empty else branch
+		} else {
+			add3 := data1.Group()
+			var data2 view.Data
+			add3(data2)
+		}
+		add1(data1)
+		data0.Group() // empty else branch
+	} else {
+		add4 := data0.Group()
+		var data1 view.Data
+		add5 := data1.Group()
+//line index.html:13
+		for _, card := range cards {
+			var data2 view.Data
+//line index.html:16
+			data2.Text(view.Text(card.BoardName))
+//line index.html:17
+			data2.Text(view.Text(routes.CardPath(card.ID)))
+//line index.html:17
+			data2.Text(view.Text(card.Title))
+//line index.html:19
+			data2.Include(PinForm(card, token))
+			add5(data2)
+		}
+		add4(data1)
+	}
 //line index.html:2
-	return layouts.Page("Welcome to Tram", templateIndex.Render(data0))
+	return layouts.Page(title, templateIndex.Render(data0))
 }
 
-var templateIndex = view.MustParse("index.html", `<article>
-  <h1>Welcome to Tram</h1>
-  <p>Your app is running. Edit <code>app/views/pages/index.html</code> to make this page yours.</p>
-  <h2>Add your first resource</h2>
-  <pre><code>go tool tram generate scaffold Post title:string body:text
-go tool tram db:migrate
-go tool tram test</code></pre>
-</article>
+var templateIndex = view.MustParse("index.html", `{{index . 0}}
+<h1>{{index . 1}}</h1>
+{{range index . 2}}
+  {{range index . 0}}
+    <p>No pins to show. <a href="{{index . 0}}">Browse your cards</a> and choose Pin to save one here.</p>
+  {{end}}{{range index . 1}}
+    <p>No cards are available on your boards yet.</p>
+  {{end}}
+{{end}}{{range index . 3}}
+  <ul class="cards">
+    {{range index . 0}}
+      <li>
+        <div>
+          <span class="board-name">{{index . 0}}</span>
+          <h2><a href="{{index . 1}}">{{index . 2}}</a></h2>
+        </div>
+        {{index . 3}}
+      </li>
+    {{end}}
+  </ul>
+{{end}}
 `)

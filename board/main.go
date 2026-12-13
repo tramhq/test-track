@@ -6,12 +6,15 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 
 	_ "example.com/board/db/migrate"
+	"example.com/board/db/setup"
 	"example.com/board/internal/router"
-	"github.com/tramhq/tram/app"
+	"github.com/tramhq/tram/auth"
 	"github.com/tramhq/tram/db"
+	"github.com/tramhq/tram/jobs"
 )
 
 func main() {
@@ -23,18 +26,23 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	if len(args) == 1 && args[0] == "migrate" {
-		return db.Migrate(ctx, "")
+	if slices.Equal(args, []string{"migrate"}) {
+		return db.Migrate(ctx, "", setup.Systems...)
 	}
-	if len(args) != 0 {
-		return fmt.Errorf("usage: board [migrate]")
+	development := slices.Equal(args, []string{"account:add", "--dev"})
+	addAccount := development || slices.Equal(args, []string{"account:add"})
+	if len(args) != 0 && !addAccount {
+		return fmt.Errorf("usage: board [migrate | account:add [--dev]]")
 	}
 	database, err := db.Open(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
 		return err
 	}
 	defer database.Close()
+	if addAccount {
+		return auth.AddAccount(ctx, database, development)
+	}
 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM)
 	defer stop()
-	return app.Serve(ctx, os.Getenv("ADDR"), router.New(database))
+	return jobs.Serve(ctx, os.Getenv("ADDR"), database, router.New(database))
 }

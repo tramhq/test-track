@@ -1,10 +1,23 @@
-{{ view Index() }}
-{{ layout layouts.Page("Welcome to Tram") }}
-<article>
-  <h1>Welcome to Tram</h1>
-  <p>Your app is running. Edit <code>app/views/pages/index.html</code> to make this page yours.</p>
-  <h2>Add your first resource</h2>
-  <pre><code>go tool tram generate scaffold Post title:string body:text
-go tool tram db:migrate
-go tool tram test</code></pre>
-</article>
+{{ view Index(title string, cards []models.VisibleCard, pinsOnly bool, email string, token string) }}
+{{ layout layouts.Page(title) }}
+{{ render Navigation(email) }}
+<h1>{{ title }}</h1>
+{{ if len(cards) == 0 }}
+  {{ if pinsOnly }}
+    <p>No pins to show. <a href="{{ routes.CardsPath() }}">Browse your cards</a> and choose Pin to save one here.</p>
+  {{ else }}
+    <p>No cards are available on your boards yet.</p>
+  {{ end }}
+{{ else }}
+  <ul class="cards">
+    {{ for _, card := range cards }}
+      <li>
+        <div>
+          <span class="board-name">{{ card.BoardName }}</span>
+          <h2><a href="{{ routes.CardPath(card.ID) }}">{{ card.Title }}</a></h2>
+        </div>
+        {{ render PinForm(card, token) }}
+      </li>
+    {{ end }}
+  </ul>
+{{ end }}
