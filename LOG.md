@@ -118,3 +118,30 @@ session with no access to them.
 **Would reopen this.** A fresh Lead who still starts in the wrong place.
 Try it. Hand a new session this repository with no prompt beyond
 "continue" and record its first wrong turn.
+
+## 2026-12-13 · The quiet trial counts at the database and uses two maintainers
+
+**Decided.** Keep the inherited question and its two budgets. Add eight
+more observations in [the plan](trials/quiet/README.md). Count SQL
+statements in each process with a measuring build kept outside Board.
+Run eight tabs and no tabs beside one tab. Try a write that is not a
+request. Give the same handoff to two maintainers separately and tell
+neither about the second process.
+
+**Why.** The inherited run counted browser requests and inferred the
+reads from source. A design that pushes over a socket would score zero
+on that count whatever its server did. Fizzy's source shows a third cost
+model. Rails pays a small read per process ten times a second and
+nothing per tab. Board pays per tab. One tab cannot tell those apart.
+
+**Why two maintainers.** Both earlier trials rest on one maintainer's
+first choice. If two fresh maintainers choose differently, the first
+confusing step belongs to the maintainer more than to Tram.
+
+**Rejected.** Telling the maintainer about two processes at the start.
+The trial exists to learn whether Tram's documented path leads there
+unprompted. Running Fizzy's cable for comparison. This machine lacks
+Ruby 4.0.10, so that side stays a source reading and is labeled as one.
+
+**Would reopen this.** A measuring build that cannot reproduce 19 list
+reads on the old app.

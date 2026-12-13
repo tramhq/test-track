@@ -33,8 +33,11 @@ itself or a specific gap in Tram deserves a separate example.
 
 ## In flight
 
-Nothing is half done. The quiet trial has a plan and no build. When it
-starts, name its branch here first.
+**The quiet trial.** Its branch is `trial/quiet-list`, cut from `main`
+once this handoff is integrated. [The plan](trials/quiet/README.md) and
+its budgets are committed. No maintainer has started. The next push holds
+a measuring program and its check against the old count of 19. If the
+branch does not exist, nothing was lost. Start at **Next step**.
 
 ## Next step
 
@@ -63,6 +66,10 @@ the first attempt and first need for outside context before sharing the
 following cases.
 
 ## Reviewer only
+
+[The plan](trials/quiet/README.md#decide-what-a-pass-means) lists ten
+observations and their budgets. The paragraphs below are the earlier
+Lead's and still apply.
 
 Repeat `.local/browser/bin/python -m trials.titles.idle` after the
 [browser setup](trials/pins/README.md#run-board). Count HTTP requests,
