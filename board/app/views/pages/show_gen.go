@@ -5,11 +5,12 @@ package pages
 import (
 	"example.com/board/app/models"
 	"example.com/board/app/views/layouts"
+	"example.com/board/routes"
 	"github.com/tramhq/tram/view"
 )
 
 //line show.html:1
-func Show(card models.VisibleCard, email string, token string) view.HTML {
+func Show(card models.VisibleCard, destinations []models.Board, email string, token string) view.HTML {
 	var data0 view.Data
 //line show.html:3
 	data0.Include(Navigation(email))
@@ -21,6 +22,28 @@ func Show(card models.VisibleCard, email string, token string) view.HTML {
 	data0.Text(view.Text(card.Body))
 //line show.html:8
 	data0.Include(PinForm(card, token))
+	add1 := data0.Group()
+//line show.html:10
+	if len(destinations) > 0 {
+		var data1 view.Data
+//line show.html:11
+		data1.Text(view.Text(routes.CardMovesPath(card.ID)))
+//line show.html:12
+		data1.Text(view.Text(token))
+//line show.html:13
+		data1.Text(view.Text(card.BoardID))
+		add2 := data1.Group()
+//line show.html:18
+		for _, board := range destinations {
+			var data2 view.Data
+//line show.html:19
+			data2.Text(view.Text(board.ID))
+//line show.html:19
+			data2.Text(view.Text(board.Name))
+			add2(data2)
+		}
+		add1(data1)
+	}
 //line show.html:2
 	return layouts.Page(card.Title, templateShow.Render(data0))
 }
@@ -32,4 +55,21 @@ var templateShow = view.MustParse("show.html", `{{index . 0}}
   <p>{{index . 3}}</p>
   {{index . 4}}
 </article>
+{{range index . 5}}
+  <form method="post" action="{{index . 0}}" autocomplete="off">
+    <input type="hidden" name="_csrf" value="{{index . 1}}">
+    <input type="hidden" name="from" value="{{index . 2}}">
+    <label for="destination">Move to another board</label>
+    <div class="actions">
+      <select id="destination" name="to" required>
+        <option value="">Choose a board</option>
+        {{range index . 3}}
+          <option value="{{index . 0}}">{{index . 1}}</option>
+        {{end}}
+      </select>
+      <button>Move card</button>
+    </div>
+    <small>After the move, only members of the new board can open this card.</small>
+  </form>
+{{end}}
 `)

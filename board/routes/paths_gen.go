@@ -7,6 +7,11 @@ import "strconv"
 const (
 	CardsPattern          = "/cards"
 	CardPattern           = CardsPattern + "/{id}"
+	movesSuffix           = "/moves"
+	CardMovesPattern      = CardsPattern + "/{card_id}" + movesSuffix
+	BoardsPattern         = "/boards"
+	removalsSuffix        = "/removals"
+	BoardRemovalsPattern  = BoardsPattern + "/{board_id}" + removalsSuffix
 	PersonalPinsPattern   = "/pins"
 	SessionsPattern       = "/sessions"
 	PasswordsPattern      = "/passwords"
@@ -17,6 +22,14 @@ const (
 func CardsPath() string { return CardsPattern }
 
 func CardPath(id int64) string { return CardsPath() + "/" + strconv.FormatInt(id, 10) }
+
+func CardMovesPath(cardID int64) string { return CardPath(cardID) + movesSuffix }
+
+func BoardsPath() string { return BoardsPattern }
+
+func BoardRemovalsPath(boardID int64) string {
+	return BoardsPattern + "/" + strconv.FormatInt(boardID, 10) + removalsSuffix
+}
 
 func PersonalPinsPath() string { return PersonalPinsPattern }
 

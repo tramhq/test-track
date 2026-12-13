@@ -22,6 +22,9 @@ func draw(handle func(string, func(*app.Context) error)) {
 		return ctx.Redirect(routes.CardsPath())
 	})
 	drawCards(handle)
+	drawCardMoves(handle)
+	drawBoards(handle)
+	drawBoardRemovals(handle)
 	drawPersonalPins(handle)
 	drawSessions(handle)
 	drawPasswords(handle)
@@ -38,6 +41,41 @@ func drawCards(handle func(string, func(*app.Context) error)) {
 			return err
 		}
 		return cards.Show(ctx, id)
+	})
+}
+
+func drawCardMoves(handle func(string, func(*app.Context) error)) {
+	moves := new(controllers.MovesController)
+	handle("POST "+routes.CardMovesPattern, func(ctx *app.Context) error {
+		cardID, err := ctx.ID("card_id")
+		if err != nil {
+			return err
+		}
+		_, err = ctx.Form()
+		if err != nil {
+			return err
+		}
+		return moves.Create(ctx, cardID)
+	})
+}
+
+func drawBoards(handle func(string, func(*app.Context) error)) {
+	boards := new(controllers.BoardsController)
+	handle("GET "+routes.BoardsPattern, boards.Index)
+}
+
+func drawBoardRemovals(handle func(string, func(*app.Context) error)) {
+	removals := new(controllers.RemovalsController)
+	handle("POST "+routes.BoardRemovalsPattern, func(ctx *app.Context) error {
+		boardID, err := ctx.ID("board_id")
+		if err != nil {
+			return err
+		}
+		_, err = ctx.Form()
+		if err != nil {
+			return err
+		}
+		return removals.Create(ctx, boardID)
 	})
 }
 

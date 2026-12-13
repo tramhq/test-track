@@ -11,7 +11,7 @@ func Page(title string, content view.HTML) view.HTML {
 	var data0 view.Data
 //line page.html:7
 	data0.Text(view.Text(title))
-//line page.html:54
+//line page.html:56
 	data0.Include(content)
 	return templatePage.Render(data0)
 }
@@ -45,6 +45,8 @@ var templatePage = view.MustParse("page.html", `<!doctype html>
     button:hover { background: #702813 }
     :focus-visible { outline: .16rem solid #246e62; outline-offset: .2rem }
     .actions,nav { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center }
+    select { max-width: 100%; font: inherit; padding: .6rem; border: 1px solid #88928d; border-radius: .25rem; color: inherit; background: white }
+    small { display: block; color: #465e58; margin-top: .8rem }
     .account-form + .account-form { margin-top: 1rem }
     .account-form h1 { margin-top: 0 }
     nav { font-weight: 650; margin-bottom: 2rem }

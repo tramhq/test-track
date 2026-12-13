@@ -44,5 +44,9 @@ func (*CardsController) Show(ctx *app.Context, id int64) error {
 	if err != nil {
 		return err
 	}
-	return ctx.HTML(pages.Show(card, session.Email, session.FormToken))
+	destinations, err := models.MoveDestinations(ctx, session.ID, card.BoardID)
+	if err != nil {
+		return err
+	}
+	return ctx.HTML(pages.Show(card, destinations, session.Email, session.FormToken))
 }

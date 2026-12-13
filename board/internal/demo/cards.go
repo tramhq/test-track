@@ -30,7 +30,8 @@ func Populate(ctx db.Context, first, second auth.Account) (Cards, error) {
 		}
 		*item.board = board
 		for _, member := range item.members {
-			if _, err := board.Memberships().Create(ctx, models.MembershipParams{AccountID: member.ID}); err != nil {
+			params := models.MembershipParams{AccountID: member.ID, DisplayName: member.Email, Manager: member.ID == first.ID}
+			if _, err := board.Memberships().Create(ctx, params); err != nil {
 				return Cards{}, err
 			}
 		}

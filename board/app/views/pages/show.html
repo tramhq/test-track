@@ -1,4 +1,4 @@
-{{ view Show(card models.VisibleCard, email string, token string) }}
+{{ view Show(card models.VisibleCard, destinations []models.Board, email string, token string) }}
 {{ layout layouts.Page(card.Title) }}
 {{ render Navigation(email) }}
 <article>
@@ -7,3 +7,20 @@
   <p>{{ card.Body }}</p>
   {{ render PinForm(card, token) }}
 </article>
+{{ if len(destinations) > 0 }}
+  <form method="post" action="{{ routes.CardMovesPath(card.ID) }}" autocomplete="off">
+    <input type="hidden" name="_csrf" value="{{ token }}">
+    <input type="hidden" name="from" value="{{ card.BoardID }}">
+    <label for="destination">Move to another board</label>
+    <div class="actions">
+      <select id="destination" name="to" required>
+        <option value="">Choose a board</option>
+        {{ for _, board := range destinations }}
+          <option value="{{ board.ID }}">{{ board.Name }}</option>
+        {{ end }}
+      </select>
+      <button>Move card</button>
+    </div>
+    <small>After the move, only members of the new board can open this card.</small>
+  </form>
+{{ end }}

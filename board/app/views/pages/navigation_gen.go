@@ -15,8 +15,10 @@ func Navigation(email string) view.HTML {
 //line navigation.html:4
 	data0.Text(view.Text(routes.PersonalPinsPath()))
 //line navigation.html:5
+	data0.Text(view.Text(routes.BoardsPath()))
+//line navigation.html:6
 	data0.Text(view.Text(routes.SessionsPath()))
-//line navigation.html:5
+//line navigation.html:6
 	data0.Text(view.Text(email))
 	return templateNavigation.Render(data0)
 }
@@ -24,6 +26,7 @@ func Navigation(email string) view.HTML {
 var templateNavigation = view.MustParse("navigation.html", `<nav aria-label="Cards">
   <a href="{{index . 0}}">All cards</a>
   <a href="{{index . 1}}">My pins</a>
-  <a class="account" href="{{index . 2}}">Account · {{index . 3}}</a>
+  <a href="{{index . 2}}">Boards</a>
+  <a class="account" href="{{index . 3}}">Account · {{index . 4}}</a>
 </nav>
 `)

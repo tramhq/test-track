@@ -5,6 +5,9 @@ import "github.com/tramhq/tram/route"
 // Routes lists the public actions. Root redirects / to the collection.
 var Routes = route.Map{
 	{Name: "cards", Root: true, Only: route.Index | route.Show},
+	{Name: "moves", Under: "cards", Only: route.Create, Form: true},
+	{Name: "boards", Only: route.Index},
+	{Name: "removals", Under: "boards", Only: route.Create, Form: true},
 	{Name: "personal_pins", Segment: "pins", Only: route.Index | route.Create, Form: true},
 	{Name: "sessions", Only: route.Index | route.Create, Form: true, Permit: []string{"email", "password"}},
 	{Name: "passwords", Only: route.Index | route.Create, Form: true, Permit: []string{"email"}},

@@ -4,6 +4,7 @@ Start in a fresh copy of this app with Go 1.26 or newer and no local
 `tram.sqlite3`. These commands use the app's pinned Tram version.
 
 ```sh
+export GOWORK=off
 unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
 go tool tram generate --check
 go tool tram test
@@ -29,11 +30,20 @@ with the same data, run only `go tool tram dev`.
 
 ## Check a move or membership change
 
-Run `go test -count=1 -run TestPinVisibilityFollowsMovesAndMembership -v ./app/controllers`.
-The test moves the poster to Maya's private board, revokes Leo's market
-membership and restores access. It checks the list, direct card links and
-stale submissions in the same browsers. Tests use isolated databases.
-Board administration is outside the web UI.
+In a fresh demo Maya manages all three boards. Only managers of **both**
+boards can move a card. As Maya open **Print the posters**, choose **Print
+studio** and click **Move card**. Leo’s refreshed list should lose the
+poster, and the old link should stop working. Move it back to **Night
+market** and refresh as Leo. The pin should return.
+
+As Maya open **Boards**. Under **Night market**, use **Remove access**
+for Leo. Refresh as Leo to check his other board is still available.
+There is no invitation screen, so do this last. The second migration
+leaves earlier memberships intact and grants no manager roles. Keep an
+older demo for its saved data and use a fresh copy to try management.
+
+Run `go test -count=1 -v ./app/controllers` for isolated tests including
+stale forms, permission changes and shared pins.
 
 The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
 check the card's current board. Losing access hides a saved pin until access

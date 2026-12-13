@@ -5,9 +5,11 @@ package models
 import "github.com/tramhq/tram/db"
 
 type Membership struct {
-	ID        int64
-	AccountID string
-	BoardID   int64
+	ID          int64
+	AccountID   string
+	BoardID     int64
+	Manager     bool
+	DisplayName string
 }
 
 type MembershipQuery struct {
@@ -17,14 +19,16 @@ type MembershipQuery struct {
 func (p Board) Memberships() MembershipQuery { return MembershipQuery{boardID: p.ID} }
 
 type MembershipParams struct {
-	AccountID string
+	AccountID   string
+	Manager     bool
+	DisplayName string
 }
 
-const membershipColumns = `"id", "account_id", "board_id"`
+const membershipColumns = `"id", "account_id", "board_id", "manager", "display_name"`
 
 func scanMembership(row db.Scanner) (Membership, error) {
 	var m Membership
-	err := row.Scan(&m.ID, &m.AccountID, &m.BoardID)
+	err := row.Scan(&m.ID, &m.AccountID, &m.BoardID, &m.Manager, &m.DisplayName)
 	return m, err
 }
 
@@ -32,11 +36,11 @@ func (q MembershipQuery) Create(ctx db.Context, params MembershipParams) (Member
 	if err := params.Validate(); err != nil {
 		return Membership{}, err
 	}
-	if err := db.ValidateText(params.AccountID); err != nil {
+	if err := db.ValidateText(params.AccountID, params.DisplayName); err != nil {
 		return Membership{}, err
 	}
 	return scanMembership(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "memberships" ("account_id", "board_id") VALUES ($1, $2) RETURNING `+membershipColumns, params.AccountID, q.boardID))
+		`INSERT INTO "memberships" ("account_id", "board_id", "manager", "display_name") VALUES ($1, $2, $3, $4) RETURNING `+membershipColumns, params.AccountID, q.boardID, params.Manager, params.DisplayName))
 }
 
 func (q MembershipQuery) Last(ctx db.Context) (Membership, error) {

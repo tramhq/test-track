@@ -1,0 +1,32 @@
+{{ view Boards(boards []models.BoardAccess, email string, token string) }}
+{{ layout layouts.Page("Boards") }}
+{{ render Navigation(email) }}
+<h1>Boards</h1>
+{{ if len(boards) == 0 }}
+  <p>You don’t belong to any boards yet.</p>
+{{ end }}
+{{ for _, board := range boards }}
+  <section>
+    <h2>{{ board.Name }}</h2>
+    {{ if board.Manager }}
+      <span class="board-name">You manage this board</span>
+      {{ if len(board.Members) == 0 }}
+        <p>Only managers have access.</p>
+      {{ else }}
+        <ul class="cards">
+          {{ for _, member := range board.Members }}
+            <li>
+              <span>{{ member.DisplayName }}</span>
+              <form class="pin" method="post" action="{{ routes.BoardRemovalsPath(board.ID) }}">
+                <input type="hidden" name="_csrf" value="{{ token }}">
+                <button name="member" value="{{ member.AccountID }}" aria-label="Remove {{ member.DisplayName }} from {{ board.Name }}">Remove access</button>
+              </form>
+            </li>
+          {{ end }}
+        </ul>
+      {{ end }}
+    {{ else }}
+      <span class="board-name">Member</span>
+    {{ end }}
+  </section>
+{{ end }}
