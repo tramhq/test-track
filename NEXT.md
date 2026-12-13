@@ -1,28 +1,33 @@
-# Next assignment · a late title change
+# Next assignment · leave My pins open
 
-**Can the same Board app update an already-open pin list after a delay
-without sending the new title to someone who lost access while waiting?**
-Decide whether a fresh read in app code is sufficient or the public
-delivery tools leave a recurring gap.
+**Can Board keep a quiet list current across two server processes with
+fewer repeated reads?** Use the [request](trials/quiet/request.md). Decide
+whether ordinary reads should stay, a small application change pays for
+itself or a specific gap in Tram deserves a separate example.
 
-## Starting evidence
+## What we know
 
-* [First decision](findings/001-personal-pins.md) and [replays](trials/pins/README.md).
-  The independent builder started at `57d16c7`. The reviewer checked
-  `5322b73` and `5a639c1`. Keep Board at `5a639c1` as the next baseline
-  with Tram `48de5321250d` and both SQLite migrations.
-* Board retains hidden pins and checks membership on every fresh read.
-  Fizzy’s queued cleanup changed which preferences survived a round trip.
-  A restored browser document can still be stale with scripts disabled.
-  We have no evidence yet about an open tab receiving a delayed update.
-* The pinned [Fizzy broadcast tests](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/test/models/card/pinnable_test.rb)
-  passed in the Rails run. Read the [delivery code](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/card/pinnable.rb)
-  before designing the comparison. The first trial controlled cleanup
-  jobs only.
+* [Personal pins](findings/001-personal-pins.md) separates the saved
+  preference from current access. [Delayed titles](findings/002-delayed-titles.md)
+  checks the responses and the final screen independently. Keep both
+  behaviors and the [rollback check](trials/titles/README.md#repeat-the-rollback).
+* Board `3d5b09c` includes the application at `509c8fb` and the updated
+  guide. It uses two SQLite migrations and public Tram `48de5321250d`.
+  Keep that pin for the comparison. A [separate upgrade](trials/titles/observations.md#rollback-has-two-parts)
+  to `46ec0ae78252` passed after fixing one custom query. That took no
+  change in the delivery design.
+* The [quiet run](trials/titles/observations.md#two-server-processes)
+  kept a visible pin list open on one process and edited on another.
+  All three runs saw the edit. Each minute without an edit cost 19
+  version checks. Each check still reads every visible pin. A smaller
+  response alone will not answer this question.
+* An earlier title already read before a move can briefly appear after
+  it. Automatic recovery needs scripts and a connection. Preserve those
+  limits when interpreting a pass.
 
-## Prepare a clean inheritance trial
+## Start with a clean app
 
-From the repository root with Go 1.26 or 1.27, run
+Run from the root using Go 1.26 or 1.27. Keep the Git history here.
 
 ```sh
 (
@@ -30,29 +35,40 @@ From the repository root with Go 1.26 or 1.27, run
   export GOWORK=off
   unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
   handoff=$(mktemp -d)
+  git archive 3d5b09c board | tar -x -C "$handoff"
+  cp trials/quiet/request.md "$handoff/request.md"
   printf 'App and request in %s\n' "$handoff"
-  git archive 5a639c1 board | tar -x -C "$handoff"
-  cp trials/titles/request.md "$handoff/request.md"
   cd "$handoff/board"
   go tool tram generate --check
   go tool tram test
 )
 ```
 
-Give a fresh maintainer only that directory. Keep the original history
-here, including the saved-state [upgrade recipe](trials/pins/observations.md#repeat-the-saved-state-check).
-Use [Board’s own guide](board/PINS.md) to seed a development copy once.
-Have both people pin the poster and Maya pin the map before changing code.
-Keep that database through the change. Record the first attempt and the
-first need for outside context before sharing the reviewer’s cases.
+Give a new maintainer only that directory. Use [Board's guide](board/PINS.md)
+to seed once, pin the poster as both people and pin the map as Maya.
+Leave Leo's list open. Keep the same database through the change. Record
+the first attempt and first need for outside context before sharing the
+following cases.
 
 ## Reviewer only
 
-Start by asking what refreshing the page already achieves. Then hold a
-title update, remove one reader’s access and release it. Check the bytes
-sent to each session as well as the displayed titles. The remaining
-reader should see the current title. A revoked reader receiving the new
-title is a failure even if the page hides it. Compare against a broken
-copy that chooses recipients only at enqueue time. Keep job execution
-and permission changes separately observable. No framework change is
-requested.
+Repeat `.local/browser/bin/python -m trials.titles.idle` after the
+[browser setup](trials/pins/README.md#run-board). Count HTTP requests,
+other messages and actual database reads separately in the next trial.
+A socket can hide repetitive work from the request count. Record any
+extra writes and what happens when no tabs are open.
+
+Use three fresh 60-second quiet runs with two processes, one local
+SQLite file, one visible tab and two pins. Target a median of at most
+two whole-list reads per quiet minute. Check that a committed edit in
+the other process reaches the foreground tab within six seconds on the
+same local setup. This is twice the old check interval and a trial
+budget only. Measure recovery from the moment connectivity returns.
+
+Then lose the connection, edit twice and remove one reader before
+reconnecting. Check both readers against fresh pages. Try the simpler
+case with a single process too. A change delivered only to subscribers
+on the writer's process should fail the two-process check. Inspect
+[Tram's public example](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/README.md#watch-replies-arrive)
+before attributing a result to Tram. Keep the current design if the
+alternative merely shifts equal work elsewhere or loses recovery.

@@ -23,6 +23,13 @@ Report it separately if the request leaves the outcome open. When a view
 can outlive a request, compare what a fresh response says with what the
 person actually sees. Record which questions came up only after the run.
 
+In [delayed titles](002-delayed-titles.md), two correct pages concealed
+a difference in the messages sent. Hold one step at a time. Delay the
+notice, the rendered list and the last confirmation separately. Record
+what had already left the server at each change. Inspect both readers'
+responses before drawing a conclusion from the final screen. Repeat
+with an ordinary user action underway, such as tabbing to a button.
+
 ## When a finding belongs upstream
 
 First isolate whether the problem belongs to the app, its documentation, an optional integration or the framework. For a temporary bridge, name the point at which it can safely be removed. For a recurring problem, describe what would prevent it.

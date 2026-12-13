@@ -28,7 +28,8 @@ when the browser restores it.
 An independent reviewer confirmed all three list cases on both revisions.
 Disabling scripts brought the stale pages back in Chromium. Firefox and
 WebKit requested fresh pages even on the old build. An already-open tab
-still needs a refresh.
+on `5a639c1` still needs a refresh. [The next trial](002-delayed-titles.md)
+starts there.
 
 ## First friction and replay
 

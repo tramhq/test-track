@@ -16,6 +16,16 @@ Mira and Jules pin the same card. Lee moves it to a board only Jules and Lee can
 * [Replay the three-person comparison](trials/pins/README.md) in Board or in the pinned Rails app.
 * [Inspect the observations and repeat an upgrade](trials/pins/observations.md).
 
+## Second trial — a title changes while My pins is open
+
+A new maintainer inherited Board with the original pins and a [one-sentence request](trials/titles/request.md). Lee changes a title twice while an update waits. Jules loses access before it arrives. What reached each browser?
+
+**[Second finding](findings/002-delayed-titles.md)** — A broken sender produced two correct lists. Checking the responses caught the extra title. A separate trial showed that even a 64-byte change notice could cost over 2 MiB of Go heap per read.
+
+* [Try a rename or recover a competing edit](board/PINS.md#try-a-title-change).
+* [Delay the responses, run a queued job or roll back a live tab](trials/titles/README.md#run-board).
+* [Compare the Rails messages, query costs and Tram upgrade](trials/titles/observations.md).
+
 ## Run the two starting checks
 
 From the repository root, check the evaluator offline with Python 3.10 or newer.
@@ -32,4 +42,4 @@ On Linux or WSL2 with Bash, a current Go 1.26 or 1.27 toolchain and network acce
 
 The script creates a disposable app, verifies its dependency, checks generated files, runs the app tests and removes the temporary copy. Go may download modules. It ignores workspace overrides and database URLs. No Tram checkout is needed.
 
-The first check tests the evaluator. The second tests installation. **Neither answers the pins question.** Use the [browser replay](trials/pins/README.md#run-board) for that. Keep the existing `board/` directory and its migrations.
+The first check tests the evaluator. The second tests installation. Use the browser replays for [board moves](trials/pins/README.md#run-board) and [delayed titles](trials/titles/README.md#run-board). Keep the existing `board/` directory and its migrations.
