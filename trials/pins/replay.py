@@ -15,7 +15,8 @@ from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-BOARD = ROOT / "board"
+# BOARD_APP points every replay at another copy of the app. The cases stay the same.
+BOARD = Path(os.environ.get("BOARD_APP") or ROOT / "board").resolve()
 SCENARIO = (HERE / "scenario.json").read_text(encoding="utf-8")
 
 
