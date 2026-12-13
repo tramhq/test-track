@@ -105,3 +105,102 @@ Run the earlier cases against a copy with `BOARD_APP` set, for example
   [deactivating a user](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/user.rb#L19-L25).
 * Tram at the pin bundles Turbo 8.0.23, which understands a `refresh`
   message. `StreamUpdates` can only send `update` with content.
+
+## The end of the first round
+
+Each maintainer reviewed their own work and stopped. Their commits lived
+in copies that are not in this repository, so no hash is cited here.
+[A's patch](attempts/a-final.patch) and [B's patch](attempts/b-final.patch)
+hold the final app change of each.
+
+| # | Observation | A, final | B, final |
+| --- | --- | --- | --- |
+| 1 | Quiet minute, one tab | 0, 0, 0 list reads | 1, 1, 1 list reads |
+| 2 | Quiet minute, eight tabs | 0 | 8 |
+| 3 | No tabs | No statement | No statement |
+| 4 | Saved through the other process | **0 of 9 within 12 s** | **0 of 9 within 12 s** |
+| 5 | Saved on a single process | 9 of 9, slowest 0.13 s | 9 of 9, slowest 0.11 s |
+| 6 | Saved by SQL with no request | Not shown within 12 s | Not shown within 12 s |
+| 7 | Away and back | Returning list matched after 0.03 s. Nothing leaked. **The reader on the other process never saw the latest title.** | Same. |
+| 8 | Signed out in a second tab | Through the same process the list left in 0.01 s. **Through the other process it stayed past 6 s.** No later title arrived either way. | 0.02 s, and the same failure. |
+| 9 | Earlier cases, one process | Ten title cases, the pins replay with both rejections, Back and the rollback all passed. | Same. |
+| 10 | Saved data | No migration. The rollback case migrated twice and compared every row. | Same. |
+| | Deploy, outside the plan | Process stopped at once under eight open sockets. Every tab caught up within 1.01 s. | Within 1.01 s. |
+
+App lines outside generated files, tests, guides and `go.mod`: A added
+202 and removed 8. B added 219 and removed 10. Each made one indirect
+dependency direct, for a test that dials a socket.
+
+The rollback case needed [one change in how it waits](../titles/upgrade.py).
+A page that waits to be told makes no timed check to hold. The case now
+holds the check the page makes when its connection drops. It asserts
+what it did before and the old app still passes.
+
+### What each maintainer fixed after their first commit
+
+Both found, without being told, that a private list outlives its login.
+Both then signalled the account at sign-out, at a sign-in that replaces
+a session and at a password reset, and made the stream look its session
+up again before every signal. That closes it on one process only.
+
+Both found the same three places by reading Tram's `auth` source. Tram's
+`auth.ResetPassword` does not say whose password changed. Both captured
+the account inside the mail callback it takes. The trick is identical in
+the two patches.
+
+A's server log printed `controller error on "GET /pin-version" after
+response started` each time a stream ended with its session. A stream
+can only be ended from the server by returning an error from its
+snapshot. A had to add a flag to tell that ending from a failure.
+
+B found four faults in its own socket code: a silent socket never
+replaced, a second socket opened during a failed check, Chrome's offline
+mode not closing the socket, and a reconnect loop.
+
+### What each maintainer read
+
+Neither was sent outside the app by an error. Both went to learn how
+the pinned Tram behaves, in nearly the same order: `go tool tram --help`,
+`go doc -all` for `app`, then Tram's source in the module cache for
+`app/stream.go` and `app/assets/streams.js`, then the live-updates
+section of Tram's README and decision D66, then `auth`. Both ran
+`go list github.com/tramhq/tram/...`, saw `missing go.sum entry for
+module providing package github.com/chromedp/cdproto/browser` and
+ignored it. Both wrote in Board's guide that signals stay inside one
+server process. B measured it: 58 s through a second process.
+
+A's list of what it read was put in order from its own session log.
+The Lead did not ask for that and did not read the log.
+
+## Tram's own element reconnects four times a second
+
+B's fourth fault pointed at Tram. B's page reset its reconnect delay on
+the first message, and the server sends a message as soon as a socket
+registers. Behind a relay that dropped every socket, B counted 45
+sockets in 20 s. Tram's `<tram-stream>` resets its delay the same way,
+in [`streams.js`](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/app/assets/streams.js).
+That file is the same at Tram `8851fe55dd89`.
+
+[`flap.py`](flap.py) puts Tram's element, with no app script, on a page
+of A's first attempt behind a relay.
+
+| Each socket | Sockets tried in 20 s | Snapshots received |
+| --- | --- | --- |
+| Refused before it opens, the control | 7 | 0 |
+| Dropped 0.3 s after it opens | **37** | **37** |
+| Dropped 5 s after it opens | 4 | 4 |
+
+A refused socket backs off from a quarter of a second to eight, as the
+code intends. A socket that opens and then drops never backs off. Every
+reconnect makes the server build a snapshot. In Tram's blog example that
+is a database read and the whole rendered discussion for each tab on a
+bad connection. One run each, Chrome 158, 13 December 2026.
+
+```sh
+copy=$(mktemp -d)
+git archive 3d5b09c board | tar -x -C "$copy"
+git -C "$copy" init -q && git -C "$copy" apply "$PWD/trials/quiet/attempts/a-first.patch"
+(cd "$copy/board" && go tool tram generate)
+python3 -m trials.quiet.flap --app "$copy/board" --after 0.3
+python3 -m trials.quiet.flap --app "$copy/board" --after 0
+```
