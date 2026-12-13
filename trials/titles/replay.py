@@ -234,6 +234,28 @@ def account_change(readers, users):
     print("switched accounts, used the new form and followed sign-out in another tab", flush=True)
 
 
+def narrow_window(readers, editor, path):
+    page = readers["Jules"]
+    page.set_viewport_size({"width": 320, "height": 480})
+    button = page.get_by_role("button", name="Unpin Tide", exact=True)
+    page.get_by_role("link", name="Tide", exact=True).focus()
+    page.keyboard.press("Tab")
+    expect(button).to_be_focused()
+    expect(button).to_be_in_viewport(ratio=0.99)
+    long_title = "Print posters for the night market and the site visit " * 4 + "at dusk"
+    rename(editor, path, long_title)
+    check_list(page, "Tide", long_title)
+    expect(button).to_be_focused()
+    expect(button).to_be_in_viewport(ratio=0.99)
+    # Reading the start of the list is also deliberate. Don't scroll back.
+    page.evaluate("scrollTo(0, 0)")
+    expect(button).not_to_be_in_viewport()
+    rename(editor, path, long_title + " tomorrow")
+    check_list(page, "Tide", long_title + " tomorrow")
+    expect(button).not_to_be_in_viewport()
+    print("kept a focused button in view until the reader scrolled away", flush=True)
+
+
 def concurrent_edit(readers, editor, path):
     draft = "Afternoon <edition> & prints"
     other = editor.context.new_page()
@@ -285,6 +307,8 @@ def exercise(browser, work, mode):
             final_check(readers, editor, path)
         elif mode == "account":
             account_change(readers, users)
+        elif mode == "narrow":
+            narrow_window(readers, editor, path)
         else:
             delayed(readers, editor, path, mode)
 
@@ -292,7 +316,7 @@ def exercise(browser, work, mode):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     cases = ("both", "revoked", "frozen", "recovery", "canceled", "after-read", "final-check",
-             "edits", "account")
+             "edits", "account", "narrow")
     parser.add_argument("--case", choices=cases)
     parser.add_argument("--engine", choices=("chromium", "firefox", "webkit"), default="chromium")
     args = parser.parse_args()
