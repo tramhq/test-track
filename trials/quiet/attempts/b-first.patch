@@ -1,0 +1,303 @@
+diff --git a/board/app/controllers/boards.go b/board/app/controllers/boards.go
+index 4e4815b..cd8fa49 100644
+--- a/board/app/controllers/boards.go
++++ b/board/app/controllers/boards.go
+@@ -45,6 +45,8 @@ func (*RemovalsController) Create(ctx *app.Context, boardID int64) error {
+ 	if err := models.RemoveMember(ctx, session.ID, boardID, form.Get("member")); err != nil {
+ 		return err
+ 	}
++	// The member's pins on this board are now hidden from them.
++	signalPins(ctx, form.Get("member"))
+ 	return ctx.Redirect(routes.BoardsPath())
+ }
+ 
+@@ -70,5 +72,7 @@ func (*MovesController) Create(ctx *app.Context, cardID int64) error {
+ 	if err := models.MoveCard(ctx, session.ID, cardID, from, to); err != nil {
+ 		return err
+ 	}
++	// Members of the old board can lose the pin. Members of the new one can gain it.
++	signalCardPins(ctx, cardID, from, to)
+ 	return ctx.Redirect(routes.CardPath(cardID))
+ }
+diff --git a/board/app/controllers/cards.go b/board/app/controllers/cards.go
+index e43b922..b0ed4a8 100644
+--- a/board/app/controllers/cards.go
++++ b/board/app/controllers/cards.go
+@@ -96,6 +96,8 @@ func (*RenamesController) Create(ctx *app.Context, cardID int64) error {
+ 		}
+ 	} else if err != nil {
+ 		return err
++	} else {
++		signalCardPins(ctx, cardID, boardID, boardID)
+ 	}
+ 	return ctx.Redirect(routes.CardPath(cardID))
+ }
+diff --git a/board/app/controllers/personal_pins.go b/board/app/controllers/personal_pins.go
+index d148ea8..cc88a7e 100644
+--- a/board/app/controllers/personal_pins.go
++++ b/board/app/controllers/personal_pins.go
+@@ -27,6 +27,8 @@ func pinsVersion(cards []models.CardSummary, token string) string {
+ 
+ // Keep the change check on a separate path. Earlier Board builds ignore
+ // a query on /pins and send an entire HTML page instead of a version.
++// A WebSocket request to the same path waits for signals instead. A build
++// without it answers with the version, and the tab keeps checking by timer.
+ type PinVersionsController struct{}
+ 
+ func (*PinVersionsController) Index(ctx *app.Context) error {
+@@ -34,6 +36,9 @@ func (*PinVersionsController) Index(ctx *app.Context) error {
+ 	if err != nil {
+ 		return err
+ 	}
++	if ctx.StreamRequested() {
++		return watchPins(ctx, session)
++	}
+ 	cards, err := models.ListCards(ctx, session.ID, true)
+ 	if err != nil {
+ 		return err
+@@ -65,5 +70,7 @@ func (*PersonalPinsController) Create(ctx *app.Context) error {
+ 	if err := models.SetPinned(ctx, session.ID, cardID, pinned); err != nil {
+ 		return err
+ 	}
++	// The same person may have My pins open in another tab or browser.
++	signalPins(ctx, session.ID)
+ 	return ctx.Redirect(routes.PersonalPinsPath())
+ }
+diff --git a/board/app/controllers/pin_signals.go b/board/app/controllers/pin_signals.go
+new file mode 100644
+index 0000000..2c0fa80
+--- /dev/null
++++ b/board/app/controllers/pin_signals.go
+@@ -0,0 +1,66 @@
++package controllers
++
++import (
++	"errors"
++	"log"
++
++	"example.com/board/app/models"
++	"github.com/tramhq/tram/app"
++	"github.com/tramhq/tram/auth"
++)
++
++// Each account has one topic. The server picks it from the session, so
++// a browser can only listen for its own account.
++func pinsTopic(accountID string) string { return "pins " + accountID }
++
++// pinsSignal is the whole message. It names an element no page has.
++const pinsSignal = "pins-changed"
++
++var errSessionEnded = errors.New("the session that opened this stream has ended")
++
++// watchPins keeps a My pins tab informed without sending it the list. The
++// stream only says "check now", once on connection and again after each
++// signal. The tab then reads its version and its list through the ordinary
++// requests, which check the session every time. Titles, forms and tokens
++// stay out of the socket.
++func watchPins(ctx *app.Context, opened auth.Session) error {
++	err := ctx.StreamUpdates(pinsTopic(opened.ID), func() ([]app.Update, error) {
++		// A socket can outlive its sign-in. Stop once that session ends.
++		session, err := auth.Current(ctx)
++		if err != nil {
++			return nil, err
++		}
++		if session.ID != opened.ID {
++			return nil, errSessionEnded
++		}
++		return []app.Update{{Target: pinsSignal}}, nil
++	})
++	if errors.Is(err, errSessionEnded) {
++		return nil
++	}
++	return err
++}
++
++// signalPins asks these accounts' open My pins tabs to check their version.
++// Call it after the write has committed. An empty account is skipped. The
++// signal reaches tabs connected to this server process. Other tabs catch
++// up on their next periodic check.
++func signalPins(ctx *app.Context, accounts ...string) {
++	for _, accountID := range accounts {
++		if accountID != "" {
++			ctx.Broadcast(pinsTopic(accountID))
++		}
++	}
++}
++
++// signalCardPins reaches everyone who pinned the card and can see it on
++// either board. The card is already saved, so a failed lookup must not
++// fail the request. Log without the error, which can quote private data.
++func signalCardPins(ctx *app.Context, cardID, from, to int64) {
++	accounts, err := models.PinWatchers(ctx, cardID, from, to)
++	if err != nil {
++		log.Printf("pins: no live signal after a change to card %d", cardID)
++		return
++	}
++	signalPins(ctx, accounts...)
++}
+diff --git a/board/app/models/visible_cards.go b/board/app/models/visible_cards.go
+index db5b794..4336a06 100644
+--- a/board/app/models/visible_cards.go
++++ b/board/app/models/visible_cards.go
+@@ -89,3 +89,23 @@ func SetPinned(ctx db.Context, accountID string, cardID int64, pinned bool) erro
+ 	var id int64
+ 	return ctx.DB().QueryRowContext(ctx, target, accountID, cardID).Scan(&id)
+ }
++
++// PinWatchers lists the accounts that pinned this card and can see it on
++// either board. Pass the same board twice for a change that stays on one
++// board. Starting from the boards' members uses the existing indexes, and
++// leaves out a pin hidden by lost access.
++func PinWatchers(ctx db.Context, cardID, from, to int64) ([]string, error) {
++	rows, err := ctx.DB().QueryContext(ctx, `
++		SELECT DISTINCT m.account_id
++		FROM memberships m
++		JOIN pins p ON p.account_id = m.account_id AND p.card_id = $1
++		WHERE m.board_id IN ($2, $3)`, cardID, from, to)
++	if err != nil {
++		return nil, err
++	}
++	return db.Collect(rows, func(row db.Scanner) (string, error) {
++		var accountID string
++		err := row.Scan(&accountID)
++		return accountID, err
++	})
++}
+diff --git a/board/app/views/pages/watch_pins.html b/board/app/views/pages/watch_pins.html
+index 505cd20..1d4387c 100644
+--- a/board/app/views/pages/watch_pins.html
++++ b/board/app/views/pages/watch_pins.html
+@@ -5,9 +5,19 @@
+     const list = document.getElementById("card-list")
+     const status = document.getElementById("pins-status")
+     const current = document.currentScript.dataset
++    // The server signals a change over a WebSocket on the check address.
++    // While that signal is live, a slow check only covers what it can miss.
++    // Without it, check as often as the earlier pages did.
++    const quick = 3000
++    const slow = 60000
+     let checking = false
++    let again = false
+     let stopped = false
+-    let timer = setTimeout(check, 3000)
++    let timer = setTimeout(check, quick)
++    let socket = null
++    let live = false
++    let retry = 0
++    let wait = 250
+ 
+     async function read(url) {
+       const response = await fetch(url, {
+@@ -31,6 +41,7 @@
+       return response.text()
+     }
+ 
++    // Reports whether the list now matches the server.
+     async function refresh() {
+       const html = await read(location.pathname)
+       const page = new DOMParser().parseFromString(html, "text/html")
+@@ -40,7 +51,7 @@
+ 
+       // A slow list request can outlive a second edit or a board move.
+       // Confirm the actual page we received before replacing anything.
+-      if (await read(current.check) !== version || stopped || document.hidden) return
++      if (await read(current.check) !== version || stopped || document.hidden) return false
+       const active = list.contains(document.activeElement) ? document.activeElement : null
+       const bounds = active?.getBoundingClientRect()
+       const account = page.querySelector("nav .account").textContent
+@@ -56,30 +67,90 @@
+           target.scrollIntoView({block: "nearest", inline: "nearest"})
+         }
+       }
++      return true
+     }
+ 
+     async function check() {
+-      if (stopped || checking || document.hidden) return
++      if (stopped || document.hidden) return
++      if (checking) {
++        // A signal during a check can describe a newer change. Check once more.
++        again = true
++        return
++      }
+       clearTimeout(timer)
+       checking = true
++      let settled = false
+       try {
+         const version = await read(current.check)
+-        if (!stopped && !document.hidden && version !== current.pinsVersion) await refresh()
++        if (stopped || document.hidden) return
++        settled = version === current.pinsVersion || await refresh()
+         status.textContent = ""
+       } catch {
+         status.textContent = "Couldn’t refresh your pins. Retrying…"
+       } finally {
+         checking = false
+-        if (!stopped) timer = setTimeout(check, 3000)
++        if (again) {
++          again = false
++          check()
++        } else if (!stopped) {
++          timer = setTimeout(check, live && settled ? slow : quick)
++        }
++      }
++    }
++
++    // The messages carry no pins. Each one only asks for a check, and the
++    // server sends one on every connection to cover the time spent away.
++    function listen() {
++      hangUp()
++      if (stopped || document.hidden) return
++      const url = new URL(current.check, location.href)
++      url.protocol = location.protocol === "https:" ? "wss:" : "ws:"
++      const opened = socket = new WebSocket(url)
++      opened.onopen = () => { live = true }
++      opened.onmessage = () => {
++        wait = 250
++        check()
+       }
++      opened.onclose = () => {
++        const wasLive = live
++        socket = null
++        live = false
++        retry = setTimeout(listen, wait)
++        wait = Math.min(2 * wait, 8000)
++        // The server also closes the socket of a session that has ended.
++        // A check then finds the sign-in page. Otherwise it starts the
++        // quick checks that cover the time without a signal.
++        if (wasLive) check()
++      }
++    }
++
++    function hangUp() {
++      clearTimeout(retry)
++      live = false
++      if (!socket) return
++      socket.onopen = socket.onmessage = socket.onclose = null
++      socket.close()
++      socket = null
+     }
+ 
+-    document.addEventListener("visibilitychange", check)
+-    addEventListener("online", check)
++    // A hidden tab neither listens nor checks. Catch up on return.
++    document.addEventListener("visibilitychange", () => {
++      if (document.hidden) return hangUp()
++      listen()
++      check()
++    })
++    // The old socket can look open long after the network went away.
++    addEventListener("online", () => {
++      wait = 250
++      listen()
++      check()
++    })
+     // A canceled form submission leaves the same page open.
+     addEventListener("pagehide", () => {
+       stopped = true
+       clearTimeout(timer)
++      hangUp()
+     })
++    listen()
+   })()
+ </script>

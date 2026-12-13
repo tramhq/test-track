@@ -34,3 +34,56 @@ tells it.
 **Second control.** With a reader that can never check again
 (`--control deaf`), observation 4 showed 0 of 9 and the returning list
 in observation 7 never matched. The program exited 1 and named both.
+
+## Two first attempts
+
+Two maintainers worked apart on identical copies of Board `3d5b09c`.
+Each was an AI coding agent started by the Lead with no memory of the
+project. Each got the app, its guide and [the request](request.md).
+Neither got the plan, the budgets or the two-process condition. Both are
+the same kind of agent. Their agreement is weaker evidence than two
+different people agreeing.
+
+The numbers below judge the first commit each maintainer called working.
+[Maintainer A's patch](attempts/a-first.patch) and
+[maintainer B's patch](attempts/b-first.patch) apply to the clean app.
+Run `go tool tram generate` afterwards.
+
+**They built the same thing.** Both kept the existing version check and
+list read. Both added a WebSocket on Tram's `StreamUpdates` that carries
+no pins. The server picks one topic for each account from the session.
+A rename, a move, a removal or a pin calls `Broadcast` for the accounts
+that hold the card and can see it. Both wrote the same query to find
+those accounts. The page answers any message with the check it already
+had. Both kept a slow timed check as a net, five minutes for A and one
+minute for B. B's comment says why: a signal reaches tabs connected to
+this server process.
+
+Neither could use the stream as Tram ships it.
+
+* `StreamUpdates` refuses a snapshot with no update and an update with no
+  target. Each sent a dummy. A clears the status line. B names an element
+  no page has.
+* Tram's `<tram-stream>` hands every message to Turbo. It has no way to
+  say "check now". Each wrote about 80 lines of socket code with its own
+  reconnect delay, the same delays Tram's element already uses.
+
+| # | Observation | A, first commit | B, first commit |
+| --- | --- | --- | --- |
+| 1 | Quiet minute, one tab | 0, 0, 0 list reads | 1, 1, 1 list reads |
+| 2 | Quiet minute, eight tabs | 0 | 8 |
+| 3 | No tabs | No statement | No statement |
+| 4 | Saved through the other process | **0 of 9 within 12 s** | **0 of 9 within 12 s** |
+| 5 | Saved on a single process | 9 of 9, slowest 0.15 s | 9 of 9, slowest 0.12 s |
+| 6 | Saved by SQL with no request | Not shown within 12 s | Not shown within 12 s |
+| 7 | Away and back | Returning list matched after 0.06 s. Nothing leaked. **The other reader, on the other process, never saw the latest title.** | Matched after 0.03 s. Nothing leaked. **Same failure.** |
+| 8 | Signed out in a second tab | No later title reached the first tab. **It still showed the private list after 6 s**, through either process. | Same. |
+
+App lines outside generated files, tests and guides: A added 142 and
+removed 7. B added 177 and removed 7. No migration. No new module.
+
+Both are inside the first budget and outside the fourth and seventh.
+That is the second verdict the plan named: it passes on one process and
+fails on two. Observation 8 passes as written, because nothing new
+arrives. The list staying on screen after sign-out is a step back from
+the old app, which left in under three seconds.
