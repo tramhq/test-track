@@ -45,11 +45,12 @@ def back(page, path, status):
     page.on("response", record)
     page.go_back(wait_until="commit")
     page.wait_for_url("**" + path, wait_until="commit")
+    # The restored page may be replaced between commit and our first read.
+    page.wait_for_function("document.readyState === 'complete' && !document.querySelector('main[aria-busy=true]')")
     restored = page.evaluate("JSON.parse(sessionStorage.getItem('restored'))")
     if restored and restored["stale"]:
         return "stale restored document"
     # A page cleared on the way out must obtain a fresh decision on return.
-    page.wait_for_function("document.readyState === 'complete' && !document.querySelector('[data-refreshing]')")
     require(responses == [status], f"{path}: expected one fresh {status}, got {responses}")
     require("Signal" not in page.content() and "Studio" not in page.content(), f"{path}: stale detail")
     return "restored and refreshed" if restored else "fresh navigation"

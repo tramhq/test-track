@@ -29,4 +29,18 @@ var templateNavigation = view.MustParse("navigation.html", `<nav aria-label="Car
   <a href="{{index . 2}}">Boards</a>
   <a class="account" href="{{index . 3}}">Account · {{index . 4}}</a>
 </nav>
+<script>
+  // Back can restore a no-store page without contacting the server.
+  // Clear the old view before it is frozen, including the card title.
+  addEventListener("pagehide", event => {
+    if (!event.persisted) return
+    document.title = "Board"
+    const main = document.querySelector("main")
+    main.setAttribute("aria-busy", "true")
+    main.textContent = "Refreshing…"
+  })
+  addEventListener("pageshow", event => {
+    if (event.persisted) location.reload()
+  })
+</script>
 `)
