@@ -4,6 +4,7 @@ import importlib.machinery
 import importlib.util
 import subprocess
 import tempfile
+import re
 import unittest
 from pathlib import Path
 
@@ -15,6 +16,20 @@ loader.exec_module(check_handoff)
 
 TRAM = "48de5321250d36b72c17d9c306bd8b9286251962"
 NEXT = "# Next\n\n" + "".join(f"## {name}\n\nNothing.\n\n" for name in check_handoff.NEXT_SECTIONS)
+
+
+def short(commit):
+    """The shortest citation of a commit that the checker reads as a hash.
+
+    It skips a token with no letter or no digit, so that a date or a word is
+    never taken for a commit. About one new commit in thirty has seven
+    leading characters like that. Citing those seven would make these tests
+    pass or fail by the minute they ran.
+    """
+    for length in range(7, len(commit) + 1):
+        if re.search("[a-f]", commit[:length]) and re.search("[0-9]", commit[:length]):
+            return commit[:length]
+    raise AssertionError(commit)
 
 
 class Handoff(unittest.TestCase):
@@ -61,7 +76,7 @@ class Handoff(unittest.TestCase):
         self.assertIn(fragment, found[0])
 
     def test_valid_handoff_passes_and_reports_what_it_checked(self):
-        self.write("NEXT.md", NEXT + f"Board `{self.first[:7]}` uses Tram `{TRAM[:12]}`.\n")
+        self.write("NEXT.md", NEXT + f"Board `{short(self.first)}` uses Tram `{TRAM[:12]}`.\n")
         problems, summary = check_handoff.check(self.root)
         self.assertEqual(problems, [])
         self.assertIn("1 cited commits in history, 1 registered outside revisions", summary)
@@ -93,7 +108,7 @@ class Handoff(unittest.TestCase):
         self.write("trial.txt", "evidence\n")
         stranded = self.commit("trial evidence")
         self.git("checkout", "-q", "main")
-        self.write("NEXT.md", NEXT + f"Start from `{stranded[:7]}`.\n")
+        self.write("NEXT.md", NEXT + f"Start from `{short(stranded)}`.\n")
         self.assert_one("not in this branch's history")
 
     def test_recipe_in_a_code_block_cites_a_stranded_commit(self):
@@ -101,7 +116,7 @@ class Handoff(unittest.TestCase):
         self.write("trial.txt", "evidence\n")
         stranded = self.commit("trial evidence")
         self.git("checkout", "-q", "main")
-        self.write("NEXT.md", NEXT + f"```sh\ngit archive {stranded[:7]} board\n```\n")
+        self.write("NEXT.md", NEXT + f"```sh\ngit archive {short(stranded)} board\n```\n")
         self.assert_one("not in this branch's history")
 
     def test_unregistered_outside_revision(self):
@@ -109,7 +124,7 @@ class Handoff(unittest.TestCase):
         self.assert_one("neither a commit here nor listed")
 
     def test_shallow_clone_cannot_answer(self):
-        self.write("NEXT.md", NEXT + f"Start from `{self.first[:7]}`.\n")
+        self.write("NEXT.md", NEXT + f"Start from `{short(self.first)}`.\n")
         self.commit("cite the start")
         shallow = self.root / "shallow"
         subprocess.run(["git", "clone", "-q", "--depth", "1", f"file://{self.root}", str(shallow)], check=True)
