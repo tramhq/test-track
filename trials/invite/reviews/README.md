@@ -34,7 +34,11 @@ saved.
    other twelve, nine were new looseness the revision brought. The
    Lead fixed each by hand.
 
-Nothing about Board or Tram was built or run for any of this. Another
+The Lead then ran the invitation plan's commands that turn an exported
+copy into a repository, which the reviser had been told not to: one
+commit, 80 files, a clean tree.
+
+Nothing else about Board or Tram was built or run for any of this. Another
 review was timing the app on the same machine. SQLite's behavior was
 probed with Python's SQLite 3.53.1, which is not the build Board uses.
 The backup plan marks every such statement as probed.
