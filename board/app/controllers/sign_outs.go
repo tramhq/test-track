@@ -18,5 +18,8 @@ func (c *SignOutsController) Create(ctx *app.Context) error {
 	}
 	// An open My pins tab in this browser then stops showing the list.
 	signalPins(ctx, session.ID)
+	// A link waiting to be returned to after sign-in belonged to this
+	// visit. The next person to sign in here starts at the start page.
+	ctx.SetCookie(joinCookie(ctx, "", -1))
 	return ctx.Redirect("/")
 }

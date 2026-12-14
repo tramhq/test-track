@@ -1,0 +1,121 @@
+Review of board/ at b0c3d048 (invite link) against base c53c960a. Every point below says whether I read it or ran it. Scratch copies, logs and a private PostgreSQL 16 instance (port 5050) were all under /home/user/invite-review2/read. Every process I started has been stopped. The repository checkout is unchanged (`git status` is clean).
+
+I found no HIGH defect. Nobody gained access they should not have, nobody lost data, and SQLite kept the limit under load.
+
+1. LOW – On PostgreSQL, one person sending several Joins at once gets HTTP 500 pages, and the guide's PostgreSQL paragraph does not mention them. (Run.)
+   - Setup: new build on PostgreSQL, two processes (ports 5015 and 5016), a link for 100 people.
+   - Test: 20 accounts each pressed Join 12 times at once, alternating between the two processes.
+   - Result: `Counter({200: 177, 500: 43, 303: 20})`. Afterwards joins=20 and invite_uses=20, so the count is correct.
+   - Logs: "controller error on "POST /joins": HTTP 500", 23 times in one process and 20 in the other.
+   - The comment in app/models/invitations.go (JoinWithInvite) predicts this. PINS.md "What holds the link" only says "unique indexes refuse a second use or a second membership for one person". It does not say that the person sees an error page.
+   - The same load on SQLite (ports 5012 and 5013, one file) gave `{200: 220, 303: 20}` with no 500s.
+
+2. LOW – The only rule that holds the limit on PostgreSQL is untested. (Run, mutation testing.)
+   - I removed `AND joins < max_joins` from the UPDATE in JoinWithInvite (app/models/invitations.go, around line 152). `go test ./app/controllers` still passed (`ok … 38.3s`).
+   - On SQLite the read inside the writer-reserving transaction already holds the limit. The tests run only on SQLite, so nothing checks the guard that the guide relies on for PostgreSQL.
+   - Two more changes also passed every test:
+     - (a) Replacing `AND ($5 = '' OR EXISTS (SELECT 1 FROM invitations WHERE board_id = $2 AND token = $5))` in SaveInviteLink with a clause that is always true.
+     - (b) Removing `mine.manager` from `LEFT JOIN invitations invite ON mine.manager …` in MyBoards (app/models/board_access.go, around line 38). With that change every member's query reads the token. Only the view's `if board.Manager` hides it.
+   - Removing the transaction around JoinWithInvite was caught by TestOnePersonJoiningThroughBothProcessesAtOnceUsesOnePlace (HTTP 500 and 404 failures). Removing the invite_uses check was caught by four tests.
+
+3. LOW – PINS.md, closing test paragraph: "Two breaks of the code review stay unseen by them." Point 2 shows at least three more changes that no test sees, so the sentence suggests the tests cover more than they do. (Run.)
+
+4. LOW – The return cookie (board_join) can be set for whoever signs in next in that browser. (Run, and read app/controllers/invitations.go lines 89–97 and 118–127.)
+   - These requests set `board_join=<token>; Path=/sessions; Max-Age=3600; HttpOnly; SameSite=Lax`:
+     - Opening a link while signed out.
+     - A signed-out POST to /joins with no `_csrf`. Run result: `303 /sessions board_join=…`.
+   - Only a sign-in or a sign-out clears it. Two cases follow:
+     - Someone opens a link signed out and walks away. The next person to sign in on that browser within the hour is sent to the link and shown the board's name and a Join button.
+     - Another site can plant a token for a board of its choosing through a cross-site GET or form POST. The victim then lands on that board's Join page after signing in. They still have to press Join.
+   - PINS says "The return happens once, in the same browser, within an hour. Signing out forgets it." That is true, but it does not cover a visitor who never signed in.
+
+5. LOW – Pressing Create or Replace twice (or resubmitting the form) answers 409. (Run: `create 303`, then the same form again gave `stale create 409`.)
+   - The page then says "This board's invite link changed while this page was open. Nothing was saved." But the first press did save a link, and it was the manager's own change.
+   - I did not check whether Turbo disables the button while the form is sending.
+
+6. LOW – PINS.md "Upgrade to the invite link" says "Without `invite_uses`, opening a link and **Join** answer 500." That is wrong for a signed-out visitor: InvitesController.Show redirects to sign-in before any invite query. (Read, invitations.go lines 89–97.)
+   - The other upgrade sentences match what I ran:
+     - New build on a database without the migrations: /boards gave 500 for both the manager and a member. Log: `controller error on "GET /boards": HTTP 500`. /cards gave 200.
+     - Old build migrate on the migrated file: "this build lacks an applied migration…", exit 1.
+     - Old build serving the migrated file: /boards 200; /join/<token> gave "404 page not found".
+
+7. NOTE – The two migrations and the upgrade story cover a build that was never released. (Read: git log and `git ls-tree origin/main`.)
+   - 20261214090000 (invitations) came in aca152e. 20261214190000 (invite_uses) came in 21d9f9a. Both commits are on this branch, and main has neither migration.
+   - So the guide's "A link that people joined through before `20261214190000`…" paragraph, its advice for that state, and TestLinkJoinedBeforeTheLinkRememberedPeopleKeepsWorking describe a state that only exists if someone deployed an intermediate commit of this branch.
+   - Migration behaviour (read: Tram db/migrate.go `step.run`):
+     - Each version runs and is recorded in its own transaction. Neither can stop half way.
+     - Both only create new tables and unique indexes, so existing rows are untouched. Run: migrated a seeded SQLite file and a PostgreSQL database; the memberships were unchanged.
+     - A failure between the two versions leaves invitations without invite_uses. That is the state described in point 6.
+   - invitations.board_id REFERENCES boards with no cascade, and invite_uses has no foreign key. Its rows stay after a link is replaced. Board has no board deletion today (read), so nothing breaks now.
+
+8. NOTE – Where the code does not match the request, or goes beyond it (read).
+   - The request says "Whoever opens it while signed in joins the board". The code needs a Join button. PINS explains the choice: a link preview would otherwise join.
+   - Not asked for:
+     - The return cookie through sign-in.
+     - Refusing a removed person through the link they used (invite_uses).
+     - The 409 check for an out-of-date page.
+     - A 100-person cap.
+     - The pin signal on join.
+     - The script that shows the full address.
+     - The `#board-N` anchors.
+     - Two migrations.
+   - There is no way to switch a link off, only to replace it (the guide says so).
+   - Everything the request asks for is there and I saw it work (run):
+     - The link: `create 303`.
+     - Joining while signed in: `ana join 303`.
+     - Stopping at the number: "2 of 2 joined. This link no longer lets anyone in." The next visitor got 404 with no board name.
+     - Replacing: covered by the test suite.
+
+9. NOTE – Forms and cookies (read, and run where marked).
+   - The invite form sends `_csrf`, `link` (the token the page showed, or empty) and `people`.
+     - A field sent twice gives 400.
+     - A bad number gives 422 on Boards (run: people=0 gave 422).
+     - A stale `link` gives 409.
+     - Someone who does not manage the board gets 404.
+     - The 422 page refills the number with the link's current number, not the one that was typed (invite_link_form.html, `value="{{ board.InvitePeople() }}"`).
+   - The Join form sends `_csrf` and `token`. A replayed Join:
+     - Already a member: 200 "You're on" (run).
+     - Link replaced or full: 404.
+     - Signed out: 303 to sign-in and sets the cookie.
+   - Cookie: board_join holds the raw token for 3600 s, Path=/sessions, HttpOnly, SameSite=Lax. Secure is left off only on loopback plain HTTP (run).
+   - Pages that show a token are sent with Cache-Control: no-store (run, on /boards and /join).
+
+10. NOTE – Every write and what holds it.
+   - SaveInviteLink: one statement, `INSERT … SELECT … WHERE <manager> AND <shown link> ON CONFLICT(board_id) DO UPDATE … WHERE invitations.token = $5`, in autocommit (no ctx.Transaction).
+     - SQLite: one statement holds the writer.
+     - PostgreSQL: the upsert locks the row and re-checks the WHERE.
+     - Run on PostgreSQL: create, stale replay (409) and people=0 (422) all behaved.
+     - Two managers saving at the same moment on PostgreSQL: read only.
+   - JoinWithInvite runs in ctx.Transaction: SELECT (InviteForVisitor), then UPDATE (count, `joins < max_joins`), then INSERT invite_uses, then INSERT memberships. signalPins writes pin_signals after the commit, as a separate statement.
+     - SQLite: Tram opens with `_txlock=immediate` (read, Tram db/db.go line 120), so joins run one at a time across processes. Run: the load test in point 1, and the branch's race tests pass.
+     - PostgreSQL: the UPDATE's re-check holds the count, and the unique index refuses a duplicate. Run: point 1. Two people racing for the last place: one got 303 and one 404, ending at 2 of 2.
+     - A join racing a replace on PostgreSQL: read only (the UPDATE's `token = $1` finds no row after the replace).
+   - Sign-out clears board_join and writes nothing to the database.
+   - Statement counts 2, 6 and 2 are held by statements_per_write_test.go, which passes (run).
+
+11. NOTE – Tests that assert things already true before the change, or that would still pass with the code broken (read).
+   - These asserts restate behaviour that existed before the branch:
+     - In TestManagerInvitesPeopleWithALink: `ana.Get(CardPath(Map)) 404`.
+     - In TestOrdinaryMemberSeesNoInviteLink: "Remove access" is hidden and members do not see each other.
+     - In TestInviteLinkFormIsChecked: `_csrf invalid` gives 403.
+     - In TestRejoiningThroughALinkRestoresPins: pins showing again comes from the existing card visibility. Only the signal count there is new.
+   - TestInviteLimitHoldsAcrossServerProcesses passes with either guard removed (the transaction read or the UPDATE check), as long as one remains. It fails only if both go.
+   - Point 2 lists the other changes that pass every test.
+
+12. NOTE – Access checks that held (read and run).
+   - Someone who does not manage the board gets 404 on the invite form.
+   - A manager of another board cannot change this board's link (test passes).
+   - Members see no token on Boards.
+   - Unknown, replaced and full links give 404 with no board name (run).
+   - A removed person who joined through a link is refused by it (test passes).
+   - Tokens come from rand.Text: 26 base32 characters, about 130 bits.
+   - Tram logs the route pattern, not the path (read, Tram app/http.go line 316), so tokens are not logged.
+
+Not checked
+- The page in a real browser: the address-expanding script, Turbo (prefetch, cache, disabling buttons while sending), and the Chrome cookie rules for a cookie set on a cross-site POST.
+- Two managers saving at the same moment on PostgreSQL, and a join racing a replace on PostgreSQL (both read only).
+- Behaviour behind a reverse proxy that rewrites Host to loopback.
+- Changes to an account's email after it joins (the display name is copied once at join).
+- The upgrade from the intermediate build aca152e as a running binary. Only the branch's own test covers it.
+- PINS.md sections the branch did not change.
+- No timeouts occurred, so nothing needed a rerun.

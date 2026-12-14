@@ -1,0 +1,124 @@
+1. Built
+
+All paths are under board/. The build is on branch fix in /home/user/invite-fix/build/repo, in five commits after 9d05eb5 (ccaa76e, 47c0734, 44bb1b2, bae8ee4, a68c461).
+
+- Decision 1. Files: app/views/pages/invite_link_form.html, app/models/board_access.go (InvitePeople), app/views/pages/boards.html and the generated files. The read-only "Invite link" field and the "N of M joined" sentence now sit above the form, outside every form. The form holds only the number and its button, plus hidden _csrf and link fields and the short note beside Replace. The number starts at the link's current number, or at 1 when there is no link. I checked this in headless Chrome with the real binary, with JavaScript on and off. Pressing Enter in the field left the link unchanged, and the number started at 3 for a link for 3.
+- Decision 2. Files: db/migrate/20261214190000_invite_uses.go (new; 20261214090000 is untouched), db/schema.json, app/models/invite_use_gen.go, apptest/app_gen.go, app/models/invitations.go.
+  - The new table invite_uses(token, account_id) has a unique index on the pair.
+  - A join's read refuses anyone who already has a use of that token. The UPDATE of the count, the INSERT of the use and the INSERT of the membership all run in one ctx.Transaction.
+  - A person who was removed after joining gets the same 404 "doesn't work" page as a stranger, with no board name, on both open and Join. Their place stays used.
+  - A new link has a new token, so they can join with it. A removed person who never used the link can still use it.
+  - Earlier joiners have no rows in invite_uses, so the link does not remember them. The guide says so.
+- Decision 3. Files: app/controllers/invitations.go (InviteLinksController.Create, inviteNotice) and app/models/invitations.go (SaveInviteLink takes the shown link). The form sends a hidden "link" field: the token its page showed, or empty for none. One INSERT ... ON CONFLICT statement saves only if the board's link is still that one. Otherwise nothing changes. A manager then gets the Boards page with 409 and, at that board's form, "This board's invite link changed while this page was open. Nothing was saved. Check the link shown here, then try again." Anyone who does not manage the board gets 404. This follows the stale-title pattern in cards.go.
+- Decision 4. board/PINS.md, section "Upgrade to the invite link": it gives the order to follow (stop, back up, migrate, start) and says what happens if you start before migrating. I measured that with the real binaries: without invite_uses, Boards answers 200 but opening a link and Join answer 500. The guide also says that without invitations, Boards answers 500 for everyone; that comes from read.txt R4, not my own run.
+- Decision 5. Files: apptest/auth.go (account "sixth"), app/controllers/invitations_test.go (soleManager), and the new app/controllers/invitations_live_test.go. The test account manages Site visit only. Tests were added for m02b, m13, m04b, m08, m18 and m23 (see part 2). PINS.md says why m19 (a code made from the clock) and m12 (the page's script removed) stay unseen.
+- Decision 6. PINS.md:
+  - 6a: the field shows a path with JavaScript off; put the server's address in front.
+  - 6b: 1 to 100.
+  - 6c: under `go tool tram dev`, add accounts with `account:add --dev`.
+  - 6d: the return after sign-in happens once, in the same browser, within an hour, and signing out forgets it.
+  - 6e: members get "You're on"; others get 404.
+  - 6f: one transaction: a read, an UPDATE and two INSERTs. What holds the limit on SQLite and on PostgreSQL.
+  - 6g: a join is added to both lists of what signals cover. The statements paragraph gives what I measured: join 6, new link 2, repeated join 2.
+  - statements_per_write_test.go has the entries "new link": 2, "join": 6, "repeated join": 2, plus a postFor helper for the 200 answer.
+- Decision 7. PINS.md: the code is stored as it is sent, because the manager's page shows it on every load. A backup holds working links. The code also waits in the board_join cookie for up to an hour.
+- Decision 8. app/controllers/sign_outs.go: signing out sets board_join with MaxAge -1.
+- Decision 9. PINS.md: there is no way to switch a link off, Replace always leaves a working link, and the request did not ask for one.
+- Decision 10. The comment on JoinWithInvite in app/models/invitations.go. On SQLite, Tram's transaction takes the writer before the read. On PostgreSQL it does not, and the UPDATE's own check plus the unique indexes hold the limit. That PostgreSQL part is from reading only and is labelled so.
+- Decision 11. app/controllers/invitations.go JoinsController. A Join with no session that holds exactly one well-formed code, and no upload, sets the return cookie and redirects to /sessions. Any other Join with no session redirects to /sessions with no cookie. A body Tram cannot read as a form never reaches the action: the router Tram generates answers it with 400 first (part 5).
+- Decision 12. app/views/pages/invite.html adds "If you have already joined, the board is on your Boards page." with a link to /boards. The page is still 404 and names no board.
+- Decision 13. A number that is out of range, empty or not a whole number gets the Boards page with 422 and "Enter a whole number of people from 1 to 100." at that board's form. The app reads the field with Tram's ctx.FormInt64 after its own check for a repeated field or an upload, so any FormInt64 error means a number it does not take. The earlier agent had read the field as text with strconv. I went back to FormInt64 because the app can catch its error (part 5).
+- Decision 14. PINS.md says each of these stays as it is:
+  - wrong codes are neither slowed nor logged, and a code has about 130 bits;
+  - Boards does not update by itself;
+  - removing someone gives no place back;
+  - a build from before the links answers with a bare 404;
+  - no command takes a migration back, so you restore the backup.
+- The request. Its words, quoted, open PINS.md's "Invite people with a link" section. The R10 reason ("Opening the link alone changes nothing", and why) is also there.
+
+2. Tests
+
+For each fix I took it out by editing the source in place, ran the tests named, then restored the file with `git checkout`. The last lines of each failure:
+
+- TestInviteLinkFieldIsOutsideEveryForm (decision 1).
+  - With the form tag moved back above the field: "a form on the page holds \"data-invite-link\" … holds \" joined\" … the invite form shows 2 fields, want the number of people alone".
+  - With value="1" restored: "invitations_test.go:314: the number of people does not start at 3".
+- TestRemovedPersonIsRefusedByTheLinkTheyUsed and TestRemovedMemberWhoNeverUsedTheLinkCanJoinWithIt (decision 2). With the NOT EXISTS on invite_uses removed: "invitations_test.go:348: want HTTP 404, got 200" and "invitations_test.go:414: want HTTP 404, got 200".
+- TestRemovedPersonCanJoinWithANewLink (decision 2). With uses checked by person only, not per link: "invitations_test.go:382: want HTTP 200, got 404".
+- TestLinkJoinedBeforeTheLinkRememberedPeopleKeepsWorking (new; decision 2, migration).
+  - How it builds the old database: it marks 20261214190000 as applied, applies the other migrations and saves data the way the build at 9d05eb5 did. Then it removes that mark and applies again.
+  - What it checks: earlier joiners stay members, the count is kept and invite_uses is empty. Ana, removed, can rejoin once. Removed again, she is refused while a place is left.
+  - With the migration not registered: "ben pressing Join again: HTTP 500 … the migration remembered 0 people, err SQL logic error: no such table: invite_uses".
+- TestOnePersonJoiningThroughBothProcessesAtOnceUsesOnePlace (new; decision 2 and break m04b). 5 people each send 8 Joins at once, split across both processes.
+  - With ctx.Transaction removed: "person 1: 1 Joins let them in and 1 said they were on the board, want 1 and 7 … no form token on /join/…, HTTP 404".
+  - It failed in 4 of 4 runs with the transaction removed. It passed with -count=5 and under -race on the real code.
+- TestInviteLimitHoldsAcrossServerProcesses was already there and still passes.
+- TestInviteFormFromAnOutdatedPageSavesNothing (decision 3, two managers). I added cases for a link value no page could show. With the shown-link conditions removed from the SQL: "invitations_test.go:444: want HTTP 409, got 303".
+- TestManagerOfOneBoardCannotChangeAnotherBoardsLink (m02b). With the manager check ignoring the board: "invitations_test.go:503: want HTTP 404, got 303".
+- TestOrdinaryMemberSeesNoInviteLink (m13). I fixed this inherited test: it searched for "invite-link", which matches the page's script on every page. It now searches for the board's form action. With the member's page joined to invitations and showing the link: "invitations_test.go:541: response contains unexpected text".
+- TestJoinSignalsTheJoinersTabsOnBothProcesses (new; m08). With the join saving the signal row but not broadcasting: "other@example.test got no plain signal on the process that took his join: … context deadline exceeded". This failure is a 5-second wait by design, not machine load.
+- TestReturnCookieSettings and TestReturnCookieOnLoopbackHTTP (m18, m23; the loopback test is new). These check HttpOnly, SameSite Lax, the sign-in path, 3600 seconds, and Secure except on loopback HTTP (Secure when the host is board.example).
+  - m18 (HttpOnly false, Secure false, SameSite None): "a join: scripts can read the cookie … SameSite is 4, want Lax (2) … Secure is false, want true".
+  - Secure always: "opening the link on loopback HTTP: Secure is true, want false".
+  - m23 (one second): "the cookie lasts 1 seconds, want 3600 and no other expiry".
+- TestSigningOutClearsTheReturnToALink (decision 8). With the cookie no longer cleared at sign-out: "invitations_test.go:656: response contains unexpected text".
+- TestJoinWithNoSessionGoesToSignInAndComesBack (decision 11). I added a check that an unreadable body gets Tram's 400 and sets nothing.
+  - With the no-session branch removed: "invitations_test.go:675: want HTTP 303, got 401". TestReturnCookieSettings fails the same way at line 585.
+  - With the cookie set for any code: "invitations_test.go:692: response contains unexpected text".
+- TestUnusableLinkPageSaysWhereAMemberFindsTheBoard (decision 12). With the sentence removed: "invitations_test.go:721: response missing expected text".
+- TestNumberOfPeopleIsCheckedOnTheBoardsPage (decision 13). With Tram's own answers restored: "invitations_test.go:750: expected one matching value for header \"Content-Type\"".
+- TestStatementsPerWrite (6g). With the join's saved signal removed: "statements_per_write_test.go:212: join ran 5 statements, want 6".
+- No test failed on a timeout in any run, so no test had to be run again alone.
+
+3. Commands
+
+All run from board/ with GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome and the database variables unset:
+
+- `go tool tram generate --check`: no output, exit 0.
+- `go vet ./...`: no output, exit 0.
+- `go tool tram test`: "ok example.com/board/app/controllers 33.002s", "ok example.com/board/apptest 0.151s", exit 0.
+
+Also run:
+
+- `go test -count=5` and `go test -race` on the live tests: ok.
+- The patch: `git diff 9d05eb5869ce7a65716bcb40b52210ab42ed5191d35993ae8df81cd18d3a70fe HEAD -- board > /home/user/invite-fix/build/fix.patch && sha256sum …`.
+- A real-binary upgrade check in /home/user/invite-fix/build/run/mig, with builds of 9d05eb5 (bin/board-base) and of this branch (bin/board-new), invented example.test accounts only:
+  - On the base build: base migrate, demo, a link for 3, two joins, count 2 of 3.
+  - The new build on that database before migrating: Boards 200, opening a link 500, Join 500.
+  - `board-new migrate`: exit 0, and 0 again on a second run. `board-base migrate` then exits 1 with "this build lacks an applied migration".
+  - After migrating: count 2 of 3, both joiners listed. A removed earlier joiner was offered the link and rejoined (3 of 3). Removed again, she got 404 with no board name.
+- All servers I started are stopped.
+
+4. Not done or not verified
+
+- Of the earlier agent's work I kept nearly everything, after reading every line: the migration, the model and controller changes, the views, sign-out, the "sixth" account and its 12 tests. My changes to it:
+  - gofmt on unformatted code.
+  - One test that failed: m13 matched the page's script.
+  - The no-session Join no longer returns the form error itself.
+  - FormInt64 instead of strconv.
+  - A comment correction ("the read below" became "the read at the start").
+- What I added:
+  - invitations_live_test.go: 4 tests (m04b, m08, loopback cookie, upgrade).
+  - Cases in two existing tests.
+  - The statements entries.
+  - All the PINS.md changes. The earlier agent had not touched the guide.
+- PostgreSQL was not run. The PostgreSQL part of the comment and the guide comes from reading.
+- I did not run the build from before the links. The 500 on Boards for a database without invitations is from read.txt R4.
+- That the 9d05eb5 build counts a join through it without recording who made it is from reading its code, not a run.
+- Board's tests open no browser. The Enter-key check was one manual Chrome run.
+- The upgrade test builds the earlier schema by pre-marking the new version in tram_migrations and removing that mark. Tram can apply only every registered migration, so the test cannot run the real earlier build.
+
+5. What Tram made awkward
+
+- The no-session Join cannot answer a body it cannot read. I first had the no-session branch redirect to sign-in when ctx.Form() failed. That branch never runs. The router Tram generates for a `Form: true` route calls ctx.Form() before the action and returns its error, which Tram answers with a plain 400 "Invalid form". Source: internal/generate/router.go:198-209 (emitted into board/internal/router/router_gen.go:131-136). Instead, the test asserts the 400 and that no cookie is set.
+- FormInt64 errors cannot be told apart. FormInt64 returns one unexported error, badForm (app/http.go:55), for a repeated field, an upload, a blank and a non-number (app/http.go:176-220). The router turns it into a plain-text 400 (app/http.go:311-312). The app cannot use errors.Is on it. The earlier agent read the field as text with strconv. I kept FormInt64, checked for a repeated field or an upload in the app first, and treated any FormInt64 error as a number the form does not take (422).
+- auth.Require does not check _csrf for a visitor with no session. It returns Unauthorized before the form-token check (auth/session.go:97-112). So a Join with no session reaches the app with no form-token check. This is harmless here: it only sets the same cookie a signed-out GET of the link sets, and Tram refuses cross-origin POSTs. It was a surprise.
+- Building the database the earlier build left. db.Apply applies every registered migration, with no target version (db/migrate.go:137-139). A step is skipped only if its version is already in tram_migrations (db/migrate.go:181-188). The Migrator has no way to run SQL or move data (db/table.go: CreateTable, Add*, AddIndex, AddUniqueIndex only). I first tried a mutation where the migration filled invite_uses from memberships, and it could not be written. For the upgrade test I pre-marked the version and removed the mark after loading the old data.
+- The limit depends on the database. Tram's transaction takes the writer only on SQLite, through `_txlock=immediate` (db/db.go:120). On PostgreSQL it takes no lock. The code comment and the guide say what holds the limit on each.
+
+6. Patch
+
+/home/user/invite-fix/build/fix.patch
+sha256 77b943bbeff25e0ef9ee65c1965b57c7886d74ca16bc307503e4d0b55c5bfbf9
+
+Possibly worth remembering, from this run (not from memory): on this machine Tram's source for the pinned version is at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9, and a worktree of 9d05eb5 is at /home/user/invite-fix/build/base.

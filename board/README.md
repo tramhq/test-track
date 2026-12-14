@@ -61,7 +61,7 @@ After `As`, `Post` supplies the browser’s current token unless you set `_csrf`
 
 ## Recover from a migration error
 
-Check which version failed. If the command rejected a field before recording its version, correct that migration and rerun `go tool tram db:migrate`. For example, a required title uses `t.String("title").Null(false)`. For deployment, rebuild before retrying `./server migrate`. Earlier successful versions stay applied.
+Check which version failed. If the command rejected a field before recording its version, correct that migration and rerun `go tool tram db:migrate`. For example, a required title uses `t.String("title").Null(false)`. For deployment, rebuild before retrying `./board migrate`. Earlier successful versions stay applied.
 
 An upgrade skips recorded versions. Editing one will not change an existing database. For a missing writable field, add a new migration. If an old command recorded an invalid field, plan a repair on a copy and preserve later writes. If the app owns its tables, also [try a fresh install](#run-the-compiled-app). Create each parent before the child that references it, even within a single version.
 
@@ -74,16 +74,16 @@ For an app that owns its tables, first run its migrations and tests in developme
   set -e
   demo=$(mktemp -d)
   printf 'Trial directory %s\n' "$demo"
-  CGO_ENABLED=0 go build -o "$demo/server" .
+  CGO_ENABLED=0 go build -o "$demo/board" .
   cd "$demo"
-  env -i ./server migrate
-  env -i ADDR=127.0.0.1:3001 ./server
+  env -i ./board migrate
+  env -i ADDR=127.0.0.1:3001 ./board
 )
 ```
 
-Open [the local server](http://127.0.0.1:3001/) and stop it with Ctrl+C. To keep the same data on restart, run the last command in the printed directory. `./server migrate` runs the migrations in the binary. It cannot regenerate source files. Check [main.go](main.go) if this app has customized startup or uses someone else's schema.
+Open [the local server](http://127.0.0.1:3001/) and stop it with Ctrl+C. To keep the same data on restart, run the last command in the printed directory. `./board migrate` runs the migrations in the binary. It cannot regenerate source files. Check [main.go](main.go) if this app has customized startup or uses someone else's schema.
 
-If the app requires sign-in, use a new test login for this empty database. In another terminal in the printed directory, run `env -i ./server account:add` for generated sign-in or `env -i ./server author:add` for the reference blog. Enter a test email address and a password of at least 15 characters. Visit [the sign-in page](http://127.0.0.1:3001/sessions) to sign in, check the current identity or sign out.
+If the app requires sign-in, use a new test login for this empty database. In another terminal in the printed directory, run `env -i ./board account:add` for generated sign-in or `env -i ./board author:add` for the reference blog. Enter a test email address and a password of at least 15 characters. Visit [the sign-in page](http://127.0.0.1:3001/sessions) to sign in, check the current identity or sign out.
 
 ## Add a feature
 

@@ -2,24 +2,33 @@
 
 package routes
 
-import "strconv"
+import (
+	"net/url"
+	"strconv"
+
+	"github.com/tramhq/tram/route"
+)
 
 const (
-	CardsPattern          = "/cards"
-	CardPattern           = CardsPattern + "/{id}"
-	renamesSuffix         = "/renames"
-	CardRenamesPattern    = CardsPattern + "/{card_id}" + renamesSuffix
-	movesSuffix           = "/moves"
-	CardMovesPattern      = CardsPattern + "/{card_id}" + movesSuffix
-	BoardsPattern         = "/boards"
-	removalsSuffix        = "/removals"
-	BoardRemovalsPattern  = BoardsPattern + "/{board_id}" + removalsSuffix
-	PersonalPinsPattern   = "/pins"
-	PinVersionsPattern    = "/pin-version"
-	SessionsPattern       = "/sessions"
-	PasswordsPattern      = "/passwords"
-	PasswordResetsPattern = "/password_resets"
-	SignOutsPattern       = "/sign_outs"
+	CardsPattern            = "/cards"
+	CardPattern             = CardsPattern + "/{id}"
+	renamesSuffix           = "/renames"
+	CardRenamesPattern      = CardsPattern + "/{card_id}" + renamesSuffix
+	movesSuffix             = "/moves"
+	CardMovesPattern        = CardsPattern + "/{card_id}" + movesSuffix
+	BoardsPattern           = "/boards"
+	removalsSuffix          = "/removals"
+	BoardRemovalsPattern    = BoardsPattern + "/{board_id}" + removalsSuffix
+	invite_linksSuffix      = "/invite-link"
+	BoardInviteLinksPattern = BoardsPattern + "/{board_id}" + invite_linksSuffix
+	InvitePattern           = "/join/{token}"
+	JoinsPattern            = "/joins"
+	PersonalPinsPattern     = "/pins"
+	PinVersionsPattern      = "/pin-version"
+	SessionsPattern         = "/sessions"
+	PasswordsPattern        = "/passwords"
+	PasswordResetsPattern   = "/password_resets"
+	SignOutsPattern         = "/sign_outs"
 )
 
 func CardsPath() string { return CardsPattern }
@@ -35,6 +44,19 @@ func BoardsPath() string { return BoardsPattern }
 func BoardRemovalsPath(boardID int64) string {
 	return BoardsPattern + "/" + strconv.FormatInt(boardID, 10) + removalsSuffix
 }
+
+func BoardInviteLinksPath(boardID int64) string {
+	return BoardsPattern + "/" + strconv.FormatInt(boardID, 10) + invite_linksSuffix
+}
+
+func InvitePath(token string) string {
+	if !route.ValidSegment(token, false) {
+		return ""
+	}
+	return "/join/" + url.PathEscape(token)
+}
+
+func JoinsPath() string { return JoinsPattern }
 
 func PersonalPinsPath() string { return PersonalPinsPattern }
 

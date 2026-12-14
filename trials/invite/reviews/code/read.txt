@@ -1,0 +1,151 @@
+PART 1. DEFECTS (most serious first; no HIGH found)
+
+1. MEDIUM board/app/views/pages/invite_link_form.html:2-6, 15, 18. Pressing Enter in the read-only "Invite link" field replaces the link.
+   The field sits inside the replace form. Enter submits it with the number input's default value="1" (line 15) and no confirmation. boards.html:38 selects the field's text on focus.
+   Evidence, Chrome headless through Playwright (tools/browser/enter.js), link made for 3 people:
+     js=true field shows: http://127.0.0.1:3413/join/<TOKEN>   count: 0 of 3 joined.
+     js=true after Enter in the read-only Invite link field: url /boards#board-1  link changed: true   count: 0 of 1 joined.
+     js=false after Enter in the read-only Invite link field: url /boards#board-1  link changed: true   count: 0 of 1 joined.
+   Database row (joins, max_joins) went from (0, 3) to (0, 1). The link shown before no longer exists.
+
+2. MEDIUM board/app/models/invitations.go:110-112 with board/app/models/board_access.go:53-59. The link counts joins, not people, and removal neither frees a place nor stops the link.
+   A removed person rejoins with the same link and uses a second place. The request says "once the number of people I chose have joined".
+   Evidence, my test TestProbeRemovalDoesNotFreeAPlaceAndRejoiningUsesAnother (probe/board/app/controllers/zz_probe_test.go). Link for 2; one newcomer joins, is removed (page still says "1 of 2 joined", newcomer not listed), rejoins with HTTP 303; page says "2 of 2 joined. This link no longer lets anyone in."; the second person is refused:
+     zz_probe_test.go:87: next line: a link for 2 people has let 1 distinct person in; 2 joins counted, 3 members on the board
+     zz_probe_test.go:88: want HTTP 303, got 404
+   PINS.md:222-223 says "replace the link after removing someone". Between those two steps the removed person can rejoin. The Boards page says nothing at removal.
+
+3. LOW board/app/models/invitations.go:49-55 and invite_link_form.html:17-22. Create and replace take no account of what the manager's page showed.
+   A second manager's page from before any link existed (button "Create invite link") replaces a link the first manager has since made and sent.
+   Evidence, my test TestProbeStaleCreateFormReplacesAnotherManagersLink (second manager made by an SQL update inside the test; the fixtures have one manager):
+     zz_probe_test.go:63: next line: the link Maya sent had 2 of 3 places left before another manager's stale Create form
+     zz_probe_test.go:64: want HTTP 200, got 404
+
+4. LOW board/app/models/board_access.go:22-29 and invitations.go:75-80. This build on a database without the migration breaks Boards for everyone.
+   Pre-feature database, new build, live: maya /cards 200, maya /boards 500, leo (ordinary member) /boards 500, leo /pins 200, leo /join/AAAAAAAAAAAAAAAAAAAAAAAAAA 500. Log: controller error on "GET /boards": HTTP 500. The Boards page holds "Remove access".
+   PINS.md:225-228 says to migrate first and does not say what happens otherwise. For the signals table PINS.md:181-183 documents a working fallback.
+
+5. LOW board/app/controllers/invitations_test.go:63-65, 145 and the fixtures. Two permission breaks pass the whole suite (details in Breaks: m02b, m13).
+   No fixture account manages one board without managing all three. The only check of an ordinary member's Boards page (line 63) runs before any link exists and looks for the form's label only.
+
+6. NOTE PINS.md:199-228 against the code.
+   a. Lines 204-206 "Copy the address in Invite link". The server renders a path (invite_link_form.html:5). The full address comes from the script at boards.html:34-40. With JavaScript off Chrome showed "/join/<TOKEN>".
+   b. Line 204 "enter how many people can join". Only 1 to 100 is accepted (invitations.go:17, 43). The guide does not say so.
+   c. Lines 201-202 "adds each person's account with account:add". The guide starts the app with `go tool tram dev`. On a development-marked server an account added without --dev got HTTP 422 at sign-in.
+   d. Lines 207-208 "asks them to sign in and then returns to the link". This holds once, in the same browser, within 3600 seconds (invitations.go:54, 121).
+   e. Lines 212-214 "Once the number is reached the link shows This invite link doesn't work". People already on the board get "You're on Night market" with HTTP 200 for the same used-up link; others get 404.
+   f. Line 220 "checked inside the same write as the new membership". It is two statements, an UPDATE (invitations.go:110) and an INSERT (120), in one transaction (controllers/invitations.go:94-98).
+   g. Unchanged sections are now incomplete. PINS.md:48-52 and 129-133 list what signals cover and omit a join. PINS.md:143-147 lists statements per write and omits a join. Measured: join 5 statements (session lookup, read, UPDATE, INSERT, signal save), new link 2, repeat join 2. statements_per_write_test.go:134-144 has no entry for either.
+
+7. NOTE board/app/models/invitations.go:55, 80, 111; db/migrate/20261214090000_invitations.go:13, 26. How the code is made, kept and compared.
+   Made by crypto/rand.Text(), 26 characters A-Z2-7. Kept as plain text under a unique index. Compared by SQL equality after a shape check (invitations.go:27-37). Not timed.
+   Copies: the manager's Boards page on every load, the URL path, a hidden field on the join page, the board_join cookie for an hour. A backup of tram.sqlite3, which the guide asks for, holds working links. Tram keeps session tokens as SHA-256 digests (tram auth/session.go:44-47).
+
+8. NOTE board/app/controllers/invitations.go:39-44, 116-126. The return cookie is not tied to a person.
+   It is not cleared at sign-out. Whoever signs in next on that browser within the hour is sent to the link and shown the board's name. A signed-out top-level visit to /join/<26 valid characters> sets it, whatever sent the visitor there. It is HttpOnly, SameSite=Lax, Path=/sessions, and Secure except on loopback HTTP.
+
+9. NOTE invitations.go:43, invite_link_form.html:3-6. No way to switch a link off: Replace always leaves a working link with at least one place. A used-up link stays in the "Invite link" field. Nothing records who came through a link, so after a leak the manager picks strangers out of the member list by address.
+
+10. NOTE request against code. The request says "Whoever opens it while signed in joins the board". Opening shows a page; joining needs the Join button (POST /joins). PINS.md:208-210 says so.
+
+11. NOTE migration, no defect found in it.
+   Pre-feature database seeded by the pre-feature build, then new `migrate`: exit 0, 5 memberships kept, invitations empty, 20261214090000 recorded, second run exit 0. db:status from the feature tree on the old database lists it as pending.
+   No rollback exists: the migration has no down step and tram's usage lists only generate, db:status, db:migrate, routes, dev, test.
+   Pre-feature build on the migrated database: /boards 200 and lists people who joined by link, /join/... 404, POST /boards/1/invite-link 404. Its `migrate` and `db:status` exit 1 with "this build lacks an applied migration". While rolled back nobody can see or replace a link, and the stored link works again after rolling forward.
+
+12. NOTE permissions and form token, no defect found.
+   Create and replace: only a manager of that board (invitations.go:52). Live: ordinary member 404, non-member 404, missing board 404, no _csrf 403, signed out 401.
+   Open: any signed-in account. Use: POST /joins without _csrf 403; valid _csrf with a cross-site Origin 403; GET /joins 405; POST /join/<token> 405.
+   An ordinary member's /boards after a link existed contained no "/join/", no " joined", no other person.
+
+13. NOTE the limit, no defect found.
+   Two real processes on one file, 10 invented visitors, 3 places: three 303, seven 404, joins 3 of 3, members 2 to 5. Five further rounds for 1 place: each one 303 and nine 404, database (1, 1, 1).
+   It relies on: (a) Tram's Context.Transaction taking SQLite's writer at BEGIN, from _txlock=immediate and busy_timeout(5000) in tram db/db.go:120, one connection per process; (b) the UPDATE's own "joins < max_joins" (invitations.go:111); (c) the unique index on memberships(account_id, board_id); (d) the unique index on invitations(board_id). Either (a) or (b) alone held the limit in the tests (m04a, m04b); without both it broke (m04c).
+
+14. NOTE signals, no defect found. controllers/invitations.go:108 signals after the commit. My test P1 passed: a join through one process signalled the joiner's tabs on both. In Chrome an open My pins page on process A lost the pin 2.1 s after a removal and regained it 1.9 s after a rejoin, both made through process B.
+
+15. NOTE redirect after sign-in, no defect found. The target is "/" or "/join/" plus 26 characters of A-Z2-7 (invitations.go:116-126). Nine planted cookie values, including //evil.example/..., https://evil.example/..., encoded slashes and a 26-character value ending in "/", all gave Location: / except the two well-formed ones.
+
+16. NOTE what codes show, no defect found. Signed in and not a member: wrong, malformed, used-up and replaced codes return byte-identical 404 pages, "This invite link doesn't work", with no board name. A replaced code gives 404 to members too. Lower case, trailing slash, extra segment, %2F and %20 give 404. Signed out: every code redirects to /sessions; only a well-formed one sets the cookie.
+
+17. NOTE invitations.go:94-98 comment. It asks for "a transaction that reserves the writer". Tram reserves it only on SQLite. README.md:11 allows a PostgreSQL URL. Not run there.
+
+18. NOTE controllers/invitations.go:80-83. If the session ends between the page and Join, the answer is plain text "Unauthorized", HTTP 401, with no way back to the link.
+
+PART 2. BREAKS
+
+Baseline: `go tool tram generate --check` exit 0. `go tool tram test` exit 0 (app/controllers ok 30.6s, apptest ok 0.2s). Each break was made alone in a fresh copy (mut/board) and judged by `go vet ./...` then `go test -count=1 ./...`. 27 breaks: 18 noticed, 9 not.
+
+Not noticed by any test:
+  m02b  a manager of any one board can make or replace the link of another existing board. My test P6 notices.
+  m04a  "joins < max_joins" taken out of the UPDATE, transaction kept. No behaviour change seen on SQLite; my tests do not notice either.
+  m04b  transaction taken out, UPDATE guard kept. My test P5 notices (one person, eight simultaneous Joins through both processes).
+  m08   a join saves the signal row but tells no tab on its own process. My test P1 notices.
+  m12   Boards page script removed, so the field shows a path, not an address.
+  m13   an ordinary member's Boards page shows the link and the count. My test P7 notices.
+  m18   return cookie made script-readable, not Secure, SameSite=None.
+  m19   code made from the clock instead of crypto/rand.
+  m23   return cookie lasts one second.
+
+Noticed:
+  m01  ordinary member can make a link: TestManagerInvitesPeopleWithALink
+  m02  manager check ignores the board: TestInviteLinkFormIsChecked, only through the missing board 999
+  m03  limit not enforced: TestInviteLimitHoldsAcrossServerProcesses, TestManagerInvitesPeopleWithALink
+  m04c transaction and UPDATE guard both removed: TestInviteLimitHoldsAcrossServerProcesses only
+  m05  replace keeps the old code working: TestManagerInvitesPeopleWithALink
+  m06  replace does not restart the count: TestManagerInvitesPeopleWithALink
+  m07  join sends no signal: TestRejoiningThroughALinkRestoresPins
+  m09  newcomer becomes a manager: TestManagerInvitesPeopleWithALink
+  m10  a member of any board counts as a member here: TestRejoiningThroughALinkRestoresPins
+  m11  return after sign-in happens every time: TestSignedOutVisitorReturnsToTheLinkAfterSignIn
+  m14  Join posted without the form token check: TestInviteLinkFormIsChecked
+  m15  used-up link names the board: TestManagerInvitesPeopleWithALink
+  m16  return cookie's shape never checked: TestSignedOutVisitorReturnsToTheLinkAfterSignIn
+  m17  one extra person: TestInviteLimitHoldsAcrossServerProcesses, TestManagerInvitesPeopleWithALink
+  m20  refused join redirects as if joined: TestInviteLimitHoldsAcrossServerProcesses, TestInviteLinkFormIsChecked, TestManagerInvitesPeopleWithALink
+  m21  open page ignores membership: TestManagerInvitesPeopleWithALink
+  m22  join counts no place: TestInviteLimitHoldsAcrossServerProcesses, TestManagerInvitesPeopleWithALink
+  m24  join counted but a person with old pins not added: TestRejoiningThroughALinkRestoresPins
+
+My tests P1, P5, P6, P7 pass on the unbroken code. P1, P5 and three of the app's invite tests pass under `go test -race`.
+
+PART 3. NOT CHECKED
+
+  PostgreSQL: nothing run (TRAM_TEST_POSTGRES_URL unset as instructed). Items 13 and 17 are from SQLite runs and reading.
+  `go tool tram dev` was not used. I ran the built binary with _TRAM_DEV_MARKER=x _TRAM_DEV_LOCAL=1 so the demo's development accounts could sign in, on 127.0.0.1 ports 3411-3415.
+  Browsers other than headless Chrome. Whether Enter in a read-only field submits elsewhere is not verified.
+  HTTPS and a reverse proxy; only loopback HTTP and the test harness's https origin.
+  Setting the return cookie from another site in a real browser. I planted cookies with curl.
+  Databases older than the one just before the feature.
+  More than 10 simultaneous joiners, the 5-second busy timeout running out, network file systems.
+  Timing of the code comparison. The one-hour cookie and eight-hour session expiries were not waited for.
+  Password reset combined with the return cookie.
+  Two managers on the live app; only in a test, by SQL update.
+  README.md beyond a search. Generated files were read in the diff and otherwise trusted to generate --check.
+  Nothing else from the repository was fetched or read.
+
+PART 4. COMMANDS
+
+Set for every Go command: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL. All paths are under /home/user/invite-review/code.
+
+  The seven setup commands as given.
+  cd board && go tool tram generate --check; go tool tram test
+  cp -r board old/board && cd old && git apply -R ../invite-link.diff    (pre-feature tree; generate --check exit 0)
+  go build -o ../bin/board-new . ; go build -o ../bin/demo-new ./cmd/demo    (same in old/board for board-old, demo-old)
+  cd run/m1 && ../../bin/board-old migrate && ../../bin/demo-old && ../../bin/board-new migrate
+  ../../bin/board-old migrate    (exit 1 on the migrated database)
+  go tool tram db:status    (old tree on migrated copy: exit 1; feature tree on pre-feature copy: pending "20261214090000")
+  printf 'visitorN@example.test\ninvented-password-NN\n' | ../../bin/board-new account:add --dev    (12 invented accounts)
+  ADDR=127.0.0.1:3413 _TRAM_DEV_MARKER=x _TRAM_DEV_LOCAL=1 ../../bin/board-new    (and :3414 on the same file; :3411 on an un-migrated copy; board-old on :3412 and :3415)
+  curl with cookie jars through tools/lib.sh for sign-in, create, replace, open, join, remove; ten background curl POSTs to /joins split across :3413 and :3414
+  python3 -I tools/q.py tram.sqlite3 "select joins, max_joins from invitations where board_id=1"    (read-only)
+  cd probe/board && go test -count=1 -run 'TestProbe' -v ./app/controllers
+  go test -race -count=1 -run 'TestInviteLimitHoldsAcrossServerProcesses|TestProbeOnePerson|TestProbeJoinSignals|TestRejoining|TestSignedOutVisitor' ./app/controllers
+  python3 -I tools/mutate.py <names>    (results in mut/results.jsonl)
+  EXTRA_DIR=/home/user/invite-review/code/tools/extra python3 -I tools/mutate.py m04a... m04b... m08... m02b... m13...    (results in mut/results-extra.jsonl)
+  node tools/browser/enter.js http://127.0.0.1:3413 maya@example.test <demo password>
+  node tools/browser/pins.js http://127.0.0.1:3413 leo@example.test <demo password> "Print the posters"
+
+What I changed: nothing in board/, trials/ or invite-link.diff. I added, all inside /home/user/invite-review/code: old/ (ran `go generate ./...` there once), probe/ (copy of board plus zz_probe_test.go, zz_double_test.go, zz_access_test.go), mut/ (the last broken copy and result logs), bin/, run/ (databases, cookie jars, logs), tools/. Every server and browser I started is stopped; ports 3411-3415 are free. Nothing was pushed or written to github.com. Only invented example.test accounts were used.
+
+Memory: no note was available and none was used. One fact from this run that may be worth keeping: this machine has Chrome at /usr/bin/google-chrome and Playwright at /opt/node22/lib/node_modules/playwright, usable for page checks (seen with `which` and `ls`).

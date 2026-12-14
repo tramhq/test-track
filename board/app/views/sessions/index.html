@@ -1,4 +1,4 @@
-{{ view Index(loginToken string, email string, signOutToken string, passwordChanged bool, messages ...string) }}
+{{ view Index(loginToken string, email string, signOutToken string, passwordChanged bool, joining bool, messages ...string) }}
 {{ layout layouts.Page("Sign in") }}
 <form class="account-form" method="post" action="{{ routes.SessionsPath() }}" aria-labelledby="sign-in">
   <h1 id="sign-in">Sign in</h1>
@@ -7,6 +7,9 @@
   {{ end }}
   {{ if passwordChanged }}
     <p role="status">Password changed. Sign in with your new password.</p>
+  {{ end }}
+  {{ if joining }}
+    <p role="status">Sign in to open your invite link. You’ll go straight back to it.</p>
   {{ end }}
   {{ for _, message := range messages }}
     <div role="alert">{{ message }}</div>

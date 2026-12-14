@@ -1,0 +1,88 @@
+The return of the agent that added two tests and four guide corrections after the check of the invite link's fixes, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given commit 77e78f9, the checked patch and the Lead's decisions on the checker's points. Its brief is in more-workflow.txt.
+
+1. Tests
+
+Both new tests are in board/app/controllers/invitations_test.go.
+
+a) TestConflictKeepsTheNumberSentAtThatBoardsFormOnly (line 572). Guards decision 1c: the line in board/app/views/pages/boards.html that renders every other board's form with 0 as the number sent.
+- Setup: Maya manages all three demo boards. Site visit gets a link for 3 and one person joins, so 2 places are open. Print studio has no link. Maya makes a Night market link, then sends the same form again with people=7 and gets a 409.
+- Checks: the Night market field holds 7, the Site visit field 2 and the Print studio field 1.
+- Taking it out: in a full copy of the clone (/home/user/invite-fix3/more/copy-c, now deleted) I changed `{{ render InviteLinkForm(board, token, "", 0) }}` to `{{ render InviteLinkForm(board, token, "", people) }}`, ran `go tool tram generate` (boards_gen.go changed to match), then ran the test. The last lines of the failure:
+    --- FAIL: TestConflictKeepsTheNumberSentAtThatBoardsFormOnly (0.14s)
+        invitations_test.go:591: after a 409 for Night market the field of Site visit does not start at 2
+        invitations_test.go:591: after a 409 for Night market the field of Print studio does not start at 1
+    FAIL
+    FAIL	example.com/board/app/controllers	0.148s
+
+b) TestCodeWithLettersThatLookLikeSOrIDoesNotWork (line 1010). Guards decision 1d: InviteTokenInCapitals in board/app/models/invitations.go changes only a to z.
+- Setup: codes are random, so the test makes a Night market link and sets its token through the database to INVITESIGNINVITESIGNINVITE, which holds both S and I. It checks that the plain code opens the link.
+- It then tries four codes: the token with one S swapped for U+017F, with one I swapped for U+0131, and the same two swaps on the lower-case token.
+- For each code it checks three things:
+  - InviteTokenInCapitals leaves the long s or dotless i in place.
+  - Opening the link gets the 404 page with no board name.
+  - Pressing Join gets the same 404.
+- At the end, nobody has joined.
+- Taking it out: in a full copy (/home/user/invite-fix3/more/copy-d, now deleted) I replaced the body with `return strings.ToUpper(token)` and ran the test. TestCodeInLowerCaseWorks still passed in that run. The last lines of the failure:
+    --- FAIL: TestCodeWithLettersThatLookLikeSOrIDoesNotWork (0.12s)
+        invitations_test.go:1027: InviteTokenInCapitals("INVITEſIGNINVITESIGNINVITE") = "INVITESIGNINVITESIGNINVITE", want the long s or dotless i left as it is
+        invitations_test.go:1029: want HTTP 404, got 200
+    FAIL
+    FAIL	example.com/board/app/controllers	0.361s
+
+Both tests passed on the real code before and after the copies were made.
+
+2. Guide (board/PINS.md)
+
+a) "Run more than one server", added after the block of commands for the built program (line 152). New text: "A fresh database has no boards, and Board has no page that makes one, so the accounts you add see none. Start the built program on a copy of a `tram.sqlite3` whose boards have a manager who can sign in to it, or use the two `tram dev` commands above with the demo data."
+- Checked by a run. I built `./board` in a scratch folder under /home/user/invite-fix3/more, ran `env -i ./board migrate`, added an account with `account:add`, served it on port 5461 and signed in with curl. /boards showed "You don’t belong to any boards yet."
+- Checked by reading: board/routes has no route that creates a board, BoardsController has only Index, and only internal/demo/cards.go creates boards.
+- A plain copy of the demo database does not work here, so the sentence does not offer one. I ran `./board migrate` and then the demo seeder in a second scratch folder, ran `./board account:add` with maya@example.test (exit 0), and signed in on port 5462. Boards showed no boards.
+- Both servers were stopped and both scratch folders deleted.
+
+b) The 409 paragraph (line 292).
+- Old: "The same happens to a second press of the button, or the form sent again, because the first press changed the link."
+- New: "The same happens when the same form is sent again, because the first send changed the link. That can be a press after the first answer never arrived, or the same page sent from a second tab."
+- The 409 sentence itself is unchanged, and nothing is claimed about a double click.
+- Checked by reading:
+  - SaveInviteLink in board/app/models/invitations.go saves only while the form's `link` is still the board's token.
+  - The controller answers sql.ErrNoRows with 409 (board/app/controllers/invitations.go, the ErrNoRows case).
+  - TestPressingCreateTwiceKeepsTheFirstLink (same form sent twice) and TestInviteFormFromAnOutdatedPageSavesNothing (another page's form) pass.
+
+c) Upgrade section (line 393).
+- Old: "Only someone who ran `aca152e`, this branch's first commit of the link, can have a database with `20261214090000` and without `20261214190000`. That commit never reached `main`. A database from `main` gets both migrations in one run."
+- New: "A database with `20261214090000` and without `20261214190000` comes from a build of this branch from before the second migration existed, or from a migrate that stopped between the two. No build with the first alone reached `main`. A database from `main` gets both migrations in one run that finishes."
+- Checked by a run: `git ls-tree origin/main board/db/migrate/` lists neither migration. `git log` on the two migration files shows the first added in aca152e and the second in 21d9f9a.
+- Checked by reading: Tram's db/migrate.go (module tram@v0.0.0-20261214014847-7ecde694adb9, applySteps and migration.run at lines 161-229) runs and commits each migration in its own transaction, so a run can stop between the two.
+
+d) The paragraph on what the tests do not see, added at its end (line 434). New: "On SQLite the read before a join always decides, so no test reaches the answer a join gives when the write step then finds the link full or gone."
+- Checked by reading JoinWithInvite and takeInvitePlace in board/app/models/invitations.go. The UPDATE finds no row only for an unknown or full token, and JoinWithInvite then returns InviteUnusable.
+- The sentence goes at the end of the paragraph so the paragraph's "They do not open a browser" still refers to the tests.
+
+3. Commands (from board/, with GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome and the three database variables unset)
+- go tool tram generate --check: no output, exit 0
+- go vet ./...: no output, exit 0
+- gofmt -l .: no output, exit 0
+- go tool tram test, three runs. All three exited 0 and ended with the same lines:
+    ?   	example.com/board/internal/router	[no test files]
+    ?   	example.com/board/internal/router/internal/controllers	[no test files]
+    ?   	example.com/board/internal/sqlcount	[no test files]
+    ?   	example.com/board/routes	[no test files]
+- The ok lines:
+  - Run 1: controllers 34.546s, models 0.045s, apptest 0.164s
+  - Run 2: controllers 34.386s, models 0.049s, apptest 0.162s
+  - Run 3: controllers 34.345s, models 0.044s, apptest 0.144s
+- No test failed or timed out in any run, so none was run again. The logs are /home/user/invite-fix3/more/test1.log, test2.log and test3.log.
+
+4. Not done or not verified
+- The new PINS.md sentence on a migrate stopping between the two migrations was checked by reading Tram's source. I did not run an interrupted migrate.
+- The second-tab case in the 409 sentence was checked through the tests and the code, not in a browser. No browser was opened.
+- The "development route" wording points to the two `tram dev` commands already in that section. I did not run them again with the demo data.
+- Nothing was pushed. The clone's push URL is DISABLED-no-push.
+
+5. Patch
+/home/user/invite-fix3/more/more.patch
+sha256 7afea71de43a6a0037a20ba7cfcc80763bf1654c25439ce900db8d98aa1ae241
+ board/PINS.md                             | 23 ++++++++----
+ board/app/controllers/invitations_test.go | 60 +++++++++++++++++++++++++++++++
+ 2 files changed, 76 insertions(+), 7 deletions(-)

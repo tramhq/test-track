@@ -9,7 +9,7 @@ import (
 )
 
 //line index.html:1
-func Index(loginToken string, email string, signOutToken string, passwordChanged bool, messages ...string) view.HTML {
+func Index(loginToken string, email string, signOutToken string, passwordChanged bool, joining bool, messages ...string) view.HTML {
 	var data0 view.Data
 //line index.html:3
 	data0.Text(view.Text(routes.SessionsPath()))
@@ -29,25 +29,31 @@ func Index(loginToken string, email string, signOutToken string, passwordChanged
 	}
 	add3 := data0.Group()
 //line index.html:11
-	for _, message := range messages {
+	if joining {
 		var data1 view.Data
-//line index.html:12
-		data1.Text(view.Text(message))
 		add3(data1)
 	}
-//line index.html:14
-	data0.Text(view.Text(loginToken))
-//line index.html:19
-	data0.Text(view.Text(routes.PasswordsPath()))
 	add4 := data0.Group()
+//line index.html:14
+	for _, message := range messages {
+		var data1 view.Data
+//line index.html:15
+		data1.Text(view.Text(message))
+		add4(data1)
+	}
+//line index.html:17
+	data0.Text(view.Text(loginToken))
 //line index.html:22
+	data0.Text(view.Text(routes.PasswordsPath()))
+	add5 := data0.Group()
+//line index.html:25
 	if email != "" {
 		var data1 view.Data
-//line index.html:23
+//line index.html:26
 		data1.Text(view.Text(routes.SignOutsPath()))
-//line index.html:24
+//line index.html:27
 		data1.Text(view.Text(signOutToken))
-		add4(data1)
+		add5(data1)
 	}
 //line index.html:2
 	return layouts.Page("Sign in", templateIndex.Render(data0))
@@ -62,17 +68,20 @@ var templateIndex = view.MustParse("index.html", `<form class="account-form" met
     <p role="status">Password changed. Sign in with your new password.</p>
   {{end}}
   {{range index . 3}}
+    <p role="status">Sign in to open your invite link. You’ll go straight back to it.</p>
+  {{end}}
+  {{range index . 4}}
     <div role="alert">{{index . 0}}</div>
   {{end}}
-  <input type="hidden" name="_csrf" value="{{index . 4}}">
+  <input type="hidden" name="_csrf" value="{{index . 5}}">
   <label>Email<input type="email" name="email" maxlength="254" autocomplete="username" required></label>
   <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
   <div class="actions">
     <button>Sign in</button>
-    <a href="{{index . 5}}">Forgot password?</a>
+    <a href="{{index . 6}}">Forgot password?</a>
   </div>
 </form>
-{{range index . 6}}
+{{range index . 7}}
   <form class="account-form" method="post" action="{{index . 0}}">
     <input type="hidden" name="_csrf" value="{{index . 1}}">
     <button>Sign out</button>

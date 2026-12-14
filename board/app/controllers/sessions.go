@@ -35,7 +35,7 @@ func (c *SessionsController) Create(ctx *app.Context, params SessionParams) erro
 	}
 	// A My pins tab left open here switches to the new session's list and forms.
 	signalPins(ctx, previous.ID)
-	return ctx.Redirect("/")
+	return ctx.Redirect(afterSignIn(ctx))
 }
 
 func (c *SessionsController) form(ctx *app.Context, status int, messages ...string) error {
@@ -52,5 +52,5 @@ func (c *SessionsController) form(ctx *app.Context, status int, messages ...stri
 	if changed {
 		ctx.SetCookie(notice)
 	}
-	return ctx.HTMLStatus(status, sessions.Index(token, session.Email, session.FormToken, changed, messages...))
+	return ctx.HTMLStatus(status, sessions.Index(token, session.Email, session.FormToken, changed, joiningAfterSignIn(ctx), messages...))
 }
