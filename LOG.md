@@ -621,3 +621,69 @@ own branch after the plans, and tries Board's tests on Tram's counter.
 
 **Would reopen it.** Tram changing `app/` or its streams, which would
 touch requests U5 to U8 and U10.
+
+## 2026-12-14 · The review of the whole branch is answered
+
+**Seen.** A blind reviewer read `pin/tram-head` at `340ce83` and ran
+nearly every claim on it again. Nothing lost, nothing leaked, no error
+page, no run outside a budget. [Seven low points](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3).
+Three were about the code review's own fixes. The look back missed two
+cases the guide said it noticed. Reading the version once on a return
+made a tab behind a blocked socket wait three seconds. The random
+reconnect wait retried sooner than before, and the evidence the Lead
+cited for it measured Tram's element and not Board's page. Ten
+sentences in the record were wrong or leaned on runs nobody saved.
+
+**What the entry before last said would reopen it, happened.** "A test
+passes with its fix undone." One clause of the F3 fix was proved by no
+test. The clause is gone. A verifier then showed the guard that stays
+had no test either, and Board has one now that fails without it.
+
+**Decided.** All seven accepted. Four small code changes at `672d8da`.
+A second agent of another kind undid each alone in a copy and saw its
+count go back.
+
+**Decided.** The look back is not widened. The guide now says what a
+running process cannot notice and to restart every process after
+deleting rows. Never handing a number out twice would cost a table
+rebuild, for a fault that needs rows deleted by hand under a running
+server and still heals at the page's one-minute check.
+
+**Decided.** The reconnect wait is the old wait plus a random part of
+up to as much again, 8 to 16 s at the ceiling. That is twice the
+ceiling of Tram's own element. No attempt now comes sooner than before
+the random part existed. A tab without a socket checks every three
+seconds, so the price is a socket that returns later.
+
+**Decided.** Board still swallows a cancelled request's error on
+`/pin-version` only. The reviewer's test shows the line with Tram
+alone on both pins, which is better evidence for request U10 than
+Board's own.
+
+**Rejected.** Spreading the version read each tab makes when its
+socket closes, or the three-second checks. It would slow the sign-out
+that now shows in 0.02 s, for a load nobody has measured. It is a
+known limit. What a restart costs with many tabs is one run of 12.
+
+**Rejected.** Adding the reviewer's two failing tests to Board. A test
+that asserts a known limit fails forever or asserts the fault. They
+are kept as evidence with what they printed.
+
+**Corrected.** Four mistakes of the Lead's own, beyond the sentences
+the review named. The decision said the new wait copies Tram's
+element; Tram's stops doubling at four seconds. The decision said the
+random part does nothing when the server is back at once; twelve tabs
+then spread over 0.218 s. The verifier's brief said a test proved the
+guard that stays; none did. And during the review the Lead ran a fetch
+in the shared clone of Tram that moved its `origin/main`. The reviewer
+read Tram by pinned revision, so its report does not depend on it.
+
+**Saved late.** The logging copy's patch and its ten runs, the twenty
+repeats, the 700-round program and two hosted job logs are under
+`trials/quiet/reviews/pr3/lead-runs`. From now on a run the record
+cites is saved in the commit that cites it.
+
+**Would reopen it.** A lost signal on an ordinary path. A count on
+Board's page that shows a restart with many tabs hurting a server. A
+reader left waiting at a socket that cannot open.
+

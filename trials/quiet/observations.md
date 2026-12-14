@@ -643,8 +643,13 @@ logs the error did not show it.
 
 **Explained the same day.** The tenth run of that copy printed the
 line again, with the error beside it: `stream=false context=context
-canceled error=context canceled`. It is the page's plain version
-check, not its socket. The run was closing its tabs. One tab closed
+canceled error=*errors.errorString context canceled`. It is the page's
+plain version check, not its socket. The copy is Board at `2c4ef8b`
+with [one log line added](reviews/pr3/lead-runs/logging-copy.patch).
+The [six shorter runs](reviews/pr3/lead-runs/rounds.log) came first,
+then four whole runs, and [the fourth](reviews/pr3/lead-runs/wide-4.log)
+holds the line. The first version of this paragraph left the error's
+type out of the quotation and saved none of these files. The run was closing its tabs. One tab closed
 while its `GET /pin-version` was in flight, the request's context was
 cancelled, the query returned `context canceled`, Board's controller
 returned that error and Tram logged it as HTTP 500. Nobody was served
@@ -663,10 +668,13 @@ pin, the hosted delayed-titles replay stopped once in its `frozen`
 case with `Jules: no new list`. Jules's open list had changed as it
 should and the browser driver had recorded no request for it. The
 same job passed when run again on the same commit and on the next
-one. Twenty local repeats of that case on two cores passed. The Lead
-read the driver's source and found a moment where it turns request
-interception off just as the page asks for its list, wrote a small
-test of that moment alone, and lost no request in 700 rounds. So the
+one. [Twenty local repeats](reviews/pr3/lead-runs/frozen/) of that
+case on two cores passed. The Lead read the driver's source and found
+a moment where it turns request interception off just as the page
+asks for its list, wrote [a small test of that moment alone](reviews/pr3/lead-runs/teardown.py),
+and lost no request in 700 rounds. That program's printed count was
+not saved. The hosted job's log is saved for [the run that failed](reviews/pr3/lead-runs/board-job-failed.log)
+and [the repeat that passed](reviews/pr3/lead-runs/board-job-passed.log). So the
 cause is not shown. A second failure would reopen it. The replay has
 no recorded failure on the old pin in about ten hosted runs.
 
@@ -687,8 +695,8 @@ result. The Lead ran Board's checks and the browser count.
 | The control with a deaf reader | outside observations 4, 7 and 8 | the same |
 | Board's own page with each socket dropped after 0.3 s, sockets and version reads in 20 s, counted later by the blind reviewer of the branch | 7 and 17 | 8 and 19 |
 | `controller error` lines in a full run | 1 | 0 |
-| Version reads when the tab comes back, six runs | 2 each time | 1 each time |
-| Version reads for the page's own Unpin, six runs | 2 each time | 1 each time |
+| Version reads when the tab comes back, six runs. Counted by the Lead with [the code reviewer's script](reviews/pr3/lead-runs/browser4.py), output not saved, and again by the blind reviewer of the branch: [before](reviews/pr3/out/f6-before.txt), [after](reviews/pr3/out/f6-head.txt) | 2 each time | 1 each time |
+| Version reads for the page's own Unpin, six runs, counted the same two ways | 2 each time | 1 each time |
 | Statements for a pin, unpin, rename, move or removal | 3 | 3 |
 | Board's checks, with the race detector on the app tests | pass | pass |
 
@@ -704,7 +712,9 @@ times in the other rows moved by 0.01 to 0.02 s and the largest gap
 between two crossed saves from 38 to 44 ms, in one run each.
 Hand-written app lines outside generated files, tests and guides grew
 by 130 added and 17 removed, so the relay and its signal now cost
-Board about 560 lines where the finding counted about 450.
+Board about 560 lines where the finding counted about 450. The answers
+to the review of the whole branch added 21 and removed 10, which makes
+about 570.
 
 The row for a dropping socket first cited `flap.py`, which printed 7
 and 7 before and 7 after. That check loads `/cards` and counts Tram's

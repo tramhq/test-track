@@ -102,7 +102,8 @@ reads, decides and writes is.
 
 Board now owns about 450 lines and one table that exist only because of
 what Tram leaves out, and 143 more for a statement counter its tests
-use. The code review's fixes later brought the 450 to about 560.
+use. The code review's fixes later brought the 450 to about 560, and
+the answers to the review of the whole branch to about 570.
 Remove them when a newer Tram lets Board pass [the same run](../trials/quiet/README.md#run-it)
 without them.
 
@@ -124,7 +125,7 @@ Both maintainers were AI coding agents of the same kind, started by the
 Lead with no memory of the project. They chose the same query, the same
 table name and the same two seconds. Count their agreement as one
 strong case. The Lead, an agent of that kind too, wrote the plan and
-the measuring program and judged the result. Two blind reviewers,
+the measuring program and judged the result. Three blind reviewers,
 agents again, repeated the runs afterwards. No person has. Every figure
 is one run, or three for the quiet minute, in one container on 13 and
 14 December 2026 with SQLite and Chrome 158, and since then in the

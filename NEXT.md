@@ -19,15 +19,16 @@ such a save and see what they write.
   checks the responses and the final screen independently. [The quiet list](findings/003-quiet-list.md)
   keeps My pins current across two processes with a signal and a relay
   that Board owns.
-* Board's code is as `477507a` left it, which answered a code
-  review's nine points. It uses three SQLite migrations. Its pin is
+* Board's code is as `672d8da` left it. `477507a` answered a code
+  review's nine points, and `672d8da` answered the four code points
+  of the review of the whole branch. It uses three SQLite migrations. Its pin is
   public Tram `7ecde694adb9` from the branch `pin/tram-head` on. An
   open My pins page waits on a WebSocket and reads again under its own
   login. A quiet tab costs 1 list read a minute
   where it cost 19. An edit through the other process shows in about
   two seconds, 2.07 s at worst. [The same numbers](trials/quiet/observations.md#board-on-the-new-pin)
   came out on the new pin. Keep the [rollback check](trials/titles/README.md#repeat-the-rollback).
-* Board carries about 560 lines and one table only because of what Tram
+* Board carries about 570 lines and one table only because of what Tram
   leaves out. [Requests U5 to U8](findings/upstream.md#requests) say
   what would let Board delete them. None has been sent. U10 is new: a
   visitor who closes a tab mid-request is logged as a server error.
@@ -50,7 +51,10 @@ such a save and see what they write.
   [reports and the Lead's answers](trials/quiet/reviews/README.md) are
   with the trial. They found defects in the measuring program and nine
   small ones in Board's code. All are fixed, the code ones on the
-  branch `pin/tram-head`.
+  branch `pin/tram-head`. A third blind reviewer then read that whole
+  branch. It found nothing lost and nothing leaked, and seven low
+  points. [All seven are answered](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3)
+  on the branch.
 * Known limits of the quiet list: a change made by SQL with no request
   shows at the one-minute check. A crash between a change and its
   signal waits for that check too. After rows are deleted from
@@ -63,8 +67,9 @@ such a save and see what they write.
   The reconnects that follow are spread only when the server is away
   longer than the first waits. Nobody ran several processes on
   PostgreSQL, a balancer, HTTPS or a third process.
-* The Lead, both maintainers and both reviewers were AI coding agents
-  of one kind. No person has repeated a run.
+* The Lead, both maintainers and all three reviewers were AI coding
+  agents of one kind. An agent of a second kind tried to undo the
+  answers to the third review. No person has repeated a run.
 * **The vision gained a question on 14 December 2026**, from Drew:
   [how far can one binary and a database take us?](VISION.md#how-far-can-one-binary-and-a-database-take-us)
   [benchmarks/](benchmarks/README.md) holds the method and a proposed
@@ -78,15 +83,16 @@ such a save and see what they write.
 Pull request 2 merged on 14 December 2026. So did pull request 4,
 which brought the vision's new section and [the comparisons page](benchmarks/README.md).
 This branch then took a merge from `main`, and the two copies of this
-page were settled by hand. The branch does two jobs in two commits, so
-that a changed number can be traced to one of them. If you are reading
-this on `main`, both are done and the branch is history. If you find
+page were settled by hand. The branch does three jobs in three
+commits, so that a changed number can be traced to one of them. If you are reading
+this on `main`, all three are done and the branch is history. If you find
 it open, finish what is listed below and merge it [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
 
 1. **Board's pin moved to Tram `7ecde694adb9`. Done at `2c4ef8b`.**
    Regeneration, two renamed names in
-   `board/app/models/pin_signals.go` and one setting in the statement
-   counter. [What was run there](trials/quiet/observations.md#board-on-the-new-pin)
+   `board/app/models/pin_signals.go`, one setting in the statement
+   counter and one line in `board/.gitattributes` for the new
+   generated file. [What was run there](trials/quiet/observations.md#board-on-the-new-pin)
    is recorded: both faults are gone, nothing else moved.
    [`crossed_test.go`](trials/quiet/crossed_test.go) now expects no
    failure through Tram's connections and keeps a control that must
@@ -96,19 +102,18 @@ it open, finish what is listed below and merge it [the way AGENTS.md says](AGENT
    The reviewer's four tests are in Board's own tests. The quiet run
    and the older replays passed afterwards.
 
-**The blind review of the whole branch came back on 14 December
-2026.** [The report](trials/quiet/reviews/pr3/report.txt) found
-nothing lost, nothing leaked and no run outside a budget. It lists
-seven low points. [What the Lead decided for each](trials/quiet/reviews/pr3/decisions.txt)
-is saved beside it, with the reviewer's programs and what they
-printed.
+3. **A blind reviewer read the whole branch and its seven points are
+   answered. The code at `672d8da`, the record in the commits after
+   it.** [The report](trials/quiet/reviews/pr3/report.txt) found
+   nothing lost, nothing leaked and no run outside a budget.
+   [Every point and its answer](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3).
+   A second agent undid each code change alone in a copy and saw its
+   count go back. The quiet run and the older replays passed
+   afterwards.
 
-**Left to do on the branch:** make the four small code changes and
-the corrections to the record that the decisions list. Have a second
-agent try to undo each change. Write the answers on [the reviews page](trials/quiet/reviews/README.md).
-Post the report and the answers on the pull request. Merge. If you
-find this half done, the decisions file says what is left, and none of
-it needs the earlier conversation.
+**Left to do on the branch:** the merge, once the hosted checks pass
+on its last commit. The report and the answers are on the pull
+request.
 
 The branch is on the remote. Nothing irreplaceable lives outside the
 repository.
