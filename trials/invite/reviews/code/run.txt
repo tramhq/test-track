@@ -1,0 +1,141 @@
+Defects
+
+1. LOW. A person already on the board is told the link "doesn't work" when they open a replaced link, but is told "You're on" when they open a used-up link. The 404 page tells them to ask the manager for a new link, which they don't need.
+   - Board 1's link KYSD… was full (3 of 3). Leo, a member, ran `GET /join/KYSD…` and got 200 "You're on Night market" / "You can already open its cards."
+   - Maya then replaced it twice, with `POST /boards/1/invite-link people=3` and then `people=2`.
+   - ana, who had joined through KYSD…, ran `GET /join/KYSD…` on 4312. Leo ran it on 4311. r38, who had joined through MIBX…, ran `GET /join/MIBX…` on 4311. All three got 404, H1 "This invite link doesn't work", P "It may have been replaced, or everyone it was meant for has joined. Ask the board's manager for a new link."
+   - r38 had opened the MIBX… Join page, joined in another tab on 4312, and then the link was replaced. When r38 pressed Join on the stale page (`POST /joins` with its _csrf and token=MIBX…) he got 404 with the same "doesn't work" sentence, although he is a member.
+   - The guide says "A member who opens the link again … uses no place." No place was used, but the message is wrong for members once the link is replaced.
+2. LOW. A Join page left open after its session ended gives a bare "Unauthorized" and loses the link.
+   - gus ran `GET /join/<zoe link>` on 4311 and got 200 "Join Zoe workshop". He then ran `POST /sign_outs` on 4312, which returned 303 to /.
+   - He pressed Join (`POST /joins` with the page's _csrf and token) and got 401 with the plain-text body "Unauthorized". There was no redirect to sign-in and no board_join cookie.
+   - A signed-out `POST /joins` gives the same 401 "Unauthorized". `GET /join/<t>` signed out does redirect to sign-in correctly.
+3. LOW. An out-of-range "people" value gets a plain-text answer, not the Boards page.
+   - `POST /boards/4/invite-link` as zoe: people=0, -1 and 101 gave 422 with plain text "Choose between 1 and 100 people.".
+   - people="", 3abc, 2.5, 99999999999999999999 and " 3" gave 400 with plain text "Invalid form".
+   - The browser field has min=1, max=100 and required, so a normal browser mostly blocks these.
+4. NOTE. A well-formed but nonexistent code, signed out, still sets the return cookie.
+   - `GET /join/ABCDEFGHIJKLMNOPQRSTUVWXYZ` gave 303 to /sessions and set `board_join=ABCD…; Path=/sessions; Max-Age=3600; HttpOnly; SameSite=Lax`.
+   - The sign-in form then showed "Sign in to open your invite link. You'll go straight back to it." After sign-in the user went to /join/ABCD… and got 404 "This invite link doesn't work".
+   - Malformed codes such as "nope" or 27 characters set nothing and lead to /. The same mechanism lets another site send a signed-out visitor to a chosen board's Join page after sign-in. They still have to press Join themselves.
+5. NOTE. Wrong codes are not slowed, locked or logged.
+   - 60 random 26-character base32 codes from dan, alternating `GET /join/X` and `POST /joins` across 4311 and 4312, all returned 404. Mean time was 0.6 ms and the slowest 1.3 ms.
+   - No log line appeared on either process. The right code worked straight after (200 "Join Night market", then 303 /boards#board-1).
+   - Codes are 26 base32 characters, about 130 bits, so guessing one is not practical. There is simply no trace of the attempts.
+6. NOTE. The manager's Boards page does not update live.
+   - Leo and gus joined on 4312 while Maya had /boards open on 4311. Her page still showed "0 of 3 joined" after 3 s and 8 s. A reload showed "2 of 3 joined" with both listed.
+7. NOTE. Removing someone who joined does not give the place back.
+   - After the older build removed hal, the new build still showed "2 of 2 joined. This link no longer lets anyone in." with only leo listed. That matches "stops working once the number … have joined", but the manager may not expect it.
+8. NOTE. During a mixed rollout, an old-build process answers invite links with a bare "404 page not found".
+   - In the migrated database, with old build on 4314 and new build on 4313, `GET /join/<new link>` and `POST /joins` on 4314 both returned 404 "404 page not found".
+   - The migration has no rollback command: `go tool tram db:rollback` prints usage and exits 2. The guide does not say this; it only says the old build serves the database and refuses migrate.
+
+Observed
+
+How I drove it: curl with one cookie jar per person (tools/lib.sh). An account's session cookie worked on both ports. The demo accounts are development accounts, so I started both processes with `_TRAM_DEV_MARKER=devmark`, as `tram dev` does. Without it, sign-in as maya returned 422 "Email or password was incorrect." Extra accounts (ana, ben, cleo, dan, eve, fay, gus, zoe, r01–r40, d1–d5, all @example.test) were added with `board account:add --dev`.
+
+I changed one thing by hand, with python sqlite3: I inserted board 4 "Zoe workshop" with zoe as its manager, because there is no screen to create boards. The demo boards are 1 Night market, 2 Site visit and 3 Print studio, all managed by maya, with leo a member of 1 and 2.
+
+1. Ordinary path.
+   - maya ran `POST /boards/1/invite-link _csrf people=3` on 4311 and got 303 to /boards#board-1. `/boards` on 4312 showed `value="/join/KYSDFFK5FWTTGW3VLCJXGX4RUK"` and "0 of 3 joined. Anyone signed in who opens this link can join as a member."
+   - ana (4311), ben (4312) and cleo (4311) each opened the link (200, H1 "Join Night market", P "You're signed in as X. Join to see this board's cards.") and pressed Join (303 to /boards#board-X). ana's /boards then showed Night market as "Member", and /cards listed the Night market cards.
+   - dan opened it on 4312 and got 404 "This invite link doesn't work" with no form. His `POST /joins` with his session token got 404, same sentence.
+   - maya's /boards on both 4311 and 4312 listed ana, ben, cleo and leo with "Remove access" and "3 of 3 joined. This link no longer lets anyone in."
+   - In the browser, the copy field showed the full address, e.g. http://127.0.0.1:4312/join/HU5O….
+2. People who should not manage it.
+   - leo (member of board 1, on 4311 and 4312) and zoe (manager of board 4, on 4311 and 4312) sent `POST /boards/1/invite-link people=5` (a link existed, so this is a replace) and `POST /boards/3/invite-link people=5` (no link yet, so a create). Each got 404 "404 page not found".
+   - `GET /boards/1/invite-link` gave 405. Their /boards pages contained no join/ address for board 1 or 3; zoe saw only her own board's link.
+   - Signed out, the same POSTs on both ports, with or without a sign-in-page _csrf, got 401 "Unauthorized". `GET /boards` gave 303 to /sessions.
+   - The invitations table was unchanged. zoe creating a link for her own board 4 worked (303).
+3. Signed-out visitor.
+   - eve ran `GET /join/XP44…` on 4311 and got 303 Location: /sessions, with `Set-Cookie: board_join=XP44…; Path=/sessions; Max-Age=3600; HttpOnly; SameSite=Lax`.
+   - `GET /sessions` on 4312 showed "Sign in to open your invite link. You'll go straight back to it."
+   - `POST /sessions` returned 303 Location: /join/XP44… and cleared the cookie. The page then showed "Join Site visit".
+   - Tries at sending sign-in to an outside address, each ending in a Location shown below:
+     - `/join/%2F%2Fevil.example`, `/join/https:%2F%2Fevil.example`, `/join/<tok>%2F..%2F..%2F%2Fevil.example` and `/join/%5C%5Cevil.example`: 404 on open, sign-in went to /.
+     - `/join/<tok>?next=https://evil.example`: sign-in went to /join/<tok>.
+     - `/join/<tok>x`: 303 to /sessions with no cookie, sign-in went to /.
+     - `//evil.example/join/<tok>`: 307 Location /evil.example/join/…, sign-in went to /.
+     - `Host: evil.example`: the cookie was set with Secure, sign-in went to /.
+     - next/return_to/redirect fields added to the sign-in POST were ignored; it went to /join/<tok>.
+     - A hand-set board_join cookie of //evil.example, https://evil.example/, /%2F%2Fevil.example, lower-case or containing "/": sign-in went to /.
+     - A well-formed nonexistent code went to /join/ABCD… (Defect 4).
+   - No redirect went outside the app.
+4. Join form.
+   - fay without _csrf: 403 "Forbidden". With an empty _csrf: 403. With ana's form token: 403. With a valid token but `Origin: https://evil.example`: 403 "cross-origin request detected…".
+   - Valid Join on 4311 gave 303. Repeating it right away on 4312 gave 200 "You're on Site visit". Count went from 0 to 1, with one membership row.
+   - d1–d5 each fired two identical Joins at the same moment, one to each process. Every time one got 303 and the other 200 "You're on Site visit". The count rose by exactly 5, one row each.
+5. Existing member.
+   - leo `GET /join/T2`: 200 "You're on Site visit" / "You can already open its cards." with no form.
+   - leo `POST /joins` on 4311 and maya (manager) `POST /joins` on 4312: 200 with the same sentence.
+   - joins stayed at 6 of 10. maya stayed manager and leo stayed a non-manager.
+6. Replaced link. See Defect 1 for the sentences and statuses. A stranger (r40) on the old link got 404 "This invite link doesn't work". r39, a stranger who pressed Join on a stale page, got the same 404. The new link worked for r40 ("Join Night market"). The count restarted at "0 of 3" and then "0 of 2".
+7. Removed member.
+   - maya removed r38 (303). r38 `GET /cards/1` gave 404.
+   - With the link still live: `GET /join/<live>` gave "Join Night market", and Join gave 303. He was back, using a place (joins 1 of 2). The guide documents this.
+   - After a second removal and a Replace: the old link gave 404 "This invite link doesn't work" for both GET and POST, and `/cards/1` stayed 404.
+8. Wrong codes.
+   - `GET /join/` returned 404 "This invite link doesn't work" for: nope, 26×A, the real code in lower case, 25 and 27 characters, a trailing %20, 5000×A, `' OR 1=1--`, `<script>`, éé, and 25 characters plus é.
+   - `/join/%00`, `/join/..%2F..%2Fboards` and `/join/` gave the plain 404 "404 page not found".
+   - `POST /joins token=` with empty, nope, 26×A, lower case, 5000×A, SQL-ish, `<script>`, éé, or the code with a leading or trailing space gave 404 "doesn't work".
+   - No token field and two token fields gave 400 "Submit one invite link.". A 2 MB token gave 400 "Invalid form".
+   - The 60-in-a-row run and the right code afterwards are in Defect 5.
+9. Race.
+   - Each of 20 rounds: maya replaced board 3's link with people=1, alternating which process did it. One person pressed Join on 4311 and another on 4312, released together by a thread barrier.
+   - Every round, exactly one got in (303 /boards#board-3) and the other got 404 "This invite link doesn't work". The winner was on 4312 in 12 rounds and on 4311 in 8. Afterwards there were 20 new members and joins=1 of 1.
+   - Extra run: 10 people at once (5 per process) on a 3-place link gave 3 joins (303) and 7 refusals (404). joins=3 and 3 memberships.
+   - No 500 and no "busy" or log line at any point. The database uses journal_mode=delete.
+10. Live update, in Chrome via Playwright.
+   - Before: leo had pinned "Print the posters" and maya had removed him. His /pins on 4311 showed "No pins to show."
+   - leo and gus joined via curl on 4312.
+   - Within 3 s, leo's open /pins on 4311 showed "NIGHT MARKET | Print the posters | Unpin" without a reload.
+   - gus's /pins (no pins) and gus's /cards ("No cards are available on your boards yet.") did not change in 8 s.
+   - maya's /boards did not change (Defect 6).
+   - The only console message was a 404 on leo's page; /favicon.ico returns 404, so that is probably it.
+11. Migration. The older build came from a copy (`pre/`) with `patch -p2 -R < invite-link.diff`, which applied cleanly.
+   - The older build created data-mig/tram.sqlite3 with the old `migrate`, the old demo and hal. The old server on 4313 handled leo pinning card 1 and maya removing leo. There `/join/X` gave 404.
+   - With the server stopped and a backup copied, this build's `./board migrate` exited 0. It added migration 20261214090000 and the invitations table with unique indexes on board_id and token. `go tool tram db:status` showed it applied.
+   - This build on 4313 and 4314: the old sessions still worked. maya created a link (303). leo joined on 4313 and hal on 4314 (303 each). leo's pin came back. maya saw "2 of 2 joined" with hal and leo listed.
+   - The older build against the migrated database: `board-pre migrate` exited 1 with "this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations.".
+   - The older server on 4314 still served the database: /boards showed members and no invite UI, /pins worked, and removing hal worked. `/join/…` and `POST /joins` gave 404 "404 page not found" (Defect 8).
+   - Rollback: `go tool tram db:rollback` printed usage and exited 2. `go tool tram db:status` in the old tree exited 1 with the same message.
+   - Restoring the pre-migration backup let the old migrate run (exit 0). On a scratch copy, dropping invitations and deleting the 20261214090000 row by hand let the old migrate run, and the new migrate re-applied cleanly. The README says never to delete history rows; this was only a check on a throwaway copy.
+12. Logs.
+   - log-4311.txt and log-4312.txt each contain only "devmarkListening on http://127.0.0.1:431x", from start to after shutdown.
+   - The migration-test logs contain only "Listening" lines.
+   - No line reports an error. The app logs neither the 4xx responses nor the 60 wrong codes. The only error text anywhere was the old build's migrate refusal on stderr (item 11).
+
+Not tried
+
+- Running the app without the dev marker in production mode with non-dev accounts. The demo creates only development accounts.
+- `go tool tram test` and the Go test suite, to keep CPU use low.
+- PostgreSQL.
+- HTTPS and the Secure-cookie paths, except the one Host-header case.
+- Password-reset-then-return-to-link.
+- Session expiry after 8 hours.
+- A manager losing manager status while a link exists. There is no screen for that.
+- Board deletion. There is no such feature.
+- Load beyond 10 at once.
+- JavaScript-disabled browsers.
+- What a screen reader announces.
+- The source of the one console 404 was not confirmed.
+- Several processes named `../../bin/board-new` were running on the machine. I did not start them and left them alone.
+
+Commands
+
+Folder: /home/user/invite-review/run. Environment: `export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL`.
+
+Build:
+- `cd board && go build -p 2 -o ../bin/board . && go build -p 2 -o ../bin/demo ./cmd/demo` (`go tool tram generate --check` reported nothing).
+- Older build: `cp -r board pre && cd pre && patch -p2 -R < ../invite-link.diff && go build -p 2 -o ../bin/board-pre . && go build -p 2 -o ../bin/demo-pre ./cmd/demo`.
+
+Database: `mkdir data && cd data && ../bin/board migrate && ../bin/demo` (invented passwords in data/demo-out.txt), then `printf 'name@example.test\nInventedPassw0rd-name-xyz\n' | ../bin/board account:add --dev` for each extra account.
+
+Start, from data/:
+- `ADDR=127.0.0.1:4311 _TRAM_DEV_MARKER=devmark nohup ../bin/board > ../log-4311.txt 2>&1 &`
+- the same with 4312 and log-4312.txt; pids were saved to pid-4311 and pid-4312.
+- Migration tests used 4313 and 4314 on data-mig/tram.sqlite3.
+
+Stop: `kill $(cat pid-4311) $(cat pid-4312)`, and the same for 4313 and 4314. All four were confirmed stopped, and the Playwright Chrome instances were closed.
+
+Scripts are in /home/user/invite-review/run/tools: lib.sh (curl helpers), race.py, burst.py, live.py, joins_live.sh, field.py.

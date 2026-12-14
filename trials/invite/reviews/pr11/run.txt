@@ -1,0 +1,147 @@
+Review of tramhq/test-track at b0c3d048 (Board invite link), run by an AI coding agent. All work was done in /home/user/invite-review2/run: a clone, worktrees for c53c960 (no link, "base") and aca152e (first link, "v1"), and binaries in bin/. Every process I started has been stopped. The repository is unchanged (`git status` is clean at b0c3d048).
+
+How I ran two processes: the section "Run more than one server" says Board can run as several processes on one file, but it gives no command for doing so. I ran two `go tool tram dev` processes, each in its own copy of board/, with the same `DATABASE_URL=<file>` and different `ADDR` (5101/5102, 5111/5112, 5141/5142, 5151/5152). Browsers share cookies across ports on 127.0.0.1, so one browser reached both processes the way it would behind a balancer. The browser was headless Chrome (CHROME=/usr/bin/google-chrome) driven by Playwright. The repository has no .local/browser.
+
+No HIGH defect found. Nothing failed on a timeout, so nothing was re-run for that reason.
+
+1. LOW. "Replace link" pre-fills the old link's full number, not the places still open.
+   - Evidence: `app/models/board_access.go` `InvitePeople()` returns `Invite.MaxJoins`. The page showed "1 of 3 joined" with the field at `value="3"`. Accepting the default gave a link with 3 new places (DB `max_joins=3, joins=0`).
+   - Effect: a manager whose link leaked after 2 of 3 joined, and who presses Replace as offered, lets 3 more people in. The request says the link should stop once the chosen number have joined. The hint under the button ("Send the new one to the people still to join") points the other way from the default.
+   - The guide says this ("The number starts at the current link's number"), so it is documented, but it is easy to get wrong.
+
+2. LOW. Starting this build before migrating gives every user a plain "Internal Server Error", and the log does not say why.
+   - On a base-build DB, GET /boards was 500 for maya, leo and ana. POST invite-link and GET /join were also 500.
+   - On a v1 DB, GET /join and POST /joins were 500; Boards was 200.
+   - The whole log was:
+     `controller error on "GET /boards": HTTP 500`
+     `controller error on "POST /boards/{board_id}/invite-link": HTTP 500`
+     `controller error on "GET /join/{token}": HTTP 500`
+     (and `"POST /joins": HTTP 500` on the v1 DB)
+   - No table is named and nothing is printed at startup: "tram dev: app ready". The guide predicts the 500s. An operator cannot tell from the log that a migration is missing, and the log format is Tram's.
+
+3. LOW. In a mixed rollout, aca152e processes on the migrated file break two of the new rules, and the guide mentions only one.
+   - Join through an aca152e process: DB went to `(3,1)` with `invite_uses` count 0. After removal through the new build, the same person joined again through the new build: `(3,2)`, one row. One person used two places. The guide documents this.
+   - Replace through an aca152e process (POST without a `link` field) returned 303 and saved. That build has no stale-page check, so during a mixed rollout two managers can overwrite each other with no 409. The guide does not mention this.
+
+4. LOW. The 409 and 422 pages drop what the manager typed, and their address is the POST URL.
+   - Maya typed 2 on a stale page. The 409 page showed the people field as 5 (the other manager's number). Pressing Replace again saved 5.
+   - A 422 for "0" on Site visit showed the field as 4 (the current number).
+   - The URL after either is `/boards/N/invite-link`, so reloading re-posts the form. The sentence is placed correctly, in that board's section only (checked boards 1, 2 and 3).
+
+5. NOTE. Any signed-out visit to a well-formed code leaves `board_join` for whoever signs in next in that browser, within an hour.
+   - The next person to sign in lands on that join page: `next person in same browser lands /join/67SZ...`. They must still press Join.
+   - A signed-out POST /joins with no `_csrf` also sets the cookie: `signed-out POST no csrf 303 /sessions board_join=...` (invitations.go:117-128). A GET link already does the same, so this adds nothing serious.
+
+6. NOTE. The guide's wording on lists and counts does not match what the app shows.
+   - Step 3 says the Boards page "lists each newcomer with Remove access". It lists every non-manager member, including leo, who never used a link, and nothing marks who came by link.
+   - After an upgrade from v1, the count can include one person twice. Ana joined before the upgrade, was removed and rejoined; the link showed "4 of 4 joined". The upgrade section documents this, but it contradicts "The count says how many people the link let in".
+
+7. NOTE. The server refuses some inputs a person could plausibly send.
+   - A lowercase copy of a valid code gets 404. Base32 codes are upper-case only (`InviteTokenLooksValid`).
+   - People counts " 3" and "3 " get 422; "+3" and "03" are accepted.
+   - A browser never sends any of these from the form: Chrome blocks 0, 101, 2.5, -1 and empty with zero POSTs.
+
+8. NOTE. The guide does not say how to start two processes.
+   - "Run more than one server" has no command.
+   - "Upgrade to the invite link" says `./board migrate`, while README's compiled-app section builds `./server`.
+   - Under `tram dev`, an account added without `--dev` cannot sign in (422, "incorrect"), as the guide says. So a two-process trial with the demo data needs `tram dev` twice, as I did.
+
+Part 2, the limit (two processes, link N, 20 different people posting Join at one moment, alternating processes; after each trial the joiners were removed and the link replaced):
+- N=3: 30 trials. N=1: 15 trials. N=19: 10 trials.
+- Every trial ended with exactly N new memberships, `joins=N`, N `invite_uses` rows. The responses were N×303 and the rest 404 "This invite link doesn't work". No 500 and no "database is locked".
+- One person, 20 simultaneous Joins with one session, alternating processes: 30 trials, each giving 1 membership, `joins=1`, 1 use row, 1×303 and 19×200 "You're on Night market".
+- Server logs stayed empty through all of it (`grep -ci "error|panic"` printed 0 for both).
+
+Part 3, replacement and removal:
+- Two managers (ana made a manager by SQL in the scratch DB) pressed Replace at one moment through 5101/5102: 25 trials. Two managers pressed Create on a board with no link: 25 trials. Every time exactly one got 303 and the other 409 with "This board's invite link changed while this page was open. Nothing was saved."; one row with the winner's number. bad 0.
+- Join page left open while the link was replaced elsewhere, then Join pressed: 404 "This invite link doesn't work" (browser).
+- A person joined, was removed, and opened the same link: 404 stranger page (GET and POST), and the count stayed "1 of 3". Joining again through a new link worked (in the race trials, every trial).
+- Leo, removed and never a user of the link, joined with it: 303.
+
+Part 4, sign-in and cookies (browser): see the guide table below. Cookies the app sets:
+- `tram_dev_session`, signed out: Path=/, Max-Age=600, HttpOnly, SameSite=Lax, not Secure on loopback.
+- `tram_dev_session`, signed in: Max-Age=28800, same flags.
+- On sign-out, `tram_dev_session=` and `board_join=` are both set with Max-Age=0.
+- `board_join=<the raw 26-character code>`: Path=/sessions, Max-Age=3600, HttpOnly, SameSite=Lax. Secure is added when Host is not loopback (`-H 'Host: board.example.test'` gave `...; HttpOnly; Secure; SameSite=Lax`).
+- The password-change notice cookie predates this change and was not exercised.
+
+Part 5, upgrade, following "Stop the servers, back up, run ./board migrate, then start this build":
+- Base DB: db:status showed the 2026121409/19 migrations pending, migrate exited 0, then both applied. Members unchanged (leo on boards 1 and 2). Create link and joins work.
+- v1 DB: link at 3 of 4 (ana and ben joined, cy joined and was removed). After migrating: all members kept, ana's pin still shows, the old link reads "3 of 4 joined". Ana, removed after the upgrade, rejoined and the link went to 4/4. Cy and eve then got 404.
+- The base build on the migrated file serves Boards without the link UI and answers /join and POST /joins with a bare "404 page not found".
+- The v1 build serves the file and behaves as in point 3.
+- Running `migrate` with either old build: `this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations.` and exit status 1.
+
+Part 6, wrong input:
+- Counts "", 0, -1, 101, 99999999999999999999, 2.5, 3.0, 1e1, "three", Arabic-Indic 3, 0x3 and a missing field all gave 422 with "Enter a whole number of people from 1 to 100." 100, +3 and 03 saved.
+- Repeated people, people sent as a file, and repeated link gave 400 "Submit one number of people and one invite link."
+- A missing or wrong `link` while a link exists gave 409. No csrf gave 403.
+- Board 999 or abc, and a member or stranger posting invite-link, gave 404.
+- Codes lowercase, 25 or 27 characters, containing 0/1/8/9, 5000 characters, Unicode, percent-encoded, or well-formed but unknown: GET and POST gave 404 with the "doesn't work" page. A trailing slash or "." gave the bare 404.
+- POST /joins without a token, with a repeated token or with the token as a file gave 400 "Submit one invite link." No csrf, a csrf from the person's previous session, or another person's csrf gave 403.
+
+Part 7, Board's own tests and checks:
+- `go tool tram generate --check` exit 0 (no files listed), `go vet ./...` exit 0, `go tool tram test`: all ok (controllers 35s).
+- `go test -count=1 -v ./app/controllers`: ok, 51 top-level PASS, no FAIL or SKIP.
+- Earlier features beside the link (browser): leo's My pins open on 5102 while Maya renamed the poster twice on 5101; leo saw the "v3" title after 507 ms, and Enter on the focused Unpin then unpinned it. The list became empty.
+
+The guide, sentence by sentence (PINS.md "Invite people with a link"):
+- "Board has no sign-up screen… account:add… under tram dev only development accounts can sign in": true. A non-dev account got 422 on the dev server, and `account:add --dev` with piped prompts worked.
+- Step 1:
+  - Enter a number from 1 to 100 and choose Create: true. Pressing Enter in the field posted it (303 to /boards#board-1).
+  - "The link appears in Invite link, above the form": true.
+  - The script shows the whole address (`http://127.0.0.1:5101/join/HGB6...`); with JavaScript off the field shows only `/join/HGB6...`: true.
+- Step 2:
+  - Signed out, Board asks them to sign in and returns to the link: true. The sign-in page says "Sign in to open your invite link…" and after sign-in the browser was at /join/<code>.
+  - "Once": true. Signing out and in again landed on /cards.
+  - "Same browser": true. Another browser landed on /cards.
+  - "Within an hour": the cookie has Max-Age=3600.
+  - "Signing out forgets it": the sign-out response sets `board_join` with Max-Age=0. I could not reach a state where the cookie and a live session exist together, so this is true but hard to observe.
+  - The page names the board ("Join Night market"), and Join lands on Boards as a member: true, with JavaScript on and off.
+  - Session ended while the page was open (signed out in another tab, or session expired in the DB), then Join: sent to sign-in, then back to the link page: true. They must press Join again.
+  - A wrong password keeps the return: true.
+- Step 3: "1 of 3 joined" is counted: true. It lists every member, not only newcomers (point 6). It does not update by itself: true (no change after 5 s; reload showed it).
+- Step 4: full link gives a non-member 404 "This invite link doesn't work" with no board name: true. A member gets "You're on Night market" (200): true.
+- Step 5:
+  - The number starts at the current link's number: true (point 1).
+  - The old address stops at once and the count restarts: true.
+  - Any manager of the board can replace it: true (second manager made by SQL).
+- "Opening the link alone changes nothing": true. Four tables were byte-identical before and after a GET.
+- Out-of-range, empty or non-whole numbers come back with 422 and a sentence at that board's form: true (typed value lost, point 4).
+- Two managers: 409, the link as it is now, and the sentence: true (50 trials and one in the browser).
+- "A link lets each person in once… a Join from someone already on the board uses no place": true.
+- Removed after joining through the link: refused with the stranger page, place stays used: true.
+- Replace and send the new link: true. A removed person who never used the link can join: true (leo).
+- "Removing does not give a place back": true.
+- The not-working page says an already-joined person finds the board on Boards: true.
+- One link per board, no way to switch it off, Replace always leaves at least one place: true (the form's minimum is 1; the server refuses 0).
+- "What holds the link": one transaction, joins serialized across two processes, one person's many Joins give one membership: true by 85 race trials. The PostgreSQL part was not checked.
+- A join signals the joiner's My pins tabs on every process, and earlier pins show again: true (poster reappeared on 5101 357 ms after joining via 5102).
+- The code is 26 characters (true). That it comes from crypto/rand: read in code only (models/invitations.go:76 `rand.Text()`). Wrong codes are not logged: true (logs empty). "Not slowed down": not measured. The code is stored as sent in `invitations`: true.
+- `board_join` cookie: HttpOnly, Lax, Path=/sessions, up to an hour, Secure except loopback HTTP: true.
+- Upgrade:
+  - Two migrations, 20261214090000 and 20261214190000: true.
+  - Without `invitations`, Boards is 500 for everyone: true.
+  - Without `invite_uses`, opening a link and Join are 500: true.
+  - The old link keeps working and its count: true.
+  - Pre-upgrade joiners can come back after removal while places remain: true.
+  - Older builds serve the migrated file and refuse `migrate`: true (exit 1).
+  - The base build answers the link and Join with a bare "404 page not found": true.
+  - The aca152e build counts but does not remember: true. It also has no stale check (point 3).
+- "Run go test -count=1 -v ./app/controllers": passes.
+- "The tests do not open a browser…": not checked.
+- "Two breaks of the code review stay unseen": not checked.
+
+Not checked:
+- PostgreSQL.
+- Compiled binaries in deployed (non-dev) mode serving two processes. Only `./board migrate` was run as a binary.
+- A real reverse proxy or HTTPS.
+- The guide sentences on statement counts beyond the passing test.
+- Whether wrong codes are slowed down (timing).
+- Network offline and reconnection with the link.
+- The password-reset path combined with `board_join`.
+- A board with many members, for where the 422/409 notice lands on screen.
+- Accessibility beyond Enter and Tab on Join and Unpin.
+- Anything under trials/invite/reviews/ and the pull request page, which were not opened as instructed.
+
+Nothing in this report came from the user's memory; there were no memory notes.

@@ -1,0 +1,109 @@
+The script that started the review of pull request 11, the invite link in Board, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent, the name is replaced here by
+<second kind>, in 6 places. Nothing else is changed. It was given the
+branch's last commit b0c3d04, the commit of main the branch started from
+(c53c960) and the commit that holds the link's first version (aca152e).
+Three agents, each in a clone of its own made from the remote. Two are
+blind: they are told not to open the builders' accounts or the earlier
+reviews. The third is given those on purpose and checks them.
+
+export const meta = {
+  name: 'board-invite-pr11-review',
+  description: 'Three agents review the invite link in Board before it merges: one reads the new code blind, one runs it blind on two processes and through an upgrade, one holds the build against the Lead\'s fourteen decisions and takes fixes out to see the tests fail',
+  phases: [
+    { title: 'Read', detail: 'an agent of the second kind reads the code the branch adds to Board, with the request and the guide and nothing a builder said', model: '<second kind>' },
+    { title: 'Run', detail: 'an agent of the second kind builds the branch, runs two processes, upgrades databases that earlier builds made and follows the guide to the letter', model: '<second kind>' },
+    { title: 'Hold', detail: 'an agent of the second kind checks each of the fourteen decisions against the code, takes fixes out to see their tests fail, and checks five claims about Tram in its source', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const BASE = args.base
+const COPYB = args.copyb
+
+const SETUP = (name) => `Work only inside /home/user/invite-review2/${name}. Make that folder, then:
+
+  git clone -q https://github.com/tramhq/test-track /home/user/invite-review2/${name}/repo
+  cd /home/user/invite-review2/${name}/repo
+  git remote set-url --push origin DISABLED-no-push
+  git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+  git checkout -q --detach ${COMMIT}
+  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome
+  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+
+Board is the app in board/. It is written in Go on a framework named Tram, runs as two server processes that share one SQLite file, and its guides are board/README.md and board/PINS.md. This commit is the head of a pull request that gives Board an invite link: a manager makes a link for a number of people, and whoever opens it while signed in can join the board. The branch started from ${BASE} (\`git diff ${BASE} ${COMMIT} -- board\` is everything it changes in the app). What the manager asked for is trials/invite/request.md. Tram's source at the pinned version is where \`go list -m -f '{{.Dir}}' github.com/tramhq/tram\` prints, from board/.`
+
+const RULES = `Rules.
+* You are a reviewer. Change nothing in the repository you report on, push nothing, write nothing to github.com, contact nobody. Scratch copies inside your own folder are yours to change.
+* Report defects with evidence: a file and line, or a command and its output. Give each a weight: HIGH (a user loses access, gains access they should not have, loses data, or sees an error page in ordinary use), MEDIUM (wrong in a case a real user will meet), LOW (wrong in a rare case, or misleading), NOTE. Say what you left unchecked.
+* Use invented people and addresses only, as the app's own demo data does.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in a public repository as you wrote it, so name no AI product, model or vendor in it. Say "an AI coding agent".
+* Other reviewers are working on the same machine in other folders. Leave every folder but your own alone. Stop every process you start. If something fails on a timeout, run it once more before you believe it, and say that you did.`
+
+const BLIND = `* Do not open anything under trials/invite/reviews/, and do not open the pull request's page on github.com. They hold what the builders said about their own work and what earlier reviewers found, and this review is worth something only if it starts without them.`
+
+const READ = `You are reviewing code before it merges, in the public repository https://github.com/tramhq/test-track.
+
+${SETUP('read')}
+
+Your part is to read. Read every line the branch adds or changes under board/, outside the files named *_gen.go, and whatever of the existing app you need to judge it.
+
+Look for, at least:
+1. Access. Any path by which someone joins a board they were not let into, joins after the places are used, uses more than one place, sees a board's name or members without the right to, or finds or guesses a link. Any query that reads more than its caller may see.
+2. Two processes and two requests at once. For every write the branch adds, say which statements run, in which transaction, and what holds the rule if two requests cross on SQLite, where Tram's transaction takes the writer first, and on PostgreSQL, where it does not. Say for each whether you read it or ran it.
+3. The migrations. What each does to a database that already has rows, whether it can fail half way, and what a build from before it does on the migrated file.
+4. The forms and cookies: what each form sends, what happens to an old or replayed form, what each cookie holds, for how long and where it is sent.
+5. The tests the branch adds: for each, what it would still pass with broken. Name tests that assert something already true before the change.
+6. The guide, board/PINS.md, section "Invite people with a link" and whatever else the branch changed in it. Every sentence that the code contradicts.
+7. Anything the request asks that the code does not do, and anything the code does that nobody asked for.
+
+You may build and run the app and its tests to settle a question (\`cd board && go tool tram test\`; ports 5000 to 5099). Say for each point whether it was read or run.
+
+${RULES}
+${BLIND}
+
+Return plain text: your numbered points, heaviest first, each with its weight and evidence. Then "Not checked".`
+
+const RUN = `You are reviewing a change before it merges, in the public repository https://github.com/tramhq/test-track.
+
+${SETUP('run')}
+
+Your part is to run it. Do not start by reading the new code. Start from the guide, as a person who has to operate the app would, and read code only to explain something you saw.
+
+Build the branch's Board, and also the two earlier builds an upgrade can start from: the app at ${BASE}, which has no invite link, and the app at ${COPYB}, which has the link's first version with one table for it. \`git worktree add\` inside your folder gives each tree. Use ports 5100 to 5199. Run two server processes on one SQLite file wherever the guide's section "Run more than one server" says how.
+
+1. Follow board/PINS.md, section "Invite people with a link", to the letter, with two processes. For each sentence that claims something, do it and say whether it is true. Use a real browser (headless Chrome through the CHROME variable, or the Python at .local/browser if the repository's guide for it works) for what a person does on a page: pressing Enter in a field, a page with JavaScript off, a page left open while something changes elsewhere.
+2. The limit. A link for N people: send more than N Joins at the same moment, spread over both processes, from different people; then one person sending many at once through both. Read the database afterwards: how many members, how many places used, any error page. Repeat enough times to trust it and say how many.
+3. Replacement and removal. A link is replaced while someone has its page open and presses Join. Two managers of one board replace at the same moment through the two processes. A person joins, is removed, and tries the same link, then a new link. A person who was removed and never used the link tries it.
+4. Sign-in and sign-out. Open a link signed out, sign in, and see where you land. Do it again after signing out in between, in another browser, and after the session ends with the page open. Look at every cookie the app sets: name, value, path, lifetime, flags.
+5. Upgrade. Make a database with each earlier build, with people, boards and, for the second one, a link that people have joined through. Follow the guide's words for upgrading, to the letter. Then: is everyone who was a member still one, does the old link still work and count rightly, and what happens to someone who joined before the upgrade, is removed after it and tries the link. Also do what the guide says not to do: start the new build before migrating, and start each earlier build on the migrated file. Say what each shows a user and what it logs.
+6. Wrong input. Numbers of people that are empty, zero, negative, huge, not whole, repeated, or sent as a file. Codes of the wrong shape or length. A form with no token, an old token, or another person's.
+7. Board's own tests and checks on this commit: \`cd board && go tool tram generate --check && go vet ./... && go tool tram test\`. And the earlier features still working beside the link: pin a card, rename one, with My pins open on the other process, as the guide's earlier sections describe.
+
+${RULES}
+${BLIND}
+
+Return plain text: your numbered points, heaviest first, each with its weight, the commands and what they printed. Then "The guide, sentence by sentence" for part 1. Then "Not checked".`
+
+const HOLD = `You are checking a build against the decisions it was meant to carry out, in the public repository https://github.com/tramhq/test-track.
+
+${SETUP('hold')}
+
+Two reviewers read and ran the first version of the invite link. The project's Lead then wrote fourteen decisions, numbered, in trials/invite/reviews/code/README.md under "What the Lead decided". A builder built them and returned an account of its work, saved as trials/invite/reviews/code/fix.txt. The reviewers' returns are read.txt and run.txt in the same folder. You may read all of these. Your part is to find where the build does not do what a decision says, where the builder's account says something the code does not bear out, and where a test does not guard what it is said to guard.
+
+1. For each decision 1 to 14: quote it, say what the code now does with the file and line, and say "built as decided", "built differently" with the difference, or "not built". For the decisions that are sentences in the guide, quote the guide's sentence and check it against the code or a run.
+2. The builder's account lists tests in its part 2, each with the fix it guards and the failure it gave with the fix taken out. For at least twelve of them, and for every one that guards access or the limit, take the fix out yourself in a scratch copy, run that test, and say whether it fails and with what last lines. Put the fix back. Then look for the reverse: a fix in the diff that no test would miss. Take out at least six small pieces of the new code that the account does not mention, one at a time, and run the whole test file each time. Name each piece whose removal nothing noticed.
+3. The builder's account ends with five things under "What Tram made awkward", each with a file and line in Tram's source. Check each claim against Tram's source at the pinned version. For each say "holds", "overstated" with the correction, or "false", and quote the lines. For the claim that a migration cannot run SQL or move rows and that nothing applies migrations up to a chosen one, look also for any other way Tram gives an app to change saved rows as part of an upgrade, in its guide and its source, and say what you found. Then say, from Tram's public repository at https://github.com/tramhq/tram on its main branch, whether each of the five is still so there. Clone it into your own folder to read it. Say which commit you read.
+4. Run \`cd board && go tool tram generate --check && go vet ./... && go tool tram test\` and say what each printed. Use ports 5200 to 5299 if you start servers.
+
+${RULES}
+
+Return plain text in four parts numbered as above, then "Not checked".`
+
+const results = await parallel([
+  () => agent(READ, { label: 'read the code blind', phase: 'Read', model: '<second kind>' }),
+  () => agent(RUN, { label: 'run it blind', phase: 'Run', model: '<second kind>' }),
+  () => agent(HOLD, { label: 'hold the build against the decisions', phase: 'Hold', model: '<second kind>' }),
+])
+return { read: results[0], run: results[1], hold: results[2] }

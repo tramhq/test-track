@@ -1,0 +1,22 @@
+{{ view Invite(board models.Board, open bool, member bool, link string, email string, token string) }}
+{{ layout layouts.Page("Join a board") }}
+{{ render Navigation(email) }}
+{{ if open }}
+  <h1>Join {{ board.Name }}</h1>
+  <form method="post" action="{{ routes.JoinsPath() }}">
+    <input type="hidden" name="_csrf" value="{{ token }}">
+    <input type="hidden" name="token" value="{{ link }}">
+    <p>You’re signed in as {{ email }}. Join to see this board’s cards.</p>
+    <button>Join {{ board.Name }}</button>
+  </form>
+{{ else }}
+{{ if member }}
+  <h1>You’re on {{ board.Name }}</h1>
+  <p>You can already open its cards.</p>
+  <p><a href="{{ routes.CardsPath() }}">All cards</a></p>
+{{ else }}
+  <h1>This invite link doesn’t work</h1>
+  <p>The link may be mistyped or replaced, everyone it was meant for may have joined, or you may have joined through it before. A link lets each person in once. Ask the board’s manager for a new link.</p>
+  <p>If you are on the board now, it is on <a href="{{ routes.BoardsPath() }}">your Boards page</a>.</p>
+{{ end }}
+{{ end }}

@@ -25,7 +25,7 @@ func (*BoardsController) Index(ctx *app.Context) error {
 	if err != nil {
 		return err
 	}
-	return ctx.HTML(pages.Boards(boards, session.Email, session.FormToken))
+	return ctx.HTML(pages.Boards(boards, 0, "", 0, session.Email, session.FormToken))
 }
 
 type RemovalsController struct{}

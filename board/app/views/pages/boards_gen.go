@@ -10,7 +10,7 @@ import (
 )
 
 //line boards.html:1
-func Boards(boards []models.BoardAccess, email string, token string) view.HTML {
+func Boards(boards []models.BoardAccess, noticeBoard int64, notice string, people int64, email string, token string) view.HTML {
 	var data0 view.Data
 //line boards.html:3
 	data0.Include(Navigation(email))
@@ -24,6 +24,8 @@ func Boards(boards []models.BoardAccess, email string, token string) view.HTML {
 //line boards.html:8
 	for _, board := range boards {
 		var data1 view.Data
+//line boards.html:9
+		data1.Text(view.Text(board.ID))
 //line boards.html:10
 		data1.Text(view.Text(board.Name))
 		add3 := data1.Group()
@@ -59,12 +61,27 @@ func Boards(boards []models.BoardAccess, email string, token string) view.HTML {
 				}
 				add5(data3)
 			}
+			add7 := data2.Group()
+//line boards.html:28
+			if board.ID == noticeBoard {
+				var data3 view.Data
+//line boards.html:29
+				data3.Include(InviteLinkForm(board, token, notice, people))
+				add7(data3)
+				data2.Group() // empty else branch
+			} else {
+				add8 := data2.Group()
+				var data3 view.Data
+//line boards.html:31
+				data3.Include(InviteLinkForm(board, token, "", 0))
+				add8(data3)
+			}
 			add3(data2)
 			data1.Group() // empty else branch
 		} else {
-			add7 := data1.Group()
+			add9 := data1.Group()
 			var data2 view.Data
-			add7(data2)
+			add9(data2)
 		}
 		add2(data1)
 	}
@@ -78,9 +95,9 @@ var templateBoards = view.MustParse("boards.html", `{{index . 0}}
   <p>You don’t belong to any boards yet.</p>
 {{end}}
 {{range index . 2}}
-  <section>
-    <h2>{{index . 0}}</h2>
-    {{range index . 1}}
+  <section id="board-{{index . 0}}">
+    <h2>{{index . 1}}</h2>
+    {{range index . 2}}
       <span class="board-name">You manage this board</span>
       {{range index . 0}}
         <p>Only managers have access.</p>
@@ -97,9 +114,21 @@ var templateBoards = view.MustParse("boards.html", `{{index . 0}}
           {{end}}
         </ul>
       {{end}}
-    {{end}}{{range index . 2}}
+      {{range index . 2}}
+        {{index . 0}}
+      {{end}}{{range index . 3}}
+        {{index . 0}}
+      {{end}}
+    {{end}}{{range index . 3}}
       <span class="board-name">Member</span>
     {{end}}
   </section>
 {{end}}
+<script>
+  // Show the whole address, ready to copy, instead of the path alone.
+  for (const field of document.querySelectorAll("[data-invite-link]")) {
+    field.value = new URL(field.defaultValue, location.href).href
+    field.addEventListener("focus", () => field.select())
+  }
+</script>
 `)

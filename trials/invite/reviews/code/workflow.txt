@@ -1,0 +1,96 @@
+The script that started the two agents who reviewed the invite link's code in Board, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent of the second kind, the name
+is replaced here by <second kind>, in 2 places. An agent with no model
+named is of the first kind, as the Lead is. Nothing else is changed.
+It was given two commits by their full names: aca152e, the branch
+board/invite with the saved patch applied, and c53c960, main before it.
+Their returns are saved beside this file, as read.txt and run.txt,
+once they exist.
+
+export const meta = {
+  name: 'board-invite-code-review',
+  description: 'Two agents who have not seen how the invite link was built or judged: one reads its code in Board, one runs the build on two processes and tries it as people would',
+  phases: [
+    { title: 'Read', detail: 'a blind reviewer reads the app code of the invite link and breaks it to see which tests notice' },
+    { title: 'Run', detail: 'an agent of the second kind runs two server processes on one database and tries the link as different people', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const BEFORE = args.before
+
+const SETUP = (folder) => `Work only inside ${folder}. Make that folder, then build your working copy from the remote. You get the app, its guide and the request, and nothing else from the repository:
+
+  mkdir -p ${folder} && cd ${folder}
+  git init -q --object-format=sha256 src
+  git -C src fetch -q https://github.com/tramhq/test-track ${COMMIT}
+  git -C src archive ${COMMIT} board trials/invite/request.md | tar -x -C ${folder}
+  git -C src fetch -q https://github.com/tramhq/test-track ${BEFORE}
+  git -C src diff ${BEFORE} ${COMMIT} -- board > ${folder}/invite-link.diff
+  rm -rf src
+
+You now have ${folder}/board (the app), ${folder}/board/PINS.md (its guide, with a section "Invite people with a link"), ${folder}/trials/invite/request.md (what a manager asked for) and ${folder}/invite-link.diff (everything the invite link added to the app). Other pages of that repository hold other people's conclusions about this code. Do not fetch or read them.
+
+Before any Go command:
+
+  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
+  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+
+The app's dependencies are already in this machine's module cache. The guide says how to migrate, seed invented accounts and start the app.`
+
+const RULES = `
+Rules for this work.
+* Invented data only. The demo's accounts are invented. Do not look for, print or write any real person's address.
+* Push nothing. Write nothing to github.com. Change nothing outside your own folder. You may change files inside your folder to try things, and say what you changed.
+* The machine has 4 cores and other agents are working beside you. Keep what you run small, and stop every process you start before you return.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Return your commands, what you observed and what you left unverified.`
+
+const READ = `You are a blind code reviewer. A feature was added to a small web app called Board, written in Go on a framework called Tram: a manager can make an invite link for a board, a signed-in person who opens it can join, it stops working after a chosen number of joins, and a manager can replace it. Nobody has reviewed this code. You have not seen how it was built or what anyone concluded about it.
+
+${SETUP('/home/user/invite-review/code')}
+
+Read every line of invite-link.diff that is not in a generated file (generated files end in _gen.go), and as much of the rest of the app as you need to judge it. Find defects, each with a file and line and, wherever you can, a command and its output or a test you wrote that fails. Look in particular for these, and then for anything else:
+
+1. A query that reads more than its caller may see, or a page that shows a board, a count or a person to someone who may not see it.
+2. Who may create, replace, open and use a link. Check each new route for a missing or wrong permission check, and for a form that can be posted without the session's token.
+3. The limit. Can more people join than the manager chose, on one process or on two processes sharing one database file? Say what the code relies on.
+4. A change of membership that does not send the signal an open "My pins" page waits for. The guide's section "Run more than one server" says how those signals work.
+5. The migration: can it be run on a database from before the feature, can it be rolled back, and what happens to a build from before the feature on a migrated database?
+6. Where a signed-out visitor is sent after signing in. Can a link send them to an address outside the app?
+7. How the code in the link is made and compared, and what a wrong, malformed, used-up or replaced code shows.
+8. The tests. Run \`go tool tram generate --check\` and \`go tool tram test\` in board/. Then break the feature's code one way at a time, at least six ways that matter to a user, and say which breaks no test notices.
+9. Whether the guide's section says anything the code does not do.
+${RULES}
+
+Return plain text in four parts. First a numbered list of defects, most serious first, each starting with one word: HIGH, MEDIUM, LOW or NOTE, with its file and line and its evidence. Then "Breaks": each break you made, and whether a test noticed. Then "Not checked": what you left unchecked and why. Then "Commands": the commands your findings rest on.`
+
+const RUN = `A feature was added to a small web app called Board, written in Go on a framework called Tram: a manager can make an invite link for a board, a signed-in person who opens it can join, it stops working after a chosen number of joins, and a manager can replace it. Your job is to run it and try it the way different people would, including people who should not get in. You have not seen how it was built or what anyone concluded about it.
+
+${SETUP('/home/user/invite-review/run')}
+
+Build the app once and run it as two server processes on one SQLite database file, on ports 4311 and 4312, as the guide's section "Run more than one server" describes. Use only ports 4310 to 4319. Make the database with the guide's commands and its demo accounts, and add accounts with the app's own \`account:add\` command if you need more people. Drive it over HTTP with curl and a cookie jar per person, or with a browser if you prefer: Chrome is at /usr/bin/google-chrome and a Python that has Playwright is at /home/user/judge/repo/.local/browser/bin/python. Send some requests to one process and some to the other.
+
+Try at least these, and say for each exactly what you sent and what came back (status, where it redirected, and the sentence the page showed):
+
+1. The ordinary path in the request: a manager makes a link for 3 people, three people join, a fourth is refused. Then the manager's page: does it count and list them, from the other process too?
+2. People who should not manage it: an ordinary member, a manager of a different board and a signed-out visitor each try to create a link, replace a link and read a link's address for a board they do not manage.
+3. A signed-out visitor opens the link: where are they sent, and where do they land after signing in? Try to make the sign-in send them to an address outside the app by changing what the link or the sign-in form carries.
+4. Posting the join form without the hidden session token, with another person's token, and twice in a row.
+5. A person already on the board opens the link and presses Join. Does it use a place?
+6. A replaced link: the old address for a stranger, for someone who joined through it, and for a person already on the board who opens it again or presses Join on a page they had open before it was replaced. Record the exact sentence each one sees.
+7. A removed member with the link still working, and with it replaced.
+8. Wrong codes: malformed, right length but wrong, empty, very long, with odd characters. Then 60 wrong codes in a row from one signed-in person. Is anything slowed, locked or logged, and does a right code still work afterwards?
+9. Two people pressing Join at the same moment with one place left, one request to each process, 20 times. How many got in each time, and what did the other see?
+10. A person who joins while they have "My pins" open: does anything on their pages or the manager's change without a reload?
+11. The migration: make a database with the app as it was before the feature (apply invite-link.diff in reverse to a copy of board/ to get that build), then run this build's migrate on it and use the link. Then try the older build against the migrated database, and try to roll the migration back.
+12. Read both processes' logs at the end. List any line that reports an error, and what you were doing when it appeared.
+${RULES}
+
+Return plain text in four parts. First "Defects": a numbered list, most serious first, each starting with one word: HIGH, MEDIUM, LOW or NOTE, with the smallest set of commands that shows it and what came back. Then "Observed": items 1 to 12 above, each with what you sent and what came back, including the ones where nothing was wrong. Then "Not tried": what you did not try and why. Then "Commands": how you built, started and stopped the two processes.`
+
+const [code, run] = await parallel([
+  () => agent(READ, { label: 'read the invite link code', phase: 'Read' }),
+  () => agent(RUN, { label: 'run the invite link on two processes', phase: 'Run', model: '<second kind>' }),
+])
+return { commit: COMMIT, before: BEFORE, code, run }

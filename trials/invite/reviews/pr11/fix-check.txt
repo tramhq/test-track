@@ -1,0 +1,216 @@
+The return of the agent that checked that build in a clone of its own, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the patch, the decisions page and the builder's account as a claim to check. Its brief is in fix-workflow.txt.
+
+Verification of /home/user/invite-fix3/build/fix.patch against tramhq/test-track at 77e78f92d2137845d88d7cff2479f6a4637938c612a66be027ce263481bb31b9.
+
+Where things are:
+- Clone: /home/user/invite-fix3/verify/repo. The patch is applied there and not committed.
+- Scripts: /home/user/invite-fix3/verify/tools.
+- Mutation results: /home/user/invite-fix3/verify/mut/res*.txt.
+
+Every path below is under board/ unless it says otherwise.
+
+1. THE PATCH
+- sha256sum: 56500f461fb6e8671c004623d36de0722a010b78e60449cac968407eaa641c93. This matches the builder's account.
+- `git apply --stat`: 16 files, the same list and counts as the builder's stat.
+- `git apply --check`: exit 0.
+- The patch has 16 `diff --git` headers, and all of them are under board/. It touches nothing outside board/.
+- It applied cleanly. `git status` shows 15 modified files and 1 new file, app/models/invitations_guard_test.go.
+
+2. COMMANDS (run from board/ with the given environment)
+- `go tool tram generate --check`: no output, exit 0.
+- `go vet ./...`: no output, exit 0.
+- `gofmt -l .`: no output, exit 0.
+- `go tool tram test`, three runs, each exit 0:
+  - Run 1: `ok …/app/controllers 34.465s`, `ok …/app/models 0.032s`, `ok …/apptest 0.156s`
+  - Run 2: 34.140s, 0.024s, 0.144s
+  - Run 3: 34.169s, 0.029s, 0.154s
+- `go test -count=1 -race ./app/... .`: `ok …/app/controllers 61.177s`, `ok …/app/models 1.133s`, everything else `[no test files]`, exit 0.
+
+3. DECISIONS 1 TO 8
+How I ran the app:
+- Two `go tool tram dev` processes on one tram.sqlite3 in board/, on ports 5401 and 5402. The demo accounts maya and leo came from `go run ./cmd/demo`. I added ana, ben, cal, dan, eve and fay @example.test with `go run . account:add --dev`.
+- For decision 3 I made leo a second manager of "Site visit" by editing the database directly.
+- I also used built binaries: this build, 77e78f9 (unpatched), c53c960 and aca152e. These ran on ports 5411-5452.
+- I used requests with a cookie jar, and headless Chrome through Playwright.
+
+D1. BUILT AS DECIDED.
+- Code: app/models/board_access.go:25-30 (`open := MaxJoins - Joins`; returns open if there is a token and open > 0, else 1).
+- Run (d1.py, link for 3 on "Print studio"):
+  - The field starts at 1 when there is no link.
+  - At "0 of 3 joined" it starts at 3, on both processes.
+  - At "2 of 3 joined" it starts at 1, on both processes. Ana joined through 5402 and ben through 5401.
+  - At "3 of 3 joined" it starts at 1.
+
+D2. BUILT AS DECIDED.
+- Code: app/views/pages/invite.html:19-20.
+- Run (d2.py): all four cases got HTTP 404 with the same main text. Only the signed-in email in the navigation differed. The cases were:
+  - a stranger with a made-up code
+  - a stranger opening a full link
+  - eve, who joined, was removed and opened the link again
+  - fay, who held a replaced link
+- The text: "This invite link doesn't work The link may be mistyped or replaced, everyone it was meant for may have joined, or you may have joined through it before. A link lets each person in once. Ask the board's manager for a new link. If you are on the board now, it is on your Boards page ."
+- No board name appears on any 404.
+- A member opening the full link gets 200 "You're on Print studio".
+
+D3. BUILT AS DECIDED, with one clause added.
+- Code: the constant at app/models/invitations.go:31, used at app/controllers/invitations.go:55.
+- Words: "This board's invite link had changed by the time this was sent. This press saved nothing. The link shown here is the one that works now, while it has places left."
+- Run (d34.py):
+  - The same form sent twice gave 303 then 409, with that sentence. The link shown on the 409 page was the first press's link.
+  - After leo replaced the link through 5402, maya's stale form through 5401 got 409 with that sentence, and the page showed leo's link.
+- Added beyond the decision: "while it has places left".
+- Dropped from the old sentence: "then try again".
+
+D4. BUILT AS DECIDED.
+- Code: app/controllers/invitations.go:40, 48 and 55 pass 0, 0 and the sent number. The template branch is app/views/pages/invite_link_form.html:19-23. app/views/pages/boards.html:29/31 and app/controllers/boards.go:28 pass 0.
+- 409 runs (d34.py, d34c.py, requests):
+  - Double press of Create with 4: field value 4.
+  - Double press of Replace with 7: field value 7.
+  - Stale Replace of 5 after another manager replaced with 9: field 5, count "0 of 9 joined".
+  - Leo's stale Create with 2: field 2. Pressing again from that 409 page gave 303 and "0 of 2 joined".
+- 409 in headless Chrome (chrome409.js): status 409, field "5", alert sentence shown, link shown is the other manager's.
+- On a 409 for "Site visit", the other boards kept their own starting numbers: Night market 7 at "3 of 10", Print studio 1 at "3 of 3".
+- 422 runs: people = "101", "0", "-3", "", "abc", "2.5" and " 3" each gave 422 with "Enter a whole number of people from 1 to 100." The field showed 2, which was InvitePeople at "0 of 2". "+3" and "03" gave 303, as before.
+
+D5. BUILT AS DECIDED.
+- Code: app/models/invitations.go:50-57 (a-z only). It is applied at app/controllers/invitations.go:92, 131, 148, 174 and 187.
+- Run (d5.py):
+  - Opening lower-case and mixed-case codes while signed in: 200 "Join Night market", and the hidden token is in capitals.
+  - Signed-in Join posting a lower-case token: 303 to /boards#board-1, count 1 of 10. A mixed-case token: 303, 2 of 10.
+  - Signed-out open (lower and mixed): 303 /sessions, with the board_join cookie in capitals. The sign-in page says "Sign in to open your invite link…", and after sign-in the redirect is 303 to /join/<CODE IN CAPITALS>.
+  - Join with no session and a lower-case token: same result.
+  - A board_join cookie set by hand in lower case: same result.
+  - Built binary across processes: hal joined through 5412 with a lower-case code, and gia saw "1 of 2 joined" on both 5411 and 5412.
+
+D6. BUILT AS DECIDED.
+- Code: takeInvitePlace at app/models/invitations.go:180-205 (the UPDATE at :184). JoinWithInvite at :164.
+- Tests: app/models/invitations_guard_test.go.
+- With either guard taken out, app/models fails:
+  - `invitations_guard_test.go:70: a full link let one more person in: joined true, err <nil>`
+  - `:101: the database took a second use of one link by one person: joined true`
+- app/controllers still passes with either guard out (see point 4). This is expected.
+- No run can show it on SQLite. PostgreSQL was not run.
+
+D7. BUILT AS DECIDED. Each kept piece fails a controllers test (point 4). For the four removed pieces I compared base 77e78f9 with the new build on copies of one database (cmp.py), across six Join requests with and without a session, using uploads and values named token. Both builds gave the same answers: `[400, 200, 200, (303, no cookie), (303, cookie), (303, cookie)]`.
+- r5 and r11 (ctx.File checks): no visible change. Tram app/files.go:33-39 returns nil whenever form.Value[name] is not empty.
+- r1 (`AND board_id = $2`): no visible change by reading. invitations.token has a unique index (db/migrate/20261214090000_invitations.go:25), and the membership INSERT uses the returned board_id.
+- r10 (ValidateText on visitor and displayName): no visible change by reading. Tram auth/password.go `address()` runs db.ValidateText on the email when the account is created, and IDs come from rand.Text.
+
+D8. BUILT, with sentences that say more than the app in places. See point 5.
+
+4. MUTATIONS
+Each change was made in a copy (/home/user/invite-fix3/verify/mut/w0..w3), then the whole `go test -count=1 ./app/controllers` and `./app/models` were run.
+
+Noticed by app/controllers (first failing line):
+- D1 whole number: `invitations_test.go:317 / :322 / :328 / :349`
+- D1 0 when full: `:328`
+- D2 old words: `:822`
+- D3 old sentence: `:482, :511, :520, :528`
+- D4 409 passes 0: `:491, :516`
+- D4 422 shows refused number: `:902`
+- D5 open: `:953 want HTTP 200, got 404`
+- D5 signed-in Join: `:957`
+- D5 Join with no session: `:973`
+- D5 cookie at sign-in: `invitations_live_test.go:387 cookie 0/1`
+- D5 sign-in notice: `invitations_live_test.go:377`
+- r2: `statements_per_write_test.go:217 … ran 2 statements, want 1`
+- r3: `invitations_live_test.go:387 cookie 2/3`
+- r4: `:985 want HTTP 422, got 409`
+- r6: `:1007 want HTTP 400, got 422`
+- r7: `:505`
+- r9/(b): `:634`
+- (a): `:465 want HTTP 409, got 303`
+
+These match the builder's table.
+
+Not noticed by app/controllers:
+- a) D6 `-WHERE token = $1 AND joins < max_joins` / `+WHERE token = $1` (app/models/invitations.go:184). Controllers: ok 36.2s. Models: FAIL at guard_test:70.
+- b) D6 `-m.AddUniqueIndex("invite_uses", "token", "account_id")` / `+m.AddIndex(...)` (db/migrate/20261214190000_invite_uses.go). Controllers: ok 37.4s. Models: FAIL at guard_test:101.
+- c) app/views/pages/boards.html:31 `-{{ render InviteLinkForm(board, token, "", 0) }}` / `+{{ render InviteLinkForm(board, token, "", people) }}`. Controllers and models both pass. A browser would see it: on a 409 for one board, every other managed board's field would show the sent number. The real build does not do this (run above).
+- d) app/models/invitations.go:50-57: the a-z-only mapping replaced with `return strings.ToUpper(token)`. Both packages pass. The comment's claim "Only a to z change, so no other character can become a letter of a code" has no test. Under ToUpper, "ſ" (U+017F) and "ı" (U+0131) would become S and I.
+- e) app/models/invitations.go:167 `-if err != nil || !joined {` / `+if err != nil || (!joined && false) {`. Both packages pass. With this change, a join whose UPDATE finds no row would answer 303 "joined" and signal pins without adding a membership. On SQLite the read before it prevents this, so it can only happen on PostgreSQL.
+
+The builder's claim that "every behaviour change has a test that fails when the change is taken out" holds for the listed pieces only if the D6 tests in app/models count. It does not hold for c), d) and e).
+
+5. PINS.md SENTENCES ADDED OR CHANGED
+- "To try it on one machine, start two processes on one file… Both use tram.sqlite3 here." + `ADDR=127.0.0.1:3001/3002 go tool tram dev`: TRUE AS SHOWN, run on ports 5401/5402 because 3001/3002 are outside my allowed ports. Both served one file, and counts and renames crossed between them.
+- "A browser sends the same cookies to both ports… one sign-in covers both": TRUE AS SHOWN (ports.js, Chrome). Signing in on 5411 gave 200 on 5412 /boards, signed in.
+- "build it as in Run the compiled app, which makes ./board in a new folder… start it twice… add accounts with env -i ./board account:add": TRUE AS SHOWN, using the README block with TMPDIR inside verify. migrate exit 0, both servers listened, and account:add exit 0.
+  - Not said in the guide: a fresh database has no boards, and Board has no way to create one. I had to insert a board and a membership by hand.
+- "Only tram dev lets the demo's development accounts sign in.": TRUE AS SHOWN. An account added with `--dev` got 422 "Email or password was incorrect" from the built program.
+- `env -i ./board migrate` / `env -i ADDR=… ./board` ×2: TRUE AS SHOWN, on ports 5411/5412.
+- Step 2, lower and mixed case, "the address after sign-in holds it in capitals": TRUE AS SHOWN (d5.py).
+- Step 3, "lists every member who is not a manager… Nothing marks who came through a link": TRUE AS SHOWN. Leo was listed with Remove access before any link existed. Also TRUE BY READING app/views/pages/boards.html:15-24.
+- Step 5, "starts at the places still open… or at 1… For a link for 3 that 2 people used, it starts at 1": TRUE AS SHOWN (d1.py).
+- 422, "The field then starts at the places still open… not at the refused number": TRUE AS SHOWN (d34c.py).
+- 409, sentence word for word, "field keeps the number that was sent", "Pressing the button again replaces the link shown with that number": TRUE AS SHOWN (d34.py, d34c.py, chrome409.js).
+- 409, "The same happens to a second press of the button, or the form sent again": TRUE AS SHOWN for a form sent again over HTTP (303 then 409). In headless Chrome, a dblclick on Replace sent one request (statuses [303]), so with Turbo a double click did not reach the 409.
+- "One exception: a link made before 20261214190000 can count one person twice…": TRUE AS SHOWN, as a run (aca3.py):
+  1. A link was made on aca152e and nia joined (1 of 3).
+  2. The new build migrated the file.
+  3. Maya removed nia, and nia rejoined through the same link: 303, count "2 of 3 joined" for one person.
+- 404 page paragraph (one page, 404, no board name, same words for everyone, paraphrase): TRUE AS SHOWN (d2.py).
+- PostgreSQL paragraph:
+  - "Board's tests run on SQLite only": TRUE BY READING.
+  - "Two of them call the write step… each of those two guards fails a test when it is taken out": TRUE AS SHOWN (point 4a/4b, app/models).
+  - The reviewer's PostgreSQL result: NOT CHECKED (it rests on trials/invite/reviews/pr11/read.txt point 1, which matches the paraphrase).
+- "26 capital letters and digits from crypto/rand": TRUE BY READING app/models/invitations.go:61-70 (A-Z, 2-7) and SaveInviteLink (rand.Text).
+- "Board puts a code into capitals… when a link is opened, when Join is pressed and when sign-in returns": TRUE AS SHOWN.
+- "stored as it is made": TRUE BY READING (SaveInviteLink inserts rand.Text()).
+- Return cookie paragraph:
+  - "leaves it for whoever signs in next… within the hour": TRUE AS SHOWN for the return (cookie set when signed out; the next sign-in went to /join/CODE). "Within the hour" is TRUE BY READING (joinCookie with 3600).
+  - "Another site can set it too, by sending a signed-out browser to a link": TRUE AS SHOWN in Chrome (xsite.js). A page on localhost:5441 navigated to 127.0.0.1:5401/join/CODE, the cookie was set, and after sign-in the URL was /join/CODE.
+  - The same page's cross-site form POST to /joins got 403, and no cookie was set.
+  - "nothing happens until they press Join": TRUE AS SHOWN (count unchanged).
+- Upgrade:
+  - "…and on a link opened by someone signed in" (without invitations): TRUE AS SHOWN. On the c53c960 database before migrate: /boards 500, signed-in /join 500, /cards 200.
+  - "Without invite_uses, opening a link and Join answer 500 to someone signed in. A signed-out visitor is sent to sign in first and gets the 500 when sign-in returns them": TRUE AS SHOWN on the aca152e database. Signed-in open 500. POST /joins 500. Signed-out open 303 /sessions, then sign-in to /join/CODE, then 500.
+- Log paragraph:
+  - One line, no table: TRUE AS SHOWN. The logs read `controller error on "GET /boards": HTTP 500`, `…"GET /join/{token}"…` and `…"POST /joins"…`.
+  - `go tool tram db:status` with DATABASE_URL set to a copy: TRUE AS SHOWN. It printed "pending 20261214090000" and "pending 20261214190000", exit 0. This needs a plain filename: `file:` and `sqlite://` URLs were refused.
+  - "run ./board migrate… then start them again": TRUE AS SHOWN.
+- "Only someone who ran aca152e… can have a database with 20261214090000 and without 20261214190000": FALSE as worded. `git diff --stat aca152e 9d05eb5 -- board` prints nothing, so 9d05eb5 builds the same program. read.txt point 7 says a migrate that fails between the two versions also leaves this state; I did not run that.
+  - "That commit never reached main": TRUE AS SHOWN (`git merge-base --is-ancestor aca152e origin/main` is false).
+  - "A database from main gets both migrations in one run": TRUE AS SHOWN. c53c960 is on origin/main, has the same migrations as origin/main, and one `./board migrate` applied both.
+- Mixed rollout, "Replace link sent through one of its processes replaces the link even after another manager replaced it, with no 409": TRUE AS SHOWN. A stale form through aca152e got 303 and replaced leo's link. The same through the new build got 409. aca152e's own migrate was not re-run on the migrated file; c53c960's migrate on it exited 1 with "this build lacks an applied migration".
+- `go test -count=1 -v ./app/...`: TRUE AS SHOWN, run as `-race ./app/...` without -v. Both packages ok.
+- "Each piece of the link that reviewers took out to test the tests now fails a test, or is gone…": TRUE AS SHOWN for the r1-r11, (a) and (b) list and the D6 guards, counting app/models (point 4). Changes c), d) and e) of point 4 are new code that no test sees, and the paragraph does not mention them.
+- "nothing PostgreSQL does differently is tested", "They do not open a browser", "the return cookie across sites is not tested", "A code made from the clock… looks the same": TRUE BY READING. No test file opens a browser or uses PostgreSQL; the live test uses a Go HTTP client.
+- README.md `./server` → `./board`: TRUE AS SHOWN. The README block built and migrated `./board`. This matches main.go:35's usage line and .gitignore `/board`.
+
+6. REGRESSIONS (none found)
+- Title change across processes: leo pinned card 1 on 5402 and maya renamed it on 5401. Leo's /pins on 5402 showed the new title by request. In headless Chrome his open My pins page updated without a reload (live.js: "updated without reload: true").
+- Pin and unpin: leo pin 303, the card is listed; unpin 303, it is gone.
+- Manager removing a member: maya removed eve, 303. Eve was then refused by the link.
+- Upgrade from a c53c960 database (made with c53c960's migrate and demo, two pins added through the c53c960 binary):
+  - The new binary before migrate: /boards 500, /cards 200.
+  - `env -i ./board migrate`: exit 0, all five 2026 versions recorded, 2 pins and 5 memberships kept.
+  - The new build afterwards: /boards 200, both pins shown, a link created, and leo joined with a lower-case code (1 of 2).
+  - The c53c960 binary on the migrated file: /boards 200, /join 404, and its migrate exit 1.
+
+7. FIX BEFORE MERGE (no HIGH found)
+1. LOW. Three changes that no test notices (point 4 c, d, e):
+   - The `0` passed to the other boards' forms (boards.html:31).
+   - The a-z-only mapping (invitations.go:50-57). Its comment makes a claim nothing checks.
+   - The `!joined` branch of JoinWithInvite (invitations.go:167). On PostgreSQL, if it broke, a person would be told they joined when they did not.
+   The PINS.md test paragraph and the builder's account say there are none.
+2. LOW. PINS.md: "Only someone who ran aca152e… can have a database…" is too narrow. 9d05eb5 builds the same board/ (empty diff), and by read.txt a migrate that fails between the two versions leaves the same state.
+3. NOTE. PINS.md "Run more than one server", built-program route: a fresh database has no boards and the app has no way to make one. A reader following those steps reaches "You don't belong to any boards yet" and cannot try a link without editing the database.
+4. NOTE. PINS.md 409 paragraph, "a second press of the button": in headless Chrome with Turbo a double click sent one request. The 409 shows for a form sent again, but not for a double click there.
+5. NOTE. The 409 sentence says "The link shown here is the one that works now". A form naming a link on a board with no link (case (a)) gets this 409 with no link shown. Only a hand-made form reaches it.
+6. NOTE. The builder's line numbers for takeInvitePlace (:176-205) count from its comment; the func is at :180.
+
+NOT CHECKED
+- PostgreSQL, in any form. The PostgreSQL sentences and the D6 guards' behaviour there rest on reading and on read.txt.
+- Real-browser behaviour beyond headless Chrome: reload prompts after 409/422, and other browsers' cookie handling.
+- The page script with JavaScript off.
+- The `Secure` cookie flag away from loopback.
+- A migrate interrupted between the two versions.
+- The guide's dev and README commands on ports 3001/3002, which are outside my allowed range. I ran them on 5401/5402 and 5411/5412.
+- `go test -v` output. I ran without -v.
+- The Lead's decision 9 (not part of the patch).
+- PINS.md sections the patch did not change.
+- Tram's public main. I read only the pinned module at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9.
+
+Housekeeping: every server I started (dev 5401/5402, binaries 5411/5412/5421-5424/5431/5432/5451/5452, and the static server on 5441) was stopped; curl to each port now fails to connect. Mutation workers have exited. Nothing was pushed. Only invented example.test accounts were used. No memory notes were used.

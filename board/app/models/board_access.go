@@ -9,18 +9,34 @@ type BoardAccess struct {
 	Board
 	Manager bool
 	Members []Member
+	// The board's invite link, shown only to managers. Invite.Token is
+	// empty when the board has none.
+	Invite Invitation
 }
 
 type Member struct {
 	AccountID, DisplayName string
 }
 
+// InvitePeople is the number the invite form starts from: the places
+// still open on the current link, or 1 when the board has no link or none
+// is open. A manager who replaces a link that got out then lets in no more
+// people than the old link still would.
+func (b BoardAccess) InvitePeople() int64 {
+	if open := b.Invite.MaxJoins - b.Invite.Joins; b.Invite.Token != "" && open > 0 {
+		return open
+	}
+	return 1
+}
+
 func MyBoards(ctx db.Context, accountID string) ([]BoardAccess, error) {
 	rows, err := ctx.DB().QueryContext(ctx, `
-		SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, '')
+		SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''),
+		       COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0)
 		FROM boards b
 		JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1
 		LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager
+		LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id
 		ORDER BY b.name, b.id, peer.display_name, peer.id`, accountID)
 	if err != nil {
 		return nil, err
@@ -30,7 +46,8 @@ func MyBoards(ctx db.Context, accountID string) ([]BoardAccess, error) {
 	for rows.Next() {
 		var board BoardAccess
 		var member Member
-		if err := rows.Scan(&board.ID, &board.Name, &board.Manager, &member.AccountID, &member.DisplayName); err != nil {
+		if err := rows.Scan(&board.ID, &board.Name, &board.Manager, &member.AccountID, &member.DisplayName,
+			&board.Invite.Token, &board.Invite.Joins, &board.Invite.MaxJoins); err != nil {
 			return nil, err
 		}
 		if len(boards) == 0 || boards[len(boards)-1].ID != board.ID {
