@@ -3,8 +3,9 @@
 Pull request 13 records [a second question from Drew](../../questions/operator-brief.md)
 and [the Lead's reading and plan](../../questions/operator.md). It
 builds nothing. Two agents reviewed its first version and a third
-checked their points. Two more then read the rewritten page. This
-page answers every point of both rounds.
+checked their points. Two more then read the rewritten page, and two
+more held the second answers against the branch. This page answers
+every point of all three rounds.
 
 ## Who read it
 
@@ -43,7 +44,7 @@ changed an answer again, the row names the point that did.
 | P12, low | Two of three parts named no place for their record. | **Fixed.** A table says where each goes. |
 | P13, low | "Nothing here adds an assignment" was not true of the agents and runs it added. | **Fixed.** The page says it adds no trial, and a table lists every run and agent it does add. |
 | P14, low | "Only one pool in one process" and "four ways" said more than Tram's comments do. | **Fixed.** The one difference is quoted, the rest are named as limits of the count, and the saved lines now hold the comment the first range cut. |
-| P15, low | The search for log calls used a narrower pattern for Tram than for Board and missed three kinds of output. | **Fixed.** One pattern for both, saved with what it leaves out. The counts are restated: eight log calls in the packages a served app links, one line when a server starts, six calls in the templates that end a program which cannot start. None is written for a request that succeeds. A3 and R11 corrected that sentence and the page's again. |
+| P15, low | The search for log calls used a narrower pattern for Tram than for Board and missed three kinds of output. | **Fixed.** One pattern for both, saved with what it leaves out. The counts are restated: eight log calls in the packages a served app links, two prompts and a newline to standard error, one line when a server starts, six calls in the templates that end a program which cannot start. No line is written for every request. A3 and R11 corrected an earlier wording of that sentence. |
 | P16, low | The one connection of Board's counter was not in the saved read. | **Fixed.** It is. |
 | P17, low | Tram's test across two routers was listed and not read. | **Fixed.** It is read and saved. The bullets under "What is read so far" say Tram's helper counts one pool, which can serve two routers, and that each of Board's stand-ins opens a pool of its own. The row of the counters table now says the test is read. |
 | P18, low | The log entry's title read as a result, and the diff carries changes the description did not name. | **Fixed.** The title says a page and two cases. The description names the entry on pull request 9's merge and the handoff rewrites. |
@@ -54,7 +55,7 @@ changed an answer again, the row names the point that did.
 ## The second reviewer's statements
 
 F is the second report's numbering. Only the ones it marked false,
-overstated or not checked are here. Of the other 40 it marked 39
+overstated or not checked are here. Of the other 39 it marked 38
 true and one, F35, not a statement of this change.
 
 | Statement | What it said | Answer |
@@ -92,8 +93,8 @@ A is the checker's numbering and R the fresh reader's.
 | Point | What it said | Answer |
 | --- | --- | --- |
 | A1 | The row labelled F37 answered F38. F37's own part had no row. | **Fixed.** One row for both, which says what each rests on. |
-| A2 | Four parts were not checked, not three. Of the statements not listed, 39 were true and one was not a statement of this change. | **Fixed** in both places. |
-| A3 | "None is written for a request" is false: a failed or cancelled request gets a line. Three prompts to standard error were left out of the count. | **Fixed.** The page says no line is written for every request and counts the prompts. The row for P15 is corrected. |
+| A2 | Four parts were not checked, not three. The count of statements marked true was wrong. | **Fixed** in both places. With F38 now in the table, 39 are not listed: 38 true and F35. |
+| A3 | "None is written for a request" is false: a failed or cancelled request gets a line. Three lines written to standard error were left out of the count. | **Fixed.** The page says no line is written for every request and counts two prompts and a newline. The row for P15 is corrected. |
 | A4 | The saved search of Board prints nine lines, not five. | **Fixed.** Five about the relay, three that end a program which cannot start, one in the demo command. |
 | A5 | The answer to P17 described a row that did not say it, and that row still said "read first" of a test already read. | **Fixed.** The answer points at the bullets that say it, and the row says the test is read and saved. |
 | A6 | The observations table called Tram's counted session "framework". By the page's own rule a new test that calls it is "written to find out". | **Fixed.** |
@@ -106,7 +107,7 @@ A is the checker's numbering and R the fresh reader's.
 | R2, high | The Lead's cause was to be pushed to a public repository before the reader started, and nothing kept the reader from opening it. | **Fixed.** The log gets the SHA-256 of the cause and of the users' words before anyone is asked. The texts are pushed after the reader returns. The reader is told not to open this repository and lists every address it opens. |
 | R3, high | "No case" compared Pat's list with Sam's. They are never the same list. | **Fixed.** It compares the status of the two answers, and each person's own second pin. |
 | R4, medium | Both copies' guides already say what happens in case 1, a citation of a guide was not classed, and "cannot be started", the saved state and the attempt were undefined. | **Fixed.** The page says what the Lead expects and that the case is what is left afterwards. A guide's sentence points to a cause and shows nothing about the run. The three terms are defined. |
-| R5, medium | The run for case 1 was added on the Lead's word. The author's brief and the plan do not name it, it repeats observation 11, and the script that makes the author's folder would copy this page after a merge. | **Fixed in part, and a reason.** Observation 11 has one person and sends no arranging request to the old version, so this is another run, and the page says so. The author's second message names it as a separate item that is never judged, and is saved on the trial's branch before it is sent. The script on that branch now leaves out `questions` and `reviews`. The author's folder was made before either held anything of this. The plan on that branch gains its line when the branch next takes `main`. |
+| R5, medium | The run for case 1 was added on the Lead's word. The author's brief and the plan do not name it, it repeats observation 11, and the script that makes the author's folder would copy this page after a merge. | **Fixed in part, and a reason.** Observation 11 has one person and sends no arranging request to the old version, so this is another run, and the page says so. The author's second message will name it as a separate item that is never judged, and is saved on the trial's branch before it is sent. It was not yet there when this was written. The script on that branch now leaves out `questions` and `reviews`. The author's folder was made before either held anything of this. The plan on that branch gains its line when the branch next takes `main`. |
 | R6, high | One run without the recordings against the range of three with them is outside that range by chance half the time. The mode was not named, and no backup ran in the runs compared. | **Fixed.** Twelve runs on Tram's default journal: baseline and backup, with and without, three of each. A difference counts only when baseline and backup agree. The odds of one alone are stated. |
 | R7, medium | The addition changes what the builder builds and the load of the timed runs. "Every run" did not say which. The plan's status line did not mention a change after its review. | **Fixed.** The runs are named: observations 1 to 6 and not 7. The section says the times are taken with the recordings running. The status line names the section and who read it. |
 | R8, medium | The second person was picked by two tests with no order between them. A save with no answer and equal times were not covered. | **Fixed.** The last request sent before the slow save by somebody else and answered with success. No answer is the slowest of all, and of two equal the first sent. |
@@ -126,15 +127,55 @@ A is the checker's numbering and R the fresh reader's.
 The checker also marked two rows of this page as not holding, P19
 and the one on the check's last line. Both are A7 and A9 above.
 
-**What is not done.** One more agent holds these answers against the
-branch, and its return is saved here as `third.txt` when it is back.
-Nobody has run any of the plan. The parts that ride on the pin move and on the backup
-trial are read again by those pieces of work's own blind reviews
-before they run.
+## The third look
+
+Two more AI coding agents of the second kind, started on 14 December
+2026 by [a third saved script](third-workflow.txt), saw the branch at
+`f250296`. One held each answer of the second look against the
+branch. The other read only the lines that commit changed and tried
+to show them false. Between them they made 83 tool calls in 258
+seconds, by the tool's count. Neither marked a point high.
+
+| Return | What it came back with |
+| --- | --- |
+| [third-answers.txt](third-answers.txt) | Of 31 rows, 22 hold, 8 hold partly and one, on the pull request's description, it could not check. Eight corrections. |
+| [third-attack.txt](third-attack.txt) | Eleven defects: 4 medium, 7 low |
+
+C is the first report's list of corrections and K the second's
+defects.
+
+| Point | What it said | Answer |
+| --- | --- | --- |
+| C1 | Moving F38 into the table made "39 true of the other 40" wrong. | **Fixed.** 38 true of the other 39, and F35. |
+| C2 | The row for P15 still said "none is written for a request that succeeds". | **Fixed.** |
+| C3 | "Read and saved" of Tram's test across two routers: the test file itself was not in the saved read. | **Fixed.** The script now saves the lines of that test that count, and the saved read is made again. |
+| C4, K4 | The page said the trial's branch "carries" the words that ask the author for the run. No branch did. | **Fixed.** The page and this one say they are saved there before they are sent, and were not yet there. |
+| C5 | "It always builds with the log" is false: one control builds without it. | **Fixed.** "Its runs of record build with the log." |
+| C6 | A fourth line can stand beside an answer of success: Tram's for a password reset that could not be queued. | **Fixed.** |
+| C7 | A build of the old version made during the diagnosis still fitted all three kinds. | **Fixed.** The third kind names it as its one exception. |
+| C8, K1 | The pick of the second person and its fallback used different tests. Equal saves in different runs had no order. | **Fixed.** First, somebody whose request was sent after the save and answered with success before the save was. Failing that, the last answered with success before the save was sent. Equal saves go by run, then by time since the run began. |
+| K2 | The slowest save could come from one of the twelve runs that keep no recordings. | **Fixed.** Only the plan's backup runs of record are read. |
+| K3 | Observation 11 is not "one person": its pass includes observation 2, in which Sam sends an arranging request. | **Fixed.** The page says what observation 11 does and that it does not on purpose send that request to the old version. |
+| K5 | Only one of the two programs stops for want of the line. The other stops sooner, at the pin. | **Fixed** on the page and in the observations row. |
+| K6 | "One time in ten" is for one number and one pair of ways. Twelve such comparisons are made. | **Fixed.** The page says so and that one by chance is to be expected, which is why a difference is run again. |
+| K7 | Eighteen runs is a floor, and the four changes may be run twice. | **Fixed** in the table of what is added. |
+| K8 | "In the baseline runs and in the backup runs alike" could be read as either direction. The check covers one journal mode. | **Fixed.** The same number, the same direction, both. The plan says the check says nothing of the write-ahead arm, and case 2 says so if its save comes from there. |
+| K9 | "Not run" did not cover a copy whose upgrade does not finish. | **Fixed.** |
+| K10 | A case that ran and that no agent was asked about fitted no outcome. | **Fixed.** A seventh outcome, "not explained", and the rule is not applied when a case has it. |
+| K11 | The third "prompt" is a newline. | **Fixed.** Two prompts and a newline. |
+
+Each of the eight rows the checker marked as holding partly is one of
+its corrections: A2 is C1, A3 is C2, A5 is C3, R1 is C5, R5 is C4, R8
+is C8, R11 is C6 and R18 is C7.
+
+**What is not done.** Nobody has run any of the plan. The Lead read
+the third round's fixes and no agent has. The parts that ride on the
+pin move and on the backup trial are read again by those pieces of
+work's own blind reviews before they run.
 
 ## What the Lead ran afterwards
 
 | What | Result |
 | --- | --- |
-| [The script](../../questions/operator-read.sh) that makes the saved read, in the same clone of Tram | It ran to the end and wrote 203 lines after the first round. The checker ran it too and got the same 203. After the second round it has one more section and writes 221. |
+| [The script](../../questions/operator-read.sh) that makes the saved read, in the same clone of Tram | It ran to the end and wrote 203 lines after the first round. The checker ran it too and got the same 203. After the second round it has one more section and writes 221, which the third round's checker also got. After the third it saves the lines of Tram's test and writes 230. |
 | `python3 bin/check-handoff` | Its last line for the final commit is in the pull request's description. The hosted check on that commit runs the same program. |

@@ -37,6 +37,9 @@ echo
 show "git show $HEAD_:blog/testdata/pressure/service_test.go | sed -n '50,52p'"
 git show $HEAD_:blog/testdata/pressure/service_test.go | sed -n '50,52p'
 echo
+show "git show $HEAD_:blog/testdata/pressure/readers_test.go | grep -n 'func Test\\|liveBlog\\|CountSQLCalls'"
+git show $HEAD_:blog/testdata/pressure/readers_test.go | grep -n 'func Test\|liveBlog\|CountSQLCalls'
+echo
 for r in $PIN $HEAD_; do
   show "git grep -n -E '_pragma|_txlock|SetMaxOpenConns|journal_mode' $r -- '*.go' ':!*_test.go' ':!blog'"
   git grep -n -E '_pragma|_txlock|SetMaxOpenConns|journal_mode' $r -- '*.go' ':!*_test.go' ':!blog' | sed "s#^$r:##"

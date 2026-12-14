@@ -2254,7 +2254,9 @@ four marked high: a comparison that still could not be run, a cause
 pushed to a public repository before its reader starts, a test for
 "no case" that compared two different people's lists, and a check on
 the backup's recordings that would fire by chance half the time.
-[Every point of both rounds and its answer](reviews/pr13/README.md).
+A third pair then held those answers against the branch and attacked
+only the changed lines: nineteen corrections, none marked high.
+[Every point of the three rounds and its answer](reviews/pr13/README.md).
 
 **Read, not run.** Public Tram at `8c87a98e4cc1`, 143 commits past
 the pin, counts SQL calls in a test. Its comments name one way a

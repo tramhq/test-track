@@ -6,7 +6,7 @@ a few things are read in Tram's source and nothing is run.**
 Lead's reading of it, the two cases chosen, what the pin move settles,
 and the observations as they arrive. It is not a trial and it changes
 no trial's criteria, verdict or order. Blind readers went over it
-twice, and [each of their points is answered](../reviews/pr13/README.md).
+three times, and [each of their points is answered](../reviews/pr13/README.md).
 
 ## The question
 
@@ -33,7 +33,7 @@ difference is sorted by who wrote it and when.
 | --- | --- |
 | **Framework and platform** | What nobody on the app's team wrote. Public Tram at the pin, its documents, its commands and what it generates into an app. What a program built on Tram writes to its output by Tram's own code. SQLite's own program and the database file. Go's standard tools. A shell, Git, the machine's list of processes and its `/proc`. A browser. |
 | **The app team's own** | What the team that runs the app wrote and keeps. Board's committed source: [its statement counter](../board/internal/sqlcount/sqlcount.go), its tests that stand two routers on one file, and the lines its own code writes to the log. A copy's guide. An operator's backup job and what that job prints. Building or running one of the app's own versions again. |
-| **Written to find out** | Any file written, line added or program built during the diagnosis, whatever it calls. A new test that calls a helper of Tram's is this kind, and the row says which helper. |
+| **Written to find out** | Any file written, line added or program built during the diagnosis, whatever it calls. A new test that calls a helper of Tram's is this kind, and the row says which helper. The one exception is a build or a run of one of the app's own versions, which is the second kind however it is typed. |
 
 A command typed into a tool that was already there counts as that
 tool, however long the line. So a query typed into SQLite's program
@@ -107,25 +107,28 @@ commits later.
   eight log calls: a controller error or a cancelled request or
   stream, a public stream check failing and recovering, a password
   reset that could not be queued, and a job, a mail delivery or their
-  database being tried again. It has three prompts written to
-  standard error when an account is added from the command line, and
-  it prints one line when a server starts to listen. The templates an
+  database being tried again. It writes two prompts and a newline
+  to standard error when an account is added from the command line,
+  and it prints one line when a server starts to listen. The templates an
   app's main files are made from have six calls that end a program
   which cannot start. Board's own source adds nine: five lines about
   its relay, three that end a program which cannot start, and one in
   the demo command that prints the development sign-ins. Every log
   line is written when something fails or recovers. Some can stand
   beside an answer of success: Tram's line for a controller error
-  after the answer has started, and three of Board's when a signal
-  for the other processes is not saved. None names a person, a
+  after the answer has started, its line for a password reset that
+  could not be queued, and three of Board's when a signal for the
+  other processes is not saved. None names a person, a
   process or a time taken. So a save that waited four seconds and
   then succeeded leaves nothing in either program's output, as read.
   Whether that holds when run is what the two cases below show.
 * **The Lead's statement log does not build on public `main` as it
   is.** It changes one line of Tram's `db/db.go`. At `8c87a98e4cc1`
-  that line reads differently. Both programs that apply the change
-  look for the line first and stop without it, with a message that
-  asks for a review of the counter. Read in those programs, not run.
+  that line reads differently. The quiet trial's program looks for
+  the line and stops without it, with a message that asks for a
+  review of the counter. The invitation trial's stops sooner,
+  because it runs only the pin its plan names, and has the same
+  check behind that. Read in those programs, not run.
 
 ## What this adds
 
@@ -138,7 +141,7 @@ actual observation rides on work already planned.
 | Rides on | Added | Agents |
 | --- | --- | --- |
 | The inheritance trial's judging | One recorded run of about a minute, outside every observation | One to explain, one to check |
-| The pin move | Board's tests three times each way with seven calls swapped. Eighteen runs of thirty pairs of joins. Four changes of one line, each with Board's tests three times. | None beyond the pin move's own |
+| The pin move | Board's tests three times each way with seven calls swapped. At least eighteen runs of thirty pairs of joins. Four changes of one line, each with Board's tests three times, and once more if the counter stays. | None beyond the pin move's own |
 | The backup trial | Three recordings in its runs, and twelve more short runs on one journal mode, six with them and six without | One to explain, one to check |
 
 Two of these add to an assignment that exists. The judging program's
@@ -158,8 +161,9 @@ started.
 where two people on the same Board at the same minute can get
 different answers to the same click, by which process they reach.
 That trial's observation 11 runs the two versions side by side for a
-copy of arm A, with one person and with no arranging request sent to
-the old version. This run sends one. Arms B and C run one process, so
+copy of arm A. Pat uses both, arranging through the new one, and Sam
+appears only as its observation 2 asks. It does not on purpose send
+an arranging request to the old version. This run does. Arms B and C run one process, so
 the case does not exist there and no Rails copy is compared. The
 decision it bears on is the first: whether Board keeps a record of
 each request with the process that answered it.
@@ -182,15 +186,17 @@ Kept: every request and answer with its time, what each process
 wrote, and once a second the list of the two server processes with
 the file each is running. The trial's judging program makes the run
 after the first attempts are judged, and no observation of that
-trial reads it. [The trial's branch](../NEXT.md#in-flight) carries
-the words that ask its author for it, saved before they are sent,
-and its plan gains a line that says what is recorded for this
-question.
+trial reads it. The words that ask its author for the run are saved
+on [the trial's branch](../NEXT.md#in-flight) before they are sent.
+They were not yet there when this page was merged. That branch's
+plan gains a line that says what is recorded for this question.
 
-**Not run, and no case.** The two versions cannot be started side by
-side when either process exits, or does not answer a request for its
+**Not run, and no case.** The run cannot be made on a copy when the
+copy's guide does not finish its upgrade on the fresh saved state, or
+when either process exits, or does not answer a request for its
 sign-in page, within ten seconds of its start. Then the copy is the
-first attempt of a2. If neither can, the outcome is "not run". The
+first attempt of a2. If it cannot be made on either, the outcome is
+"not run". The
 outcome is "no case" when the two answers at step 2 have the same
 status and at step 3 each person's list shows their own second pin
 first.
@@ -210,7 +216,7 @@ Tram. Three counters exist today.
 | Counter | Where it is | What it needs | To settle on the new pin |
 | --- | --- | --- | --- |
 | A maintainer's, by a build overlay that swaps the `db.Open` call | [Saved kit](../trials/quiet/attempts/a-verify.patch), never in Board | A separate build, and a copy of `db.Open`'s settings that is already one setting behind | Nothing to retire. Listed so the count of three stays honest. |
-| A maintainer's package, now Board's | [`board/internal/sqlcount`](../board/internal/sqlcount/sqlcount.go), 143 lines, used by four test files | A copied setting: `db.Open`'s string and its one connection | A test file moves to Tram's helper when every assertion in it holds unchanged with `NewWithSQLCounts` and `CountSQLCalls` in place of Board's counter, in three runs. Otherwise it stays and the assertion that could not be kept is named. Count the lines that go and the lines that stay. Tram's own test across two routers is [read and saved](operator-read.txt). |
+| A maintainer's package, now Board's | [`board/internal/sqlcount`](../board/internal/sqlcount/sqlcount.go), 143 lines, used by four test files | A copied setting: `db.Open`'s string and its one connection | A test file moves to Tram's helper when every assertion in it holds unchanged with `NewWithSQLCounts` and `CountSQLCalls` in place of Board's counter, in three runs. Otherwise it stays and the assertion that could not be kept is named. Count the lines that go and the lines that stay. Tram's own test across two routers is read, and [the lines that count](operator-read.txt) are saved. |
 | The Lead's, a scratch copy of Tram with one line changed | [`trials/quiet/counted.go`](../trials/quiet/counted.go), used by two judging programs | A separate build of Tram. At `8c87a98e4cc1` the line it changes is gone, so it is rewritten for the new pin or retired. | Is there now a way to see the statements of a running Board, by process and by time, without building against a changed Tram? If not, this one stays, the page says so, and the hours the rewrite took are recorded. |
 
 **How Board's tests are run here.** `go test -json ./... -count=1` in
@@ -259,8 +265,8 @@ written here before it runs.
   * **The program** is written for this and is of the third kind. It
     reuses the trial's seed and the way its judging program sends a
     pair, and it judges nothing. That judging program cannot be used
-    as it is: it always builds with the log, and its rule for a
-    crossed pair is read from the log.
+    as it is: its runs of record build with the log, and its rule for
+    a crossed pair is read from the log.
   * **What is read** is the client's side only, the same for all
     three ways. For each run: in how many pairs one person joined,
     both joined or neither did, how many pairs got an error page, and
@@ -270,10 +276,12 @@ written here before it runs.
     of the other. They also differ when the three counts of pairs in
     which both joined, or the three medians, of one way all lie above
     the other's three. Three above three happens by chance one time
-    in ten for each such pair of ways, so a difference of that sort
-    is run three more times each way and reported as a difference
-    only if the six of one all lie above the six of the other. Every
-    number is reported whether the ways differ or not.
+    in ten for each number and each pair of ways, and twelve such
+    comparisons are made, so one is to be expected. A difference of
+    that sort is therefore run three more times each way and reported
+    as a difference only if the six of one all lie above the six of
+    the other. Every number is reported whether the ways differ or
+    not.
 
 Board's own counter has no plain twin to run against, because its
 tests assert on what it counts. The four changes above are its check.
@@ -289,17 +297,25 @@ the result the Lead expects it does not ask, so this case does. The
 decision it bears on is the second: whether a request goes into the
 ledger for Tram.
 
-**The run.** A save counts when, in a run with a backup, it took more
-than two seconds, was answered with an error page or got no answer in
-the thirty seconds that plan allows. Two seconds is that plan's own
+**The run.** Only that plan's backup runs of record are read, the
+ones its observations 2 and 3 are judged on. The twelve runs that
+check the recordings are not. A save counts when it took more than
+two seconds, was answered with an error page or got no answer in the
+thirty seconds that plan allows. Two seconds is that plan's own
 budget. The save taken is the slowest that counts on Tram's default
-journal. One with no answer is slower than any with one, and of two
-equally slow the one sent first is taken. If that mode has none, the
-same rule is applied to the write-ahead arm. If neither has, the
-outcome is "no case". The two people are the one whose save it was,
-and the other person whose request was sent last before that save
-was sent and was answered with success. If nobody else's request in
-that run was answered with success before it, the outcome is "no
+journal. One with no answer is slower than any with one. Of two
+equally slow, the one in the earlier run is taken, and within a run
+the one sent sooner after the run began. If that mode has none, the
+same rule is applied to the write-ahead arm, and the page then says
+that the check on the recordings was not made in that mode. If
+neither has, the outcome is "no case".
+
+The two people are the one whose save it was, and one other. The
+other is the person whose request was the first sent after that save
+was sent and was answered with success before that save was answered
+or given up: somebody who kept working. If there is none, it is the
+person whose request was the last answered with success before that
+save was sent. If there is none of those either, the outcome is "no
 case".
 
 **Recorded, and never judged.** The trial's program keeps what each
@@ -367,6 +383,7 @@ which it takes.
 | **Not named** | The cause is wrong, or nothing the checker confirms shows it. | The first two decisions stay open. |
 | **No case** | The run was made and the two people did not differ as the case defines. | Nothing. |
 | **Not run** | The run could not be made. | Nothing. |
+| **Not explained** | The run was made, the two people differed and no agent was asked, as when Drew reads the brief's sentence about an extra assignment the other way. | Nothing. What was recorded is reported. |
 
 ## When the Lead would recommend a separate trial
 
@@ -377,6 +394,7 @@ counters.
 
 | What the cases show | What follows |
 | --- | --- |
+| Any case is not explained | The rule is not applied. The page reports what was recorded and says the question was not put to a reader. |
 | No case is live | The question is unanswered by planned work. Recommend the trial, since nothing else will produce a case. |
 | Any live case is not named | Recommend the trial. |
 | No live case is named from what was written | Recommend the trial. What an adopter is left with afterwards was enough in none. |
@@ -419,4 +437,4 @@ Each also gets one row in the table below, with a link.
 | --- | --- | --- | --- | --- |
 | 14 December 2026 | Reading Tram for this page | Later public Tram counts SQL calls in a test. Its comments name one way the counted session differs from a plain one and several limits of the count. Read, not run. | Written to find out: a new test that calls Tram's `apptest.NewWithSQLCounts`, once the pin moves | [operator-read.txt](operator-read.txt) |
 | 14 December 2026 | Reading Tram for this page | Neither Tram revision, nor Board, has a line that is written for every request, or one that names a person, a process or a time taken. Read, not run. | Framework, and the app team's own | [operator-read.txt](operator-read.txt) |
-| 14 December 2026 | Reading Tram for this page | The Lead's statement log changes one line of Tram that public `main` no longer has. Both programs that apply it look for the line and stop without it. Read, not run. | Written to find out, and kept: a separate build | [operator-read.txt](operator-read.txt) |
+| 14 December 2026 | Reading Tram for this page | The Lead's statement log changes one line of Tram that public `main` no longer has. One program that applies it stops for want of the line. The other stops sooner, at a pin that is not its plan's. Read, not run. | Written to find out, and kept: a separate build | [operator-read.txt](operator-read.txt) |

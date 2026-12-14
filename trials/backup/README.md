@@ -18,8 +18,8 @@ This plan was committed before any run. It was changed after a
 [blind review](../invite/reviews/README.md) and before any run.
 [One section](#recorded-for-another-question-and-never-judged) was
 added later, on 14 December 2026 and also before any run. The readers
-of pull request 13 went over it twice, and [their reports and the
-answers](../../reviews/pr13/README.md) are kept.
+of pull request 13 went over it three times, and [their reports and
+the answers](../../reviews/pr13/README.md) are kept.
 
 ## What is already known
 
@@ -313,12 +313,14 @@ baseline and backup, each with the recordings and each without, three
 of each, taken in turn. They are not runs of record and no
 observation reads them. Each gives two numbers, the median time of a
 save and how many saves were answered with success. The recordings
-change what is measured when, for one of those numbers, the three
-runs with them all lie above the three without, or all below, in the
-baseline runs and in the backup runs alike. Three above three in one
-of the two alone happens by chance one time in ten. It is reported as
-that and as nothing more. Every number is reported. Three runs
-against three cannot show a small difference, and the result says so.
+change what is measured when the same number separates in the same
+direction in both: the three runs with them all above the three
+without in the baseline runs and in the backup runs, or all below in
+both. Three above three in one of the two alone happens by chance one
+time in ten. It is reported as that and as nothing more. Every number
+is reported. Three runs against three cannot show a small difference,
+and the result says so. The check is made on the rollback journal
+only and says nothing of the write-ahead arm.
 
 ## Who checks
 

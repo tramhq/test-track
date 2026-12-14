@@ -73,6 +73,15 @@ $ git show 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e:blog/testdata/pressure/servi
 func liveBlog(t *testing.T, readers []audience) *apptest.Session {
 	return apptest.NewWithSQLCounts(t, func(d *db.Database) http.Handler {
 
+$ git show 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e:blog/testdata/pressure/readers_test.go | grep -n 'func Test\|liveBlog\|CountSQLCalls'
+19:func TestLiveReaders(t *testing.T) {
+31:			s := liveBlog(t, trial.readers)
+43:			alone := s.CountSQLCalls(burst)
+47:				calls := s.CountSQLCalls(func() { time.Sleep(1250 * time.Millisecond) })
+53:			open := s.CountSQLCalls(func() {
+63:			idle := s.CountSQLCalls(func() { time.Sleep(2250 * time.Millisecond) })
+78:			total := s.CountSQLCalls(func() {
+
 $ git grep -n -E '_pragma|_txlock|SetMaxOpenConns|journal_mode' 7ecde694adb97a70bc272eeed1f4463cb93c98f6 -- '*.go' ':!*_test.go' ':!blog'
 db/db.go:120:		name += "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
 db/db.go:128:		pool.SetMaxOpenConns(1)

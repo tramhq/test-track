@@ -187,8 +187,8 @@ can explain why two people using Board met one change differently,
 with what an ordinary adopter has, and what becomes of Board's
 statement counters on the new pin. [Drew's brief](questions/operator-brief.md)
 is saved unchanged and [the Lead's reading and plan](questions/operator.md)
-are beside it. Blind readers went over it twice, and [each point of
-both rounds is answered](reviews/pr13/README.md).
+are beside it. Blind readers went over it three times, and [each
+point of every round is answered](reviews/pr13/README.md).
 It is not a trial and changes no trial's criteria. It takes two
 cases. In the inheritance trial, one process on the old version
 beside one on the new, run once by that trial's judging program after
