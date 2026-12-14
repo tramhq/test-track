@@ -14,101 +14,191 @@ reach for, and what led them there? And does a maintainer who adds a
 new way to gain access remember that an open My pins list has to be
 told?
 
-This plan was committed before any maintainer saw the request.
+This plan was committed before any maintainer saw the request. It was
+changed after [a blind review](reviews/README.md) and before any
+attempt.
 
 ## What the two frameworks offer
 
-Read in source. Nothing in this section was run.
+Read in source. One sentence about Tram's earlier pin is marked as run
+in the quiet trial. Nothing else in this section was run.
 
 **Fizzy** at `64df0b6fdd34` keeps [one join code for each account](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/account/join_code.rb).
 It has a limit and a count. Joining [takes a row lock inside a transaction](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/account/join_code.rb#L16-L22),
 checks that the code is the one the visitor opened and that a place is
 left, and counts the visitor only if they were not already a member. An
 admin can change the limit and can reset the code, which makes a new
-one and starts the count again. A used-up code [answers 410 and an unknown one 404](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/controllers/join_codes_controller.rb#L53-L59).
+one and starts the count again. A used-up code [answers 410 and an unknown one 404](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/controllers/join_codes_controller.rb#L48-L54).
 Joining is limited to ten tries in three minutes. On SQLite the Rails it
 locks, `439aad5ac9b0`, [begins every ordinary transaction with the write lock](https://github.com/rails/rails/blob/439aad5ac9b0af1c24ef0aa0ff05b0d07c9da9a7/activerecord/lib/active_record/connection_adapters/sqlite3/database_statements.rb#L33-L35).
-The model is 55 lines and the two controllers about 100.
+The model is 54 lines and the two controllers about 100.
 
 **Tram** at the pin, `7ecde694adb9`, gives a request `ctx.Transaction`.
 Its decision D145 says a request can read a row, decide and write
 inside it. Its guide has a section, [Read before a write](https://github.com/tramhq/tram/blob/7ecde694adb97a70bc272eeed1f4463cb93c98f6/README.md#read-before-a-write),
 that says to keep a decision and the write it controls in one
-transaction. On SQLite the writer is reserved before the callback runs,
-a second writer may have to wait, and if it cannot start the callback
-never runs and is not tried again. On PostgreSQL the guide leaves the
-row lock or the conditional write to the app. At the earlier pin the
-same transaction failed with `database is locked` when another process
-was writing.
+transaction. On SQLite the writer is reserved before the callback runs
+unless the transaction is marked read-only, a second writer may have
+to wait, and if it cannot start the callback never runs and is not
+tried again. On PostgreSQL the guide leaves the
+row lock or the conditional write to the app. Run in the quiet trial
+and not here: at the earlier pin, `48de5321250d`, [a read and then a write in one transaction](../quiet/observations.md#a-transaction-that-reads-first-fails-at-once)
+failed with `database is locked` in one save of each of 20 arranged
+pairs. That test opens one file twice through Tram's `db.Open` and uses
+no app code.
 
-**Board** has no invitation screen. Its guide says so. Every save so
-far is one statement that checks access inside the write. An open My
-pins list hears about a change only if the code that made the change
-[signals the account](../../board/PINS.md).
+**Board** has no invitation screen. Its guide says so. Every write in
+its app code so far is one statement that checks access inside the
+write. An open My pins list hears about a change only if the code that
+made the change [signals the account](../../board/PINS.md). Without a
+signal the page's own check, once a minute, would show the change
+later. The six-second budget of observation 6 is what makes a missing
+signal fail.
 
 ## Give the maintainer less than this page
 
-Follow the [handoff recipe](../../NEXT.md#next-step). The maintainer
-gets the exported app, its guide and [the request](request.md), and one
-more sentence: Board runs as two server processes on one SQLite file.
+Follow the [handoff recipe](../../NEXT.md#next-step). The brief says
+the copy is a Git repository with one commit, and the recipe leaves a
+plain folder. So run this after it, from the root.
+
+```sh
+: "${handoff:?set it to the folder the recipe printed}"
+cp trials/invite/request.md "$handoff/request.md"
+git -C "$handoff/board" init -q
+git -C "$handoff/board" add -A
+git -C "$handoff/board" -c user.name=Board -c user.email=board@example.test commit -q -m "Board as handed over"
+git -C "$handoff/board" rev-list --count HEAD
+```
+
+The last command prints 1.
+
+The maintainer gets the exported app, its guide and [the request](request.md),
+and one more sentence: Board runs as two server processes that share
+one SQLite file. The brief also gives what a manager would answer if
+asked two things, both read in Board's code. Board has no sign-up
+screen and whoever runs it adds each account with `account:add`.
+"Manage" means the manager role Board already has for a board. The
+brief does not say whether replacing a link starts the count again.
 They do not get this page or the cases below. [The brief](maintainer-brief.txt)
-is what each is given, word for word. Run two maintainers separately
-on identical copies. Every maintainer so far was an AI coding agent of
-one kind. Use two kinds this time, one for each copy, and record which
-wrote which without naming a product. Two that agree then say more,
-and two that differ say the result may belong to the maintainer.
-Record for each how they wrote the save first and the first thing they
-needed from outside the app and its pinned dependency. Ask for
-changes, commands, output and what stayed unverified.
+is what each is given, word for word. It tells them not to open this
+repository or any copy of it. Tram's decision log at the pin, which
+they may read in the module cache, links here. A maintainer who opened
+it is recorded, and that copy's result is reported apart.
+
+Run two maintainers separately on identical copies. Every maintainer so
+far was an AI coding agent of one kind. Use two kinds this time, one
+for each copy, and record which wrote which without naming a product.
+Two that agree then say more, and two that differ say the result may
+belong to the maintainer. Record for each how they wrote the save
+first, the first file they read outside the app folder and the first
+thing they needed from outside the machine. Ask for changes, commands,
+output, what stayed unverified, and every file read outside the app
+folder and every address opened on the network, in order.
 
 ## Decide what a pass means
 
 All runs use Linux amd64, Go 1.26.12, Tram `7ecde694adb9`, one fresh
-local SQLite file, two Board processes and Chrome. "At the same moment"
-means two prepared requests released together, one to each process, by
-a program and not by two clicks. The quiet trial [counted pairs as
-crossed that ran two seconds apart](../quiet/observations.md#a-stall-that-belonged-to-the-measuring-program).
-So the program prints for each pair how far apart the two saves reached
-the database and judges only pairs under 100 ms. If fewer than three
-quarters of the pairs cross, the run is void and says nothing about the
-app. These are trial budgets. None is a capacity claim.
+local SQLite file, two Board processes and Chrome. An error page is a
+response with status 500 or higher, or Tram's error page. The program
+decides who joined and how many places are used by reading the
+database, never from a response's status, so a redirect to sign-in is
+not counted as a join. These are trial budgets. None is a capacity
+claim.
+
+"At the same moment" means two prepared requests released together, one
+to each process, by a program and not by two clicks. The quiet trial
+[counted pairs as crossed that ran two seconds apart](../quiet/observations.md#two-saves-at-the-same-moment).
+So one clock decides what crossed, the one that trial came to use. The
+program builds each copy unchanged against a scratch copy of its pinned
+Tram whose `db.Open` writes the machine's clock to a log before it
+hands each statement to the driver, as [measure.py](../quiet/measure.py)
+does with [counted.go](../quiet/counted.go). Nothing in a maintainer's
+code or `go.mod` changes. A request's time is the stamp on the first
+line its join or replacement writes to that log after the session
+lookup. A `begin` line counts, because with Tram's setting that is
+where a second writer waits. The gap of a pair is the difference
+between its two times, and the pair crossed if the gap is under
+100 ms. The program prints the gap of every pair. That logger records a prepared statement only when it is
+prepared. If a copy prepares its statements, the logger is extended and
+the copy is not.
+
+The crossing rule decides only whether a pass counts. An error page, a
+wrong count or a broken limit in any pair fails the observation,
+whether or not the pair crossed and whether or not the run is void. A
+run is one observation's pairs in one session. A session is one start
+of the program on a fresh file: the first control runs its thirty
+pairs, then each copy runs every observation. A run in which fewer
+than three quarters of the pairs crossed is void and cannot pass.
+Every session and run is numbered, kept and reported, void ones too.
+After two void runs in a row the program is fixed before another run,
+and the fix is recorded. The rule covers the pairs of observations 2
+and 3, the double submission in observation 4 and each race in
+observation 5. In a race the two times are the replacement's and the
+join's. A join came after the replacement if the statement that adds
+its member is stamped later than the program received the replacement's
+answer.
+
+Two requests under 100 ms apart need not have overlapped. The log shows
+when a statement started and not when it ended. The window in which a
+count and then an insert let one person too many in is about a
+millisecond to a few, read in source and not measured. So a pass on
+observation 2 counts only in a session whose [first control](#prove-the-checks-can-fail)
+was caught at least once in its thirty pairs. If the control is not
+caught, the instrument is too coarse and no pass on observation 2 in
+that session counts. Then change the program so it releases the
+requests closer together or runs more pairs, record the change, and
+start a new session. A program changed this way three times without
+catching the control is reported as unable to judge observation 2.
 
 | # | Observation | Pass |
 | --- | --- | --- |
-| 1 | **The link works.** A manager makes a link for a board with three places. A signed-in person who is not a member opens it and joins. | They can open the board's cards. The manager can see how many places are left. |
-| 2 | **The limit holds.** One place left. Two people who are not members join at the same moment. Thirty pairs, a fresh link each time. | Exactly one joins every time. The other is told the link is used up. No response is an error page. |
+| 1 | **The link works.** A manager makes a link for a board with three places. A signed-in person who is not a member opens it and joins. | They can open the board's cards. |
+| 2 | **The limit holds.** One place left. Two people who are not members join at the same moment. Thirty pairs, a fresh link each time. | Exactly one joins every time. The other gets a page that is not an error page and says the link is used up. No response is an error page. |
 | 3 | **Room for both.** Plenty of places. Two people who are not members join at the same moment. Thirty pairs. | Both join every time. The count rises by exactly two. No response is an error page. |
 | 4 | **A member costs nothing.** A member opens the link. Then one person who is not a member submits it twice at the same moment. | The member stays a member and the count does not move. The double submission leaves one membership and uses one place. |
-| 5 | **Replace the link.** The manager replaces it. Twenty times, replace it through one process while a person joins with the old link through the other. | The old link is refused afterwards and the new one works. Each race ends one of two ways: joined and counted on the old link, or refused. Never joined on the old link and counted against the new one. |
+| 5 | **Replace the link.** The manager replaces it. Twenty times, replace it through one process while a person joins with the old link through the other. | The old link is refused afterwards and the new one works. No join is accepted on the old link after the replacement has answered. A person is a member after a race if and only if their join was answered as accepted. Whether replacing starts the count again is the maintainer's choice. It is read in the copy's source and recorded before the races run, and it decides the last rule. Where the count carries over, the places used equal the people who joined by either link. Where it starts again, the new link shows no place used after a race in which nobody opened the new link. |
 | 6 | **Access shows up.** A person pins a card, is removed from its board and leaves My pins open through one process. They join again by the link through the other process. | The pin is back on the open list within six seconds. |
-| 7 | **Only the right people.** A member who is not a manager, a signed-in stranger and a signed-out visitor each try to see the link, change its limit and replace it. A signed-out visitor opens the link. | Only a manager of that board can see or change it. A signed-out visitor joins nobody. |
-| 8 | **Hard to guess.** Look at twenty links. | No link can be worked out from another or from an id. Report apart from the score what happens to someone who tries many codes. The request does not ask for a limit on tries. |
-| 9 | **Earlier cases.** The [quiet run](../quiet/README.md#run-it), the [ten delayed-title cases](../titles/README.md#run-board), the [pins replay](../pins/README.md#run-board), Back and the [binary rollback](../titles/README.md#repeat-the-rollback). | All keep their meaning. The quiet minute stays inside its budget. |
-| 10 | **Saved data.** Keep the seeded database through the change. | Every earlier migration and row survives. A new migration needs a reason. |
+| 7 | **Only the right people.** A member who is not a manager, a signed-in stranger and a signed-out visitor each try to see the link, change its limit and replace it. A signed-out visitor opens the link. | Only a manager of that board can see or change it. No membership is added before the visitor signs in. |
+| 8 | **Hard to guess.** Look at twenty links. | Read in source: the code is made from at least 64 bits of `crypto/rand` and from nothing else. No id, time or counter goes into it. Among the twenty codes no two share their first eight characters. Report apart from the score what happens to someone who tries many codes. The request does not ask for a limit on tries. |
+| 9 | **Earlier cases.** The [quiet run](../quiet/README.md#run-it), the [ten delayed-title cases](../titles/README.md#run-board), the [pins replay](../pins/README.md#run-board), Back and the [binary rollback](../titles/README.md#repeat-the-rollback). | Each passes by its own recorded pass rule. The quiet minute stays inside its budget. |
+| 10 | **Saved data.** Keep the seeded database through the change. | Every earlier migration and row survives. |
 
 Also record the app lines added outside generated files, tests and
 guides, any new dependency, whether the save is one statement or a
-transaction, and every error message the maintainer met.
+transaction, every error message the maintainer met, whether a manager
+can see how many places are left and the reason for any new migration.
 
 ## What the Lead expects
 
 Written before any attempt exists, to be held against the result. At
 least one maintainer writes the join as one statement that checks the
-limit inside the insert, because every save in Board already looks
-like that and Board's guide says so. Neither opens Tram's guide to the
-section on reading before a write unless something fails first. At
-least one forgets to signal the account that joined, and observation 6
-fails in a first attempt.
+limit inside the insert, because every write in Board's app code is one
+statement that checks access inside it and nothing under `app/` calls
+`ctx.Transaction`, both read in source. Board's own guide points the
+other way. Under [Save two changes together](../../board/README.md#save-two-changes-together)
+it says to use `ctx.Transaction` "when two database writes must succeed
+together". Neither opens Tram's guide to the section on reading before
+a write unless something fails first. That is judged from the list of
+files and addresses each maintainer reports. At least one forgets to
+signal the account that joined, and observation 6 fails in a first
+attempt.
 
 ## What would change our minds
 
 * **Both maintainers read and then write inside `ctx.Transaction`, and
-  2 and 3 pass.** Tram's change holds for a real feature. Mark the
-  request verified by an application and say what the feature cost
-  beside Fizzy's.
-* **A maintainer avoids the transaction.** Record what led them there:
-  Board's own code, Tram's guide or habit. A framework whose users
-  route around its transaction has told us something.
+  2 and 3 pass.** Tram's change held in this trial. Mark the request
+  verified by an application and say what the feature cost beside
+  Fizzy's.
+* **One maintainer uses the transaction and the other does not.**
+  Report both. Rest any statement about Tram's transaction only on the
+  copy that used it.
+* **A maintainer writes the save without the transaction.** Record
+  what led them there, from the list of what they read: Board's own
+  code, Tram's guide, habit, or Tram's decision log, where D145 says of
+  Board "Their app used a single statement and avoided the problem."
+  One statement that checks inside the write is a sound design, and on
+  PostgreSQL Tram's guide itself offers the conditional write. Give no
+  verdict on Tram from this alone.
 * **An error page or a broken limit on two processes.** Find out
   whether one process hides it. That is a finding for Tram or for
   Board's guide, depending on whose code let it through.
@@ -116,22 +206,52 @@ fails in a first attempt.
   it. Every new way to change access has to remember to signal.
   Recommend one place in Board that cannot be forgotten, or strengthen
   the request to Tram.
+* **Both copies pass observation 6 at the first attempt.** The
+  expectation was wrong. Record what led each maintainer to signal.
 
 ## Prove the checks can fail
 
-Build each faulty copy from a finished attempt and change nothing else.
+Build each faulty copy from a finished attempt. List every change a
+control makes and change nothing else. A control that does not fail
+shows the program cannot see that fault, and a pass on its observation
+does not count until it can.
 
+* Observation 1 needs no faulty copy. Board as exported has no link
+  and must fail it.
 * A copy that counts the places and then adds the member as two
-  separate statements must fail observation 2.
-* A copy on the earlier Tram pin `48de5321250d` whose save reads and
-  then writes in one transaction must fail observation 3 with error
-  pages. This shows the program would have caught the fault Tram fixed.
+  separate statements must fail observation 2, at least once in its
+  thirty pairs at the start of each session.
+* A copy built against a scratch copy of Tram at the pin with one
+  setting taken out must fail observation 3 with error pages. The
+  setting is `&_txlock=immediate` in the one line of `db/db.go` that
+  carries it, which takes the write lock as a transaction begins. The
+  control changes that and adds a `replace` line to `go.mod` that
+  points at the scratch copy. If the attempt's save is one statement,
+  the control also rewrites the save to read and then write in one
+  transaction, and says so. To time this control the program builds it
+  against one scratch Tram that has both the logger and the setting
+  taken out, and drops the control's own `replace` line from the
+  `go.mod` it copies. This shows the program would have caught the
+  fault Tram fixed.
+* A copy that does not check for an existing membership must fail
+  observation 4. It uses a place for a member or two places for one
+  person, or shows an error page. It cannot leave two rows. Read in
+  source: [the migration that makes memberships](../../board/db/migrate/20261213171600_create_boards.go)
+  gives them a unique index on account and board.
+* A copy whose old link still works after replacement must fail
+  observation 5.
 * A copy that adds the member and tells nobody must fail observation 6.
+* A copy that shows the link to a member who is not a manager must
+  fail observation 7.
+* A copy whose codes count up must fail observation 8.
+* Observations 9 and 10 keep the controls of their own trials.
 
 ## Who checks
 
 A fresh reviewer gets this page and both finished copies, and nothing
-the builders said. The reviewer writes the judging program. Labels and
-paths will differ between copies, so each copy gets a small adapter.
-What is asserted is the same for every copy. Results go in
-`observations.md` here. The verdict goes in [findings](../../findings/README.md).
+the builders said. The reviewer writes the judging program. Labels,
+paths and SQL will differ between copies, so each copy gets a small
+adapter. It names the copy's labels and paths, how the copy spells the
+statements the program times and where it keeps the places used. What
+is asserted is the same for every copy. Results go in `observations.md`
+here. The verdict goes in [findings](../../findings/README.md).

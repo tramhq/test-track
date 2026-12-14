@@ -1,0 +1,239 @@
+Report of the blind reviewer of the plans for the next two trials
+Received by the Lead on 14 December 2026. Saved as received. The paths
+are on the machine it ran on.
+
+Blind review of tramhq/test-track, branch plan/next-trials (HEAD 7b32a61), against the base origin/pin/tram-head
+
+Scope: 6 files changed. They are trials/invite/{README.md, request.md, maintainer-brief.txt}, trials/backup/README.md, NEXT.md and LOG.md. `python3 bin/check-handoff` printed `PASS 30 pages, 35 cited commits in history, 12 registered outside revisions, Tram pin 7ecde694adb9` (exit 0). I built nothing, tested no Go code and started no servers. Every probe was a short Python sqlite3 run (SQLite 3.53.1) under /home/user/review/plans-scratch/probe. Fetched sources are in /home/user/review/plans-scratch/fetch.
+
+## Findings, most severe first
+
+**1. Invite: failures in uncrossed pairs or void runs are thrown away, and nothing limits reruns. (Questions 8 and 2.)**
+- Where: trials/invite/README.md lines 71–74.
+- What is wrong:
+  - "judges only pairs under 100 ms" means an error page, or a second person let in, in a pair 150 ms apart is not counted. Observations 2 and 3 then pass over a real fault.
+  - "If fewer than three quarters … cross, the run is void" does not say three things: that a void run is kept and reported, how many reruns are allowed, or that a failure seen in a void run still counts. As written, an unwelcome run can be voided and run again until it passes.
+  - "how far apart the two saves reached the database" names no timestamp. It does not say first statement or write, does not say who logs it (the app or a driver hook in the adapter), and the maintainers' code differs. So a program cannot enforce it the same way for both copies.
+  - 100 ms is far wider than the count-then-insert window, which is about a millisecond. So "crossed" does not mean the saves overlapped.
+  - Observations 4 and 5 are races too, but the plan does not say the crossing rule applies to them.
+- How shown: only by reading the plan.
+- Smallest fix: "Any error page or wrong count in any pair, crossed or not, fails the observation. The crossing rule only decides whether a pass counts. Every run, void ones included, is kept with its number. After two void runs in a row, stop and fix the program. Each save's time is the start of its first SQL statement, logged by the adapter's driver hook in each process. The same rule applies to observations 4 and 5."
+
+**2. Invite: a maintainer can reach the cases and the Lead's expectation through allowed sources. (Question 6.)**
+- Where: trials/invite/maintainer-brief.txt lines 19–21; NEXT.md line 100 ("must be on `main` before any maintainer starts").
+- What is wrong: the brief allows reading the pinned Tram in the module cache and "public documentation on the network". The pinned Tram's DECISIONS.md links into github.com/tramhq/test-track at D145 and one other decision. Once the plan is on public `main`, that repository holds this plan, its cases, its pass rules and "What the Lead expects".
+- How shown, by running: `grep -n "tramhq/test-track" …/tram@v0.0.0-20261214014847-7ecde694adb9/DECISIONS.md` printed lines 2441 and 2455, both linking to test-track.
+- Smallest fix: add to the brief "Do not open the tramhq/test-track repository". Also ask each maintainer for every URL they opened, so a breach can be seen.
+
+**3. Backup: observations 4, 5 and 6 cannot catch most lost saves. (Question 12.)**
+- Where: trials/backup/README.md lines 51–52, 69–71.
+- What is wrong:
+  - Four people rename "a card of their own board" again and again. Only each card's last title is checked, so four values per run. A save lost in the middle is covered by the next rename and is never seen.
+  - Observation 5's "holds every rename answered before the backup began" cannot be literally true when renames overwrite each other. "Began" is also undefined: is it when the program launched `VACUUM INTO`, or when its read started?
+  - `kill -9` does not lose committed SQLite data in either journal mode or under either `synchronous` setting. So observation 6 cannot show what `synchronous=normal` risks (power loss or an OS crash). The third arm would look free when it is not.
+  - "Read every card straight from the file" is wrong in WAL mode, because recent commits live in the -wal file. My probe copied the main file of a WAL database alone and got `no such table: cards`.
+  - Observation 4 runs no `integrity_check` on the live file.
+  - Observation 4 counts a rename that failed for the client but committed later as a loss.
+- How shown: by reading the plan. The WAL point was also run.
+- Smallest fix:
+  - Make each answered rename the final value of its own card, for example by giving each rename a fresh card from a large pool.
+  - Read with SQLite after every process has stopped, and run `integrity_check` there.
+  - Define "began" as the moment the backup's read starts, logged by its process.
+  - State that kill -9 does not test power loss, so `synchronous=normal` is not tested for durability.
+
+**4. Backup: the app revision is not pinned.**
+- Where: trials/backup/README.md line 41 ("Board as it stands on `main`").
+- What is wrong: NEXT.md runs this trial after the invitation trial, which changes Board on `main`. The revision under test is therefore unknown, and AGENTS.md step 1 says to pin it.
+- How shown: by reading the plan.
+- Smallest fix: name the Board commit, or "the commit recorded in observations.md before the first run".
+
+**5. Backup: the third arm cannot be built as described.**
+- Where: trials/backup/README.md lines 79–80.
+- What is wrong:
+  - `synchronous` is a setting of each connection and is not stored in the file.
+  - Tram's `db.Open` at 7ecde694adb9 rejects any name containing "?" (`strings.Contains(name, "?")`, then "expected a SQLite filename or PostgreSQL URL"), so the setting cannot go in the file name.
+  - So the arm needs a change to Board's or Tram's code, and the page does not say which.
+  - It is also not "as Rails does". Rails' DEFAULT_PRAGMAS (sqlite3_adapter.rb lines 149–156 at 439aad5ac9b0) also set `journal_size_limit` to 64 MB, `mmap_size` to 128 MB and `cache_size` to 2000.
+- How shown: by reading the source.
+- Smallest fix: name the code change for this arm and say "synchronous=normal only, not Rails' other settings".
+
+**6. Backup: the Lead's expectation that the WAL file "shrinks after" is wrong at SQLite's defaults.**
+- Where: trials/backup/README.md line 94.
+- What is wrong: the default `journal_size_limit` is -1, so a checkpoint rewinds the WAL file but does not truncate it.
+- How shown, by running: in WAL mode I held a reader open and made 3,000 updates, so the -wal file reached 12,360,032 bytes. I then ended the reader, made 3,000 more updates and ran `PRAGMA wal_checkpoint(PASSIVE)`. It returned `(0, 999, 999)` and the -wal file was still 12,364,152 bytes. `PRAGMA journal_size_limit` returned -1.
+- Smallest fix: expect it to grow and stay that size until the last connection closes. Record its size after a checkpoint and after shutdown.
+
+**7. Backup: the given reason why reads fail with the rollback journal is incomplete.**
+- Where: trials/backup/README.md lines 91–92. This also affects the last bullet at lines 110–112.
+- What is wrong: a writer waiting to commit holds SQLite's PENDING lock, and that turns away new readers in any process, not only reads queued on the same connection. "Find what a request waits behind" needs both reasons in front of it.
+- How shown, by running: connection A held a read inside BEGIN. Connection B ran an UPDATE with a 2 s timeout. A third connection's SELECT with a 0.5 s timeout gave `database is locked` after 0.5 s, and B gave `database is locked` after 2.00 s. This used Python's SQLite 3.53.1, not modernc's 3.54.1.
+- Smallest fix: add "and new readers are refused while a writer waits to commit".
+
+**8. Backup: the first control would not fail in the rollback-journal arm.**
+- Where: trials/backup/README.md lines 116–117.
+- What is wrong: with the rollback journal, a copy of the main file taken between commits is consistent and complete.
+  - Tram's lost-rows case is in WAL mode: DECISIONS.md, section "Check the restore before changing SQLite", says "A passive checkpoint … copied only 3 of 1,330 frames".
+- How shown, by running: with a writer updating 8 rows every 10 ms, 20 copies of a rollback-journal file all passed `integrity_check` and none missed an answered save. The same probe in WAL mode failed all 20 copies.
+- Smallest fix: run this control in the WAL arms only. For the rollback arm, use a copy whose last N pages are cut off, or drop the control there.
+
+**9. Invite: observations that two honest people could score differently. (Question 2.)**
+Shown only by reading the plan (trials/invite/README.md).
+- Line 78, observation 1: "The manager can see how many places are left" is not asked for in request.md, so a correct build could fail it. Fix: drop it, or move it to "also record".
+- Line 82, observation 5: the request does not say whether replacing a link resets the count. If replacing keeps one shared count, a join just before replacement is "counted against the new one" by design, and "counted on the old link" cannot be seen after replacement. Fix: "After every race, the number of people who joined equals the places used across old and new links. No join is accepted on the old link after replacement has answered."
+- Line 79, observation 2: "is told the link is used up" is loose. Fix: "a non-error page saying the link is used up". An error page should be defined as "HTTP 5xx or Tram's error page".
+- Line 84, observation 7: "A signed-out visitor joins nobody" is unclear if the design sends them to sign in and then joins them. Fix: "No membership is added before the visitor signs in."
+- Line 85, observation 8: "can be worked out" is a judgement. Fix: "Codes come from crypto/rand with at least 64 bits (read in source), and none of twenty shares a prefix with another or contains an id."
+- Line 86, observation 9: "keep their meaning". Fix: "each passes by its own recorded pass rule".
+- Line 87, observation 10: "A new migration needs a reason" is not a pass rule. Fix: move it to "also record".
+- Lines 98–99, the expectation "Neither opens Tram's guide to the section…" has no instrument. Fix: ask for every file and URL read.
+
+**10. Invite: the Lead's expectation rests on a guide statement that is not there.**
+- Where: trials/invite/README.md lines 97–98 ("because every save in Board already looks like that and Board's guide says so").
+- What is wrong: neither board/README.md nor board/PINS.md says saves are one statement. Instead, board/README.md lines 167–183 tell a maintainer to use `ctx.Transaction` when two writes must succeed together.
+- How shown: by reading the source (grep for "statement" and "inside the write" in both guides).
+- Smallest fix: "because every save in Board's code looks like that".
+
+**11. Invite: control 2 cannot "change nothing else", and one section's label is wrong.**
+- Where: trials/invite/README.md lines 122, 126–128 and 21, 40–42.
+- What is wrong:
+  - Putting a finished attempt on 48de5321250d needs regeneration, reversing the rename of `pin_signalColumns` and `scanPinSignal`, and the counter setting (trials/quiet/observations.md, "What the move takes").
+  - If the maintainer wrote one statement, the save must also be rewritten as read-then-write.
+  - Separately, the section headed "Read in source. Nothing in this section was run." includes a result that was run: "At the earlier pin the same transaction failed…", from crossed_test.go.
+- How shown: by reading the source.
+- Smallest fix: list what control 2 changes. Label that sentence "run in the quiet trial".
+
+**12. Factual slips. (Question 1.)**
+All shown by reading the source unless marked "run".
+- trials/invite/README.md line 31: the Fizzy model has 54 lines, not 55 (`wc -l` printed 54 for join_code.rb at 64df0b6).
+- trials/invite/README.md line 28: the link `#L53-L59` points past the status codes, because the controller is 55 lines long. The 404 is at line 50 and the 410 at line 52. Fix: `#L48-L54`.
+- trials/invite/README.md lines 69–70: the link for "counted pairs as crossed that ran two seconds apart" goes to "A stall that belonged to the measuring program". The correction it quotes is in the section before it, "Two saves at the same moment" (observations.md lines 396–400).
+- trials/backup/README.md lines 22–23: "since 7ecde694adb9". `_txlock=immediate` came in 2d38977, an earlier commit; the pin contains it (`git log 48de5321250d..7ecde694adb9 -- db/db.go`).
+- NEXT.md line 93: "trial/invite-plan … one commit behind" is wrong. Run: `git rev-list --left-right --count origin/trial/invite-plan...origin/plan/next-trials` printed `0 2`, so it is two behind.
+
+**13. The record and the owner's yes. (Question 13.)**
+- plan/next-trials is not named on `main`, against AGENTS.md "Name unfinished work on main". Run: `git grep next-trials origin/main` found nothing, and main's NEXT.md line 91 still says to write the plan.
+- NEXT.md line 89 says the pull request opens only after pin/tram-head is on `main`. Run: `git merge-base --is-ancestor origin/pin/tram-head origin/main` showed it is not on `main`, yet this review is happening now.
+- trials/backup/README.md line 104 says the result "goes to Tram". AGENTS.md puts sending anything to the Tram team under "Ask Drew first", and NEXT.md's "Waiting on Drew" (line 218) does not list it.
+- LOG.md line 590 decides on "AI coding agents of two kinds". A second kind may mean a paid API, which also needs Drew's yes, and nothing records it.
+- Fix: say both in NEXT.md under "Waiting on Drew".
+- Otherwise a new Lead can follow the order and the reason for it: invitation first, then backup, with LOG.md lines 580–609 giving why.
+
+**14. Brief and recipe compared with the plan. (Question 6.)**
+Shown by reading the files.
+- Plan line 53 promises "one more sentence". The brief (lines 10–12) adds a second one, "A person's next click may reach either process". That points toward the cross-process cases.
+- Brief item 5 counts "outside the app folder" as outside help. Plan line 61 counts "outside the app and its pinned dependency". So the two measure the first need for outside help differently.
+- Brief line 7 says the copy "is a Git repository with one commit". The recipe in NEXT.md (git archive piped to tar) produces a plain directory.
+- Things a real maintainer would be told that the brief leaves out:
+  - whether the new people already have accounts, and how accounts are made;
+  - that "manager" means Board's manager role;
+  - whether replacing a link resets the count.
+- The brief does not give away a case, a pass rule, the Lead's expectation or how to write the save, apart from the network route in finding 2.
+
+**15. Outcomes the "change our minds" lists do not cover. (Question 4.)**
+Shown by reading the plans.
+- Invite:
+  - Nothing covers both observation-6 runs passing, which would contradict the expectation that the relay is a trap.
+  - Nothing covers a split, with one maintainer using a transaction and the other not. "Mark the request verified" needs both.
+  - "A maintainer avoids the transaction" is read as a signal against Tram even when a single conditional statement is the right design, which Tram's guide itself offers. That is the Lead's expected result, so it is read as support whatever led there.
+- Backup:
+  - Nothing covers results from the third arm.
+  - Nothing covers one journal mode failing only one of observations 2 and 3, and "It fails them" is unclear.
+  - Nothing covers the backup itself failing or taking far longer under load. Its start and end under load are not recorded.
+- Controls:
+  - Invite observations 1, 4, 5, 7 and 8 and backup observations 1 and 6 have no control. That includes a double submission using two places and a sign-in redirect counted as success.
+  - NEXT.md line 156 asks for "a faulty copy for each check".
+
+**16. Claims larger than one machine. (Question 5.)**
+- trials/backup/README.md lines 101–103, "an adopter who follows Tram's backup advice … takes an outage for the length of the backup, and one statement removes it": this generalises past one workload. Fix: add "in this workload on this machine".
+- trials/invite/README.md line 106, "Tram's change holds for a real feature": better as "held in this trial".
+- LOG.md frames the backup trial as the first step toward "how far one binary and a database go". It is not a capacity claim, but it reads near one.
+- Both pages otherwise disclaim capacity explicitly.
+
+**17. Backup: the workload cannot be reproduced from the page. (Question 9.)**
+Shown by reading the plan. Missing items:
+- card sizes and contents, and how the cards are generated;
+- whether the 8–15 s backup time is measured with a cold or warm cache;
+- the filesystem type;
+- the SQLite version (modernc v1.64.0 bundles 3.54.1, read in the module cache);
+- how eight people are created. Only managers can rename (PINS.md line 39), and the demo makes only Maya a manager (line 169).
+- whether the four renamers share cards;
+- how many pins each reader has, and whether a My pins socket is open, which turns the relay on;
+- the order of arms, and whether each run uses a fresh file and fresh processes;
+- the windows for "during the backup" and "serves again within five seconds", and what "answers" means.
+
+Also, the loop is closed: each person waits for an answer before the next action. So the offered rate falls during a stall. That should be stated.
+
+**18. Backup budgets. (Question 10.)**
+- Where: trials/backup/README.md line 62.
+- What is wrong: neither the two-second budgets nor the five-second restart budget has a stated source; line 62 says only "for a team that expects a backup to go unnoticed". The two-second line does separate the expected five-second busy-timeout failures from normal latency. But it is not tied to the baseline run, and it equals the relay delay Board already accepts.
+- Smallest fix: state where each budget comes from, or set it as a multiple of the baseline's slowest request, written down before the run.
+
+**19. What changes with `PRAGMA journal_mode=WAL` besides the journal. (Question 11.)**
+The plan should record these:
+- The mode is stored in the file and holds for every later connection. Undoing it needs every process stopped. Run: file header bytes 18 and 19 went from 1/1 to 2/2.
+- -wal and -shm files appear, and the shared memory only works on one host.
+- Readers and writers stop blocking each other.
+- Automatic checkpoints run at 1,000 pages, and a long reader stops them from finishing.
+- The WAL file does not shrink (finding 6).
+- `VACUUM INTO` from a WAL source produces a rollback-mode file. Run: the backup's header bytes were 1/1, and `PRAGMA journal_mode` on it returned `delete`.
+- `synchronous` stays FULL. Read in source: modernc's lib/sqlite.go sets SQLITE_DEFAULT_SYNCHRONOUS = 2 and SQLITE_DEFAULT_WAL_SYNCHRONOUS = 2. Record `PRAGMA synchronous` in each arm.
+
+**20. Board's relay. (Question 7.)**
+- Where: trials/invite/README.md lines 115–118, about board/PINS.md.
+- What PINS.md says: it lists the changes that signal (lines 48–52 and 120–122), explains why the relay exists (lines 111–116), and line 189 says a hidden pin returns when access returns.
+- What it does not say: that new code which grants or removes access must call `signalPins`. The rule is only in the comment in app/controllers/pin_signals.go and in the pattern of the removal code (app/controllers/boards.go line 49).
+- So a maintainer who follows the guide learns the relay exists but is not told to signal. Reading a failure of observation 6 as "a trap for whoever inherits it" is fair.
+- Plan line 47's "only if the code … signals" leaves out the page's own once-a-minute check. The six-second budget makes that harmless.
+- How shown: by reading the source.
+
+## Checked and found sound
+
+**Tram at 7ecde694adb9:**
+- README line 199 on `VACUUM INTO` matches the plan.
+- The section "Read before a write" says what the invite plan says, including the reserved writer, no replay, and the row lock or conditional write on PostgreSQL.
+- D145 matches the plan.
+- The decision on keeping the rollback journal matches: the 1,924 ms and 590 ms medians, the quote, and synchronous=FULL in Tram's own test.
+- `db.Open` sets foreign_keys, a 5,000 ms busy timeout, `_txlock=immediate` and one connection, and leaves the journal mode alone.
+- 48de5321250d lacks `_txlock`.
+
+**Fizzy at 64df0b6:**
+- `redeem_if` takes a row lock and checks both the code and that a place is left (lines 16–22).
+- `Identity#join` returns `previously_new_record?`, so an existing member is not counted.
+- Admins update the limit or reset the code (Account::JoinCodesController, `ensure_admin`), and a reset makes a new code and sets the count to 0.
+- `rate_limit to: 10, within: 3.minutes`.
+- The controllers are 55 + 46 lines.
+- Gemfile.lock locks Rails at 439aad5ac9b0.
+
+**Rails at 439aad5:**
+- `begin_db_transaction` is IMMEDIATE (lines 33–35).
+- DEFAULT_PRAGMAS set WAL and synchronous normal (lines 149–156). The plan labels this "read in source, not run", which is correct.
+
+**The quiet trial's record:** the probe results cited in the backup plan (a six-second reader, the save failing after 5.01 s, a request waiting behind another on one connection) are as observations.md records them.
+
+**Revisions:** all cited revisions are registered in BASELINES.md.
+
+**Request text:** request.md matches NEXT.md word for word.
+
+**Brief:** it asks for changes, commands, output and what was left unchecked, with no journal of reasoning.
+
+**Invite control 1:** count-then-insert fails observation 2 for the reason given, if pairs really overlap.
+
+**Invite control 3:** a copy that never signals fails observation 6.
+
+**Backup control 3:** a three-second write hold fails observation 2 by the budget. Observation 3 fails through the reads queuing on the one connection.
+
+**Board:** its code has no `Transaction` or `Snapshot` calls (grep), and PINS.md line 177 says there is no invitation screen.
+
+**Handoff check:** check-handoff passes.
+
+## Could not check
+
+- Nothing about Board or Tram was run: no builds, tests or servers, as the brief requires.
+- The SQLite lock behaviour in findings 6–8 was probed with Python's SQLite 3.53.1, not the modernc 3.54.1 that Board uses.
+- I did not check whether check-handoff validates anchors inside pages; I relied on its PASS.
+- I did not look at the GitHub pull request or its hosted checks.
+- I did not check whether the demo seed can supply eight people with the roles the backup trial needs. I read only the PINS.md description.
+- I did not check whether a second kind of AI agent is available without a paid API.
+- I did not run any timing of `VACUUM INTO`, because the machine is shared.
+
+Nothing found during this review needs saving to memory.

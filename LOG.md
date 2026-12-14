@@ -607,3 +607,47 @@ reading both designs and had to say so.
 
 **Would reopen it.** A blind review that finds an observation two
 people could score differently, or a brief that gives a case away.
+
+## 2026-12-14 · The plans after their blind review
+
+**Done.** A blind reviewer made 20 points on the two plans. All 20
+were accepted, some with a different fix from the one proposed.
+[The review folder](trials/invite/reviews/README.md) has the report,
+the Lead's decisions as written before any change, and what every
+agent returned.
+
+**How.** The Lead wrote a decision for each point first. Four agents
+then checked the reviewer's claims against sources, two applied the
+decisions and two of another kind looked for what was still loose.
+Of 62 claims 51 held and 11 held in part. The critics found twelve
+loose places, nine of them brought by the revision itself, and the
+Lead fixed those by hand. A reviewer's report was not taken on its
+word, and neither was the revision.
+
+**Decided.** The limit's pass in the invitation trial counts only in a
+session that first caught the faulty copy. The window between a count
+and an insert is about a millisecond, and nobody knows yet whether a
+program on this machine can release two requests that close. The plan
+finds that out before it scores anyone.
+
+**Decided.** The backup trial loses its third arm, write-ahead logging
+with a looser sync setting. An app cannot choose that setting through
+Tram, and stopping a process cannot show what the setting risks. The
+page says so and records the first as something to report.
+
+**Corrected.** The Lead expected the write-ahead log to shrink after a
+backup. It does not at SQLite's defaults. The Lead also assumed
+Board's seed could supply eight people with four managers. It makes
+two people and one manager.
+
+**On the two kinds of agent.** The second kind is one Drew told the
+Lead on 14 December 2026 to use as it saw fit. Nothing new is spent.
+
+**No capacity claim.** The earlier entry called the backup trial a
+first step on the vision's question. It measures who waits behind one
+backup on one machine. It says nothing about how many people Board
+can serve.
+
+**Would reopen it.** A program that cannot catch the faulty copy in
+three tries, or a probed statement about SQLite that Board's own build
+contradicts.

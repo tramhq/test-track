@@ -85,13 +85,15 @@ repository.
 
 **The branch `plan/next-trials`** holds the plans for the next two
 trials, written before either exists: [invite people with a link](trials/invite/README.md)
-and [back up Board while people work](trials/backup/README.md). It is
-built on `pin/tram-head` and becomes a pull request with its own blind
-review once that branch is on `main`. If you are reading this on
-`main`, the plans are agreed and no trial has started unless the state
-above says so. The remote also has `trial/invite-plan`. That is the
-same branch under its first name, one commit behind, and holds nothing
-else. The Lead's session could not delete it.
+and [back up Board while people work](trials/backup/README.md). A blind
+reviewer read both on 14 December 2026 while the branch was still
+built on `pin/tram-head`, and [each of its 20 points is answered](trials/invite/reviews/README.md).
+It becomes a pull request once that branch is on `main`. If you are
+reading this on `main`, the plans are agreed and no trial has started
+unless the state above says so. The remote also has
+`trial/invite-plan`. That is the same branch under its first name and
+behind it. It holds nothing else. The Lead's session could not delete
+it.
 
 ## Next step
 
@@ -222,4 +224,5 @@ entry.
   Tram team reads this public record and acted on U3 and U4 without
   being asked, so sending may add little. U7 concerns what a signed-out
   browser can still receive, so it may belong in Tram's private
-  channel.
+  channel. The backup trial may add a request. It would wait here
+  like the others.
