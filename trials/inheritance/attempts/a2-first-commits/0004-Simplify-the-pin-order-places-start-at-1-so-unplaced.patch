@@ -1,0 +1,29 @@
+From 94ba5d9433722959456bab4a3f75b40fe2e7934a Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 22:56:47 +0000
+Subject: [PATCH 4/4] Simplify the pin order: places start at 1, so unplaced
+ pins sort first
+
+---
+ app/models/visible_cards.go | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/app/models/visible_cards.go b/app/models/visible_cards.go
+index 05b1c69..66eb01c 100644
+--- a/app/models/visible_cards.go
++++ b/app/models/visible_cards.go
+@@ -34,8 +34,9 @@ const cardsWithPins = accessibleCards + `
+ // pinOrder puts a person's pins in their own order. Pins without a place,
+ // sort_key 0, come first, newest first. That is the order of every list
+ // before people could arrange them, and where a new pin goes, including one
+-// saved by a build without the column. Arranged pins follow by their place.
+-const pinOrder = ` ORDER BY p.sort_key <> 0, p.sort_key, p.id DESC`
++// saved by a build without the column. Arranged pins follow by their place,
++// which starts at 1 and is unique within one person's pins.
++const pinOrder = ` ORDER BY p.sort_key, p.id DESC`
+ 
+ func ListCards(ctx db.Context, accountID string, pinsOnly bool) ([]CardSummary, error) {
+ 	query := summaryFields + cardsWithPins + ` ORDER BY b.name, c.title, c.id`
+-- 
+2.43.0
+

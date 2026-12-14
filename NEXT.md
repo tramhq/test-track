@@ -172,10 +172,13 @@ maintainers' folders were made from it and from the two early apps.**
 [The set-up](trials/inheritance/setup.txt) says what each was handed
 and how each is started. The folders are on the Lead's machine, under
 `/home/user/inherit-desk`, and go when its session does. A
-maintainer's finished copy is saved in the trial's folder as a patch
-with its report. If you arrive and find fewer than six saved, make
-the missing folders again with the set-up's script and start fresh
-maintainers for those. On 14 December 2026 Drew
+maintainer's finished copy is saved under `trials/inheritance/attempts`
+as a patch against the app handed over, with its report under
+`reports` and its commands under `logs`. Arm A's two are saved. If
+you arrive and find fewer than six, make the missing folders again
+with the set-up's script and start fresh maintainers for those. A
+saved copy is made again by applying its patch to the app its arm was
+handed. On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)

@@ -1,0 +1,174 @@
+From cbb931450a67fc0ab62c0fcef0f3334272b951a7 Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 22:55:28 +0000
+Subject: [PATCH 3/3] Explain arranging pins and how to put the version in and
+ take it out
+
+---
+ PINS.md | 122 ++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 118 insertions(+), 4 deletions(-)
+
+diff --git a/PINS.md b/PINS.md
+index 8c3b2da..cc7d641 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -32,6 +32,115 @@ before the failing command, for example `GOFLAGS=-buildvcs=false go tool tram de
+    open **My pins** and follow the poster link. **Unpin** it. Maya should
+    still see her map, and Leo should still see his poster.
+ 
++## Arrange your pins
++
++The request, as people asked for it:
++
++> Let me put my pins in the order I want, and keep them that way when I
++> sign in again and on my phone. When I pin something new, put it first.
++> My order is mine.
++
++1. Pin **Print the posters**, **Confirm stall numbers** and **Map the side
++   entrance** as Maya, in that order. **My pins** shows the newest first:
++   the map, the stalls, the posters.
++2. Each pin on **My pins** has **Top**, **Up** and **Down** beside
++   **Unpin**. The first pin has no **Top** or **Up** and the last has no
++   **Down**. Choose **Top** on the posters. The page reloads at the
++   posters, now first, then the map and the stalls. **Down** on the map
++   puts it after the stalls.
++3. Sign out and in again, or open **My pins** on another device. The order
++   is the same. A **My pins** tab left open elsewhere, on either server
++   process, shows the new order within a few seconds without a reload.
++4. Pin **Choose an ink color**. It goes first. Unpinning a card and pinning
++   it again also puts it first. A pinned card pinned again stays where it is.
++5. As Leo, pin the same cards and arrange them differently. Maya's order
++   does not change, and Leo's tabs hear nothing of Maya's moves.
++
++**All cards** keeps its order by board and title and has no move buttons.
++
++Each button sends the card to move and the card the page showed next to
++it: **Up** places it before the card above, **Down** after the card below,
++**Top** before the first card. Sending the same press twice, from a second
++tab or after an answer that never arrived, moves the card once. If that
++other card has since been unpinned or is no longer visible, Board answers
++**Your pins changed** with status 409, moves nothing and links back to
++**My pins**. Moving a card the person has not pinned or cannot open gives
++404, as a pin or unpin does.
++
++A pin on a board the person has left keeps its place among the others
++while it is hidden. It shows there again if access returns.
++
++### How the order is kept
++
++The `pins` table has a `place` column, added by migration
++`20261214230000`. It belongs to the pin row, so each account's order is its
++own. Zero means not placed: every pin from before the upgrade, and every pin
++made since, by this build or by last week's. **My pins** shows the
++unplaced pins first, newest first, then the placed ones by `place`. Until
++someone moves a pin, every list is in exactly the order it had before the
++upgrade. The first move numbers all of that account's pins from 1, hidden
++ones included, in one statement inside a transaction. On SQLite the
++transaction takes the writer before reading the list, so two devices moving
++pins at once each see the other's move. A move then signals the account's
++**My pins** tabs on every server process, as a pin does.
++
++The version a **My pins** tab checks covers the order, so a tab refreshes
++when the order changes. It also carries a mark of this build. A tab open
++across the upgrade therefore reloads its list once and gains the move
++buttons, and a tab open across a rollback loses them.
++
++## Put in or take out arranged pins
++
++Board runs as two server processes on one SQLite file. Do not run last
++week's build and this one side by side. While both run, each tab's list
++switches between the two builds' versions of it, and a move sent to last
++week's process gets a bare "404 page not found". Replace both processes
++together, as below. While they are stopped, open tabs show "Couldn’t refresh
++your pins. Retrying…" and catch up on their own once a process answers. A
++pin, unpin or move sent in that time gets the browser's or the balancer's
++error page, so nobody's change is lost without them seeing it fail.
++
++### Put the new version in
++
++1. Build the new `./board` as in [Run the compiled app](README.md#run-the-compiled-app).
++   Keep last week's binary next to it, for example as `./board-previous`.
++2. Stop both server processes.
++3. Back up the database: copy `tram.sqlite3`, and any `tram.sqlite3-wal`
++   and `tram.sqlite3-shm` beside it, to a dated name.
++4. Run `./board migrate` with the new binary. It adds the `place` column
++   and changes no saved row. It exits with status 0, also when run again.
++5. Start both processes with the new binary.
++6. Open **My pins**. The list is in the same order as before and each pin
++   has **Top**, **Up** and/or **Down**.
++
++`go tool tram db:status` in this folder, with `DATABASE_URL` set to a copy
++of the file, then lists `20261214230000` as applied.
++
++### Take it out
++
++1. Stop both server processes.
++2. Start both with last week's binary. **Do not run its `migrate`.** It
++   refuses, prints "this build lacks an applied migration" and exits with
++   status 1, because the database has `20261214230000`. A deploy step that
++   always runs `migrate` must be skipped for this.
++3. **Do not restore the backup.** Last week's build works on the migrated
++   database as it is. It ignores `place`, shows every pin newest first and
++   pins and unpins as before. Restoring the backup would drop every pin,
++   unpin, rename, join and sign-in made since the upgrade.
++
++Open tabs reload their list without the move buttons. A move sent from a
++page that still shows them gets "404 page not found" and changes nothing.
++The person sees that and can reload.
++
++### Put it back in
++
++Follow [Put the new version in](#put-the-new-version-in) again. Its
++`migrate` finds nothing to do. Each person finds the order they had set.
++Cards they pinned while last week's build ran come first, newest first,
++because that build saved them without a place. Cards they unpinned in that
++time are gone from the list, and a card unpinned and pinned again counts as
++new.
++
+ ## Try a title change
+ 
+ With the poster pinned in both accounts after step 2, leave Leo's **My pins**
+@@ -48,7 +157,8 @@ can also review a draft after a move if they still manage the new board.
+ Each visible **My pins** page opens a WebSocket to `/pin-version` and waits
+ for a signal. The server sends one when the page connects and one whenever
+ that account's list may have changed. That covers a rename or move of a card
+-they pinned and can open, their own pin or unpin in another tab, their
++they pinned and can open, their own pin, unpin or change of order in
++another tab or on another device, their
+ removal from a board and their joining one through an invite link.
+ Renaming a card Leo hasn't pinned sends his page nothing.
+ 
+@@ -156,7 +266,8 @@ the two `tram dev` commands above with the demo data.
+ 
+ The process that saves a change still signals its own pages at once. Every
+ other process with a **My pins** page connected reads the new rows every two
+-seconds and signals its own pages. A rename, a move, a pin, a removal, a
++seconds and signals its own pages. A rename, a move, a pin, a change of
++pin order, a removal, a
+ join through an invite link, a sign-out, a sign-in as someone else and a
+ password reset all cross within about two seconds. Both processes must run
+ this build.
+@@ -171,7 +282,9 @@ number is below the highest one it has read.
+ 
+ Saving a change costs more statements than before. A pin, an unpin, a
+ rename, a move, a removal, a password reset and a sign-in in a browser that
+-was signed out each run one more. A sign-out and a sign-in that replaces
++was signed out each run one more. Changing the order of pins came later. A
++move of a pin runs four: the session, a read of the account's pins, one
++UPDATE that numbers them and the signal. A sign-out and a sign-in that replaces
+ another session each run two more, one to find whose session it was and one
+ to save the signal.
+ 
+@@ -413,7 +526,8 @@ replaced it, with no 409. No command takes a migration back. To go back,
+ restore the backup you made before migrating.
+ 
+ Run `go test -count=1 -v ./app/...` for isolated tests including
+-stale forms, permission changes, shared pins and the signals each account
++stale forms, permission changes, shared pins, each person's pin order,
++pins written by last week's build and the signals each account
+ receives over a real WebSocket. They run two routers on one database file
+ for the signals that cross between server processes, and count the
+ statements a quiet process runs. They do not open a browser, so they do not
+-- 
+2.43.0
+

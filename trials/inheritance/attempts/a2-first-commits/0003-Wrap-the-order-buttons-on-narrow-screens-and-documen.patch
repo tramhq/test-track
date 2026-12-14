@@ -1,0 +1,193 @@
+From 08326ff23baf57844501ec41123943a69cceff02 Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 22:54:41 +0000
+Subject: [PATCH 3/4] Wrap the order buttons on narrow screens and document
+ putting the order in and out
+
+---
+ PINS.md                       | 114 +++++++++++++++++++++++++++++++++-
+ app/views/layouts/page.html   |   1 +
+ app/views/layouts/page_gen.go |   3 +-
+ 3 files changed, 116 insertions(+), 2 deletions(-)
+
+diff --git a/PINS.md b/PINS.md
+index 8c3b2da..cea1d05 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -32,6 +32,42 @@ before the failing command, for example `GOFLAGS=-buildvcs=false go tool tram de
+    open **My pins** and follow the poster link. **Unpin** it. Maya should
+    still see her map, and Leo should still see his poster.
+ 
++## Arrange your pins
++
++**My pins** starts newest first, as it always has. Each pin there has
++**Top**, **Up** and **Down** beside **Unpin**. The first pin has no **Top**
++or **Up** and the last has no **Down**.
++
++1. As Maya pin **Print the posters**, then **Map the side entrance**, then
++   **Choose an ink color**. **My pins** lists them newest first: ink,
++   map, posters.
++2. Choose **Top** beside the posters. The page reloads with the posters
++   first, then the ink and the map. **Up** and **Down** swap a pin with
++   its neighbour.
++3. Pin **Confirm stall numbers**. A new pin always goes first, above the pins you
++   arranged. Move it if you want it somewhere else. Unpinning a card and
++   pinning it again counts as a new pin.
++4. Sign out and in again, or open **My pins** in a private window or on a
++   phone. The order is the same. It is saved with the pins.
++5. Leo has his own order. Pinning the same cards, moving them or never
++   arranging his list changes nothing on Maya's, and the other way round.
++
++Each choice moves the pin and saves the whole list in that order. A pin
++hidden because its card moved to a board you cannot open keeps its place
++and comes back there. **All cards** has no order buttons. With JavaScript
++off the buttons work the same, since each is an ordinary form.
++
++Another **My pins** tab of the same person, on any device and through
++either server process, updates within about two seconds, as for a pin.
++Nobody else's tabs are told. Two moves sent at once, say from a laptop and
++a phone, apply one after the other, each to the order the other left. A
++move of a card that was unpinned in the meantime, or that the person can
++no longer open, answers 404 and saves nothing, as **Unpin** does.
++
++The form posts `card_id`, `to` (`top`, `up` or `down`) and the session
++token to `/pin-moves`. Only the session supplies the account. Anything else
++in `to`, a repeated field or a missing card answers 400.
++
+ ## Try a title change
+ 
+ With the poster pinned in both accounts after step 2, leave Leo's **My pins**
+@@ -175,6 +211,14 @@ was signed out each run one more. A sign-out and a sign-in that replaces
+ another session each run two more, one to find whose session it was and one
+ to save the signal.
+ 
++Arranging pins came after the invite link. **Top**, **Up** or **Down**
++runs the session, a read of that person's pins, one UPDATE for each pin
++whose place changed and the signal. The first arrangement of a list of
++thirty pins therefore runs up to thirty-three statements. Once every pin
++has a place, **Up** and **Down** change two places and **Top** changes
++the places down to the pin's own. A new pin has no place, so the next move
++after one numbers the list again.
++
+ The invite link came after the signals. A join through a link runs six
+ statements: the session, a read of the link, the count, the record of who
+ used the link, the membership and the signal. Making or replacing a link
+@@ -219,6 +263,74 @@ A server started on a database without the table still saves every change.
+ It refuses the WebSocket and logs an error for each attempt, so the pages
+ keep checking every three seconds, as they did before the signals.
+ 
++## Put in the pin order, and take it out
++
++The order needs migration `20261214224845`. It adds one column,
++`pins.sort_key`, with 0 in every existing row. 0 means "no place yet":
++those pins come first, newest first, which is exactly the order every
++list had before. Nobody's list changes until they press **Top**, **Up** or
++**Down**. Pressing one gives each of that person's pins a place from 1.
++Neither build ever deletes a place except with the pin itself.
++
++The previous build inserts pins without the column, so its pins also get
++0. That is why a rollback keeps working and why, back on this build, a pin
++made in between comes first, above the order the person had set.
++
++### Put it in
++
++Do all of these in one go. Don't run the two builds side by side; see
++below.
++
++1. Build this version as in [Run the compiled app](README.md#run-the-compiled-app)
++   and copy `board` to the server, next to the old one. Keep the old one.
++2. Stop **both** server processes. Open pages keep their list and show
++   "Couldn’t refresh your pins. Retrying…". A press made while both are
++   stopped gets an error from the browser or the balancer, and saves
++   nothing.
++3. Back up `tram.sqlite3` while both are stopped. Copy any
++   `tram.sqlite3-wal` file with it if there is one.
++4. Run `env -i ./board migrate` with the new build in the folder that holds
++   `tram.sqlite3`, or with `DATABASE_URL` set as the servers have it. It
++   exits 0. `go tool tram db:status` with `DATABASE_URL` pointing at the
++   file now lists `20261214224845` as applied.
++5. Start both server processes with the new build.
++6. Check: sign in, open **My pins**. The list is in the same order as
++   before and each pin has the order buttons. Open pages catch up by
++   themselves within a few seconds.
++
++### Take it out the same day
++
++1. Stop **both** server processes.
++2. Start both with the previous build. **Don't** run its `migrate`. It
++   refuses with "this build lacks an applied migration" and exits 1,
++   because the database has `20261214224845`. A deploy step that always
++   runs `./board migrate` fails here, so skip it. Don't restore the backup
++   either, and don't delete the migration's history row: the column must
++   stay for the order to survive.
++3. Check: **My pins** lists every pin, newest first, without order
++   buttons. Pin and unpin work. Open pages switch to the old list by
++   themselves.
++
++To put the order back in, follow **Put it in** again. Step 4 then has
++nothing to apply and exits 0. People find the order they had set. Pins
++they made in between come first, newest first. Pins they removed in
++between are gone, and the rest keep their order.
++
++Restore the backup only to undo the migration itself. That loses every
++pin, unpin and other change saved since the backup.
++
++### Why not one process at a time
++
++The two builds can share the database, but not one person's list. While
++one process runs each build, someone who arranged their pins gets the
++newest-first list from the previous build's process and their own order
++from this build's process. An open **My pins** page swaps between the two
++as its checks reach one process or the other. **Top**, **Up** and **Down**
++sent to the previous build's process answer with a bare "404 page not
++found" and save nothing. Nobody sees anyone else's pins either way, and
++people who never arranged see the same list from both. If one process
++must stay up, keep that window short.
++
+ ## Check a move or membership change
+ 
+ In a fresh demo Maya manages all three boards. Only managers of **both**
+@@ -437,6 +549,6 @@ link full or gone.
+ 
+ The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
+ check the card's current board. Losing access hides a saved pin until access
+-returns. The database allows one pin per account and card. The form posts
++returns, in its place in the person's order. The database allows one pin per account and card. The form posts
+ `card_id`, `pinned` and a session token to `/pins`. Only the signed-in session
+ supplies the account ID.
+diff --git a/app/views/layouts/page.html b/app/views/layouts/page.html
+index 6e7c958..6549b4d 100644
+--- a/app/views/layouts/page.html
++++ b/app/views/layouts/page.html
+@@ -51,6 +51,7 @@
+     .order button { min-width: 0; padding-inline: .7rem; color: #20312e; background: #e3e8df }
+     .order button:hover { background: #cfd8cb }
+     @media (max-width: 30rem) { nav .account { margin-left: 0; width: 100% } }
++    @media (max-width: 36rem) { .cards li:has(.order) { flex-wrap: wrap } .cards li:has(.order) .actions { width: 100%; justify-content: flex-start } }
+     turbo-frame { display: block }
+     [role="alert"] { color: #90351f; font-weight: 600; margin-bottom: 1rem }
+   </style>
+diff --git a/app/views/layouts/page_gen.go b/app/views/layouts/page_gen.go
+index 2098a34..33478e0 100644
+--- a/app/views/layouts/page_gen.go
++++ b/app/views/layouts/page_gen.go
+@@ -11,7 +11,7 @@ func Page(title string, content view.HTML) view.HTML {
+ 	var data0 view.Data
+ //line page.html:7
+ 	data0.Text(view.Text(title))
+-//line page.html:60
++//line page.html:61
+ 	data0.Include(content)
+ 	return templatePage.Render(data0)
+ }
+@@ -68,6 +68,7 @@ var templatePage = view.MustParse("page.html", `<!doctype html>
+     .order button { min-width: 0; padding-inline: .7rem; color: #20312e; background: #e3e8df }
+     .order button:hover { background: #cfd8cb }
+     @media (max-width: 30rem) { nav .account { margin-left: 0; width: 100% } }
++    @media (max-width: 36rem) { .cards li:has(.order) { flex-wrap: wrap } .cards li:has(.order) .actions { width: 100%; justify-content: flex-start } }
+     turbo-frame { display: block }
+     [role="alert"] { color: #90351f; font-weight: 600; margin-bottom: 1rem }
+   </style>
+-- 
+2.43.0
+

@@ -4,7 +4,11 @@
 
 **Status on 14 December 2026: Part 1 has run. For Part 2 the six
 maintainers' folders are made, and [the set-up](setup.txt) says what
-each was handed and how each is started.**
+each was handed and how each is started. Arm A's two maintainers have
+returned. Nothing is judged yet.** A first attempt is saved as
+`attempts/<copy>-first.patch` against the app handed over, with its
+commits one by one beside it, its report under `reports/` and the log
+of its commands under `logs/`.
 Drew sent the Lead [one question](brief.md) and left the timing, the
 feature, the method and the verdict to the Lead. This page is the
 plan. Two blind reviewers read its first version, a third agent

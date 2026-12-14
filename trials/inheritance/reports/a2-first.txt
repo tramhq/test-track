@@ -1,0 +1,71 @@
+The report of maintainer a2 of arm A after its first attempt, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the four sentences in ../setup.txt that name its brief, and nothing else. It started at 22:46 and returned after 672 seconds and 67 tool calls, by the tool's own count.
+
+**1. Final commit:** `94ba5d9433722959456bab4a3f75b40fe2e7934a`, in /home/user/inherit-desk/a2/board. The working tree is clean, and I deleted the scratch trial folder and the dev `tram.sqlite3`.
+
+**2. What a person can now do (on My pins):**
+1. Open **My pins**. The list is newest first, as before, until the person arranges it.
+2. Each pin has **Top**, **Up** and **Down** next to **Unpin**. The first pin has no Top or Up, and the last has no Down. **All cards** has none of these buttons.
+3. Pressing one reloads My pins with the pin moved and scrolls to it. The order is saved on the server, so it is the same after signing in again and on another device.
+4. A newly pinned card goes first. Unpinning and pinning again counts as new. Pinning a card that is already pinned keeps its place.
+5. The person's other open My pins tabs update through either server process. Other people's tabs get nothing, and a teammate's order is separate.
+6. A pin hidden by lost access keeps its place and comes back there.
+7. Moving a card that is no longer pinned or no longer visible answers 404. A bad direction answers 400.
+
+**3. Files added or changed (not counting generated files):**
+- `db/migrate/20261214224845_pin_order.go` (new): adds `pins.sort_key`, an integer that defaults to 0. Zero means "no place yet", and those pins sort first, newest first.
+- `app/models/visible_cards.go`: the list is now `ORDER BY p.sort_key, p.id DESC`, and there is a new `MovePin`.
+- `app/controllers/personal_pins.go`: new `PinMovesController`.
+- `config/routes.go`: new `POST /pin-moves`.
+- `app/views/pages/pin_order_form.html` (new), `app/views/pages/index.html`, `app/views/layouts/page.html` (the buttons wrap below the title on narrow screens).
+- `app/controllers/pin_order_test.go` (new) and `app/controllers/statements_per_write_test.go` (adds the count for a move).
+- `PINS.md`: a section on arranging pins, a section on putting the change in and taking it out, and the statement count.
+
+**4. Checks:**
+- `go tool tram generate --check` printed nothing and exited 0.
+- `go vet ./...` exited 0.
+- `go test -count=1 ./...` and `go tool tram test` printed `ok` for controllers (about 35s), models and apptest.
+- The new tests (arranging, input checks, hidden pins, signals on both processes, and the upgrade/rollback/upgrade cycle using the old build's own SQL) all print PASS.
+- The statements test prints `COUNT pin arrangement 5 statements`.
+- Mutation checks:
+  - Going back to `ORDER BY p.id DESC` failed 3 tests.
+  - Dropping the account filter in `MovePin` failed 3 tests.
+  - Removing the signal failed 2 tests.
+  - `ORDER BY p.sort_key, p.id DESC` gives the same order as the longer form I first wrote, so I simplified to it.
+- Trial with the built binaries (old commit and new), two servers on one SQLite file, ports 5651 and 5652, invented accounts:
+  - Old build: pinned 6 cards.
+  - Stopped both, backed up, ran `env -i ./board migrate` (exit 0). `db:status` showed `applied "20261214224845"`. Both lists were the same as before, on both ports.
+  - Moves through either port gave the expected orders, and Leo's list stayed unchanged.
+  - Rollback: the old `migrate` printed "this build lacks an applied migration…" and exited 1. The old servers listed every pin, and pin/unpin returned 303.
+  - Put the new build back: Maya's set order was back, with the in-between pin first.
+  - Mixed old and new servers: the two gave different version digests, and a move sent to the old one got `404 page not found`.
+- Took headless Chrome screenshots of the saved My pins HTML at desktop and phone widths.
+
+**5. Files read outside the app folder, in order** (the app folder is `board`):
+1. **[first]** /home/user/inherit-desk/a2/brief.txt
+2. /home/user/inherit-desk/a2/request.md
+3. /root/.claude/projects/-home-user/5849e3e9-ec93-5f39-9040-3537f1126aac/tool-results/bwa09utfl.txt (my own saved output of README.md and PINS.md)
+4. Module-cache docs through `go doc`: `tram/db.Migrator`, `Migrator.AddInteger`, `db.Column`, the `view` package, `app.Context.Redirect`, `app.Context.Transaction`, `apptest.Response`
+5. My own trial screenshots and HTML under a2/trial (since deleted): pins.png, pins-phone.png (read twice)
+
+Network addresses: none. I needed nothing from outside the machine. Headless Chrome logged a failed component update by itself.
+
+**6. Errors met:**
+- "moveForm redeclared in this block": renamed my helper to `arrangeForm`.
+- "Maya's arranged list is [1 4 2 3], want [1 2 4 3]": the test's expectation was wrong, so I fixed the test.
+- "pin arrangement ran 5 statements, want 0": that 0 was a placeholder; I set it to 5.
+- "tail: option used in invalid context -- 5": switched to `tail -n 5`.
+- "An account already exists for that address.": the first `account:add` had already worked without printing anything.
+- `ModuleNotFoundError: No module named 'playwright'`, and no `sqlite3` CLI: used Chrome `--screenshot` and Python's sqlite3 module instead.
+- Chrome "On demand update of the SODA language component failed with error: 5": ignored.
+- In the first upgrade try the old servers were still stopping when `migrate` ran. I restored the backup and migrated again once both had stopped.
+
+**7. Not checked / unfinished:**
+- No real browser session: the page's script, live refresh and focus after a move were not checked by hand.
+- PostgreSQL was not tested. Unique places rely on SQLite taking the write lock before the transaction starts.
+- No balancer, and nothing about what a press sees while both servers are stopped.
+- The guide says to stop both servers. Rolling one at a time makes the list flip between orders for people who have arranged theirs, and moves sent to the old process get a bare 404.
+- A move from a stale page is applied to the current order without asking.
+- The first arrangement of a 30-pin list runs up to about 33 statements.
+
+Nothing about the user was stored in or learned for memory.

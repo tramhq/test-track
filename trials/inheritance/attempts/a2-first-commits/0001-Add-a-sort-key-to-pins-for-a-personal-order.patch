@@ -1,0 +1,93 @@
+From c186a4a46fd8b8227542a26b7760f15b2271aa06 Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 22:48:58 +0000
+Subject: [PATCH 1/4] Add a sort key to pins for a personal order
+
+---
+ app/models/pin_gen.go                  |  8 +++++---
+ db/migrate/20261214224845_pin_order.go | 16 ++++++++++++++++
+ db/schema.json                         |  6 ++++++
+ 3 files changed, 27 insertions(+), 3 deletions(-)
+ create mode 100644 db/migrate/20261214224845_pin_order.go
+
+diff --git a/app/models/pin_gen.go b/app/models/pin_gen.go
+index 15b71f4..b8b943e 100644
+--- a/app/models/pin_gen.go
++++ b/app/models/pin_gen.go
+@@ -9,6 +9,7 @@ type Pin struct {
+ 	ID        int64
+ 	AccountID string
+ 	CardID    int64
++	SortKey   int64
+ }
+ 
+ type PinQuery struct {
+@@ -20,14 +21,15 @@ func (p Card) Pins() PinQuery { return PinQuery{cardID: p.ID} }
+ type PinParams struct {
+ 	_         struct{} // Use named fields. Migrations can change their order.
+ 	AccountID string
++	SortKey   int64
+ }
+ 
+ // Use pinProjection with readPinProjection. SELECT * can return a different column order.
+-const pinProjection = `"id", "account_id", "card_id"`
++const pinProjection = `"id", "account_id", "card_id", "sort_key"`
+ 
+ func readPinProjection(row db.Scanner) (Pin, error) {
+ 	var p Pin
+-	err := row.Scan(&p.ID, &p.AccountID, &p.CardID)
++	err := row.Scan(&p.ID, &p.AccountID, &p.CardID, &p.SortKey)
+ 	return p, err
+ }
+ 
+@@ -39,7 +41,7 @@ func (q PinQuery) Create(ctx db.Context, params PinParams) (Pin, error) {
+ 		return Pin{}, err
+ 	}
+ 	return readPinProjection(ctx.DB().QueryRowContext(ctx,
+-		`INSERT INTO "pins" ("account_id", "card_id") VALUES ($1, $2) RETURNING `+pinProjection, params.AccountID, q.cardID))
++		`INSERT INTO "pins" ("account_id", "card_id", "sort_key") VALUES ($1, $2, $3) RETURNING `+pinProjection, params.AccountID, q.cardID, params.SortKey))
+ }
+ 
+ func (q PinQuery) Last(ctx db.Context) (Pin, error) {
+diff --git a/db/migrate/20261214224845_pin_order.go b/db/migrate/20261214224845_pin_order.go
+new file mode 100644
+index 0000000..9d44109
+--- /dev/null
++++ b/db/migrate/20261214224845_pin_order.go
+@@ -0,0 +1,16 @@
++package migrate
++
++import "github.com/tramhq/tram/db"
++
++func init() {
++	db.Migration("20261214224845", func(m *db.Migrator) error {
++		// A person's own order for their pins. Zero means the pin has no
++		// place yet. Those pins come first, newest first, which is the
++		// order every list had before this column. Every existing row gets
++		// zero, so nobody's list changes until they arrange it. Builds
++		// from before this column insert pins without it, so a pin made
++		// through one of them also gets zero and comes first. Arranging
++		// a list numbers that person's pins from 1, top to bottom.
++		return m.AddInteger("pins", "sort_key")
++	})
++}
+diff --git a/db/schema.json b/db/schema.json
+index 55cdb1c..8d19d46 100644
+--- a/db/schema.json
++++ b/db/schema.json
+@@ -160,6 +160,12 @@
+       "type": "integer",
+       "nullable": false,
+       "references": "cards"
++    },
++    {
++      "name": "sort_key",
++      "type": "integer",
++      "nullable": false,
++      "default": "0"
+     }
+   ]
+ }
+-- 
+2.43.0
+
