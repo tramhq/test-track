@@ -102,7 +102,8 @@ reads, decides and writes is.
 
 Board now owns about 450 lines and one table that exist only because of
 what Tram leaves out, and 143 more for a statement counter its tests
-use. Remove them when a newer Tram lets Board pass [the same run](../trials/quiet/README.md#run-it)
+use. The code review's fixes later brought the 450 to about 560.
+Remove them when a newer Tram lets Board pass [the same run](../trials/quiet/README.md#run-it)
 without them.
 
 Every save pays for the signal. A reviewer counted the statements each

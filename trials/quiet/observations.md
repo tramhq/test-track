@@ -657,6 +657,37 @@ test of that moment alone, and lost no request in 700 rounds. So the
 cause is not shown. A second failure would reopen it. The replay has
 no recorded failure on the old pin in about ten hosted runs.
 
+### After the code review's fixes
+
+The second job on the branch, at `477507a`, changed Board's code to
+answer [the code review's nine points](reviews/README.md#what-was-done-about-the-app-code).
+An AI coding agent made the change and ran the whole trial on its
+result. The Lead ran Board's checks and the browser count.
+
+| Check | Before the fixes, new pin | After |
+| --- | --- | --- |
+| A quiet minute, one tab | 1 list read, 1 session lookup, 30 relay reads | 1, 1, 30 and one look back at the newest signal number |
+| Nine edits through the other process | 9 of 9, slowest 1.97 s | 9 of 9, slowest 1.95 s |
+| Signed out through the other process | 1.87 s | 1.88 s |
+| `crossed`, eight pairs of saves | 8 crossed, at most 38 ms apart, slowest 1.96 s | 8 crossed, at most 44 ms apart, slowest 1.94 s |
+| `phase`, 18 saves | 18 shown, slowest 2.07 s | 18 shown, slowest 2.06 s |
+| The control with a deaf reader | outside observations 4, 7 and 8 | the same |
+| `flap.py --app board --after 0.3`, sockets in 20 s | 7 and 7 | 7 |
+| `controller error` lines in a full run | 1 | 0 |
+| Version reads when the tab comes back, six runs | 2 each time | 1 each time |
+| Version reads for the page's own Unpin, six runs | 2 each time | 1 each time |
+| Statements for a pin, unpin, rename, move or removal | 3 | 3 |
+| Board's checks, with the race detector on the app tests | pass | pass |
+
+The look back is the one number that moved, and Board's code moved it.
+Hand-written app lines outside generated files, tests and guides grew
+by 130 added and 17 removed, so the relay and its signal now cost
+Board about 560 lines where the finding counted about 450.
+
+Not checked: the look back at its real one-minute pace on a running
+server, since its test shortens the wait. How the random reconnect
+wait spreads many tabs. Any of it on PostgreSQL.
+
 ## What each agent was given and what it reported
 
 Every builder and reviewer in this trial was an AI coding agent started

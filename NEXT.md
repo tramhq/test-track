@@ -18,14 +18,14 @@ maintainer a feature that needs such a save and see what they write.
   checks the responses and the final screen independently. [The quiet list](findings/003-quiet-list.md)
   keeps My pins current across two processes with a signal and a relay
   that Board owns.
-* Board's own code is as it was at `c32db1f`. It uses three SQLite
-  migrations. Its pin is public Tram `7ecde694adb9` from the branch
-  `pin/tram-head` on. An open My pins page waits on a WebSocket and reads
+* Board's code is as `477507a` left it, which answered a code
+  review's nine points. It uses three SQLite migrations. Its pin is
+  public Tram `7ecde694adb9` from the branch `pin/tram-head` on. An open My pins page waits on a WebSocket and reads
   again under its own login. A quiet tab costs 1 list read a minute
   where it cost 19. An edit through the other process shows in about
   two seconds, 2.07 s at worst. [The same numbers](trials/quiet/observations.md#board-on-the-new-pin)
   came out on the new pin. Keep the [rollback check](trials/titles/README.md#repeat-the-rollback).
-* Board carries about 450 lines and one table only because of what Tram
+* Board carries about 560 lines and one table only because of what Tram
   leaves out. [Requests U5 to U8](findings/upstream.md#requests) say
   what would let Board delete them. None has been sent. U10 is new: a
   visitor who closes a tab mid-request is logged as a server error.
