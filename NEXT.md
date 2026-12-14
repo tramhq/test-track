@@ -152,7 +152,7 @@ Decide these before reading an attempt.
   at the same moment through both processes. Exactly one may join.
   Neither may see an error page. Release the two requests together
   from a program. Clicks in a browser cross only sometimes, and the
-  quiet trial [was misled by that once](trials/quiet/observations.md#a-stall-that-belonged-to-the-measuring-program).
+  quiet trial [was misled by that once](trials/quiet/observations.md#two-saves-at-the-same-moment).
   Print how far apart the two saves ran and count only the pairs that
   crossed.
 * A new member is a new way to gain access. An open My pins list hears
