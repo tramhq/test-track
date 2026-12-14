@@ -1,0 +1,78 @@
+The script that started the two agents who checked the last corrections to pull request 7, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent of the second kind, the name
+is replaced here by <second kind>, in 1 place. An agent with no model
+named is of the first kind, as the Lead is. Nothing else is changed.
+It was given the commit to check, 7fd0010, and the commit the three checkers before them read, 453891f.
+Their returns are last-answers.txt and last-rebuild.txt.
+
+export const meta = {
+  name: 'pr7-last-check',
+  description: 'Two agents who did not make the last corrections to pull request 7 check them: one holds each against the files, one runs the changed rebuild blocks',
+  phases: [
+    { title: 'Check', detail: 'one agent on the corrections, one on the rebuild page as it now stands' },
+  ],
+}
+
+const HEAD = args.head
+const BEFORE = args.before
+
+const SHARED = `Report facts and observations only: what you read, the commands you ran, what they printed, what you could not verify. Do not write an account of how you reasoned. Never name an AI product, model or vendor in what you write.
+
+You work alone. Make your own folder as told below and work only there. You may read: your own clone, the copies of Board the trial judged at /home/user/judge/copies/{base,a,b,c,d}/board (read-only), and Tram at the pinned revision at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9 (read-only). Read nothing else on this machine outside your own folder unless this brief names it, and no other agent's notes. Change nothing outside your own folder. Push nothing. Post nothing anywhere. Start no browser and no session of trials/invite/judge.py.
+
+The repository is https://github.com/tramhq/test-track (public). Clone it from the network into your folder and check out commit ${HEAD}. The branch is trial/invite, the work of pull request 7.
+
+Your return is saved in the repository word for word, so write it as plain text that a stranger can follow, with file:line for every claim about a file and the command and its output for every claim about a run.`
+
+const ANSWERS = `${SHARED}
+
+Your folder: /home/user/review/pr7-last (make it; clone into /home/user/review/pr7-last/repo; scratch in /home/user/review/pr7-last/scratch).
+
+WHAT THIS IS. Pull request 7 was reviewed, the review was answered, and three agents then checked the answers at commit ${BEFORE}. Their returns are in the clone: trials/invite/reviews/pr7/check-answers.txt, check-numbers.txt and check-rebuild.txt. The Lead of the project then corrected the pages in the commits after ${BEFORE}, up to the commit you have. The page trials/invite/reviews/pr7/README.md, section "The check of the answers", says what was done about each thing those three found. Nobody but the Lead has checked those last corrections. You are that check. You have not been told what the Lead hopes you find.
+
+DO THIS.
+1. Run \`git diff ${BEFORE} HEAD --stat\` and read every added or changed line in every .md file (\`git diff ${BEFORE} HEAD -- '*.md'\`). Also note which other files changed.
+2. For each item B1 to B17 of check-answers.txt, each entry of check-numbers.txt marked DOES NOT HOLD or as resting on the Lead's reading or incomplete, and each of the seven sentences in section D of check-rebuild.txt: find what the pages say now and say whether the answer given for it in "The check of the answers" is TRUE, PARTLY TRUE or FALSE against the files at this commit. Give file:line and the evidence. Check the evidence yourself in the saved files (the maintainers' reports under trials/invite/reports and trials/invite/second/reports, the patches under trials/invite/attempts and trials/invite/second/attempts, the saved output under trials/invite/out, the copies, Tram at the pin). Do not take a page's word for another page.
+3. For every sentence the diff added that states a number, a quotation, or what a file, a report, a log or a run shows: check it against the saved files and mark it HOLDS, DOES NOT HOLD or CANNOT BE CHECKED FROM HERE, with the evidence. This includes the new entry at the end of LOG.md, the row for finding 4 in README.md, the rows U10, F8, F9 and F10 in findings/upstream.md, the changed passages of findings/004-invite-link.md, trials/invite/observations.md, trials/invite/rebuild.md and BASELINES.md, and the whole of trials/invite/reviews/pr7/README.md as it now stands (its counts, such as "38 held and four held in part" and "42 groups", included).
+4. trials/invite/out/ledger.tsv should hold 97 sessions in 304 rows, and trials/invite/out/session-097-d-measure-answered.txt should be the session the return check-rebuild.txt describes. Check both against what the pages say of them. Compare the result lines of session 97 with those of session 92 (trials/invite/out/session-092-d-measure-answered.txt).
+5. AGENTS.md has a section "The front page". Hold the new row 4 of README.md against its rules and say which rule, if any, it breaks.
+6. Search the lines the diff added, in every file, for the name of any AI product, model or vendor. The pages say "an AI coding agent", "first kind", "second kind". Report any hit with file:line. The last lines of a commit message are the tool's own and are not a hit.
+7. From the clone root run and report the exit status and last line of each: \`python3 bin/check-handoff\`, \`python3 -m unittest discover -s bin\`, \`python3 -B -m unittest trials.invite.test_judge\`.
+
+HOW TO REPORT. Start with one line: either "NOTHING FALSE FOUND" or "FALSE: n" with the count. Then three lists.
+- FALSE: a sentence of a page at this commit that a saved file, the copies or Tram at the pin shows to be false, or a command on a page that fails as written. Give the sentence, file:line, and the evidence.
+- SMALLER: anything else worth saying: unclear, incomplete, a page that disagrees with another in wording but not in fact, a link that could be better.
+- NOT CHECKED: what you did not or could not check, and why.
+The project will merge unless the FALSE list has an entry, so put there only what you can show, and put everything you can show there. Do not soften a false sentence into SMALLER and do not promote a matter of taste into FALSE.`
+
+const REBUILD = `${SHARED}
+
+Your folder: /home/user/review/pr7-last-rebuild (make it; clone into /home/user/review/pr7-last-rebuild/repo). You may also read, and only read, the one file /home/user/review/pr7-rebuild-2/judge/repo/trials/invite/out/session-097-d-measure-answered.txt.
+
+WHAT THIS IS. The page trials/invite/rebuild.md in the clone has three shell blocks that build again the folders a trial's reviewers worked in. The second of them, under "The reviewers' folder, first round", was changed in the last commit: it used to clone the whole repository and now starts an empty repository and fetches one commit. Nobody but the project's Lead has run it as it now stands. You run it.
+
+DO THIS.
+1. Set these three before anything else, so that nothing is written outside your folder, and say in your return that you set them: \`export TMPDIR=/home/user/review/pr7-last-rebuild/tmp GOCACHE=/home/user/review/pr7-last-rebuild/gocache\` (make both folders) and \`judge=/home/user/review/pr7-last-rebuild/judge\` (do not make it; export it). Wait until \`pgrep -fc "trials\\."\` prints 0 before you start block 1, and say what it printed.
+2. From the clone root, run the three blocks of trials/invite/rebuild.md exactly as written, in order, copying each from the page. The first prints the folder it made; export that as \`handoff\` for the second. The second fetches from the network; that is allowed. If a block fails, report the exact output, then say the smallest change that makes it run, mark it MY CHANGE, and go on.
+3. Report each block's exit status and what it printed (first and last line if long).
+4. Compare each of the five folders $judge/copies/{base,a,b,c,d}/board with /home/user/judge/copies/<name>/board using \`diff -r\`. Report each exit status.
+5. In $judge/repo report, with the command and its output: the commit HEAD is at and its subject; \`git rev-list --all | wc -l\`; \`git remote -v\`; \`git branch -a\`; \`git for-each-ref\`; whether \`git cat-file -e ${HEAD}\` succeeds; \`git log --all --oneline -- trials/invite/reports trials/invite/second/reports trials/invite/observations.md findings/004-invite-link.md | wc -l\`; and whether any of those four paths exists in the working tree. Then say whether each sentence of the two paragraphs that follow the second block on the page (they begin "The folder fetches one commit" and "The block then copies in") is true of the folder you built. For "theirs held the same 92 commits" you cannot see the reviewers' own folder: say so.
+6. In $judge/repo run \`python3 -B -m unittest trials.invite.test_judge\` and report the exit status and last lines. List the files of $judge/briefs and compare the count and names with what the page says the two blocks copy.
+7. In your clone: count the sessions and rows of trials/invite/out/ledger.tsv (the page trials/invite/observations.md says 97 sessions in 304 rows). Compare trials/invite/out/session-097-d-measure-answered.txt byte for byte with the one file you may read outside your folder, and report the result.
+8. Read the whole of trials/invite/rebuild.md as it now stands. List every sentence that is false, unclear or describes a block otherwise than it is, with its line number and why. Check each link on the page resolves in the clone, the two in-page anchors included. For the sentence that \`git log -1 --format=%h 8a0a057 -- board\` prints the commit of Board the trial handed over, run it in your clone and report what it prints.
+
+HOW TO REPORT. Start with one line: "ALL THREE BLOCKS RAN AS WRITTEN" or what did not. Then the numbered results in the order above. End with what you left on the machine and what you could not check.`
+
+const JOBS = [
+  { key: 'last-answers', prompt: ANSWERS, model: undefined },
+  { key: 'last-rebuild', prompt: REBUILD, model: '<second kind>' },
+]
+
+phase('Check')
+const results = await parallel(JOBS.map(j => () => {
+  const opts = { label: `check:${j.key}`, phase: 'Check' }
+  if (j.model) opts.model = j.model
+  return agent(j.prompt, opts).then(r => ({ key: j.key, result: r }), e => ({ key: j.key, error: String(e && e.message || e) }))
+}))
+return { results }
