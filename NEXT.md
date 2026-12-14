@@ -5,9 +5,10 @@ keep it correct on two server processes?** On the Tram Board used
 until 14 December 2026 such a save [failed at once](trials/quiet/observations.md#a-transaction-that-reads-first-fails-at-once)
 when another process was writing. Tram changed that within hours of
 our finding, and Board's pin has moved to the Tram that holds the
-change. One thing comes before the question can be asked fairly:
-answer what a reviewer found in Board's own code. Then give a
-maintainer a feature that needs such a save and see what they write.
+change. Board's own code has since answered what a reviewer found in
+it. What is left before the question can be asked is under
+[In flight](#in-flight). Then give a maintainer a feature that needs
+such a save and see what they write.
 
 [Lead instructions](AGENTS.md) · [Why we got here](LOG.md) · [Baselines](BASELINES.md) · [Asked of Tram](findings/upstream.md)
 
@@ -52,16 +53,24 @@ maintainer a feature that needs such a save and see what they write.
   branch `pin/tram-head`.
 * Known limits of the quiet list: a change made by SQL with no request
   shows at the one-minute check. A crash between a change and its
-  signal waits for that check too. Nobody ran several processes on
+  signal waits for that check too. After rows are deleted from
+  `pin_signals`, as after a restore, every process must restart. One
+  left running never relays a signal numbered at or below the highest
+  it has read, and notices only while the newest number is still below
+  that. What a server restart costs with many tabs was counted once,
+  with 12 tabs, and is otherwise unknown. Each tab reads the version
+  at the moment its socket closes, and nothing spreads those reads.
+  The reconnects that follow are spread only when the server is away
+  longer than the first waits. Nobody ran several processes on
   PostgreSQL, a balancer, HTTPS or a third process.
 * The Lead, both maintainers and both reviewers were AI coding agents
   of one kind. No person has repeated a run.
 * **The vision gained a question on 14 December 2026**, from Drew:
   [how far can one binary and a database take us?](VISION.md#how-far-can-one-binary-and-a-database-take-us)
   [benchmarks/](benchmarks/README.md) holds the method and a proposed
-  first trial. Nothing there has run. The pin move and the invitation
-  trial stay first. The open questions below on the slow read, on
-  PostgreSQL and on several copies are where it lands.
+  first trial. Nothing there has run. The pin move is done. The
+  invitation trial still comes first. The open questions below on the
+  slow read, on PostgreSQL and on several copies are where it lands.
 
 ## In flight
 

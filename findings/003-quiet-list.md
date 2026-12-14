@@ -153,14 +153,28 @@ must fail. The reviews found nothing lost and nothing leaked in Board's
 code. They found nine small defects in it. [Every point and its answer](../trials/quiet/reviews/README.md).
 
 **The nine defects were answered in pull request 3**, after the pin
-move and apart from it. A relay now notices within about a minute when
-the signal numbers start again, as after a restore. That costs one
-more statement a minute on a process with a tab, so the 30 relay reads
-above are now 30 and one look back. A closed tab no longer leaves a
-server error in the log. Returning to the tab and the page's own Unpin
-read the version once where they read it twice. Every other number on
-this page came out the same on the new pin with the fixes.
+move and apart from it. A relay with nothing to relay now looks back
+about once a minute. That costs one more statement a minute on a
+process with a tab, so the 30 relay reads above are now 30 and one look
+back. It notices signal numbers that start again, as after a restore,
+only while the newest number is still below the one it had reached. A
+signal numbered at or below that one is never relayed. So every process
+must restart after rows are deleted, as after a restore. A closed tab
+no longer leaves a server error in the log for `/pin-version`.
+`GET /pins` and `GET /cards` still log one when a visitor leaves
+mid-request, 102 and 119 times in 400 requests cut short in a
+reviewer's test. That is [request U10](upstream.md#requests). Returning
+to the tab and the page's own Unpin read the version once where they
+read it twice. Every other number on this page came out the same on
+the new pin with the fixes.
 [What changed and how it was shown](../trials/quiet/reviews/README.md#what-was-done-about-the-app-code).
+The blind reviewer of pull request 3 showed the two limits above. It
+also found two numbers this page does not carry that the fixes had
+moved. A tab whose socket cannot open showed a change about 3 s after
+the reader returned to it, where it had shown it at once. Board's page
+tried a failing socket 8 times in 20 s where it had tried 7. Both were
+changed in answer: the first shows at once again and the second is 6.
+[The counts](../trials/quiet/observations.md#after-the-second-blind-review).
 
 Board `c32db1f`, from `3d5b09c` · Tram `48de5321250d` · Fizzy `64df0b6fdd34`
 

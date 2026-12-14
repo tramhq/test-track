@@ -506,6 +506,12 @@ in Board's code and not shown: a tab that leaves while its socket is
 still opening cancels the relay's first read. That would be the code
 reviewer's third point and not Tram's.
 
+**Corrected 14 December 2026.** The line had been recorded on the old
+pin, for another cause. Both maintainers' reports have it for the new
+build serving a database without the table: [a-second.txt](trials/quiet/reports/a-second.txt)
+line 99 and [b-second.txt](trials/quiet/reports/b-second.txt) line
+122. The blind review of pull request 3 found the mistake.
+
 **Would reopen it.** A Tram on which either of the first two shapes of
 `crossed_test.go` fails, or the control stops failing. The logging
 copy showing that the error line comes from Tram.
@@ -527,6 +533,12 @@ request U10: an operator cannot tell a visitor who left from a
 database that failed. It had three sightings from three sources before
 it was written down. The entry above says no request U10 exists. It
 meant the rename. The number now belongs to this request.
+
+**Corrected 14 December 2026.** Two of those sightings were of an
+abandoned request, the code reviewer's and the Lead's. The
+maintainer's was the same kind of line from another cause: a stream
+closed for a session the server had ended. No visitor had left. The
+blind review of pull request 3 found the mistake.
 
 **Not explained.** The hosted delayed-titles replay failed once on the
 commit that moved the pin and passed when run again on the same
