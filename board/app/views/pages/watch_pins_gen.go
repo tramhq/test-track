@@ -145,14 +145,25 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
         live = false
         // Reconnect quickly after a connection that lasted. One that keeps
         // failing or dropping waits longer each time, up to eight seconds.
+        // A random part keeps tabs from all returning at the same moment
+        // after a server restarts.
         if (wasLive && Date.now() - since >= 8000) wait = 250
-        retry = setTimeout(listen, wait)
+        retry = setTimeout(listen, wait / 2 + Math.random() * wait / 2)
         wait = Math.min(2 * wait, 8000)
         // The server also closes the socket of a session that has ended.
         // A check then finds the sign-in page. Otherwise it starts the
         // quick checks that cover the time without a signal.
         if (wasLive) check()
       }
+    }
+
+    // Open a new socket. Its first signal starts the check. The quick timer
+    // covers a socket that cannot open.
+    function reconnect() {
+      listen()
+      if (checking || stopped || document.hidden) return
+      clearTimeout(timer)
+      timer = setTimeout(check, quick, true)
     }
 
     function hangUp() {
@@ -167,23 +178,38 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
     // A hidden tab neither listens nor checks. Catch up on return.
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return hangUp()
-      listen()
-      check()
+      reconnect()
     })
     // The browser reports a network change. The old socket can look open
     // long after the network went away, so start over either way. Offline,
     // the failed check shows the retry message at once.
-    for (const type of ["online", "offline"]) {
-      addEventListener(type, () => {
-        wait = 250
-        listen()
-        check()
-      })
-    }
+    addEventListener("online", () => {
+      wait = 250
+      reconnect()
+    })
+    addEventListener("offline", () => {
+      wait = 250
+      listen()
+      check()
+    })
+    // A form sent from this page, such as Unpin, leaves it. Don't answer the
+    // signal the change itself sends. If the page stays, as after a canceled
+    // submission, start over.
+    let resume = 0
+    addEventListener("submit", () => {
+      stopped = true
+      clearTimeout(timer)
+      hangUp()
+      resume = setTimeout(() => {
+        stopped = false
+        reconnect()
+      }, quick)
+    })
     // A canceled form submission leaves the same page open.
     addEventListener("pagehide", () => {
       stopped = true
       clearTimeout(timer)
+      clearTimeout(resume)
       hangUp()
     })
     listen()

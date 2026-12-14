@@ -51,8 +51,8 @@ that account's list may have changed. That covers a rename or move of a card
 they pinned and can open, their own pin or unpin in another tab and their
 removal from a board. Renaming a card Leo hasn't pinned sends his page nothing.
 
-A signal is an empty message. The page answers it by reading `/pin-version`
-as before. Only a session-specific digest comes back. A change triggers an
+A signal is a fixed message with no data. The page answers it by reading
+`/pin-version` as before. Only a session-specific digest comes back. A change triggers an
 ordinary read of `/pins`. Board checks the version again before updating the
 list in place. Titles, forms and tokens never travel over the socket. Try
 focusing **Unpin** with Tab. After a rename, pressing Enter should still
@@ -70,10 +70,11 @@ the poster as Maya, then set Leo's network back to online. His list should
 show the new title within a few seconds, and the message should clear.
 
 The page reconnects on its own, waiting a little longer after each failed
-attempt, up to eight seconds. It also reconnects when the browser reports
-that the network is back and when you return to a hidden tab. A hidden tab
-hangs up and sends nothing. Each new connection starts with a signal, so
-the page checks for anything it missed.
+attempt, up to eight seconds. Each wait has a random part, so tabs don't
+all return at the same moment after a server restarts. The page also
+reconnects when the browser reports that the network is back and when you
+return to a hidden tab. A hidden tab hangs up and sends nothing. Each new
+connection starts with a signal, so the page checks for anything it missed.
 
 While the socket is open the page also checks once a minute. That covers
 three cases the signal can miss.
@@ -124,15 +125,27 @@ While a process has at least one **My pins** page connected, it runs one
 small indexed read every two seconds, however many pages there are. One of
 its open streams does the reading for all of them, because Tram only lets a
 request send a signal. A process with no page connected reads nothing. Each
-page also keeps its own check once a minute. Saving a change costs one more
-statement than before for a pin, a removal, a sign-out, a replaced sign-in
-and a password reset. A rename or move saves its signals in the statement
-that used to look up who pinned the card.
+page also keeps its own check once a minute. After about a minute of reads
+that find nothing new, the reading stream also checks that the numbering
+has not gone back.
+
+Saving a change costs more statements than before. A pin, an unpin, a
+rename, a move, a removal, a password reset and a sign-in in a browser that
+was signed out each run one more. A sign-out and a sign-in that replaces
+another session each run two more, one to find whose session it was and one
+to save the signal.
 
 The numbering relies on SQLite letting one writer in at a time. On
 PostgreSQL two signals saved at the same moment could share a number, and
 a process could skip one. Check that before running several processes
 there.
+
+Keep the rows in `pin_signals`. Deleting the newest row hands its number
+out again. Restart the servers after restoring a backup. A process left
+running when the numbering goes back stops relaying until its reading
+stream notices, about a minute later, and starts again from the lowest
+number. Until then its pages catch up only through their own check once a
+minute.
 
 ## Upgrade an existing database
 
@@ -140,6 +153,12 @@ The signals need one new table. Stop the servers, back up `tram.sqlite3`
 and run `go tool tram db:migrate`, or `./board migrate` for a deployed
 binary. The migration adds `pin_signals` and changes no saved row.
 `go tool tram db:status` then lists `20261213231000` as applied.
+
+The build from before the signals still serves a migrated database, so a
+rollback works. Its `migrate` command refuses to run there, because the
+database has a migration that build lacks, and exits with status 1. A
+deploy step that always runs `./board migrate` therefore fails on rollback.
+Skip that step when rolling back.
 
 A server started on a database without the table still saves every change.
 It refuses the WebSocket and logs an error for each attempt, so the pages

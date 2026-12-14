@@ -34,16 +34,27 @@ type PinVersionsController struct{}
 func (*PinVersionsController) Index(ctx *app.Context) error {
 	session, err := auth.Require(ctx)
 	if err != nil {
-		return err
+		return ended(ctx, err)
 	}
 	if ctx.StreamRequested() {
+		// The stream sorts its own ordinary closes from failures.
 		return watchPins(ctx, session)
 	}
 	cards, err := models.ListCards(ctx, session.ID, true)
 	if err != nil {
-		return err
+		return ended(ctx, err)
 	}
 	return ctx.TextStatus(http.StatusOK, pinsVersion(cards, session.FormToken))
+}
+
+// ended drops the error of a check or handshake whose tab closed while it
+// was in flight. That ends the request too. Nobody is left to answer, and
+// nothing failed.
+func ended(ctx *app.Context, err error) error {
+	if ctx.Err() != nil {
+		return nil
+	}
+	return err
 }
 
 func (*PersonalPinsController) Index(ctx *app.Context) error {
