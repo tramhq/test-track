@@ -130,8 +130,13 @@ What the first run of the program said, before the fixes: copy B
 passed every observation it ran. Copy A failed observation 5 in two
 sessions out of two. A person who pressed Join just before the manager
 replaced the link was let in and then shown the page for a closed
-link. Nobody has yet decided whether to hand that back to a
-maintainer.
+link. [A second round is planned](trials/invite/second/README.md)
+that hands copy A, with a report in the manager's words, to two
+maintainers who have not seen it. It was written before the fixed
+program returned and runs only if that program still fails copy A.
+A step with no file to show for it has not happened: the round has
+run when `trials/invite/second/setup.txt` and two reports beside it
+exist.
 
 If you arrive and the last step shown is 1, the maintainers' session
 died with them. Their folders are outside this repository and are
