@@ -126,6 +126,19 @@ A number GitHub does not know ended with status 1. The block's
 expression for check runs, given a page of two, printed `missing:
 read 2 of 5 check runs`.
 
+### The address check
+
+Where the builder went beside this page or past it, and the Lead's
+answer to each.
+
+| What the builder did | Answer |
+| --- | --- |
+| Inside a link, an address's name also starts after `&` and `=`. C1 did not ask for that. | **Kept.** The mask then covers the address alone, a no-reply address after `to=` passes, and an inbox address there fails. `test_mask_inside_a_link_covers_the_address_alone` holds it. |
+| The program writes its output as UTF-8 whatever the machine's setting. C7 asked only for reading. | **Kept.** Without it a name in another script stops the check under the C setting with status 2, and a break in the Lead's script shows that. |
+| M05 has no test. C6 gave it one only if C3 rewrote its piece, and C3 did not. | **Stays without one.** The change M05 makes turns the check stricter. The one case the reviewer named for it, item 48's digit, now fails either way. |
+| The break "`.git` only" left [lead-breaks.py](lead-breaks.py). | **Accepted.** On the rewritten line it is the same change as the entry that takes the name `git` out. The Lead compared the two lines. |
+| Item 20, `pkg@1.2.rc`, still fails. | **Stays**, as C8 allowed. |
+
 ### What the Lead ran
 
 On the branch with both patches applied.
