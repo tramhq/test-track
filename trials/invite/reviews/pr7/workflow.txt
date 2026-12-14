@@ -1,0 +1,110 @@
+The script that started the three agents who reviewed pull request 7, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent of the second kind, the name
+is replaced here by <second kind>, in 2 places. An agent with no model
+named is of the first kind, as the Lead is. Nothing else is changed.
+The pull request's description was put at /home/user/review/pr7-description.md
+about a minute after the agents started.
+
+export const meta = {
+  name: 'blind-review-pr7',
+  description: 'A blind reviewer, a checker of numbers and an agent that follows the rebuild page review pull request 7 from fresh clones of the remote',
+  phases: [
+    { title: 'Review', detail: 'a blind reviewer and a checker of numbers, each from its own fresh clone' },
+    { title: 'Rebuild', detail: 'one agent follows the rebuild page and repeats one saved measurement' },
+  ],
+}
+
+const COMMON = `
+RULES FOR THIS JOB
+- Work only from a fresh clone of the public remote, made by you: git clone --branch trial/invite https://github.com/tramhq/test-track <your folder>. Never read or copy from /home/user/work, /home/user/test-track or any other checkout of this repository on the machine, except where this brief names a folder to compare against.
+- Write nothing outside your own folders. Push nothing. Open no issue, comment or pull request. Contact nobody. Use no network except that one clone and Go's module cache, which is already filled.
+- Do not read any other agent's transcript or working files.
+- Environment for any Go or Python command: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- The pinned Tram is read-only at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9
+- Your return is data for the Lead, not a message to a person. Facts and observations only: what the page says, what you observed, the file and line, the command and its output. Do not give an account of your reasoning or of how you went about it.
+- The repository calls every agent "an AI coding agent" of a "first kind" or a "second kind" and names no product or tool for them. Keep to that in your return.
+`
+
+const REVIEWER = `You are the blind reviewer of pull request 7 of the public repository tramhq/test-track. You have seen none of the work. The repository's Lead, an AI coding agent, asks you to assume that this pull request would mislead someone and to find where: a Lead who inherits the project with no memory, the Tram team reading the ledger, or an adopter reading the finding.
+
+Clone into /home/user/review/pr7-reviewer/repo and use /home/user/review/pr7-reviewer/scratch for anything else. The pull request is the branch trial/invite against main; "git diff origin/main...HEAD --stat" in your clone shows what it changes. Its description is in the file /home/user/review/pr7-description.md if that file exists; if not, say so and go on.
+
+Read first, in this order: AGENTS.md, VISION.md, NEXT.md, findings/README.md, findings/004-invite-link.md, trials/invite/README.md, trials/invite/second/README.md, trials/invite/observations.md, findings/upstream.md, the last four entries of LOG.md, trials/invite/rebuild.md.
+
+Then answer these, each with numbered points:
+
+1. THE FINDING. For each claim in findings/004-invite-link.md, does it follow from what is saved in the repository: the reviewers' returns under trials/invite/reports and trials/invite/second/reports, the outputs under trials/invite/out (ledger.tsv and the session files), the patches under trials/invite/attempts and trials/invite/second/attempts? List every claim that says more than the saved evidence, or that a reader would take to mean more than was run. A second agent is checking the numbers one by one, so spend your time on what the sentences claim and imply, on what is left out, and on the headline and the bold first paragraph.
+
+2. THE VERDICTS. The second round's plan (trials/invite/second/README.md) fixed R1 to R4 before any maintainer existed. Hold the section "What the reviewers found" of trials/invite/observations.md against the plan's own words. Is any verdict given that the plan's rule does not support? One verdict is said to be the Lead's judgement (a sentence copy C shows). Is it marked as the Lead's everywhere the verdict is given, including the finding, NEXT.md, README.md and the pull request's description?
+
+3. THE LEDGER FOR TRAM. findings/upstream.md gained rows U11, U12, F9, F10, F11 and I5 and new sentences in rows U4, F1 and F8. Is each fair to Tram and supported? Read the pinned Tram's source where a row says "read at the pin". Would the Tram team be misled about how often something happened, how much it cost, or whose code was at fault?
+
+4. THE HANDOFF. Could a Lead with no memory continue from NEXT.md, LOG.md and BASELINES.md alone? Follow NEXT.md's Next step, item 1, as a dry run in your clone: run its block but replace "git switch -c board/invite origin/main" with "git switch -c dry-run-board-invite" from the trial's branch, and say what each command printed and its exit status. Then undo it in your clone. Is anything the handoff relies on missing from the repository, wrong, or only on this machine?
+
+5. WHAT MUST NOT BE PUBLIC. Search everything the branch adds for: names of products, tools or models for any agent; email addresses of real people; secrets; anything private. Say what you searched for and what you found. Invented addresses at example.test are expected.
+
+6. THE CHECKS. Run and report the last lines of: python3 bin/check-handoff ; python3 -m unittest discover -s bin ; python3 -B -m unittest trials.invite.test_judge ; python3 -m unittest discover -s trials/pins. Do not start any session of trials/invite/judge.py and do not start a browser.
+
+7. ANYTHING ELSE that would mislead, in at most ten points.
+
+Mark each point: BLOCKS MERGE, SHOULD FIX or NOTE. End with a list of what you did not verify.
+${COMMON}`
+
+const CHECKER = `You are checking numbers and quotations in pull request 7 of the public repository tramhq/test-track. The repository's Lead, an AI coding agent, wrote new text from other agents' returns and saved outputs. Assume the text overstates or misquotes, and hold every number and every quoted string in it against the files it rests on.
+
+Clone into /home/user/review/pr7-checker/repo and use /home/user/review/pr7-checker/scratch for anything else. Start no session of trials/invite/judge.py and no browser. Reading, grep, awk, python3 for counting and "git apply --numstat" are enough.
+
+THE TEXT TO CHECK
+a. findings/004-invite-link.md, all of it.
+b. trials/invite/observations.md: the paragraph headed "Where this stands"; in "What the judging program saw", the paragraph that begins "Before the second round was judged"; the table row "Session 59" and the sentence on sessions 65 and 66; in "What Tram's change did here", the counts of crossed pairs and the paragraph "What the lock costs the one who waits"; all of "What the program still cannot see"; the last three bullets and the last paragraph of "How the judging was checked"; and under "The second round" everything from "Both copies pass R1 to R4" to the end of "What the reviewers found", then "The Lead's expectations, held against the two" and "What the plan said would change our minds".
+c. findings/upstream.md: the sentences of row U4 from "Seen from an application"; rows U11, U12, F1, F8, F9, F10, F11 and I5; the paragraph that begins "U11 and U12 came out of".
+d. BASELINES.md: the two rows that begin "A join that reads first" and "A person let in is never told".
+e. README.md: the section "Fourth trial".
+f. LOG.md: the entry "The invitation trial is judged, and what Board does next".
+g. NEXT.md: the opening paragraph, the State bullets that begin "Four findings stand", "The invitation trial ran" and "The ledger for Tram gained", and the section "Next step".
+
+WHAT IT RESTS ON
+- trials/invite/out/ledger.tsv and the session files beside it (session-NNN-...txt), out/second/ (waits.txt, changed.txt, the r4 folder, the tests folder, the earlier-case outputs), out/verify-3/, out/a1-dev/, out/a2-dev/.
+- The returns: trials/invite/reports/*.txt and trials/invite/second/reports/*.txt (c.txt and d.txt are the maintainers' own; judge-a1, judge-a2, judge-b and verifier-3 are the reviewers').
+- The patches: trials/invite/attempts/*.patch and trials/invite/second/attempts/*.patch. Line counts are meant to be "git apply --numstat" grouped as app, tests, guides and generated; the page says which files it counts as generated.
+- The plans: trials/invite/README.md and trials/invite/second/README.md.
+- For rows of the ledger that say "read at the pin": the pinned Tram, in particular app/http.go, auth/session.go, auth/password.go, auth/command.go, apptest/session.go, internal/generate/router.go, README.md and openwiki/requests.md.
+- For anything said of an earlier trial, that trial's own pages under trials/ and findings/.
+
+RETURN
+A table with one row for every number or quotation you checked: where the sentence is (file and a few of its words), what it says, the source (file and line or the command you ran), and one of HOLDS, DOES NOT HOLD (with the right figure or words) or CANNOT BE CHECKED FROM THE REPOSITORY. Then a list of sentences that state something as observed which the sources give only as a maintainer's or reviewer's own word, or as read and not run. Then what you did not check.
+${COMMON}`
+
+const REBUILD = `You are following one page of the public repository tramhq/test-track as a Lead with no memory would, to see whether it does what it says. The page is trials/invite/rebuild.md on the branch trial/invite.
+
+Clone into /home/user/review/pr7-rebuild/repo. Use /home/user/review/pr7-rebuild/judge as the page's "judge" folder and /home/user/review/pr7-rebuild/scratch for anything else. Run every block of the page as written, from your clone's root, in the page's order, setting only the variables the blocks ask for. For the block that needs the maintainers' folders or a step from another page that the rebuild page points to, follow the page it points to and say which lines you took from where. Record for every block: the exact command lines, the exit status and the last lines printed. If a block fails as written, record the failure first, then the smallest change that makes it work, marked as your change.
+
+Then compare what you built with what the trial's reviewers judged, which is still on this machine and which you may read but not change:
+- your judge/copies/base/board, a, b, c and d against /home/user/judge/copies/base/board, a, b, c and d, with diff -r (leave out .git folders if any);
+- the program files your judge/repo/trials/invite holds (judge.py, the adapters, test_judge.py, controls, out) against the clone's own trials/invite.
+
+Then repeat exactly one saved result from the folder you built. The page says the program needs a Python with Playwright at .local/browser in the judge's clone. Make it by linking the one this machine already has: ln -s /home/user/judge/repo/.local <your judge>/repo/.local , and say that you did. First run: pgrep -fc "trials\\." and go on only when it prints 0; if it prints another number, wait a minute and look again, up to twenty times, and report if it never printed 0. Then from your judge's repo root run the unit tests (python3 -B -m unittest trials.invite.test_judge) and then R1's measurement on copy C, which the saved commands file trials/invite/second/reports/judge-a2-commands.txt gives for the reviewers' paths; use your own paths for --app and --scratch. It takes a session number from your judge's own ledger and writes one session file there. Compare its result lines (LET IN, TURNED AWAY, every replacement took, error pages, and what the member all along was shown) with the saved trials/invite/out/session-080-c-measure-answered.txt. Start no other session.
+
+RETURN
+1. Each block: commands, exit status, last lines, and any change you had to make.
+2. Each comparison: the command and what it printed.
+3. The repeated measurement: the command, its exit status, the session file's result lines beside session 80's, and every difference other than paths, ports, codes and times.
+4. Every sentence of trials/invite/rebuild.md that did not hold when followed, with what happened instead.
+5. What you did not do.
+${COMMON}`
+
+const SCHEMA = { type: 'object', properties: { report: { type: 'string' } }, required: ['report'] }
+
+phase('Review')
+const [reviewer, checker] = await parallel([
+  () => agent(REVIEWER, { label: 'blind reviewer', phase: 'Review', schema: SCHEMA }),
+  () => agent(CHECKER, { label: 'checker of numbers', phase: 'Review', schema: SCHEMA, model: '<second kind>' }),
+])
+phase('Rebuild')
+const rebuild = await agent(REBUILD, { label: 'rebuild follower', phase: 'Rebuild', schema: SCHEMA, model: '<second kind>' })
+return {
+  reviewer: reviewer ? reviewer.report : null,
+  checker: checker ? checker.report : null,
+  rebuild: rebuild ? rebuild.report : null,
+}
