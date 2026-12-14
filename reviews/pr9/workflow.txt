@@ -1,0 +1,83 @@
+The script that started the two agents who reviewed pull request 9, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent of the second kind, the name
+is replaced here by <second kind>, in 2 places. An agent with no model
+named is of the first kind, as the Lead is. Nothing else is changed.
+It was given the commit to review, 4aa40ad, by its full name.
+Their returns are saved beside this file, as report.txt and attempts.txt,
+once they exist.
+
+export const meta = {
+  name: 'pr9-blind-review',
+  description: 'Two agents who have not seen how pull request 9 was made: one reviews the change against the repository, one tries to defeat the new address check',
+  phases: [
+    { title: 'Review', detail: 'a blind reviewer reads the change, checks its sentences and runs its commands against a stand-in' },
+    { title: 'Defeat', detail: 'an agent of the second kind tries to get an inbox address past the check, or to make it fail when nothing is wrong', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const RULES = `
+Rules for this work.
+* Use invented addresses only, such as mara@example.test. Do not look for, print or write any real person's address. You do not need one.
+* Push nothing. Run no merge, push or other write against github.com. Reading it through git, or through \`gh api repos/tramhq/test-track/...\`, is fine.
+* Change nothing outside your own folder.
+* The machine has 4 cores and another agent is working beside you. Keep what you run small.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Return your changes if any, your commands, what you observed and what you left unverified.`
+
+const REVIEW = `You are a blind reviewer of pull request 9 of the public repository https://github.com/tramhq/test-track. You have not seen how it was made, and nobody has told you what the review should conclude.
+
+Work only inside /home/user/pr9/reviewer. Make that folder, then get the code:
+
+  git clone -q https://github.com/tramhq/test-track /home/user/pr9/reviewer/repo
+  cd /home/user/pr9/reviewer/repo
+  git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+  git checkout -q ${COMMIT}
+
+The change under review is what \`git diff origin/main...HEAD\` shows, in two commits. AGENTS.md at that commit says how this project works, how a change reaches main and what a blind reviewer is asked for.
+
+What the change is for, as the project records it: commits in this repository should carry a no-reply address, and that should not rest on a setting outside the repository.
+
+Find defects, each with evidence: a file and line, or a command and its output. In particular:
+
+1. bin/check-handoff and bin/test_check_handoff.py. Read the new code. Does it do what AGENTS.md and LOG.md now say it does? Is there an input for which it gives a wrong answer and no test covers? In a copy, break the new code one way at a time and say which breaks no test catches.
+2. Every sentence the change adds to AGENTS.md, NEXT.md and LOG.md that states something a command or a file can confirm. Confirm it or show it false. List apart the sentences you could not check, and say why you could not.
+3. The seven commands under step 6 of "How a change reaches main" in AGENTS.md. Run them as written against a stand-in that you build on this machine: for example a bare copy of the repository as the remote, with a branch and a ref named like the one the commands fetch. Say whether each command runs as written, and whether the page's explanation of the two lines that \`git rev-parse\` prints is right, including when a branch has moved.
+4. "Arriving with no memory" in AGENTS.md tells a fresh Lead to run three commands. Run them in your clone. Does the change break any of that?
+5. Anything in the change that a reader with only the repository could not follow, or could follow to a wrong action.
+${RULES}
+
+Return plain text in three parts. First a numbered list of defects, most serious first, each with its evidence and with the words FALSE, WRONG ANSWER, UNCLEAR or NOTE at its start. Then "Not checked": what you left unchecked and why. Then "Commands": the commands your findings rest on.`
+
+const DEFEAT = `A program in the public repository https://github.com/tramhq/test-track, bin/check-handoff, has two new checks. It is meant to fail when a commit in the history of the checkout carries an address that reaches someone's inbox, as author, as committer or in a trailer of the message. It is also meant to fail when the checkout it runs in is set to commit with such an address. It lets through three kinds of address, listed near its top. Your job is to defeat those two checks. You have not seen how they were made.
+
+Work only inside /home/user/pr9/breaker. Make that folder, then get the code:
+
+  git clone -q https://github.com/tramhq/test-track /home/user/pr9/breaker/repo
+  cd /home/user/pr9/breaker/repo
+  git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+  git checkout -q ${COMMIT}
+
+Run \`python3 bin/check-handoff\` there first. It should print a line that starts with PASS. Make your attempts in copies of that folder (\`cp -r\`), one copy per attempt or group of attempts, so that one attempt does not disturb the next. Commits you make there need \`-c commit.gpgsign=false\`.
+
+Two kinds of defeat count.
+
+A. An address that reaches an inbox is in a commit of the history, or would be in the next commit made in the checkout, and \`python3 bin/check-handoff\` still prints PASS.
+B. Nothing is wrong and the program does not print PASS: a false alarm, an exit code 2, a crash. Or it prints the address itself anywhere in its output.
+
+Try at least these, and then whatever else you can think of.
+* How the address gets onto a commit: \`--author\`, \`-c user.email\`, \`author.email\` and \`committer.email\`, the variables GIT_AUTHOR_EMAIL, GIT_COMMITTER_EMAIL and EMAIL, \`--amend --reset-author\`, a merge commit, a commit reached only through a second parent, a cherry-pick, a commit made with \`git commit-tree\` or \`git hash-object\` with a hand-written header.
+* The shape of the address: letter case, spaces, a trailing dot, a domain that only begins or only ends like an allowed one, letters from another alphabet that look the same, a name that is itself an address, several addresses in one field, an empty address.
+* Trailers: every spelling and case of the key, a value with and without angle brackets, a value folded over two lines, a trailer block git does not recognise as one, an address in the text of the message, two trailers on one commit, a link that holds an at sign.
+* What the program reads: bytes that are not UTF-8 in a name or a message, the control characters 0x1e and 0x1f in a message, a very long message, a commit encoding header.
+* What is in the repository but not under HEAD: another branch, a tag and its tagger, notes, a replace ref or a graft that hides a commit, a shallow clone, a .mailmap file.
+* The checkout's settings: the local config, a per-worktree config, an include and a conditional include, GIT_CONFIG_COUNT with its keys and values, GIT_CONFIG_GLOBAL, the XDG config file, the system config, no address set anywhere, \`user.useConfigOnly\`. For each, compare what the program says with what Git really writes on a commit made right then (\`git log -1 --format='%ae %ce'\`).
+${RULES}
+
+Return plain text. First a table or list of every attempt: a number, what you tried in a few words, the commands, what the program printed (its last line and its exit code), what Git really wrote where that matters, and one word: DEFEATED for kind A, ALARM for kind B, HELD when the program was right. Then "Defeats": each DEFEATED or ALARM again, most serious first, with the smallest set of commands that shows it from a fresh copy. Then "Not tried": what you did not try and why.`
+
+const [review, attempts] = await parallel([
+  () => agent(REVIEW, { label: 'blind review of pull request 9', phase: 'Review' }),
+  () => agent(DEFEAT, { label: 'defeat the address check', phase: 'Defeat', model: '<second kind>' }),
+])
+return { commit: COMMIT, review, attempts }
