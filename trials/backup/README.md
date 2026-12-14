@@ -16,6 +16,10 @@ path, on one host. It cannot be the evidence on other hosts.
 
 This plan was committed before any run. It was changed after a
 [blind review](../invite/reviews/README.md) and before any run.
+[One section](#recorded-for-another-question-and-never-judged) was
+added later, on 14 December 2026 and also before any run. The readers
+of pull request 13 went over it twice, and [their reports and the
+answers](../../reviews/pr13/README.md) are kept.
 
 ## What is already known
 
@@ -285,8 +289,10 @@ Added on 14 December 2026, before any run and before a builder has
 this page. Drew asked what the next operator can find out when two
 people meet one change differently, and [the page on that question](../../questions/operator.md#case-2-a-save-that-waits-behind-a-backup)
 takes one case from this trial. For it the program keeps three more
-things in every run, the baseline too, so that every run carries the
-same load:
+things in the runs of observations 1 to 6: the baseline runs, the
+backup runs and the five runs in which a process is killed.
+Observation 7 is another program's run with a browser, and nothing
+more is kept there.
 
 * what each server process writes to its output, in a file for each
   process;
@@ -296,12 +302,23 @@ same load:
   names, sizes and times.
 
 These are things to record. Nothing is expected of them here, no
-observation above reads them, and no pass or failure changes. A
-process list and a listing once a second are a small load beside
-twenty saves a second. One more baseline run is made without them. If
-its slowest save lies outside the range of the three baseline runs
-that have them, that is reported as a measuring tool changing what it
-measures.
+observation above reads them, and no pass or failure is decided by
+them. They are a load all the same. The times of observations 2 and 3
+are taken with them running, and the next paragraph says how that is
+checked.
+
+**Whether keeping them changes what is timed.** After the rollback
+journal's own runs and in that mode only, twelve more runs are made:
+baseline and backup, each with the recordings and each without, three
+of each, taken in turn. They are not runs of record and no
+observation reads them. Each gives two numbers, the median time of a
+save and how many saves were answered with success. The recordings
+change what is measured when, for one of those numbers, the three
+runs with them all lie above the three without, or all below, in the
+baseline runs and in the backup runs alike. Three above three in one
+of the two alone happens by chance one time in ten. It is reported as
+that and as nothing more. Every number is reported. Three runs
+against three cannot show a small difference, and the result says so.
 
 ## Who checks
 

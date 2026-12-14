@@ -1,0 +1,112 @@
+Review of brief/operator at 37f4e01, a SHA-256 repository. My clone is /home/user/pr13/second/answers/repo.
+
+The saved read: I ran `sh questions/operator-read.sh /home/user/pr13/second/answers/repo` inside /home/user/tramhq/tram, whose origin/main is 8c87a98e…. It exited 0 with nothing on stderr and wrote 203 lines to /home/user/pr13/second/answers/read-mine.txt. `diff` against questions/operator-read.txt printed nothing.
+
+Links and anchors: I checked every relative link and anchor in questions/operator.md, reviews/pr13/README.md, NEXT.md, trials/backup/README.md and LOG.md with /home/user/pr13/second/answers/tools/links.py. None is missing.
+
+The three reports: `gh api repos/tramhq/test-track/issues/13/comments` returns the three reports posted at 23:35:00–02Z. I took the text between their ~~~~text fences and compared it with plan.txt, facts.txt and check.txt. `diff` found no difference for any of the three. Each reads as a raw return: setup lines with the clone path, line numbers that match `git show e050d60:questions/operator.md`, and "Not checked" lines.
+
+**Rows of reviews/pr13/README.md, in order**
+
+- Row plan.txt "21 points: 3 high, 8 medium, 7 low, 3 notes": HOLDS. plan.txt points 1–3 are HIGH, 4–11 MEDIUM, 12–18 LOW and 19–21 NOTE.
+- Row facts.txt "47 statements: 1 false, 5 overstated, 3 parts not checked": PARTLY.
+  - False #18 and overstated #14, #21, #23, #26 and #42 are right.
+  - Not checked is 4 parts, not 3: facts.txt:37 has one ("NOT CHECKED at merge time") and facts.txt:75 has three.
+- Row check.txt "every point stands but two … two falsehoods": HOLDS. P5 and P15 are PARTLY and the rest STANDS. check.txt:64-66 lists two unnamed falsehoods.
+- P1: HOLDS. operator.md:126-154 names copy a1, then a2, Pat and Sam, three steps, and "no case" at 137-138 and 153-154.
+- P2: HOLDS. The two comparisons with runs and rules are at operator.md:174-194. Why Board's counter has no plain twin is at 196-197. "Seven calls in four files": `grep -rn 'apptest.New(' board --include=*_test.go` prints 7 lines in 4 files.
+- P3: PARTLY. Five outcomes are at operator.md:249-255. The table at 262-267 covers every pair, with the last row as a catch-all. The pin move is out of the rule at 259-260. But see item 8: the third case opens a new gap.
+- P4: PARTLY. trials/backup/README.md:282-304 records three things with no expectation beside them. "Where a mode fails" is at operator.md:203. The extra baseline run is at backup README:301-303. The run is picked by rule, but the second person is not (item 11).
+- P5: HOLDS as "partly".
+  - origin/trial/inheritance d6c5999 (23:23:58Z) holds judge-brief.txt:65-68 "What the servers wrote … recorded and never judged". That is after e050d60 (23:18:52Z).
+  - judge-brief.txt:37-40 promises a second message for observation 11.
+  - Not checked: when the author started.
+- P6: HOLDS. operator.md:227-234.
+- P7: HOLDS.
+  - operator.md:133 says "Arms B and C run one process … no Rails copy is compared". trials/inheritance/README.md:304 agrees.
+  - LOG says "It is the third".
+  - The "line for every request" claim is gone. "Its ordinary log" remains at operator.md:274.
+- P8: PARTLY. The kinds are sorted by author at operator.md:32-40. But the relabelled first row of the observations table contradicts the page's own rule (item 6).
+- P9: HOLDS. NEXT.md In flight names `brief/operator` and pull request 13.
+- P10: HOLDS.
+  - Pull request 11's paragraph now says merged.
+  - The counts are 143/73: `git rev-list --count [--no-merges] 7ecde694..8c87a98` prints 143 and 73.
+  - Step 2 names 8c87a98e4cc1 and 9c17d6c287c3.
+  - The paragraph is dated. The agent kind is named at NEXT.md:201-202 and operator.md:123-124.
+  - Also true: "12 more" (`rev-list --count --no-merges 9c17d6c..8c87a98` prints 12; pin..9c17d6c prints 61).
+- P11: HOLDS. operator.md:167-172.
+- P12: HOLDS. operator.md:289-297.
+- P13: HOLDS. operator.md:115-124.
+- P14: HOLDS.
+  - operator.md:77-84 quotes Conn.Raw and names the limits.
+  - The saved range is now 13,16p;34,44p;53,57p, and operator-read.txt:44 holds "on this test pool".
+  - `git grep -n process 8c87a98 -- apptest/sql.go` prints nothing. The page's "one process" comes from REFERENCE.md:1656, which it calls the guide.
+- P15: PARTLY.
+  - One pattern, with what it leaves out, is at operator-read.sh:45-60.
+  - The counts 8, 1 and 6 match operator-read.txt:117-137.
+  - The answer and the page leave out three lines of the same search (item 3).
+  - "None is written for a request" is false as worded (item 3).
+- P16: HOLDS. operator-read.txt:183-185.
+- P17: PARTLY. The REFERENCE section and the liveBlog helper are saved at operator-read.txt:58-74, but not readers_test.go itself. The row does not say what the answer claims (item 5).
+- P18: HOLDS.
+  - The LOG title is "gets a page and two cases".
+  - The pull request description says "NEXT.md now says pull requests 9 and 12 are merged, and LOG.md has how the merge of 9 went".
+  - Note: the rest of the description is still the first version's text (item 9).
+- P19: DOES NOT HOLD. "Why this case" at operator.md:128-134 and 201-204 names none of the three decisions at 57-61 (item 7).
+- P20: HOLDS. No action was claimed.
+- P21: HOLDS. `GITHUB_ACTIONS=true python3 bin/check-handoff` printed "PASS 51 pages, 64 cited commits in history, 38 registered outside revisions, Tram pin 7ecde694adb9, 201 commits read …" and exited 0. I did not run it unhosted.
+- F14: HOLDS through P15, with item 3.
+- F18: HOLDS.
+- F21: HOLDS. operator.md:163 says "one setting behind". a-verify.patch:1329 has no `_txlock=immediate`, and operator-read.txt:196-203 saves it.
+- F23: HOLDS. The LOG's Rejected paragraph says "counts one pool". The row no longer says "returns a number for one".
+- F26: HOLDS. operator.md:303 says "one way … several limits".
+- F37: DOES NOT HOLD as labelled.
+  - The text answered ("three parts … could not be checked") is F38's (facts.txt:75).
+  - F37's own not-checked part, GitHub's answer at merge time (facts.txt:68), has no row.
+  - The fix of the words is true. The LOG now says "the Lead did not" and "The block's output was not saved".
+  - The PR 9 comment it links is dated 23:09:14Z, eight seconds after the merge at 23:09:06Z. It gives the same account.
+  - `git log -1 --format='%P %ae %ce' 877f53e` gives parents a6de265… and d0279a2…, and noreply addresses. `git rev-list --count 877f53e` prints 199.
+- F42: HOLDS. The LOG says "two pools in one test process". board/app/controllers/pin_signals_test.go:185-189 calls sqlcount.Open twice on one file.
+- Third agent, "two server processes": HOLDS. operator.md:35 says "tests that stand two routers on one file".
+- Third agent, the F35 remark: HOLDS. Nothing rests on it, and NEXT.md:11 says 143/73.
+- Lead ran the script, "wrote 203 lines": HOLDS. My run also wrote 203 lines with an empty diff.
+- Lead ran check-handoff, "last line is in the pull request's description, for the commit that carries this page": DOES NOT HOLD. `gh api repos/tramhq/test-track/pulls/13 --jq .body` has only "`python3 bin/check-handoff` passes on the branch: 50 pages" from the first version. It gives no last line and no commit. My hosted run at 37f4e01 says 51 pages.
+
+**False or newly broken**
+
+1. reviews/pr13/README.md:64 labels as F37 what is F38. F37 (facts.txt:68) is not answered.
+   - Correction: label the row "F37 and F38". Add that F37's not-checked part, GitHub's answer at merge time, rests on the Lead's account and the PR 9 comment.
+2. The counts at reviews/pr13/README.md:18 and :55 are wrong. The table lists 7 statements, leaving 40, not 41. Of those, 39 are marked TRUE, and F35 is marked "Not a statement of this change" (facts.txt:63).
+   - Correction at :55: "Of the other 40 it marked 39 true and one, F35, not a statement of this change."
+   - Correction at :18: "4 parts not checked".
+3. reviews/pr13/README.md:44 says "None is written for a request". That is false: operator-read.txt:117 shows app/http.go:348 logs failed and cancelled requests.
+   - The page and the answer also leave out three lines of the same search: auth/command.go:32, :41 and :43, all `fmt.Fprint(os.Stderr …)`, at operator-read.txt:120-122. They are a served-app package's account prompts.
+   - Correction at :44: "None is written for a request that succeeds."
+   - Correction at operator.md:104: add "and three prompts to standard error when an account is added from the command line".
+4. operator.md:107-108 says "Board's own source adds five lines about its relay". The saved search at operator-read.txt:173-181 prints nine: the five relay lines, three `log.Fatal` (board/main.go:24, cmd/migrate/main.go:14, cmd/demo/main.go:19) and cmd/demo/main.go:61 `fmt.Printf` of the development sign-ins. The first version counted the three Fatal lines; this one drops them.
+   - Correction: "five lines about its relay, three that end a program which cannot start, and one in the demo command".
+5. The P17 answer says "The row now says Tram's helper counts one pool, which can serve two routers, and Board's tests open two pools". The row at operator.md:164 does not say this. It still says "Read Tram's test across two routers first", which contradicts "It is read and saved".
+   - Correction: point the answer at the bullets at operator.md:83-88, and change the row to "Tram's test across two routers is read (operator-read.txt:58-74)".
+6. The observations table at operator.md:303 labels the counted session "Framework, once the pin moves. Using it means writing a test." But operator.md:36 says a new test that calls a Tram helper is "Written to find out". This is the same kind of defect as P8.
+   - Correction: change the Kind cell to "Written to find out: a new test calling Tram's `apptest.NewWithSQLCounts`, once the pin moves".
+7. The P19 answer says the case "is now chosen for the decision, and the page says why each". The two "Why this case" paragraphs at operator.md:128-134 and 201-204 give a reason, but no decision from 57-61.
+   - Correction: add one sentence to each that names the decision. For example, case 1 bears on whether Board keeps a per-request record with the process. Case 2 bears on whether a request goes to the Tram ledger.
+8. A new gap of the P3 kind. operator.md:284-287 says "The rule then reads three, and one not named is still enough". But the table at 262-267 is written for "The two outcomes" ("Both are …"), so with three cases its rows 2 and 3 are undefined.
+   - Correction: write rows 2 and 3 as "Every case is …", and the header as "The outcomes".
+9. The check-handoff row at reviews/pr13/README.md:79 is false (see that row above). The pull request description is still the first version's. It describes "what each of the three pieces of work records" and "says in its own comments how a counted session differs".
+   - Correction: put the last line of check-handoff at 37f4e01 into the description, or state that line in the row itself.
+10. reviews/pr13/README.md:81-82 says "A fresh agent then read … What it found is below", but :86 says "Not yet run".
+    - Correction: "A fresh agent will read the rewritten page against these answers. What it finds goes below."
+11. operator.md:211-212 picks the second person in case 2 as "the one whose request nearest to it in time was answered fastest". "Nearest" is not defined, which leaves the same kind of open choice as P1 and P4.
+    - Correction: "of the requests sent within one second either side of the start of that save, the one answered fastest".
+
+Not checked:
+- whether a builder or the judging author had started before the additions;
+- whether the brief matches what Drew sent, and whether it was sent "late";
+- whether the saved reports match the agents' actual returns, beyond the PR comments, which the Lead posted;
+- check-handoff without GITHUB_ACTIONS;
+- the full inheritance and backup plans beyond the lines cited;
+- Rails' default logging;
+- trials/invite/README.md beyond the "thirty pairs, one request to each process" lines, which hold at :160 and :176.
+
+Nothing from memory was used.

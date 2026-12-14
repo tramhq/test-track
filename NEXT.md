@@ -187,23 +187,26 @@ can explain why two people using Board met one change differently,
 with what an ordinary adopter has, and what becomes of Board's
 statement counters on the new pin. [Drew's brief](questions/operator-brief.md)
 is saved unchanged and [the Lead's reading and plan](questions/operator.md)
-are beside it. Two blind reviewers read the first version, a third
-agent checked their points, and [each point is answered](reviews/pr13/README.md).
+are beside it. Blind readers went over it twice, and [each point of
+both rounds is answered](reviews/pr13/README.md).
 It is not a trial and changes no trial's criteria. It takes two
 cases. In the inheritance trial, one process on the old version
 beside one on the new, run once by that trial's judging program after
 the first attempts are judged. In the backup trial, a save that waits
 behind a backup, for which [that plan](trials/backup/README.md#recorded-for-another-question-and-never-judged)
 now records three more things. Each case goes to a fresh agent with
-the users' words, and a second agent checks the answer. The pin move
+the users' words, and a second agent checks the answer. The Lead
+writes the cause first and puts only its SHA-256 in the log until the
+reader has returned, because this repository is public. The pin move
 settles what of three counters can go and whether a counted run
 behaves like a plain one. The page has the rule for when the Lead
 would recommend a separate trial. Every agent it needs is of the
 second kind until 20 December 2026. If the pull request is merged,
 nothing of the branch is left to do, and the page says what each
 piece of work still owes the question. What is read so far, not run:
-later public Tram counts SQL calls in a test, and neither Tram nor
-Board has a line that is written for a request that succeeds.
+later public Tram counts SQL calls in a test, neither Tram nor Board
+has a line that is written for every request, and the Lead's
+statement log does not build on public `main` until it is rewritten.
 
 **The plan for a new question from Drew is on `main`, and the branch
 `trial/inheritance` holds its run.** On 14 December 2026 Drew
@@ -327,13 +330,18 @@ link's join. Then try what Tram's D165 offers for [row I3](findings/upstream.md#
 On the same branch, [the three statement counters](questions/operator.md#the-pin-move-three-counters)
 are settled: what can go, what still copies a setting or needs a
 build of its own, and whether a counted run behaves like a plain one.
-The page names each run and the rule it is read by.
+The page names each run and the rule it is read by. One of them
+comes first of all, at the old pin: the comparison of the Lead's
+statement log against a plain build. That log changes a line of Tram
+which public `main` no longer has, so on the new pin it must be
+rewritten or retired, and the page asks for the hours that takes.
 
 **3. Run the backup trial.** [Its plan](trials/backup/README.md) names
 the old pin. Change that one line, with a log entry, before any run.
 Its program also keeps [three things for Drew's second question](questions/operator.md#case-2-a-save-that-waits-behind-a-backup),
-outside its criteria, and a slow save of its run then goes to a fresh
-agent to explain.
+outside its criteria, and makes twelve more short runs to show
+whether keeping them changes what is timed. A slow save of its run
+then goes to a fresh agent to explain.
 
 ## Reviewer only
 
@@ -432,7 +440,8 @@ entry.
 13. **Can the next maintainer say why two people met one change
     differently, with what an ordinary adopter has?** Drew's question
     of 14 December 2026. As read, neither Tram nor Board writes a
-    line that is written for a request that succeeds. [The page](questions/operator.md)
+    line for every request, or one that names a person, a process or
+    a time taken. [The page](questions/operator.md)
     names the two cases that answer it and has the rule for when it
     would become a trial of its own.
 

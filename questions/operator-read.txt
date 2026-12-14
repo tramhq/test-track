@@ -201,3 +201,21 @@ $ sed -n '1325,1331p' trials/quiet/attempts/a-verify.patch
 +		name:  name + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)",
 +		inner: inner,
 +		log:   &statementLog{out: out},
+
+The line the Lead's statement log changes in Tram, at each revision, and the two programs here that change it.
+
+$ git grep -n 'sql.Open' 7ecde694adb97a70bc272eeed1f4463cb93c98f6 -- db/db.go
+db/db.go:122:	pool, err := sql.Open(driver, name)
+
+$ git grep -n 'sql.Open' 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e -- db/db.go
+db/db.go:191:	open := sql.Open
+
+$ grep -n '^OPEN = \|code.count(OPEN)' trials/quiet/measure.py trials/invite/judge.py
+trials/quiet/measure.py:35:OPEN = "sql.Open(driver, name)"
+trials/quiet/measure.py:66:    require(code.count(OPEN) == 1, "review the statement counter against this Tram revision")
+trials/invite/judge.py:196:OPEN = "sql.Open(driver, name)"
+trials/invite/judge.py:450:        require(code.count(OPEN) == 1, "review the statement logger against this Tram revision")
+
+$ grep -n '^PIN = \|endswith(PIN)' trials/invite/judge.py | cut -c1-170
+194:PIN = "7ecde694adb9"
+444:    require(module.name.endswith(PIN), f"the copy pins {module.name}, and the plan runs Tram {PIN}")

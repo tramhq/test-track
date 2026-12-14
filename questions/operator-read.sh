@@ -81,3 +81,16 @@ echo "(end of output)"
 echo
 show "sed -n '1325,1331p' trials/quiet/attempts/a-verify.patch"
 sed -n '1325,1331p' "$REPO/trials/quiet/attempts/a-verify.patch"
+echo
+echo "The line the Lead's statement log changes in Tram, at each revision, and the two programs here that change it."
+echo
+for r in $PIN $HEAD_; do
+  show "git grep -n 'sql.Open' $r -- db/db.go"
+  git grep -n 'sql.Open' $r -- db/db.go | sed "s#^$r:##"
+  echo
+done
+show "grep -n '^OPEN = \\|code.count(OPEN)' trials/quiet/measure.py trials/invite/judge.py"
+(cd "$REPO" && grep -n '^OPEN = \|code.count(OPEN)' trials/quiet/measure.py trials/invite/judge.py)
+echo
+show "grep -n '^PIN = \\|endswith(PIN)' trials/invite/judge.py | cut -c1-170"
+(cd "$REPO" && grep -n '^PIN = \|endswith(PIN)' trials/invite/judge.py | cut -c1-170)

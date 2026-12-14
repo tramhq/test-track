@@ -2198,8 +2198,8 @@ table that grows as observations arrive. It is in a new folder,
 not one. Nothing is answered yet.
 
 **Decided: sort what explains a difference by who wrote it and
-when.** The framework and the platform, the app's committed source,
-and what is written to find out. A command typed into a tool that was
+when.** The framework and the platform, the app team's own, and what
+is written to find out. A command typed into a tool that was
 already there counts as that tool. Each thing is also marked as
 written by a program or as seen only at the moment. The brief's
 "ordinary adopter" has the first kind.
@@ -2214,23 +2214,29 @@ pick nothing or leave the choice to the Lead afterwards.
 
 **Decided: the cause is written first, then a fresh agent explains
 and another checks.** The Lead writes the cause from the run's record
-and pushes it. A fresh agent gets the two people's words and what an
-operator would have, and is asked for the cause and what shows it. A
-second agent checks each thing cited. Five outcomes are defined, and
-a table says what follows from every pair.
+and puts its SHA-256 in this log before anyone is asked. The text is
+pushed once the reader has returned, because this repository is
+public and a reader could open it. A fresh agent gets the two
+people's words and what an operator would have, and is asked for the
+cause and what shows it. A second agent checks each thing cited. Six
+outcomes are defined, each with what it moves, and the rule for a
+trial reads however many cases there are.
 
 **Decided: the pin move's comparisons have their rules now.** Seven
-calls swapped in Board's tests, three runs each way. The invite
-link's join on a plain build, with the Lead's statement log off and
-with it on, three runs of each, read from the client's side. Four
-named changes to the settings Board's counter copies.
+calls swapped in Board's tests, three runs each way. Four named
+changes to the settings Board's counter copies. And the join with
+one place left, at the pin the Lead's statement log was used at, on
+copy B of the invite link and on its saved control: built against
+Tram as pinned, with the log off and with it on, three runs of each,
+read from the client's side.
 
 **Decided: the backup plan records three more things.** What each
 process writes, and once a second the process list and a listing of
 the database's folder. [The plan](trials/backup/README.md#recorded-for-another-question-and-never-judged)
-says so with no expectation beside it, and adds one baseline run
-without them. No observation, pass or failure of that plan changes.
-The plan had not been given to a builder.
+says which runs carry them, with no expectation beside them. It adds
+twelve short runs on Tram's default journal, six with the recordings
+and six without. No observation, pass or failure of that plan
+changes. The plan had not been given to a builder.
 
 **The review.** Two agents of the second kind read the first version
 without seeing each other, one against the brief and one for every
@@ -2239,13 +2245,24 @@ Three points were marked high and all three stood: the rule for
 picking a case, a comparison that could not be run as written, and a
 rule for recommending a trial that left most results undecided. One
 statement was false, that the second arm is a Rails app. It is the
-third. [Every point and its answer](reviews/pr13/README.md).
+third.
+
+**The second look.** Two more agents of the second kind then read
+the rewritten page. One checked every answer against the branch and
+one read the page fresh. They raised thirty-one points between them,
+four marked high: a comparison that still could not be run, a cause
+pushed to a public repository before its reader starts, a test for
+"no case" that compared two different people's lists, and a check on
+the backup's recordings that would fire by chance half the time.
+[Every point of both rounds and its answer](reviews/pr13/README.md).
 
 **Read, not run.** Public Tram at `8c87a98e4cc1`, 143 commits past
 the pin, counts SQL calls in a test. Its comments name one way a
 counted session differs from a plain one and several limits of the
-count. Neither Tram nor Board has a line that is written for a
-request that succeeds. [The commands and their output](questions/operator-read.txt)
+count. Neither Tram nor Board has a line that is written for every
+request, or one that names a person, a process or a time taken. The
+Lead's statement log changes a line of Tram that public `main` no
+longer has. [The commands and their output](questions/operator-read.txt)
 are saved.
 
 **Rejected.** A separate trial now: the brief says none is needed to
@@ -2255,8 +2272,8 @@ the case does not exist there. Deciding now that Board's counter
 goes: Tram's helper counts one pool, and Board's tests name kinds of
 statement on two pools in one test process.
 
-**Would reopen it.** A case whose outcome is "not named", both cases
-needing more than the first kind, or neither run producing a case.
+**Would reopen it.** A case whose outcome is "not named", no case
+that is named from what was written, or no run producing a case.
 Then the Lead recommends the trial the page describes. A difference
 met anywhere in the three pieces of work that nobody can explain
 becomes a third case by an entry here, and Drew is asked before any
