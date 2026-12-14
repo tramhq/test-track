@@ -21,6 +21,7 @@ LINK = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)\)")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 HEX = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{7,64}(?![0-9A-Za-z])")
 ENTRY = re.compile(r"^## (\d{4}-\d{2}-\d{2}) · \S")
+FINDING = re.compile(r"^findings/\d+-[^/]+\.md$")
 
 
 class Inconclusive(Exception):
@@ -183,10 +184,20 @@ def check_log(root):
             for (_, earlier), (number, date) in zip(dates, dates[1:]) if date < earlier]
 
 
+def check_front_page(root, names):
+    """A visitor starts at README.md. Every numbered finding has a link there."""
+    page = root / "README.md"
+    text = page.read_text(encoding="utf-8") if page.is_file() else ""
+    linked = {target.partition("#")[0] for _, line in prose(text) for target in LINK.findall(line)}
+    return [f"README.md: no link to {name}. Give the finding one row in its table."
+            for name in names if FINDING.match(name) and name not in linked]
+
+
 def check(root):
     root = Path(root)
     names = documents(root)
-    problems = check_required(root) + check_next(root) + check_links(root, names) + check_log(root)
+    problems = (check_required(root) + check_next(root) + check_links(root, names) + check_log(root)
+                + check_front_page(root, names))
     commit_problems, local, external = check_commits(root, names)
     pin_problems, pin = check_pin(root)
     summary = (f"{len(names)} pages, {local} cited commits in history, "

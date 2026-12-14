@@ -844,3 +844,39 @@ session.
 
 **Would reopen it.** Drew deciding that the pages may name the kinds.
 
+## 2026-12-14 · The README becomes a front page with one row per finding
+
+**Who.** Not the Lead. Drew asked the AI coding agent that looks after
+the organization's repository settings to rewrite the README for a
+first-time visitor. Drew also said the Lead's workflow could change so
+that the page stays that way. That agent wrote this entry.
+
+**Seen.** The README had a section per trial. Each was written for a
+reader who already knew Board, Fizzy and the people in the scenario,
+and a fourth was on its way. Nothing on the page said what Test Track
+is, what a trial is or what each folder holds.
+
+**Decided.** [README.md](README.md) now says those things, gives each
+finding one row in a table and keeps the commands to try it.
+[AGENTS.md](AGENTS.md#the-front-page) says how to keep the page.
+[The handoff check](bin/check-handoff) fails when a numbered finding
+has no link from it.
+
+**Corrected by Drew the same day.** The first draft kept the old
+opening question about fifteen years and added a note on who does the
+work and what independent means. Drew asked for a page that reads as
+professional documentation, with neither. Both are gone, and the rule
+is in AGENTS.md.
+
+**Rejected.** A line limit on the page, because any number would be
+arbitrary and easy to raise. A table generated from the findings,
+because a finding's title states its decision and a visitor needs the
+question first.
+
+**Not done.** The row for the invitation trial. Its finding is on
+`trial/invite`, which adds a section to the old README. Whichever of
+the two branches merges second writes that row. [NEXT.md](NEXT.md) is
+unchanged, so this branch is not under In flight.
+
+**Would reopen it.** A reader who cannot tell from a row what was
+learned, or enough findings that the table stops being quick to scan.
