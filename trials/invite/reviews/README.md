@@ -31,8 +31,10 @@ saved.
 3. **Two critics**, of a different kind of agent from the revisers,
    read the revised pages against the report and the decisions. They
    named 13 places. One was this page, which did not exist yet. Of the
-   other twelve, nine were new looseness the revision brought. The
-   Lead fixed each by hand.
+   other twelve, eight were new looseness the revision brought. This
+   page first said nine. It had counted one that a critic marked new
+   while saying its text was older than the revision. The Lead fixed
+   each by hand.
 
 The Lead then ran the invitation plan's commands that turn an exported
 copy into a repository, which the reviser had been told not to: one
@@ -70,11 +72,49 @@ The backup plan marks every such statement as probed.
 
 ## What stayed open
 
-* The count-then-insert window is about a millisecond, read and not
-  measured. Whether a program can release two requests that close on
-  this machine is not known. The plan makes the limit's pass depend
-  on catching the faulty copy, so a program that cannot is found out.
+* The count-then-insert window is short. The Lead guesses a
+  millisecond to a few. It was first called "read in source", and no
+  source gives it. Nobody has measured it. Whether a program can
+  release two requests that close on this machine is not known. The
+  plan makes the limit's pass depend on catching the faulty copy, so a
+  program that cannot is found out.
 * Everything marked probed in the backup plan waits to be seen on the
   SQLite build Board uses.
 * The reviewer could not check whether a second kind of agent was
   available. It is.
+
+## A second check, by an agent with no memory
+
+The blind reviewer read the plans as a critic. Nobody had yet tried to
+follow them. So after the branch took `main` and became pull request
+5, one more AI coding agent, of the second kind, got a clean clone
+made from the remote at `819c76d` and [this brief](brief-fresh-lead.txt):
+arrive as a Lead with no memory, do what the handoff says, and list
+every place where the person who runs the invitation trial would have
+to guess. It ran the arrival steps, the export recipe and the plan's
+commands. All of them worked as written. [Its report](fresh-lead.txt)
+is saved as returned and names ten gaps. No maintainer had started, so
+every change below was made before any attempt existed.
+
+| # | The gap | Answer |
+| --- | --- | --- |
+| 1 | The handoff's notes for the reviewer still said to count only the pairs that crossed. The plan says a failure counts in any pair. | Fixed. The handoff now gives the plan's rule and links to it. |
+| 2 | The handoff still described a control on the earlier pin. The blind review had replaced it. | Fixed. The handoff now names the control the plan has and links to the list. |
+| 3 | The brief has two places to fill in and no page said with what. | Fixed. [The plan](../README.md#give-the-maintainer-less-than-this-page) says what each is, with an example. |
+| 4 | No page said which second kind of agent to use, how copies are labelled, or where Drew said it. | Fixed as far as the repository allows. The plan says copy A goes to the kind the Lead's session runs as and copy B to a second kind that session can start, and what to do if there is one kind only. [AGENTS.md](../../../AGENTS.md#who-decides-what) now says Drew named a second kind and why the message is not quoted. No page names a product. |
+| 5 | "Nine brought by the revision" should be eight. | Confirmed in [the critics' returns](checks.txt) and corrected above. The log's entry is corrected by a new entry. |
+| 6 | The handoff said a maintainer gets the app, its guide, the request and one sentence. The brief also gives a manager's two answers. | Fixed in the handoff. |
+| 7 | The log said its entries are in the order they reached `main`. On this branch two entries about the plans sit before one that reached `main` first. | True. The entries stay where they are, because the log is only added to. A new entry says so. |
+| 8 | The baselines named Board's commits up to `672d8da` and said a command names the latest. The command names `5ffaaf2`. | Fixed. The row names that commit and says it reworded three lines of the guide and no code. |
+| 9 | Eight places where the runner would have to guess. | Each is answered in the plan. How to make the second copy: commands added, and the Lead ran them as written. Who makes the data, and what the seeded database is: a paragraph under the table. Which attempt a control is built from: the copy it is held against, and a session now belongs to one copy. How often observations 4 and 6 run: twenty double submissions and five returns. How a log line is tied to a request: each process writes its own log and a pair sends one request to each. The window "read in source": it was a guess and now says so. Back: linked to the program that checks it. The Go version: the handoff says which is for the export and which for the runs. |
+| 10 | The handoff said to give the brief and then export the app. | Fixed. Export first. |
+
+Three of these change what the plan asks and not only how it reads: a
+session belongs to one copy with a control built from that copy,
+observation 4 runs twenty times and observation 6 five. They make a
+pass harder to get, not easier.
+
+The checker could not see the pull request or the hosted checks. It
+did not open the Fizzy or Rails sources and ran nothing in the backup
+plan. One more agent then read these changes against the report.
+[What it returned](fresh-lead-recheck.txt) is saved.

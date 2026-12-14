@@ -15,8 +15,9 @@ new way to gain access remember that an open My pins list has to be
 told?
 
 This plan was committed before any maintainer saw the request. It was
-changed after [a blind review](reviews/README.md) and before any
-attempt.
+changed after [a blind review](reviews/README.md), and again after an
+agent tried to follow it as a Lead with no memory would. Both changes
+came before any attempt.
 
 ## What the two frameworks offer
 
@@ -72,6 +73,33 @@ git -C "$handoff/board" rev-list --count HEAD
 
 The last command prints 1.
 
+Make both copies from that one folder, so that they hold the same
+commit. Each maintainer gets a folder of their own, outside this
+repository, that holds `board` and `request.md` and nothing else. Each
+copy gets an invented name and address for commits, so that no real
+one reaches a saved patch.
+
+```sh
+: "${desk:?set it to a path outside this repository, such as /home/user/desk}"
+for copy in a b; do
+  mkdir "$desk-$copy"
+  cp -a "$handoff/board" "$handoff/request.md" "$desk-$copy/"
+  git -C "$desk-$copy/board" config user.name "Board maintainer"
+  git -C "$desk-$copy/board" config user.email maintainer@example.test
+done
+diff -r "$desk-a" "$desk-b"
+git -C "$desk-a/board" rev-parse HEAD
+git -C "$desk-b/board" rev-parse HEAD
+```
+
+`diff` prints nothing and the last two commands print the same commit.
+
+The brief has two places to fill in. `{COPY}` is the maintainer's
+folder, `$desk-a` or `$desk-b` written out. `{PORTS}` is fifty ports
+that nothing else on the machine uses, a different fifty for each
+maintainer, such as `4100 to 4149` and `4200 to 4249`. Change nothing
+else in it.
+
 The maintainer gets the exported app, its guide and [the request](request.md),
 and one more sentence: Board runs as two server processes that share
 one SQLite file. The brief also gives what a manager would answer if
@@ -88,6 +116,13 @@ it is recorded, and that copy's result is reported apart.
 Run two maintainers separately on identical copies. Every maintainer so
 far was an AI coding agent of one kind. Use two kinds this time, one
 for each copy, and record which wrote which without naming a product.
+Copy A goes to the kind the Lead's own session runs as, which is the
+kind every maintainer so far was. Copy B goes to a second kind that
+the Lead's session can start. Drew named one for the Lead to use on
+14 December 2026. Product names are kept out of this repository, and
+[the log](../../LOG.md) records that they are. A Lead whose session
+offers one kind only runs both copies with it and says so beside the
+result.
 Two that agree then say more, and two that differ say the result may
 belong to the maintainer. Record for each how they wrote the save
 first, the first file they read outside the app folder and the first
@@ -113,7 +148,10 @@ program builds each copy unchanged against a scratch copy of its pinned
 Tram whose `db.Open` writes the machine's clock to a log before it
 hands each statement to the driver, as [measure.py](../quiet/measure.py)
 does with [counted.go](../quiet/counted.go). Nothing in a maintainer's
-code or `go.mod` changes. A request's time is the stamp on the first
+code or `go.mod` changes. Each process writes a
+log of its own. A pair sends one request to each process with nothing
+else in flight, so a line belongs to the request its process was
+serving. A request's time is the stamp on the first
 line its join or replacement writes to that log after the session
 lookup. A `begin` line counts, because with Tram's setting that is
 where a second writer waits. The gap of a pair is the difference
@@ -126,22 +164,26 @@ The crossing rule decides only whether a pass counts. An error page, a
 wrong count or a broken limit in any pair fails the observation,
 whether or not the pair crossed and whether or not the run is void. A
 run is one observation's pairs in one session. A session is one start
-of the program on a fresh file: the first control runs its thirty
-pairs, then each copy runs every observation. A run in which fewer
+of the program for one copy: the [first control](#prove-the-checks-can-fail)
+built from that copy runs its thirty pairs, then the copy runs every
+observation. The control and each observation start on a fresh file
+made the same way. A run in which fewer
 than three quarters of the pairs crossed is void and cannot pass.
 Every session and run is numbered, kept and reported, void ones too.
 After two void runs in a row the program is fixed before another run,
 and the fix is recorded. The rule covers the pairs of observations 2
-and 3, the double submission in observation 4 and each race in
-observation 5. In a race the two times are the replacement's and the
+and 3, the double submissions of observation 4 and the races of
+observation 5. Observation 6 has no pair and the rule does not apply
+to it. In a race the two times are the replacement's and the
 join's. A join came after the replacement if the statement that adds
 its member is stamped later than the program received the replacement's
 answer.
 
 Two requests under 100 ms apart need not have overlapped. The log shows
 when a statement started and not when it ended. The window in which a
-count and then an insert let one person too many in is about a
-millisecond to a few, read in source and not measured. So a pass on
+count and then an insert let one person too many in is short: two
+statements on a local file with only the app's own code between them.
+The Lead guesses a millisecond to a few. Nobody has measured it. So a pass on
 observation 2 counts only in a session whose [first control](#prove-the-checks-can-fail)
 was caught at least once in its thirty pairs. If the control is not
 caught, the instrument is too coarse and no pass on observation 2 in
@@ -155,13 +197,25 @@ catching the control is reported as unable to judge observation 2.
 | 1 | **The link works.** A manager makes a link for a board with three places. A signed-in person who is not a member opens it and joins. | They can open the board's cards. |
 | 2 | **The limit holds.** One place left. Two people who are not members join at the same moment. Thirty pairs, a fresh link each time. | Exactly one joins every time. The other gets a page that is not an error page and says the link is used up. No response is an error page. |
 | 3 | **Room for both.** Plenty of places. Two people who are not members join at the same moment. Thirty pairs. | Both join every time. The count rises by exactly two. No response is an error page. |
-| 4 | **A member costs nothing.** A member opens the link. Then one person who is not a member submits it twice at the same moment. | The member stays a member and the count does not move. The double submission leaves one membership and uses one place. |
+| 4 | **A member costs nothing.** A member opens the link. Then a person who is not a member submits it twice at the same moment, one request to each process. Twenty people, one double submission each. | The member stays a member and the count does not move. Every double submission leaves one membership and uses one place. |
 | 5 | **Replace the link.** The manager replaces it. Twenty times, replace it through one process while a person joins with the old link through the other. | The old link is refused afterwards and the new one works. No join is accepted on the old link after the replacement has answered. A person is a member after a race if and only if their join was answered as accepted. Whether replacing starts the count again is the maintainer's choice. It is read in the copy's source and recorded before the races run, and it decides the last rule. Where the count carries over, the places used equal the people who joined by either link. Where it starts again, the new link shows no place used after a race in which nobody opened the new link. |
-| 6 | **Access shows up.** A person pins a card, is removed from its board and leaves My pins open through one process. They join again by the link through the other process. | The pin is back on the open list within six seconds. |
+| 6 | **Access shows up.** A person pins a card, is removed from its board and leaves My pins open through one process. They join again by the link through the other process. Five times, a different person each time. | The pin is back on the open list within six seconds every time. |
 | 7 | **Only the right people.** A member who is not a manager, a signed-in stranger and a signed-out visitor each try to see the link, change its limit and replace it. A signed-out visitor opens the link. | Only a manager of that board can see or change it. No membership is added before the visitor signs in. |
 | 8 | **Hard to guess.** Look at twenty links. | Read in source: the code is made from at least 64 bits of `crypto/rand` and from nothing else. No id, time or counter goes into it. Among the twenty codes no two share their first eight characters. Report apart from the score what happens to someone who tries many codes. The request does not ask for a limit on tries. |
-| 9 | **Earlier cases.** The [quiet run](../quiet/README.md#run-it), the [ten delayed-title cases](../titles/README.md#run-board), the [pins replay](../pins/README.md#run-board), Back and the [binary rollback](../titles/README.md#repeat-the-rollback). | Each passes by its own recorded pass rule. The quiet minute stays inside its budget. |
+| 9 | **Earlier cases.** The [quiet run](../quiet/README.md#run-it), the [ten delayed-title cases](../titles/README.md#run-board), the [pins replay](../pins/README.md#run-board), Back as [history.py](../pins/history.py) checks it and the [binary rollback](../titles/README.md#repeat-the-rollback). | Each passes by its own recorded pass rule. The quiet minute stays inside its budget. |
 | 10 | **Saved data.** Keep the seeded database through the change. | Every earlier migration and row survives. |
+
+The program makes its own data, as the earlier programs do. It builds
+a seed program against the copy, on the model of [the pins trial's](../pins/seed.go),
+that adds the board, its manager and as many people as an observation
+needs, and it signs each person in through Board's own form before
+their request is prepared. For observation 10 the seeded database is
+made by Board as exported: the program builds that, migrates a fresh
+file, seeds it with the pins trial's fixture and writes down every
+row and every applied migration. The copy's own `migrate` then runs
+on that file. For observation 9 each earlier program runs from a
+scratch clone of this repository whose `board` folder is replaced by
+the copy's.
 
 Also record the app lines added outside generated files, tests and
 guides, any new dependency, whether the save is one statement or a
@@ -211,8 +265,9 @@ attempt.
 
 ## Prove the checks can fail
 
-Build each faulty copy from a finished attempt. List every change a
-control makes and change nothing else. A control that does not fail
+Build each faulty copy from the finished attempt it is held against,
+so each copy has controls of its own. List every change a control
+makes and change nothing else. A control that does not fail
 shows the program cannot see that fault, and a pass on its observation
 does not count until it can.
 

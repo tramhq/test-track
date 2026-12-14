@@ -90,9 +90,17 @@ The branch left `pin/tram-head` before that branch was finished. So it
 took a merge from `main` afterwards, and the two copies of this page
 and of the log were settled by hand. If you are reading this on
 `main`, the plans are agreed and no trial has started unless the state
-above says so. If you find the branch open, it needs its pull request,
-the reviewer's report and the answers posted there, the hosted checks
-and the merge, [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
+above says so. Pull request 5 carries the branch, with the reviewer's
+report and the Lead's answers posted on it. An agent then tried to
+follow the plans as a Lead with no memory would, and [its ten gaps are answered too](trials/invite/reviews/README.md#a-second-check-by-an-agent-with-no-memory).
+If you find the pull request open, it needs the hosted checks on its
+last commit and the merge, [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
+
+**The invitation trial will run on `trial/invite`.** That branch does
+not exist until the plans are on `main`. It will hold the two
+attempts, the maintainers' reports, the judging program and the
+result. If the remote has no branch of that name, no maintainer has
+started. Its next step is the one below.
 
 **`pin/tram-head` merged as pull request 3 on 14 December 2026.** It
 did three jobs, each with a code commit of its own, so that a changed
@@ -130,10 +138,14 @@ when its pull request merged.
 
 **Run the invitation trial.** [Its plan](trials/invite/README.md) says
 what a pass means, what the Lead expects and who checks. It must be on
-`main` before any maintainer starts. Give each maintainer
-[the brief](trials/invite/maintainer-brief.txt) and nothing more. Then
-export the app as it stands. Run from the root using Go 1.26 or 1.27.
-Keep the Git history here.
+`main` before any maintainer starts. First export the app as it
+stands, with the recipe below. Run it from the root using Go 1.26 or
+1.27. The trial's own runs use Go 1.26.12, as the plan says. Keep the
+Git history here. Then follow the plan's section
+[Give the maintainer less than this page](trials/invite/README.md#give-the-maintainer-less-than-this-page).
+It turns the export into two identical copies of one commit and says
+how to fill in [the brief](trials/invite/maintainer-brief.txt), which
+is all a maintainer gets beside their copy.
 
 ```sh
 (
@@ -160,10 +172,11 @@ The same words are in [the trial's folder](trials/invite/request.md).
 It replaces the request this page carried before, a limit of three
 pins. [The log](LOG.md) says why. Board's guide says it has no
 invitation screen. The reference app has this feature as a join code
-with a limit, and its save takes a row lock, checks and counts. Give a
-new maintainer only the app, its guide and the request, and say that
-Board runs as two processes on one SQLite file. The quiet trial already
-showed what happens when that is left out.
+with a limit, and its save takes a row lock, checks and counts. A new
+maintainer gets only the app, its guide, the request and what the
+brief adds: that Board runs as two processes on one SQLite file, and
+the two answers a manager would give if asked. The quiet trial already
+showed what happens when the first of those is left out.
 
 ## Reviewer only
 
@@ -180,14 +193,17 @@ Decide these before reading an attempt.
   Neither may see an error page. Release the two requests together
   from a program. Clicks in a browser cross only sometimes, and the
   quiet trial [was misled by that once](trials/quiet/observations.md#two-saves-at-the-same-moment).
-  Print how far apart the two saves ran and count only the pairs that
-  crossed.
+  Print how far apart the two saves ran. A pair that did not cross
+  cannot count towards a pass. A failure counts whether its pair
+  crossed or not. [The plan has the rule](trials/invite/README.md#decide-what-a-pass-means).
 * A new member is a new way to gain access. An open My pins list hears
   about it only if the code that adds the member signals the account.
   Check that a pin hidden by a removal comes back on an open list when
   its owner joins again through the other process.
-* Build a faulty copy for each check and see it fail. A copy on the
-  earlier pin must show the error page the new Tram removed.
+* Build a faulty copy for each check and see it fail. One is built
+  against Tram at the pin with the setting taken out that takes the
+  write lock as a transaction begins. It must show the error page that
+  setting removed. [The plan lists every one](trials/invite/README.md#prove-the-checks-can-fail).
 * Run two processes from the first attempt. In the quiet trial one
   process hid the failure for a whole round.
 * Make the instrument prove it can see the app before it judges. The

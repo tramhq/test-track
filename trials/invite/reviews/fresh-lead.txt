@@ -1,0 +1,73 @@
+## Repository handoff review: clone at /home/user/review/pr5 (plan/next-trials, 819c76d)
+
+The repository is mostly accurate about where the project stands. The plans checked out against the code, and the recipe prints 1 as promised. But three things would mislead or block the person who has to run the invitation trial tomorrow: two lines in NEXT.md still describe the trial as it was before the plan was reviewed and changed, and the brief contains placeholders nothing explains.
+
+**Setup.** I ran AGENTS.md's three commands. Both fetches exited 0. The last line `check-handoff` printed was `PASS 31 pages, 38 cited commits in history, 15 registered outside revisions, Tram pin 7ecde694adb9` (exit 0).
+
+### Gaps, most serious first
+
+1. **Would mislead a fresh Lead.** NEXT.md:180-184 ("Reviewer only") says "Print how far apart the two saves ran and count only the pairs that crossed." The plan, after review point 1, says the opposite: trials/invite/README.md:125-127, "An error page, a wrong count or a broken limit in any pair fails the observation, whether or not the pair crossed".
+
+2. **Would mislead a fresh Lead.** NEXT.md:189-190 says "A copy on the earlier pin must show the error page the new Tram removed." Review point 11 replaced that control. trials/invite/README.md:224-235 now builds the faulty copy against Tram at the pin with `&_txlock=immediate` removed, not on the earlier pin.
+
+3. **Would mislead a fresh Lead.** trials/invite/maintainer-brief.txt:7, 9, 19, 40 and 43 contain the placeholders `{COPY}` and `{PORTS}`. No page says what replaces them. `grep -rn "{PORTS}\|{COPY}"` across *.md and *.txt finds only the brief.
+
+4. **Would mislead a fresh Lead.** trials/invite/README.md:88-90 says to "Use two kinds" of agent. LOG.md:676 says "The second kind is one Drew told the Lead on 14 December 2026 to use as it saw fit." Drew's words for that day are quoted exactly in AGENTS.md, and they say only "Leverage subagents freely and efficiently". No page says which second kind to use, how to start it, or how to label the copies.
+
+5. **Wrong detail.** LOG.md:657 and trials/invite/reviews/README.md:33-34 both say "nine of them brought by the revision". In checks.txt the critics list 13 items, 10 of them marked `[new]`, and one of those is the missing reviews page. That leaves 9, but the backup critic's item on observation 7 says "That text was already in the plan before the revision." So it is 8.
+
+6. **Wrong detail.** NEXT.md:161-166 says to give a maintainer "only the app, its guide and the request" plus one sentence about deployment. The brief (maintainer-brief.txt:12-15) and the plan (README.md:77-81) also give the manager's two answers.
+
+7. **Wrong detail.** LOG.md:575-578 says the entries "are in the order they reached `main`". On this branch, "Two plans written…" (line 580) and "The plans after their blind review" (line 644) sit before "The review of the whole branch is answered" (line 688). That last entry is on main; `git show origin/main:LOG.md` puts it at line 613. The first two are not on main.
+
+8. **Wrong detail.** BASELINES.md:14 lists Board commits up to `672d8da` and says "`git log -1 --format=%h -- board` names the latest." That command names `5ffaaf2`, which BASELINES never mentions. NEXT.md:22-26 does explain it. `git diff --stat 672d8da 5ffaaf2 -- board` printed only `board/PINS.md | 6 +++---`.
+
+9. **Places where tomorrow's runner would have to guess** (wrong detail / wording):
+   - How to make the second "identical copy". The recipe makes one folder per run.
+   - Who seeds the data, how the program gets 30 or more signed-in non-members per observation, and what "the seeded database" in observation 10 is.
+   - Which attempt the session's first control is built from.
+   - How many repetitions observations 4 and 6 have. Observation 4 is one double submission, so the "three quarters crossed" rule (README.md:130-131) cannot apply cleanly.
+   - How a line in the timing log is tied to one request. `counted.go:49` writes only the time, the kind and the SQL.
+   - "About a millisecond to a few, read in source" (README.md:143-144) names no source.
+   - "Back" in observation 9 has no link or command.
+   - The Go version: NEXT.md:135 says "Go 1.26 or 1.27", while README.md:100 says Go 1.26.12.
+
+10. **Wording.** NEXT.md:133-135 says to give the brief, "Then export the app". The brief needs the exported folder to exist first.
+
+### Next step recipe
+
+- It printed `Board 5ffaaf27dfb5…afa021 in /home/user/review/pr5-scratch/tmp/tmp.aATiR4RRsL. Add the request beside it.`
+- The generation check printed nothing, and the tests passed: `ok …/app/controllers 28.481s` and `ok …/apptest 0.140s`. It exited 0.
+- The "Give the maintainer less than this page" commands (with `handoff` set by hand, because the recipe runs in a subshell) all exited 0.
+- `rev-list --count HEAD` printed `1`, so "The last command prints 1" holds. The commit has 80 files, the same as `git ls-tree` of `5ffaaf2` for board, and the tree is clean.
+
+### Checked and found sound
+
+- **Branches.** `git ls-remote --heads origin` lists main, plan/next-trials and trial/invite-plan, and NEXT names all three. pin/tram-head is named and is absent, which NEXT says. trial/invite-plan is an ancestor of the branch and 15 commits behind (`0 15`).
+- **Board's code against the plans.**
+  - There is no sign-up route (config/routes.go).
+  - `account:add` is at main.go:32-35.
+  - The manager column is in migration 20261213172300 and checked in board_access.go.
+  - The unique index on memberships is at create_boards.go:31.
+  - `grep -rn Transaction board/app` finds nothing.
+  - "There is no invitation screen" is at PINS.md:195.
+  - board/README.md:167 has the quoted ctx.Transaction sentence.
+- **Tram at the pin.**
+  - The "Read before a write" section exists (README.md:610-612).
+  - The `_txlock=immediate` line is db/db.go:120.
+  - The decision log links to this repository at lines 2441 and 2455, and contains "single statement".
+  - Line 199 of Tram's README gives the VACUUM INTO advice.
+  - The backup plan's numbers are in DECISIONS.md:881-886: 1,924 and 590 ms, 3 of 1,330 frames, 1,041 of 2,342 rows, and "did not test power loss".
+- **Reviews.** Every one of the 20 points has a row in reviews/README.md.
+  - checks.txt has 74 verdicts: 62 numbered claims (51 HOLDS, 11 PARTLY HOLDS) and 12 questions (one DOES NOT HOLD). This matches the page.
+  - The critics named 13 places, as the page says. The 80 files match too.
+  - The critics' fixes appear on the pages.
+- **NEXT.md's other parts.** The State, Open questions and Waiting on Drew sections contradicted no other page beyond items 1, 2, 6 and 8.
+
+### Could not check
+
+- The open pull requests, their posted reports and the hosted checks (no GitHub tool allowed).
+- The Fizzy and Rails sources.
+- The kinds of agents used.
+- The "about 570 lines" figure.
+- Anything in the backup plan that would need runs.

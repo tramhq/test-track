@@ -776,3 +776,45 @@ list to trust.
 **Would reopen it.** A lost signal on an ordinary path. A count on
 Board's page that shows a restart with many tabs hurting a server. A
 reader left waiting at a socket that cannot open.
+
+## 2026-12-14 · An agent with no memory tried to follow the plans
+
+**Seen.** The blind reviewer had read the two plans as a critic.
+Nobody had tried to follow them. After `plan/next-trials` took `main`
+and became pull request 5, an agent of the second kind got a clean
+clone made from the remote at `819c76d` and was told to arrive as a
+Lead with no memory. The arrival steps, the export recipe and the
+invitation plan's commands all ran as written. It still named ten
+gaps. Two lines of the handoff described the trial as it was before
+the blind review changed it. The brief had two places to fill in that
+no page explained. Eight steps of the plan left the runner to guess.
+[Each gap and its answer](trials/invite/reviews/README.md#a-second-check-by-an-agent-with-no-memory).
+
+**Decided.** A session of the judging program belongs to one copy,
+and the control that shows the instrument is fine enough is built
+from that copy. Observation 4 is twenty double submissions and
+observation 6 is five returns. One of each could pass or fail by luck.
+No maintainer had started when these were written.
+
+**Decided.** The invitation trial runs on `trial/invite`. The handoff
+names the branch before it exists.
+
+**Corrected in earlier entries.** "The plans after their blind review"
+says the critics found nine loose places brought by the revision. It
+was eight: one that a critic marked new was, in the critic's own
+words, older than the revision. The same entry says the window
+between a count and an insert is about a millisecond. That was the
+Lead's guess and no source gives it. "Two branches meet" says the
+entries are in the order they reached `main`. On the plans branch the
+two entries about the plans sit before "The review of the whole
+branch is answered", which reached `main` first. They stay where they
+are, because this log is only added to. And where an entry says Drew
+told the Lead to use a second kind of agent, the message is not quoted
+in AGENTS.md because it names a product. AGENTS.md now says that.
+
+**Rejected.** Moving the log's entries into the order they reached
+`main`. An entry that moves is an entry a link or a reader can lose.
+
+**Would reopen it.** A maintainer, reviewer or Lead who has to guess
+at a step the plan now claims to give.
+
