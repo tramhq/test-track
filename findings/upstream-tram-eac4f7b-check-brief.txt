@@ -1,0 +1,19 @@
+You are checking sentences a team wrote about a public Go framework called Tram. Assume they overstate or misquote, and find where. Read only. Build nothing and run nothing.
+
+WHAT YOU HAVE
+- /home/user/review/tt-eac4f7b-check: a clone of the team's repository at the commit that wrote the sentences. `git diff e797b18 HEAD` shows exactly what was written: three rows and one paragraph of findings/upstream.md (rows U10, I3 and I4), three rows of BASELINES.md, one bullet of NEXT.md that begins "Tram moved a fourth time", the last entry of LOG.md, and two rows of the table in trials/invite/observations.md (the one about a CSRF token and the one about `db:migrate --help`). findings/upstream-tram-eac4f7b.txt is what an earlier reader returned. Treat it as a claim to test and not as evidence.
+- /home/user/review/tram-eac4f7b: a clone of Tram at eac4f7b90da0, with history. The team's application is pinned at 7ecde694adb9. `git show 7ecde694adb9:path` reads a file at the pin.
+- /home/user/judge/copies/a/board and /home/user/judge/copies/b/board: two copies of the team's application, for the one sentence that counts calls in their tests. Read only the files ending _test.go there.
+
+LIMITS
+- Use only git log, git show, git diff, git grep, grep and plain reads of files in those folders. Run no build, no test, no server and no `go` command. Write no file. Read nothing else under /home/user or /tmp. Use no GitHub tool, no web fetch and no memory or notes tool. Contact no one.
+
+WHAT TO DO
+For every sentence in that diff that says something about Tram, about what Tram's log prints, about a decision of Tram's, about a count of commits, or about what the two copies' tests call: find it in the source and say whether it holds as written. Check each quoted string character for character, apostrophes and capitals included. Check each count by counting. Check "the pin already has" and "at the pin" against the pin and not against the head. For the log lines of U10, read the code path and say whether each condition in the sentence is the condition in the code, and name a case the sentence gets wrong if there is one. For "Nobody sent it" and "does not name this row", say only what the decisions' text links and names. One sentence you cannot check by reading is the Lead's run of `go tool tram db:migrate --help`: say what the source at the pin would do and leave it at that.
+
+YOUR REPORT
+Facts and observations only, under 800 words. No account of your reasoning.
+1. OVERSTATES OR WRONG: each sentence, the file it is in, what the source says with file and line, and a corrected sentence.
+2. MISQUOTES: each, with the exact text.
+3. HOLDS: one line for each sentence checked and found sound, with the file and line it rests on.
+4. What you could not check.

@@ -1,0 +1,98 @@
+A check of the ledger's sentences about Tram at eac4f7b90da0, as the
+Lead first wrote them in this repository's commit 61a39cd.
+
+Returned by a further AI coding agent of the second kind on
+14 December 2026. It was given a clean clone of the branch at that
+commit, a read-only clone of Tram with history and the test files of
+the invitation trial's two first copies, and told to assume the
+sentences overstate or misquote. Its brief is saved beside this file
+as upstream-tram-eac4f7b-check-brief.txt. Saved as returned. The Lead
+checked corrections a and g against the source and applied all eight
+in the next commit.
+
+----------------------------------------------------------------------
+
+## 1. Overstated or wrong
+
+**a. findings/upstream.md, U10 row: "a request whose visitor left, and whose action returns the cancellation and nothing else, now logs `request canceled on "GET /pin-version": HTTP 500` … Any other error after the visitor left logs that line with ` (request canceled)` at its end … The response is still a 500."**
+- Source: tram-eac4f7b app/http.go:332-347.
+  - The words "visitor left" stand for `c.request.Context().Err() == context.Canceled`.
+  - The words "the cancellation and nothing else" stand for `cancellationOnly`, which follows single wrappers to `context.Canceled` (:352-358).
+  - The line also needs `failureScope == requestFailure`.
+  - The ending is `: HTTP 500` only when `wroteResponse` is false. Otherwise it is ` after response started` (:333-336).
+- Cases the sentence gets wrong:
+  - **Response already started.** If the visitor leaves after the response has started, the line is `request canceled on "…" after response started`. There is no fresh 500, because http.go:294-296 logs and returns.
+  - **Errors Tram maps to other statuses.** These errors are never logged, whether or not the visitor left: `sql.ErrNoRows`, Unauthorized, Forbidden, ErrConflict, a large form, a bad query, a bad form and Invalid (http.go:300-315). So "any other error" is too broad.
+  - **Joined errors.** A joined error, or PostgreSQL 57014 with no Go sentinel, logs `controller error … (request canceled)` (DECISIONS.md:2833).
+- Corrected: "A request whose context was canceled, whose action returns only `context.Canceled` (through single wrappers) and that has written nothing, logs `request canceled on "GET /pin-version": HTTP 500`. If it had already written, it logs `… after response started`. Any other error that reaches the default 500 branch after cancellation logs `controller error on … (request canceled)`. Errors that map to 4xx are not logged."
+
+**b. Same row: "A stream whose socket closed during its own read logs `stream canceled on` and its route."**
+- Source: app/stream.go:170-176 and :235-246, and http.go:341.
+- The line needs all of these:
+  - The reader saw `io.EOF`, a normal close or a going-away close.
+  - The failure came in a per-reader snapshot (`!shared`).
+  - The error is cancellation-only.
+- The line always ends ` after response started` (stream.go:158).
+- An abnormal close, or a shared refresh, logs `controller error` or `request canceled`.
+- Corrected: "A stream whose client closed normally (EOF, normal or going-away close) while its own per-reader snapshot was running, and that failed only with the cancellation, logs `stream canceled on "<route>" after response started`."
+
+**c. NEXT.md: "gives a request its visitor abandoned a log line of its own, `request canceled on`. The response is still a 500."**
+- This is overstated in the same way as (a): it holds only when the action returns `context.Canceled` alone and nothing has been written.
+- Corrected: "gives such a request its own line, `request canceled on`, when the action returns only the cancellation".
+
+**d. LOG.md: "a request whose visitor left now logs `request canceled on` where it logged `controller error on`."**
+- Same overstatement as (c). Add the same condition.
+
+**e. findings/upstream.md, I4: "Both name the default journal mode and neither tries another."**
+- Only D166 names it, at DECISIONS.md:2865: "in the default journal mode". The D167 text (DECISIONS.md:2869-2881) names no journal mode.
+- Corrected: "D166 names the default journal mode. D167 names none. Neither tries another."
+
+**f. findings/upstream.md, I4: "A worker that held a process's only connection made two page reads miss a two-second limit."**
+- DECISIONS.md:2863-2865 describes reads made twice, then repeated, and says "Both pairs missed."
+- Corrected: "…made both pairs of page reads miss a two-second limit."
+- findings/upstream-tram-eac4f7b.txt has the same error.
+
+**g. trials/invite/observations.md: "Copy A's tests call `FormToken()` on a page 18 times."**
+- Copy A has 20 calls on 18 lines. invites_test.go:267 holds three calls, and invites_test.go:257 is a function name that contains "FormToken" but is not a call.
+- Corrected: "Copy A's tests call `FormToken()` 20 times (on 18 lines) and copy B's 13."
+
+**h. U10 row: "links the test … at this repository's `main`". LOG.md: "links the test this repository keeps for U10 at `main`".**
+- DECISIONS.md:2829 links by commit: `blob/8a0a05781511975609dac4ace3bdd1a67a8d39967b094666bbe7b02009a47d12/trials/quiet/reviews/pr3/u10_test.go`. That commit is the "Merge pull request #5" commit and is on origin/main. The link does not point at `main`.
+- Corrected: "links the test by commit `8a0a0578…`, a merge on this repository's `main`."
+
+## 2. Misquotes
+
+None found. Each of these matches the source character for character:
+- "Confirmed for the router" (DECISIONS.md:2829, bold in the source)
+- `request canceled on`, ` (request canceled)`, `stream canceled on` and `controller error on` (http.go:338-347)
+- `missing hidden _csrf input` (apptest/session.go:192 at the pin)
+- `UseFormToken`, `db.OpenReader`, `jobs.DefineWithID` and `PerformLater(tx, …)`
+
+## 3. Holds
+
+- 75 commits from the pin to eac4f7b, and 21 since f43e7fb (`git rev-list --count`).
+- The three BASELINES hashes are the full hashes of PR #111, PR #112 and the eac4f7b merge.
+- 51b2e6a was merged after the pin (it is a descendant of 7ecde694adb9).
+- D164 links U10's test by commit (DECISIONS.md:2829).
+- "Tram tells operators to review any alert that matches the old text": DECISIONS.md:2829.
+- "A failed query with the visitor still there keeps `controller error on "…": HTTP 500`": http.go:338 and :332, when nothing has been written.
+- D165 adds `DefineWithID`, and only the ID is saved (jobs/id.go:20-24). The guide queues `PerformLater(tx, post.ID)` "In the transaction accepting a reply" (REFERENCE.md:805-808). `PerformLater` also accepts `*app.Context`, which opens its own transaction (app/transaction.go:252).
+- D165 cites a Fizzy job for one card (DECISIONS.md:2839).
+- "It does not name this row" and "Nobody sent it": no decision in f43e7fb..eac4f7b links Test Track except D164. D164 names "Test Track’s U10" and links only the test. D165 names no Test Track row.
+- D166 and D167 use the blog on two processes and one SQLite file (DECISIONS.md:2863 and :2875).
+- "Keep the default one-connection SQLite app" (DECISIONS.md:2881).
+- The read-only pool via `db.OpenReader` (REFERENCE.md:891-896). The pin already has it: db/reader.go:20 at 7ecde694adb9.
+- At the pin, `UseFormToken` is at apptest/session.go:159-161, and openwiki/requests.md:86 is the only openwiki page that names it. The failure message does not name it.
+- Neither copy calls `UseFormToken`.
+- Copy B calls `FormToken()` 13 times.
+- "Third row Tram answered": in findings/upstream.md only U3, U4 and U10 are fully "Answered". U8 and U9 are "Answered in part".
+- `go tool tram help db:migrate`: at the pin, `help` is not a command, so `run` returns `usage` and `main` prints it to stderr and exits 2 (main.go:28-30, and the default branch of the switch).
+
+## 4. Not checked
+
+- **The Lead's run of `go tool tram db:migrate --help`.** At the pin, `helpText` matches the trailing `--help` and returns the "db:migrate" topic (cmd/tram/help.go:6-21 and :130-133). `run` prints it and returns nil (main.go:37-40), so the source gives exit 0. Copy A's reported exit 2 does not follow from this source.
+- Whether `go doc` shows `UseFormToken`: it is exported and has a doc comment.
+- "At midday": eac4f7b's commit time is 11:50 UTC.
+- What the Lead checked, and what the maintainers found or missed.
+
+Nothing new for memory.

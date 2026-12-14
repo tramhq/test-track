@@ -1019,3 +1019,43 @@ and no more.
 
 **Would reopen it.** Board on a newer pin still logging a closed tab
 as `controller error on` once `ended` is taken out.
+
+## 2026-12-14 · Eight corrections to what the last entry says of Tram
+
+**Seen.** A second agent [checked the Lead's new sentences](findings/upstream-tram-eac4f7b-check.txt)
+against Tram's source at `eac4f7b90da0`, told to assume they overstate
+or misquote. It found no misquotation and eight sentences that say
+more than the source does. The Lead checked two of the eight against
+the source and applied all of them to the ledger, the handoff and the
+observations page.
+
+**Corrected in this log.** The last entry says a request whose visitor
+left "now logs `request canceled on` where it logged `controller error
+on`". That holds only when the action returns the cancellation and
+nothing else. Another error after the visitor left keeps `controller
+error on`, with ` (request canceled)` at the end of the line. The
+entry also says decision D164 links the test "at `main`". It links it
+by commit, at `8a0a057`, which is a merge on `main`.
+
+**Corrected in the ledger.** The same condition in row U10, and what
+the line says once a response has begun. Errors that Tram answers with
+a status other than 500 are not logged before or after. The stream's
+line needs an ordinary close during that reader's own snapshot. In row
+I4, both pairs of page reads missed, not two reads, and only D166
+names the journal mode.
+
+**Corrected on the observations page.** Copy A's tests call
+`FormToken()` 20 times, on 18 lines. The page said 18.
+
+**Corrected in the entry before the last.** It says the next
+reviewer's brief was committed "before either new copy existed". It
+was committed at 12:20 UTC, three minutes after the two maintainers
+started and before either had committed anything. Their first commit
+is stamped 12:21.
+
+**Not checked.** The agent could not run anything, so the Lead's run
+of the help flag stands on the Lead's word. The source at the pin
+agrees with it.
+
+**Would reopen it.** A run on Board at a newer pin that prints a line
+the corrected row does not predict.
