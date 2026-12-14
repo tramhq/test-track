@@ -92,35 +92,67 @@ has its brief. What it had changed under `board/` by then is saved as
 [fix-partial.patch](fix-partial.patch), against `9d05eb5`: 17 files,
 with a migration for who has used a link. Nobody has run or read that
 patch. It is kept so the work is not lost, and a second builder may
-start from it or from nothing. Until a build returns and is reviewed,
-every row below stays "Not yet".
+start from it or from nothing.
+
+## The second build returned
+
+A second agent, of the second kind, was given the same decisions and
+told where the first one's unfinished changes were. [The script that started it](fix-workflow-2.txt)
+has its brief and [its return](fix.txt) is saved as returned. It kept
+nearly all of the first agent's work after reading it, changed five
+things in it, and added four tests that run two processes, the
+statements of each write and every change to the guide. Its return
+lists each test with the lines of its failure when the fix is taken
+out.
+
+The Lead applied its patch on this branch at `21d9f9a` and ran, from
+`board/`, `go tool tram generate --check`, `go vet ./...` and
+`go tool tram test`. Each ended with status 0. The Lead ran nothing
+else and has not read the code line by line. No reviewer has seen it.
+
+The return's fifth part says where Tram made a fix harder. Five
+things, each with a file and line in Tram's source at the pin, none
+yet checked by a second reader:
+
+* A route that takes a form answers a body it cannot read with a
+  plain 400 before the app's code runs.
+* `FormInt64` gives one error for a repeated field, an upload, a blank
+  and a word, and the app cannot tell them apart.
+* A visitor with no session is turned away before the form's token is
+  checked.
+* A migration can make tables, columns and indexes and cannot run SQL
+  or move rows, and nothing applies migrations up to a chosen one. A
+  test of an upgrade has to fake the earlier database.
+* What holds the limit depends on the database. A transaction takes
+  the writer first on SQLite alone.
 
 ## Each point
 
 The numbers and weights are the reviewers'. R is [read.txt](read.txt)
-and U is [run.txt](run.txt). "Not yet" means decided and not built.
+and U is [run.txt](run.txt). "Built, not reviewed" means the second
+build holds it and no reviewer has read that build.
 
 | Point | Weight | Decision | Done |
 | --- | --- | --- | --- |
-| R1 | MEDIUM | 1 | Not yet |
-| R2 | MEDIUM | 2 | Not yet |
-| R3 | LOW | 3 | Not yet |
-| R4 | LOW | 4 | Not yet |
-| R5 | LOW | 5 | Not yet |
-| R6 a to g | NOTE | 6 | Not yet |
-| R7 | NOTE | 7 | Not yet |
-| R8 | NOTE | 8. The cookie is still set for a well-formed code that names no link. After sign-in that visitor lands on the page that says the link does not work, which is the true answer. | Not yet |
-| R9 | NOTE | 9 | Not yet |
+| R1 | MEDIUM | 1 | Built, not reviewed |
+| R2 | MEDIUM | 2 | Built, not reviewed |
+| R3 | LOW | 3 | Built, not reviewed |
+| R4 | LOW | 4 | Built, not reviewed |
+| R5 | LOW | 5 | Built, not reviewed |
+| R6 a to g | NOTE | 6 | Built, not reviewed |
+| R7 | NOTE | 7 | Built, not reviewed |
+| R8 | NOTE | 8. The cookie is still set for a well-formed code that names no link. After sign-in that visitor lands on the page that says the link does not work, which is the true answer. | Built, not reviewed |
+| R9 | NOTE | 9 | Built, not reviewed |
 | R10 | NOTE | Kept. Opening a link changes nothing and joining takes the button, because a page that joins on opening would join for anything that fetches it. The guide says so. | Nothing to do |
 | R11 to R16 | NOTE, no defect found | Read. Nothing to answer. | Nothing to do |
-| R17 | NOTE | 10 | Not yet |
-| R18 | NOTE | 11 | Not yet |
-| The breaks, 9 of 27 unnoticed | | 5 | Not yet |
-| U1 | LOW | 12 | Not yet |
-| U2 | LOW | 11 | Not yet |
-| U3 | LOW | 13 | Not yet |
+| R17 | NOTE | 10 | Built, not reviewed |
+| R18 | NOTE | 11 | Built, not reviewed |
+| The breaks, 9 of 27 unnoticed | | 5 | Built, not reviewed |
+| U1 | LOW | 12 | Built, not reviewed |
+| U2 | LOW | 11 | Built, not reviewed |
+| U3 | LOW | 13 | Built, not reviewed |
 | U4 | NOTE | See R8. | Nothing to do |
-| U5 | NOTE | 14 | Not yet |
-| U6 | NOTE | 14 | Not yet |
-| U7 | NOTE | 14, and decision 2 keeps the removed person out. | Not yet |
-| U8 | NOTE | 14 | Not yet |
+| U5 | NOTE | 14 | Built, not reviewed |
+| U6 | NOTE | 14 | Built, not reviewed |
+| U7 | NOTE | 14, and decision 2 keeps the removed person out. | Built, not reviewed |
+| U8 | NOTE | 14 | Built, not reviewed |

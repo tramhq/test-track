@@ -154,10 +154,17 @@ review](trials/invite/reviews/pr7/README.md) says where the answers
 stand. Everything the trial's agents worked in was outside this
 repository. [One page](trials/invite/rebuild.md) makes it again.
 
-**`board/invite` is the next branch and may have begun.** [Next step](#next-step)
-says what it is for and how it starts. If that branch is on the
-remote when you arrive, it is that work: read its commits, and its
-pull request if it has one, before you do anything to it.
+**`board/invite` holds the invite link in Board, built and not yet
+reviewed as a whole.** [Next step](#next-step) says what the branch is
+for. It holds copy B's link, a code review of it by two agents, [the
+Lead's fourteen decisions on that review](trials/invite/reviews/code/README.md)
+and a build of all fourteen that passes Board's own checks. Still to
+do before it merges, in order: run [the quiet run](trials/quiet/README.md#run-it)
+and the older replays on it, one at a time on a quiet machine; open
+its pull request; have a blind reviewer read the new code and another
+run it on two processes, with a database the earlier build made;
+answer them; take `main` in. Read its commits, and its pull request if
+it has one, before you do anything to it.
 
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
 It held the plans for the next two trials, written before either
