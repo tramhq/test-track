@@ -69,12 +69,23 @@ network to offline. The retry message appears within a few seconds. Rename
 the poster as Maya, then set Leo's network back to online. His list should
 show the new title within a few seconds, and the message should clear.
 
-The page reconnects on its own, waiting a little longer after each failed
-attempt, up to eight seconds. Each wait has a random part, so tabs don't
-all return at the same moment after a server restarts. The page also
-reconnects when the browser reports that the network is back and when you
-return to a hidden tab. A hidden tab hangs up and sends nothing. Each new
-connection starts with a signal, so the page checks for anything it missed.
+The page reconnects on its own. Its wait starts at a quarter of a second
+and doubles after each attempt that fails or drops early, up to eight
+seconds. A random part of up to as much again is added to each wait. So the
+first wait is a quarter to half a second and the longest is 8 to 16 seconds.
+
+The random part keeps tabs from all reconnecting at the same moment when a
+server has been away longer than the first waits. When the server is back
+at once, every tab still returns within about a quarter of a second of the
+others. The random part does not spread the version check each tab makes
+when its socket closes, or the checks every three seconds while it has no
+socket. When a server stops, every tab it served makes that first check at
+the same moment.
+
+The page also reconnects when the browser reports that the network is back
+and when you return to a hidden tab. A hidden tab hangs up and sends
+nothing. Each new connection starts with a signal, so the page checks for
+anything it missed.
 
 While the socket is open the page also checks once a minute. That covers
 three cases the signal can miss.
@@ -126,8 +137,8 @@ small indexed read every two seconds, however many pages there are. One of
 its open streams does the reading for all of them, because Tram only lets a
 request send a signal. A process with no page connected reads nothing. Each
 page also keeps its own check once a minute. After about a minute of reads
-that find nothing new, the reading stream also checks that the numbering
-has not gone back.
+that find nothing new, the reading stream also checks whether the newest
+number is below the highest one it has read.
 
 Saving a change costs more statements than before. A pin, an unpin, a
 rename, a move, a removal, a password reset and a sign-in in a browser that
@@ -141,11 +152,18 @@ a process could skip one. Check that before running several processes
 there.
 
 Keep the rows in `pin_signals`. Deleting the newest row hands its number
-out again. Restart the servers after restoring a backup. A process left
-running when the numbering goes back stops relaying until its reading
-stream notices, about a minute later, and starts again from the lowest
-number. Until then its pages catch up only through their own check once a
-minute.
+out again, and a restored backup can number its signals again from below.
+A running process remembers the highest number it has read and asks only
+for higher ones. A signal saved at or below that number is never relayed by
+that process. So restart every server process after deleting rows, as after
+restoring a backup.
+
+A process left running notices in one case only. After about a minute with
+nothing to relay, its reading stream looks at the newest number. If that is
+still below the one it remembers, it logs a line and starts again from the
+lowest number. If new signals have reached the old number by then, it
+notices nothing and logs nothing. Its pages catch up on what it did not
+relay only through their own check once a minute.
 
 ## Upgrade an existing database
 
