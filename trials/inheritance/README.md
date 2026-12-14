@@ -640,7 +640,11 @@ the same brief. Nothing an agent ran is written there.
   has the returns.
 * **Part 2.** A fresh agent gets this page and the finished copies
   and nothing the maintainers said, and writes the judging program,
-  the seeds and one adapter for each copy.
+  the seeds and one adapter for each copy. [The kit](kit/make-desk.sh)
+  that makes each maintainer's folder, the program that logs their
+  commands and [the one that fills in a brief](kit/brief.py) were
+  written by the Lead and tried on arms B and C before any maintainer
+  started.
 * **The finding.** A blind review of the finding and its numbers
   before it reaches `main`, as [the working rules](../../AGENTS.md#how-a-change-reaches-main) say.
 
