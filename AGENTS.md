@@ -33,6 +33,7 @@ A default clone can hold `main` alone with one commit of history. The first two 
 | What did each trial decide? | [findings/](findings/README.md), one page per decision |
 | What have we asked of Tram and what came of it? | [findings/upstream.md](findings/upstream.md) |
 | What was the plan, the request and the raw result? | `trials/<name>/` |
+| How do we compare Tram with an alternative, and one copy of the app with several? | [benchmarks/](benchmarks/README.md). The method and proposals. A proposal has not run until a plan for it is under `trials/`. |
 
 Compare the handoff's **In flight** section with the open pull requests and the remote branches. If they disagree, trust Git, find out why and record the correction in the log before doing anything else.
 

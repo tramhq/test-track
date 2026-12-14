@@ -42,6 +42,12 @@ such a save and see what they write.
   PostgreSQL, a balancer, HTTPS or a third process.
 * The Lead, both maintainers and both reviewers were AI coding agents
   of one kind. No person has repeated a run.
+* **The vision gained a question on 14 December 2026**, from Drew:
+  [how far can one binary and a database take us?](VISION.md#how-far-can-one-binary-and-a-database-take-us)
+  [benchmarks/](benchmarks/README.md) holds the method and a proposed
+  first trial. Nothing there has run. The pin move and the invitation
+  trial stay first. The open questions below on the slow read, on
+  PostgreSQL and on several copies are where it lands.
 
 ## In flight
 
@@ -171,18 +177,18 @@ entry.
    SQLite. Both maintainers said the relay's numbering could skip a
    signal there. The app tests passed on PostgreSQL 16 and 17 with one
    process. Nobody ran two.
-5. **What can an adopter pin?** Every upgrade so far moved between
-   untagged Tram commits made hours apart, and two of them renamed
-   generated names that hand-written code used. Repeat the saved-state
-   upgrade when Tram publishes a release candidate.
-6. **Does Board run on MySQL?** Tram now says MySQL is first class for
-   new and inherited applications. The reference app ships a MySQL
-   configuration. Board has never run on it.
-7. **Does the relay hold with three processes, a balancer and HTTPS?**
+5. **Does the relay hold with three processes, a balancer and HTTPS?**
    Each process was reached on its own port. [Compare one copy with
    several](benchmarks/README.md#start-with-my-pins) after the PostgreSQL
    check above. How much more work can they finish at the same standard
    of service? What does Board have to own?
+6. **What can an adopter pin?** Every upgrade so far moved between
+   untagged Tram commits made hours apart, and two of them renamed
+   generated names that hand-written code used. Repeat the saved-state
+   upgrade when Tram publishes a release candidate.
+7. **Does Board run on MySQL?** Tram now says MySQL is first class for
+   new and inherited applications. The reference app ships a MySQL
+   configuration. Board has never run on it.
 8. **Can pins move from Fizzy to Board and back?** The vision asks for a
    reversible handoff from Rails with accepted writes intact. Needs a
    machine with Ruby 4.0.10.

@@ -409,3 +409,46 @@ stay first. The scale tests are proposals.
 
 **Would reopen it.** Another application needs to run the same comparison
 and carrying Board along prevents it.
+
+## 2026-12-14 · Where the new question lands
+
+**From Drew.** The entry above, the vision's new section, [the
+comparisons page](benchmarks/README.md) and the lines added to the open
+question on several processes reached the Lead as one patch on
+14 December 2026, with Drew's approval. The Lead applied it unchanged
+in a commit of its own. The vision is Drew's, and "Decided" in the
+entry above is Drew's decision.
+
+**Checked.** Every link in the patch resolves. Its account of the
+first round matches [the table](trials/quiet/observations.md#the-end-of-the-first-round):
+both versions showed 9 of 9 renames on one process and 0 of 9 through
+the other within twelve seconds. The command on the comparisons page
+was run as written on Board and ended inside every budget.
+
+**Decided.** The order of work is the Lead's. Three things.
+
+* The pin move and the invitation trial stay first, as the patch says.
+  Board's relay has nine open review points. A load test now would
+  measure code that is about to change.
+* The comparison of one copy with several moves up the open questions,
+  to follow the PostgreSQL check. It was seventh.
+* The slow read on SQLite stays ahead of both. The new section asks
+  for the first limit of one binary and one database. The Lead expects
+  it on SQLite before any second machine: one writer at a time, one
+  connection in each process and a long read that can fail a save in
+  another process. That is already [seen in probes](trials/quiet/observations.md#public-tram-a-few-hours-later)
+  and can be measured on one machine with what Board has. The trial
+  behind a balancer needs three things Board has never had: the browser
+  cases on PostgreSQL with two processes, a balancer and HTTPS.
+
+**Kept apart.** The comparisons page separates a component test, a
+user action and a sustained mix. Every number in the quiet trial is a
+user action on one machine. None is a capacity claim, and listing the
+quiet run on the comparisons page does not make it one.
+
+**Rejected.** A separate application for benchmarks. The vision says
+to keep the comparison beside the application and its history.
+
+**Would reopen it.** A first limit that shows somewhere other than
+SQLite's single writer. Drew putting the scale question ahead of the
+invitation trial.
