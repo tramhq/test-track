@@ -150,11 +150,15 @@ review.** Drew asked on 14 December 2026 that commits here carry a
 no-reply address and that this not rest on a setting outside the
 repository. [The rule](AGENTS.md#keep-it-recoverable) and [how a
 merge is now made](AGENTS.md#how-a-change-reaches-main) are in the
-working rules, and [the log](LOG.md) has what was found. If you
-arrive and that branch is on the remote and not merged, read its pull
-request. If it is merged, nothing of it is left to do. **Either way,
-set the address in your own checkout before you commit.** A clone
-does not carry the setting.
+working rules, and [the log](LOG.md) has what was found. Two agents
+reviewed the first version and got past it, and the check and the
+merge commands were written again. [The page on that review](reviews/pr9/README.md)
+answers every point and says what stayed open. If you arrive and that
+branch is on the remote and not merged, read its pull request. If it
+is merged, nothing of it is left to do. **Either way, the check fails
+in a new checkout until it has pinned an address.** [The arrival
+commands](AGENTS.md#arriving-with-no-memory) pin it. A clone does not
+carry the pin.
 
 **`trial/invite` merged as pull request 7 on 14 December 2026**, at
 `c53c960`, a merge commit made in a checkout. It holds the whole

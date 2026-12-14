@@ -1513,3 +1513,109 @@ check does not list. Add it at the top of the program, with an entry
 here. A commit with another address found on a public branch. That
 is Drew's to decide, since removing it means rewriting history. Drew
 wanting merges made on GitHub's side again.
+
+## 2026-12-14 · The review of pull request 9, and the check written again
+
+**Asked.** Two agents reviewed the entry above as pull request 9, at
+`4aa40ad`. A blind reviewer checked its sentences, ran its commands
+against a stand-in for GitHub and broke the check to see what the
+tests catch. A second agent tried to get an address past the check.
+[The page on the review](reviews/pr9/README.md) has both returns and
+an answer to every point.
+
+**Found.** The first version did not hold. An address got past it in
+ten ways. The worst needed nothing but an ordinary commit: two
+control bytes in a message hid a wrong author. A letter that only
+looks like one of ours passed. So did a name that is an address, a
+line Git does not call a trailer and a shallow clone. The check
+passed a checkout that leaned on the machine's setting, which is the
+state Drew's request came from. Its advice was wrong for four of the
+six places Git takes an address from. The seven merge commands could
+leave two merges on `main` and had no stop before the push. Fifteen
+of the reviewer's 38 one-line breaks failed no test.
+
+**Decided.**
+
+1. The check reads each commit under `HEAD` as Git stored it and
+   follows the parents itself. It asks `git log` nothing. It reads
+   the author line, the committer line, any other header and the
+   whole message.
+2. An address is one of three kinds: no-reply, invented under a name
+   nobody can register, or other. Author and committer lines may hold
+   a no-reply one only. A message may also hold an invented one, so
+   that it can give an example.
+3. A checkout must pin its own address. One that takes it from the
+   machine fails. [The arrival commands](AGENTS.md#arriving-with-no-memory)
+   now pin it, and the pin is the tool's own address for an agent.
+4. For who a checkout would commit as, the check asks Git and reads
+   the answer. It no longer works the order of settings out itself.
+5. The merge is [one block](AGENTS.md#how-a-change-reaches-main) that
+   is made on no branch and stops at the first line that fails. It
+   needs `main` to be inside the branch, asks GitHub whether every
+   hosted check on the branch's last commit succeeded, and confirms
+   that the merge has that commit's files.
+6. A pushed commit that fails can be accepted in
+   [one file](bin/addresses-accepted.txt). The Lead may accept what
+   is no person's address. An address that is someone's is Drew's.
+7. A branch that nothing else can name on `main` is named in its own
+   first commit and gets its pull request with the first push. This
+   branch had broken the rule as it stood, and the rule could not
+   have been kept.
+
+**Corrections to the entry above.** It stays as written. These
+sentences of it are no longer true or never were.
+
+* "Seventeen new tests break it one way at a time." Thirteen broke
+  something. Four asserted a pass.
+* "It reads the author, the committer and the trailers. It does not
+  read the text of a message, a name or a tag." It now reads names
+  and the whole message. It still reads no tag.
+* "A checkout with no address set at all passes." It fails now.
+* "Step 6 has the commands." Those seven commands are gone. Pull
+  request 7 was merged with them, by hand, before the review showed
+  what they could do. The comparison with GitHub's own merge that the
+  entry describes is no longer part of a merge.
+* "The Lead's now does, and refuses to guess one." The entry did not
+  say how. It is `git config user.useConfigOnly true`, which the rule
+  now names.
+
+**Rejected.**
+
+* Keeping `git log` with a safer separator. Replaced commits, grafts,
+  a mailmap and output settings still change what it prints.
+* Passing a checkout with no pin when the machine's address is a
+  no-reply one. That is leaning on the machine.
+* Failing on an invented address in a message. The tests and the
+  examples in these pages need them.
+* Comparing the merge with the one GitHub makes for the checks. It
+  holds only while neither side moves, and the reviewer showed two
+  cases where it misled.
+* Asking GitHub to require the checks before `main` moves. That is a
+  setting of the repository and Drew's to change.
+
+**Checked by.** The Lead, with three scripts kept with the review: a
+replay of 49 of the reviewers' cases, 46 one-line breaks of which the
+tests catch all, and the merge block in ten situations against a
+stand-in. These are self-checks. The first run of the breaks let 8 of
+45 through, and the stand-in caught the Lead's own second draft of
+the block pushing with a check still running, because it was joined
+to the next command with `&&`.
+
+**Not shown.** The block has not yet merged a real pull request.
+Neither agent nor the Lead could open GitHub's documentation, so what
+the merge button writes when an account's privacy setting is off is
+still from memory. Whether the two exact no-reply addresses reach no
+inbox is taken from what their owners call them.
+
+**Limits.** A hook can add an address that the check sees only once
+the commit exists. A branch with no pull request, a tag and a note
+are not read, and there are no tags or notes. A handle on another
+server is written like an address and fails. Any name at GitHub's
+no-reply site passes, whoever it belongs to. Everything ran on Linux.
+
+**Would reopen it.** A hosted check that fails on the merge GitHub
+made, which means the account's setting changed and is Drew's to look
+at. A commit with someone's address on a public branch, which is
+Drew's to decide. A way past the check that the replay does not
+hold. Add the case to the tests first. A rule on `main` that requires
+the hosted checks would let the block ask GitHub less.
