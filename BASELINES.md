@@ -76,5 +76,6 @@ check rejects a hash that is neither a commit here nor on this list.
 | Tram | `51b2e6a145e726df4af32e7afb06df2e536b4eae` | Merge that tells a cancelled request from a controller failure in the server log. Answers request U10. Read, not run. |
 | Tram | `eadf53f8e1ceac38a086d5c379bd75b877752ee0` | Merge that queues a job for one record. Bears on I3. Read, not run. |
 | Tram | `eac4f7b90da018ef1120c525a67a92f1485694d1` | Public `main` when the Lead looked a fourth time on 14 December 2026, 75 commits after the pin. Its decision D164 links U10's test. Read, not run. |
+| Tram | `9c17d6c287c3a678082311da640486ad6b70396c` | Public `main` when three agents read it commit by commit on 14 December 2026, 119 commits after the pin. Read, not checked by a second agent, not run. |
 | [Fizzy](https://github.com/basecamp/fizzy) | `64df0b6fdd348923989161c127be383ab020779c` | Rails reference |
 | Rails | `439aad5ac9b0` | Locked by Fizzy at that revision |

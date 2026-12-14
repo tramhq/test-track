@@ -1448,3 +1448,57 @@ corrected as these were, with an entry here.
 
 **Would reopen it.** A sentence about a result shown false: a count,
 a verdict, or what a copy did.
+
+## 2026-12-14 · Drew asked what inheriting a feature costs, and a usage limit cut three pieces of work short
+
+**Asked.** Drew sent the Lead one question on 14 December 2026: as a
+feature grows beyond its first implementation, where does Tram keep
+saving work, and where does the application team start maintaining
+the same machinery it expected the framework to provide?
+[The brief](trials/inheritance/brief.md) is saved unchanged. It
+leaves the timing, the feature, the method and the verdict to the
+Lead, and asks that the invitation, upgrade and backup work keep
+moving.
+
+**Decided.**
+
+1. The question gets a trial of its own, `trials/inheritance`, with a
+   plan written and reviewed before anything runs.
+   [The Lead's first reading](trials/inheritance/README.md) says what
+   the brief asks and where it meets work already here.
+2. It runs beside the three steps in the handoff and not instead of
+   them. The fixes to the invite link cannot be the trial, because
+   their builder is given the Lead's decisions and the brief keeps a
+   preferred solution out of a maintainer's hands.
+3. The plan has to say what a rollback is on Tram. The code review
+   of the invite link found no command that takes a migration back.
+
+**What was cut short.** The week's allowance for agents of the first
+kind ran out on 14 December 2026 while three pieces of work were
+running. Each is saved where it stopped.
+
+* On the branch `handoff/addresses`, pull request 9: two of the three
+  agents of the second round returned and their returns are under
+  `reviews/pr9`. The one that was to check the Lead's answers did
+  not. The second round found new ways past the address check, and
+  none of it is answered.
+* On the branch `board/invite`: the agent building the fixes to the
+  invite link was stopped before it returned. What it had changed is
+  saved there as a patch that nobody has run or read.
+* On this branch: three agents of the second kind read public Tram
+  commit by commit from the pin to `9c17d6c287c3`, 61 commits that
+  are not merges. [Their returns](findings/upstream-tram-9c17d6c.json)
+  are saved. The three agents of the first kind who were to try to
+  refute each claim were stopped.
+
+**Not shown.** Nothing in the Tram read has been checked by a second
+agent or run on Board. It is a list of places to look.
+
+**Limits.** Agents of the first kind cannot be started before 20
+December 2026. Agents of the second kind can. The Lead's own session
+is of the first kind. If it stops, a Lead of either kind can carry on
+from the three branches and this entry.
+
+**Would reopen it.** Drew changing the order of the work. A plan
+review that shows the question cannot be answered on Board's history
+and needs a new app.

@@ -1,0 +1,575 @@
+[
+ {
+  "slice": 1,
+  "commits": [
+   "22c645f",
+   "77fec48",
+   "56c1ade",
+   "593da01",
+   "4edd6e4",
+   "9173989",
+   "8690dab",
+   "0da2bed",
+   "2956eb3",
+   "3bd9ac7",
+   "1d34b82",
+   "df7bc56",
+   "e103be3",
+   "9fad6b6",
+   "386669c",
+   "cb97711",
+   "ed9e79e",
+   "a0fab13",
+   "8a5bf60",
+   "e4c11b2",
+   "d3002af"
+  ],
+  "items": [
+   {
+    "commit": "22c645f",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md open question 6 (MySQL)",
+    "what": "Adds a separate test module under internal/check/testdata/mysql that starts a disposable MySQL 8.4 server and reproduces engine behaviour by hand-written SQL: a CREATE TABLE that survives a lost connection with no migration version, a failed CREATE that still commits a version marker written before it, ALTER committing a transaction, and an inline REFERENCES that MySQL ignores. A new DECISIONS.md section says \"This check reproduces the engine behavior. The choice of a recovery protocol remains open.\" No framework package changes.",
+    "evidence": "internal/check/testdata/mysql/native_test.go (TestNative, migration, reply), internal/check/testdata/mysql/README.md \"Interrupt a migration and save a reply\", DECISIONS.md \"Check what survives an interrupted migration\"",
+    "for_board": "nothing. The test module requires its own MySQL driver and does not touch db.Open; the README still says \"Tram currently supports SQLite and PostgreSQL\"."
+   },
+   {
+    "commit": "77fec48",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md open question 6 (MySQL), open question 7 (moving between Rails and Go)",
+    "what": "Adds a MySQL test that runs the Rails editor through Rack and a small Go handler against one MySQL server, and records hazards: a strict Rails connection lost a trailing space after 255 characters on VARCHAR(255), and a SQL title comparison under the column's collation skipped a correction. The Rails editor script gains a --mysql-socket option. DECISIONS.md records that the reader starter treated a MySQL URL as a SQLite filename and that app/transaction.go snapshots tried SQLite's PRAGMA query_only on MySQL.",
+    "evidence": "internal/check/testdata/mysql/rails_test.go, internal/check/testdata/rails/editor/posts.rb, DECISIONS.md \"Compare the handoff with what the author submitted\"",
+    "for_board": "nothing. No framework code changed."
+   },
+   {
+    "commit": "56c1ade",
+    "kind": "research-or-docs-only",
+    "rows": "",
+    "what": "Rewrites README.md as a short front page (banner, Quick Start, code tour) and moves the runbook sections into a new REFERENCE.md. Links across AGENTS.md, CONTRIBUTING.md, DECISIONS.md, DEV_LOOP.md, NEXT.md and three testdata READMEs change from README.md#... to REFERENCE.md#.... The Quick Start commands (go run .../cmd/tram@latest new, go tool tram generate/db:migrate/test/dev) and the GOWORK=off advice are the same as before.",
+    "evidence": "README.md (-1503/+ about 100 lines), new REFERENCE.md (1396 lines), link rewrites in DECISIONS.md",
+    "for_board": "Links in Test Track records that point into Tram's README.md by section anchor would now find those sections in REFERENCE.md. The commands Board's guide (board/PINS.md) runs are unchanged."
+   },
+   {
+    "commit": "593da01",
+    "kind": "new-capability",
+    "rows": "I3 (bears on, does not answer); the ledger's unnumbered note that jobs.Serve starts workers only when the app passes schedules; NEXT.md open question on jobs",
+    "what": "Adds jobs.OnDemand(job), a Schedule that accepts PerformLater calls and lets workers claim accepted runs and retries without advancing a clock (decision D148). jobs/cron.go replaces the draining flag with recurring and excludes 'on_demand' as well as 'drain' from the clock query. apptest gains Session.FailJobEnqueues to make later enqueues fail. The blog queues its digest inside the publishing transaction when BLOG_DIGEST_CRON=publication.",
+    "evidence": "jobs/cron.go OnDemand and onDemandExpression, jobs/cron_test.go TestOnDemandKeepsAcceptedRunsWithoutAClock, apptest/jobs.go FailJobEnqueues, DECISIONS.md D148",
+    "for_board": "nothing unless it adopts it. Board calls jobs.Serve with no schedules, and that path in jobs/serve.go is unchanged: workers still start only when len(schedules) > 0. A job is still named and takes no arguments, so I3 is unchanged by this commit. An app that registers OnDemand gets the same worker loops that poll the queue."
+   },
+   {
+    "commit": "4edd6e4",
+    "kind": "answers-ledger-row",
+    "rows": "U9 (partly, as the ledger already records for d7e3cb1/D149)",
+    "what": "Adds apptest.NewWithSQLCounts and Response.SQLCalls, which count driver Query and Exec attempts on the test app's pool while one handler runs, through a counting driver wrapper (decision D149). db.Open now takes its pool opener from an internal dbopen.Context when the context is of that type; otherwise it calls sql.Open as before. The generated apptest adapter gains NewWithSQLCounts and a withFixtures helper.",
+    "evidence": "apptest/sql.go, apptest/sql_driver.go, db/db.go Open, internal/dbopen/open.go, internal/generate/adapter.go, DECISIONS.md D149",
+    "for_board": "Partly answers U9: a controller test can count the SQL of one request without repeating db.Open's settings, but it counts only while the handler runs, in one process, so Board's two-process background-reader counter (internal/sqlcount) is not covered. D149 does not name the ledger. After a pin move, Board's generated apptest/app_gen.go is out of date until `go tool tram generate` runs. Regeneration adds functions named NewWithSQLCounts and withFixtures to Board's apptest package, which would clash with any of Board's own functions of those names. Ordinary db.Open behaviour is unchanged."
+   },
+   {
+    "commit": "9173989",
+    "kind": "changes-what-board-uses",
+    "rows": "NEXT.md open question 6 (MySQL), where the reading at ef08e5aa4c76 already quotes this message",
+    "what": "db.Open, db.OpenReader, db.MigrationStatus and Migrate now choose the engine once by URL scheme. postgres:// and postgresql:// open PostgreSQL. mysql:// and mysql2:// fail with \"MySQL is not yet supported. Expected a SQLite filename or PostgreSQL URL\". Any other scheme fails with \"unsupported database URL. ...\". Names without :// stay SQLite filenames, so a file named mysql:archive.sqlite3 works. The connection string is never included in the message. REFERENCE.md adds \"Check a database URL\".",
+    "evidence": "db/db.go databaseDriver, db/reader.go, db/status.go, db/output.go, db/db_test.go TestUnsupportedDatabaseURL and TestSQLiteFilenameWithColon",
+    "for_board": "Board's main.go passes DATABASE_URL to db.Open. A SQLite path or PostgreSQL URL behaves as before. A MySQL or other URL with :// still fails, now with a message that names MySQL or the unsupported URL, in place of the earlier \"expected a SQLite filename or PostgreSQL URL\". It adds no MySQL support."
+   },
+   {
+    "commit": "8690dab",
+    "kind": "other",
+    "rows": "",
+    "what": "A feature of Tram's reference blog, not of the framework: each rendered guest reply form carries a reply_id, and a new reply_receipts table (migration 2026121401) makes an exact retry of an accepted form redirect without saving a second reply or notification, while a changed retry returns 409 (decision D150). The blog's maintenance page accepts the extra field and its message becomes \"This attempt did not save your reply.\" internal/check adds a browser retry check. No package outside blog/ and internal/check changes.",
+    "evidence": "blog/app/models/reply_receipt.go, blog/app/controllers/comments.go, blog/maintenance.go, internal/check/live_retry.go, DECISIONS.md D150",
+    "for_board": "nothing. It is a pattern in the blog that Board could copy; Tram offers no API for it."
+   },
+   {
+    "commit": "0da2bed",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md open question 6 (MySQL)",
+    "what": "Adds a MySQL test that counts open invoices per account under three collations and records that the server default matched OPEN to open, utf8mb4_bin still counted a trailing space, and only utf8mb4_0900_bin matched the SQLite and PostgreSQL results. DECISIONS.md suggests considering utf8mb4_0900_bin for exact status columns.",
+    "evidence": "internal/check/testdata/mysql/invoices_test.go, internal/check/testdata/mysql/README.md \"Count open invoices\", DECISIONS.md \"Count open invoices for each account\"",
+    "for_board": "nothing. No framework code changed."
+   },
+   {
+    "commit": "2956eb3",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md open question 6 (MySQL); bears on jobs",
+    "what": "Adds a MySQL test in which two workers hold different job rows with SKIP LOCKED while an editor publishes and enqueues. When a scan of the name index is forced, a publication whose job name sorts before the held rows waits for the gap lock and times out; with known IDs both commit. DECISIONS.md says to test competing workers further before choosing how to claim work on MySQL.",
+    "evidence": "internal/check/testdata/mysql/jobs_test.go, DECISIONS.md \"Let an editor publish while the queue is busy\"",
+    "for_board": "nothing. jobs/worker.go is not changed."
+   },
+   {
+    "commit": "3bd9ac7",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md open question 6 (MySQL), open question 7 (moving between Rails and Go)",
+    "what": "Adds a MySQL test where a guest reply is saved by Go and retried through an Active Record script, and the reverse. It shows that treating one affected row from INSERT ... ON DUPLICATE KEY UPDATE as a new insert duplicates the reply under Rails' FOUND_ROWS setting, and that a unique insert plus comparing the original submission in code gives one reply both ways.",
+    "evidence": "internal/check/testdata/mysql/reply_test.go, internal/check/testdata/mysql/reply.rb, DECISIONS.md \"Retry the same form in the other application\"",
+    "for_board": "nothing. No framework code changed."
+   },
+   {
+    "commit": "1d34b82",
+    "kind": "other",
+    "rows": "",
+    "what": "Tram's own browser check (internal/check) now says which Chrome startup step timed out: connection not established, browser connected but finding or attaching a tab, or tab attached and being set up. Adds tests and a DEV_LOOP.md timing row.",
+    "evidence": "internal/check/browser.go browserStartupStep, internal/check/browser_test.go",
+    "for_board": "nothing. It changes only Tram's repository check tool."
+   },
+   {
+    "commit": "df7bc56",
+    "kind": "other",
+    "rows": "",
+    "what": "Simplifies the animated banner SVGs used on Tram's README (hidden scenery removed, sun and moon share a path).",
+    "evidence": ".github/assets/tram-banner-dark.svg, .github/assets/tram-banner-light.svg",
+    "for_board": "nothing."
+   },
+   {
+    "commit": "e103be3",
+    "kind": "answers-ledger-row",
+    "rows": "I5 (it is the source of the vision sentence I5 quotes; it does not answer I5); NEXT.md open question 4 (several copies)",
+    "what": "Adds a \"Scale horizontally\" promise to VISION.md: a team should be able to run more copies of the same binary against a shared database without redesigning the app. Invariant 4 becomes \"Single-binary deployment by default. Horizontal scalability by design\", adding that a file uploaded through one copy should be readable through another. Adds an \"Add a copy, then lose one\" exercise, and a NEXT.md item to repeat the mail burst with two copies on PostgreSQL. No code changes.",
+    "evidence": "VISION.md section 1 \"Scale horizontally\", invariant 4, \"Add a copy, then lose one\"; NEXT.md \"Future pressure test\"",
+    "for_board": "nothing in code. It is the text row I5 records from ef08e5aa4c76. It adds no test support for two processes, so I5 stays as written."
+   },
+   {
+    "commit": "9fad6b6",
+    "kind": "research-or-docs-only",
+    "rows": "",
+    "what": "Adds a DEV_LOOP.md paragraph about one slow controller repair in CI (5.556 s, unexplained) and an unchanged repeat that took 410 ms.",
+    "evidence": "DEV_LOOP.md \"One slow controller repair\"",
+    "for_board": "nothing."
+   },
+   {
+    "commit": "386669c",
+    "kind": "answers-ledger-row",
+    "rows": "U9 (extends the partial answer; the ledger already records D151 at f43e7fb85be7); I5 (bears on)",
+    "what": "Adds Session.CountSQLCalls(f), which counts SQL attempts on the counted test pool across a function so work after the response is included, and Session.OpenPublicStream(path), which opens an anonymous WebSocket to the test app over a short-lived loopback listener with no cookies and returns a function that reads one message at a time (5 s and 1 MiB each). Decision D151.",
+    "evidence": "apptest/sql.go CountSQLCalls, apptest/stream.go OpenPublicStream, apptest/stream_test.go, DECISIONS.md D151",
+    "for_board": "Partly answers U9 further: a test can count a save plus the stream delivery that follows, in one process on one pool. It does not cover Board's quiet minute on two server processes. OpenPublicStream connects with no cookies, so it cannot open Board's signed-in /pin-version stream. Tram's test support still runs one app in one process, so I5 is unchanged."
+   },
+   {
+    "commit": "cb97711",
+    "kind": "answers-ledger-row",
+    "rows": "U8 (adds the guide sentence U8 quotes; does not answer U8); U6 and U5 (unchanged)",
+    "what": "Adds app.StreamPublic, which shares one refresh, render and message among established readers on one router with the same topic, named ID type, ID and built-in cache (decision D152). app/stream.go is restructured so StreamUpdates and StreamPublic share one loop; for StreamUpdates (no shared group) each signal still runs that reader's own snapshot and render. cache.WithStore now stores its scope through internal/cachectx. REFERENCE.md adds: \"A second server sharing the same database will see a committed change on the next read. It does not receive the first server’s broadcast.\"",
+    "evidence": "app/public_stream.go StreamPublic, app/stream.go stream and streamMessage, internal/cachectx/scope.go, cache/store.go, REFERENCE.md \"Share a public refresh\", DECISIONS.md D152",
+    "for_board": "Read and not run: Board's StreamUpdates, Broadcast and StreamRequested keep the same signatures and, by the code, the same per-reader behaviour. Broadcast is still a method on a request's context (U5) and StreamUpdates still takes a snapshot of updates (U6). The new guide sentence is the one U8 quotes. Board does not import tram/cache."
+   },
+   {
+    "commit": "ed9e79e",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md open question 4 (several copies)",
+    "what": "Adds a pressure test with two copies of the blog test server on one database, each with one mail sender, that stops one sender after the relay accepts a message and before the SMTP call returns. Expected result: one saved reply per story, the interrupted notification accepted twice by the relay, the other once, nothing pending. Adds a `takeover` check to internal/check.",
+    "evidence": "blog/testdata/pressure/takeover_test.go, internal/check/pressure.go, REFERENCE.md \"Lose a sender after the relay accepts mail\", DECISIONS.md \"When the sender stops after acceptance\"",
+    "for_board": "nothing. mail and jobs code is not changed. It documents that a crash after acceptance can send one email twice."
+   },
+   {
+    "commit": "a0fab13",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md open questions 3 (PostgreSQL) and 4 (several copies); the ledger's unnumbered note on worker polling",
+    "what": "Adds a `copies` check, PostgreSQL only, that runs the mail burst with 1, 2, 4 and 8 copies of the blog on one database and reports drain rate, Quiet's wait, HTTP p95, CPU, heap and table counters. One recorded run: drain 34.27/s with 1 copy, 68.52 with 2, about 78 with 4 and 8 when the relay allowed two slots, 260.81 with 8 and 8 slots. It notes that idle workers can wait a second between checks.",
+    "evidence": "blog/testdata/pressure/copies_test.go, internal/check/pressure.go schemaWork, DECISIONS.md \"When another sender helps\", REFERENCE.md \"Compare mail senders on PostgreSQL\"",
+    "for_board": "nothing. No framework code changed."
+   },
+   {
+    "commit": "8a5bf60",
+    "kind": "research-or-docs-only",
+    "rows": "",
+    "what": "README Quick Start and REFERENCE.md now show both `go run .../cmd/tram@latest new` and `go install` then `tram new`, tell a maintainer to use `go tool tram` from the folder with the app's go.mod and `go tool tram --help` for that version's commands, and explain that a parent go.work can override the pinned version. DECISIONS.md records an older installed tram rejecting a newer schema.",
+    "evidence": "README.md Quick Start, REFERENCE.md \"Start from an empty directory\", DECISIONS.md \"Which command will a new maintainer find?\"",
+    "for_board": "nothing. Board's guide already uses `go tool tram` with GOWORK=off, which matches the new advice."
+   },
+   {
+    "commit": "e4c11b2",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md open question 4 (several copies); the backup trial (bears on)",
+    "what": "The attachments check now runs two copies of the blog on one host. The second opens the post before the upload, then checks the link in the guest's original HTML and downloads the bytes while the uploader runs and after it stops. REFERENCE.md says to share the database and the upload directory or bucket, and that separate local disks give a working link and a 500 on download.",
+    "evidence": "internal/check/attachments.go, internal/check/attachments_test.go, REFERENCE.md \"Read an upload through a second copy\", DECISIONS.md \"When the uploader stops\"",
+    "for_board": "nothing. storage code is not changed."
+   },
+   {
+    "commit": "d3002af",
+    "kind": "answers-ledger-row",
+    "rows": "U8 (partly, for public pages only, as the ledger already records D153 at f43e7fb85be7); I5 (bears on)",
+    "what": "Adds app.WatchPublic and app.PollPublic, and a live package whose Context allows only live.FetchVersioned and Attachment. With PollPublic installed, each router checks the cache revision and the first upload of active WatchPublic streams once a second, in batches of up to 128 IDs, and refreshes readers whose rendered message changed (decision D153). New cache/watch.go and storage/watch.go read those inputs. The guide adds: \"For public views with arbitrary database reads, app.StreamPublic ... Keep ctx.StreamUpdates for individual readers. Neither follows writes on another server.\" A browser check runs two copies of the blog on one database.",
+    "evidence": "app/watch.go PollPublic and WatchPublic, live/live.go, app/stream.go, app/public_stream.go sample, cache/watch.go, storage/watch.go, internal/check/live_copies.go, REFERENCE.md \"Keep a discussion current on two servers\", DECISIONS.md D153",
+    "for_board": "Read and not run: the StreamUpdates path in app/stream.go is unchanged for streams without a public group, so Board's private My pins stream still hears only broadcasts from its own process. Board's pin_signals relay is still needed for a page that belongs to one account. Tram's own two-copy check lives in internal/check, not in apptest, so I5 is unchanged."
+   }
+  ],
+  "not_read": "All 21 commits were read with --stat and their code and documentation diffs. These parts were skimmed rather than read line by line: the body of the 1,396-line REFERENCE.md move in 56c1ade (checked by comparing the sets of lines before and after, which showed link rewrites and the new front page); the bodies of the long MySQL test files in 22c645f, 77fec48, 0da2bed, 2956eb3 and 3bd9ac7 (their comments and READMEs were read); the blog and internal/check test bodies in 8690dab, ed9e79e, a0fab13 and d3002af; app/public_stream_test.go, app/watch_test.go, apptest/sql_driver.go and apptest/sql_test.go; and the SVG geometry in df7bc56. Nothing was built or run. Every claim about behaviour is read from source. All 21 commits are in Tram's public main and none is in Board's pin 7ecde694adb9. The nine checked against f43e7fb85be7 (593da01, 4edd6e4, 386669c, cb97711, ed9e79e, a0fab13, 8a5bf60, e4c11b2, d3002af) are already contained in that revision, which the ledger has read. None of the 21 diffs mentions Test Track, Board or the ledger. Whether a row should count e103be3 and cb97711 as 'answering' is a judgement call. Each only added text that I5 or U8 already quotes."
+ },
+ {
+  "slice": 2,
+  "commits": [
+   "5241512",
+   "b1af4a9",
+   "af6aa5b",
+   "5dc8884",
+   "a2bfedd",
+   "135b00e",
+   "bcf85a9",
+   "3331f42",
+   "b2bd115",
+   "73f43a3",
+   "bf6494f",
+   "b23c6f5",
+   "97a9d66",
+   "e034652",
+   "f9bcf9d",
+   "8112498",
+   "9054b3e",
+   "1b967cd",
+   "7475088",
+   "3ab7a64",
+   "d041548"
+  ],
+  "items": [
+   {
+    "commit": "5241512",
+    "kind": "other",
+    "rows": "",
+    "what": "Test-only change. The fake source in the live reader test now publishes each simulated response through an atomic pointer instead of mutating shared fields. One timing row is added to DEV_LOOP.md.",
+    "evidence": "app/watch_test.go: markerSource becomes struct{ atomic.Pointer[markerResponse] }, and Check loads one response with source.Load(). No non-test Go file changes.",
+    "for_board": "nothing"
+   },
+   {
+    "commit": "b1af4a9",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md question 6 (MySQL), test fixture only",
+    "what": "Adds decision D154, which compares maintained libraries (templ, sqlc, Goose, Atlas) behind the same app. Adds a race-test step to AGENTS.md review guidance. Extends the MySQL invoice fixture to sum signed BIGINT cents, including an overflow. Adds literal braces and quotes to a view compiler test.",
+    "evidence": "DECISIONS.md D154; internal/check/testdata/mysql/invoices_test.go (amount_cents BIGINT, COALESCE(SUM(...)), overflow \"9223372036854775808\"); internal/generate/views_test.go TestViewInteger. No framework package changes.",
+    "for_board": "nothing"
+   },
+   {
+    "commit": "af6aa5b",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md question 4 (several copies); U8 only by topic, for public streams",
+    "what": "Adds decision D155 and a blog pressure test that counts SQL calls across one or two reading routers (PollPublic) with 258 guests on 129 stories, on SQLite and PostgreSQL. Measures idle calls and burst cost. Adds a guide section 'Count SQL across reading servers'.",
+    "evidence": "blog/testdata/pressure/readers_test.go TestLiveReaders; blog/testdata/pressure/service_test.go liveBlog using apptest.NewWithSQLCounts and app.PollPublic; DECISIONS.md D155. D155 says 'Production capacity and a delivery deadline remain open.'",
+    "for_board": "nothing. It measures public pages in one process with one pool, not a private list like Board's."
+   },
+   {
+    "commit": "5dc8884",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md question 2 (backup with VACUUM INTO, the backup trial)",
+    "what": "Adds decision D156 and a blog exercise that restores a disposable copy (SQLite through VACUUM INTO, PostgreSQL through a reopened private schema) and retries guest submissions. It shows that a missing unique index fails both forms with HTTP 500, and that a missing receipt duplicates a reply and its notification, with all migrations recorded. Adds a 'restoreguest' name to Tram's own check runner.",
+    "evidence": "blog/testdata/pressure/restore_test.go; internal/check/main.go case \"restoreguest\"; REFERENCE.md 'Retry an accepted reply after a restore'; DECISIONS.md D156 ('Both partial restores reported all 13 app migrations applied'). The runner is Tram's internal tooling, not an app API.",
+    "for_board": "nothing in code. The backup trial plan could use its point that a full migration history does not show a missing index or lost rows."
+   },
+   {
+    "commit": "a2bfedd",
+    "kind": "answers-ledger-row",
+    "rows": "U2 (differently); U6 and U8 by D157's text; cites Test Track",
+    "what": "Adds decision D157 and a blog partial that keeps the saved-posts list current across tabs of one browser. It uses BroadcastChannel, a change notice with no content, and an ordinary fetch of the page's own URL under the current login. The account forms are marked to clear the list on sign-in or sign-out. Tram's check runner and generator tests are adjusted so the blog's extra hooks are not expected in a fresh 'generate auth'.",
+    "evidence": "blog/app/views/partials/saved_updates.html (new BroadcastChannel(\"blog-saved-posts\"), fetch(location.href, {cache: \"no-store\"})); DECISIONS.md D157: '[Test Track](https://github.com/tramhq/test-track/blob/9286c126.../findings/003-quiet-list.md) measured what it took for a private list to stay current on two servers.' and 'An app that needs those other writers has a different problem.' and 'Stay with a normal read and explicit replacement of the results.' No framework package changes.",
+    "for_board": "nothing to change. This is the D157 that rows U2, U6 and U8 already record at f43e7fb. It covers one reader's tabs in one browser, not a second reader or a membership change, and it uses no stream."
+   },
+   {
+    "commit": "135b00e",
+    "kind": "research-or-docs-only",
+    "rows": "U9 by topic (a constant call count hides rows read)",
+    "what": "Adds decision D158. Changes the blog's saved and authored list query so the first page bounds the owner with BETWEEN and orders by owner and position. Adds a blog test helper that reads PostgreSQL shared block accesses from EXPLAIN. Adds a guide section on checking a private list as other accounts grow.",
+    "evidence": "blog/app/models/post_page.go (owner+\" BETWEEN \"+account+\" AND \"+account when filter.Before == 0); blog/internal/testdb/read.go PostgresSharedBlockAccesses; REFERENCE.md: '[Two calls] can still hide an expensive search.'",
+    "for_board": "nothing. The change is in Tram's reference blog, not in a framework package."
+   },
+   {
+    "commit": "bcf85a9",
+    "kind": "changes-what-board-uses",
+    "rows": "",
+    "what": "Adds app/assets/submit.js and appends it to the module served at /_tram/turbo.js. In a Turbo frame, a form that contains a [data-tram-submitting] element now locks its controls and shows that status while a submission is in flight. New nested scaffolds put that status paragraph and a check-in-a-new-tab link in their form. Adds decision D159.",
+    "evidence": "app/turbo.go: serveTurbo now includes \"\\n\"+submitSource; app/assets/submit.js listens for turbo:submit-start, turbo:frame-missing and turbo:before-frame-render; internal/generate/seed/form.tmpl adds the <p data-tram-submitting ...> line for nested forms only.",
+    "for_board": "Board's layout loads /_tram/turbo.js and sets data-turbo=\"false\" on body. No Board view has data-tram-submitting, so after a pin move the script's bytes and ETag change but Board's pages should behave the same. Board's existing views are not regenerated with the new form line."
+   },
+   {
+    "commit": "3331f42",
+    "kind": "changes-what-board-uses",
+    "rows": "",
+    "what": "Changes submit.js so that, after a rejected frame submission, focus moves to the alert during the frame render, and only if the waiting status still has focus. Before, the alert was given autofocus, which Turbo applied a repaint later. The browser check now types the correction as soon as the field appears.",
+    "evidence": "app/assets/submit.js: detail.render is wrapped and alert.focus() is called when document.activeElement === focused; internal/check/browser.go MutationObserver; DECISIONS.md D159 'Correct the reply immediately'.",
+    "for_board": "The same /_tram/turbo.js module changes again. Board uses no data-tram-submitting form, so nothing visible."
+   },
+   {
+    "commit": "b2bd115",
+    "kind": "research-or-docs-only",
+    "rows": "",
+    "what": "Adds a long doc comment to db.Collect with an example InvoiceQuery.Page method for keyset paging (20 rows plus one, before an ID). The starter README and blog README point to it. A project test extracts the example from go doc and runs it in a generated app. Adds decision D160 with paging and library comparisons (goqu, Squirrel).",
+    "evidence": "db/db.go: only comment lines are added above 'func Collect[T any](rows *sql.Rows, scan func(Scanner) (T, error)) ([]T, error)'. The signature and body are unchanged. internal/project/invoice_test.go collectExample and TestInvoicePage.",
+    "for_board": "Board calls db.Collect five times. Only its go doc text changes, so nothing would change at run time."
+   },
+   {
+    "commit": "73f43a3",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md question 6 (MySQL)",
+    "what": "Adds decision D161 and a MySQL fixture test that follows Rails invoice links across the signed 64-bit limit with an unsigned key, in Go and in Rails. Records a reused prepared-statement miss after a float64 lookup, and that Snapshot sent SQLite's PRAGMA query_only to MySQL.",
+    "evidence": "internal/check/testdata/mysql/invoice_links_test.go TestInvoiceLinks; invoice_links.rb; DECISIONS.md D161: 'On `b2bd115` the [reader startup](db/reader.go) refused both MySQL URLs as expected.' NEXT.md still says 'MySQL and Aurora MySQL remain unsupported.'",
+    "for_board": "nothing. It confirms that MySQL URLs are still refused at this point, as question 6 records."
+   },
+   {
+    "commit": "bf6494f",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md question 2 (backup and restore)",
+    "what": "Adds decision D162 and a blog restore exercise, 'restoreaccount', that checks two readers' saved lists and drafts after a restore. An extra unique index blocks a second save even though the migration history is complete. Tram's own 'internal/check test' now runs both restore exercises and compares Atlas with native definitions.",
+    "evidence": "blog/testdata/pressure/restore_account_test.go; internal/check/main.go case \"restoreaccount\" and the loop over TestRestoredReply, TestRestoredAccount; REFERENCE.md 'Save a second story after a restore'.",
+    "for_board": "nothing in code. It is evidence for the backup trial's question of what a restored database can hide."
+   },
+   {
+    "commit": "b23c6f5",
+    "kind": "changes-what-board-uses",
+    "rows": "cites Test Track (NEXT.md line)",
+    "what": "The tram CLI now requires a regular go.mod in the current directory before dev, test, generate, generate --check, generate dockerfile, generate scaffold, generate migration add, generate auth, db:status and db:migrate. Otherwise it stops with a message naming go.mod and the app folder, and for db commands DATABASE_URL. For db:migrate it checks go.mod through os.Root, so a go.mod link to outside the app is refused. 'routes' still works from a route file alone. Adds decision D163.",
+    "evidence": "cmd/tram/main.go: new requireAppRoot(command), with the error 'go.mod: ... In the app folder containing go.mod, check DATABASE_URL, then run go tool tram %s. Relative paths start there'; cmd/tram/main_test.go TestOutsideAppRoot. NEXT.md adds: 'Now try [the case Test Track found](https://github.com/tramhq/test-track/blob/8a0a0578.../findings/upstream.md#requests).'",
+    "for_board": "PINS.md runs every command from the app root, so after a pin move nothing should change there. A maintainer who runs go tool tram db:migrate or dev from a subdirectory would now be refused instead of possibly creating a second SQLite file there."
+   },
+   {
+    "commit": "97a9d66",
+    "kind": "answers-ledger-row",
+    "rows": "U10 (answers the distinction it asks for, differently from 'do not report as a server error'); cites Test Track",
+    "what": "The router now logs 'request canceled on <pattern>: HTTP 500' when the request context was canceled and the action returned only context.Canceled (through single-error wrappers). It appends ' (request canceled)' to a controller error when the request was canceled with any other error. A stream logs 'stream canceled on <pattern> after response started' when the browser closed the socket normally during that reader's own snapshot. The response is still HTTP 500. Shared refresh failures stay controller errors. Adds decision D164 and a guide table.",
+    "evidence": "app/http.go logActionError and cancellationOnly; app/stream.go closed atomic.Bool and failureScope (closedStream, requestFailure, independentRead); DECISIONS.md D164: '**Confirmed for the router.** [Test Track’s U10](https://github.com/tramhq/test-track/blob/8a0a0578.../trials/quiet/reviews/pr3/u10_test.go) showed an abandoned read and a broken query producing the same HTTP 500 log.'",
+    "for_board": "This is the change row U10 already records as read at eac4f7b. After a pin move, Board's GET /pins and GET /cards closes would log 'request canceled on ... HTTP 500' instead of 'controller error'. The response stays 500 and the line still contains 'HTTP 500'. The workaround that swallows the error in board/app/controllers/personal_pins.go could be tested without."
+   },
+   {
+    "commit": "e034652",
+    "kind": "answers-ledger-row",
+    "rows": "I3 (adds the capability the row records; D165 cites a Fizzy job, not the row); also changes what Board uses through jobs.Schema",
+    "what": "Adds jobs.DefineWithID[T ~int64|~uint64], which returns an IDJob with PerformLater(ctx IDContext, id T), For(id), OnDemand(), Drain() and Remaining. Only the decimal ID is saved, in a new nullable TEXT column _tram_jobs.record_id. The durable name gets a ':i64' or ':u64' ending so an older worker cannot take these runs. Adds app.Context and app.Tx EnqueueJobID. The test queue stores the record ID, and AssertJobEnqueued and PerformEnqueued match on it. jobs.Schema installs migration 'tram:jobs:id:v1' and checks the column. Adds decision D165.",
+    "evidence": "jobs/id.go 'func DefineWithID[T ~int64 | ~uint64](name string, work func(*app.Tx, T) error) IDJob[T]' and 'func (j IDJob[T]) PerformLater(ctx IDContext, id T) error'; jobs/schema.go install(recordIDs, \"ALTER TABLE _tram_jobs ADD COLUMN record_id TEXT\") and checkRecordID; jobs/serve.go checks the column only if p.hasIDs; apptest/session.go _tram_test_jobs gains record_id TEXT NOT NULL.",
+    "for_board": "Board lists jobs.Schema in db/setup Systems. On a newer pin its db:migrate would add _tram_jobs.record_id and record tram:jobs:id:v1. Board defines no jobs, so jobs.Serve skips the column check. I3's run (a maintainer asked to 'update the pins for this card later') becomes possible. The row writes the call as Job.PerformLater(tx, id). In the diff the type is IDJob[T], with PerformLater(ctx, id)."
+   },
+   {
+    "commit": "f9bcf9d",
+    "kind": "answers-ledger-row",
+    "rows": "I4 (D166, partly: measured, default unchanged); NEXT.md questions 2 and 4",
+    "what": "When every registered job name and schedule already matches, jobs.Serve's install now reads them in one query and runs only EXPLAIN of the upsert, with no write or transaction. A scheduled worker refuses a read-only connection. Decision D166 reports that on SQLite a worker holding the only connection made both pairs of page reads miss two seconds. The guide suggests database.SetMaxOpenConns(5) as something to try. The default stays one connection.",
+    "evidence": "jobs/cron.go install: early 'if matches == len(p.entries)' path with \"EXPLAIN \"+upsert, and the error 'jobs: scheduled workers need a writable database'; jobs/install_test.go; REFERENCE.md 'Start another copy during a job': 'Tram defaults to one connection on SQLite.'",
+    "for_board": "Board calls jobs.Serve with no schedules, and Serve calls install only when schedules are given, so Board's start-up would not change. The I4 reading stands: one SQLite connection per process by default."
+   },
+   {
+    "commit": "8112498",
+    "kind": "answers-ledger-row",
+    "rows": "I4 (D167, as the row records); NEXT.md question 2",
+    "what": "Adds decision D167 and a blog pressure test, 'queued', that holds a title correction while four replies wait. The test opts in with a flag that serves the story and list pages from a second, one-connection pool made with db.OpenReader through a Go mux. The guide shows the same wiring for main.go. Tram's own test run now includes it. No framework package changes.",
+    "evidence": "blog/testdata/pressure/queued_test.go; blog/testdata/pressure/service_test.go -read-pages with db.OpenReader and reader.SetMaxOpenConns(1); DECISIONS.md D167: 'Keep the default one-connection SQLite app. Opt in at boot with an explicit file.'",
+    "for_board": "nothing changes. It gives the backup trial a documented way to reserve a read connection for chosen routes, with the same caveats the row records."
+   },
+   {
+    "commit": "9054b3e",
+    "kind": "changes-what-board-uses",
+    "rows": "",
+    "what": "view.Text's type constraint widens from string|int64 to string|int|int64, so a view can print len(...) or a bare integer literal without int64(...). The view package doc and the guide are updated. The blog shows a count on its replies partial. Decision D168 also records a templ trial on six views, with the HTML files kept.",
+    "evidence": "view/view.go: 'func Text[T string | int | int64](value T) string' with case int: strconv.Itoa(v); internal/generate/views_test.go now expects {{ 7 }} to compile and {{ int32(7) }} and {{ Rank(7) }} to fail; DECISIONS.md D168 'Changing versions'.",
+    "for_board": "Board's 12 generated views call view.Text and its HTML has no int64(...) conversions, so output should be unchanged. D168 warns that a view using a plain int breaks again on a downgrade to an older runtime."
+   },
+   {
+    "commit": "1b967cd",
+    "kind": "changes-what-board-uses",
+    "rows": "",
+    "what": "On Linux, tram dev now subscribes to directory notifications through fsnotify, which only brings the next content comparison forward. Without a hint it scans every fifth 25 ms tick instead of every tick. It falls back to scanning every tick on setup or delivery failure. Tram's go.mod adds github.com/fsnotify/fsnotify v1.10.1. Decision D169 reports idle CPU falling from about a third of one CPU to about 7% on a 128-resource app.",
+    "evidence": "internal/dev/events.go subscribe and changed; internal/dev/watch.go wait loop ('ticks >= 5'); go.mod require github.com/fsnotify/fsnotify v1.10.1; DECISIONS.md D169: '`go mod tidy` added an indirect requirement and two sums in the app.'",
+    "for_board": "go tool tram dev, which PINS.md tells a maintainer to run, uses less CPU between saves. Moving Board's pin past this commit would add an indirect fsnotify requirement and its sums to board/go.mod and go.sum."
+   },
+   {
+    "commit": "7475088",
+    "kind": "other",
+    "rows": "",
+    "what": "Test setup and notes. The watcher tests now build a starter app's router before their one-minute recovery deadline starts. A DEV_LOOP.md section explains a hosted race job that timed out waiting for the first compiler error.",
+    "evidence": "internal/dev/dev_test.go newWatchStarter runs 'go build ./internal/router' with CGO_ENABLED=0; internal/dev/overlap_linux_test.go uses it. No non-test Go file changes.",
+    "for_board": "nothing"
+   },
+   {
+    "commit": "3ab7a64",
+    "kind": "research-or-docs-only",
+    "rows": "NEXT.md question 6 (MySQL)",
+    "what": "Adds a MySQL fixture test in which Go inserts an invoice on an unsigned Rails key and hands the next insert back to Rails. It reads the new row back with LAST_INSERT_ID() in the same transaction and queues the exact ID. It records that the Go driver returned a negative LastInsertId with no error above the signed limit. A new section under the MySQL decision compares the same steps with sqlc. NEXT.md's next step turns to the dev server and an empty test file.",
+    "evidence": "internal/check/testdata/mysql/invoice_write_test.go; internal/check/testdata/mysql/README.md 'Save a Rails invoice and hand the next back': 'It does not run a Tram worker or test delivery, automatic retries or Aurora MySQL.'",
+    "for_board": "nothing"
+   },
+   {
+    "commit": "d041548",
+    "kind": "changes-what-board-uses",
+    "rows": "",
+    "what": "tram dev now records test file and package directory metadata around each build. After a failed build, a change to, deletion of or new _test.go file triggers another build, and a directory change gets one retry. After a successful build, test edits alone still do not rebuild. On Linux the change time is compared too. The guide now says to finish saving an empty _test.go and refresh, instead of restarting.",
+    "evidence": "internal/dev/child.go env.failedTests set when cmd.ProcessState != nil; internal/dev/watch.go testFiles.observe and changed, retriedDirectory; internal/dev/testfiles_linux.go compares Ctim; REFERENCE.md 'After a successful build, test edits alone leave the app running.'",
+    "for_board": "With go tool tram dev running, a maintainer who breaks the build with an incomplete _test.go and then fixes it should see the page come back without a restart. Otherwise nothing changes."
+   }
+  ],
+  "not_read": "Only git commands were run. Nothing was built, run or tested.\n\nParts of the diffs I skimmed or did not open: the full bodies of new test files (blog/testdata/pressure/readers_test.go, restore_test.go, restore_account_test.go and queued_test.go, blog/app/models/list_page_test.go, internal/check/testdata/mysql/invoice_links_test.go and invoice_write_test.go, jobs/id_test.go, jobs/install_test.go, internal/dev/events_test.go and events_linux_test.go, internal/check/saved_tabs.go and pending_comment.go), the generated _gen.go view files in a2bfedd and 9054b3e, most DEV_LOOP.md timing tables, and some NEXT.md roadmap rewrites. Nothing in those was needed to classify a commit.\n\nThings I did not check:\n- Whether an older Board build's migrate command refuses a database that holds the jobs system migration 'tram:jobs:id:v1' from e034652. db/target.go has the 'lacks an applied migration' check, but I did not trace whether it covers system schema versions.\n- That Board's single tram/apptest import does not depend on the test queue tables e034652 changed.\n\nBackground, from git ancestry:\n- Commits 5241512 through 135b00e are ancestors of f43e7fb.\n- Commits 5241512 through 9054b3e are ancestors of eac4f7b, the revision the ledger last read.\n- Commits 1b967cd, 7475088, 3ab7a64 and d041548 come after eac4f7b and are new to the ledger.\n\nNothing in this report came from memory. Memory held no notes."
+ },
+ {
+  "slice": 3,
+  "commits": [
+   "b42714a",
+   "8f3be21",
+   "559456e",
+   "e7a0d08",
+   "3ed5921",
+   "9389e91",
+   "74cfb3d",
+   "0891756",
+   "47124f3",
+   "cf32f33",
+   "7e650ae",
+   "f57b2ff",
+   "f0dd5bf",
+   "5e8daea",
+   "8c8037c",
+   "fdca60d",
+   "93abf8b",
+   "7cd1309",
+   "b8a3363"
+  ],
+  "items": [
+   {
+    "commit": "b42714a",
+    "kind": "changes-what-board-uses",
+    "rows": "Open question 1 (a save that reads first, single migrator); F8 not changed",
+    "what": "db.Migrate (and so `tram db:migrate`) now counts the rows in tram_migrations in the same statement that checks each pending app version, inside that step's transaction, and stops with the changed-history error before running the step if the count differs from the count at preflight plus the steps already run. Framework (`tram:`) versions are now counted in the applied set. Decision D170 records the trial and the cost.",
+    "evidence": "db/migrate.go applySteps/run: `const withCount = lookup + \", (SELECT count(*) FROM tram_migrations)\"` and `if recorded != expected { return changedHistory }`; db/target.go hasHistory now sets `applied[version] = true` for `tram:` versions instead of `continue`; DECISIONS.md D170; REFERENCE.md \"Tram checks the number of recorded versions before running a pending app migration\"",
+    "for_board": "Board calls db.Migrate and its guide runs `go tool tram db:migrate` and `./board migrate`. With one migrator, as the guide asks (stop the servers, then migrate), nothing visible changes. Each pending step runs one extra count. If a second process records or removes a version while Board migrates, the run now stops before the next step instead of after it. The F8 message for an older build is not touched by this diff."
+   },
+   {
+    "commit": "8f3be21",
+    "kind": "research-or-docs-only",
+    "rows": "none",
+    "what": "Adds decision D171 and a REFERENCE section on two installations that recorded the same migration version with different rules, a test that shows status and dump identical while writes differ, three sentences in the `db:status --help` text, and a DEV_LOOP measurement of a model edit in a 128-resource app. No change to how status or migrate behave.",
+    "evidence": "cmd/tram/help.go adds \"Applied means the version was recorded. Editing that migration won't make it run again. On a disposable upgrade and a fresh install, try writes the rule should allow and reject. Read back the saved rows.\"; db/status_test.go TestMigrationStatusReusedVersion (test only); DECISIONS.md D171",
+    "for_board": "Only `go tool tram db:status --help` reads differently. `go tool tram db:status`, which Board's guide runs, prints the same. Nothing else."
+   },
+   {
+    "commit": "559456e",
+    "kind": "research-or-docs-only",
+    "rows": "none",
+    "what": "Adds an internal check `modelgrowth` that times a date-format edit and a validation edit in app/models/post.go of generated apps of 4 to 128 resources, with decision D172 (both edits missed one second at 64 and 128 resources; moving one model family into its own package was tried and the default layout kept) and a section on trying sqlc for model queries (kept the current generator).",
+    "evidence": "internal/check/modelgrowth.go (new), internal/check/main.go and related.go wiring; DECISIONS.md D172 \"Keep the default\" and \"Keep the current generator\"; REFERENCE.md \"Change a date and a validation rule\"",
+    "for_board": "nothing"
+   },
+   {
+    "commit": "e7a0d08",
+    "kind": "changes-what-board-uses",
+    "rows": "F4 (roll back pin, dump and generated files together) bears on it",
+    "what": "Generation preflight now lists app/models and fails if a regular `*_gen.go` file there begins with Tram's generated header and `package models` but is not produced from db/schema.json, before writing anything. Per D173 the same preflight serves `generate --check`, `generate`, `tram test` and `tram dev`. Guides gain a section on recovering after a partial restore.",
+    "evidence": "internal/generate/models.go checkModelOutputs, called from preflight in internal/generate/generate.go; error text \"Tram does not generate this file from db/schema.json. Restore the matching files or move this file outside the app if the model is gone. Rerun go tool tram generate\"; DECISIONS.md D173",
+    "for_board": "Board's guide runs `go tool tram generate --check`, `go tool tram test` and `go tool tram dev`. Board's five generated model files (board, card, membership, pin, pin_signal) each carry Tram's header; if each matches a table in Board's saved schema, Board notices nothing. A partial rollback of the kind F4 describes, leaving a generated model whose table is gone from the dump, would now stop those commands with the message above instead of passing the check. Read, not run."
+   },
+   {
+    "commit": "3ed5921",
+    "kind": "research-or-docs-only",
+    "rows": "none",
+    "what": "Rewrites README.md as a landing page: why Tram, a Quick Start, and a tour of a scaffolded app. Moves a note about the fresh public Git history to CONTRIBUTING.md. Documentation only.",
+    "evidence": "README.md (246 lines changed), CONTRIBUTING.md adds \"This public repository starts a fresh Git history. Earlier Tram commits, pull requests and CI logs remain private.\"",
+    "for_board": "nothing"
+   },
+   {
+    "commit": "9389e91",
+    "kind": "other",
+    "rows": "none",
+    "what": "Development-server diagnostic: when the internal `_TRAM_DEV_TIMINGS` variable is set, the `tram dev: app ready` line also splits the build into time before, inside and after the `go build` command. Without that variable the line is unchanged.",
+    "evidence": "internal/dev/child.go commandTiming and devTimings; internal/dev/watch.go logReady adds \"[before go build %v, go build %v, after go build %v]\" only when c.goBuild is set; DECISIONS.md \"Ordinary `tram dev` output stays the same.\"",
+    "for_board": "nothing; `go tool tram dev` prints the same unless the internal variable is set"
+   },
+   {
+    "commit": "74cfb3d",
+    "kind": "research-or-docs-only",
+    "rows": "none",
+    "what": "README wording: the Quick Start now says to start outside a Go workspace and unset both DATABASE_URL and TRAM_TEST_POSTGRES_URL, points to `go tool tram --help`, says scaffolded forms stay public after sign-in is added, and limits the Rails reader claim to SQLite or PostgreSQL.",
+    "evidence": "README.md only, 8 lines changed, e.g. \"Use sample data. Scaffolded forms stay public after you add sign-in. Check access in each action that should be private.\"",
+    "for_board": "nothing; Board's guide already sets GOWORK=off and unsets both variables"
+   },
+   {
+    "commit": "0891756",
+    "kind": "research-or-docs-only",
+    "rows": "none",
+    "what": "Adds one row of benchmark timings (\"Follow a new reply\") to DEV_LOOP.md.",
+    "evidence": "DEV_LOOP.md, one added table row",
+    "for_board": "nothing"
+   },
+   {
+    "commit": "47124f3",
+    "kind": "research-or-docs-only",
+    "rows": "Open question 2 (one slow read on SQLite); I3 (D165 summary job) bears on it",
+    "what": "The reference blog's Manage replies page reads owner, title, setting and total reply count in one query; decision D174 measures it. With 100,000 replies, median guest submission during the count rose from 3.64 to 8.38 ms on file SQLite (12.91 ms with two connections) and 2.20 to 2.33 ms on PostgreSQL. It also records that a queued summary job (D165) let an old summary overwrite a newer one, and compares River, and that statement caching in lib/pq or pgx changed a PostgreSQL count from 26 to 100,026 rows visited. No framework code changes.",
+    "evidence": "blog/app/controllers/reply_settings.go, blog/app/models/reply_settings.go (blog app only); DECISIONS.md D174 \"Why skip the summary job?\" and \"Ask for the quiet story sixth\"; REFERENCE.md \"Count a quiet story after five busy reads\"",
+    "for_board": "nothing in Tram changes. A data point for open question 2 (a long read on SQLite delayed a guest by milliseconds in one process) and, for I3, Tram's own note that a job keyed to one record overwrote newer work with two workers."
+   },
+   {
+    "commit": "cf32f33",
+    "kind": "new-capability",
+    "rows": "Open question 3 (PostgreSQL); U8 bears on it (WatchPublic and PollPublic rely on cache revisions)",
+    "what": "cache.Schema on PostgreSQL now refuses a tracked table, and _tram_cache_revisions, that is partitioned, an inheritance parent, not an ordinary table, or unlogged. Decision D175 records that a partition TRUNCATE, a child-table delete and crash recovery of an unlogged table each left cached replies stale.",
+    "evidence": "cache/schema.go checkPostgresTable, e.g. \"expected a logged table because crash recovery can empty an unlogged table\"; Schema checks _tram_cache_revisions when d.IsPostgres(); DECISIONS.md D175",
+    "for_board": "nothing; Board does not install cache.Schema. Bears on open question 3 only as a PostgreSQL limit on Tram's cache tracking, which its public watch streams use."
+   },
+   {
+    "commit": "7e650ae",
+    "kind": "research-or-docs-only",
+    "rows": "none",
+    "what": "Adds a blog pressure test that imports 10,000 replies with and without cache triggers, in one or ten transactions, and decision D176 with timings (PostgreSQL 64 ms untracked, 791 ms tracked, 288 ms in ten commits). Notes that two posts shared one memory-cache slot and evicted each other in the test.",
+    "evidence": "blog/testdata/pressure/import_test.go (new); DECISIONS.md D176; REFERENCE.md \"Import replies while two readers are watching\"",
+    "for_board": "nothing"
+   },
+   {
+    "commit": "f57b2ff",
+    "kind": "changes-what-board-uses",
+    "rows": "F3/F4 and open question 5 (what an adopter pins) bear on it",
+    "what": "cache.Memory() becomes a 256-entry least-recently-used cache from github.com/hashicorp/golang-lru/v2 keyed by the full entry name, replacing 256 hash slots. The database store keeps its 256 slots. Tram's go.mod gains that module as a direct requirement. Decision D177 records the trial and that the app build needed `go mod tidy`.",
+    "evidence": "cache/store.go `entries *lru.Cache[string, entry]`, `lru.New[string, entry](256)`; cache/fetch.go drops sha256 slot; go.mod `+github.com/hashicorp/golang-lru/v2 v2.0.7`; apptest/session.go at this commit wraps every test handler with `cache.WithStore(handler, cache.Memory())`",
+    "for_board": "Board imports tram/apptest, whose session.go uses cache.Memory, so Board's test build compiles the cache package. Moving the pin past this commit should add github.com/hashicorp/golang-lru/v2 v2.0.7 to Board's go.mod and go.sum; D177 says the blog needed `go mod tidy`. Board does not call cache.Fetch, so its test behaviour should not change. Read, not run."
+   },
+   {
+    "commit": "f0dd5bf",
+    "kind": "research-or-docs-only",
+    "rows": "Open question 6 (MySQL)",
+    "what": "Adds a MySQL 8.4 check where Rails owns comments and a commenter leaves: foreign-key actions and TRUNCATE bypassed the comment triggers, so a revision stayed the same while the visible replies changed. Decision D178 keeps fresh reads on the primary with no cache during a Rails handoff on MySQL. Tram still does not connect to MySQL.",
+    "evidence": "internal/check/testdata/mysql/public_replies_test.go and public_replies.rb (new); DECISIONS.md D147 unchanged on support (\"Today Tram supports SQLite and PostgreSQL\") and D178",
+    "for_board": "nothing; open question 6 stays where it was: Tram still opens no MySQL URL in this diff"
+   },
+   {
+    "commit": "5e8daea",
+    "kind": "answers-ledger-row",
+    "rows": "U11 (fully, by the first option it asks for); F1; also cites Test Track",
+    "what": "A route with `Form: true` may now share its name with a table: the generator no longer refuses it and binds the controller's own string parameter struct from `Permit`. Without `Form`, Permit still must name writable columns. Installing the auth generator still reserves the account form names. Decision D179 gives the reason and cites the ledger row.",
+    "evidence": "internal/generate/router.go permittedFields: removed `return nil, fmt.Errorf(\"config/routes.go: %s has a table, remove Form or choose a different form name\", r.Name)`; route/map.go comment \"Form makes Create use controller params even if a table shares the name.\"; DECISIONS.md D179 \"**Why change a tested rule?** [Test Track’s U11](https://github.com/tramhq/test-track/blob/abe5ee901f0f67d7910eb211297fe9976927580899eb3ab94a22483e24ec10cb/findings/upstream.md#requests) records two name conflicts, for pins and invitations.\"",
+    "for_board": "Board's routes keep their workarounds (`personal_pins` with `Segment: \"pins\"`); none of its form routes is named after a table, so generation output should not change. After the pin moves, a maintainer could name a form `pins` or `invitations` without the error. U11 can be checked on Board then. Read, not run."
+   },
+   {
+    "commit": "8c8037c",
+    "kind": "research-or-docs-only",
+    "rows": "none",
+    "what": "Documents running `go tool tram generate --check` before `go test` and the build in CI, in the blog README, the README template that `tram new` writes, and REFERENCE. Extends TestCheckDrift to narrow `Permit` and expect `update internal/router/router_gen.go`. No change to the check itself.",
+    "evidence": "blog/README.md and internal/project/starter/README.md.tmpl add `go tool tram generate --check` and `go test -count=1 ./...` to the build block; internal/generate/generate_test.go; DECISIONS.md D86 addition",
+    "for_board": "nothing; Board's guide already runs `generate --check` first and its own guide is not generated"
+   },
+   {
+    "commit": "fdca60d",
+    "kind": "other",
+    "rows": "none",
+    "what": "Scaffold generator: the seeded controller test now checks each saved string and text field by value (`t.Fatal(\"wrong saved Body\")`) and no longer prints the whole record on a wrong parent. The template seeds a file once; regeneration and a pin change do not rewrite existing tests (D180).",
+    "evidence": "internal/generate/seed/controller_test.tmpl adds `if record.[[.Name]] != \"[[.Sample]]\" { t.Fatal(\"wrong saved [[.Name]]\") }`; DECISIONS.md D180 \"Neither regeneration nor a change of pin rewrites that test.\"",
+    "for_board": "nothing for existing tests; a scaffold generated in Board after the move would get the extra checks"
+   },
+   {
+    "commit": "93abf8b",
+    "kind": "answers-ledger-row",
+    "rows": "U8 (does not answer it; changes the D157 sentence the row quotes); open question 3 (PostgreSQL relay numbering); also cites Test Track",
+    "what": "Adds an open decision D181 and a blog pressure test on how an open private list could learn of a save from another device. On PostgreSQL, polling above the highest seen ID missed an earlier save that committed later, and a per-reader counter missed a reader who saved during a title correction. LISTEN/NOTIFY, SQLite data_version and Watermill SQL were tried. \"Neither proposed signal ships.\" D157's line \"An app that needs those other writers has a different problem.\" is replaced by a link to D181.",
+    "evidence": "DECISIONS.md D157 line changed to \"[D181](#d181-notice-a-save-from-another-device) tries two signals for a page that needs those writers.\"; D181: \"**Two tempting shortcuts.** [Test Track](https://github.com/tramhq/test-track/blob/9286c126ca2c6f8c93d1db6466ce36277f766fbcb2364d2cb125296706173177/findings/003-quiet-list.md) got two servers talking on SQLite and raised a question about late commits on PostgreSQL.\"; blog/testdata/pressure/saved_test.go TestSavedNotice; REFERENCE.md \"Notice a save from another device\"",
+    "for_board": "No API change, so Board's relay stays. The quotation from D157 in U8 no longer matches Tram's main. D181's first PostgreSQL miss is the same shape as the known gap in Board's relay, which reads rows above the highest number it has seen. It is evidence for open question 3, from Tram's trial and not Board's."
+   },
+   {
+    "commit": "7cd1309",
+    "kind": "research-or-docs-only",
+    "rows": "Open question 6 (MySQL)",
+    "what": "Adds a MySQL 8.4 check in which Rails corrects a title while a new reader saves the post. Whether Active Record had loaded the post schema before the transaction decided whether the new reader's list revision advanced. Decision D182 keeps a fresh primary read during shared ownership.",
+    "evidence": "internal/check/testdata/mysql/saved_title_test.go and saved_title.rb (new); DECISIONS.md D182; internal/check/testdata/mysql/README.md \"It does not validate a Tram adapter or Aurora MySQL.\"",
+    "for_board": "nothing"
+   },
+   {
+    "commit": "b8a3363",
+    "kind": "answers-ledger-row",
+    "rows": "U2 (differently: changes the blog's private list that the row records, not the example asked); U6 bears on it; also cites Test Track",
+    "what": "The reference blog's saved list now refreshes on `visibilitychange` when its tab becomes visible, as well as on its BroadcastChannel notice, and waits for `pageshow` after Back before reading. Decision D183 says a continuously visible tab can still miss an edit elsewhere and keeps signals for other writers out of the framework. No framework code changes.",
+    "evidence": "blog/app/views/partials/saved_updates.html adds `document.addEventListener(\"visibilitychange\", () => { if (!document.hidden && !waitingForLogin) refresh() })`; DECISIONS.md D157 line now ends \"[D183](#d183-return-to-a-saved-search) refreshes on return to the tab.\", the line that opens \"**Which tabs?** [Test Track](https://github.com/tramhq/test-track/blob/9286c126.../findings/003-quiet-list.md) measured what it took for a private list to stay current on two servers.\"; D183 \"Keep the [signals for other writers](#d181-notice-a-save-from-another-device) out of the framework.\"",
+    "for_board": "Nothing in what Board calls. For U2, Tram's private-list example now also catches a change from another device when the reader returns to the tab. It is still one reader, no stream and no change of membership. Board's My pins page already reconnects and checks when a hidden tab returns."
+   }
+  ],
+  "not_read": "All 19 commits were read with --stat and their code and decision diffs. All 19 are on Tram's main 9c17d6c and none is in Board's pin 7ecde694. Long test files and new check programs were read only in part: modelgrowth.go, stale_test.go, status_test.go, import_test.go, saved_test.go, saved_tabs.go, the two MySQL test files and the Ruby files. DEV_LOOP.md timing rows were skimmed. Nothing was built or run, so every effect on Board is a reading. That covers the go.mod requirement that f57b2ff would add, the generate preflight in e7a0d08 passing on Board's models, and generation output staying the same after 5e8daea. I did not check whether cmd/tram, which Board runs as a tool, imports the cache package. Memory was empty and nothing in this report comes from it."
+ }
+]
