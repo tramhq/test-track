@@ -65,28 +65,43 @@ Compare the handoff's **In flight** section with the open pull requests and the 
 (
   set -eux
   number=<number>
-  branch=<branch>
+  branch='<branch>'
+  message="Merge pull request #$number from tramhq/$branch"
+  top=$(git rev-parse --show-toplevel)
+  cd "$top"
   test -z "$(git status --porcelain)"
   git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-  head=$(git rev-parse "origin/$branch")
-  git merge-base --is-ancestor origin/main "$head"
-  test "$(gh api "repos/tramhq/test-track/commits/$head/check-runs" --jq '[.check_runs[].conclusion] | unique | join(" ")')" = success
-  git switch --detach origin/main
-  git merge --no-ff "$head" -m "Merge pull request #$number from tramhq/$branch"
+  main=refs/remotes/origin/main
+  head=$(git rev-parse --verify "refs/remotes/origin/$branch^{commit}")
+  test "$(git rev-list --count "$main..$head")" -gt 0
+  git merge-base --is-ancestor "$main" "$head"
+  checks=$(gh api "repos/tramhq/test-track/commits/$head/check-runs?per_page=100" --jq '.check_runs[] | "\(.conclusion) \(.name)"')
+  test "$(printf '%s\n' "$checks" | cut -d' ' -f1 | sort -u)" = success
+  git switch --detach "$main"
+  git merge --no-ff "$head" -m "$message"
   test "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$head^{tree}")"
   python3 bin/check-handoff
-  git push origin HEAD:main
-  git switch main
-  git merge --ff-only origin/main
+  git push --no-follow-tags origin HEAD:refs/heads/main
+  echo "Pull request $number is merged. Do not run this block for it again."
+  git checkout -
 )
 ```
 
-The block stops at the first line that fails, and nothing leaves the checkout before its push. It prints each line as it runs it, so the last line printed is the one that stopped it. The merge is made on no branch, so a stop leaves nothing to undo. Run the block again from its top. Never force the push. Keep the block as it is: joined to another command with `&&`, a shell no longer stops it at a failing line.
+Fill in the number and the branch, keep the quotes round the branch, and paste the block as it is. It stops at the first line that fails, and no commit leaves the checkout before its push. The last line that starts with `+` is the one that stopped it. Joined to another command with `&&` or `||` it no longer stops, and piped into another program its status is lost. Never force the push. If your tool ends its commit messages with lines of its own, add them to `message` after an empty line.
 
+* The `rev-list` test stops it when the branch holds nothing that is not in `main`, as once the pull request is merged. Once the push has moved `main`, do not run the block again for that pull request.
 * `merge-base` stops it when `main` has moved since the branch last took it in. Merge `origin/main` into the branch, push, wait for the hosted checks and start again.
-* The first `test` after it asks GitHub whether every hosted check on the branch's last commit succeeded. One still running stops the block.
-* With `main` inside the branch, the merge holds exactly the files of the branch's last commit, which are the files those checks ran on. The second `test` confirms it.
+* The test after `checks` passes only when every check run on the branch's last commit succeeded. It reads the check runs that exist there and not the ones that should, so a check that never ran goes unnoticed.
+* A stop can leave a half-made merge, which `git merge --abort` undoes, and a checkout on no branch, which `git checkout -` takes back. Then fix what stopped it and run the block again.
+* An ignored file of the checkout is lost when the branch tracks a file of that name. That is Git's own rule for an ignored file.
+* `bin/check-handoff` and its register come from the pull request. A pull request that changes them changes what this block runs, and its review reads that change.
 * The hosted checks run once more on `main` after the push. A failure there is fixed by a new pull request.
+
+To bring a local `main` up to date afterwards:
+
+```sh
+git switch main && git merge --ff-only refs/remotes/origin/main
+```
 
 The Lead may use other agents freely for building, measuring and reviewing. Each one starts from the repository and a written brief, so the brief and the report belong with the trial.
 

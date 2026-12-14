@@ -5,12 +5,23 @@ Usage: bin/check-handoff [repository root]
 
 Exit 0 when every check passes, 1 for a broken handoff and 2 when the
 checkout cannot answer, for example a shallow clone without the cited history.
+
+Its limits. It looks for addresses in the commits under HEAD, not in the files
+they hold or in the files' names, and it reads no tag. It catches an address
+that arrives by accident, not one disguised so that a program cannot read it.
+These pass, for example: a comment in parentheses before the at sign, an address
+made of numbers with or without brackets, and the sign-in part of a link. So does
+a local run with GITHUB_ACTIONS=true in its environment, which skips the question
+of who the checkout would commit as. Its PASS line then says it was not asked.
 """
 
+import codecs
 import os
 import re
+import shlex
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 REQUIRED = ["VISION.md", "AGENTS.md", "NEXT.md", "LOG.md", "BASELINES.md",
@@ -36,7 +47,13 @@ INVENTED_SITES = ("example.com", "example.net", "example.org")
 ACCEPTED = "bin/addresses-accepted.txt"
 # Where a setting counts as the checkout's own.
 OWN = ("local", "worktree")
+# The last words of every piece of advice. A fix is done when the check passes.
+AGAIN = "Then run the check again."
 ACCEPTED_LINE = re.compile(r"^([0-9a-f]{12,64})\s+\S")
+REMOTE_PATH = re.compile(r"\S*")
+# Mail software reads the first three as a dot and drops the rest. A domain that holds one is not plain.
+DOT_LIKE = "\u3002\uff0e\uff61"
+DROPPED = "\u00ad\u200b\u200c\u200d\u2060\ufeff"
 
 
 class Inconclusive(Exception):
@@ -45,6 +62,11 @@ class Inconclusive(Exception):
 
 def git(root, *args):
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, errors="replace")
+
+
+def read(path):
+    # A file that is not UTF-8 is read with gaps rather than stopping every check. check_encoding names it.
+    return path.read_bytes().decode("utf-8", "replace")
 
 
 def documents(root):
@@ -91,11 +113,22 @@ def check_required(root):
             if not (root / name).is_file()]
 
 
+def check_encoding(root, names):
+    """A page that is not UTF-8 shows wrong on GitHub, and the other checks read it with gaps."""
+    problems = []
+    for name in names:
+        try:
+            (root / name).read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            problems.append(f"{name}: not UTF-8. Save it as UTF-8.")
+    return problems
+
+
 def check_next(root):
     page = root / "NEXT.md"
     if not page.is_file():
         return []
-    headings = {m.group(2) for _, line in prose(page.read_text(encoding="utf-8"))
+    headings = {m.group(2) for _, line in prose(read(page))
                 if (m := HEADING.match(line)) and m.group(1) == "##"}
     return [f"NEXT.md: add a '## {name}' section, even if it says there is nothing."
             for name in NEXT_SECTIONS if name not in headings]
@@ -105,11 +138,11 @@ def check_links(root, names):
     problems, pages = [], {}
     def page_anchors(path):
         if path not in pages:
-            pages[path] = anchors(path.read_text(encoding="utf-8"))
+            pages[path] = anchors(read(path))
         return pages[path]
     for name in names:
         source = root / name
-        for number, line in prose(source.read_text(encoding="utf-8")):
+        for number, line in prose(read(source)):
             for target in LINK.findall(line):
                 if re.match(r"[a-z][a-z0-9+.-]*:", target):
                     continue
@@ -131,7 +164,7 @@ def external_revisions(root):
     if not page.is_file():
         return set()
     registered, inside = set(), False
-    for _, line in prose(page.read_text(encoding="utf-8")):
+    for _, line in prose(read(page)):
         match = HEADING.match(line)
         if match:
             inside = match.group(2) == "External revisions"
@@ -144,7 +177,7 @@ def check_commits(root, names):
     problems, registered, cited = [], external_revisions(root), {}
     for name in names:
         # Look inside code blocks too. The recipes there depend on these commits.
-        for number, line in enumerate((root / name).read_text(encoding="utf-8").splitlines(), 1):
+        for number, line in enumerate(read(root / name).splitlines(), 1):
             for token in HEX.findall(line):
                 if re.search(r"[a-f]", token) and re.search(r"[0-9]", token):
                     cited.setdefault(token, f"{name}:{number}")
@@ -172,10 +205,10 @@ def check_pin(root):
     script, module, page = root / "bin/try-tram", root / "board/go.mod", root / "BASELINES.md"
     if not (script.is_file() and module.is_file() and page.is_file()):
         return [], None
-    starter = re.search(r"^revision=([0-9a-f]{40})$", script.read_text(encoding="utf-8"), re.M)
+    starter = re.search(r"^revision=([0-9a-f]{40})$", read(script), re.M)
     board = re.search(rf"^require {re.escape(MODULE)} v\S*-([0-9a-f]{{12}})$|^\s+{re.escape(MODULE)} v\S*-([0-9a-f]{{12}})$",
-                      module.read_text(encoding="utf-8"), re.M)
-    recorded = re.search(r"^\|\s*Tram pin\s*\|[^|]*?([0-9a-f]{12})", page.read_text(encoding="utf-8"), re.M)
+                      read(module), re.M)
+    recorded = re.search(r"^\|\s*Tram pin\s*\|[^|]*?([0-9a-f]{12})", read(page), re.M)
     found = {
         "bin/try-tram": starter.group(1)[:12] if starter else None,
         "board/go.mod": (board.group(1) or board.group(2)) if board else None,
@@ -191,7 +224,7 @@ def check_log(root):
     page = root / "LOG.md"
     if not page.is_file():
         return []
-    dates = [(number, m.group(1)) for number, line in prose(page.read_text(encoding="utf-8"))
+    dates = [(number, m.group(1)) for number, line in prose(read(page))
              if (m := ENTRY.match(line))]
     if not dates:
         return ["LOG.md: no dated entry. Start each one with '## YYYY-MM-DD · what happened'."]
@@ -202,45 +235,106 @@ def check_log(root):
 def check_front_page(root, names):
     """A visitor starts at README.md. Every numbered finding has a link there."""
     page = root / "README.md"
-    text = page.read_text(encoding="utf-8") if page.is_file() else ""
+    text = read(page) if page.is_file() else ""
     linked = {target.partition("#")[0] for _, line in prose(text) for target in LINK.findall(line)}
     return [f"README.md: no link to {name}. Give the finding one row in its table."
             for name in names if FINDING.match(name) and name not in linked]
 
 
-def addresses(text):
-    """Yield (name, domain) for everything in text that is shaped like an address."""
+def ends_name(character):
+    """True for a character that cannot be part of the name before an at sign."""
+    if character.isspace() or character in "<>(),;:@":
+        return True
+    # A quote or a colon of another script, as in „maya@example.test“, belongs to the sentence.
+    return not character.isascii() and unicodedata.category(character)[0] in "PS"
+
+
+def read_domain(text, begin):
+    """Return the domain that starts at begin, as mail software would read it, and where it ends."""
+    end = begin
+    while end < len(text) and (text[end].isalnum() or text[end] in ".-" + DOT_LIKE + DROPPED):
+        end += 1
+    scanned = text[begin:end]
+    domain = scanned.strip(".-" + DOT_LIKE + DROPPED)
+    begin += len(scanned) - len(scanned.lstrip(".-" + DOT_LIKE + DROPPED))
+    # A top-level name is written in one script. Letters of another script after ASCII ones,
+    # as in "maya@example.testに変更", are the sentence going on. No such name exists to reach.
+    label = max(domain.rfind(dot) for dot in "." + DOT_LIKE) + 1
+    for place in range(label, len(domain)):
+        character = domain[place]
+        if character.isascii():
+            continue
+        if (place > label and character.isalpha() and "LATIN" not in unicodedata.name(character, "")
+                and not unicodedata.normalize("NFKC", character).isascii()):
+            domain = domain[:place].strip(".-")
+        break
+    return domain, begin + len(domain)
+
+
+def shapes(text):
+    """Yield (start, end, name, domain) for everything in text that is shaped like an address."""
     for at, character in enumerate(text):
         if character != "@":
             continue
-        start, end = at, at + 1
-        while start > 0 and not (text[start - 1].isspace() or text[start - 1] in "<>(),;:@"):
+        start = at
+        while start > 0 and not ends_name(text[start - 1]):
             start -= 1
-        while end < len(text) and (text[end].isalnum() or text[end] in ".-"):
-            end += 1
-        name, domain = text[start:at], text[at + 1:end].strip(".-")
-        last = domain.rpartition(".")[2]
-        if not name or "." not in domain or len(last) < 2:
+        name, (domain, end) = text[start:at], read_domain(text, at + 1)
+        plain = domain.translate({**{ord(dot): "." for dot in DOT_LIKE}, **dict.fromkeys(map(ord, DROPPED))})
+        last = plain.rpartition(".")[2]
+        if not name or "." not in plain or len(last) < 2:
             continue  # A handle, or a machine named with one word.
         if not (last.isalpha() or last.lower().startswith("xn--")):
             continue  # A version after a package's name.
-        if name.startswith("//") or (text[end:end + 1] == ":" and text[end + 1:end + 2].strip()):
+        yield start, end, name, domain
+
+
+def remote(text, end):
+    """True for user@host:path, the address of a remote. Its path holds a slash or ends in .git."""
+    path = REMOTE_PATH.match(text, end + 1).group() if text[end:end + 1] == ":" else ""
+    return "/" in path or path.endswith(".git")
+
+
+def addresses(text):
+    """Yield (name, domain) for everything in text that is shaped like an address."""
+    for start, end, name, domain in shapes(text):
+        if name.startswith("//") or remote(text, end):
             continue  # The sign-in part of a link, and user@host:path of a remote.
         yield name, domain
 
 
 def kind(name, domain):
     """Sort an address by where it leads: "no-reply", "invented" or "other"."""
-    if not (name.isascii() and domain.isascii()):
+    if not domain.isascii():
         return "other"  # A letter that only looks like one of ours leads somewhere else.
-    name, domain = name.lower(), domain.lower()
-    if domain == NO_REPLY_DOMAIN or (name, domain) in NO_REPLY:
+    domain = domain.lower()
+    # At these domains the domain decides. No name there reaches an inbox.
+    if domain == NO_REPLY_DOMAIN:
         return "no-reply"
     if domain.rpartition(".")[2] in INVENTED_ENDINGS:
         return "invented"
     if any(domain == site or domain.endswith("." + site) for site in INVENTED_SITES):
         return "invented"
+    # At the two sites listed by pair, only the name listed passes.
+    if name.isascii() and (name.lower(), domain) in NO_REPLY:
+        return "no-reply"
     return "other"
+
+
+def masked(line):
+    """The line with each address that could reach someone replaced by the words "an address"."""
+    pieces, done = [], 0
+    for start, end, name, domain in shapes(line):
+        if start < done or kind(name, domain) != "other":
+            continue
+        pieces += [line[done:start], "an address"]
+        done = end
+    return "".join(pieces) + line[done:]
+
+
+def say(line, stream=None):
+    # Every line the program prints comes through here. A hosted check's output is public.
+    print(masked(line), file=stream or sys.stdout)
 
 
 def names_someone(line):
@@ -253,13 +347,36 @@ def names_someone(line):
     return any(kind(*found) != "no-reply" for found in addresses(line))
 
 
+def shown(raw, encoding):
+    """The bytes as UTF-8, and also as Git shows them in a commit that names this encoding.
+
+    Both are read. Git shows the bytes as stored when it cannot convert them.
+    """
+    texts = [raw.decode("utf-8", "replace")]
+    try:
+        codec = codecs.lookup(encoding).name
+        if codec != "utf-8":
+            texts.append(raw.decode(codec, "replace"))
+    except (LookupError, UnicodeError, ValueError):
+        pass  # A name Python does not know, or cannot use, is read as UTF-8 alone.
+    return texts
+
+
+def readings(raw):
+    """The commit as text, read in the encoding its own header names, as every clone shows it."""
+    named = re.search(rb"^encoding (\S+)$", raw.partition(b"\n\n")[0], re.M)
+    return shown(raw, named.group(1).decode("ascii", "replace") if named else "utf-8")
+
+
 def history(root):
-    """Yield (name, text) for every commit under HEAD, as Git stored it.
+    """Yield (name, readings) for every commit under HEAD, as Git stored it.
 
     Read object by object and follow the parents written in each. That is
     blind to everything a checkout can do to how Git shows its history: a
     replaced commit, a graft, a mailmap, an output encoding, the settings that
-    say what a trailer is. A parent this clone does not hold stops the check.
+    say what a trailer is. The one exception is the encoding a commit names for
+    itself, because every clone shows the commit in it. A parent this clone does
+    not hold stops the check.
     """
     head = git(root, "rev-parse", "-q", "--verify", "HEAD^{commit}")
     if head.returncode != 0:
@@ -279,12 +396,13 @@ def history(root):
             if len(answer) != 3 or answer[1] != b"commit":
                 raise Inconclusive(f"commit {name[:12]} is in this history and not in this clone, so its "
                                    "addresses cannot be read. Fetch the full history, then run this again.")
-            text = reader.stdout.read(int(answer[2])).decode("utf-8", "replace")
+            raw = reader.stdout.read(int(answer[2]))
             reader.stdout.read(1)
-            for line in text.partition("\n\n")[0].split("\n"):
+            texts = readings(raw)
+            for line in texts[0].partition("\n\n")[0].split("\n"):
                 if line.startswith("parent "):
                     waiting.append(line[len("parent "):].strip())
-            yield name, text
+            yield name, texts
     finally:
         reader.stdin.close()
         reader.stdout.close()
@@ -295,7 +413,8 @@ def accepted(root):
     page = root / ACCEPTED
     if not page.is_file():
         return []
-    return [match.group(1) for line in page.read_text(encoding="utf-8").splitlines()
+    # Split on the newline alone. Other characters that splitlines() takes for a line end show as none.
+    return [match.group(1) for line in read(page).split("\n")
             if (match := ACCEPTED_LINE.match(line))]
 
 
@@ -309,18 +428,19 @@ def check_addresses(root):
     hosted_merge = None
     if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
         hosted_merge = git(root, "rev-parse", "HEAD").stdout.strip()
-    for name, text in history(root):
+    for name, texts in history(root):
         count += 1
-        head, _, message = text.partition("\n\n")
         places = {"author line": False, "committer line": False, "other headers": False, "message": False}
-        for line in head.split("\n"):
-            if line.startswith("author "):
-                places["author line"] |= names_someone(line[len("author "):])
-            elif line.startswith("committer "):
-                places["committer line"] |= names_someone(line[len("committer "):])
-            else:
-                places["other headers"] |= any(kind(*found) == "other" for found in addresses(line))
-        places["message"] = any(kind(*found) == "other" for found in addresses(message))
+        for text in texts:
+            head, _, message = text.partition("\n\n")
+            for line in head.split("\n"):
+                if line.startswith("author "):
+                    places["author line"] |= names_someone(line[len("author "):])
+                elif line.startswith("committer "):
+                    places["committer line"] |= names_someone(line[len("committer "):])
+                else:
+                    places["other headers"] |= any(kind(*found) == "other" for found in addresses(line))
+            places["message"] |= any(kind(*found) == "other" for found in addresses(message))
         wrong = [place for place, found in places.items() if found]
         if not wrong:
             continue
@@ -351,46 +471,64 @@ def check_identity(root):
         return [], "not asked in a hosted check, which makes no commit"
 
     def settings(key):
-        # Every value Git holds for the key, each with where it is set. The last one wins.
-        found = git(root, "config", "--show-scope", "--get-all", key)
-        return [tuple(line.split("\t", 1)) for line in found.stdout.splitlines() if "\t" in line]
+        # Every value Git holds for the key, each with where it is set and the file. The last one wins.
+        found = git(root, "config", "--show-scope", "--show-origin", "-z", "--get-all", key).stdout.split("\0")
+        return [tuple(found[place:place + 3]) for place in range(0, len(found) - 2, 3)]
 
     def wins(key):
         found = settings(key)
-        return (found[-1][0], found[-1][1].strip()) if found else None
+        return (found[-1][0], found[-1][1], found[-1][2].strip()) if found else None
 
     def said(scope):
         return "the environment's settings" if scope == "command" else f"the {scope} settings"
+
+    def change(key, found, value):
+        # Write where Git now takes the value from, and replace every value there, so that it wins.
+        scope, origin = found[0], found[1]
+        named = (root / origin.partition(":")[2]).resolve()
+        usual = git(root, "rev-parse", "--git-path", "config.worktree" if scope == "worktree" else "config")
+        if scope in OWN and named != (root / usual.stdout.strip()).resolve():
+            # The checkout's settings include this file. A value written beside them would come before it.
+            return (f"It is set in {named}, which the {scope} settings include. ",
+                    f"git config --file {shlex.quote(str(named))} --replace-all {key} {value}")
+        return "", f"git config {'--worktree ' if scope == 'worktree' else ''}--replace-all {key} {value}"
 
     def address_from(role):
         # Git takes the first of these that is set. The last answer says whether a pin would cure it.
         variable = f"GIT_{role.upper()}_EMAIL"
         if os.environ.get(variable, "").strip():
             return (f"the variable {variable}", "No setting comes before that variable. Unset it, or change "
-                    "it where it is set.", False)
+                    f"it where it is set. {AGAIN}", False)
         for key in (f"{role}.email", "user.email"):
             found = wins(key)
-            if not found or not found[1]:
+            if not found or not found[2]:
                 continue
             if found[0] == "command":
                 return (f"{key} in the environment's settings", "Those come before the checkout's own. Take "
-                        "it out of GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS.", False)
+                        f"it out of GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS. {AGAIN}", False)
             if key == "user.email" and found[0] not in OWN:
                 return f"user.email in the {found[0]} settings", "", True
-            return (f"{key} in the {found[0]} settings",
-                    f"Set a no-reply address here: git config {key} <ID+name@users.noreply.github.com>", False)
+            note, command = change(key, found, "<ID+name@users.noreply.github.com>")
+            return f"{key} in the {found[0]} settings", f"{note}Set a no-reply address: {command}. {AGAIN}", False
         return ("the variable EMAIL" if os.environ.get("EMAIL", "").strip() else "the machine's own name"), "", True
 
     def name_from(role):
         variable = f"GIT_{role.upper()}_NAME"
         if os.environ.get(variable, "").strip():
-            return f"the variable {variable}", "Unset it, or change it where it is set."
+            return f"the variable {variable}", f"Unset it, or change it where it is set. {AGAIN}"
         for key in (f"{role}.name", "user.name"):
             found = wins(key)
-            if found and found[1]:
-                return f"{key} in {said(found[0])}", f"Change it: git config {key} <a name>"
-        return "the machine's account", "Set one here: git config user.name <a name>"
+            if not found or not found[2]:
+                continue
+            if found[0] == "command":
+                return (f"{key} in {said(found[0])}", "Those come before the checkout's own. Take it out of "
+                        f"GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS. {AGAIN}")
+            note, command = change(key, found, "<a name>")
+            return f"{key} in {said(found[0])}", f"{note}Change it: {command}. {AGAIN}"
+        return "the machine's account", f"Set one here: git config --replace-all user.name <a name>. {AGAIN}"
 
+    # The next commit names this encoding, and Git shows the name in it.
+    encoding = git(root, "config", "i18n.commitEncoding").stdout.strip() or "utf-8"
     addresses_wrong, names_wrong, pin_would_cure = {}, {}, set()
     for role in ("author", "committer"):
         line = would_write(root, role)
@@ -405,12 +543,15 @@ def check_identity(root):
                 pin_would_cure.add(where)
             else:
                 addresses_wrong.setdefault((where, advice), []).append(role)
-        if any(kind(*found) != "no-reply" for found in addresses(name)):
+        as_shown = shown(name.encode(), encoding)
+        if any(kind(*found) != "no-reply" for text in as_shown for found in addresses(text)):
             names_wrong.setdefault(name_from(role), []).append(role)
 
     problems, held = [], settings("user.email")
-    own = [value.strip() for scope, value in held if scope in OWN]
-    if not own or not own[-1]:
+    own = [found for found in held if found[0] in OWN]
+    if not own or not own[-1][2].strip():
+        note, command = change("user.email", own[-1], "<ID+name@users.noreply.github.com>") if own else (
+            "", "git config --replace-all user.email <ID+name@users.noreply.github.com>")
         if own:
             why = "The one it sets is empty."
         elif held:
@@ -420,9 +561,9 @@ def check_identity(root):
         if pin_would_cure:
             why += (" As things stand it would commit with one that is not a no-reply one, which Git takes "
                     f"from {' and '.join(sorted(pin_would_cure))}.")
-        problems.append(f"this checkout has no address of its own. {why} Pin a no-reply address before "
-                        "committing: git config user.email <ID+name@users.noreply.github.com>. AGENTS.md "
-                        "has a line that pins the one a tool already brings.")
+        problems.append(f"this checkout has no address of its own. {why} {note}Pin a no-reply address before "
+                        f"committing: {command}. AGENTS.md has a line that pins the one a tool already brings. "
+                        f"{AGAIN}")
     for (where, advice), roles in addresses_wrong.items():
         problems.append(f"this checkout would commit with an address that is not a no-reply one, as "
                         f"{' and '.join(roles)}. Git takes it from {where}. {advice}")
@@ -435,8 +576,8 @@ def check_identity(root):
 def check(root):
     root = Path(root)
     names = documents(root)
-    problems = (check_required(root) + check_next(root) + check_links(root, names) + check_log(root)
-                + check_front_page(root, names))
+    problems = (check_required(root) + check_encoding(root, names) + check_next(root) + check_links(root, names)
+                + check_log(root) + check_front_page(root, names))
     commit_problems, local, external = check_commits(root, names)
     pin_problems, pin = check_pin(root)
     address_problems, commits, waived = check_addresses(root)
@@ -450,20 +591,21 @@ def check(root):
 
 def main(arguments):
     if len(arguments) > 1:
-        print(__doc__.strip(), file=sys.stderr)
+        for line in __doc__.strip().split("\n"):
+            say(line, sys.stderr)
         return 2
     root = Path(arguments[0]) if arguments else Path(__file__).resolve().parents[1]
     try:
         problems, summary = check(root)
     except Inconclusive as reason:
-        print(f"INCONCLUSIVE {reason}", file=sys.stderr)
+        say(f"INCONCLUSIVE {reason}", sys.stderr)
         return 2
     for problem in problems:
-        print(problem)
+        say(problem)
     if problems:
-        print(f"FAIL {len(problems)} handoff problems. A fresh Lead would be misled.")
+        say(f"FAIL {len(problems)} handoff problems. A fresh Lead would be misled.")
         return 1
-    print(f"PASS {summary}")
+    say(f"PASS {summary}")
     return 0
 
 

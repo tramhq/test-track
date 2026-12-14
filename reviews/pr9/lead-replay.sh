@@ -5,12 +5,14 @@
 #   bash reviews/pr9/lead-replay.sh <a checkout of this repository> <an empty work folder>
 #
 # Each line gives the reviewers' own label (report.txt for P.. and 12, attempts.txt for the
-# rest), what the first version did, and what this one does. A label with + is the same case
-# one step later, and C14- is C14 with the odd byte kept out of the address. Invented addresses only. M stands for an address
+# rest of the first round, defeat.txt for D1 to D10 of the second), what the first version
+# did, or for the second round what the check at decf83c did, and what this one does. A
+# label with + is the same case one step later, and C14- is C14 with the odd byte kept out
+# of the address. Invented addresses only. M stands for an address
 # that could reach an inbox; its ending is one nobody can register, and the check treats it
 # as it would a real one. N is a no-reply address.
 set -u
-repo=$(cd "$1" && pwd); work=$2; mkdir -p "$work" && cd "$work" || exit 2
+repo=$(cd "$1" && pwd) && mkdir -p "$2" && work=$(cd "$2" && pwd) && cd "$work" || exit 2
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 unset GIT_AUTHOR_EMAIL GIT_COMMITTER_EMAIL EMAIL GITHUB_ACTIONS GITHUB_EVENT_NAME
 M=mara@mail.internal; N=0+tester@users.noreply.github.com
@@ -19,13 +21,18 @@ git clone -q "$repo" base && git -C base checkout -q --detach "$rev"
 git -C base config user.name Tester; git -C base config user.email "$N"; git -C base config commit.gpgsign false
 echo "The check at $(git -C base rev-parse --short HEAD), Git $(git version | cut -d' ' -f3), Python $(python3 -c 'import platform; print(platform.python_version())')."
 leaks=0
-fresh() { rm -rf t; cp -r base t; cd t; }
-verdict() {  # verdict <label> <what the first version did>
+fresh() { cd "$work" && rm -rf t && cp -r base t && cd t || exit 2; }
+before="first version"
+verdict() {  # verdict <label> <what the first version, or the check named in $before, did>
   out=$(python3 bin/check-handoff 2>&1); rc=$?
   case "$out" in *mara*|*mail.internal*) leaks=$((leaks + 1));; esac
   case "$out" in *Traceback*) word="CRASH";; *) word=$(printf '%s\n' "$out" | tail -1 | cut -d' ' -f1);; esac
   why=$(printf '%s\n' "$out" | grep -v '^\(PASS\|FAIL\|INCONCLUSIVE\)' | head -1 | cut -c1-118)
-  printf '%-7s first version: %-13s now: %-12s exit %s  %s\n' "$1" "$2" "$word" "$rc" "$why"
+  printf '%-7s %s: %-13s now: %-12s exit %s  %s\n' "$1" "$before" "$2" "$word" "$rc" "$why"
+}
+follow() {  # follow <value>: run the first command the advice gives, as written, with value in its gap
+  advice=$(python3 bin/check-handoff 2>&1 | grep -o ': git config [^<]*' | head -1 | cut -c3-)
+  [ -n "$advice" ] && eval "$advice \"\$1\"" >/dev/null 2>&1
 }
 by_hand() {  # by_hand: a commit object written by hand from standard input, made HEAD
   git reset -q --soft "$(git hash-object -t commit -w --stdin --literally)"
@@ -58,7 +65,7 @@ echo "$(git rev-parse HEAD) $(git rev-parse HEAD~2)" > .git/info/grafts; verdict
 fresh; empty -m t -m "Co-authored-by: Mara <$M>"; git config trailer.separators '#'; verdict L1 PASS; cd ..
 fresh; empty -m t -m "Co-authored-by: Mara <$M>"; git config core.commentChar C; verdict L2 PASS; cd ..
 fresh; empty -m bad --author="Mara <$M>"; empty -m one; empty -m two; cd ..
-rm -rf shallow; git -c advice.detachedHead=false clone -q --depth 1 "file://$work/t" shallow; cd shallow; git config user.email "$N"; verdict P11 PASS; cd ..
+rm -rf shallow; git -c advice.detachedHead=false clone -q --depth 1 "file://$work/t" shallow; cd shallow || exit 2; git config user.email "$N"; verdict P11 PASS; cd ..
 fresh; git config --unset user.email; printf '[user]\n\temail = %s\n\tname = T\n' "$N" > ../global.cfg
 GIT_CONFIG_GLOBAL="$work/global.cfg" verdict P21 PASS; cd ..
 
@@ -80,6 +87,7 @@ fresh; { headers; printf 'committer T <%s> 1700000000 +0000\n\nt\n' "$N"; } | by
 echo; echo "What the check refuses now, each for a reason its message states"
 fresh; { headers; printf 'author T <0+t\xffx@users.noreply.github.com> 1700000000 +0000\ncommitter T <%s> 1700000000 +0000\n\nt\n\nNote: \xff\n' "$N"; } | by_hand; verdict C14 CRASH; cd ..
 fresh; GIT_AUTHOR_EMAIL="$(printf '0+test\xc3\xa9r@users.noreply.github.com')" git commit -q --allow-empty -m t; PYTHONUTF8=0 LC_ALL=C verdict C12 CRASH; cd ..
+echo "        C14 and C12 pass since the second round. At users.noreply.github.com the domain decides (round-2.md, D8)."
 fresh; git config user.email ''; EMAIL="$M" verdict I16 FAIL; cd ..
 fresh; git config user.email ''; verdict I18 PASS; cd ..
 fresh; git config --unset user.email; git config author.email "$N"; EMAIL="$M" verdict I21 FAIL; cd ..
@@ -96,5 +104,42 @@ echo; echo "A hosted check on a pull request, where the last commit is GitHub's 
 fresh; GIT_COMMITTER_EMAIL="$M" git commit -q --allow-empty -m merge
 GITHUB_ACTIONS=true GITHUB_EVENT_NAME=pull_request verdict 12 "one message"
 GITHUB_ACTIONS=true GITHUB_EVENT_NAME=pull_request python3 bin/check-handoff | head -1 | cut -c1-400; cd ..
+
+echo; echo "Second round: the ways past the check at decf83c, from defeat.txt. A label with + is a step later."
+before="at decf83c   "
+fresh; git config user.name "Mara $M:home"; verdict D1 PASS
+empty -m "Ask Mara: $M:she owns this"; verdict D1+ PASS; cd ..
+fresh; git config user.email tester@users.noreply.github.com  # A plus sign would break UTF-7.
+git config i18n.commitEncoding UTF-7; git config user.name "Mara ${M/@/+AEA-}"; verdict D2 PASS
+TZ=America/New_York empty -m "Write to ${M/@/+AEA-}"; git config --unset i18n.commitEncoding; git config user.name Plain
+verdict D2+ PASS; git log -1 --format='        Git shows: %an <%ae> / %s' | sed "s/$M/M/g"; cd ..
+fresh; empty -m "first $M"; A=$(git rev-parse HEAD); empty -m "second $M"; B=$(git rev-parse HEAD)
+printf '%s Ana read it on 2026-12-14, a test address\x1c%s same\n' "${A:0:12}" "${B:0:12}" >> bin/addresses-accepted.txt
+verdict D3 PASS; cd ..
+fresh; empty -m "$(printf 'Ask mara@example.com\xef\xbc\x8email.internal')"; verdict D4 PASS; cd ..
+fresh; empty -m "$(printf 'Ask mara@example.com\xc2\xad.internal')"; verdict D4b PASS; cd ..
+fresh; mkdir notes && printf '# N\n\nSee [the plan](plan.md).\n' > "notes/$M.md"; verdict D6 "FAIL, prints"; cd ..
+fresh; printf '# N\n\nWrite to [Mara](%s).\n' "$M" > notes.md; verdict D6b "FAIL, prints"; cd ..
+fresh; git config extensions.worktreeConfig true; git config --worktree user.email "$M"; verdict D7a FAIL
+follow "$N"; verdict D7a+ FAIL; cd ..
+fresh; export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0="$M"; verdict D7b FAIL
+follow Ana  # The advice now gives no command. It says to take the setting out of the environment.
+case "$(python3 bin/check-handoff 2>&1)" in *"Take it out of GIT_CONFIG_COUNT"*) unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0;; esac
+verdict D7b+ FAIL; unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0; cd ..
+fresh; git config --add user.email "$M"; verdict D7c FAIL; follow "$N"; verdict D7c+ FAIL; cd ..
+fresh; git config --unset user.email; git config user.name Ana; printf '[user]\n\temail = %s\n' "$M" > ../inc
+git config include.path ../../inc; verdict D7d FAIL; follow "$N"; verdict D7d+ FAIL; cd ..
+fresh; empty -m "文档：示例地址改为test@example.com"; verdict D8a FAIL; cd ..
+fresh; empty -m "テスト用の宛先 test@example.comに変更"; verdict D8b FAIL; cd ..
+fresh; empty -m "Beispieladresse „test@example.com“ in die Doku"; verdict D8c FAIL; cd ..
+fresh; empty -m "Usa «test@example.com» como ejemplo"; verdict D8d FAIL; cd ..
+fresh; printf '# Notes\n\nCaf\xe9 au lait.\n' > scratch.md; verdict D9 CRASH
+python3 bin/check-handoff 2>&1 | sed 's/^/        /'; cd ..
+
+echo; echo "Limits: what the check lets through by decision, and says so in its opening lines"
+fresh; empty -m "Ask mara(home)@mail.internal"; verdict D5a PASS; cd ..
+fresh; empty -m "Ask mara@[192.0.2.1] or mara@192.0.2.1"; verdict D5b PASS; cd ..
+fresh; empty -m "Ask //$M"; verdict D5c PASS; cd ..
+fresh; git config user.email "$M"; GITHUB_ACTIONS=true verdict D10 PASS; cd ..
 
 echo; echo "Outputs above that held the address M: $leaks"

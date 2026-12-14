@@ -1,21 +1,38 @@
-What the Lead saw when it ran reviews/pr9/lead-standin.sh, 14 December 2026 (UTC)
-The Lead is an AI coding agent. It wrote the script and ran it, so this is a self-check.
-The merges named below were made in a work folder against a stand-in. None is on GitHub.
+What reviews/pr9/lead-standin.sh printed, 14 December 2026 (UTC).
+Every merge named below was made in a work folder against a stand-in. None is on GitHub.
 
-The stand-in starts with main at c53c960 and the branch at 9b17197.
+The stand-in starts with main at c53c960 and the branch at 8289008.
+The line after the block: git switch main && git merge --ff-only refs/remotes/origin/main
 A. Nothing moved and every check succeeded.
-  exit 0, last line run: + git merge --ff-only origin/main
-  remote main: a58fe2a, parents c53c960 9b17197, merges named for pull request 9: 1
-   The Lead's checkout: ## main...origin/main, at a58fe2a.
-F. The block once more in the same checkout.
-  exit 1, last line run: + git merge-base --is-ancestor origin/main 9b17197c189d0276166dd46071e9f67e8d6b15389af9652
-  remote main: a58fe2a, parents c53c960 9b17197, merges named for pull request 9: 1
-D. One check still running.
-  exit 1, last line run: + test  success = success
+  exit 0, last line run: + git checkout -
+  remote main: e09d33f, parents c53c960 8289008, merges named for pull request 9: 1
+  it said: Pull request 9 is merged. Do not run this block for it again.
+   The Lead's checkout: ## main...origin/main [behind 15], at c53c960.
+   gh was asked: repos/tramhq/test-track/commits/<head>/check-runs?per_page=100
+   Then the line after the block.
+  exit 0
+   The Lead's checkout: ## main...origin/main, at e09d33f.
+F. The block once more in the same checkout, after the merge.
+  exit 1, last line run: + test 0 -gt 0
+  remote main: e09d33f, parents c53c960 8289008, merges named for pull request 9: 1
+T. The branch named is main itself.
+  exit 1, last line run: + test 0 -gt 0
   remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
+D. One check still running.
+  exit 1, last line run: + test null
+  remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
+  it said: null Fresh app from pinned public Tram
 D2. No check has run.
   exit 1, last line run: + test  = success
   remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
+K. One check failed.
+  exit 1, last line run: + test failure
+  remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
+  it said: failure A fresh Lead can recover the project
+L. One check never ran. The block passes: it reads the checks that exist, not the ones that should. A known limit.
+  exit 0, last line run: + git checkout -
+  remote main: 0aa3212, parents c53c960 8289008, merges named for pull request 9: 1
+  check runs in the answer: 4, of the workflow's five jobs
 E. An uncommitted change in the checkout.
   exit 1, last line run: + test -z  M README.md
   remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
@@ -23,20 +40,91 @@ I. The checkout has pinned no address.
   exit 1, last line run: + python3 bin/check-handoff
   it said: this checkout has no address of its own
   remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
+   The checkout is left on no branch: ## HEAD (no branch). Then git checkout - as the page says.
+  exit 0
+   The Lead's checkout: ## main...origin/main, at c53c960.
 B. main moved after the branch last took it in.
-  exit 1, last line run: + git merge-base --is-ancestor origin/main 9b17197c189d0276166dd46071e9f67e8d6b15389af9652
-  remote main: 1d9aad0, parents c53c960, merges named for pull request 9: 0
+  exit 1, last line run: + git merge-base --is-ancestor refs/remotes/origin/main 8289008
+  remote main: d640185, parents c53c960, merges named for pull request 9: 0
    Then main is merged into the branch and pushed, and the block is run again.
-  exit 0, last line run: + git merge --ff-only origin/main
-  remote main: 7e3b06f, parents 1d9aad0 2a98675, merges named for pull request 9: 1
+  exit 0, last line run: + git checkout -
+  remote main: 53d8d15, parents d640185 baff98b, merges named for pull request 9: 1
 G. The Lead's own main holds two commits that were never pushed.
-  exit 128, last line run: + git merge --ff-only origin/main
-  remote main: ce87955, parents c53c960 9b17197, merges named for pull request 9: 1
+  exit 0, last line run: + git checkout -
+  remote main: 7e58a91, parents c53c960 8289008, merges named for pull request 9: 1
    Of those two commits, on the remote: 0.
-   The Lead's checkout: ## main...origin/main [ahead 2, behind 8].
+   The Lead's checkout: ## main...origin/main [ahead 2, behind 15], at 9f55e1c.
+   Then the line after the block, which will not move a main that holds work of its own.
+  exit 128
+   The Lead's checkout: ## main...origin/main [ahead 2, behind 15], at 9f55e1c.
 H. main moves between the block's fetch and its push.
-  exit 1, last line run: + git push origin HEAD:main
-  remote main: ada488f, parents c53c960, merges named for pull request 9: 0
-J. The same block joined to a command with &&, and one check still running.
-  exit 0, last line run: + git merge --ff-only origin/main
-  remote main: 2ad3722, parents c53c960 9b17197, merges named for pull request 9: 1
+  exit 1, last line run: + git push --no-follow-tags origin HEAD:refs/heads/main
+  remote main: 38d831b, parents c53c960, merges named for pull request 9: 0
+   The Lead's checkout: ## HEAD (no branch), at c70dc89.
+M. A local branch named origin/main, at the commit before main.
+  exit 0, last line run: + git checkout -
+  remote main: fe579bd, parents c53c960 8289008, merges named for pull request 9: 1
+   Lines that say a name is ambiguous: 0.
+   Control: the same, with main named origin/main as the block had it.
+  exit 0, last line run: + git checkout -
+  remote main: 79c0b51, parents 7a99d78 8289008, merges named for pull request 9: 1
+N. push.followTags is set, and an annotated tag points at the branch's last commit.
+  exit 0, last line run: + git checkout -
+  remote main: c60e376, parents c53c960 8289008, merges named for pull request 9: 1
+   Tags on the remote: 0. Tags in the checkout: 1.
+   Control: the same, with the push line the block had before.
+  exit 0, last line run: + git checkout -
+  remote main: 5e4d048, parents c53c960 8289008, merges named for pull request 9: 1
+   Tags on the remote: 1.
+W. A run from a folder that is no checkout.
+  exit 128, last line run: + top=
+  remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
+O. A run from a folder inside the checkout.
+  exit 0, last line run: + git checkout -
+  remote main: c2e37d6, parents c53c960 8289008, merges named for pull request 9: 1
+   The Lead's checkout: ## main...origin/main [behind 15], at c53c960.
+P. A commit that cannot be signed.
+  exit 128, last line run: + git merge --no-ff 8289008 -m Merge pull request #9 from tramhq/handoff/addresses
+  remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
+   A half-made merge: yes, with 20 files staged. ## HEAD (no branch).
+   Then what the page says: git merge --abort, git checkout -, fix what stopped it, run again.
+  merge --abort: exit 0
+  checkout -: exit 0
+   The Lead's checkout: ## main...origin/main, at c53c960.
+  exit 0, last line run: + git checkout -
+  remote main: 37f2840, parents c53c960 8289008, merges named for pull request 9: 1
+Q. The block joined to a command with ||, and one check failed.
+  exit 0, last line run: + git checkout -
+  remote main: e28c9a9, parents c53c960 8289008, merges named for pull request 9: 1
+J. The block joined to a command with &&, and one check still running.
+  exit 0, last line run: + git checkout -
+  remote main: f70f809, parents c53c960 8289008, merges named for pull request 9: 1
+R. A branch whose name holds $(id).
+  exit 0, last line run: + git checkout -
+  remote main: 5e23f39, parents c53c960 8289008, merges named for pull request 9: 1
+   Lines that show id was run: 0. The merge's message: Merge pull request #9 from tramhq/handoff/x$(id)
+X. Lines a tool adds to its commit messages, put in message after an empty line.
+  exit 0, last line run: + git checkout -
+  remote main: a0593fd, parents c53c960 8289008, merges named for pull request 9: 1
+   The merge's message, its lines joined by |: Merge pull request #9 from tramhq/handoff/addresses||Made-with: an invented tool
+V. The branch tracks a file that the checkout holds as an ignored file of its own.
+   Before: git status --porcelain --ignored says !! .local/
+  exit 0, last line run: + git checkout -
+  remote main: 24e8925, parents c53c960 3817855, merges named for pull request 9: 1
+   After: the checkout's .local/capture.txt is gone. Git said nothing of it: 0.
+U. The last line fails: a hook stops the move back to the branch.
+  exit 1, last line run: + git checkout -
+  remote main: f71d6c4, parents c53c960 8289008, merges named for pull request 9: 1
+  the line before it said: Pull request 9 is merged. Do not run this block for it again.
+S. Case A under bash.
+  exit 0, last line run: + git checkout -
+  remote main: 7d9b25e, parents c53c960 8289008, merges named for pull request 9: 1
+S. Case K under bash.
+  exit 1, last line run: + test 'failure
+  remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
+S. Case A under dash.
+  exit 0, last line run: + git checkout -
+  remote main: 5f1e17e, parents c53c960 8289008, merges named for pull request 9: 1
+S. Case K under dash.
+  exit 1, last line run: + test failure
+  remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0

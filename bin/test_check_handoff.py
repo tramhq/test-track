@@ -1,8 +1,11 @@
 """Break one part of a small valid handoff at a time. Each must fail for its own reason."""
 
+import contextlib
 import importlib.machinery
 import importlib.util
+import io
 import os
+import shlex
 import subprocess
 import tempfile
 import re
@@ -508,7 +511,7 @@ class Handoff(unittest.TestCase):
     def test_setting_for_the_author_alone(self):
         self.git("config", "author.email", INBOX)
         self.assert_one("as author. Git takes it from author.email in the local settings")
-        self.assertIn("git config author.email", self.problems()[0])
+        self.assertIn("git config --replace-all author.email", self.problems()[0])
         self.assertEqual(self.as_this_checkout_is_set(), f"Test <{INBOX}> | Test <{QUIET}>")
 
     def test_setting_for_the_committer_alone(self):
@@ -542,13 +545,13 @@ class Handoff(unittest.TestCase):
     def test_name_that_is_an_address(self):
         self.git("config", "user.name", INBOX)
         self.assert_one("would commit under a name that holds an address, as author and committer. Git takes "
-                        "the name from user.name in the local settings. Change it: git config user.name")
+                        "the name from user.name in the local settings. Change it: git config --replace-all user.name")
         self.assertIn(INBOX, self.as_this_checkout_is_set())
 
     def test_name_set_for_the_author_alone(self):
         self.git("config", "author.name", INBOX)
         self.assert_one("as author. Git takes the name from author.name in the local settings. Change it: "
-                        "git config author.name")
+                        "git config --replace-all author.name")
 
     def test_name_from_a_variable(self):
         with mock.patch.dict(os.environ, {"GIT_AUTHOR_NAME": INBOX}):
@@ -567,6 +570,219 @@ class Handoff(unittest.TestCase):
             problems, summary = check_handoff.check(self.root)
         self.assertEqual(problems, [])
         self.assertIn("not asked in a hosted check", summary)
+
+    # The second round of review on pull request 9. Each test names its point in reviews/pr9/defeat.txt.
+
+    def test_address_before_a_colon_and_a_word(self):
+        """D1. Only user@host:path is a remote, and its path holds a slash or ends in .git."""
+        self.by_hand(message=f"By hand\n\nAsk Mara: {INBOX}:she owns this")
+        self.assert_one("in its message.")
+        self.git("reset", "-q", "--hard", self.first)
+        self.git("config", "user.name", f"Mara {INBOX}:home")
+        self.assert_one("would commit under a name that holds an address")
+
+    def test_remotes_still_pass(self):
+        for text in ("Remote: git@host.mail.internal:tram.git", "Remote: git@github.com:tramhq/tram",
+                     "Remote: git@github.com:tramhq/tram.git, then fetch"):
+            self.by_hand(message=f"By hand\n\n{text}")
+        self.assertEqual(self.problems(), [])
+
+    def test_commit_in_an_encoding_that_hides_the_at_sign(self):
+        """D2. In UTF-7 the bytes hold no at sign, and Git shows one."""
+        # A plus sign starts a run of base64 in UTF-7, so the no-reply address here holds none.
+        hidden, quiet = INBOX.replace("@", "+AEA-").encode(), b"tester@users.noreply.github.com"
+        self.raw_commit(b"tree TREE\nparent PARENT\nauthor Mara " + hidden + b" <" + quiet
+                        + b"> 1700000000 -0500\ncommitter T <" + quiet + b"> 1700000000 -0500\n"
+                        b"encoding UTF-7\n\nWrite to " + hidden + b"\n")
+        self.assertEqual(self.git("log", "-1", "--format=%an|%B").count(INBOX), 2)
+        self.assert_one("in its author line and message.")
+
+    def test_name_in_the_encoding_the_next_commit_names(self):
+        """D2, before the commit. Git writes the name as given and shows it in the encoding."""
+        self.git("config", "i18n.commitEncoding", "UTF-7")
+        self.git("config", "user.name", "Mara " + INBOX.replace("@", "+AEA-"))
+        self.assert_one("would commit under a name that holds an address, as author and committer.")
+
+    def test_commit_that_names_an_encoding_is_read_as_stored_too(self):
+        """Read in UTF-16 these bytes say nothing. Git falls back to them as stored when it cannot convert."""
+        self.raw_commit(b"tree TREE\nparent PARENT\nauthor T <" + QUIET.encode() + b"> 1700000000 +0000\n"
+                        b"committer T <" + QUIET.encode() + b"> 1700000000 +0000\nencoding UTF-16\n\n"
+                        b"Write to " + INBOX.encode() + b"\n")
+        self.assert_one("in its message.")
+
+    def test_encoding_python_does_not_know_is_read_as_utf8(self):
+        for name in (b"x-nobody-knows", b"hex", b"rot13"):
+            self.raw_commit(b"tree TREE\nparent PARENT\nauthor T <" + QUIET.encode() + b"> 1700000000 +0000\n"
+                            b"committer T <" + QUIET.encode() + b"> 1700000000 +0000\nencoding " + name
+                            + b"\n\nCaf\xc3\xa9\n")
+        self.assertEqual(self.problems(), [])
+        self.raw_commit(b"tree TREE\nparent PARENT\nauthor T <" + QUIET.encode() + b"> 1700000000 +0000\n"
+                        b"committer T <" + QUIET.encode() + b"> 1700000000 +0000\nencoding x-nobody-knows\n\n"
+                        b"Write to " + INBOX.encode() + b"\n")
+        self.assert_one("in its message.")
+
+    def test_register_line_ends_at_the_newline_alone(self):
+        """D3. A character no viewer shows as a line end does not start a second line."""
+        for odd in ("\x0b", "\x0c", "\x1c", "\x1d", "\x1e", "\x85", "\u2028", "\u2029"):
+            with self.subTest(odd=repr(odd)):
+                first = self.by_hand(message=f"first {INBOX}")
+                second = self.by_hand(message=f"second {INBOX}")
+                self.write(check_handoff.ACCEPTED, f"{first[:12]} Ana read it on 2026-12-14, a test address"
+                                                   f"{odd}{second[:12]} same\n")
+                self.commit("accept one")
+                self.assert_one(f"commit {second[:12]} holds an address")
+                self.git("reset", "-q", "--hard", self.first)
+
+    def test_dot_or_invisible_letter_in_a_domain(self):
+        """D4. Mail software reads three of these as a dot and drops the rest."""
+        texts = [f"Ask maya@example.com{dot}mail.internal" for dot in "。．｡"]
+        texts += [f"Ask maya@example.com{dropped}.internal" for dropped in "\xad\u200b\u200c\u200d\u2060\ufeff"]
+        texts += ["Ask mara@mail．internal", "Ask maya@exam\u200bple.test"]
+        for text in texts:
+            self.by_hand(message=f"By hand\n\n{text}")
+        self.assertEqual(len(self.problems()), len(texts))
+
+    def test_dot_or_invisible_letter_after_an_invented_address(self):
+        for text in ("宛先は maya@example.test。", f"Use {INVENTED}\u200b today", f"Use {INVENTED}．"):
+            self.by_hand(message=f"By hand\n\n{text}")
+        self.assertEqual(self.problems(), [])
+
+    def say_everything(self):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = check_handoff.main([str(self.root)])
+        return code, out.getvalue() + err.getvalue()
+
+    def test_output_never_holds_an_address(self):
+        """D6. A file name or a link target can hold one."""
+        self.write(f"notes/{INBOX}.md", "# N\n\nSee [the plan](plan.md).\n")
+        self.write("notes.md", f"# N\n\nWrite to [Mara]({INBOX}) or [Maya]({INVENTED}).\n")
+        code, said = self.say_everything()
+        self.assertEqual(code, 1)
+        self.assertEqual(said.count("an address"), 2, said)
+        self.assertNotIn(INBOX, said)
+        self.assertIn(f"link to {INVENTED} leads nowhere", said)
+        with mock.patch.object(check_handoff, "check", side_effect=check_handoff.Inconclusive(f"x {INBOX}:1")):
+            code, said = self.say_everything()
+        self.assertEqual((code, said), (2, "INCONCLUSIVE x an address:1\n"))
+
+    def test_mask_covers_the_address_alone(self):
+        self.assertEqual(check_handoff.masked(f"Ask {INBOX}. Or {INVENTED}."), f"Ask an address. Or {INVENTED}.")
+        self.assertEqual(check_handoff.masked(f"\u5b9b\u5148 {INBOX}\u306b"), "\u5b9b\u5148 an address\u306b")
+
+    def follow(self, problem, value):
+        """Run, as written, the command a piece of advice gives, with value where it leaves a gap."""
+        given = re.search(r": (git config [^<]*)<[^>]*>\. ", problem)
+        self.assertTrue(problem.endswith(" Then run the check again."), problem)
+        self.assertIsNotNone(given, problem)
+        subprocess.run(shlex.split(given.group(1)) + [value], cwd=self.root, capture_output=True, check=True)
+
+    def test_advice_for_a_worktree_setting(self):
+        """D7a. A worktree's settings come after the checkout's."""
+        self.git("config", "extensions.worktreeConfig", "true")
+        self.git("config", "--worktree", "user.email", INBOX)
+        self.assert_one("Git takes it from user.email in the worktree settings. Set a no-reply address: "
+                        "git config --worktree --replace-all user.email")
+        self.follow(self.problems()[0], QUIET)
+        self.assertEqual(self.problems(), [])
+
+    def test_advice_for_a_name_given_by_the_environment(self):
+        """D7b. The checkout's own setting does not come before the environment's."""
+        given = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "user.name", "GIT_CONFIG_VALUE_0": INBOX}
+        with mock.patch.dict(os.environ, given):
+            self.assert_one("Git takes the name from user.name in the environment's settings. Those come before "
+                            "the checkout's own. Take it out of GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS. "
+                            "Then run the check again.")
+        self.assertEqual(self.problems(), [])
+
+    def test_advice_for_a_key_set_twice(self):
+        """D7c. Plain git config refuses to change a key that holds several values."""
+        self.git("config", "--add", "user.email", INBOX)
+        self.assert_one("Set a no-reply address: git config --replace-all user.email")
+        self.follow(self.problems()[0], QUIET)
+        self.assertEqual(self.problems(), [])
+
+    def test_advice_for_a_value_from_an_included_file(self):
+        """D7d. A value written in the checkout's own file lands before the include and loses to it."""
+        elsewhere = tempfile.TemporaryDirectory()
+        self.addCleanup(elsewhere.cleanup)
+        included = Path(elsewhere.name, "inc").resolve()
+        included.write_text(f"[user]\n\temail = {INBOX}\n")
+        self.git("config", "--unset", "user.email")
+        self.git("config", "user.name", "Ana")
+        self.git("config", "include.path", str(included))
+        self.assert_one(f"It is set in {included}, which the local settings include. Set a no-reply address: "
+                        f"git config --file {included} --replace-all user.email")
+        self.follow(self.problems()[0], QUIET)
+        self.assertEqual(self.problems(), [])
+
+    def test_every_piece_of_advice_ends_by_saying_to_run_the_check_again(self):
+        self.git("config", "user.email", INBOX)
+        self.git("config", "author.name", INBOX)
+        found = self.problems()
+        self.git("config", "--unset", "user.email")
+        with mock.patch.dict(os.environ, {"GIT_COMMITTER_EMAIL": INBOX, "GIT_COMMITTER_NAME": INBOX}):
+            found += self.problems()
+        # The count differs by machine: where Git cannot make an address up, it writes no author line to judge.
+        for fragment in ("from user.email in the local settings", "from author.name in the local settings",
+                         "has no address of its own", "variable GIT_COMMITTER_EMAIL", "variable GIT_COMMITTER_NAME"):
+            self.assertTrue(any(fragment in problem for problem in found), (fragment, found))
+        self.assertTrue(all(problem.endswith(" Then run the check again.") for problem in found), found)
+
+    def test_empty_pin_in_the_worktree_settings(self):
+        self.git("config", "extensions.worktreeConfig", "true")
+        self.git("config", "--worktree", "user.email", "")
+        self.assert_one("The one it sets is empty.")
+        self.follow(self.problems()[0], QUIET)
+        self.assertEqual(self.problems(), [])
+
+    def test_text_of_another_script_beside_an_address_that_passes(self):
+        """D8. The domain decides, and a quote or colon outside ASCII is not part of a name."""
+        for text in ("文档：示例地址改为test@example.com", "テスト用の宛先 test@example.comに変更",
+                     "Beispieladresse „test@example.com“ in die Doku", "Usa «test@example.com» como ejemplo",
+                     "Co-Authored-By: 张三 <noreply@github.com>", "Antwort an „noreply@github.com“",
+                     "Reviewed-by: Zoë <0+zoë@users.noreply.github.com>"):
+            self.by_hand(message=f"By hand\n\n{text}")
+        self.assertEqual(self.problems(), [])
+
+    def test_names_and_domains_that_are_not_plain_still_fail(self):
+        """D8 opens no way. Where neither the domain nor the pair passes it, a name outside ASCII fails."""
+        texts = {
+            "a name not plain at a domain that leads somewhere": "Ask m\u00e4ra@mail.internal",
+            "the same between quotes outside ASCII": "Ask \u00abm\u00e4ra@mail.internal\u00bb",
+            "a Greek o in noreply at a paired site": "Reviewed-by: n\u03bfreply@github.com",
+            "a Cyrillic y in noreply at a paired site": "Reviewed-by: norepl\u0443@anthropic.com",
+            "letters of another script touching noreply@": "Reviewed-by: \u53d8\u66f4noreply@github.com",
+            "a Latin letter outside ASCII after an invented ending": "Ask maya@example.test\u00e9",
+            "a Kelvin sign after an invented ending": "Ask maya@example.test\u212a",
+            "a top-level name in another script": "Ask mara@mail.\u4e2d\u56fd",
+            "a Cyrillic letter inside a top-level name": "Ask mara@mail.in\u0442ernal",
+        }
+        for why, text in texts.items():
+            with self.subTest(why):
+                made = self.by_hand(message=f"By hand\n\n{text}")
+                self.assert_one(f"commit {made[:12]} holds an address")
+                self.git("reset", "-q", "--hard", self.first)
+        self.git("commit", "-q", "--allow-empty", "-m", "by hand", "--author=Mara <n\u03bfreply@github.com>")
+        self.assert_one("in its author line.")
+
+    def test_name_outside_ascii_counts_only_where_the_name_decides(self):
+        with mock.patch.object(check_handoff, "NO_REPLY", {("kite", "mail.internal")}):
+            self.assertEqual(check_handoff.kind("KITE", "mail.internal"), "no-reply")
+            # A Kelvin sign, which lowers to a plain k.
+            self.assertEqual(check_handoff.kind("\u212aite", "mail.internal"), "other")
+        self.assertEqual(check_handoff.kind("z\u00f6e", check_handoff.NO_REPLY_DOMAIN), "no-reply")
+        self.assertEqual(check_handoff.kind("z\u00f6e", "example.test"), "invented")
+        self.assertEqual(check_handoff.kind("z\u00f6e", "mail.internal"), "other")
+
+    def test_page_that_is_not_utf8(self):
+        """D9. One line names the page. The other checks go on."""
+        (self.root / "scratch.md").write_bytes(b"# Notes\n\nCaf\xe9 au lait. See [the plan](plan.md).\n")
+        found = self.problems()
+        self.assertEqual(found, ["scratch.md: not UTF-8. Save it as UTF-8.",
+                                 "scratch.md:3: link to plan.md leads nowhere."])
+        self.assertEqual(self.say_everything()[0], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
