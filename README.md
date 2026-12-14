@@ -1,4 +1,8 @@
-# Test Track
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/test-track-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/test-track-light.svg">
+  <img id="test-track" width="100%" alt="Test Track — Independent trials for Tram." src=".github/assets/test-track-light.svg">
+</picture>
 
 **Can a team choose Tram today and still be glad it did fifteen years from now?**
 

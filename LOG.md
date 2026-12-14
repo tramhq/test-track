@@ -1134,3 +1134,18 @@ the rebuild page, that gives another verdict for any copy. A person at
 a replaced address in copy C who reads its sentence as "you are not
 in". A code review of copy B that finds its join wrong in a way no
 observation looked at.
+
+## 2026-12-14 · Main moved while the trial ran
+
+**Seen.** Drew merged pull request 6 into `main` while the invitation
+trial's branch was open. It puts a banner at the top of the README and
+adds two pictures under `.github/assets`. Nothing else changed.
+
+**Done.** The branch `trial/invite` took `main` by a merge, with no
+conflict, before its own pull request was opened. The handoff check
+and its tests pass on the result.
+
+**Not checked.** How the banner looks. The Lead read the README's
+diff and did not open the pictures.
+
+**Would reopen it.** Nothing here.
