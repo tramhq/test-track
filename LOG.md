@@ -1912,3 +1912,48 @@ here has met GitHub yet.
 **Would reopen it.** The last agent finding a decision that is not
 built or an answer that claims more than the build does. The block
 misbehaving on its first real merge.
+
+## 2026-12-14 · The last check of pull request 9 found more, and where the Lead stops
+
+**Found.** Two agents of the second kind read what the second round
+built. Every decision of that round is built and its tests pass. One
+agent still got an address past the check by accident in three ways:
+inside a link, before a colon and any word with a slash, and before a
+digit. All three were there before the second round. The other showed
+the merge block letting a merge through when a failed check lies
+beyond the hundred it reads, and losing an edit to a file marked
+"assume unchanged". [Both returns](reviews/pr9/last-check.txt) are
+saved, [the second here](reviews/pr9/last-block.txt).
+
+**Corrects.** This log's entry on the second round says the check
+"takes a remote for a remote only when a path follows the colon",
+"prints no address it would refuse" and that eight ways past it "are
+shut". A face typed with a colon and a slash counted as a path, a
+traceback and a name ending in a digit printed the address, and
+"shut" was true only of the cases the round had been shown. An
+earlier entry says the check "gives one answer on every machine". It
+gave two under one language setting. The first merge the block made,
+of pull request 10, went as written.
+
+**Decided.** [One decision for each point](reviews/pr9/round-3.md),
+written before anything is built. The three accidents and the two
+faults of the block get a fix and a test. A remote now passes only as
+hosted Git writes it. The words in the working rules are cut back to
+what readers have seen the check do.
+
+**Where it stops.** Each round of readers has found a hole in a
+program that looks for addresses in sentences, and a fourth would
+too. After this build the pull request merges. What stays open is
+written in the program's opening lines and in the working rules, and
+a later hole is a new pull request.
+
+**Rejected.** Another full round of readers before the merge. Taking
+the branch's name from the host and typing only the number: it would
+shut the quote in a name for good, and it would change a block that
+has now made one real merge more than the fault is worth.
+
+**Would reopen it.** A commit reaching `main` whose author or
+committer address is not a no-reply one. That is the part Drew asked
+for. The first review got past the first version of it, and no reader
+has shown a way since the check was written again.
+

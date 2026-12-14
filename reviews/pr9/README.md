@@ -14,6 +14,9 @@ A second round followed on the rewritten check and block. Its two
 returns and the Lead's decision on each point are on
 [its own page](round-2.md).
 
+A last check followed on what the second round built. Its two returns
+and the Lead's decision on each point are on [a third page](round-3.md).
+
 ## Who reviewed and what each was given
 
 Two AI coding agents, started by the Lead on 14 December 2026 from an

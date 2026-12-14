@@ -155,7 +155,9 @@ reviewed the first version and got past it, and the check and the
 merge commands were written again. [The page on that review](reviews/pr9/README.md)
 answers every point and says what stayed open. Two more agents then
 went at the second version, and [the Lead's decision on each point and what was built](reviews/pr9/round-2.md)
-are on a page of their own. If you arrive and that
+are on a page of their own. A last pair read what was built, and
+[the Lead's decision on each of their points](reviews/pr9/round-3.md)
+says what is still to build before the merge. If you arrive and that
 branch is on the remote and not merged, read its pull request. If it
 is merged, nothing of it is left to do. **Either way, the check fails
 in a new checkout until it has pinned an address.** [The arrival
