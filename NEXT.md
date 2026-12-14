@@ -171,9 +171,14 @@ recommendation to made-up results, because nobody has read the third
 version afresh. [The script](trials/inheritance/part-1-workflow.txt)
 has all four briefs. If you arrive and `trials/inheritance/machinery.md`
 does not exist, Part 1 did not come back: start the script again from
-an empty folder. Part 2 starts after it: a builder moves Board at
-`5a639c1` to the current pin, another builds the Rails app, and the
-judging program is written before any maintainer starts. Drew asked that the three steps under
+an empty folder. **The two base apps of Part 2 were started the same day:** a builder
+moves Board at `5a639c1` to the current pin, another builds the Rails
+app from the first request, and a fresh agent checks each.
+[That script](trials/inheritance/bases-workflow.txt) has the four
+briefs. The agents work in `/home/user/inherit-arms`, outside this
+repository, and nothing of theirs is here until the folder
+`trials/inheritance/arms` exists. The judging program is written
+before any maintainer starts. Drew asked that the three steps under
 [Next step](#next-step) keep moving, so this comes beside them.
 
 **For step 2, `main` holds [what three agents read](findings/upstream-tram-9c17d6c.json)
