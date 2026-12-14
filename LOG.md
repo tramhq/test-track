@@ -396,3 +396,16 @@ brief now says what else is running, and timing runs take turns.
 
 **Would reopen it.** A run on Board's new pin that shows either fault
 again. A reviewer who finds that the instrument fixes hide a failure.
+
+## 2026-12-14 · Keep comparisons with the application
+
+**Decided.** Keep [comparative benchmarks](benchmarks/README.md) here.
+Each [first-round version](trials/quiet/observations.md#the-end-of-the-first-round)
+showed all nine renames on one process. Neither showed a rename made
+through the other process within twelve seconds. Keeping the trial beside
+Board lets a reviewer repeat that failure and measure the cost of the fix
+without maintaining another app. The pin move and the invitation trial
+stay first. The scale tests are proposals.
+
+**Would reopen it.** Another application needs to run the same comparison
+and carrying Board along prevents it.

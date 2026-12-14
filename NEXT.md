@@ -179,7 +179,10 @@ entry.
    new and inherited applications. The reference app ships a MySQL
    configuration. Board has never run on it.
 7. **Does the relay hold with three processes, a balancer and HTTPS?**
-   Each process was reached on its own port.
+   Each process was reached on its own port. [Compare one copy with
+   several](benchmarks/README.md#start-with-my-pins) after the PostgreSQL
+   check above. How much more work can they finish at the same standard
+   of service? What does Board have to own?
 8. **Can pins move from Fizzy to Board and back?** The vision asks for a
    reversible handoff from Rails with accepted writes intact. Needs a
    machine with Ruby 4.0.10.

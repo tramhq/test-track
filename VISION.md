@@ -22,6 +22,12 @@ Keep one substantial application alive. Begin with collaboration around cards an
 
 Use the measures that fit the question. For performance claims, declare the workload, machine, baseline and budgets before measuring. Repeat runs and retain misses. A small synthetic trial cannot establish production capacity.
 
+## How far can one binary and a database take us?
+
+Compare the same work in Tram and a credible alternative. Show where each saves developer time, runs faster, takes less effort to operate or costs less per completed task. Report losses and ties. Change one architectural choice at a time where possible to find out why.
+
+Start with one copy. How much more can a team serve by running more copies of the same binary? What has to change in the app or the deployment? Find the first limit, test what removes it and ask whether Tram could spare every application that work. Keep [repeatable comparisons](benchmarks/README.md) here alongside the application and its history.
+
 ## Independent judgment
 
 Use a pinned, publicly obtainable Tram dependency. Begin with the ordinary documentation. Record when source inspection or outside help becomes necessary. Identify any local framework experiment separately and rerun with a public version before marking a problem resolved.
