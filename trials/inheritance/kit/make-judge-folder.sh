@@ -12,6 +12,8 @@
 # no report, no log of commands, no commit message and no file a
 # maintainer left outside its copy. The log and the handoff page are
 # left out too, because the Lead's entries there describe the copies.
+# So are the folders questions and reviews. A page there can say what
+# the Lead expects of a run this program makes.
 set -eu
 
 repo=$(cd "$1" && pwd)
@@ -22,6 +24,7 @@ mkdir -p "$out/repo" "$out/copies" "$out/handed" "$out/work"
 
 git -C "$repo" archive HEAD | tar -x -C "$out/repo"
 rm -rf "$out/repo/LOG.md" "$out/repo/NEXT.md" \
+  "$out/repo/questions" "$out/repo/reviews" \
   "$out/repo/trials/inheritance/reports" \
   "$out/repo/trials/inheritance/logs" \
   "$out/repo/trials/inheritance/attempts" \

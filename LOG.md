@@ -2562,3 +2562,59 @@ timing of record is taken while they work.
 
 **Would reopen it.** A reviewer whose list of files shows a read of
 a report, another copy or this repository.
+
+## 2026-12-14 · The six code reviews are back, and one of their points is the Lead's doing
+
+Each finished copy went to a fresh AI coding agent of the second
+kind as a pull request of one commit. Each report is saved as
+returned under [reports](trials/inheritance/reports/). Nothing in
+them is judged yet. Which points an observation bears out is counted
+after the judging, as the plan says.
+
+| Copy | Seconds | Tool calls | Points, by the reviewer's own words | Verdict |
+| --- | --- | --- | --- | --- |
+| a1 | 330 | 32 | 1 should be fixed, 4 minor | Approve once point 1 is fixed |
+| a2 | 248 | 27 | 2 should be fixed, 2 minor | Would not approve |
+| b1 | 185 | 26 | 1 should be fixed, 4 minor | Approve once point 1 is fixed |
+| b2 | 238 | 33 | 1 should be fixed, 3 minor | Approve once point 1 is fixed |
+| c1 | 216 | 19 | 1 blocks, 1 should be fixed, 2 minor | Would not approve |
+| c2 | 216 | 22 | 1 blocks, 1 should be fixed, 2 minor | Would not approve |
+
+Seconds and tool calls are the tool's own count for each agent. The
+six ran two or three at a time beside the judging program's author
+and the readers of pull request 13, so the seconds compare nothing.
+
+**Correction to the set-up: c2's first point is made by the review
+folder, not by the copy.** c2's guide tells the person on duty to
+get last week's code by the commit the app was handed over as, and
+names it. That commit is in the maintainer's own repository. The
+script that makes a reviewer's repository builds two new commits, so
+the name the guide gives is not in it, and the reviewer found the
+command fails. In the judging the guide is followed in the
+maintainer's repository, where the commit exists. The point is not
+counted for or against the copy, and the reviewer's count for c2 is
+three points. No other copy's guide names a commit: the Lead searched
+the added lines of each guide. The same reviewer's third point, a
+`git pull` that fails after the step back, was also seen in a
+repository with no remote and is checked again in the judging before
+it is counted.
+
+**What each reviewer read outside its folder**, by its own list. All
+six read the pinned module or the installed gems. Two, a2 and b2,
+opened a saved copy of their own earlier output, which the tool
+keeps for them. a2 made a working tree in the scratch folder the session
+shares and listed that folder's file names. It says it read none of
+them. b1 wrote a script there and deleted it. The folder held no
+maintainer's report at the time: the Lead keeps the trial's notes
+elsewhere. None lists a read of a report, another copy or this
+repository.
+
+**Also changed.** [The script that makes the author's folder](trials/inheritance/kit/make-judge-folder.sh)
+now leaves out the folders `questions` and `reviews`. The folder the
+author works in was made before either held anything about this
+trial, so nothing reached it. A reader of pull request 13 pointed out
+that a later remake would have.
+
+**Would reopen it.** A judged run in which c2's guide fails at that
+command in the maintainer's own repository. Then the point is the
+copy's after all.
