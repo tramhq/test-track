@@ -1,9 +1,13 @@
 What the Lead read in public Tram for the operator question. Commands and their output, nothing run from Tram.
-Made by the Lead on 14 December 2026 (UTC) in an anonymous clone of https://github.com/tramhq/tram.
+Made by the Lead on 14 December 2026 (UTC) in an anonymous clone of https://github.com/tramhq/tram,
+and made again the same day after a review, with wider searches.
 
 pin  = 7ecde694adb97a70bc272eeed1f4463cb93c98f6  (Board's pin; committed 2026-12-13T18:48:47-07:00)
 head = 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e  (public main when fetched; committed 2026-12-14T15:28:31-07:00)
 commits from pin to head: 143, of them not merges: 73
+
+Git prints the revision and a colon before each line a search finds. That prefix is taken off below.
+Long lines are cut at 170 characters.
 
 $ git grep -n -E '^#+ .*(Count(ing)? SQL|SQL calls)' 7ecde694adb97a70bc272eeed1f4463cb93c98f6 -- '*.md'
 (end of output)
@@ -21,7 +25,7 @@ $ git log --format='%h %cI %s' --no-merges 7ecde694adb97a70bc272eeed1f4463cb93c9
 386669c 2026-12-14T04:50:41+00:00 Test a public reply through delivery and count its SQL
 4edd6e4 2026-12-14T02:59:29+00:00 Count SQL calls in a controller test
 
-$ git show 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e:apptest/sql.go | sed -n '13,16p;34,43p;54,57p'
+$ git show 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e:apptest/sql.go | sed -n '13,16p;34,44p;53,57p'
 // NewWithSQLCounts enables Response.SQLCalls and Session.CountSQLCalls.
 // Make requests one at a time. Keep unrelated work off the same pool.
 // Conn.Raw sees a wrapper in these tests.
@@ -36,6 +40,8 @@ func NewWithSQLCounts(t *testing.T, router func(*db.Database) http.Handler, syst
 // several statements. Calls rejected before reaching the driver and calls
 // made directly on an unwrapped connection bypass the counter.
 // Check the page contents too.
+func (r Response) SQLCalls() int64 {
+// CountSQLCalls counts driver Query and Exec attempts on this test pool
 // during f, using the same driver rules as Response.SQLCalls. It includes
 // setup, helper requests and overlapping work on this pool. Wait for each
 // expected delivery inside f to include work after the HTTP response.
@@ -49,6 +55,24 @@ func NewWithSQLCounts(t *testing.T) *Session {
  return withFixtures(t, apptest.NewWithSQLCounts(t, router.New%s))
 }
 
+$ git show 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e:REFERENCE.md | sed -n '1646,1656p' | cut -c1-400
+### Count SQL across reading servers
+
+From the repository root run this [exercise](blog/testdata/pressure/readers_test.go) on SQLite and again with the [PostgreSQL test URL](#checks).
+
+```sh
+go -C blog test -count=1 -v ./testdata/pressure -run '^TestLiveReaders$'
+```
+
+Keep the same 258 guests in pairs on 129 stories. First give one router every guest. Then give each of two routers one guest per story. Finally keep pairs together and split the stories across the two routers. A separate writer on the same database saves a reply on story 129 while story 1 is busy, then one on every story. Expect both guests to see each story’s replies in order through the last s
+
+Compare idle SQL and the extra work during the burst. In a trial the two routers watching every story used about twice as many calls as either other layout. The [estimate](DECISIONS.md#d155-count-the-stories-on-each-reader) subtracts a burst with no guests. The test uses real loopback sockets in one process with one database pool. Use [two deployed copies](#keep-a-discussion-current-on-two-servers
+
+$ git show 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e:blog/testdata/pressure/service_test.go | sed -n '50,52p'
+// router, polling loop and memory cache, all on the same counted pool.
+func liveBlog(t *testing.T, readers []audience) *apptest.Session {
+	return apptest.NewWithSQLCounts(t, func(d *db.Database) http.Handler {
+
 $ git grep -n -E '_pragma|_txlock|SetMaxOpenConns|journal_mode' 7ecde694adb97a70bc272eeed1f4463cb93c98f6 -- '*.go' ':!*_test.go' ':!blog'
 db/db.go:120:		name += "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
 db/db.go:128:		pool.SetMaxOpenConns(1)
@@ -59,28 +83,59 @@ db/db.go:189:		name += "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txl
 db/db.go:201:		pool.SetMaxOpenConns(1)
 db/reader.go:74:	uri := url.URL{Scheme: "file", Path: path, RawQuery: "mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)"}
 
-$ git grep -n -E '\b(log|slog)\.(Printf|Println|Print|Info|Warn|Error|Debug)\(' 7ecde694adb97a70bc272eeed1f4463cb93c98f6 -- '*.go' ':!*_test.go' ':!blog'
+What a served app built on Tram can write to its output. Two searches at each revision.
+The first is over the Go packages of Tram. Left out: tests, the sample blog, the tram command (cmd),
+Tram's checks of itself (internal/check), its development watcher (internal/dev), and the code that
+writes an app's files (internal/generate, internal/project). None of those runs inside a served app.
+The second is over the templates that an app's own main files are made from.
+The pattern takes any call on log or slog, and any fmt print to standard output or standard error.
+
+$ git grep -n -E '\b(log|slog)\.[A-Z][A-Za-z]*\(|fmt\.Print(f|ln)?\(|fmt\.Fprint(f|ln)?\(os\.Std' 7ecde694adb97a70bc272eeed1f4463cb93c98f6 -- '*.go' ':!*_test.go' ':!blog' ':!cmd' ':!internal/check' ':!internal/dev' ':!internal/generate' ':!internal/project'
 app/http.go:294:				log.Printf("controller error on %q after response started", pattern)
 app/http.go:316:				log.Printf("controller error on %q: HTTP 500", pattern)
+auth/command.go:32:		fmt.Fprint(os.Stderr, "Email: ")
+auth/command.go:41:		fmt.Fprint(os.Stderr, "Password (at least 15 characters): ")
+auth/command.go:43:		fmt.Fprintln(os.Stderr)
 auth/reset.go:87:		log.Print("auth: could not queue password reset")
-internal/check/testdata/rails/reader/app/controllers/books.go:23:		log.Print(err)
-internal/check/testdata/rails/reader/app/controllers/chapters.go:23:		log.Print(err)
+internal/serve/serve.go:67:	fmt.Printf("%s%s%s%s\n", marker, Listening, listener.Addr(), path)
 jobs/queue.go:129:		log.Print("jobs: mail delivery failed, will retry")
 jobs/queue.go:197:			log.Print("jobs: mail queue database error, will retry")
 jobs/worker.go:28:			log.Print("jobs: database error, will retry")
 jobs/worker.go:138:		log.Print("jobs: job failed, will retry")
+(end of output)
 
-$ git grep -n -E '\b(log|slog)\.(Printf|Println|Print|Info|Warn|Error|Debug)\(' 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e -- '*.go' ':!*_test.go' ':!blog'
+$ git grep -n -E '\b(log|slog)\.[A-Z][A-Za-z]*\(|fmt\.Print(f|ln)?\(|fmt\.Fprint(f|ln)?\(os\.Std' 7ecde694adb97a70bc272eeed1f4463cb93c98f6 -- '*.go.tmpl'
+internal/generate/auth_boot/cmd/migrate/main.go.tmpl:14:		log.Fatal(err)
+internal/generate/auth_boot/main.go.tmpl:24:		log.Fatal(err)
+internal/project/starter/cmd/migrate/main.go.tmpl:13:		log.Fatal(err)
+internal/project/starter/main.go.tmpl:21:		log.Fatal(err)
+internal/project/starter/reader/main.go.tmpl:18:		log.Fatal("usage: SOURCE_DATABASE_URL=<existing SQLite path or PostgreSQL reader URL> APP_NAME")
+internal/project/starter/reader/main.go.tmpl:23:		log.Fatal(err)
+(end of output)
+
+$ git grep -n -E '\b(log|slog)\.[A-Z][A-Za-z]*\(|fmt\.Print(f|ln)?\(|fmt\.Fprint(f|ln)?\(os\.Std' 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e -- '*.go' ':!*_test.go' ':!blog' ':!cmd' ':!internal/check' ':!internal/dev' ':!internal/generate' ':!internal/project'
 app/http.go:348:	log.Printf("%s on %q%s%s", event, pattern, stage, detail)
 app/watch.go:165:				log.Print("app: public stream checks recovered")
 app/watch.go:169:			log.Print("app: public stream check or read failed, retrying")
+auth/command.go:32:		fmt.Fprint(os.Stderr, "Email: ")
+auth/command.go:41:		fmt.Fprint(os.Stderr, "Password (at least 15 characters): ")
+auth/command.go:43:		fmt.Fprintln(os.Stderr)
 auth/reset.go:87:		log.Print("auth: could not queue password reset")
-internal/check/testdata/rails/reader/app/controllers/books.go:23:		log.Print(err)
-internal/check/testdata/rails/reader/app/controllers/chapters.go:23:		log.Print(err)
+internal/serve/serve.go:67:	fmt.Printf("%s%s%s%s\n", marker, Listening, listener.Addr(), path)
 jobs/queue.go:129:		log.Print("jobs: mail delivery failed, will retry")
 jobs/queue.go:197:			log.Print("jobs: mail queue database error, will retry")
 jobs/worker.go:28:			log.Print("jobs: database error, will retry")
 jobs/worker.go:210:		log.Print("jobs: job failed, will retry")
+(end of output)
+
+$ git grep -n -E '\b(log|slog)\.[A-Z][A-Za-z]*\(|fmt\.Print(f|ln)?\(|fmt\.Fprint(f|ln)?\(os\.Std' 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e -- '*.go.tmpl'
+internal/generate/auth_boot/cmd/migrate/main.go.tmpl:14:		log.Fatal(err)
+internal/generate/auth_boot/main.go.tmpl:24:		log.Fatal(err)
+internal/project/starter/cmd/migrate/main.go.tmpl:13:		log.Fatal(err)
+internal/project/starter/main.go.tmpl:21:		log.Fatal(err)
+internal/project/starter/reader/main.go.tmpl:18:		log.Fatal("usage: SOURCE_DATABASE_URL=<existing SQLite path or PostgreSQL reader URL> APP_NAME")
+internal/project/starter/reader/main.go.tmpl:23:		log.Fatal(err)
+(end of output)
 
 $ git show 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e:app/http.go | sed -n '332,348p'
 func (c *Context) logActionError(pattern string, err error) {
@@ -101,19 +156,48 @@ func (c *Context) logActionError(pattern string, err error) {
 	}
 	log.Printf("%s on %q%s%s", event, pattern, stage, detail)
 
+$ git show 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e:internal/serve/serve.go | sed -n '60,68p'
+	closePendingOnShutdown(server)
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(listener) }()
+	marker := os.Getenv(DevMarkerEnv)
+	if marker == "" {
+		path = ""
+	}
+	fmt.Printf("%s%s%s%s\n", marker, Listening, listener.Addr(), path)
+	var err error
+
 In this repository, at the commit that added this file:
 
-$ git grep -n -E '\b(log|slog)\.' -- 'board/*.go' ':!*_test.go'
+$ git grep -n -E '\b(log|slog)\.[A-Z][A-Za-z]*\(|fmt\.Print(f|ln)?\(|fmt\.Fprint(f|ln)?\(os\.Std' -- 'board/*.go' ':!*_test.go'
 board/app/controllers/pin_relay.go:111:			log.Print("pins: cannot read the signals saved by other server processes")
 board/app/controllers/pin_relay.go:162:	log.Print("pins: the saved signals were numbered again from below, so this process starts over")
 board/app/controllers/pin_signals.go:84:		log.Print("pins: a signal was not saved for the other server processes")
 board/app/controllers/pin_signals.go:95:		log.Printf("pins: the signals for card %d were not saved for the other server processes", cardID)
 board/app/controllers/pin_signals.go:99:		log.Printf("pins: no live signal after a change to card %d", cardID)
 board/cmd/demo/main.go:19:		log.Fatal(err)
+board/cmd/demo/main.go:61:	fmt.Printf("Development sign-ins (save these passwords locally)\n%s  %s\n%s  %s\n", first.Email, firstPassword, second.Email, secondPassword)
 board/cmd/migrate/main.go:14:		log.Fatal(err)
 board/main.go:24:		log.Fatal(err)
 
-$ sed -n '15,17p' board/internal/sqlcount/sqlcount.go
-// db.Open adds these to a SQLite filename and keeps one connection.
-// Keep both the same here, or the counts describe another database setup.
-const settings = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
+$ grep -n 'settings =\|SetMaxOpenConns' board/internal/sqlcount/sqlcount.go
+17:const settings = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
+32:	pool.SetMaxOpenConns(1)
+
+$ grep -n 'sqlcount.Open' board/app/controllers/*_test.go
+board/app/controllers/invitations_live_test.go:215:	database, err := sqlcount.Open(ctx, file, func(string) {})
+board/app/controllers/pin_signals_test.go:189:		database, err := sqlcount.Open(t.Context(), file, server.ran.add)
+board/app/controllers/pin_stream_close_test.go:108:	database, err := sqlcount.Open(t.Context(), a.file, func(query string) {
+board/app/controllers/statements_per_write_test.go:163:	database, err := sqlcount.Open(t.Context(), filepath.Join(t.TempDir(), "board.sqlite3"), a.add)
+
+$ grep -rln 'os/exec' board --include='*_test.go'
+(end of output)
+
+$ sed -n '1325,1331p' trials/quiet/attempts/a-verify.patch
++	// The same connection settings as db.Open in the pinned Tram.
++	inner := database.Driver()
++	database.Close()
++	pool := sql.OpenDB(&logConnector{
++		name:  name + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)",
++		inner: inner,
++		log:   &statementLog{out: out},

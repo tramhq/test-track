@@ -1,0 +1,82 @@
+export const meta = {
+  name: 'review-pr13',
+  description: 'Two blind reviews of pull request 13 (a page that records a question and a plan), then a check of every point the reviewers raise',
+  phases: [
+    { title: 'Review', detail: 'one reviewer on the plan against the brief, one on every stated fact', model: '<second kind>' },
+    { title: 'Check', detail: 'a third agent tries to refute each point', model: '<second kind>' },
+  ],
+}
+
+const COMMON = (folder) => `
+You are reviewing one pull request in a public repository. You have not seen how it was written and nobody will tell you.
+
+Set-up, in this order:
+1. Make your own clone. Run: git clone https://github.com/tramhq/test-track ${folder}/repo
+   Then in it: git checkout brief/operator
+   The change under review is everything in: git diff origin/main...origin/brief/operator
+2. The repository's working rules are in AGENTS.md. Its handoff page is NEXT.md. Its log of decisions is LOG.md. Read what you need of them.
+3. A read-only anonymous clone of the public framework the repository tests is at /home/user/tramhq/tram. You may read it with git commands (git show, git grep, git log). Change nothing in it, fetch nothing into it, and run no program from it.
+
+Rules:
+- Work only inside ${folder}. Do not write anywhere else. Do not push, do not open or comment on anything on GitHub, do not contact anyone.
+- Do not run the application or any long test. This change is pages of text and one saved text file; reading and small commands are enough.
+- Your report is facts and observations only: what you found, where (file and line), the command you ran and what it printed, and what you could not check. Do not include an account of how you reasoned your way there.
+- If you find nothing wrong on some heading, say so in one line. Do not pad.
+`
+
+const PLAN = `${COMMON('/home/user/pr13/plan')}
+What the change is: the owner of the project sent its lead a written brief with a question. The lead saved the brief unchanged (questions/operator-brief.md), wrote a page with its reading of the question and a plan (questions/operator.md), saved what it read in the framework's source (questions/operator-read.txt), and updated NEXT.md, LOG.md, README.md and BASELINES.md.
+
+Your job: read the brief as its author would, then read the page and the other changes, and say where the page fails the brief or would mislead the next person who inherits this project with no memory of any conversation.
+
+Look for, at least:
+1. Every sentence of the brief. For each instruction or question in it, is it answered on the page, deliberately declined with a reason, or missed? Quote the brief's sentence for anything missed or bent.
+2. The brief says to keep three pieces of work in their current order and to keep the original trial and its criteria intact. Read trials/inheritance/README.md and trials/backup/README.md and NEXT.md's "Next step". Does anything the page plans change an order, a criterion, a verdict or what a blind agent in those trials is allowed to see? Name the line.
+3. The page's method for each of its three parts. Is each step definite enough that two different people would do the same thing, or does it leave a choice that lets the person running it pick the result afterwards? Name each open choice.
+4. The rule for when a separate trial would be recommended. Can it be applied mechanically to results? What results would fall between its cases?
+5. Whether the three "kinds" the page defines are separable in practice. Give a concrete thing that would be hard to place.
+6. The handoff. Starting from README.md and NEXT.md only, can a new lead find the brief, the plan, what is done and what is next for this question? Is anything on NEXT.md now stale or contradicted by another page on this branch?
+7. Anything in the changed text that states more than the saved evidence supports, or that reads as a result when it is only a reading of source.
+8. The repository's own check: run python3 bin/check-handoff in your clone after the two arrival commands AGENTS.md gives for a new checkout, and report its last line.
+
+Report format: a numbered list of points. For each: a severity (HIGH, MEDIUM, LOW or NOTE), the file and line, what is wrong in one or two sentences, the evidence (quote or command and output), and the smallest change that would fix it. End with one line listing what you did not check.`
+
+const FACTS = `${COMMON('/home/user/pr13/facts')}
+What the change is: a page that records a question and a plan (questions/operator.md), the question's brief saved unchanged (questions/operator-brief.md), a saved file of commands and their output from reading the framework's source (questions/operator-read.txt), and edits to NEXT.md, LOG.md, README.md and BASELINES.md.
+
+Your job: check every statement of fact the change makes, and try to show each one false. A plan or an intention is not a fact; a count, a name, a quotation, a description of what some code does, a statement that something happened, and a link are.
+
+Do this:
+1. List every statement of fact in the added and changed lines of questions/operator.md, NEXT.md, LOG.md, README.md and BASELINES.md. Number them.
+2. For each, check it against the repository, against its Git history, or against the framework clone at the two revisions the saved file names. Run the command that settles it and keep the output.
+3. Run again every command shown in questions/operator-read.txt (those on the framework in /home/user/tramhq/tram, those on this repository in your clone) and compare your output with the saved output, line for line. Report every difference.
+4. Check in particular: every number (commits, lines, counts of log calls, counts of files that use a package, counts of programs that use a file); what the page says the framework's test helper does and does not do, against the helper's source and its documents at the later revision; what the page says about which maintainer's work became which file, against trials/quiet/observations.md and the saved patches in trials/quiet/attempts/; what LOG.md's new entry says happened at the merge of pull request 9, against what you can read with: gh api repos/tramhq/test-track/pulls/9 and git log on origin/main; every link and anchor in the new page.
+5. Look for a log call, a hook or a documented way in the framework at the later revision that the page's searches would have missed and that does report a successful request, a slow request, a wait for a database lock or the statements a running program sends. Search by more than one spelling. Report what you searched and what you found.
+
+Report format: a numbered list, one line per statement checked, each marked TRUE, FALSE, OVERSTATED or NOT CHECKED, with the file and line and the command and output that settle it. Then a short list of only the FALSE and OVERSTATED ones, each with the smallest correction. End with one line listing what you did not check.`
+
+const CHECK = (plan, facts) => `${COMMON('/home/user/pr13/check')}
+Two reviewers have each read this change and written a report. Their reports are below. Neither saw the other's.
+
+Your job: for every point in the first report and every statement the second report marks FALSE or OVERSTATED, try to show that the reviewer is wrong. Read the lines the point names, run the command that settles it, and say what you saw. Assume nothing in either report is right until you have seen it yourself. Where a reviewer proposes a correction, check that the correction is itself true.
+
+Report format: one entry per point, in the reviewers' order and numbering (prefix P for the first report and F for the second). Each entry: STANDS, DOES NOT STAND or PARTLY, then the evidence (file and line, or command and output) in one to three lines. End with two lines: the points you could not settle and why, and anything false in the change that neither reviewer named, if you met any while checking.
+
+===== FIRST REPORT (the plan against the brief) =====
+${plan}
+
+===== SECOND REPORT (statements of fact) =====
+${facts}
+`
+
+phase('Review')
+const [plan, facts] = await parallel([
+  () => agent(PLAN, { label: 'review:plan', phase: 'Review', model: '<second kind>' }),
+  () => agent(FACTS, { label: 'review:facts', phase: 'Review', model: '<second kind>' }),
+])
+if (!plan || !facts) {
+  log('A reviewer returned nothing: plan=' + (plan ? 'ok' : 'none') + ' facts=' + (facts ? 'ok' : 'none'))
+}
+phase('Check')
+const check = await agent(CHECK(plan || '(no report was returned)', facts || '(no report was returned)'), { label: 'check:points', phase: 'Check', model: '<second kind>' })
+return { plan, facts, check }

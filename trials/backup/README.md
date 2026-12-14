@@ -279,6 +279,30 @@ and 6 passes in both.
 * Observation 7 keeps the quiet trial's own control, a reader that can
   never check again.
 
+## Recorded for another question, and never judged
+
+Added on 14 December 2026, before any run and before a builder has
+this page. Drew asked what the next operator can find out when two
+people meet one change differently, and [the page on that question](../../questions/operator.md#case-2-a-save-that-waits-behind-a-backup)
+takes one case from this trial. For it the program keeps three more
+things in every run, the baseline too, so that every run carries the
+same load:
+
+* what each server process writes to its output, in a file for each
+  process;
+* once a second, the list of the server processes and of the backup's
+  own, with the time;
+* once a second, a listing of the folder that holds the database:
+  names, sizes and times.
+
+These are things to record. Nothing is expected of them here, no
+observation above reads them, and no pass or failure changes. A
+process list and a listing once a second are a small load beside
+twenty saves a second. One more baseline run is made without them. If
+its slowest save lies outside the range of the three baseline runs
+that have them, that is reported as a measuring tool changing what it
+measures.
+
 ## Who checks
 
 The Lead writes the plan. A builder who has not seen the Lead's

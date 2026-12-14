@@ -2173,11 +2173,14 @@ The merge commit carries the no-reply address as author and
 committer.
 
 **Nothing stopped and nothing was done by hand.** The block's own
-last line says not to run it again for that number, and nobody did.
+last line says not to run it again for that number, and the Lead did
+not. The block's output was not saved. This account is the Lead's,
+and [a comment on the pull request](https://github.com/tramhq/test-track/pull/9)
+written at the time says the same.
 
 **Would reopen it.** The conditions the entry above gives.
 
-## 2026-12-14 · Drew's second question is answered beside the work in hand, with no trial of its own
+## 2026-12-14 · Drew's second question gets a page and two cases, and no trial of its own
 
 **What Drew asked.** On 14 December 2026, late, Drew sent a second
 brief. When two people using Board have different experiences of the
@@ -2189,41 +2192,72 @@ their criteria as written. [The brief](questions/operator-brief.md)
 is saved unchanged.
 
 **Decided: a page, not a trial.** [The page](questions/operator.md)
-holds the Lead's reading, what each of the three pieces of work
-records for the question, and a table that grows as observations
-arrive. It is in a new folder, `questions/`, because `trials/` is one
-folder per trial and this is not one.
+holds the Lead's reading, two cases, what the pin move settles and a
+table that grows as observations arrive. It is in a new folder,
+`questions/`, because `trials/` is one folder per trial and this is
+not one. Nothing is answered yet.
 
-**Decided: count an explanation by what it needed.** What is given
-to every adopter, what Board's team built and maintains, and what a
-maintainer had to build to find the cause. The brief's "ordinary
-adopter" is the first kind alone. Board's next maintainer has the
-first two.
+**Decided: sort what explains a difference by who wrote it and
+when.** The framework and the platform, the app's committed source,
+and what is written to find out. A command typed into a tool that was
+already there counts as that tool. Each thing is also marked as
+written by a program or as seen only at the moment. The brief's
+"ordinary adopter" has the first kind.
 
-**Decided: one maintainer per framework, after the judging.** The
-inheritance trial's judging keeps what each server process writes.
-The first observation at which two people in one copy differ goes to
-a fresh maintainer with that output, the database file and the two
-users' words. The Rails arm gets the same. Nothing of it is judged
-by that trial.
+**Decided: the two cases are chosen now.** One process on the old
+version beside one on the new, from the inheritance trial, and a save
+that waits behind a backup, from the backup trial. The first version
+of the page had a rule that picked "the first observation at which
+two people differ". A reviewer showed that almost no observation of
+that trial has two people doing the same thing, so the rule could
+pick nothing or leave the choice to the Lead afterwards.
+
+**Decided: the cause is written first, then a fresh agent explains
+and another checks.** The Lead writes the cause from the run's record
+and pushes it. A fresh agent gets the two people's words and what an
+operator would have, and is asked for the cause and what shows it. A
+second agent checks each thing cited. Five outcomes are defined, and
+a table says what follows from every pair.
+
+**Decided: the pin move's comparisons have their rules now.** Seven
+calls swapped in Board's tests, three runs each way. The invite
+link's join on a plain build, with the Lead's statement log off and
+with it on, three runs of each, read from the client's side. Four
+named changes to the settings Board's counter copies.
+
+**Decided: the backup plan records three more things.** What each
+process writes, and once a second the process list and a listing of
+the database's folder. [The plan](trials/backup/README.md#recorded-for-another-question-and-never-judged)
+says so with no expectation beside it, and adds one baseline run
+without them. No observation, pass or failure of that plan changes.
+The plan had not been given to a builder.
+
+**The review.** Two agents of the second kind read the first version
+without seeing each other, one against the brief and one for every
+statement of fact, and a third tried to refute each of their points.
+Three points were marked high and all three stood: the rule for
+picking a case, a comparison that could not be run as written, and a
+rule for recommending a trial that left most results undecided. One
+statement was false, that the second arm is a Rails app. It is the
+third. [Every point and its answer](reviews/pr13/README.md).
 
 **Read, not run.** Public Tram at `8c87a98e4cc1`, 143 commits past
-the pin, counts SQL calls in a test and says in its own comments how
-a counted session differs from a plain one. It writes no line for a
-request that succeeds, and neither does Board. [The commands and
-their output](questions/operator-read.txt) are saved.
+the pin, counts SQL calls in a test. Its comments name one way a
+counted session differs from a plain one and several limits of the
+count. Neither Tram nor Board has a line that is written for a
+request that succeeds. [The commands and their output](questions/operator-read.txt)
+are saved.
 
 **Rejected.** A separate trial now: the brief says none is needed to
-answer it, and three pieces of planned work each produce the case.
-Two maintainers with different kits for each case: one maintainer
-and a count of what it used says the same for half the agents.
-Deciding now that Board's counter goes: Tram's helper returns a
-number for one process, and Board's tests name kinds of statement on
-two.
+answer it, and two pieces of planned work each produce a case. A
+Rails copy beside the first case: the Rails arm runs one process, so
+the case does not exist there. Deciding now that Board's counter
+goes: Tram's helper counts one pool, and Board's tests name kinds of
+statement on two pools in one test process.
 
-**Would reopen it.** Two of the three places in which the cause
-cannot be named from what is given. Then the Lead recommends the
-trial the page describes. A difference in the inheritance trial that
-neither Tram's output nor Board's own explains would bring that
-forward, and Drew would be asked first because the brief keeps the
-order.
+**Would reopen it.** A case whose outcome is "not named", both cases
+needing more than the first kind, or neither run producing a case.
+Then the Lead recommends the trial the page describes. A difference
+met anywhere in the three pieces of work that nobody can explain
+becomes a third case by an entry here, and Drew is asked before any
+order changes, because the brief keeps the order.

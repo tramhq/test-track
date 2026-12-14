@@ -8,13 +8,15 @@ error page on two processes, and the one fault found was an app's
 own. Three pieces of work follow. [The inheritance trial](trials/inheritance/README.md)
 answers a question from Drew and hands Board, as it now is, to
 maintainers who have not seen it. Board's pin moves to public Tram,
-which was 139 commits ahead, 71 of them not merges, when the Lead
+which was 143 commits ahead, 73 of them not merges, when the Lead
 counted late on 14 December 2026. Then [the backup trial](trials/backup/README.md) runs on the
 new pin. [In flight](#in-flight) says where the first stands and
 [Next step](#next-step) has the other two. Drew has since asked a
 second question, what the next operator can find out when two people
-meet one change differently. It adds no assignment. [Its page](questions/operator.md)
-says what each of the three pieces of work records for it.
+meet one change differently. It adds no trial. [Its page](questions/operator.md)
+names two cases, one from the inheritance trial and one from the
+backup trial, and what the pin move settles about Board's statement
+counters.
 
 [Lead instructions](AGENTS.md) · [Why we got here](LOG.md) · [Baselines](BASELINES.md) · [Asked of Tram](findings/upstream.md)
 
@@ -178,22 +180,30 @@ clone does not carry the pin.
 nothing. [Later: a public demonstration](#later-a-public-demonstration)
 says what it means for the work.
 
-**A second question from Drew is recorded, and it is answered beside
-the work in hand.** On 14 December 2026 Drew asked whether the next
-maintainer can explain why two people using Board met one change
-differently, with what an ordinary adopter has, and what becomes of
-Board's statement counters on the new pin. [Drew's brief](questions/operator-brief.md)
+**`brief/operator` holds a second question from Drew and the Lead's
+plan for it, and goes to `main` through pull request 13 with a blind
+review.** On 14 December 2026 Drew asked whether the next maintainer
+can explain why two people using Board met one change differently,
+with what an ordinary adopter has, and what becomes of Board's
+statement counters on the new pin. [Drew's brief](questions/operator-brief.md)
 is saved unchanged and [the Lead's reading and plan](questions/operator.md)
-are beside it. It is not a trial and changes no trial's criteria. The
-inheritance trial keeps what each server process writes during its
-judging, and one difference from that run goes to a fresh maintainer.
-The pin move settles what of three counters can go and whether a
-counted run behaves like a plain one. The backup trial's slowest save
-is looked at with nothing but what the programs wrote. The page says
-when the Lead would recommend a separate trial and what decision it
-would inform. What is read so far, not run: later public Tram counts
-SQL calls in a test, and neither Tram nor Board writes a line for a
-request that succeeds.
+are beside it. Two blind reviewers read the first version, a third
+agent checked their points, and [each point is answered](reviews/pr13/README.md).
+It is not a trial and changes no trial's criteria. It takes two
+cases. In the inheritance trial, one process on the old version
+beside one on the new, run once by that trial's judging program after
+the first attempts are judged. In the backup trial, a save that waits
+behind a backup, for which [that plan](trials/backup/README.md#recorded-for-another-question-and-never-judged)
+now records three more things. Each case goes to a fresh agent with
+the users' words, and a second agent checks the answer. The pin move
+settles what of three counters can go and whether a counted run
+behaves like a plain one. The page has the rule for when the Lead
+would recommend a separate trial. Every agent it needs is of the
+second kind until 20 December 2026. If the pull request is merged,
+nothing of the branch is left to do, and the page says what each
+piece of work still owes the question. What is read so far, not run:
+later public Tram counts SQL calls in a test, and neither Tram nor
+Board has a line that is written for a request that succeeds.
 
 **The plan for a new question from Drew is on `main`, and the branch
 `trial/inheritance` holds its run.** On 14 December 2026 Drew
@@ -216,12 +226,14 @@ reviewers read the first version, a third agent checked the answers
 against the second, and [each point of all three is answered](trials/inheritance/reviews/README.md)
 in the third. Pull request 10 merged the plan on 14 December 2026.
 Part 1, which builds nothing, was started the same day on the branch
-`trial/inheritance`, and that branch's handoff says where it stands. Drew asked that the three steps under
+`trial/inheritance`, and that branch's handoff says where it stands.
+By the end of 14 December 2026 the six maintainers had returned on
+that branch and its judging program was being written. Drew asked that the three steps under
 [Next step](#next-step) keep moving, so this comes beside them. `main` also holds [what three agents read](findings/upstream-tram-9c17d6c.json)
 in the 61 commits, merges left out, that public Tram gained from the
 pin to `9c17d6c287c3`, for step 2. Counted the same way, Tram's
-`main` held 10 more late on 14 December 2026, and nobody has read
-those. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
+`main` held 12 more at `8c87a98e4cc1` late on 14 December 2026, and
+nobody has read those. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
 says how. A fresh agent then tried to refute each claim of each
 reader against Tram's diff. Of 32 claims, 25 were confirmed and 7
 were called overstated, each with a correction in the same file. No
@@ -243,19 +255,16 @@ Everything the trial's agents worked in was outside this repository.
 [One page](trials/invite/rebuild.md) makes it again. GitHub removed
 the branch from the remote when the merge was pushed.
 
-**`board/invite` puts the invite link into Board through pull request
-11, reviewed twice.** It holds copy B's link, a code review of it by
-two agents, [the Lead's fourteen decisions on that review](trials/invite/reviews/code/README.md)
+**`board/invite` merged as pull request 11 on 14 December 2026**, at
+`a6de265`. It put copy B's link into Board with a code review of it
+by two agents, [the Lead's fourteen decisions on that review](trials/invite/reviews/code/README.md)
 and a build of all fourteen. Three more agents then reviewed the pull
 request. [The Lead's nine decisions on their points](trials/invite/reviews/pr11/README.md)
-are built, and a second agent checked that build in a clone of its
-own. A last small build, two tests and four guide corrections, has
-been checked by the Lead alone. If the pull request is merged,
-nothing of it is left to do. If it is not, read its commits and its
-comments first. [The quiet run](trials/quiet/README.md#run-it) and
-the older replays passed on the final code. What stood between it and
-the merge when this was written: the hosted checks on the final
-commit, then the block in [the Lead's instructions](AGENTS.md).
+were built, and a second agent checked that build in a clone of its
+own. A last small build, two tests and four guide corrections, was
+checked by the Lead alone. [The quiet run](trials/quiet/README.md#run-it)
+and the older replays passed on the final code. Nothing of it is left
+to do.
 
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
 It held the plans for the next two trials, written before either
@@ -308,19 +317,23 @@ which gives copy B's tree. Two reviews and their fixes followed, and
 and not copy D.
 
 **2. Move Board's pin to public Tram.** A branch of its own. Tram's
-`main` was `eac4f7b90da0` when last read and will have moved. Four
+`main` was `8c87a98e4cc1` when the Lead last looked, late on 14
+December 2026, and will have moved. The saved read ends at
+`9c17d6c287c3`. Four
 things have to be seen again on the new pin: the quiet run, the
 closes of request U10 with Board's own `ended` taken out, any log
 alert that matches the old text, and the crossed pairs of the invite
 link's join. Then try what Tram's D165 offers for [row I3](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run).
-On the same branch, [the three statement counters](questions/operator.md#2-the-pin-move)
+On the same branch, [the three statement counters](questions/operator.md#the-pin-move-three-counters)
 are settled: what can go, what still copies a setting or needs a
 build of its own, and whether a counted run behaves like a plain one.
+The page names each run and the rule it is read by.
 
 **3. Run the backup trial.** [Its plan](trials/backup/README.md) names
 the old pin. Change that one line, with a log entry, before any run.
-After its run, and outside its criteria, [the slowest save is looked at](questions/operator.md#3-the-backup-trial)
-with only what the programs wrote.
+Its program also keeps [three things for Drew's second question](questions/operator.md#case-2-a-save-that-waits-behind-a-backup),
+outside its criteria, and a slow save of its run then goes to a fresh
+agent to explain.
 
 ## Reviewer only
 
@@ -419,9 +432,9 @@ entry.
 13. **Can the next maintainer say why two people met one change
     differently, with what an ordinary adopter has?** Drew's question
     of 14 December 2026. As read, neither Tram nor Board writes a
-    line for a request that succeeds. [The page](questions/operator.md)
-    says where the answer comes from and when it would become a trial
-    of its own.
+    line that is written for a request that succeeds. [The page](questions/operator.md)
+    names the two cases that answer it and has the rule for when it
+    would become a trial of its own.
 
 ## Later: a public demonstration
 
