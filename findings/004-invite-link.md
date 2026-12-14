@@ -95,9 +95,10 @@ the board that they are on it. A replaced code lets nobody in.
 | Saw the reported page before changing a file | Yes, on two processes | No. Its first change was two failing tests |
 | Taken from outside the machine | Nothing | Nothing |
 
-What each took from Tram was one migration for the new table and
-`go doc` for a handful of names, eleven for copy C and four for copy
-D. Neither opened Tram's guide or its decision log. Copy D's two new
+By their own lists, what each took from Tram was one migration for
+the new table and `go doc` for a handful of names, eleven for copy C
+and four for copy D. Copy C's maintainer also searched Tram's `auth`
+source once. Neither opened Tram's guide or its decision log. Copy D's two new
 tests use Tram's test support alone: one app, a signed-in person, a
 page and its status. Copy C's third runs on the two-server harness
 Board has owned since [the quiet trial](003-quiet-list.md). Both
@@ -177,8 +178,10 @@ on its own port, no balancer and no HTTPS, 14 December 2026.
 The judging program was wrong before it was right. A checker found
 seven places where its first version asserted less than the plan and
 built two faulty copies that it passed. After the fixes a second
-checker found three only partly done. A fourth reviewer closed those,
-and a third checker [lists what still gets through](../trials/invite/observations.md#what-the-program-still-cannot-see).
+checker found three only partly done. A fourth reviewer closed two of
+the three. The other is a later statement that could change a code
+after it is made, and only the measured part of that observation
+would see it. A third checker [lists what still gets through](../trials/invite/observations.md#what-the-program-still-cannot-see).
 Copy A's fault was seen by every version.
 
 Each session ran once. Twenty races that fail one time in twenty
