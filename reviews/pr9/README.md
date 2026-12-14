@@ -10,6 +10,10 @@ because of what they found. Every point of both returns has an answer
 below. The returns and the answers are also in comments on pull
 request 9.
 
+A second round followed on the rewritten check and block. Its two
+returns and the Lead's decision on each point are on
+[its own page](round-2.md).
+
 ## Who reviewed and what each was given
 
 Two AI coding agents, started by the Lead on 14 December 2026 from an
