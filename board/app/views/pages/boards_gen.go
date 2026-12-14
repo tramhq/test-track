@@ -24,6 +24,8 @@ func Boards(boards []models.BoardAccess, email string, token string) view.HTML {
 //line boards.html:8
 	for _, board := range boards {
 		var data1 view.Data
+//line boards.html:9
+		data1.Text(view.Text(board.ID))
 //line boards.html:10
 		data1.Text(view.Text(board.Name))
 		add3 := data1.Group()
@@ -59,6 +61,8 @@ func Boards(boards []models.BoardAccess, email string, token string) view.HTML {
 				}
 				add5(data3)
 			}
+//line boards.html:28
+			data2.Include(InviteLinkForm(board, token))
 			add3(data2)
 			data1.Group() // empty else branch
 		} else {
@@ -78,9 +82,9 @@ var templateBoards = view.MustParse("boards.html", `{{index . 0}}
   <p>You don’t belong to any boards yet.</p>
 {{end}}
 {{range index . 2}}
-  <section>
-    <h2>{{index . 0}}</h2>
-    {{range index . 1}}
+  <section id="board-{{index . 0}}">
+    <h2>{{index . 1}}</h2>
+    {{range index . 2}}
       <span class="board-name">You manage this board</span>
       {{range index . 0}}
         <p>Only managers have access.</p>
@@ -97,9 +101,17 @@ var templateBoards = view.MustParse("boards.html", `{{index . 0}}
           {{end}}
         </ul>
       {{end}}
-    {{end}}{{range index . 2}}
+      {{index . 2}}
+    {{end}}{{range index . 3}}
       <span class="board-name">Member</span>
     {{end}}
   </section>
 {{end}}
+<script>
+  // Show the whole address, ready to copy, instead of the path alone.
+  for (const field of document.querySelectorAll("[data-invite-link]")) {
+    field.value = new URL(field.defaultValue, location.href).href
+    field.addEventListener("focus", () => field.select())
+  }
+</script>
 `)

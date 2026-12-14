@@ -192,9 +192,40 @@ market** and refresh as Leo. The pin should return.
 
 As Maya open **Boards**. Under **Night market**, use **Remove access**
 for Leo. Refresh as Leo to check his other board is still available.
-There is no invitation screen, so do this last. The second migration
+To let him back in, use an invite link as below. The second migration
 leaves earlier memberships intact and grants no manager roles. Keep an
 older demo for its saved data and use a fresh copy to try management.
+
+## Invite people with a link
+
+Board has no sign-up screen. Whoever runs it adds each person's account
+with `account:add`. A manager then lets them into a board with a link.
+
+1. As a manager open **Boards**. Under the board, enter how many people
+   can join and choose **Create invite link**. Copy the address in
+   **Invite link** and send it.
+2. The person opens it. If they are signed out, Board asks them to sign
+   in and then returns to the link. The page names the board. They choose
+   **Join**, become an ordinary member and land on **Boards**. Opening
+   the link alone changes nothing.
+3. The manager's **Boards** page counts the joins, for example `1 of 3
+   joined`, and lists each newcomer with **Remove access**. Once the
+   number is reached the link shows "This invite link doesn't work" and
+   lets nobody else in.
+4. If the link gets out, choose **Replace link** with a new number. The
+   old address stops working at once and the count starts again. Any
+   manager of the board can do this.
+
+A member who opens the link again, or an existing member, uses no place.
+Each board has one link. The count is checked inside the same write as
+the new membership, which holds with two server processes on one SQLite
+file. A removed member who still has a working link can use it to come
+back, so replace the link after removing someone.
+
+The link is stored in the `invitations` table, added by migration
+`20261214090000`. Stop the servers, back up `tram.sqlite3` and run
+`./board migrate` before starting this build. A build from before the
+links still serves a migrated database but refuses to run `migrate` on it.
 
 Run `go test -count=1 -v ./app/controllers` for isolated tests including
 stale forms, permission changes, shared pins and the signals each account

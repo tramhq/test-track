@@ -6,7 +6,7 @@
   <p>You don’t belong to any boards yet.</p>
 {{ end }}
 {{ for _, board := range boards }}
-  <section>
+  <section id="board-{{ board.ID }}">
     <h2>{{ board.Name }}</h2>
     {{ if board.Manager }}
       <span class="board-name">You manage this board</span>
@@ -25,8 +25,16 @@
           {{ end }}
         </ul>
       {{ end }}
+      {{ render InviteLinkForm(board, token) }}
     {{ else }}
       <span class="board-name">Member</span>
     {{ end }}
   </section>
 {{ end }}
+<script>
+  // Show the whole address, ready to copy, instead of the path alone.
+  for (const field of document.querySelectorAll("[data-invite-link]")) {
+    field.value = new URL(field.defaultValue, location.href).href
+    field.addEventListener("focus", () => field.select())
+  }
+</script>

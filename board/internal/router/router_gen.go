@@ -26,6 +26,9 @@ func draw(handle func(string, func(*app.Context) error)) {
 	drawCardMoves(handle)
 	drawBoards(handle)
 	drawBoardRemovals(handle)
+	drawBoardInviteLinks(handle)
+	drawInvite(handle)
+	drawJoins(handle)
 	drawPersonalPins(handle)
 	drawPinVersions(handle)
 	drawSessions(handle)
@@ -93,6 +96,44 @@ func drawBoardRemovals(handle func(string, func(*app.Context) error)) {
 			return err
 		}
 		return removals.Create(ctx, boardID)
+	})
+}
+
+func drawBoardInviteLinks(handle func(string, func(*app.Context) error)) {
+	invite_links := new(controllers.InviteLinksController)
+	handle("POST "+routes.BoardInviteLinksPattern, func(ctx *app.Context) error {
+		boardID, err := ctx.ID("board_id")
+		if err != nil {
+			return err
+		}
+		_, err = ctx.Form()
+		if err != nil {
+			return err
+		}
+		return invite_links.Create(ctx, boardID)
+	})
+}
+
+func drawInvite(handle func(string, func(*app.Context) error)) {
+	invites := new(controllers.InvitesController)
+	showInvite := func(ctx *app.Context) error {
+		arg1, err := ctx.Segment("token", false)
+		if err != nil {
+			return err
+		}
+		return invites.Show(ctx, arg1)
+	}
+	handle("GET "+routes.InvitePattern, showInvite)
+}
+
+func drawJoins(handle func(string, func(*app.Context) error)) {
+	joins := new(controllers.JoinsController)
+	handle("POST "+routes.JoinsPattern, func(ctx *app.Context) error {
+		_, err := ctx.Form()
+		if err != nil {
+			return err
+		}
+		return joins.Create(ctx)
 	})
 }
 

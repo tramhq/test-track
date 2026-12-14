@@ -10,8 +10,11 @@ import (
 func (s *Session) LoginAccount(name string) auth.Account {
 	s.fixtures.t.Helper()
 	emails := map[string]string{
-		"first": "first@example.test",
-		"other": "other@example.test",
+		"first":  "first@example.test",
+		"other":  "other@example.test",
+		"third":  "third@example.test",
+		"fourth": "fourth@example.test",
+		"fifth":  "fifth@example.test",
 	}
 	email, ok := emails[name]
 	if !ok {
