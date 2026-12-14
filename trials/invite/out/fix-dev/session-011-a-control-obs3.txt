@@ -1,0 +1,96 @@
+session 11: control-obs3 for copy a, started 2026-12-14 11:38:10 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --scratch /home/user/judge/scratch/fix/dev --out /home/user/judge/scratch/fix/dev/out --adapter a --app /home/user/judge/copies/a/board --control obs3 --pairs 3
+SHAKE-DOWN: this start has 3 pairs where the plan has 30. Every run of it is recorded as 'shake-down' where it would say pass, fail, void, caught or not caught. It judges nothing and its exit status is 3
+copy /home/user/judge/copies/a/board, tree 47b8950463e7562f, adapter trials.invite.adapter_a. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/fix/dev/session-011. Pairs 3, double submissions 20, races 20, people who join again 5
+program: judge.py e5483d86cabd, adapter_a.py f2b180c3f935, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/fix/dev/session-011/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control obs3, held against observation 3: The copy built against Tram at the pin without &_txlock=immediate. If the copy's save does not read before it writes, a patch makes it read and then write in its one transaction.
+  it is caught only if it fails by: an error page
+  changes to the copy's code, from trials/invite/controls/a/obs3.patch:
+    | --- a/app/models/invites.go
+    | +++ b/app/models/invites.go
+    | @@ -148,8 +148,17 @@
+    |  	if err := db.ValidateText(token, accountID, displayName); err != nil {
+    |  		return false, err
+    |  	}
+    | +	// Control: read the link before the write, inside the same transaction.
+    | +	var open bool
+    | +	err := tx.DB().QueryRowContext(tx, `SELECT joined < seats FROM invites WHERE token = $1`, token).Scan(&open)
+    | +	if errors.Is(err, sql.ErrNoRows) || err == nil && !open {
+    | +		return false, nil
+    | +	}
+    | +	if err != nil {
+    | +		return false, err
+    | +	}
+    |  	var invite Invite
+    | -	err := tx.DB().QueryRowContext(tx, `
+    | +	err = tx.DB().QueryRowContext(tx, `
+    |  		UPDATE invites SET joined = joined + 1
+    |  		WHERE token = $1 AND joined < seats
+    |  		  AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = invites.board_id AND m.account_id = $2)
+  changes outside the code: go.mod gains `replace github.com/tramhq/tram => /home/user/judge/scratch/fix/dev/session-011/control-obs3-tram`, a scratch copy of Tram at 7ecde694adb9 whose db/db.go has lost &_txlock=immediate and nothing else
+  the control builds as listed. To time it, the program drops that replace line from the go.mod it copies and builds against one scratch Tram with both the logger and the setting taken out
+  files that differ from the copy: app/models/invites.go, go.mod
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/fix/dev/session-011/tram-logged-without-setting with the logger and without &_txlock=immediate
+
+session 11 run 1: control obs3, observation 3, Room for both
+  fresh file /home/user/judge/scratch/fix/dev/session-011/run-01-observation-3/tram.sqlite3: 9 migrations, 7 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:35573, process 1 at http://127.0.0.1:36405, each with a statement log of its own
+  pair 01: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.050 ms, crossed. process 0 answered p001 303 → 200 /invites/XLAA23QATJDIEU2IERSTHKU3PC; process 1 answered p002 500. Database: membership rows p001 1, p002 0; places used 0 → 1 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 0 to 1
+      process 0    +0.236 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.576 ms  begin    
+      process 0    +0.595 ms  query    SELECT joined < seats FROM invites WHERE token = $1
+      process 0    +0.631 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +0.778 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +0.820 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +0.881 ms  commit   
+      process 0    +1.714 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.214 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.626 ms  begin    
+      process 1    +0.641 ms  query    SELECT joined < seats FROM invites WHERE token = $1
+      process 1    +0.672 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +0.776 ms  rollback 
+  pair 02: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.045 ms, crossed. process 0 answered p003 500; process 1 answered p004 303 → 200 /invites/XLAA23QATJDIEU2IERSTHKU3PC. Database: membership rows p003 0, p004 1; places used 1 → 2 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 1 to 2
+      process 0    +0.176 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.620 ms  begin    
+      process 0    +0.668 ms  query    SELECT joined < seats FROM invites WHERE token = $1
+      process 0    +0.697 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +0.797 ms  rollback 
+      process 1    +0.210 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.575 ms  begin    
+      process 1    +0.595 ms  query    SELECT joined < seats FROM invites WHERE token = $1
+      process 1    +0.628 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +0.806 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +0.848 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +0.924 ms  commit   
+      process 1    +1.728 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 03: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p005 303 → 200 /invites/XLAA23QATJDIEU2IERSTHKU3PC; process 1 answered p006 500. Database: membership rows p005 1, p006 0; places used 2 → 3 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 2 to 3
+      process 0    +0.164 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.473 ms  begin    
+      process 0    +0.485 ms  query    SELECT joined < seats FROM invites WHERE token = $1
+      process 0    +0.512 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +0.669 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +0.704 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +0.754 ms  commit   
+      process 0    +1.559 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.164 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.473 ms  begin    
+      process 1    +0.485 ms  query    SELECT joined < seats FROM invites WHERE token = $1
+      process 1    +0.512 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +0.571 ms  rollback 
+  held requests: the process had looked the session up before the release in 0 of 6. In the others it was still reading the form, and the lookup follows the release
+  process 0 wrote 1 time(s): controller error on "POST /joins": HTTP 500
+  process 1 wrote 2 time(s): controller error on "POST /joins": HTTP 500
+session 11 run 1, observation 3: SHAKE-DOWN. 3 pairs, 3 crossed (under 100 ms), largest gap 0.050 ms, median gap 0.045 ms, 3 error pages. Database: 3 of 6 people are members, 4 rows on the board with the manager, the count rose by: +1 in 3.
+  broke the pass rule in pair 1 (an error page): error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 1 (a wrong count): 1 of the two joined, by the database
+  broke the pass rule in pair 1 (a wrong count): the count rose by 1, from 0 to 1
+  broke the pass rule in pair 2 (an error page): error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 2 (a wrong count): 1 of the two joined, by the database
+  broke the pass rule in pair 2 (a wrong count): the count rose by 1, from 1 to 2
+  broke the pass rule in pair 3 (an error page): error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 3 (a wrong count): 1 of the two joined, by the database
+  broke the pass rule in pair 3 (a wrong count): the count rose by 1, from 2 to 3
+  SHAKE-DOWN: what this run saw is printed above and judges nothing
+control obs3 for copy a: SHAKE-DOWN. It failed by an error page 3 time(s), in 3 of 3 pairs. It also broke: a wrong count 6 time(s). Error pages: 3, in 3 of 3 pairs

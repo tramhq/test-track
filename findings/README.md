@@ -38,6 +38,18 @@ server ran before blaming it. One stall there belonged to the measuring
 program. Once you have read a design, add a case meant to break it and
 report that case apart from the plan.
 
+In [the invite link](004-invite-link.md), a copy passed every count
+and could still tell a person it had just let in that the link does
+not work. Twenty races showed it one to three times. Hold the step
+still and measure it with no timing: answer the join, make the other
+change, and only then ask for the next page. Then it showed five times
+of five. The program that judged was wrong twice before it was right.
+Before trusting a pass, have someone who did not write the program
+build a faulty copy it should fail, and count what it lets through.
+When a maintainer's own test asserts a behaviour, ask whose path the
+test follows. One was right about an address and silent about the
+person the app had just sent there.
+
 ## When a finding belongs upstream
 
 First isolate whether the problem belongs to the app, its documentation, an optional integration or the framework. For a temporary bridge, name the point at which it can safely be removed. For a recurring problem, describe what would prevent it.

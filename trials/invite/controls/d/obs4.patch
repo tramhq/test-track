@@ -1,0 +1,10 @@
+--- a/app/models/invites.go
++++ b/app/models/invites.go
+@@ -168,7 +168,6 @@
+ 	err := tx.DB().QueryRowContext(tx, `
+ 		UPDATE invites SET joined = joined + 1
+ 		WHERE token = $1 AND joined < seats
+-		  AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = invites.board_id AND m.account_id = $2)
+ 		  AND NOT EXISTS (SELECT 1 FROM invite_joins j WHERE j.invite_id = invites.id AND j.account_id = $2)
+ 		RETURNING id, board_id`, token, accountID).Scan(&invite.ID, &invite.BoardID)
+ 	if errors.Is(err, sql.ErrNoRows) {

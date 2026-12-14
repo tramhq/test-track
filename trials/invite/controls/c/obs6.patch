@@ -1,0 +1,12 @@
+--- a/app/controllers/invites.go
++++ b/app/controllers/invites.go
+@@ -119,8 +119,7 @@
+ 		return err
+ 	}
+ 	if joined {
+-		// Pins this person saved on the board before losing access show again.
+-		signalPins(ctx, session.ID)
++		// Control: the join adds the member and tells nobody.
+ 	}
+ 	// The link's page says what is true now: on the board, or no way in.
+ 	// It goes by the saved membership, on whichever server process answers,

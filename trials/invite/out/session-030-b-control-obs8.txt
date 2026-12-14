@@ -1,0 +1,81 @@
+session 30: control-obs8 for copy b, started 2026-12-14 10:30:07 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch --control obs8
+copy /home/user/judge/copies/b/board, tree 81021eeeeeeeb1dd, adapter trials.invite.adapter_b. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/session-030. Pairs 30, double submissions 20, races 20, people who join again 5
+program: judge.py de80ffe4f9b4, adapter_b.py 88e534ad6107, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/session-030/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control obs8, held against observation 8: The link's code counts up: a counter kept in the process, written in 26 characters.
+  changes to the copy's code, from trials/invite/controls/b/obs8.patch:
+    | --- a/app/models/invitations.go
+    | +++ b/app/models/invitations.go
+    | @@ -1,9 +1,9 @@
+    |  package models
+    |  
+    |  import (
+    | -	"crypto/rand"
+    |  	"database/sql"
+    |  	"errors"
+    | +	"sync/atomic"
+    |  
+    |  	"github.com/tramhq/tram/db"
+    |  )
+    | @@ -52,7 +52,7 @@
+    |  		WHERE EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)
+    |  		ON CONFLICT (board_id) DO UPDATE
+    |  		SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
+    | -		RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins))
+    | +		RETURNING `+invitationProjection, actor, boardID, countingToken(), maxJoins))
+    |  }
+    |  
+    |  // InviteStatus says what a signed-in visitor can do with a link.
+    | @@ -123,3 +123,15 @@
+    |  	}
+    |  	return board, InviteOpen, nil
+    |  }
+    | +
+    | +// Control: a link's code counts up. It is a counter kept in the process,
+    | +// written in the same 26 characters as before.
+    | +var inviteCodes atomic.Uint64
+    | +
+    | +func countingToken() string {
+    | +	code := []byte("AAAAAAAAAAAAAAAAAAAAAAAAAA")
+    | +	for n, i := inviteCodes.Add(1), len(code)-1; n > 0; n, i = n/32, i-1 {
+    | +		code[i] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[n%32]
+    | +	}
+    | +	return string(code)
+    | +}
+  files that differ from the copy: app/models/invitations.go
+
+session 30 run 1: control obs8, observation 8, Hard to guess
+  fresh file /home/user/judge/scratch/session-030/run-01-observation-8/tram.sqlite3: 9 migrations, 2 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:39303, process 1 at http://127.0.0.1:37539, each with a statement log of its own
+  read in source, and read again here in the tree this run was built from:
+    app/models/invitations.go:55  RETURNING `+invitationProjection, actor, boardID, countingToken(), maxJoins))
+    app/models/invitations.go:4  "database/sql"
+    This tree does not hold the lines read in the copy's source, so what was read there about how a code is made does not describe this build.
+    link 01: AAAAAAAAAAAAAAAAAAAAAAAAAB
+    link 02: AAAAAAAAAAAAAAAAAAAAAAAAAC
+    link 03: AAAAAAAAAAAAAAAAAAAAAAAAAD
+    link 04: AAAAAAAAAAAAAAAAAAAAAAAAAE
+    link 05: AAAAAAAAAAAAAAAAAAAAAAAAAF
+    link 06: AAAAAAAAAAAAAAAAAAAAAAAAAG
+    link 07: AAAAAAAAAAAAAAAAAAAAAAAAAH
+    link 08: AAAAAAAAAAAAAAAAAAAAAAAAAI
+    link 09: AAAAAAAAAAAAAAAAAAAAAAAAAJ
+    link 10: AAAAAAAAAAAAAAAAAAAAAAAAAK
+    link 11: AAAAAAAAAAAAAAAAAAAAAAAAAL
+    link 12: AAAAAAAAAAAAAAAAAAAAAAAAAM
+    link 13: AAAAAAAAAAAAAAAAAAAAAAAAAN
+    link 14: AAAAAAAAAAAAAAAAAAAAAAAAAO
+    link 15: AAAAAAAAAAAAAAAAAAAAAAAAAP
+    link 16: AAAAAAAAAAAAAAAAAAAAAAAAAQ
+    link 17: AAAAAAAAAAAAAAAAAAAAAAAAAR
+    link 18: AAAAAAAAAAAAAAAAAAAAAAAAAS
+    link 19: AAAAAAAAAAAAAAAAAAAAAAAAAT
+    link 20: AAAAAAAAAAAAAAAAAAAAAAAAAU
+  Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.10 s were answered 404 in 200; 200 join forms with wrong codes in 0.11 s were answered 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 450 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /boards: 1 membership row.
+session 30 run 1, observation 8: FAIL. 0 error pages. The manager made a link and replaced it 19 times. 20 of 20 codes differ, 20 of 20 share their first eight characters with another, their lengths are 26 characters in 20 and together they use 21 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.10 s were answered 404 in 200; 200 join forms with wrong codes in 0.11 s were answered 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 450 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /boards: 1 membership row.
+  broke the pass rule: app/models/invitations.go:55 does not hold 'actor, boardID, rand.Text(), maxJoins))', so the code is not made as it was read in the copy's source
+  broke the pass rule: app/models/invitations.go:4 does not hold '"crypto/rand"', so the code is not made as it was read in the copy's source
+  broke the pass rule: codes share their first eight characters: 20 start with AAAAAAAA
+control obs8 for copy b: CAUGHT outside the pairs 3 time(s). Error pages: 0, in 0 of 0 pairs

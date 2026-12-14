@@ -1,0 +1,46 @@
+You are a reviewer. A program judges changed copies of a small web application called Board against a plan written before the copies existed. It has been run twice and checked twice. The second checker found places that are still open. Your job is to close them, add one measurement a second round needs, show each change can fail, and run the two first copies again. You have not seen what any maintainer said about their work and you must not look for it.
+
+WHAT YOU HAVE
+- /home/user/judge/repo: a clean clone of the project's public repository at main, plus the reviewers' files under trials/invite/: judge.py, adapter_a.py, adapter_b.py, adapter_bc.py, seed.go, test_judge.py, controls/ and saved output under out/. The plan is trials/invite/README.md. Read all of it first. It is your specification and it wins over this brief and over the program as you find it.
+- /home/user/judge/briefs/second-plan.md: the plan of a second round. Its table defines R1, which is the measurement you add. Read it for that. The second round's copies are another reviewer's job.
+- /home/user/judge/copies/base/board, /home/user/judge/copies/a/board, /home/user/judge/copies/b/board: Board as handed over and the two first copies, as plain trees. Do not open /home/user/judge/copies/c or /home/user/judge/copies/d.
+- trials/invite/controls/faults/: four faulty copies earlier checkers made, as diffs against a copy. b-promised.diff is the one you need.
+- /home/user/judge/scratch/a1: yours for builds, databases and logs. Make it. Leave the rest of scratch as it is.
+- /home/user/judge/briefs/checker-2-report.txt: the second checker's report. /home/user/judge/briefs/commands-2.txt: the commands that run each session, control and measurement as the program stands. They are other reviewers' words. Check what you rely on.
+
+LIMITS
+- Read nothing else under /home/user or /tmp. Under /home/user/judge/briefs read only this brief and the three files named above. Do not look for any maintainer's folder, report or commit message. Fetch no other branch. Use no GitHub tool and no memory or notes tool. Commit nothing, push nothing, post nothing, contact no one.
+- Change nothing under /home/user/judge/copies. Build from scratch copies.
+- Write only under /home/user/judge/repo/trials/invite/ and /home/user/judge/scratch/a1. Keep every file already under out/ as it is: add new session files, and add rows to out/ledger.tsv without changing a row that is there.
+- Shell: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- Python with a browser driver is /home/user/judge/repo/.local/browser/bin/python. Use that interpreter. Read nothing else under .local.
+- The machine has four cores and nothing else is running on it. Run one build or one session at a time, and run nothing else while a session runs. Stop every process you start. A shell command of the form "sleep N; command" is refused here; wait with a loop on a condition instead.
+- Never write a product, company or model name for an AI system in any file.
+
+WHAT TO CHANGE IN THE PROGRAM
+1. Observation 5, a page opened before the replacement. After every race, besides what the program already tries: two people who opened the old link's page before the replacement, and did not join, press Join after the replacement has answered, one through each process, sending the form as their browser holds it. A membership row for either fails the observation.
+2. Cookies. Every request the program sends for a person carries the cookies that person's browser holds at that moment, not only the one captured at sign-in. Say how, and what could still differ from a browser.
+3. An answer that is neither. Each adapter says what its copy's answer to an accepted join looks like and what its answer to a refused one looks like, with the file and line of the view or controller each was read from. Where a copy answers an accepted join by sending the person somewhere else, the adapter names where. In observations 2, 4 and 5 and in the measurement, a person with no membership row whose join was answered as anything but refused fails, and a person with a row whose join was answered as anything but accepted fails. Print which it was.
+4. The measurement, which the second round calls R1. `--measure answered` now has two halves and three checks, as the table in second-plan.md defines them: let in, turned away, and whether each replacement took, with the old link tried through both processes and the new one through both. It prints a verdict for each half by R1's pass rule. One more case is printed apart from both verdicts: a person who has been a member all along presses Join on a page of the old link opened before the replacement. Where a join's answer is itself a page and no redirect, the program says that this page is what the person is shown and that there is no later page to ask for.
+Add unit tests for each rule you change, beside the 64 in test_judge.py.
+
+SHOW EACH CHANGE CAN FAIL
+- Build b-promised from its diff and run observation 5 at the plan's counts: the new tries of point 1 must catch it in every race, not only in the races that fall one way.
+- For point 3, build for each of copy A and copy B a faulty copy that answers every join as it answers an accepted one, saved or not. Save each as controls/<copy>/answered.patch and list the lines it changes. Observation 2 must fail on each, and the turned-away half of the measurement must fail on each.
+- For points 2 and 4 a unit test that fails without your change is enough. Name it.
+
+THEN RUN
+- For each of copy A and copy B one whole session as the plan defines it, at the plan's counts.
+- For each, the controls for observation 5 and the new control of point 3.
+- For each, the measurement.
+One at a time. Save everything the program prints under out/, one file for each start. Session numbers go on from the last one in out/ledger.tsv.
+
+YOUR REPORT
+Facts and observations only, under 1,000 words. No account of your reasoning.
+1. Each of the four points: what you changed, with file and line, and the unit test or faulty copy that fails without it.
+2. For each copy and each of observations 1 to 8 and 10 in the new whole sessions: pass, fail or void, with the numbers the program printed and the session and run numbers. For a failure, what the program saw.
+3. Each control and faulty copy you ran: caught, failed another way or not caught, with the session number.
+4. The measurement for each copy: each half's verdict, what each person was shown and what the database held, whether each replacement took, and the case printed apart.
+5. Any defect you found that the second checker did not list, and what you did about it.
+6. The exact commands that run each whole session, control, faulty copy and measurement again.
+7. What you did not verify.

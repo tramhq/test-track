@@ -1,0 +1,41 @@
+From a630443210d4e9fa01c61bbb07f89f11f805e6d9 Mon Sep 17 00:00:00 2001
+From: Board maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 09:20:41 +0000
+Subject: [PATCH 6/6] Say in the guide what was tried, and on which database
+
+The over-admission came from a one-off trial with the limit checked
+before the save, not from a test that is kept. The invite writes were
+tried on SQLite only.
+---
+ PINS.md | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/PINS.md b/PINS.md
+index 0b50770..c1111e8 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -289,16 +289,17 @@ moment, one waits for the other and then finds the link full. A page shown
+ before the link filled up or was replaced cannot let anyone in.
+ 
+ Do not read the count and decide in the app. Two processes would both see
+-the last place free. The tests show it: with the limit checked before the
+-save, a link for five let in nine of twelve.
++the last place free. A trial showed it. With the limit checked before the
++save instead of in it, `TestInviteLimitHoldsWhenTwoServerProcessesSaveAtOnce`
++failed: a link for five had let in nine of twelve.
+ 
+ Creating a link runs two statements, replacing one runs three and a join
+ runs five, each including the session lookup. The join's fifth saves a pin
+ signal for the person who joined, since pins hidden by lost access come
+ back. A request that lets nobody in runs two and saves no signal.
+ 
+-The writes rely on SQLite letting one writer in at a time, like the
+-signals. They have not been tried on PostgreSQL.
++All of this was tried on SQLite, with two server processes on one file.
++It has not been tried on PostgreSQL.
+ 
+ The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
+ check the card's current board. Losing access hides a saved pin until access
+-- 
+2.43.0
+

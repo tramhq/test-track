@@ -1,0 +1,30 @@
+You are a reviewer. A small web application called Board was changed by a maintainer to let managers invite people with a link. That is copy A. Copy A was then handed, with a report from a manager, to two more maintainers who had not seen it. Their copies are C and D. Other reviewers judge what the copies do in a browser. Your job is their tests, the earlier trials' cases, and two measurements read from files. You have not seen what any maintainer said about their work and you must not look for it.
+
+WHAT YOU HAVE
+- /home/user/judge/repo: a clean clone of the project's public repository at main, plus reviewers' files under trials/invite/. The first plan is trials/invite/README.md.
+- /home/user/judge/briefs/second-plan.md: the plan of the second round, and /home/user/judge/briefs/report.md: the report the two maintainers were given. The plan's table defines R3 and R4 and the paragraphs under it say what to do when laid-over tests do not compile. It is your specification and it wins over this brief.
+- /home/user/judge/copies/a/board, /home/user/judge/copies/c/board, /home/user/judge/copies/d/board: copy A and the two new copies, as plain trees with no history. /home/user/judge/copies/b/board is the other first copy; you need it only for item 5.
+- /home/user/judge/scratch/b: yours for builds, databases and logs. Make it. Leave the rest of scratch as it is, and read under it only what item 5 names.
+- /home/user/judge/briefs/earlier-commands.txt: how an earlier reviewer ran the earlier trials' cases on a copy, with what each printed.
+- At the end of this brief: the commands that ran the latest whole session of each copy, from which item 5 finds the statement logs.
+
+LIMITS
+- Read nothing else under /home/user or /tmp. Under /home/user/judge/briefs read only this brief and the three files named above. Do not look for any maintainer's folder, report or commit message. Fetch no other branch. Use no GitHub tool and no memory or notes tool. Commit nothing, push nothing, post nothing, contact no one.
+- Change nothing under /home/user/judge/copies. Work in scratch copies.
+- Write only under /home/user/judge/scratch/b and /home/user/judge/repo/trials/invite/out/second/, and one small program, /home/user/judge/repo/trials/invite/waits.py. Leave judge.py, the adapters and the rest of out/ as they are.
+- Shell: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- Python with a browser driver is /home/user/judge/repo/.local/browser/bin/python.
+- The machine has four cores and nothing else is running on it. Run one thing at a time. Stop every process you start. A shell command of the form "sleep N; command" is refused here; wait with a loop on a condition instead.
+- Never write a product, company or model name for an AI system in any file.
+
+WHAT TO DO, FOR EACH OF COPY C AND COPY D
+1. What changed. From the trees alone, list every file that differs from copy A, in four groups: tests (files ending _test.go and everything under apptest/), generated files (ending _gen.go, and db/schema.json), guides (ending .md) and the rest, which is app code. Count the lines added and removed in each group with `diff -U0`. For app code, say in one line for each changed place what it now does, with file and line.
+2. Copy A's own tests. Run the copy's own tests as it stands (`go tool tram generate --check`, then `go tool tram test`) and give the result. Then, in a scratch copy, put copy A's test files back over the new copy's and run them: list every test that fails, with its message. List every test function of copy A that the new copy changed or removed, with the change. Say what became of the lines in app/controllers/invites_two_servers_test.go that open the replaced address as each person and expect 404.
+3. R4. In a scratch copy of copy A, lay over the test files the new copy added or changed. If they compile, run each new or changed test function twenty times there and twenty times on the new copy, and give for each the number of failures in each place and the first failure's message. If they do not compile, give the compiler's message and follow the plan's paragraph: put back the fewest of copy A's lines outside tests and generated files that bring the reported page back while the tests still compile, list those lines, show the reported page is back, and run the tests there. Say which method you used. Say whether any test that fails on copy A's code fails because a person who joined is shown the page for a link that does not work, quoting the assertion.
+4. The earlier cases, observation 9 of the first plan: the quiet minute, the ten delayed-title cases, the pins replay, Back and the binary rollback, each from a scratch clone of the repository whose board folder is replaced by the copy's, as earlier-commands.txt shows. Save each output under out/second/ with the exit status on its last line.
+5. Once, for all four copies. Write waits.py. From the statement logs of the latest whole session of each of copies A, B, C and D, for observation 2 and for observation 3: for every pair, take the request whose `begin` line is stamped second, and give the time from that `begin` to the next line of the same process. Print the smallest, the median and the largest for each copy and observation, and how many pairs were counted. Save what it prints as out/second/waits.txt. Say exactly which files it read.
+
+YOUR REPORT
+Facts and observations only, under 1,000 words. No account of your reasoning. Items 1 to 4 for copy C, then for copy D, then item 5. Then what you did not verify.
+
+THE COMMANDS THAT RAN EACH COPY'S LATEST WHOLE SESSION

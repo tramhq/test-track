@@ -1,0 +1,39 @@
+--- a/app/models/invites.go
++++ b/app/models/invites.go
+@@ -1,10 +1,10 @@
+ package models
+ 
+ import (
+-	"crypto/rand"
+ 	"database/sql"
+ 	"errors"
+ 	"strings"
++	"sync/atomic"
+ 
+ 	"github.com/tramhq/tram/app"
+ 	"github.com/tramhq/tram/db"
+@@ -82,7 +82,7 @@
+ 		return "", err
+ 	}
+ 	const manages = `EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)`
+-	token := rand.Text()
++	token := countingToken()
+ 	var id int64
+ 	var err error
+ 	if replaces == "" {
+@@ -202,3 +202,15 @@
+ 	}
+ 	return true, nil
+ }
++
++// Control: a link's code counts up. It is a counter kept in the process,
++// written in the same 26 characters as before.
++var inviteCodes atomic.Uint64
++
++func countingToken() string {
++	code := []byte("AAAAAAAAAAAAAAAAAAAAAAAAAA")
++	for n, i := inviteCodes.Add(1), len(code)-1; n > 0; n, i = n/32, i-1 {
++		code[i] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[n%32]
++	}
++	return string(code)
++}

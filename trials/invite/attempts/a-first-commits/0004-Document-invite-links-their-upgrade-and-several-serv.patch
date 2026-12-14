@@ -1,0 +1,197 @@
+From b3b96e4353bbdc94b079685b737cbef4dcf0cfc1 Mon Sep 17 00:00:00 2001
+From: Board maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 09:16:18 +0000
+Subject: [PATCH 4/6] Document invite links, their upgrade and several server
+ processes
+
+PINS.md gains a walk through creating, using and replacing a link in the
+demo, what a link does and does not do, and how the limit is kept when
+several server processes share the database. The upgrade section names
+the new migration and says what answers 500 if a server starts before
+it has run. The membership walk no longer says there is no way back in.
+---
+ PINS.md   | 127 ++++++++++++++++++++++++++++++++++++++++++++++--------
+ README.md |   2 +-
+ 2 files changed, 111 insertions(+), 18 deletions(-)
+
+diff --git a/PINS.md b/PINS.md
+index a70f38e..7c5e832 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -48,8 +48,9 @@ can also review a draft after a move if they still manage the new board.
+ Each visible **My pins** page opens a WebSocket to `/pin-version` and waits
+ for a signal. The server sends one when the page connects and one whenever
+ that account's list may have changed. That covers a rename or move of a card
+-they pinned and can open, their own pin or unpin in another tab and their
+-removal from a board. Renaming a card Leo hasn't pinned sends his page nothing.
++they pinned and can open, their own pin or unpin in another tab, their
++removal from a board and their joining one through an invite link. Renaming
++a card Leo hasn't pinned sends his page nothing.
+ 
+ A signal is a fixed message with no data. The page answers it by reading
+ `/pin-version` as before. Only a session-specific digest comes back. A change triggers an
+@@ -129,8 +130,9 @@ order they were saved.
+ The process that saves a change still signals its own pages at once. Every
+ other process with a **My pins** page connected reads the new rows every two
+ seconds and signals its own pages. A rename, a move, a pin, a removal, a
+-sign-out, a sign-in as someone else and a password reset all cross within
+-about two seconds. Both processes must run this build.
++join through an invite link, a sign-out, a sign-in as someone else and a
++password reset all cross within about two seconds. Both processes must run
++this build.
+ 
+ While a process has at least one **My pins** page connected, it runs one
+ small indexed read every two seconds, however many pages there are. One of
+@@ -167,16 +169,25 @@ relay only through their own check once a minute.
+ 
+ ## Upgrade an existing database
+ 
+-The signals need one new table. Stop the servers, back up `tram.sqlite3`
+-and run `go tool tram db:migrate`, or `./board migrate` for a deployed
+-binary. The migration adds `pin_signals` and changes no saved row.
+-`go tool tram db:status` then lists `20261213231000` as applied.
++The signals need one new table and the invite links need two. Stop the
++servers, back up `tram.sqlite3` and run `go tool tram db:migrate`, or
++`./board migrate` for a deployed binary. Migration `20261213231000` adds
++`pin_signals`. Migration `20261214090500` adds `invites` and `invite_joins`.
++Neither changes a saved row. `go tool tram db:status` then lists both as
++applied.
++
++Migrate before starting this build. On a database without the invite
++tables the Boards page and every invite address answer HTTP 500 to a
++signed-in person, so managers cannot remove access either. The cards and
++pins keep working.
+ 
+ The build from before the signals still serves a migrated database, so a
+ rollback works. Its `migrate` command refuses to run there, because the
+ database has a migration that build lacks, and exits with status 1. A
+ deploy step that always runs `./board migrate` therefore fails on rollback.
+-Skip that step when rolling back.
++Skip that step when rolling back. People who joined through an invite link
++stay members under the earlier build. It answers 404 for an invite address
++and shows no link on the Boards page.
+ 
+ A server started on a database without the table still saves every change.
+ It refuses the WebSocket and logs an error for each attempt, so the pages
+@@ -192,16 +203,98 @@ market** and refresh as Leo. The pin should return.
+ 
+ As Maya open **Boards**. Under **Night market**, use **Remove access**
+ for Leo. Refresh as Leo to check his other board is still available.
+-There is no invitation screen, so do this last. The second migration
+-leaves earlier memberships intact and grants no manager roles. Keep an
+-older demo for its saved data and use a fresh copy to try management.
++To let him back in, [send him an invite link](#invite-people-with-a-link).
++The second migration leaves earlier memberships intact and grants no
++manager roles. Keep an older demo for its saved data and use a fresh copy
++to try management.
+ 
+ Run `go test -count=1 -v ./app/controllers` for isolated tests including
+-stale forms, permission changes, shared pins and the signals each account
+-receives over a real WebSocket. They run two routers on one database file
+-for the signals that cross between server processes, and count the
+-statements a quiet process runs. They do not open a browser, so they do not
+-cover the page's own script.
++stale forms, permission changes, shared pins, invite links and the signals
++each account receives over a real WebSocket. They run two routers on one
++database file for the signals that cross between server processes and for
++an invite link that more people press Join on than it has places. They
++count the statements a quiet process runs. They do not open a browser, so
++they do not cover the page's own script.
++
++## Invite people with a link
++
++A manager lets people onto a board by sending them a link. Board has no
++sign-up screen, so each of them needs an account first. Whoever runs Board
++adds it with `account:add`, as [main.go](main.go) shows. The link adds
++nobody's account.
++
++In a fresh demo Leo is not on **Print studio**.
++
++1. As Maya open **Boards**. Under **Print studio**, enter `1` for **How many
++   people may join with the link** and choose **Create invite link**. The
++   page shows the whole address to send and **Joined so far: 0 of 1**.
++   **Copy link** puts the address on the clipboard.
++2. Open the address in Leo's window. He gets **Join Print studio** with one
++   button and his own email. Opening the address changes nothing. Choose
++   **Join Print studio**. The page now says **You're on Print studio**, and
++   **All cards** lists **Choose an ink color**.
++3. Refresh Maya's **Boards**. Leo is listed under **Print studio** with
++   **Remove access**, and the link reads **Joined: 1 of 1. This link has
++   stopped working.** Anyone else who opens the address gets **This invite
++   link doesn't work**, which does not name the board.
++4. Enter a number under **How many people may join with a new link** and
++   choose **Replace link**. The page shows a new address counting from 0.
++   The old address stops working with that save, also for people it was sent
++   to who have not joined yet. People who joined stay on the board.
++5. Sign out in Leo's window and open an address that still has a place. The
++   sign-in page says **Sign in to use your invite link**. After signing in he
++   is back on the link's page. That browser remembers the address for 15
++   minutes, in a cookie only the sign-in page receives.
++
++What a link does and does not do.
++
++* A board has one link at a time. Every manager of the board sees it on
++  **Boards** and can replace it. Members never see it.
++* People join as ordinary members. Managers see them by their sign-in email.
++* The count is of people the link let in. Someone already on the board uses
++  no place. The count never goes down, so removing someone frees no place.
++* A link lets each account in once. After **Remove access** the same link
++  does not let that person back, even with places left. To have them back,
++  replace the link and send them the new address.
++* The number is a whole number from 1 to 1000.
++* A form from a page that no longer shows the board's current link replaces
++  nothing. The page comes back with HTTP 409, a notice and the link that is
++  saved, so a second manager or an old tab cannot end a link unseen.
++* The address is the whole secret. Until it is full, anyone who has it and
++  can sign in can join. Board saves it as it is, so that a manager can read
++  it again, and a backup of the database holds working links. A reverse
++  proxy's access log records the address of every visit.
++* A link has no end date and no off switch. To end one, replace it and keep
++  the new address to yourself.
++
++Opening the address never joins by itself. A chat or mail preview, a
++browser's prefetch or a page on another site can all request an address for
++a signed-in person. None of them can press **Join**, which posts the same
++session token as every other change. A guest who opens an address is sent
++to sign in and learns nothing about the link, working or not.
++
++### With more than one server
++
++No process remembers anything about a link, so a new or replaced link works
++on every process as soon as it is saved. The limit is kept by the save
++itself. A join runs in one transaction that holds SQLite's writer. Its
++first statement counts the person only while the count is below the number
++the manager chose, the person is not on the board and the link has not let
++them in before. If two processes get the last place's request at the same
++moment, one waits for the other and then finds the link full. A page shown
++before the link filled up or was replaced cannot let anyone in.
++
++Do not read the count and decide in the app. Two processes would both see
++the last place free. The tests show it: with the limit checked before the
++save, a link for five let in nine of twelve.
++
++Creating a link runs two statements, replacing one runs three and a join
++runs five, each including the session lookup. The join's fifth saves a pin
++signal for the person who joined, since pins hidden by lost access come
++back. A request that lets nobody in runs two and saves no signal.
++
++The writes rely on SQLite letting one writer in at a time, like the
++signals. They have not been tried on PostgreSQL.
+ 
+ The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
+ check the card's current board. Losing access hides a saved pin until access
+diff --git a/README.md b/README.md
+index aec734d..3814372 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Board
+ 
+-[Try personal pins with two test accounts and run the tests](PINS.md).
++[Try personal pins with two test accounts and run the tests](PINS.md). The same guide shows how a manager [invites people to a board with a link](PINS.md#invite-people-with-a-link).
+ 
+ Run these commands in the folder with `go.mod`. `go tool tram` uses this app’s version of Tram.
+ 
+-- 
+2.43.0
+

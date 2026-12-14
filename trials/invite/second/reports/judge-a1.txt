@@ -1,0 +1,45 @@
+Paths are under /home/user/judge/repo/trials/invite/. judge.py, now sha256 fce95ceaa739, printed sessions 58 to 68. Unit tests: 87 run, OK (23 added, 5 of the 64 changed with their rule).
+
+**1. The four points**
+- **Point 1.** `observation_5` (judge.py:2072) has five people a race. Two open the old link's page in Chrome before the race, one through each process, and press Join in Chrome after the replacement has answered (`Stage.press_join` 1058; 2168-2194). `opened_before` (1686) fails a row for either as "an old link accepted". Fails without it: b-promised (session 58); tests `OpenedBefore.*`.
+- **Point 2.** Cookies live only in the person's Chrome context. `Person.cookie` (684) reads it before every send; `Person.keep` and `give` (698, 714) hand Chrome what an answer set. Lines 71-90 say what can still differ: a held request's header is written when prepared, matching is the program's own, SameSite is not applied. Test: `Cookies.test_a_request_carries_what_the_browser_holds_at_that_moment_not_what_it_held_at_sign_in`. With the old rule put back in memory, copy A's `answered` control was not caught in 30 of 30 pairs (out/a1-dev, session 11).
+- **Point 3.** `JOIN_ANSWERED`, adapter_a.py:58 and adapter_b.py:56. Copy A sends every join 303 to /invites/{code} (invites.go:124); that page is 200 "You’re on {board}" (invite.html:5) when accepted and 404 "This invite link doesn’t work" (invites.go:87, invite_closed.html:4) when refused. Copy B: accepted is 303 to /boards#board-{id} (invitations.go:109) and a Boards page with the board (boards.html:10), or a 200 page for someone already on it (invitations.go:105); refused is a 404 page in the POST's own answer (invitations.go:71, invite.html:18). `join_answer` (1653) and `mistold` (1673) judge observations 2 (1903), 4 (1990, 2013), 5 (2145, 2184, 2207) and the measurement (2853). Faulty copies: controls/a/answered.patch changes app/controllers/invites.go (one line added after line 6, four after 74, two after 82, line 123 replaced by two); controls/b/answered.patch replaces app/controllers/invitations.go lines 103-105 with two.
+- **Point 4.** `measure_answered` (2812), `let_in_broken` (1720), `turned_away_broken` (1732), `not_taken` (1699), `half_verdict` (1744), `shown_by` (1756). Exit status is 1 when a half fails. Test: `Measured.test_a_half_passes_only_when_nobody_broke_its_rule_and_every_one_of_its_replacements_took`.
+
+**2. Whole sessions: copy A is session 59, copy B session 60.** Every observation passed on both copies except **observation 5 on copy A, which failed**. No run was void; every run printed 0 error pages. Each first control (run 1) was caught: a broken limit in 26 of 30 pairs.
+- Observation 1, run 2: 1 row, 1 of 3 places.
+- 2, run 3: 30 of 30 pairs crossed; largest gap 0.260 ms (A), 0.227 ms (B).
+- 3, run 4: 30 of 30; 0.140 ms, 0.234 ms.
+- 4, run 5: 20 of 20; 4.456 ms, 0.460 ms.
+- 5, run 6: 20 of 20; 1.683 ms, 0.191 ms.
+- 6, run 7: 5 of 5 pins, 0.40 to 0.47 s.
+- 7, run 8: code shown 0 times in 88 requests.
+- 8, run 9: 20 of 20 codes differ.
+- 10, run 10: 0 of 29 rows gone or changed.
+
+Copy A's observation 5: in races 5, 8 and 13 the racer has a membership row, was sent 303 to the old link's page and got 404 "This invite link doesn’t work", 1.49 to 1.90 ms after the replacement's answer. Of the others 12 were refused with no row and 5 accepted with one. Copy B's racers: 18 accepted, 2 refused. In both copies all 40 presses on pages opened before the replacement were refused and left no row; afterwards the old link was refused through both processes and the new one worked in 20 of 20 races.
+
+**3. Controls and faulty copies**
+- 58, b-promised, observation 5: **caught** in 20 of 20 races. All 40 presses left a row; no other rule failed.
+- 61 and 63, the obs5 controls of copies A and B: **caught**, 20 of 20 races each.
+- 62 and 64, their `answered` controls, observation 2: **caught**, 30 of 30 pairs each. Copy B's answer was read as "neither".
+- 67, copy A `answered` under the measurement: **caught**. Turned away fails 5 of 5: no row, shown "You’re on Night market".
+- 68, copy B: **caught**. Turned away fails 5 of 5: no row, shown the Boards page. Let in fails too, on ten old-link tries answered as "neither".
+
+**4. The measurement.** Every replacement took, 10 of 10, on both copies.
+- Copy A, session 65. Let in: **FAIL**. 5 of 5 have a membership row and were shown 404 "This invite link doesn’t work". Turned away: **PASS**. 5 of 5 have no row and were shown that page. Apart: the member was shown the same page, 5 of 5, and keeps one row.
+- Copy B, session 66. Let in: **PASS**. 5 of 5 have a row and were shown the Boards page. Turned away: **PASS**. 5 of 5 have no row and were shown that 404 text in the join's own answer, which the program says is the last page. Apart: the member was shown that page too, 5 of 5, and keeps one row.
+- No member's page has a Join button, so the program sent another person's form with the member's token and cookies, and prints that.
+
+**5. Defects the second checker did not list**
+- Cookies set by an answer the program read were dropped, so Chrome never held them. Fixed with point 2.
+- Copy B does not know the board of a join it did not save, so its control redirects to /boards#board-0, which is not quite its accepted answer.
+
+**7. Not verified**
+- The program as found was not kept, so the new tests never ran against it. Eleven rules loosened in memory each fail a named test (out/a1-dev/mutants.txt).
+- Each start ran once. No other control was rerun.
+- Cookie matching was not compared with Chrome's.
+- The second plan's control that sends copy A's joins to the board was not built. Mine answers on the link's page.
+- I listed the folder names in /home/user/judge/scratch once and opened none.
+
+The 107 earlier files under out/ are unchanged; the ledger only gained 41 lines. Nothing committed, no process left, nothing for memory.

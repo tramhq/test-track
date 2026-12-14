@@ -1,0 +1,477 @@
+diff --git a/PINS.md b/PINS.md
+index c1111e8..84b4f47 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -169,17 +169,29 @@ relay only through their own check once a minute.
+ 
+ ## Upgrade an existing database
+ 
+-The signals need one new table and the invite links need two. Stop the
++The signals need one new table and the invite links need three. Stop the
+ servers, back up `tram.sqlite3` and run `go tool tram db:migrate`, or
+ `./board migrate` for a deployed binary. Migration `20261213231000` adds
+ `pin_signals`. Migration `20261214090500` adds `invites` and `invite_joins`.
+-Neither changes a saved row. `go tool tram db:status` then lists both as
+-applied.
++Migration `20261214150000` adds `retired_invites`, the addresses a board's
++link had before it was replaced. None of them changes a saved row.
++`go tool tram db:status` then lists all three as applied.
++
++A link replaced before `20261214150000` was applied left no record of its
++old address. That address still answers **This invite link doesn't work**,
++also to people on the board. Addresses replaced afterwards tell them they
++are on it.
+ 
+ Migrate before starting this build. On a database without the invite
+ tables the Boards page and every invite address answer HTTP 500 to a
+ signed-in person, so managers cannot remove access either. The cards and
+-pins keep working.
++pins keep working. On a database with the invite tables but without
++`retired_invites`, every invite address answers HTTP 500 and **Replace
++link** answers HTTP 500 and replaces nothing.
++
++While the two processes run different builds, a replacement saved by the
++earlier build keeps no record of the old address. Upgrade both before
++replacing a link.
+ 
+ The build from before the signals still serves a migrated database, so a
+ rollback works. Its `migrate` command refuses to run there, because the
+@@ -187,7 +199,10 @@ database has a migration that build lacks, and exits with status 1. A
+ deploy step that always runs `./board migrate` therefore fails on rollback.
+ Skip that step when rolling back. People who joined through an invite link
+ stay members under the earlier build. It answers 404 for an invite address
+-and shows no link on the Boards page.
++and shows no link on the Boards page. The build just before
++`20261214150000` also serves the migrated database and refuses to migrate
++it. It tells people on a board that a replaced address doesn't work, as
++before.
+ 
+ A server started on a database without the table still saves every change.
+ It refuses the WebSocket and logs an error for each attempt, so the pages
+@@ -240,7 +255,10 @@ In a fresh demo Leo is not on **Print studio**.
+ 4. Enter a number under **How many people may join with a new link** and
+    choose **Replace link**. The page shows a new address counting from 0.
+    The old address stops working with that save, also for people it was sent
+-   to who have not joined yet. People who joined stay on the board.
++   to who have not joined yet. People who joined stay on the board. Anyone
++   on the board who opens the old address, or presses **Join** on a page
++   it showed earlier, gets **You're on Print studio**. Everyone else gets
++   **This invite link doesn't work**.
+ 5. Sign out in Leo's window and open an address that still has a place. The
+    sign-in page says **Sign in to use your invite link**. After signing in he
+    is back on the link's page. That browser remembers the address for 15
+@@ -293,8 +311,12 @@ the last place free. A trial showed it. With the limit checked before the
+ save instead of in it, `TestInviteLimitHoldsWhenTwoServerProcessesSaveAtOnce`
+ failed: a link for five had let in nine of twelve.
+ 
+-Creating a link runs two statements, replacing one runs three and a join
+-runs five, each including the session lookup. The join's fifth saves a pin
++Creating a link runs two statements, replacing one runs four and a join
++runs five, each including the session lookup. A replacement's fourth keeps
++the old address and its board in `retired_invites`. That row lets nobody
++join. It only lets the old address tell someone on the board that they are
++on it, so a person whose join was saved just before a replacement, on
++either process, is not told afterwards that the link doesn't work. The join's fifth saves a pin
+ signal for the person who joined, since pins hidden by lost access come
+ back. A request that lets nobody in runs two and saves no signal.
+ 
+diff --git a/app/controllers/invites_already_on_test.go b/app/controllers/invites_already_on_test.go
+new file mode 100644
+index 0000000..5707560
+--- /dev/null
++++ b/app/controllers/invites_already_on_test.go
+@@ -0,0 +1,85 @@
++package controllers_test
++
++import (
++	"net/http"
++	"testing"
++
++	"example.com/board/apptest"
++	"example.com/board/routes"
++)
++
++// Someone who is on the board is told so by every address the board's link
++// has had, whichever way they got in. Only people who are not on the board
++// hear that a replaced link doesn't work, and they don't learn its board.
++func TestReplacedLinkTellsAPersonOnTheBoardTheyAreOn(t *testing.T) {
++	g := newTeam(t)
++	boards := routes.BoardsPath()
++	create := routes.BoardInviteLinksPath(g.Studio.ID)
++	proofs := routes.CardPath(g.Proofs.ID)
++	g.maya.Post(create, seats(3)).AssertRedirect(boards)
++	first := inviteLink(t, g.maya)
++
++	// Ana opens the link in two tabs and joins in one of them.
++	ana, anaAccount := g.newcomer(t, "ana@example.test")
++	other := ana.Get(first)
++	other.AssertContains("Join " + g.Studio.Name)
++	ana.Post(routes.JoinsPath(), join(first)).AssertRedirect(first)
++	ben, _ := g.newcomer(t, "ben@example.test")
++	waiting := ben.Get(first)
++
++	// The link gets out and the manager replaces it.
++	g.maya.Post(create, apptest.Form{"seats": "3", "replaces": secretOf(first)}).AssertRedirect(boards)
++	second := inviteLink(t, g.maya)
++
++	// Ana presses Join in the tab she left open. She is on the board.
++	form := join(first)
++	form["_csrf"] = other.FormToken()
++	ana.Post(routes.JoinsPath(), form).AssertRedirect(first)
++	page := ana.Get(first).AssertStatus(http.StatusOK)
++	page.AssertContains("You’re on " + g.Studio.Name)
++	page.AssertNotContains("doesn’t work")
++	page.AssertNotContains(`action="` + routes.JoinsPath() + `"`)
++	ana.Get(proofs).AssertContains(g.Proofs.Title)
++	// So is the manager, and the new address says the same to both.
++	g.maya.Get(first).AssertContains("You’re on " + g.Studio.Name)
++	ana.Get(second).AssertContains("You’re on " + g.Studio.Name)
++
++	// Ben was not let in. The old address still names nothing for him.
++	form = join(first)
++	form["_csrf"] = waiting.FormToken()
++	ben.Post(routes.JoinsPath(), form).AssertRedirect(first)
++	closed := ben.Get(first).AssertStatus(http.StatusNotFound)
++	closed.AssertContains("This invite link doesn’t work")
++	closed.AssertNotContains(g.Studio.Name)
++	ben.Get(proofs).AssertStatus(http.StatusNotFound)
++
++	// Someone removed from the board is no longer on it, by either address.
++	g.maya.Post(routes.BoardRemovalsPath(g.Studio.ID), apptest.Form{"member": anaAccount.ID}).AssertRedirect(boards)
++	ana.Get(first).AssertStatus(http.StatusNotFound).AssertNotContains(g.Studio.Name)
++	ana.Get(proofs).AssertStatus(http.StatusNotFound)
++
++	// A third address still knows the first two.
++	g.maya.Post(create, apptest.Form{"seats": "1", "replaces": secretOf(second)}).AssertRedirect(boards)
++	g.leo.Get(first).AssertStatus(http.StatusNotFound).AssertNotContains(g.Studio.Name)
++	g.maya.Get(first).AssertContains("You’re on " + g.Studio.Name)
++	g.maya.Get(second).AssertContains("You’re on " + g.Studio.Name)
++	invite, joins := inviteCounts(t, g, g.Studio)
++	if invite.Joined != 0 || len(joins) != 0 {
++		t.Fatalf("the newest link counts %d and records %d, want none", invite.Joined, len(joins))
++	}
++}
++
++// Leo is on Night market already. Its link tells him so before and after
++// it is replaced, and his press of Join uses no place.
++func TestMemberWhoPressesJoinOnAReplacedLinkIsToldTheyAreOn(t *testing.T) {
++	g := newTeam(t)
++	boards := routes.BoardsPath()
++	create := routes.BoardInviteLinksPath(g.Market.ID)
++	g.maya.Post(create, seats(2)).AssertRedirect(boards)
++	first := inviteLink(t, g.maya)
++	g.leo.Get(first).AssertContains("You’re on " + g.Market.Name)
++	g.maya.Post(create, apptest.Form{"seats": "2", "replaces": secretOf(first)}).AssertRedirect(boards)
++	g.leo.Post(routes.JoinsPath(), join(first)).AssertRedirect(first)
++	g.leo.Get(first).AssertStatus(http.StatusOK).AssertContains("You’re on " + g.Market.Name)
++	g.maya.Get(boards).AssertContains("Joined so far: 0 of 2.")
++}
+diff --git a/app/controllers/invites_test.go b/app/controllers/invites_test.go
+index 5151944..41ee802 100644
+--- a/app/controllers/invites_test.go
++++ b/app/controllers/invites_test.go
+@@ -171,9 +171,9 @@ func TestReplacedInviteLinkStopsWorking(t *testing.T) {
+ 	ana.Post(routes.JoinsPath(), form).AssertRedirect(first)
+ 	ana.Get(first).AssertStatus(http.StatusNotFound).AssertContains("This invite link doesn’t work")
+ 	ana.Get(proofs).AssertStatus(http.StatusNotFound)
+-	// Leo joined before the change and stays. His old address has gone too.
++	// Leo joined before the change and stays. His old address tells him so.
+ 	g.leo.Get(proofs).AssertContains(g.Proofs.Title)
+-	g.leo.Get(first).AssertStatus(http.StatusNotFound)
++	g.leo.Get(first).AssertStatus(http.StatusOK).AssertContains("You’re on " + g.Studio.Name)
+ 	g.leo.Get(second).AssertContains("You’re on " + g.Studio.Name)
+ 
+ 	// A form from before the change replaces nothing. It shows what is saved.
+diff --git a/app/controllers/invites_two_servers_test.go b/app/controllers/invites_two_servers_test.go
+index d2906d5..36adf5a 100644
+--- a/app/controllers/invites_two_servers_test.go
++++ b/app/controllers/invites_two_servers_test.go
+@@ -212,9 +212,19 @@ func TestInviteReplacedWhilePeopleJoinKeepsItsCount(t *testing.T) {
+ 		t.Fatalf("the new link for %d counts %d and records %d people, want none", invite.Seats, invite.Joined, len(joins))
+ 	}
+ 	t.Logf("%d of %d joined before the link was replaced", len(members)-1, crowd)
++	on := map[string]bool{}
++	for _, member := range members {
++		on[member.AccountID] = true
++	}
++	// The old address tells those who got in that they are on the board,
++	// on either process, and names nothing to the others.
+ 	for i, p := range people {
+-		if status, _ := p.through([]string{a.url, a.other}[i%2]).page(link); status != http.StatusNotFound {
+-			t.Errorf("the replaced address answered HTTP %d", status)
++		status, body := p.through([]string{a.url, a.other}[i%2]).page(link)
++		switch {
++		case on[p.account.ID] && status == http.StatusOK && strings.Contains(body, "You’re on "+a.Studio.Name):
++		case !on[p.account.ID] && status == http.StatusNotFound && !strings.Contains(body, a.Studio.Name):
++		default:
++			t.Errorf("%s got HTTP %d for the replaced address, on the board: %t", p.account.Email, status, on[p.account.ID])
+ 		}
+ 	}
+ 	// Those who joined in time stay, and the old address lets nobody else in.
+@@ -229,8 +239,9 @@ func TestInviteReplacedWhilePeopleJoinKeepsItsCount(t *testing.T) {
+ }
+ 
+ // The statements each invite write runs, as PINS.md gives them. A session
+-// lookup comes first. Transactions begin and end uncounted. A join also
+-// saves a pin signal, since pins hidden by lost access can come back.
++// lookup comes first. Transactions begin and end uncounted. A replacement
++// also keeps the old secret. A join also saves a pin signal, since pins
++// hidden by lost access can come back.
+ func TestStatementsPerInviteWrite(t *testing.T) {
+ 	a, maya, leo := newLiveApp(t)
+ 	write := func(name string, want int, p *person, tokenPage, path string, form url.Values) {
+@@ -260,7 +271,7 @@ func TestStatementsPerInviteWrite(t *testing.T) {
+ 	}
+ 	boards, set := routes.BoardsPath(), routes.BoardInviteLinksPath(a.Studio.ID)
+ 	write("a new link", 2, maya, boards, set, url.Values{"seats": {"3"}, "replaces": {""}})
+-	write("a replaced link", 3, maya, boards, set, url.Values{"seats": {"1"}, "replaces": {secretOf(address())}})
++	write("a replaced link", 4, maya, boards, set, url.Values{"seats": {"1"}, "replaces": {secretOf(address())}})
+ 	link := address()
+ 	write("a join", 5, leo, link, routes.JoinsPath(), url.Values{"invite": {secretOf(link)}})
+ 	// The link is full now. A request that lets nobody in saves nothing.
+diff --git a/app/models/invites.go b/app/models/invites.go
+index 47ba8ab..63c49f2 100644
+--- a/app/models/invites.go
++++ b/app/models/invites.go
+@@ -30,6 +30,10 @@ func (InviteJoinParams) Validate() error {
+ 	return db.Invalid("Join a board through its invite link with JoinBoard.")
+ }
+ 
++func (RetiredInviteParams) Validate() error {
++	return db.Invalid("Retire an invite link by replacing it with SetInvite.")
++}
++
+ // MaxInviteSeats bounds a mistyped number. A link for more people than this
+ // is no longer a list of people the manager has in mind.
+ const MaxInviteSeats = 1000
+@@ -59,7 +63,8 @@ func ValidInviteToken(value string) bool {
+ // returns its secret. The actor must manage the board. Pass the secret of
+ // the link the manager's page showed in replaces, or an empty string if it
+ // showed none. The old link stops working in the same save, and the people
+-// who joined through it stay members.
++// who joined through it stay members. The old secret is kept with its board
++// in retired_invites, where it lets nobody in.
+ //
+ // It returns sql.ErrNoRows to anyone who does not manage the board and
+ // ErrInviteChanged if the board's link is no longer the one in replaces.
+@@ -90,6 +95,11 @@ func SetInvite(tx *app.Tx, actor string, boardID int64, replaces string, seats i
+ 			// The new link starts with nobody counted and can let anyone in once.
+ 			_, err = tx.DB().ExecContext(tx, `DELETE FROM invite_joins WHERE invite_id = $1`, id)
+ 		}
++		if err == nil {
++			// The old address can still tell people on the board that they are.
++			_, err = tx.DB().ExecContext(tx,
++				`INSERT INTO retired_invites (board_id, token) VALUES ($1, $2)`, boardID, replaces)
++		}
+ 	}
+ 	if errors.Is(err, sql.ErrNoRows) {
+ 		// A lost right to manage and a stale page both change no row.
+@@ -116,9 +126,12 @@ type InviteStatus struct {
+ 	CanJoin   bool // the link would let this person in now
+ }
+ 
+-// InviteFor reads a link on behalf of one account, or returns sql.ErrNoRows
+-// for a secret that is unknown or was replaced. It only describes the link.
+-// JoinBoard checks everything again when it saves.
++// InviteFor reads a link on behalf of one account. The secret may be the
++// board's current one or one it had before a replacement. A replaced
++// secret only tells someone on the board that they are on it, and never
++// sets CanJoin. It returns sql.ErrNoRows for a secret the app never made.
++// It only describes the link. JoinBoard checks everything again when it
++// saves.
+ func InviteFor(ctx db.Context, token, accountID string) (InviteStatus, error) {
+ 	if err := db.ValidateText(token, accountID); err != nil {
+ 		return InviteStatus{}, err
+@@ -126,12 +139,15 @@ func InviteFor(ctx db.Context, token, accountID string) (InviteStatus, error) {
+ 	var status InviteStatus
+ 	err := ctx.DB().QueryRowContext(ctx, `
+ 		SELECT b.name, mine.id IS NOT NULL,
+-		       mine.id IS NULL AND used.id IS NULL AND i.joined < i.seats
+-		FROM invites i
+-		JOIN boards b ON b.id = i.board_id
+-		LEFT JOIN memberships mine ON mine.board_id = i.board_id AND mine.account_id = $2
++		       i.id IS NOT NULL AND mine.id IS NULL AND used.id IS NULL AND i.joined < i.seats
++		FROM boards b
++		LEFT JOIN invites i ON i.board_id = b.id AND i.token = $1
++		LEFT JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $2
+ 		LEFT JOIN invite_joins used ON used.invite_id = i.id AND used.account_id = $2
+-		WHERE i.token = $1`, token, accountID).Scan(&status.BoardName, &status.Member, &status.CanJoin)
++		WHERE b.id = COALESCE(
++		        (SELECT board_id FROM invites WHERE token = $1),
++		        (SELECT board_id FROM retired_invites WHERE token = $1))`,
++		token, accountID).Scan(&status.BoardName, &status.Member, &status.CanJoin)
+ 	return status, err
+ }
+ 
+diff --git a/app/models/retired_invite_gen.go b/app/models/retired_invite_gen.go
+new file mode 100644
+index 0000000..981f9ab
+--- /dev/null
++++ b/app/models/retired_invite_gen.go
+@@ -0,0 +1,57 @@
++// Code generated by Tram. DO NOT EDIT.
++
++package models
++
++import "github.com/tramhq/tram/db"
++
++type RetiredInvite struct {
++	_       struct{} // Use named fields. Migrations can change their order.
++	ID      int64
++	BoardID int64
++	Token   string
++}
++
++type RetiredInviteQuery struct {
++	boardID int64
++}
++
++func (p Board) RetiredInvites() RetiredInviteQuery { return RetiredInviteQuery{boardID: p.ID} }
++
++type RetiredInviteParams struct {
++	_     struct{} // Use named fields. Migrations can change their order.
++	Token string
++}
++
++// Use retired_inviteProjection with readRetiredInviteProjection. SELECT * can return a different column order.
++const retired_inviteProjection = `"id", "board_id", "token"`
++
++func readRetiredInviteProjection(row db.Scanner) (RetiredInvite, error) {
++	var r RetiredInvite
++	err := row.Scan(&r.ID, &r.BoardID, &r.Token)
++	return r, err
++}
++
++func (q RetiredInviteQuery) Create(ctx db.Context, params RetiredInviteParams) (RetiredInvite, error) {
++	if err := params.Validate(); err != nil {
++		return RetiredInvite{}, err
++	}
++	if err := db.ValidateText(params.Token); err != nil {
++		return RetiredInvite{}, err
++	}
++	return readRetiredInviteProjection(ctx.DB().QueryRowContext(ctx,
++		`INSERT INTO "retired_invites" ("board_id", "token") VALUES ($1, $2) RETURNING `+retired_inviteProjection, q.boardID, params.Token))
++}
++
++func (q RetiredInviteQuery) Last(ctx db.Context) (RetiredInvite, error) {
++	return readRetiredInviteProjection(ctx.DB().QueryRowContext(ctx,
++		`SELECT `+retired_inviteProjection+` FROM "retired_invites" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
++}
++
++func (q RetiredInviteQuery) All(ctx db.Context) ([]RetiredInvite, error) {
++	rows, err := ctx.DB().QueryContext(ctx,
++		`SELECT `+retired_inviteProjection+` FROM "retired_invites" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
++	if err != nil {
++		return nil, err
++	}
++	return db.Collect(rows, readRetiredInviteProjection)
++}
+diff --git a/apptest/app_gen.go b/apptest/app_gen.go
+index 24c10f5..ce0cf48 100644
+--- a/apptest/app_gen.go
++++ b/apptest/app_gen.go
+@@ -21,30 +21,32 @@ type Session struct {
+ }
+ 
+ type Fixtures struct {
+-	t            *testing.T
+-	session      *apptest.Session
+-	boards       *apptest.FixtureSet[models.Board, models.BoardParams]
+-	cards        *apptest.FixtureSet[models.Card, models.CardParams]
+-	invite_joins *apptest.FixtureSet[models.InviteJoin, models.InviteJoinParams]
+-	invites      *apptest.FixtureSet[models.Invite, models.InviteParams]
+-	memberships  *apptest.FixtureSet[models.Membership, models.MembershipParams]
+-	pin_signals  *apptest.FixtureSet[models.PinSignal, models.PinSignalParams]
+-	pins         *apptest.FixtureSet[models.Pin, models.PinParams]
++	t               *testing.T
++	session         *apptest.Session
++	boards          *apptest.FixtureSet[models.Board, models.BoardParams]
++	cards           *apptest.FixtureSet[models.Card, models.CardParams]
++	invite_joins    *apptest.FixtureSet[models.InviteJoin, models.InviteJoinParams]
++	invites         *apptest.FixtureSet[models.Invite, models.InviteParams]
++	memberships     *apptest.FixtureSet[models.Membership, models.MembershipParams]
++	pin_signals     *apptest.FixtureSet[models.PinSignal, models.PinSignalParams]
++	pins            *apptest.FixtureSet[models.Pin, models.PinParams]
++	retired_invites *apptest.FixtureSet[models.RetiredInvite, models.RetiredInviteParams]
+ }
+ 
+ func New(t *testing.T) *Session {
+ 	t.Helper()
+ 	s := apptest.New(t, router.New, setup.Systems...)
+ 	return &Session{Session: s, fixtures: Fixtures{
+-		t:            t,
+-		session:      s,
+-		boards:       apptest.NewFixtureSet[models.Board, models.BoardParams](s),
+-		cards:        apptest.NewFixtureSet[models.Card, models.CardParams](s),
+-		invite_joins: apptest.NewFixtureSet[models.InviteJoin, models.InviteJoinParams](s),
+-		invites:      apptest.NewFixtureSet[models.Invite, models.InviteParams](s),
+-		memberships:  apptest.NewFixtureSet[models.Membership, models.MembershipParams](s),
+-		pin_signals:  apptest.NewFixtureSet[models.PinSignal, models.PinSignalParams](s),
+-		pins:         apptest.NewFixtureSet[models.Pin, models.PinParams](s),
++		t:               t,
++		session:         s,
++		boards:          apptest.NewFixtureSet[models.Board, models.BoardParams](s),
++		cards:           apptest.NewFixtureSet[models.Card, models.CardParams](s),
++		invite_joins:    apptest.NewFixtureSet[models.InviteJoin, models.InviteJoinParams](s),
++		invites:         apptest.NewFixtureSet[models.Invite, models.InviteParams](s),
++		memberships:     apptest.NewFixtureSet[models.Membership, models.MembershipParams](s),
++		pin_signals:     apptest.NewFixtureSet[models.PinSignal, models.PinSignalParams](s),
++		pins:            apptest.NewFixtureSet[models.Pin, models.PinParams](s),
++		retired_invites: apptest.NewFixtureSet[models.RetiredInvite, models.RetiredInviteParams](s),
+ 	}}
+ }
+ 
+diff --git a/db/migrate/20261214150000_retired_invites.go b/db/migrate/20261214150000_retired_invites.go
+new file mode 100644
+index 0000000..d44bd6e
+--- /dev/null
++++ b/db/migrate/20261214150000_retired_invites.go
+@@ -0,0 +1,19 @@
++package migrate
++
++import "github.com/tramhq/tram/db"
++
++func init() {
++	db.Migration("20261214150000", func(m *db.Migrator) error {
++		// Replacing a board's invite link overwrites its secret in invites.
++		// Keep each old secret and its board here, so that an old address
++		// can still tell someone who is on the board that they are on it.
++		// A row here never lets anyone join.
++		if err := m.CreateTable("retired_invites", func(t *db.Table) {
++			t.References("board").Null(false).ForeignKey(true)
++			t.String("token").Null(false)
++		}); err != nil {
++			return err
++		}
++		return m.AddUniqueIndex("retired_invites", "token")
++	})
++}
+diff --git a/db/schema.json b/db/schema.json
+index 352fefb..1b6173c 100644
+--- a/db/schema.json
++++ b/db/schema.json
+@@ -157,5 +157,24 @@
+       "nullable": false,
+       "references": "cards"
+     }
++  ],
++  "retired_invites": [
++    {
++      "name": "id",
++      "type": "integer",
++      "nullable": false,
++      "primary_key": true
++    },
++    {
++      "name": "board_id",
++      "type": "integer",
++      "nullable": false,
++      "references": "boards"
++    },
++    {
++      "name": "token",
++      "type": "text",
++      "nullable": false
++    }
+   ]
+ }

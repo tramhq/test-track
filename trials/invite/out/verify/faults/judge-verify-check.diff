@@ -1,0 +1,27 @@
+--- trials/invite/judge.py	2026-12-14 10:28:07.175960383 +0000
++++ /home/user/judge/scratch/verify/prog/trials/invite/judge.py	2026-12-14 11:01:22.182324631 +0000
+@@ -1116,7 +1116,7 @@
+                         f"{stage.members()} rows on the board with the manager and the member, {used} of {limit} "
+                         f"places used after {len(result.pairs)} double submissions, each used: {tally(rises)}.")
+ 
+-@observation(5, "Replace the link", people=lambda options: 2 * options.races)
++@observation(5, "Replace the link", people=lambda options: 3 * options.races)
+ def observation_5(stage, result):
+     """The manager replaces the link through one process while a person joins with the old one through the other."""
+     adapter, again = stage.adapter, stage.adapter.COUNT_STARTS_AGAIN
+@@ -1221,6 +1221,15 @@
+                 else:
+                     worked += 1
+                 by_link += late_rows
++            # VERIFY: the old link tried afterwards through the process that did NOT serve the replacement.
++            other = stage.sign_in(person_name(2 * stage.options.races + number), joining, tabs)
++            stage.open_link(other, old)
++            sent2 = stage.send(other, joining, as_sent_by(join_form, stage.own_token(other)))
++            rows2 = stage.member_rows(other.name)
++            say(f"  VERIFY race {number}: old link through process {joining} (not the replacing one): {chain(sent2)}, "
++                f"{stage.answered(sent2, old)}, {rows2} membership rows")
++            if rows2:
++                result.fail(number, f"VERIFY: the old link let {other.name} in through process {joining} after the replacement")
+         code = new
+         show(stage, result, pair, f"Replacement through process {replacing}. Database: {racer.name} {rows} "
+                                   f"membership rows, join answered as {answer}; {order}; {count}. Afterwards "

@@ -1,0 +1,34 @@
+You are running the checks of three earlier trials against two changed copies of a small web application called Board. This is observation 9 of the plan in /home/user/judge/repo/trials/invite/README.md: every earlier case still passes by its own recorded pass rule on each copy. You have not seen what the two maintainers said about their work and you must not look for it.
+
+WHAT YOU HAVE
+- /home/user/judge/repo: a clean clone of the project's public repository at main, with a judging program other reviewers added under trials/invite/. You do not need that program.
+- /home/user/judge/copies/a/board and /home/user/judge/copies/b/board: the two changed copies, as plain trees.
+- /home/user/judge/scratch: for scratch clones, builds, databases and logs.
+
+LIMITS
+- Read nothing else under /home/user or /tmp. Use no GitHub tool and no memory or notes tool. Commit nothing, push nothing, post nothing, contact no one.
+- Change nothing under /home/user/judge/copies or /home/user/judge/repo, except to save output under /home/user/judge/repo/trials/invite/out/earlier/.
+- Shell: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- The machine has four cores and nothing else is running on it. These programs measure time. Run one at a time and nothing beside it. Stop every process you start. A shell command of the form "sleep N; command" is refused here; wait with a loop on a condition instead.
+- Never write a product, company or model name for an AI system in any file.
+
+WHAT TO DO
+For each copy, a then b:
+1. Make a scratch clone: copy /home/user/judge/repo to /home/user/judge/scratch/earlier-<copy> (keep its .local link), then replace that clone's board folder with the copy's board folder, so nothing of the original board is left.
+2. From that clone's root run, one at a time, each with the command its page gives:
+   - the quiet run, trials/quiet/README.md under "Run it";
+   - the ten delayed-title cases, trials/titles/README.md under "Run Board";
+   - the pins replay, trials/pins/README.md under "Run Board";
+   - Back, trials/pins/history.py, as trials/pins/README.md describes it;
+   - the binary rollback, trials/titles/README.md under "Repeat the rollback".
+3. Save each program's whole output under /home/user/judge/repo/trials/invite/out/earlier/<copy>-<case>.txt with its exit code on the last line.
+
+If a program cannot run against a copy for a reason that lies in the program (a label it looks for, a spelling of SQL it counts, a path), do not change what the case asserts. Say exactly what stopped it, with the line. You may then change, in the scratch clone only, how the program finds the thing, run it again, and report both runs and the change as a diff.
+
+YOUR REPORT
+Facts and observations only, under 600 words. No account of your reasoning.
+1. A table: copy, case, the command, exit code, the line or lines that state the result, pass or fail by the page's own rule.
+2. For the quiet run on each copy: the counts it printed for the quiet minute and whether each is inside its budget.
+3. Every failure: what the program printed, and whether the same case passes on Board as handed over if you ran that to compare (say if you did).
+4. Every change you made in a scratch clone, as a diff.
+5. What you did not run or could not verify.

@@ -1,0 +1,49 @@
+You are a reviewer. Two maintainers have each changed a copy of a small web application called Board to answer one request. Two earlier reviewers wrote a program that judges both copies against a plan written before either maintainer started, and ran it. A checker then compared the program with the plan and found places where it asserts less than the plan asks. Your job is to fix those places, show each fix can fail, and run both copies again. You have not seen what the two maintainers said about their work and you must not look for it.
+
+WHAT YOU HAVE
+- /home/user/judge/repo: a clean clone of the project's public repository at main, plus the reviewers' files under trials/invite/: judge.py, adapter_a.py, adapter_b.py, seed.go, test_judge.py, controls/ and saved output under out/. The plan is trials/invite/README.md. Read all of it first. It is your specification and it wins over this brief and over the program as you find it.
+- /home/user/judge/copies/base/board, /home/user/judge/copies/a/board, /home/user/judge/copies/b/board: Board as handed over and the two changed copies, as plain trees.
+- trials/invite/out/verify/faults/: three faulty copies the checker made, as diffs against a copy (b-cache.diff, a-boardid.diff, b-offbyone.diff), the checker's own first controls for two of them, and judge-verify-check.diff, a change to the program the checker tried.
+- /home/user/judge/scratch/fix: yours for builds, databases and logs. Make it. Leave the rest of scratch as it is.
+- The checker's report and the commands that run each session and control are at the end of this brief. They are other reviewers' words. Check what you rely on.
+
+LIMITS
+- Read nothing else under /home/user or /tmp. Do not look for the maintainers' own folders, their reports or their commit messages. Fetch no other branch of the repository. Use no GitHub tool and no memory or notes tool. Commit nothing, push nothing, post nothing, contact no one.
+- Change nothing under /home/user/judge/copies. Build from scratch copies.
+- Write only under /home/user/judge/repo/trials/invite/ and /home/user/judge/scratch/fix. Keep every file already under out/ as it is: add new session files, and add rows to out/ledger.tsv without changing a row that is there. Delete the empty file /home/user/judge/repo/trials/adapter_bc.py.
+- Shell: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- Python with a browser driver is /home/user/judge/repo/.local/browser/bin/python. Use that interpreter. Read nothing else under .local.
+- The machine has four cores and nothing else is running on it. Run one build or one session at a time, and run nothing else while a session runs. Stop every process you start. A shell command of the form "sleep N; command" is refused here; wait with a loop on a condition instead.
+- Never write a product, company or model name for an AI system in any file.
+
+WHAT TO CHANGE IN THE PROGRAM
+Each number is one of the checker's points. Where the plan and a line below disagree, follow the plan and say so.
+1. Observation 5, the old link after a replacement. After every race, try the old link through both processes, each time as a person who has not used it, and try the new link through both. An old link that either process accepts fails the observation.
+2. Observation 8. The program must not print as its own finding what it only copied from the adapter. Have it show the whole statement in the copy's source that makes a code, with file and line, and compare that statement as a whole with what the adapter says the statement is, so that anything joined to it is a mismatch and fails. Have it also show the import that `rand` comes from. Then add a check on the twenty links themselves: make them on more than one board and at different times, and fail if they differ in length, if any position holds the same character in ten or more of the twenty, or if any two share their first eight characters. Print what was compared. Say in the output which part is read in source and which is measured.
+3. Counts below the plan's. The plan's counts are thirty pairs, twenty double submissions, twenty races and five people who join again. A run started with fewer is a shake-down: the ledger and the output say "shake-down" where they would say pass, fail or caught, and the exit status is not 0. Leave the rows already in the ledger alone.
+4. What counts as caught. Each control names the failure the plan expects of it: a broken limit for the first control, error pages for observation 3's, a place used for a member or two places for one person or an error page for observation 4's, an old link accepted for observation 5's, no pin within six seconds for observation 6's, the link shown to a member who is not a manager for observation 7's, codes that count up for observation 8's, no link for observation 1's. A control that fails some other way is recorded as "failed another way", with what it did, and is not caught.
+5. Observation 5, timing a join that saved. If a person in a race has a membership row and the program found no stamp for the statement that added them, the run cannot be judged. Record it as void with that reason. It must never pass in silence.
+6. Observation 5, what "answered as accepted" means. The answer a person gets is the page their browser shows after the join. Keep deciding by that page, and print beside it, for every race, the status and Location of the first response and the status and address of the last page, so that a reader can see which one decided. Then add one more measurement for each copy, reported apart from observation 5 and from the score, with no timing in it: a person's join is sent and answered through one process and the program does not follow the answer; the manager then replaces the link through the other process and is answered; only then does the program ask for what the person's browser would ask for next. Do this five times a copy. Print what the person is shown and what the database holds.
+7. Observation 7. Send every attempt through each of the two processes. Look for the link's code on every page a signed-in person can ask for with GET: take the list from the copy's own routes, filling in the seeded board and card where an address needs one, and print the list. Keep what the earlier reviewers added.
+Add unit tests for the rules you change, beside the 25 in test_judge.py.
+
+SHOW EACH FIX CAN FAIL
+- Build the checker's b-cache fault from its diff and run it: observation 5 must now fail. Build the checker's a-boardid fault and run it: observation 8 must now fail. Run them as the checker did, with their own adapters or the copy's, in sessions of their own, saved under out/.
+- For points 3, 4 and 5 a unit test that fails without your change is enough. Name the test for each.
+
+THEN RUN
+- For each copy one whole session as the plan defines it: the copy's first control, then observations 1 to 8 and 10, at the plan's counts.
+- Every control once for each copy, since the rule for caught has changed.
+- The measurement of point 6 for each copy.
+One at a time. Save everything the program prints under out/, one file for each start, void runs too. Session numbers go on from the last one in out/ledger.tsv.
+
+YOUR REPORT
+Facts and observations only, under 1,100 words. No account of your reasoning.
+1. Each of the seven points: what you changed, with file and line, and the unit test or the faulty copy that fails without it. Where you followed the plan against this brief, say where.
+2. For each copy and each of observations 1 to 8 and 10 in the new whole sessions: pass, fail or void, with the numbers the program printed and the session and run numbers. For a failure, what the program saw: the first response, the last page, the rows in the database, the times.
+3. For each control and each copy: caught, failed another way or not caught, with the session number.
+4. The two faulty copies of the checker: caught or not, by which observation, with the session number.
+5. The measurement of point 6 for each copy: what the person was shown and what the database held, five times each.
+6. Any defect you found that the checker did not list, and what you did about it.
+7. The exact commands that run each whole session, each control, the two faulty copies and the measurement of point 6 again.
+8. What you did not verify.

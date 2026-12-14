@@ -1,0 +1,48 @@
+# Run one at a time, from the repository root. Each start takes the next session number from out/ledger.tsv (58 onward)
+# and saves everything it prints as /home/user/judge/repo/trials/invite/out/session-NNN-<copy>-<kind>.txt.
+# Exit status: 0 every observation passed, or the control was caught, or the measurement was made; 1 not; 2 not run; 3 shake-down.
+
+cd /home/user/judge/repo
+export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+
+# Unit tests (64)
+.local/browser/bin/python -B -m unittest trials.invite.test_judge
+
+# The same tests against the program as I found it (37 of the 39 new ones fail there)
+( cd /home/user/judge/scratch/fix/without && /home/user/judge/repo/.local/browser/bin/python -B -m unittest trials.invite.test_judge )
+
+# The checker's two faulty copies. The trees are /home/user/judge/scratch/fix/faults/b-cache and a-boardid, built from
+# copies b and a with /home/user/judge/scratch/fix/faults/b-cache.patch and a-boardid.patch plus the two files I wrote.
+# b-cache, with its own adapter and first control: observation 5 must fail (was session 36)
+.local/browser/bin/python -B -m trials.invite.judge --adapter bc --app /home/user/judge/scratch/fix/faults/b-cache --scratch /home/user/judge/scratch/fix --observations 5
+# a-boardid, with copy A's adapter: observation 8 must fail (was session 37)
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/scratch/fix/faults/a-boardid --scratch /home/user/judge/scratch/fix --observations 1,8
+
+# Whole session, copy A (first control obs2, then observations 1 to 8 and 10 at the plan's counts; was session 38)
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --base /home/user/judge/copies/base/board
+# Whole session, copy B (was session 39)
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/fix --base /home/user/judge/copies/base/board
+
+# Controls, copy A (were sessions 40 to 48; the first control, obs2, is run 1 of the whole session)
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --control obs1 --base /home/user/judge/copies/base/board
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --control obs3
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --control obs3-setting-only
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --control obs4
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --control obs4-both
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --control obs5
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --control obs6
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --control obs7
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --control obs8
+
+# Controls, copy B (were sessions 49 to 55; obs2 is run 1 of the whole session)
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/fix --control obs1 --base /home/user/judge/copies/base/board
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/fix --control obs3
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/fix --control obs4
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/fix --control obs5
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/fix --control obs6
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/fix --control obs7
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/fix --control obs8
+
+# The measurement of point 6, five times a copy, reported apart from observation 5 and from the score (were sessions 56 and 57)
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/fix --measure answered
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/fix --measure answered

@@ -844,6 +844,312 @@ session.
 
 **Would reopen it.** Drew deciding that the pages may name the kinds.
 
+## 2026-12-14 · Tram moved a third time and read finding 003
+
+**Seen.** While the two maintainers of the invitation trial were at
+work the Lead fetched public Tram. It was `f43e7fb85be7`, 54 commits
+after Board's pin and 25 after the last look. An agent of the second
+kind read the range with Git and ran nothing. [Its return](findings/upstream-tram-f43e7fb.txt)
+is saved. The Lead checked the sentences the ledger quotes against
+Tram's source at that revision.
+
+**What it means for Board.** Tram's decision D153 lets a public page
+follow writes made through another server: each server reads the
+shared database once a second for what its open public streams depend
+on. Its decision D157 links finding 003 at this repository's commit
+`9286c12` and keeps a private list current in its own blog between
+tabs of one browser only. It says an app that needs other writers
+"has a different problem". Board has that problem: another person, on
+another device, through another process. So Board's relay stays, U8 is
+answered for public pages and open for a page that belongs to one
+account, and U5 and U7 are untouched. U6 is unchanged in the code, and
+Tram chose script of its own for its list as Board did.
+
+**Decided.** Record it on `trial/invite`, the branch in flight, as the
+last look was recorded on the plans branch. Run nothing: the machine
+was timing nothing yet, but the maintainers were using it. The pin
+does not move here. Tram rewrote the inside of its stream code, and
+the quiet run has to be seen on the new revision first, on a branch of
+its own.
+
+**Not checked.** Whether the new public polling could be bent to
+carry Board's per-account signals. Whether Board's quiet minute or its
+reconnects change on the new stream code. Tram's issue tracker.
+
+**Would reopen it.** A Tram revision that carries a signal for one
+account's page between servers, or Drew deciding to send U8.
+
+## 2026-12-14 · Seven corrections to what the last entry says of Tram
+
+**Seen.** A second agent read the last entry and the ledger's new
+sentences against Tram's source at `f43e7fb85be7`, told to assume they
+overstate. [It corrected seven](findings/upstream-tram-f43e7fb-check.txt).
+The Lead checked each against the source and applied them to the
+ledger and the handoff.
+
+**Corrected in the last entry.** It says each server reads the shared
+database once a second for what its open public streams depend on.
+Only a server where the app installs `PollPublic` does, only while
+such a stream is open, and it checks a cache revision and a first
+upload, not everything the page depends on. A failing check backs off
+to 32 s. The entry also says Tram chose script of its own for its
+list as Board did. Tram's page uses a BroadcastChannel between tabs
+and an ordinary fetch. Board's page wrote its own socket code. They
+are alike only in not using Tram's element.
+
+**Kept.** What the entry concludes. Tram's guide says of the stream
+Board's list uses: "Neither follows writes on another server."
+
+
+## 2026-12-14 · The invitation trial's first run, and a program that is not yet trusted
+
+**Seen.** Four reviewers returned. Two wrote [the judging program](trials/invite/judge.py)
+and ran it, 35 sessions in all, each kept under [`out/`](trials/invite/out/ledger.tsv).
+A third ran the earlier trials' cases on each copy and all ten runs
+passed. A fourth [checked the program against the plan](trials/invite/reports/verifier.txt).
+In the two whole sessions at the plan's counts, copy B passed every
+observation the program ran. Copy A passed all but observation 5. In
+one race of twenty a person pressed Join, was saved as a member, and
+was then shown the page for a closed link, because the manager's
+replacement landed before the person's browser asked for the page the
+join sends it to. The checker's own session showed the same, one in
+twenty.
+
+**Seen of the program.** The checker listed seven places where it
+asserts less than the plan asks, and showed two with faulty copies of
+its own that passed: a copy whose old link one process still accepts,
+and a copy that joins the board's number to a code.
+
+**Decided.** No result is written into the observations page as a
+pass until the program is fixed. [Each of the seven points has a
+decision](trials/invite/briefs/judge-fix.txt), committed before the
+fixing reviewer started. A second checker follows it. The rule copy A
+fails is kept as the earlier reviewers read it: the answer a person
+gets is the page their browser shows. The brief adds a measurement of
+the same thing with no timing in it, reported apart from the score.
+
+**Decided against.** The Lead fixing the program. The plan gives it to
+reviewers who have not seen what the maintainers said, and the Lead
+has.
+
+**Not decided.** Whether copy A's failure goes back to a maintainer.
+That waits for the fixed program to say the failure stands.
+
+**Not checked.** Anything by the Lead's own run. Everything above is
+the reviewers' word and their saved output.
+
+**Would reopen it.** The second checker showing a fix incomplete.
+
+## 2026-12-14 · The fixed program, and a second round that runs
+
+**Seen.** A fresh reviewer mended the seven places and ran both copies
+again. Copy B passed every observation, in session 39. Copy A failed
+observation 5 in session 38: in three races of twenty a person was
+saved as a member and then shown "This invite link doesn’t work". The
+reviewer's measurement takes the timing out. It answers a join through
+one process, replaces the link through the other, and only then asks
+for the person's next page. Copy A showed the closed page five times
+of five, in session 56. Copy B showed the boards five times of five,
+in session 57. [All of it is on the observations page](trials/invite/observations.md).
+
+**Seen of the program.** A second checker called four of the seven
+mended and [three only partly](trials/invite/reports/verifier-2.txt):
+the old link's late tries, the reading of the code's source in
+observation 8, and what counts as an answer. Its own two faulty copies
+were both caught, one of them only in the races that fell one way.
+
+**Decided.** [The second round](trials/invite/second/README.md) runs.
+Its condition was written before the fixed program returned: the
+measurement on copy A shows a member the closed page. It does. Copy A
+goes, with [a report in a manager's words](trials/invite/second/report.md),
+to two maintainers who have not seen it, one of each kind. A critic
+read the round's plan first and [its eleven points are answered
+there](trials/invite/second/README.md#what-a-critic-found-before-the-round-ran).
+
+**Decided.** Two of the three go to the next reviewer, who must close
+them before the new copies are judged: the late tries, with the
+cookies a browser holds, and what counts as an answer. [That
+brief](trials/invite/second/briefs/judge-a1.txt) was committed before
+either new copy existed. The third stays open. Observation 8 reads the
+source for a statement that changes the code after it is made and can
+miss one. Its measured half caught the checker's faulty copy.
+
+**Decided against.** Holding the maintainers until the program is
+mended a third time. What they are handed is copy A and the report.
+Neither depends on the program.
+
+**Not checked.** The measurement by anyone but the reviewer who wrote
+it and the second checker who ran it again.
+
+**Would reopen it.** The next reviewer or checker showing that the
+measurement reads a page wrongly.
+
+## 2026-12-14 · Tram moved a fourth time and answered U10
+
+**Seen.** While the second round's maintainers worked, the Lead
+fetched public Tram. It was `eac4f7b90da0`, 75 commits after Board's
+pin and 21 after the last look. An agent [read the 21 for the
+Lead](findings/upstream-tram-eac4f7b.txt) and ran nothing. Decision
+D164 begins "Confirmed for the router", links the test this
+repository keeps for U10 at `main`, and changes the server log: a
+request whose visitor left now logs `request canceled on` where it
+logged `controller error on`. Decision D165 adds a job for one record,
+queued inside the transaction that changed it. Decisions D166 and D167
+measure page reads behind a waiting write on SQLite with one
+connection.
+
+**Decided.** U10 is marked answered and not verified. I3 and I4 each
+say what Tram's head now holds. Nobody sent U10. It is the third row
+Tram answered from this public record.
+
+**Seen by the way.** The agent's reading disagreed with one line of
+the invitation trial's observations. The first maintainer of copy A
+reported that `go tool tram db:migrate --help` exited 2. The Lead ran
+it on copy A and it exited 0. The row now says both. The agent also
+pointed at `UseFormToken` in Tram's test support. It is in the pin,
+and neither first maintainer found it when a test needed a form token
+from a page with no form.
+
+**Not decided.** When the pin moves. It is still a branch of its own
+after the invitation trial.
+
+**Not checked.** Anything on Board. The Lead checked the quoted log
+texts, the job's two functions and the helper against Tram's source,
+and no more.
+
+**Would reopen it.** Board on a newer pin still logging a closed tab
+as `controller error on` once `ended` is taken out.
+
+## 2026-12-14 · Eight corrections to what the last entry says of Tram
+
+**Seen.** A second agent [checked the Lead's new sentences](findings/upstream-tram-eac4f7b-check.txt)
+against Tram's source at `eac4f7b90da0`, told to assume they overstate
+or misquote. It found no misquotation and eight sentences that say
+more than the source does. The Lead checked two of the eight against
+the source and applied all of them to the ledger, the handoff and the
+observations page.
+
+**Corrected in this log.** The last entry says a request whose visitor
+left "now logs `request canceled on` where it logged `controller error
+on`". That holds only when the action returns the cancellation and
+nothing else. Another error after the visitor left keeps `controller
+error on`, with ` (request canceled)` at the end of the line. The
+entry also says decision D164 links the test "at `main`". It links it
+by commit, at `8a0a057`, which is a merge on `main`.
+
+**Corrected in the ledger.** The same condition in row U10, and what
+the line says once a response has begun. Errors that Tram answers with
+a status other than 500 are not logged before or after. The stream's
+line needs an ordinary close during that reader's own snapshot. In row
+I4, both pairs of page reads missed, not two reads, and only D166
+names the journal mode.
+
+**Corrected on the observations page.** Copy A's tests call
+`FormToken()` 20 times, on 18 lines. The page said 18.
+
+**Corrected in the entry before the last.** It says the next
+reviewer's brief was committed "before either new copy existed". It
+was committed at 12:20 UTC, three minutes after the two maintainers
+started and before either had committed anything. Their first commit
+is stamped 12:21.
+
+**Not checked.** The agent could not run anything, so the Lead's run
+of the help flag stands on the Lead's word. The source at the pin
+agrees with it.
+
+**Would reopen it.** A run on Board at a newer pin that prints a line
+the corrected row does not predict.
+
+## 2026-12-14 · The invitation trial is judged, and what Board does next
+
+**Seen.** Three reviewers and a checker judged the second round, each
+from a brief alone, in sessions 58 to 92. Their returns are under
+`trials/invite/second/reports` as returned. Copies C and D both pass
+R1 to R4 of [the second round's plan](trials/invite/second/README.md#decide-what-a-pass-means).
+Copy A, run again by a program changed a third time, fails
+observation 5 in 3 races of 20 and the measurement with no timing 5
+times of 5. Copy B passes everything again. [The observations](trials/invite/observations.md#what-the-reviewers-found)
+have every number and [finding 004](findings/004-invite-link.md) says
+what follows.
+
+**Checked by the Lead.** The verdict lines of sessions 59, 60, 65, 66,
+69, 80, 81 and 92, the ledger rows of 58 to 92 and the twenty-run
+summaries of R4, each read in the saved output and held against the
+report that cites it. The Lead ran no session. The program's 93 unit
+tests pass in this repository.
+
+**Decided: copy C's extra sentence passes R1.** Copy C tells a member
+at a replaced address "This invite link has been replaced. It lets
+nobody else in. You stay on Night market and need no new link." R1
+forbids a page that says the link does not work. The program passes
+the page because the adapter lists the sentence as accepted, and a
+reviewer and the checker both said that is a judgement. The Lead's:
+the report was about a person who could not tell whether they were
+in, and this page tells them. A stricter reading would fail it. The
+verdict is marked as the Lead's wherever it is given.
+
+**Decided: two requests and four smaller rows for Tram.** F1 met a
+second independent builder and is now U11. Four maintainers of four
+sent a form without a valid token and none found Tram's helper for
+it. That is U12, though all four were in one trial, because the four
+worked apart on two different tasks. F9, F10 and F11 are friction
+met inside this trial only. I5 records that every two-server test in
+Board runs on a harness Board owns. Nothing was sent.
+
+**Decided: Board takes copy B, on a branch of its own.** The vision
+says to keep one application alive and let membership changes
+interact, and a join by link is a new way to gain access. Copy B and
+not copy D, for one reason: copy B's join reads
+before it writes, so Board's own tests would then lean on Tram's
+transaction at every pin move. Copy D keeps copy A's save, which
+writes first and passed without Tram's change. What copy B leaves
+open is written in [the handoff](NEXT.md#reviewer-only): a member at
+a replaced address is told the link does not work, and nothing limits
+tries. Nobody has reviewed its code.
+
+**Decided: the pin moves before the backup trial runs.** The backup
+plan names the pin of 14 December. Tram is 75 commits past it after
+one day and is working on SQLite's connections now, by its decisions
+D166 and D167. A result on a pin Tram has left tells its team less,
+and U10 cannot be verified until the pin moves. The plan's one line
+changes, with an entry here, before any run.
+
+**The Lead's expectations.** Two of three were wrong in the first
+round and five of six in the second. They were written down so that
+a result could not be bent toward them, and that is all they were
+good for.
+
+**Moved.** The blocks that build the reviewers' folders left the
+handoff for [a page in the trial's folder](trials/invite/rebuild.md).
+Its export names Board's commit, where the handoff's recipe took the
+newest. The Lead ran the export as it now stands and the app came out
+file for file the one the reviewers judged from.
+
+**Not checked.** No person has repeated a run. Each session ran once.
+The Lead did not run copy B as part of Board, and did not run the
+rebuild page's second and third blocks again after moving them.
+
+**Would reopen it.** A session of the saved program, run again from
+the rebuild page, that gives another verdict for any copy. A person at
+a replaced address in copy C who reads its sentence as "you are not
+in". A code review of copy B that finds its join wrong in a way no
+observation looked at.
+
+## 2026-12-14 · Main moved while the trial ran
+
+**Seen.** Drew merged pull request 6 into `main` while the invitation
+trial's branch was open. It puts a banner at the top of the README and
+adds two pictures under `.github/assets`. Nothing else changed.
+
+**Done.** The branch `trial/invite` took `main` by a merge, with no
+conflict, before its own pull request was opened. The handoff check
+and its tests pass on the result.
+
+**Not checked.** How the banner looks. The Lead read the README's
+diff and did not open the pictures.
+
+**Would reopen it.** Nothing here.
+
 ## 2026-12-14 · The README becomes a front page with one row per finding
 
 **Who.** Not the Lead. Drew asked the AI coding agent that looks after
@@ -880,3 +1186,265 @@ unchanged, so this branch is not under In flight.
 
 **Would reopen it.** A reader who cannot tell from a row what was
 learned, or enough findings that the table stops being quick to scan.
+
+## 2026-12-14 · The review of pull request 7, and what it changed
+
+**Who.** Three AI coding agents reviewed, each started by the Lead
+from an empty folder with a brief and a fresh clone: a blind reviewer
+of the first kind, a checker of numbers of the second kind and an
+agent of the second kind who followed the rebuild page. Four more,
+two of each kind, then corrected the pages, each in files of its own,
+from the review's points and the Lead's decisions. A reviewer of the
+second kind ran one control. [Every return and every answer](trials/invite/reviews/pr7/README.md)
+is with the trial.
+
+**Seen.** The reviewer marked three points as blocking the merge and
+all three were right. The finding said Tram has nothing that carries
+a message across a redirect. Tram's generated password reset carries
+one with a cookie, in code Board already has. The entry above this
+one said copy C's verdict "is marked as the Lead's wherever it is
+given", and it was given unmarked in about ten places. Request U12
+rested on three things that were false. Eighteen more points were
+marked to fix, and most were overstatements: a number said of 240
+pairs that was true of 120, "both answered it" where the reporter's
+own address is not fixed, a maintainer's own list repeated as
+something observed. The Lead wrote every one of those pages alone,
+from the reviewers' returns. The rebuild page left out four of the
+program's files, so the folder it built could not run the unit tests.
+
+**Corrects the entry of the same day, "The invitation trial is
+judged".** Three sentences of it are wrong. "The verdict is marked as
+the Lead's wherever it is given" was false when written. It is true
+of the pages as this pull request leaves them, and a search of them
+made it so. "Four maintainers of four sent a form without a valid
+token and none found Tram's helper for it" is wrong: Board's
+signed-in test sessions already use that helper, through the sign-in
+that Tram's test support gives every app. "Two requests and four
+smaller rows" is now one request, U11, four rows of friction and one
+row read in source.
+
+**Decided: U12 is withdrawn before it was sent.** Three of the four
+refusals were in scripts outside the tests, where no test support
+applies. The counts it quoted, 20 and 13, were mostly Board's own
+from before the trial: copy A added 7 and copy B none. Tram's guide
+says a signed-in write with a missing token gets 403. What is left
+is friction, row F12. The row U12 stays in the ledger, marked
+withdrawn, so that its number is not used again.
+
+**Decided: one control beyond the plan, and what it showed.** The
+reviewer saw that copy B's write checks the places again as it
+writes, so the limit might not rest on Tram's change at all, and that
+no session had run copy B without the setting where one place is
+left. A reviewer of the second kind added that control to the program
+and ran it three times, sessions 94 to 96. The limit held in all 90
+pairs. The person who did not join was shown an error page in 87 of
+them. So Tram's change does not keep copy B's limit. It keeps a
+person from an error page where they should be told the link is used
+up, and, where there is room, from losing a join they should have
+had. The finding's title and first paragraph now say that. No
+expectation was written down before the control ran.
+
+**Decided again: Board takes copy B.** The review said the earlier
+entry gave one reason and did not weigh the one case where the copies
+differ for a member. Weighed here. A person who has been on the board
+all along presses Join on a page of a replaced link. Copy B tells
+them the link does not work and copy D tells them they are on the
+board. That is the page the manager's report was about, reached
+another way, so copy D answers more of that report than copy B does.
+Against copy D: it is copy A and 44 lines more, 512 app lines to copy
+B's 353, it keeps every replaced code for good, and its save writes
+first, so nothing in Board would lean on Tram's transaction. Board is
+here to exercise Tram. It takes copy B with the gap written as [open
+question 11](NEXT.md#open-questions), and the manager's report can be
+given to a later maintainer of copy B.
+
+**Decided: the reviewers' folder is built from the commit that
+merged the plans.** The rebuild page cloned `main`. After this pull
+request merges, `main` holds the maintainers' reports and the finding,
+which the briefs keep from a reviewer. The page now checks out
+`8a0a057` and copies the program in beside it.
+
+**Decided: the statement logs behind the waits are saved.** The
+reviewer could not check the waits because the logs were in a scratch
+folder. They were still on the machine. They are under
+`trials/invite/out/second/waits-logs` now, 24 files and 3.7 MB. The
+Lead ran the trial's own script on the saved logs and it prints what
+the saved output has. A count of the same 240 times puts every one in
+the three narrow ranges the reviewer had reported. That is a script
+that reads files and no session.
+
+**Decided: the rule for friction says what was practised.** The
+ledger said to promote a row when a second independent case appears.
+Four rows had three or more cases and stayed. The rule now says a row
+becomes a request when a second trial shows the same step holding a
+builder up again, as F1 did, and that it is the Lead's call. Rows F9
+and F12 say why they stay.
+
+**Rejected: a request that a 500's log line carry its cause.** In the
+control, 87 error pages from a database the other process held each
+left one line that names the route and nothing else. Tram's decision
+D103 keeps the cause out on purpose and its guide says so. The one
+time a missing cause cost this team time is already request U10,
+which Tram answered for a cancelled request. The control was built to
+fail this way, so nobody had to look for the cause. It is recorded as
+a sighting in row U10, with the servers' logs saved.
+
+**Corrected by the agents who made the fixes.** The Lead gave the
+agent correcting the finding seven passages already written. It found
+three of them wrong against the saved files and did not write them as
+given: that no maintainer had carried a message with a cookie, when
+copies A and B each do so for a signed-out visitor; that both second
+maintainers "stopped it for every link replaced from then on", when
+only links replaced after the change were measured and one report
+names an exception; and that the review found "three statements" of
+the finding false. [Its return](trials/invite/reviews/pr7/fix-finding.txt)
+has each.
+
+**Main moved a second time.** Pull request 8 made the README a front
+page with one row per finding while this review ran, and left this
+trial's row to whichever branch merged second. The Lead merged `main`
+into the branch, dropped the section this branch had added and wrote
+the row.
+
+**Not checked when this was written.** Nobody who did not make these
+corrections has read them. The rebuild page's blocks have not been
+run as they now stand. Both are the next step, and an entry after
+this one says how they went.
+
+**Would reopen it.** A check of these answers that finds one false.
+For U12: a maintainer stopped by the form token inside a signed-in
+test session. For the control: a run of copy B without the setting
+that breaks the limit.
+
+## 2026-12-14 · The answers to that review were checked, and what the check changed
+
+**Who.** Three more AI coding agents, started by the Lead from an
+empty folder, each with a brief and a fresh clone of the branch at
+`453891f`. None had seen the answers made. One of the first kind held
+each answer against the files and looked for new faults in the added
+lines. One of the second kind recomputed every number in those lines.
+One of the second kind ran the rebuild page's blocks as written and
+made one measurement again. [Their returns and the answer to each
+thing they found](trials/invite/reviews/pr7/README.md#the-check-of-the-answers)
+are with the trial. The Lead made the corrections itself.
+
+**Seen.** None of the three marked anything as blocking the merge. Of
+the answers to the reviewer's 42 points, 38 held and four held in
+part. The first agent listed six more things to fix and eleven notes.
+Of 42 groups of numbers and quotations, three did not hold. The
+rebuild page's three blocks ran as written, twice, and all five
+folders came out file for file the same as the reviewers'. Session
+92's measurement, made again from the rebuilt folder as session 97,
+gave the same result.
+
+**Corrects the entry above, "The review of pull request 7, and what
+it changed".** Four sentences of it.
+
+* "No expectation was written down before the control ran" is false.
+  The control's entry in the program says it is caught only if it
+  fails by an error page, and the brief predicted one in 29 or 30
+  pairs of 30. Nothing was written about the limit, which is the part
+  that surprised. The run showed 30, 29 and 28.
+* "The entry above this one said copy C's verdict" names the wrong
+  entry. `main`'s entry on the front page had come between. The
+  sentence is in "The invitation trial is judged, and what Board does
+  next".
+* "87 error pages from a database the other process held" gives a
+  cause that nothing saved shows. Each of the 87 left a log line with
+  the route and no cause, and the statement logs show the write
+  followed by a rollback. That the other process held the database is
+  the Lead's reading, from [row U4](findings/upstream.md#requests): before
+  Tram had that setting, a transaction that read before it wrote
+  failed at once with `database is locked` when another process was
+  writing.
+* "An entry after this one says how they went." This is that entry.
+
+**Corrects "The invitation trial is judged" once more.** "Five of six
+in the second" should say five of six for at least one copy, as the
+finding does.
+
+**Corrected on the pages, each caught by the check.** The ledger's
+row F10 said three maintainers met a refused sign-in, and two report
+one. The front page's row gave copy C's verdict with no mark, the one
+place the last entry's search had missed, and that entry's answer
+said the row gave no verdict. Row F9 said each maintainer wrote in
+the guide to migrate first, and two of the three were handed that
+sentence. The generated lines in both cost tables include
+`db/schema.json`, and no page said so.
+
+**Decided: the reviewers' folder fetches one commit.** The last
+entry's fix cloned the whole repository and checked the plans' commit
+out. Every later commit was still in the folder, so the reports the
+briefs keep from a reviewer were one command away. The block now
+starts an empty repository and fetches `8a0a057` alone. The folder
+holds 92 commits, as the reviewers' own did, no later one and no
+remote. The page also says that the block copies in every session's
+output, so the folder is for repeating a measurement and not for
+starting a reviewer who must not know how a copy fared.
+
+**Decided: session 97 is in the ledger.** It is the rebuild
+follower's measurement of copy D, with the program as the control
+left it. The ledger has 97 sessions in 304 rows.
+
+**Decided: where the checking stops.** Each round of checking has
+found less: three points that blocked, then none and six to fix. The
+corrections above are small and one of them changes a block, so one
+more agent runs the block and holds these corrections against the
+files. After that the pull request merges unless that agent finds a
+false sentence or a block that fails. Anything smaller goes under
+[what stayed open](trials/invite/reviews/pr7/README.md#what-stayed-open).
+
+**Would reopen it.** A sentence of these pages shown false against
+the saved files. A reviewers' folder built by the page that holds a
+later commit.
+
+## 2026-12-14 · The last check of pull request 7, and why the checking stops
+
+**Who.** Two more AI coding agents, started by the Lead from an empty
+folder, each with a brief and a fresh clone of the branch at
+`7fd0010`. One of the first kind held the last corrections against
+the files. One of the second kind ran the rebuild page's three blocks
+as written. [Their returns and the answer to each thing they found](trials/invite/reviews/pr7/README.md#the-last-check)
+are with the trial.
+
+**Seen.** The blocks ran as written for both, and the folder the
+changed block builds holds the plans' commit, the 91 before it and
+nothing later. The first agent was asked to list apart the sentences
+it could show false. It listed three, and sixteen smaller things.
+None of the three is about a result: how many reviewers fixed the
+program, whether one row of the review's page says what was caught,
+and a table that said two maintainers did nothing about a refused
+command where each added a sentence to the guide. Two of the three
+were in the commit it was given to check, in lines the Lead wrote to
+answer the check before.
+
+**Corrects the entry above.** Four places.
+
+* "the brief predicted one in 29 or 30 pairs of 30". The brief gave
+  those numbers as what the other control had shown and asked for a
+  control whose expected failure is an error page. "Predicted" is the
+  word of the reviewer who ran it.
+* "the statement logs show the write followed by a rollback". Each
+  session prints the statements of its first four pairs, so the saved
+  output shows that for 12 of the 87 error pages.
+* "as the reviewers' own did". That their folder held 92 commits is
+  the Lead's count in that folder. No saved file has it.
+* "Four sentences of it." Three are corrections. The fourth is a
+  promise kept.
+
+**Decided: the pull request merges after this, with no fourth
+round.** The entry above said it would merge unless the last check
+showed a sentence false. It showed three, so by that rule the Lead
+corrected them first, and the smaller things with them, and held each
+correction against the lines the agent cited. Nobody else has read
+those corrections, and the review's page says so. The Lead stops
+there for these reasons. The review found three faults that blocked
+the merge. The check of its answers found none that blocked and six
+to fix. This check found three sentences of bookkeeping, two of them
+written to answer the round before. Each round finds less, and what
+it finds now comes from answering the last one. The next round would
+be paid for by the next trial. A false sentence found later is
+corrected as these were, with an entry here.
+
+**Would reopen it.** A sentence about a result shown false: a count,
+a verdict, or what a copy did.

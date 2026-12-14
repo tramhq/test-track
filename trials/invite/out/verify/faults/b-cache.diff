@@ -1,0 +1,48 @@
+diff -ru /home/user/judge/copies/b/board/app/controllers/invitations.go ./app/controllers/invitations.go
+--- /home/user/judge/copies/b/board/app/controllers/invitations.go	2026-12-14 08:59:43.000000000 +0000
++++ ./app/controllers/invitations.go	2026-12-14 10:54:57.496085992 +0000
+@@ -28,6 +28,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
++	models.ForgetInvites(boardID)
+ 	if _, err := models.SaveInviteLink(ctx, session.ID, boardID, people); err != nil {
+ 		return err
+ 	}
+diff -ru /home/user/judge/copies/b/board/app/models/invitations.go ./app/models/invitations.go
+--- /home/user/judge/copies/b/board/app/models/invitations.go	2026-12-14 08:59:43.000000000 +0000
++++ ./app/models/invitations.go	2026-12-14 10:54:57.495951821 +0000
+@@ -72,12 +72,20 @@
+ 	}
+ 	var board Board
+ 	var member, open bool
++	// A link this process has shown already names its board: look it up by board.
++	where, key := "i.token = $1", any(token)
++	if id, ok := recentInvites.Load(token); ok {
++		where, key = "i.board_id = $1", id
++	}
+ 	err := ctx.DB().QueryRowContext(ctx, `
+ 		SELECT b.id, b.name,
+ 		       EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2),
+ 		       i.joins < i.max_joins
+ 		FROM invitations i JOIN boards b ON b.id = i.board_id
+-		WHERE i.token = $1`, token, visitor).Scan(&board.ID, &board.Name, &member, &open)
++		WHERE `+where, key, visitor).Scan(&board.ID, &board.Name, &member, &open)
++	if err == nil && open {
++		recentInvites.Store(token, board.ID)
++	}
+ 	switch {
+ 	case errors.Is(err, sql.ErrNoRows):
+ 		return Board{}, InviteUnusable, nil
+@@ -108,8 +116,8 @@
+ 	var boardID int64
+ 	err = ctx.DB().QueryRowContext(ctx, `
+ 		UPDATE invitations SET joins = joins + 1
+-		WHERE token = $1 AND board_id = $2 AND joins < max_joins
+-		RETURNING board_id`, token, board.ID).Scan(&boardID)
++		WHERE board_id = $1 AND joins < max_joins
++		RETURNING board_id`, board.ID).Scan(&boardID)
+ 	if errors.Is(err, sql.ErrNoRows) {
+ 		return Board{}, InviteUnusable, nil
+ 	}
+Only in ./app/models: invite_cache.go

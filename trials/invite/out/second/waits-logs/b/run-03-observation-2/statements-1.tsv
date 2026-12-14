@@ -1,0 +1,620 @@
+1797254304232054699	connect	
+1797254304232505331	query	SELECT count(*) FROM tram_migrations WHERE version IN ($1, $2)
+1797254304232627398	exec	SELECT id, queue, available_at, attempts, sender, recipient, subject, body FROM _tram_mail WHERE false
+1797254304232690066	exec	SELECT id, queue, name, available_at, attempts, scheduled FROM _tram_jobs WHERE false
+1797254304232704412	exec	SELECT queue, name, expression, next_at FROM _tram_schedules WHERE false
+1797254304912912264	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254304913527122	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254305018469834	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305018735314	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305018787824	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254305051860779	begin	
+1797254305051970098	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254305052131960	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254305052177082	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254305052213412	commit	
+1797254305055872759	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305056071816	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254305153435690	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305153668628	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254305306321426	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305306662664	begin	
+1797254305306683149	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254305306726763	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254305306898277	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254305306948626	commit	
+1797254305307788206	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254305311829787	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305312066714	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254305763572673	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254305763901721	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254305867570920	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305867890301	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305867943455	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254305900095924	begin	
+1797254305900189086	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254305900336237	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254305900425636	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254305900510316	commit	
+1797254305904256179	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305904541123	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254305997622183	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254305997923952	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254306150241615	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254306150604876	begin	
+1797254306150629691	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254306150682132	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254306150847130	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254306150913044	commit	
+1797254306151793512	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254306156462265	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254306156690117	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254306615126850	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254306615375637	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254306717490644	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254306717790051	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254306717846275	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254306740933948	begin	
+1797254306741069511	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254306741282813	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254306741341170	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254306741382424	commit	
+1797254306744914553	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254306745149711	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254306841230423	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254306841501625	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254306997376222	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254306997681349	begin	
+1797254307001083783	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254307001254640	commit	
+1797254307521779496	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254307522137682	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254307668723592	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254307669203282	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254307669372313	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254307692809961	begin	
+1797254307692911142	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254307693062342	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254307693112642	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254307693145821	commit	
+1797254307697196392	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254307697357906	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254307789072345	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254307789528934	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254307956113754	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254307956391485	begin	
+1797254307957631780	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254307957762879	commit	
+1797254308398765025	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254308399011798	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254308501043608	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254308501279960	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254308501332856	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254308523048400	begin	
+1797254308523143822	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254308523285066	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254308523326472	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254308523357169	commit	
+1797254308526842259	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254308527029470	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254308612773840	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254308613267488	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254308764905922	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254308765200378	begin	
+1797254308765225868	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254308765284112	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254308765455440	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254308765502062	commit	
+1797254308766199020	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254308770920177	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254308771071587	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254309212813829	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254309213240427	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254309317444006	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254309317762773	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254309317870773	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254309341076629	begin	
+1797254309341191719	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254309341346583	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254309341431905	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254309341468530	commit	
+1797254309344764416	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254309344966970	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254309439828701	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254309440057283	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254309591875623	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254309592145149	begin	
+1797254309592163912	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254309592209142	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254309592335485	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254309592375837	commit	
+1797254309593281203	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254309597621937	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254309597843406	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254310105474014	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254310105785751	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254310218755910	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254310219028149	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254310219077725	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254310243539093	begin	
+1797254310243646256	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254310243827553	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254310243878668	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254310243912162	commit	
+1797254310247977970	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254310248147320	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254310350160624	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254310350868412	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254310508758884	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254310509325785	begin	
+1797254310510620779	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254310510724543	commit	
+1797254310996368377	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254310996953115	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254311117816140	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254311118073846	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254311118124816	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254311147888186	begin	
+1797254311148005524	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254311148182317	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254311148228783	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254311148261532	commit	
+1797254311152301313	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254311152537720	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254311261822695	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254311262146290	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254311421475458	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254311421810684	begin	
+1797254311425207465	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254311425323488	commit	
+1797254311891805637	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254311892117438	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254312001269534	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312001556347	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312001605199	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254312025333108	begin	
+1797254312025466967	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254312025635904	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254312025694182	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254312025731926	commit	
+1797254312029738432	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312029904294	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254312125986546	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312126275986	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254312279917969	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312280203075	begin	
+1797254312280223544	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254312280274846	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254312280452249	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254312280500368	commit	
+1797254312281250397	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254312285769905	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312285948709	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254312724424677	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254312724683363	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254312818517379	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312818773649	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312818821404	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254312841148347	begin	
+1797254312841250522	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254312841457537	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254312841506632	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254312841541218	commit	
+1797254312845320342	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312845518187	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254312957263334	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254312957636446	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254313117597509	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254313118113975	begin	
+1797254313121591483	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254313121719247	commit	
+1797254313608088130	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254313608458912	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254313717077364	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254313717332644	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254313717378907	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254313738811351	begin	
+1797254313738906031	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254313739041017	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254313739094728	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254313739133580	commit	
+1797254313741875237	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254313742039073	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254313826770963	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254313827058559	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254313979046805	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254313979347166	begin	
+1797254313979369512	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254313979449771	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254313979586887	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254313979630230	commit	
+1797254313980505074	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254313985249203	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254313985419055	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254314447283312	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254314447533806	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254314550284806	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254314550551185	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254314550599606	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254314571984621	begin	
+1797254314572069519	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254314572234381	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254314572280150	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254314572311107	commit	
+1797254314575231548	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254314575426714	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254314655075066	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254314655321771	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254314805765349	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254314806037419	begin	
+1797254314807184196	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254314807286912	commit	
+1797254315284578535	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254315284810221	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254315383647659	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254315383991228	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254315384063908	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254315405527118	begin	
+1797254315405618210	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254315405758000	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254315405815946	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254315405850195	commit	
+1797254315408621978	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254315408772021	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254315501224507	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254315501513701	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254315648940678	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254315649230531	begin	
+1797254315649252668	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254315649303119	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254315649461451	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254315649506591	commit	
+1797254315650165939	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254315654818575	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254315654992299	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254316085724602	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254316085967866	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254316184324189	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254316184604061	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254316184652884	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254316206601945	begin	
+1797254316206705289	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254316206869082	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254316206915457	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254316206951082	commit	
+1797254316210102207	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254316210291379	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254316288304796	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254316288576171	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254316433085436	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254316433335772	begin	
+1797254316436675769	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254316436741570	commit	
+1797254316852198366	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254316852470817	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254316950272885	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254316950563016	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254316950618182	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254316972446439	begin	
+1797254316972531649	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254316972673332	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254316972715255	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254316972745732	commit	
+1797254316975428512	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254316975596387	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254317058537802	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254317058779269	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254317206499980	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254317206792952	begin	
+1797254317206812872	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254317206861608	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254317207003011	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254317207047026	commit	
+1797254317207803740	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254317212138597	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254317212263750	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254317636289425	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254317636606219	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254317733766675	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254317734028534	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254317734083932	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254317755997660	begin	
+1797254317756094316	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254317756247981	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254317756294191	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254317756327090	commit	
+1797254317759325897	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254317759523509	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254317838482114	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254317838698636	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254317986959575	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254317987205656	begin	
+1797254317987227657	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254317987273852	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254317987420681	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254317987466236	commit	
+1797254317988152470	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254317992444916	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254317992582153	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254318434129949	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254318434404298	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254318533175756	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254318533460748	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254318533516454	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254318554690474	begin	
+1797254318554781264	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254318554927642	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254318554976093	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254318555010014	commit	
+1797254318557787164	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254318557940257	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254318638137215	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254318638949338	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254318782905040	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254318783175242	begin	
+1797254318783195324	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254318783243843	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254318783400282	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254318783446055	commit	
+1797254318784115413	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254318788627828	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254318788790194	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254319199292765	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254319199577955	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254319300126773	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254319300398200	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254319300466098	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254319321980710	begin	
+1797254319322075892	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254319322211863	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254319322267546	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254319322303589	commit	
+1797254319325138350	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254319325286606	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254319409229894	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254319409493472	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254319555459956	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254319555727852	begin	
+1797254319559022926	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254319559094439	commit	
+1797254319986264571	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254319986521623	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254320083162762	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254320083423735	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254320083477146	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254320105104269	begin	
+1797254320105200380	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254320105335147	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254320105406432	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254320105449568	commit	
+1797254320108185540	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254320108344535	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254320190807138	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254320191067269	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254320336946478	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254320337240602	begin	
+1797254320340576928	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254320340666064	commit	
+1797254320762668116	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254320762929211	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254320849905572	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254320850154136	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254320850200674	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254320871423586	begin	
+1797254320871514709	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254320871658911	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254320871704391	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254320871735606	commit	
+1797254320874411152	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254320874582920	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254320956080762	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254320956275981	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254321103518869	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254321103761546	begin	
+1797254321104944386	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254321105010195	commit	
+1797254321537787237	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254321538021365	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254321632979937	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254321633219529	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254321633266989	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254321654587201	begin	
+1797254321654684911	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254321654844301	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254321654892210	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254321654927901	commit	
+1797254321657802700	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254321657964369	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254321742402262	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254321742631512	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254321895544120	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254321895840361	begin	
+1797254321897041094	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254321897202533	commit	
+1797254322324013652	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254322324351847	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254322416523507	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254322416776458	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254322416845641	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254322439207615	begin	
+1797254322439305110	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254322439478472	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254322439548474	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254322439582627	commit	
+1797254322442418196	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254322442596489	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254322526853773	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254322527100946	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254322673043311	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254322673308814	begin	
+1797254322673328414	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254322673397974	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254322673547626	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254322673597160	commit	
+1797254322674267789	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254322678717026	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254322678848872	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254323110418346	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254323110678455	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254323199680221	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254323199927303	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254323199991634	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254323222094727	begin	
+1797254323222188062	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254323222329610	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254323222401922	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254323222434637	commit	
+1797254323225485567	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254323225661219	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254323307998290	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254323308466301	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254323454956424	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254323455232498	begin	
+1797254323458576315	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254323458693463	commit	
+1797254323888709527	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254323889040062	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254323984179434	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254323984525097	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254323984606473	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254324006416322	begin	
+1797254324006511301	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254324006667645	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254324006737262	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254324006785551	commit	
+1797254324009690591	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254324009882357	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254324097529593	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254324097851475	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254324250412492	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254324250686607	begin	
+1797254324253957045	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254324254051301	commit	
+1797254324692447457	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254324692678413	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254324782939048	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254324783178036	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254324783223279	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254324804291415	begin	
+1797254324804425204	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254324804563432	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254324804619798	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254324804653748	commit	
+1797254324807327265	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254324807516672	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254324887770088	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254324888016569	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254325037279942	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254325037588766	begin	
+1797254325038808166	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254325038942145	commit	
+1797254325461501547	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254325461850269	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254325549388280	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254325549627100	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254325549672343	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254325570975261	begin	
+1797254325571068941	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254325571219524	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254325571268307	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254325571300464	commit	
+1797254325574080441	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254325574248699	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254325651142100	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254325651341157	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254325798266567	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254325798566973	begin	
+1797254325798587656	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254325798634887	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254325798763552	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254325798807722	commit	
+1797254325799414778	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254325803907925	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254325804066016	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254326264602699	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254326264872603	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254326349684768	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254326349934847	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254326349980707	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254326371507900	begin	
+1797254326371615432	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254326371773554	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254326371822027	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254326371853872	commit	
+1797254326374833821	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254326375017274	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254326455774099	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254326456095738	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254326600063190	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254326600334038	begin	
+1797254326601557225	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254326601625968	commit	
+1797254327035164352	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254327035422102	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254327132980320	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254327133237600	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254327133290477	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254327154879733	begin	
+1797254327154983446	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254327155146744	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254327155193790	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254327155226041	commit	
+1797254327158269351	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254327158475388	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254327238943498	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254327239258178	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254327383639092	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254327383887158	begin	
+1797254327383907660	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254327383952551	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254327384103937	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254327384149267	commit	
+1797254327385073149	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254327389298470	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254327389471456	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254327818011820	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254327818264895	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254327920137466	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254327920415083	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254327920474802	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254327942898758	begin	
+1797254327942998666	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254327943157083	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254327943216469	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254327943249526	commit	
+1797254327946500056	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254327946705774	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254328027563699	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254328027766816	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254328181913745	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254328182195304	begin	
+1797254328182214932	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254328182261907	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254328182422294	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254328182477337	commit	
+1797254328183137240	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254328187379475	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254328187532390	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id
+1797254328616113186	exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT 100)
+1797254328616392769	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254328716084395	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254328716327492	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254328716415704	query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN 1 ELSE attempts + 1 END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < 5) RETURNING id, salt, verifier
+1797254328737717381	begin	
+1797254328737807702	exec	UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND salt=$2
+1797254328737945192	exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+1797254328737989427	exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, ''), $4)
+1797254328738018420	commit	
+1797254328740706401	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254328740879029	query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+1797254328820520968	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254328820739636	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254328963629794	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254328963911220	begin	
+1797254328963931356	query	SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2), i.joins < i.max_joins FROM invitations i JOIN boards b ON b.id = i.board_id WHERE i.token = $1
+1797254328963993511	query	UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins RETURNING board_id
+1797254328964135013	exec	INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+1797254328964185711	commit	
+1797254328964953232	exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+1797254328969247264	query	SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+1797254328969424282	query	SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''), COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0) FROM boards b JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1 LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id ORDER BY b.name, b.id, peer.display_name, peer.id

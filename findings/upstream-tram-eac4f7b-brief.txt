@@ -1,0 +1,28 @@
+You are reading a public Go framework called Tram for a team that tests it by building one application, Board. The team keeps a ledger of what it would ask of Tram. Tram's public main has moved. Say what moved and which ledger rows it touches. Read only. Build nothing and run nothing.
+
+WHAT YOU HAVE
+- /home/user/review/tram-eac4f7b: a clone of Tram at revision eac4f7b90da0, with history. Board is pinned at 7ecde694adb9. The team last read Tram at f43e7fb85be7.
+- /home/user/review/tt-eac4f7b: a clone of the team's repository. The ledger is findings/upstream.md. The last reading is findings/upstream-tram-f43e7fb.txt. The trial now running is trials/invite: its plan is trials/invite/README.md and what it has shown so far is trials/invite/observations.md. A later trial's plan is trials/backup/README.md.
+
+LIMITS
+- Use only git log, git show, git diff, git grep and plain reads of files in those two folders. Run no build, no test, no server. Write no file. Read nothing else under /home/user or /tmp. Use no GitHub tool, no web fetch and no memory or notes tool. Contact no one.
+- Quote exactly, with the file and line at eac4f7b90da0, whatever a ledger row could rest on. Keep each quotation short. Where you did not find something, say what you searched for.
+
+WHAT TO REPORT
+Facts and observations only, under 1,100 words. No account of your reasoning.
+1. Commits f43e7fb85be7..eac4f7b90da0, oldest first: for each pull request one line, and whether it touches code an application calls (app/, apptest/, db/, jobs/, view/, internal/generate, cmd/tram) or only guides, the blog and checks.
+2. Each decision added or changed in DECISIONS.md in that range: its number and title, one line on what it adds for an application, and every place it names or links the team's repository, with the revision in the link.
+3. Ledger rows. For each of U1, U2, U5 to U10, F1 to F8, I3 and I4: unchanged, or what at eac4f7b90da0 bears on it, with the quotation. In particular:
+   a. U10: what the server log now prints for a request its visitor abandoned and for a query that failed, and for a stream. The exact log texts from the source. Would Board, which today swallows `context canceled` on one route, be able to delete that code?
+   b. I3: what an application now writes to queue a job for one record, and inside which transaction. What an older worker does with it.
+   c. I4 and the backup plan: what D166 and D167 say about a long read or a waiting write on SQLite with one connection, and any new function for a read-only transaction or a second pool (name, file, line, since which commit).
+   d. U4: whether anything changed in how a transaction begins on SQLite since 7ecde694adb9.
+4. For the invitation trial, at eac4f7b90da0 and, where it differs, at 7ecde694adb9:
+   a. Is there any way to carry one message across a redirect to the next page (often called a flash)? Search the source and the guides and say what you searched for.
+   b. `apptest`: what `FormToken` does when the page has no form, with its message. Any helper for sending a POST to a page that has no form.
+   c. The route generator's message when `Form: true` meets a route whose name has a table. Unchanged or not.
+   d. Whether a view can write `else if`. Quote the guide or the generator.
+   e. What `go tool tram db:migrate --help` would print and its exit status, read from the source of cmd/tram and of the starter's cmd/migrate. Say that you read it and did not run it.
+   f. Anything on limiting how often a form may be tried (a rate limit).
+5. Anything else in the range that an application with two server processes on one SQLite file should know before moving its pin from 7ecde694adb9, in at most five lines. Include any generated name that was renamed and any change `go tool tram generate --check` would report.
+6. What you did not read or could not find.

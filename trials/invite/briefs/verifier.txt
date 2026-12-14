@@ -1,0 +1,33 @@
+You are checking a judging program against the plan it claims to carry out. Two reviewers wrote the program and ran it on two changed copies of a small web application called Board. Assume the program lets something through that the plan would not, and find what. You have not seen what the two maintainers said about their work and you must not look for it.
+
+WHAT YOU HAVE
+- /home/user/judge/repo: a clean clone of the project's public repository at main, plus the reviewers' files under trials/invite/: the program, an adapter for each copy, the controls and saved output under out/. The plan is trials/invite/README.md. Read all of it first.
+- /home/user/judge/copies/base/board, /home/user/judge/copies/a/board, /home/user/judge/copies/b/board: Board as handed over and the two changed copies, as plain trees.
+- /home/user/judge/scratch/verify: yours for builds, databases and logs. Leave the rest of scratch as it is.
+- The commands the reviewers gave for running each session and control are at the end of this brief.
+
+LIMITS
+- Read nothing else under /home/user or /tmp. Use no GitHub tool and no memory or notes tool. Commit nothing, push nothing, post nothing, contact no one.
+- Change nothing under /home/user/judge/copies. Change nothing under /home/user/judge/repo except to add files under trials/invite/out/verify/. If you need a changed program, copy it to your scratch folder and change the copy.
+- Shell: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- Python with a browser driver is /home/user/judge/repo/.local/browser/bin/python.
+- The machine has four cores and nothing else is running on it. Run one build or one session at a time. Stop every process you start. A shell command of the form "sleep N; command" is refused here; wait with a loop on a condition instead.
+- Never write a product, company or model name for an AI system in any file.
+
+WHAT TO DO
+1. For each of observations 1 to 8 and 10 and for each control in the plan, find the code that carries it out. List every place where the program asserts less than the plan asks, asserts something else, decides from a response what the plan says to read from the database, applies the crossing rule, the void rule or the first-control rule differently from the plan, or reports a pass the saved output does not support. Give file and line for each.
+2. For each control, compare the control's source with its copy's source. Say whether it changes only what it lists.
+3. Run one whole session for each copy again with the reviewers' commands and compare with their saved output: the same verdict for every observation or not, with the numbers of both runs side by side where they differ. Save your output under out/verify/.
+4. For observation 2 on each copy, after one pair has run, read the database with SQL of your own and say whether the members and the places used agree with what the program printed for that pair.
+5. Make up to three faulty copies of your own that the plan's controls do not list and that a real maintainer might plausibly have written, for example a limit that is off by one, a join counted for a visitor who is not signed in, or an old link that is still accepted through the other process only. Say for each whether the program catches it and by which observation.
+
+YOUR REPORT
+Facts and observations only, under 900 words. No account of your reasoning.
+1. Defects in the program against the plan, most serious first, each with file and line and what it lets through.
+2. Each control: changes only what it lists, or what else it changes.
+3. Your rerun against the saved output, for each copy.
+4. The database read for observation 2.
+5. Your own faulty copies: the change, caught or not, by what.
+6. What you did not verify.
+
+THE REVIEWERS' COMMANDS

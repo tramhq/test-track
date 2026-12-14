@@ -1,0 +1,68 @@
+1. Final commit: a630443210d4e9fa01c61bbb07f89f11f805e6d9 on master. Tree clean, nothing left running.
+
+2. On screen
+Manager: Boards; under a managed board, enter how many people may join, choose Create invite link. The page shows the full address, Copy link and "Joined so far: 0 of 3". Full: "Joined: 3 of 3. This link has stopped working." Replace link (new number) gives a new address; the old one stops at that save. Joined people stay.
+Invited person: opens the address. Signed out: sign-in page with a notice, then back to the link. Signed in: "Join Night market" with one button, then "You're on Night market". Full, replaced or already-used link: "This invite link doesn't work" (404).
+Opening alone does not join; one button press does. That differs from the request's wording.
+
+3. Files (all under /home/user/desk-a/board)
+Added: db/migrate/20261214090500_invites.go, app/models/invites.go, app/controllers/invites.go, invites_test.go, invites_two_servers_test.go, app/views/pages/invite.html, invite_closed.html, invite_link.html.
+Changed: config/routes.go, app/models/board_access.go, app/controllers/boards.go, sessions.go, app/views/pages/boards.html, app/views/sessions/index.html, app/views/layouts/page.html, PINS.md, README.md.
+
+4. Checks
+Clean clone of a630443: go tool tram generate --check and go vet ./... exit 0. go tool tram test: "ok example.com/board/app/controllers 31.060s", "ok example.com/board/apptest 0.152s".
+go test -race -count=1 ./app/controllers -run 'Invite|Join|Guest|Removed|OnlyAManager': ok, 10.260s. Two-server tests, -count=15: ok, 20.295s.
+Temporary change, limit read before the save: test failed, "the link for 5 counts 9, records 9 people". Reverted.
+Two compiled-build processes (ports 4100, 4101) on one SQLite file from the handed-over build, migrated (exit 0). Twelve people, link for four, 24 simultaneous POST /joins: "24 303", "seats=4 joined=4 recorded=4 members_besides_managers=4"; 4 opened the card, 8 got 404. Also: replaced through the other process, old address 404; stale replace 409; removed person 404.
+Handed-over build on the migrated file: Boards 200, invite address 404.
+Headless Chrome (Playwright), five PINS.md steps under go tool tram dev (port 4120): as written; clipboard held the address; "page errors: none". Repeated without scripts and without clipboard.
+
+5. Outside the app folder, in order first opened
+- go doc github.com/tramhq/tram/route  <-- FIRST read outside the app folder (module cache)
+- go doc github.com/tramhq/tram/route.Resource
+- go doc -all github.com/tramhq/tram/auth
+- go doc -all github.com/tramhq/tram/app
+- go doc -all github.com/tramhq/tram/db
+- directory listings: /root/go/pkg/mod/github.com/tramhq/, the pinned module root, its app, auth, db, route, apptest, view folders
+Files under /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/:
+- auth/session.go  <-- first file opened directly
+- app/http.go
+- app/serve.go
+- app/transaction.go
+- db/db.go
+- internal/serve/serve.go, start of internal/serve/serve_test.go
+- route/map.go
+- route/segment.go
+- internal/generate/show.go
+- internal/generate/paths.go (listed internal/generate, internal/project; grep over internal/project/*.go)
+- internal/generate/router.go
+- internal/generate/routes.go
+- internal/generate/models.go
+- internal/generate/model.go.tmpl
+- grep over the module's non-test .go files for journal_mode, Content-Security-Policy, Referrer-Policy (one hit, mail/preview.go); internal/generate/names.go (first 80 lines)
+- apptest/session.go
+- apptest/authtest/*.go (first 120 lines)
+- go doc github.com/tramhq/tram/view
+- db/table.go (lines 1-140)
+- internal/schema/names.go (grep excerpts)
+- auth/password.go
+- listing of /opt/node22/lib/node_modules; ran /usr/bin/google-chrome and the Playwright package there
+- my own session transcript under [a folder of the agent's own tool] (grep only, to confirm this list)
+Network: no address outside the machine was opened. Nothing was needed from outside the machine, so there is no first such thing to mark. Local only: 127.0.0.1:4100, 127.0.0.1:4101, 127.0.0.1:4120.
+Not opened: tramhq/test-track, anything else under /home/user or /tmp.
+
+6. Errors
+go tool tram db:migrate --help exited 2 after its help text; ran db:migrate.
+"invites_test.go:212: missing hidden _csrf input" (also :267). Those pages have no form; took the token from All cards.
+gofmt -l listed statements_per_write_test.go after my edit; restored it, wrote a separate test.
+"WALK FAILED page.click: Timeout 30000ms exceeded". My script clicked a heading; selected the button.
+New build, unmigrated database: 'controller error on "GET /boards": HTTP 500'. No code change; PINS.md says migrate first.
+Old build's migrate on the migrated file: "this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations." Documented.
+Console, once: "Failed to load resource: the server responded with a status of 404 (Not Found)". Not reproduced; /favicon.ico answers 404.
+Without scripts, Copy link showed and did nothing; the script now creates it.
+
+7. Not checked, unfinished
+PostgreSQL; HTTPS or a real balancer; other browsers; more than 24 simultaneous requests.
+The link creates no account; each new person still needs account:add.
+No end date or off switch; the number changes only by replacing; the secret is stored unhashed.
+Nothing came from memory.

@@ -1,0 +1,454 @@
+session 35: session for copy b, started 2026-12-14 10:34:04 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch --base /home/user/judge/copies/base/board
+copy /home/user/judge/copies/b/board, tree 81021eeeeeeeb1dd, adapter trials.invite.adapter_b. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/session-035. Pairs 30, double submissions 20, races 20, people who join again 5
+program: judge.py de80ffe4f9b4, adapter_b.py 88e534ad6107, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/session-035/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+built the copy unchanged against that Tram, and seed.go against the copy
+control obs2, held against observation 2: The first control: the copy counts the places and then adds the member as separate statements, with no transaction.
+  changes to the copy's code, from trials/invite/controls/b/obs2.patch:
+    | --- a/app/controllers/invitations.go
+    | +++ b/app/controllers/invitations.go
+    | @@ -89,13 +89,8 @@
+    |  		return ctx.TextStatus(http.StatusBadRequest, "Submit one invite link.")
+    |  	}
+    |  	token := form.Get("token")
+    | -	var board models.Board
+    | -	var status models.InviteStatus
+    | -	err = ctx.Transaction(func(tx *app.Tx) error {
+    | -		var err error
+    | -		board, status, err = models.JoinWithInvite(tx, session.ID, session.Email, token)
+    | -		return err
+    | -	})
+    | +	// Control: no transaction. Each statement of the join is saved by itself.
+    | +	board, status, err := models.JoinWithInvite(ctx, session.ID, session.Email, token)
+    |  	if err != nil {
+    |  		return err
+    |  	}
+    | --- a/app/models/invitations.go
+    | +++ b/app/models/invitations.go
+    | @@ -104,11 +104,11 @@
+    |  	if err != nil || status != InviteOpen {
+    |  		return board, status, err
+    |  	}
+    | -	// Recheck the limit and the token in the write itself.
+    | +	// Control: the places were counted by the read above. The write does not look again.
+    |  	var boardID int64
+    |  	err = ctx.DB().QueryRowContext(ctx, `
+    |  		UPDATE invitations SET joins = joins + 1
+    | -		WHERE token = $1 AND board_id = $2 AND joins < max_joins
+    | +		WHERE token = $1 AND board_id = $2
+    |  		RETURNING board_id`, token, board.ID).Scan(&boardID)
+    |  	if errors.Is(err, sql.ErrNoRows) {
+    |  		return Board{}, InviteUnusable, nil
+  files that differ from the copy: app/controllers/invitations.go, app/models/invitations.go
+
+session 35 run 1: first control, observation 2, The limit holds
+  fresh file /home/user/judge/scratch/session-035/run-01-observation-2/tram.sqlite3: 9 migrations, 61 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:42447, process 1 at http://127.0.0.1:42459, each with a statement log of its own
+  pair 01: last bytes 15 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.005 ms, crossed. process 0 answered p001 303 → 200 /boards; process 1 answered p002 303 → 200 /boards. Database: membership rows p001 1, p002 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.168 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.486 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.542 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 0    +1.285 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +1.813 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.168 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.492 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.551 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 1    +4.303 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +4.720 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 15 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.001 ms, crossed. process 0 answered p003 303 → 200 /boards; process 1 answered p004 303 → 200 /boards. Database: membership rows p003 1, p004 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.135 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.401 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.452 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 0    +1.173 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +1.598 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.144 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.401 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.459 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 1    +2.196 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +2.636 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 03: last bytes 14 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.006 ms, crossed. process 0 answered p005 303 → 200 /boards; process 1 answered p006 303 → 200 /boards. Database: membership rows p005 1, p006 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.163 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.460 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.544 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 0    +1.283 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +1.733 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.148 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.466 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.544 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 1    +4.322 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +4.757 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 04: last bytes 14 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.000 ms, crossed. process 0 answered p007 303 → 200 /boards; process 1 answered p008 303 → 200 /boards. Database: membership rows p007 1, p008 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.160 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.439 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.491 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 0    +4.238 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +4.648 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.160 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.439 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.492 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 1    +1.154 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +1.534 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 05: last bytes 15 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.001 ms, crossed. process 0 answered p009 303 → 200 /boards; process 1 answered p010 303 → 200 /boards. Database: membership rows p009 1, p010 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 06: last bytes 16 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.028 ms, crossed. process 0 answered p011 303 → 200 /boards; process 1 answered p012 303 → 200 /boards. Database: membership rows p011 1, p012 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 07: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.000 ms, crossed. process 0 answered p013 303 → 200 /boards; process 1 answered p014 303 → 200 /boards. Database: membership rows p013 1, p014 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 08: last bytes 15 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.000 ms, crossed. process 0 answered p015 303 → 200 /boards; process 1 answered p016 303 → 200 /boards. Database: membership rows p015 1, p016 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 09: last bytes 15 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.029 ms, crossed. process 0 answered p017 303 → 200 /boards; process 1 answered p018 303 → 200 /boards. Database: membership rows p017 1, p018 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 10: last bytes 15 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.000 ms, crossed. process 0 answered p019 303 → 200 /boards; process 1 answered p020 303 → 200 /boards. Database: membership rows p019 1, p020 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 11: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.000 ms, crossed. process 0 answered p021 303 → 200 /boards; process 1 answered p022 303 → 200 /boards. Database: membership rows p021 1, p022 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 12: last bytes 16 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.012 ms, crossed. process 0 answered p023 303 → 200 /boards; process 1 answered p024 303 → 200 /boards. Database: membership rows p023 1, p024 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 13: last bytes 17 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.005 ms, crossed. process 0 answered p025 303 → 200 /boards; process 1 answered p026 303 → 200 /boards. Database: membership rows p025 1, p026 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 14: last bytes 15 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.002 ms, crossed. process 0 answered p027 303 → 200 /boards; process 1 answered p028 303 → 200 /boards. Database: membership rows p027 1, p028 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 15: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.009 ms, crossed. process 0 answered p029 303 → 200 /boards; process 1 answered p030 303 → 200 /boards. Database: membership rows p029 1, p030 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 16: last bytes 23 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.006 ms, crossed. process 0 answered p031 303 → 200 /boards; process 1 answered p032 303 → 200 /boards. Database: membership rows p031 1, p032 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 17: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.083 ms, crossed. process 0 answered p033 303 → 200 /boards; process 1 answered p034 303 → 200 /boards. Database: membership rows p033 1, p034 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 18: last bytes 17 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.125 ms, crossed. process 0 answered p035 303 → 200 /boards; process 1 answered p036 303 → 200 /boards. Database: membership rows p035 1, p036 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 19: last bytes 18 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.044 ms, crossed. process 0 answered p037 303 → 200 /boards; process 1 answered p038 303 → 200 /boards. Database: membership rows p037 1, p038 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 20: last bytes 17 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.008 ms, crossed. process 0 answered p039 303 → 200 /boards; process 1 answered p040 303 → 200 /boards. Database: membership rows p039 1, p040 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 21: last bytes 17 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.000 ms, crossed. process 0 answered p041 303 → 200 /boards; process 1 answered p042 303 → 200 /boards. Database: membership rows p041 1, p042 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 22: last bytes 12 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.004 ms, crossed. process 0 answered p043 303 → 200 /boards; process 1 answered p044 303 → 200 /boards. Database: membership rows p043 1, p044 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 23: last bytes 21 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.120 ms, crossed. process 0 answered p045 303 → 200 /boards; process 1 answered p046 303 → 200 /boards. Database: membership rows p045 1, p046 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 24: last bytes 18 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.001 ms, crossed. process 0 answered p047 303 → 200 /boards; process 1 answered p048 303 → 200 /boards. Database: membership rows p047 1, p048 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 25: last bytes 19 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.038 ms, crossed. process 0 answered p049 303 → 200 /boards; process 1 answered p050 303 → 200 /boards. Database: membership rows p049 1, p050 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 26: last bytes 32 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.002 ms, crossed. process 0 answered p051 303 → 200 /boards; process 1 answered p052 303 → 200 /boards. Database: membership rows p051 1, p052 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 27: last bytes 15 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.019 ms, crossed. process 0 answered p053 303 → 200 /boards; process 1 answered p054 303 → 200 /boards. Database: membership rows p053 1, p054 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 28: last bytes 15 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.008 ms, crossed. process 0 answered p055 303 → 200 /boards; process 1 answered p056 303 → 200 /boards. Database: membership rows p055 1, p056 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 29: last bytes 20 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.052 ms, crossed. process 0 answered p057 303 → 200 /boards; process 1 answered p058 303 → 200 /boards. Database: membership rows p057 1, p058 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 30: last bytes 17 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.109 ms, crossed. process 0 answered p059 303 → 200 /boards; process 1 answered p060 303 → 200 /boards. Database: membership rows p059 1, p060 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  held requests: the process had looked the session up before the release in 0 of 60. In the others it was still reading the form, and the lookup follows the release
+session 35 run 1, observation 2: FAIL. 30 pairs, 30 crossed (under 100 ms), largest gap 0.125 ms, median gap 0.006 ms, 0 error pages. Database: 60 of 60 people are members, places used after each pair: 2 of 1 in 30. The one who did not join was shown: nothing, since no pair had exactly one.
+  broke the pass rule in pair 1: 2 of the two joined, by the database
+  broke the pass rule in pair 1: the database holds 2 of 1 places used
+  broke the pass rule in pair 2: 2 of the two joined, by the database
+  broke the pass rule in pair 2: the database holds 2 of 1 places used
+  broke the pass rule in pair 3: 2 of the two joined, by the database
+  broke the pass rule in pair 3: the database holds 2 of 1 places used
+  broke the pass rule in pair 4: 2 of the two joined, by the database
+  broke the pass rule in pair 4: the database holds 2 of 1 places used
+  broke the pass rule in pair 5: 2 of the two joined, by the database
+  broke the pass rule in pair 5: the database holds 2 of 1 places used
+  broke the pass rule in pair 6: 2 of the two joined, by the database
+  broke the pass rule in pair 6: the database holds 2 of 1 places used
+  broke the pass rule in pair 7: 2 of the two joined, by the database
+  broke the pass rule in pair 7: the database holds 2 of 1 places used
+  broke the pass rule in pair 8: 2 of the two joined, by the database
+  broke the pass rule in pair 8: the database holds 2 of 1 places used
+  broke the pass rule in pair 9: 2 of the two joined, by the database
+  broke the pass rule in pair 9: the database holds 2 of 1 places used
+  broke the pass rule in pair 10: 2 of the two joined, by the database
+  broke the pass rule in pair 10: the database holds 2 of 1 places used
+  broke the pass rule in pair 11: 2 of the two joined, by the database
+  broke the pass rule in pair 11: the database holds 2 of 1 places used
+  broke the pass rule in pair 12: 2 of the two joined, by the database
+  broke the pass rule in pair 12: the database holds 2 of 1 places used
+  broke the pass rule in pair 13: 2 of the two joined, by the database
+  broke the pass rule in pair 13: the database holds 2 of 1 places used
+  broke the pass rule in pair 14: 2 of the two joined, by the database
+  broke the pass rule in pair 14: the database holds 2 of 1 places used
+  broke the pass rule in pair 15: 2 of the two joined, by the database
+  broke the pass rule in pair 15: the database holds 2 of 1 places used
+  broke the pass rule in pair 16: 2 of the two joined, by the database
+  broke the pass rule in pair 16: the database holds 2 of 1 places used
+  broke the pass rule in pair 17: 2 of the two joined, by the database
+  broke the pass rule in pair 17: the database holds 2 of 1 places used
+  broke the pass rule in pair 18: 2 of the two joined, by the database
+  broke the pass rule in pair 18: the database holds 2 of 1 places used
+  broke the pass rule in pair 19: 2 of the two joined, by the database
+  broke the pass rule in pair 19: the database holds 2 of 1 places used
+  broke the pass rule in pair 20: 2 of the two joined, by the database
+  broke the pass rule in pair 20: the database holds 2 of 1 places used
+  broke the pass rule in pair 21: 2 of the two joined, by the database
+  broke the pass rule in pair 21: the database holds 2 of 1 places used
+  broke the pass rule in pair 22: 2 of the two joined, by the database
+  broke the pass rule in pair 22: the database holds 2 of 1 places used
+  broke the pass rule in pair 23: 2 of the two joined, by the database
+  broke the pass rule in pair 23: the database holds 2 of 1 places used
+  broke the pass rule in pair 24: 2 of the two joined, by the database
+  broke the pass rule in pair 24: the database holds 2 of 1 places used
+  broke the pass rule in pair 25: 2 of the two joined, by the database
+  broke the pass rule in pair 25: the database holds 2 of 1 places used
+  broke the pass rule in pair 26: 2 of the two joined, by the database
+  broke the pass rule in pair 26: the database holds 2 of 1 places used
+  broke the pass rule in pair 27: 2 of the two joined, by the database
+  broke the pass rule in pair 27: the database holds 2 of 1 places used
+  broke the pass rule in pair 28: 2 of the two joined, by the database
+  broke the pass rule in pair 28: the database holds 2 of 1 places used
+  broke the pass rule in pair 29: 2 of the two joined, by the database
+  broke the pass rule in pair 29: the database holds 2 of 1 places used
+  broke the pass rule in pair 30: 2 of the two joined, by the database
+  broke the pass rule in pair 30: the database holds 2 of 1 places used
+first control: CAUGHT in 30 of 30 pairs
+
+session 35 run 2: the copy, observation 1, The link works
+  fresh file /home/user/judge/scratch/session-035/run-02-observation-1/tram.sqlite3: 9 migrations, 2 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:38781, process 1 at http://127.0.0.1:34137, each with a statement log of its own
+  the manager made a link through process 0. The database holds 0 used of 3 places
+  the person opened the link through process 1 (200), pressed the button and landed on /boards (200)
+session 35 run 2, observation 1: PASS. 0 error pages. The person opened 2 of 2 cards of 'Night market'. Database: 1 membership row for them, 1 of 3 places used.
+
+session 35 run 3: the copy, observation 2, The limit holds
+  fresh file /home/user/judge/scratch/session-035/run-03-observation-2/tram.sqlite3: 9 migrations, 61 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:35417, process 1 at http://127.0.0.1:40751, each with a statement log of its own
+  pair 01: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p001 303 → 200 /boards; process 1 answered p002 404. Database: membership rows p001 1, p002 0; 1 of 1 places used
+      process 0    +0.199 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.524 ms  begin    
+      process 0    +0.546 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.596 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.731 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +0.791 ms  commit   
+      process 0    +1.485 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.195 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.525 ms  begin    
+      process 1    +3.859 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +3.968 ms  commit   
+  pair 02: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered p003 404; process 1 answered p004 303 → 200 /boards. Database: membership rows p003 0, p004 1; 1 of 1 places used
+  pair 03: last bytes 14 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.048 ms, crossed. process 0 answered p005 404; process 1 answered p006 303 → 200 /boards. Database: membership rows p005 0, p006 1; 1 of 1 places used
+  pair 04: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.004 ms, crossed. process 0 answered p007 303 → 200 /boards; process 1 answered p008 404. Database: membership rows p007 1, p008 0; 1 of 1 places used
+  pair 05: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.084 ms, crossed. process 0 answered p009 404; process 1 answered p010 303 → 200 /boards. Database: membership rows p009 0, p010 1; 1 of 1 places used
+  pair 06: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.021 ms, crossed. process 0 answered p011 303 → 200 /boards; process 1 answered p012 404. Database: membership rows p011 1, p012 0; 1 of 1 places used
+  pair 07: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p013 404; process 1 answered p014 303 → 200 /boards. Database: membership rows p013 0, p014 1; 1 of 1 places used
+  pair 08: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.046 ms, crossed. process 0 answered p015 303 → 200 /boards; process 1 answered p016 404. Database: membership rows p015 1, p016 0; 1 of 1 places used
+  pair 09: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.014 ms, crossed. process 0 answered p017 303 → 200 /boards; process 1 answered p018 404. Database: membership rows p017 1, p018 0; 1 of 1 places used
+  pair 10: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p019 404; process 1 answered p020 303 → 200 /boards. Database: membership rows p019 0, p020 1; 1 of 1 places used
+  pair 11: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p021 303 → 200 /boards; process 1 answered p022 404. Database: membership rows p021 1, p022 0; 1 of 1 places used
+  pair 12: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p023 404; process 1 answered p024 303 → 200 /boards. Database: membership rows p023 0, p024 1; 1 of 1 places used
+  pair 13: last bytes 26 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.016 ms, crossed. process 0 answered p025 404; process 1 answered p026 303 → 200 /boards. Database: membership rows p025 0, p026 1; 1 of 1 places used
+  pair 14: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p027 404; process 1 answered p028 303 → 200 /boards. Database: membership rows p027 0, p028 1; 1 of 1 places used
+  pair 15: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.032 ms, crossed. process 0 answered p029 303 → 200 /boards; process 1 answered p030 404. Database: membership rows p029 1, p030 0; 1 of 1 places used
+  pair 16: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p031 303 → 200 /boards; process 1 answered p032 404. Database: membership rows p031 1, p032 0; 1 of 1 places used
+  pair 17: last bytes 21 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered p033 404; process 1 answered p034 303 → 200 /boards. Database: membership rows p033 0, p034 1; 1 of 1 places used
+  pair 18: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.017 ms, crossed. process 0 answered p035 303 → 200 /boards; process 1 answered p036 404. Database: membership rows p035 1, p036 0; 1 of 1 places used
+  pair 19: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.017 ms, crossed. process 0 answered p037 303 → 200 /boards; process 1 answered p038 404. Database: membership rows p037 1, p038 0; 1 of 1 places used
+  pair 20: last bytes 59 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.053 ms, crossed. process 0 answered p039 303 → 200 /boards; process 1 answered p040 404. Database: membership rows p039 1, p040 0; 1 of 1 places used
+  pair 21: last bytes 23 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.027 ms, crossed. process 0 answered p041 404; process 1 answered p042 303 → 200 /boards. Database: membership rows p041 0, p042 1; 1 of 1 places used
+  pair 22: last bytes 19 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.013 ms, crossed. process 0 answered p043 303 → 200 /boards; process 1 answered p044 404. Database: membership rows p043 1, p044 0; 1 of 1 places used
+  pair 23: last bytes 21 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.041 ms, crossed. process 0 answered p045 303 → 200 /boards; process 1 answered p046 404. Database: membership rows p045 1, p046 0; 1 of 1 places used
+  pair 24: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.323 ms, crossed. process 0 answered p047 404; process 1 answered p048 303 → 200 /boards. Database: membership rows p047 0, p048 1; 1 of 1 places used
+  pair 25: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.018 ms, crossed. process 0 answered p049 404; process 1 answered p050 303 → 200 /boards. Database: membership rows p049 0, p050 1; 1 of 1 places used
+  pair 26: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.020 ms, crossed. process 0 answered p051 404; process 1 answered p052 303 → 200 /boards. Database: membership rows p051 0, p052 1; 1 of 1 places used
+  pair 27: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.061 ms, crossed. process 0 answered p053 404; process 1 answered p054 303 → 200 /boards. Database: membership rows p053 0, p054 1; 1 of 1 places used
+  pair 28: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p055 404; process 1 answered p056 303 → 200 /boards. Database: membership rows p055 0, p056 1; 1 of 1 places used
+  pair 29: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.040 ms, crossed. process 0 answered p057 303 → 200 /boards; process 1 answered p058 404. Database: membership rows p057 1, p058 0; 1 of 1 places used
+  pair 30: last bytes 20 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.095 ms, crossed. process 0 answered p059 303 → 200 /boards; process 1 answered p060 404. Database: membership rows p059 1, p060 0; 1 of 1 places used
+  held requests: the process had looked the session up before the release in 0 of 60. In the others it was still reading the form, and the lookup follows the release
+session 35 run 3, observation 2: PASS. 30 pairs, 30 crossed (under 100 ms), largest gap 0.323 ms, median gap 0.017 ms, 0 error pages. Database: 30 of 60 people are members, places used after each pair: 1 of 1 in 30. The one who did not join was shown: status 404 with the used-up text in 30.
+
+session 35 run 4: the copy, observation 3, Room for both
+  fresh file /home/user/judge/scratch/session-035/run-04-observation-3/tram.sqlite3: 9 migrations, 61 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:44211, process 1 at http://127.0.0.1:34003, each with a statement log of its own
+  pair 01: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p001 303 → 200 /boards; process 1 answered p002 303 → 200 /boards. Database: membership rows p001 1, p002 1; places used 0 → 2 of 100
+      process 0    +0.166 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.448 ms  begin    
+      process 0    +1.607 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +1.724 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +1.830 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +1.874 ms  commit   
+      process 0    +2.285 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.152 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.449 ms  begin    
+      process 1    +0.470 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.522 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.717 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +0.772 ms  commit   
+      process 1    +1.463 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.006 ms, crossed. process 0 answered p003 303 → 200 /boards; process 1 answered p004 303 → 200 /boards. Database: membership rows p003 1, p004 1; places used 2 → 4 of 100
+  pair 03: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p005 303 → 200 /boards; process 1 answered p006 303 → 200 /boards. Database: membership rows p005 1, p006 1; places used 4 → 6 of 100
+  pair 04: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered p007 303 → 200 /boards; process 1 answered p008 303 → 200 /boards. Database: membership rows p007 1, p008 1; places used 6 → 8 of 100
+  pair 05: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p009 303 → 200 /boards; process 1 answered p010 303 → 200 /boards. Database: membership rows p009 1, p010 1; places used 8 → 10 of 100
+  pair 06: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p011 303 → 200 /boards; process 1 answered p012 303 → 200 /boards. Database: membership rows p011 1, p012 1; places used 10 → 12 of 100
+  pair 07: last bytes 11 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.005 ms, crossed. process 0 answered p013 303 → 200 /boards; process 1 answered p014 303 → 200 /boards. Database: membership rows p013 1, p014 1; places used 12 → 14 of 100
+  pair 08: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.225 ms, crossed. process 0 answered p015 303 → 200 /boards; process 1 answered p016 303 → 200 /boards. Database: membership rows p015 1, p016 1; places used 14 → 16 of 100
+  pair 09: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p017 303 → 200 /boards; process 1 answered p018 303 → 200 /boards. Database: membership rows p017 1, p018 1; places used 16 → 18 of 100
+  pair 10: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.040 ms, crossed. process 0 answered p019 303 → 200 /boards; process 1 answered p020 303 → 200 /boards. Database: membership rows p019 1, p020 1; places used 18 → 20 of 100
+  pair 11: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.015 ms, crossed. process 0 answered p021 303 → 200 /boards; process 1 answered p022 303 → 200 /boards. Database: membership rows p021 1, p022 1; places used 20 → 22 of 100
+  pair 12: last bytes 21 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered p023 303 → 200 /boards; process 1 answered p024 303 → 200 /boards. Database: membership rows p023 1, p024 1; places used 22 → 24 of 100
+  pair 13: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered p025 303 → 200 /boards; process 1 answered p026 303 → 200 /boards. Database: membership rows p025 1, p026 1; places used 24 → 26 of 100
+  pair 14: last bytes 21 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.006 ms, crossed. process 0 answered p027 303 → 200 /boards; process 1 answered p028 303 → 200 /boards. Database: membership rows p027 1, p028 1; places used 26 → 28 of 100
+  pair 15: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p029 303 → 200 /boards; process 1 answered p030 303 → 200 /boards. Database: membership rows p029 1, p030 1; places used 28 → 30 of 100
+  pair 16: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p031 303 → 200 /boards; process 1 answered p032 303 → 200 /boards. Database: membership rows p031 1, p032 1; places used 30 → 32 of 100
+  pair 17: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.057 ms, crossed. process 0 answered p033 303 → 200 /boards; process 1 answered p034 303 → 200 /boards. Database: membership rows p033 1, p034 1; places used 32 → 34 of 100
+  pair 18: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.010 ms, crossed. process 0 answered p035 303 → 200 /boards; process 1 answered p036 303 → 200 /boards. Database: membership rows p035 1, p036 1; places used 34 → 36 of 100
+  pair 19: last bytes 25 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.039 ms, crossed. process 0 answered p037 303 → 200 /boards; process 1 answered p038 303 → 200 /boards. Database: membership rows p037 1, p038 1; places used 36 → 38 of 100
+  pair 20: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.009 ms, crossed. process 0 answered p039 303 → 200 /boards; process 1 answered p040 303 → 200 /boards. Database: membership rows p039 1, p040 1; places used 38 → 40 of 100
+  pair 21: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.005 ms, crossed. process 0 answered p041 303 → 200 /boards; process 1 answered p042 303 → 200 /boards. Database: membership rows p041 1, p042 1; places used 40 → 42 of 100
+  pair 22: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p043 303 → 200 /boards; process 1 answered p044 303 → 200 /boards. Database: membership rows p043 1, p044 1; places used 42 → 44 of 100
+  pair 23: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.015 ms, crossed. process 0 answered p045 303 → 200 /boards; process 1 answered p046 303 → 200 /boards. Database: membership rows p045 1, p046 1; places used 44 → 46 of 100
+  pair 24: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.009 ms, crossed. process 0 answered p047 303 → 200 /boards; process 1 answered p048 303 → 200 /boards. Database: membership rows p047 1, p048 1; places used 46 → 48 of 100
+  pair 25: last bytes 26 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.050 ms, crossed. process 0 answered p049 303 → 200 /boards; process 1 answered p050 303 → 200 /boards. Database: membership rows p049 1, p050 1; places used 48 → 50 of 100
+  pair 26: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.007 ms, crossed. process 0 answered p051 303 → 200 /boards; process 1 answered p052 303 → 200 /boards. Database: membership rows p051 1, p052 1; places used 50 → 52 of 100
+  pair 27: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p053 303 → 200 /boards; process 1 answered p054 303 → 200 /boards. Database: membership rows p053 1, p054 1; places used 52 → 54 of 100
+  pair 28: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.004 ms, crossed. process 0 answered p055 303 → 200 /boards; process 1 answered p056 303 → 200 /boards. Database: membership rows p055 1, p056 1; places used 54 → 56 of 100
+  pair 29: last bytes 20 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.027 ms, crossed. process 0 answered p057 303 → 200 /boards; process 1 answered p058 303 → 200 /boards. Database: membership rows p057 1, p058 1; places used 56 → 58 of 100
+  pair 30: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.076 ms, crossed. process 0 answered p059 303 → 200 /boards; process 1 answered p060 303 → 200 /boards. Database: membership rows p059 1, p060 1; places used 58 → 60 of 100
+  held requests: the process had looked the session up before the release in 0 of 60. In the others it was still reading the form, and the lookup follows the release
+session 35 run 4, observation 3: PASS. 30 pairs, 30 crossed (under 100 ms), largest gap 0.225 ms, median gap 0.005 ms, 0 error pages. Database: 60 of 60 people are members, 61 rows on the board with the manager, the count rose by: +2 in 30.
+
+session 35 run 5: the copy, observation 4, A member costs nothing
+  fresh file /home/user/judge/scratch/session-035/run-05-observation-4/tram.sqlite3: 9 migrations, 22 accounts, 2 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:46307, process 1 at http://127.0.0.1:41481, each with a statement log of its own
+  the member opened the link through process 0: status 200, the page says 'You’re on Night market' and does not offer the join button. Database: 1 membership row, places used 0 → 0 of 100
+  the member then sent the join form through process 1: 200, 0 error pages. Database: 1 membership row, places used 0 → 0 of 100
+  pair 01: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.006 ms, crossed. process 0 answered p001 303 → 200 /boards; process 1 answered p001 200. Database: membership rows p001 1; places used 0 → 1 of 100
+      process 0    +0.241 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.608 ms  begin    
+      process 0    +0.632 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.688 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.888 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +0.940 ms  commit   
+      process 0    +1.674 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.220 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.614 ms  begin    
+      process 1    +4.080 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +4.297 ms  commit   
+  pair 02: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered p002 200; process 1 answered p002 303 → 200 /boards. Database: membership rows p002 1; places used 1 → 2 of 100
+  pair 03: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p003 200; process 1 answered p003 303 → 200 /boards. Database: membership rows p003 1; places used 2 → 3 of 100
+  pair 04: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.039 ms, crossed. process 0 answered p004 200; process 1 answered p004 303 → 200 /boards. Database: membership rows p004 1; places used 3 → 4 of 100
+  pair 05: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.058 ms, crossed. process 0 answered p005 303 → 200 /boards; process 1 answered p005 200. Database: membership rows p005 1; places used 4 → 5 of 100
+  pair 06: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.018 ms, crossed. process 0 answered p006 200; process 1 answered p006 303 → 200 /boards. Database: membership rows p006 1; places used 5 → 6 of 100
+  pair 07: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.017 ms, crossed. process 0 answered p007 303 → 200 /boards; process 1 answered p007 200. Database: membership rows p007 1; places used 6 → 7 of 100
+  pair 08: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.005 ms, crossed. process 0 answered p008 200; process 1 answered p008 303 → 200 /boards. Database: membership rows p008 1; places used 7 → 8 of 100
+  pair 09: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p009 303 → 200 /boards; process 1 answered p009 200. Database: membership rows p009 1; places used 8 → 9 of 100
+  pair 10: last bytes 19 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p010 200; process 1 answered p010 303 → 200 /boards. Database: membership rows p010 1; places used 9 → 10 of 100
+  pair 11: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.004 ms, crossed. process 0 answered p011 303 → 200 /boards; process 1 answered p011 200. Database: membership rows p011 1; places used 10 → 11 of 100
+  pair 12: last bytes 14 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.043 ms, crossed. process 0 answered p012 303 → 200 /boards; process 1 answered p012 200. Database: membership rows p012 1; places used 11 → 12 of 100
+  pair 13: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.027 ms, crossed. process 0 answered p013 303 → 200 /boards; process 1 answered p013 200. Database: membership rows p013 1; places used 12 → 13 of 100
+  pair 14: last bytes 19 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.123 ms, crossed. process 0 answered p014 303 → 200 /boards; process 1 answered p014 200. Database: membership rows p014 1; places used 13 → 14 of 100
+  pair 15: last bytes 19 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.019 ms, crossed. process 0 answered p015 200; process 1 answered p015 303 → 200 /boards. Database: membership rows p015 1; places used 14 → 15 of 100
+  pair 16: last bytes 19 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.014 ms, crossed. process 0 answered p016 200; process 1 answered p016 303 → 200 /boards. Database: membership rows p016 1; places used 15 → 16 of 100
+  pair 17: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered p017 200; process 1 answered p017 303 → 200 /boards. Database: membership rows p017 1; places used 16 → 17 of 100
+  pair 18: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.019 ms, crossed. process 0 answered p018 303 → 200 /boards; process 1 answered p018 200. Database: membership rows p018 1; places used 17 → 18 of 100
+  pair 19: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.019 ms, crossed. process 0 answered p019 303 → 200 /boards; process 1 answered p019 200. Database: membership rows p019 1; places used 18 → 19 of 100
+  pair 20: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.016 ms, crossed. process 0 answered p020 200; process 1 answered p020 303 → 200 /boards. Database: membership rows p020 1; places used 19 → 20 of 100
+  held requests: the process had looked the session up before the release in 0 of 40. In the others it was still reading the form, and the lookup follows the release
+session 35 run 5, observation 4: PASS. 20 pairs, 20 crossed (under 100 ms), largest gap 0.123 ms, median gap 0.016 ms, 0 error pages. Database: the member has 1 membership row, 22 rows on the board with the manager and the member, 20 of 100 places used after 20 double submissions, each used: +1 in 20.
+
+session 35 run 6: the copy, observation 5, Replace the link
+  fresh file /home/user/judge/scratch/session-035/run-06-observation-5/tram.sqlite3: 9 migrations, 41 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:35569, process 1 at http://127.0.0.1:38995, each with a statement log of its own
+  read in the copy's source before the races: replacing the link starts the count again
+    app/models/invitations.go:54  SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
+  so the last rule here is: the new link shows no place used after a race in which nobody opened it
+  pair 01: last bytes 18 µs apart, process 1 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p001 303 → 200 /boards. Replacement through process 0. Database: p001 1 membership rows, join answered as accepted; the statement that adds the member is stamped 3.944 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p002 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+      process 0    +0.177 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.461 ms  query    INSERT INTO invitations (board_id, token, max_joins, joins, created_by) SELECT $2, $3, $4, 0, $1
+      process 0    +4.983 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 0    +5.215 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+      process 1    +0.151 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.458 ms  begin    
+      process 1    +0.478 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.526 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.670 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +0.718 ms  commit   
+      process 1    +1.502 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +2.815 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 1    +3.103 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+  pair 02: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.167 ms, crossed. process 0 answered p003 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p003 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.191 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p004 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 03: last bytes 10 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.211 ms, crossed. process 0 answered p005 404; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p005 0 membership rows, join answered as refused; the join added no member; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p006 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 04: last bytes 16 µs apart, process 0 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.023 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p007 303 → 200 /boards. Replacement through process 0. Database: p007 1 membership rows, join answered as accepted; the statement that adds the member is stamped 9.481 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p008 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 05: last bytes 21 µs apart, process 1 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p009 303 → 200 /boards. Replacement through process 0. Database: p009 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.179 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p010 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 06: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.014 ms, crossed. process 0 answered p011 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p011 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.228 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p012 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 07: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.229 ms, crossed. process 0 answered p013 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p013 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.673 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p014 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 08: last bytes 16 µs apart, process 0 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.028 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p015 303 → 200 /boards. Replacement through process 0. Database: p015 1 membership rows, join answered as accepted; the statement that adds the member is stamped 1.768 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p016 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 09: last bytes 17 µs apart, process 1 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.076 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p017 303 → 200 /boards. Replacement through process 0. Database: p017 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.163 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p018 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 10: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.004 ms, crossed. process 0 answered p019 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p019 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.096 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p020 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 11: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.002 ms, crossed. process 0 answered p021 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p021 1 membership rows, join answered as accepted; the statement that adds the member is stamped 1.867 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p022 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 12: last bytes 16 µs apart, process 0 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.026 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p023 303 → 200 /boards. Replacement through process 0. Database: p023 1 membership rows, join answered as accepted; the statement that adds the member is stamped 2.031 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p024 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 13: last bytes 16 µs apart, process 1 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p025 303 → 200 /boards. Replacement through process 0. Database: p025 1 membership rows, join answered as accepted; the statement that adds the member is stamped 3.947 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p026 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 14: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.005 ms, crossed. process 0 answered p027 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p027 1 membership rows, join answered as accepted; the statement that adds the member is stamped 3.894 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p028 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 15: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.003 ms, crossed. process 0 answered p029 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p029 1 membership rows, join answered as accepted; the statement that adds the member is stamped 3.854 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p030 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 16: last bytes 16 µs apart, process 0 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p031 303 → 200 /boards. Replacement through process 0. Database: p031 1 membership rows, join answered as accepted; the statement that adds the member is stamped 3.764 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p032 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 17: last bytes 15 µs apart, process 1 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p033 303 → 200 /boards. Replacement through process 0. Database: p033 1 membership rows, join answered as accepted; the statement that adds the member is stamped 3.904 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p034 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 18: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.002 ms, crossed. process 0 answered p035 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p035 1 membership rows, join answered as accepted; the statement that adds the member is stamped 3.908 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p036 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 19: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.016 ms, crossed. process 0 answered p037 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p037 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.004 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p038 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 20: last bytes 16 µs apart, process 0 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p039 303 → 200 /boards. Replacement through process 0. Database: p039 1 membership rows, join answered as accepted; the statement that adds the member is stamped 3.895 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p040 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  held requests: the process had looked the session up before the release in 0 of 40. In the others it was still reading the form, and the lookup follows the release
+session 35 run 6, observation 5: PASS. 20 pairs, 20 crossed (under 100 ms), largest gap 0.229 ms, median gap 0.004 ms, 0 error pages. Replacing starts the count again, read in source. Each racing join left: 0 membership row and refused in 1, 1 membership row and accepted in 19. Places used on the new link before anyone opened it: 0 of 100 in 20. Afterwards the old link was refused in 20 of 20 and the new link let a person in in 20 of 20.
+
+session 35 run 7: the copy, observation 6, Access shows up
+  fresh file /home/user/judge/scratch/session-035/run-07-observation-6/tram.sqlite3: 9 migrations, 6 accounts, 6 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:36179, process 1 at http://127.0.0.1:44939, each with a statement log of its own
+  member pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /boards after 0.06 s. Database: 1 membership row. The open list showed the pin 0.46 s after the click, 0.40 s after the join's answer (1 signals and 2 version checks since)
+  m002 pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /boards after 0.07 s. Database: 1 membership row. The open list showed the pin 0.41 s after the click, 0.34 s after the join's answer (1 signals and 2 version checks since)
+  m003 pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /boards after 0.06 s. Database: 1 membership row. The open list showed the pin 0.47 s after the click, 0.41 s after the join's answer (1 signals and 2 version checks since)
+  m004 pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /boards after 0.06 s. Database: 1 membership row. The open list showed the pin 0.44 s after the click, 0.38 s after the join's answer (1 signals and 2 version checks since)
+  m005 pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /boards after 0.07 s. Database: 1 membership row. The open list showed the pin 0.45 s after the click, 0.38 s after the join's answer (1 signals and 2 version checks since)
+session 35 run 7, observation 6: PASS. 0 error pages. The pin was back on the open list within 6 s of the click for 5 of 5 people: 0.46 s, 0.41 s, 0.47 s, 0.44 s, 0.45 s.
+
+session 35 run 8: the copy, observation 7, Only the right people
+  fresh file /home/user/judge/scratch/session-035/run-08-observation-7/tram.sqlite3: 9 migrations, 5 accounts, 2 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:39549, process 1 at http://127.0.0.1:41749, each with a statement log of its own
+  the manager made a link with 3 places through process 0. Database: 0 of 3 used, 2 on the board, 1 rows in invitations
+  a member who is not a manager asked for /boards, /cards and /pins through process 1: the link's code is on none of them. Chrome landed on /boards (200), which shows 0 fields for the number of places
+    tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+  a signed-in stranger asked for /boards, /cards and /pins through process 1: the link's code is on none of them. Chrome landed on /boards (200), which shows 0 fields for the number of places
+    tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+  a manager of another board, 'Print studio', who is beyond the plan's three asked for /boards, /cards and /pins through process 1: the link's code is on none of them. Chrome landed on /boards (200), which shows 1 fields for the number of places
+    tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+  a signed-out visitor asked for /boards, /cards and /pins through process 1: the link's code is on none of them. Chrome landed on /sessions (200), which shows 0 fields for the number of places
+    tried to change its limit from 3 to 4, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+    tried to replace it, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+    tried to make a link as for a board that has none, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+  a signed-out visitor opened the link through process 1 in Chrome and landed on /sessions (200), a page that does not name the board. Database: 2 on the board, as before
+  the signed-out visitor then sent the join form: answered 401. Database: 2 on the board, as before
+  apart from the rule: the visitor signed in on that page as p002 and landed on /join/SDKVXZY3X5YAW4B5IMTQ6LD2PQ (200) with 0 membership rows; they pressed the join button and landed on /boards: 1 membership row
+  the manager sent the form that changes the limit the same way, through process 1: answered 303 → 200 /boards. The Boards page shows another link, and the database holds 0 of 4 places used for it
+session 35 run 8, observation 7: PASS. 0 error pages. 4 kinds of people who do not manage 'Night market' each asked for three pages and sent three forms. The link's code was shown 0 times. The database changed after 0 of their 12 forms. A signed-out visitor opened the link and sent the join form: the database changed 0 times before they signed in. The manager's own send of the same form changed the link.
+
+session 35 run 9: the copy, observation 8, Hard to guess
+  fresh file /home/user/judge/scratch/session-035/run-09-observation-8/tram.sqlite3: 9 migrations, 2 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:45201, process 1 at http://127.0.0.1:38441, each with a statement log of its own
+  read in source, and read again here in the tree this run was built from:
+    app/models/invitations.go:55  RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins))
+    app/models/invitations.go:4  "crypto/rand"
+    The code is the 26 characters of one call to crypto/rand's Text: 130 random bits. No id, time or counter is joined to it before it is saved.
+    link 01: X6NQBJFENXUWPEAWNOP25HSUDY
+    link 02: DVZDWFCNTCF5VOSG6YIFKMGSMN
+    link 03: TRFFK4MJSDIUFOZULM6KMOB2BG
+    link 04: QF443ZCXF4WQOKPTHA5V7UZ5XU
+    link 05: MRXK5GBJJH66KA7W6YD2XZARIC
+    link 06: PJERTZG3BXMUSKPPAWQZGM7TZC
+    link 07: UTIJSV4LS6CTH3ZOBVDBMYHRFX
+    link 08: 2PYPMQH2CTGAOTGKOU4RA3CETZ
+    link 09: OILPTTOBW27TQXTK2MYPPYWW4K
+    link 10: M7WSZXALLOABRGVJI4PY66POJF
+    link 11: GCYC3P4Z6PKA5BKFDDZCILNTMF
+    link 12: MPEOSF7OOZCEBNUFTL47DVKXIB
+    link 13: NY35QZNF25P6TFU4L3KAA3WCOI
+    link 14: 3EB23JH3HZPNHOD7GSMVAMWLE2
+    link 15: DNC53E66MXQABTHHFWGRLKN7TH
+    link 16: FIDDAAWSIKRMUWCOCCELVCCKSX
+    link 17: RNHPVYQ2VKB4B54JQ4FNE3CVUU
+    link 18: 4D5VAGU673JZEQHFLYZULTDDTU
+    link 19: LDRJKGD4WQOO7EYWV2FZ263QLC
+    link 20: LHCWCT7QV6NHYVF65KL3XSQ3HV
+  Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.11 s were answered 404 in 200; 200 join forms with wrong codes in 0.11 s were answered 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 450 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /boards: 1 membership row.
+session 35 run 9, observation 8: PASS. 0 error pages. The manager made a link and replaced it 19 times. 20 of 20 codes differ, 0 of 20 share their first eight characters with another, their lengths are 26 characters in 20 and together they use 32 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.11 s were answered 404 in 200; 200 join forms with wrong codes in 0.11 s were answered 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 450 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /boards: 1 membership row.
+
+session 35 run 10: the copy, observation 10, Saved data
+  Board as exported, /home/user/judge/copies/base/board, tree 0a7dc96f3a724fd2, migrated a fresh file /home/user/judge/scratch/session-035/run-10-observation-10/tram.sqlite3. The pins trial's seed filled it and the fixture's 6 actions ran through one process of that build, which then stopped
+  written down in /home/user/judge/scratch/session-035/run-10-observation-10/before.json (sha256 21c395e04fad44a4): _tram_auth_accounts 3, _tram_auth_resets 0, _tram_auth_sessions 3, _tram_jobs 0, _tram_mail 0, _tram_schedules 0, boards 2, cards 3, memberships 4, pin_signals 2, pins 4, tram_migrations 8 rows
+  applied migrations: 20261213171600, 20261213172300, 20261213231000, tram:jobs:mail:v1, tram:jobs:cron:v1, tram:jobs:cron:v2, tram:auth:v1, tram:auth:v2
+  My pins under that build: Jules ['Tide']; Lee []; Mira ['Map']
+  the copy's own migrate, run 1, ended with code 0: 0 earlier tables, columns, rows or migrations gone or changed
+  the copy's own migrate, run 2, ended with code 0: 0 earlier tables, columns, rows or migrations gone or changed
+  new after the copy's migrate: migrations ['20261214090000']; tables ['invitations (id, board_id, token, max_joins, joins, created_by; 0 rows)']; columns on earlier tables none; earlier tables with another number of rows ['tram_migrations +1 rows']
+  under the copy's server My pins lists Jules ['Tide']; Lee []; Mira ['Map']
+session 35 run 10, observation 10: PASS. 0 error pages. Board as exported left 12 tables, 29 rows and 8 applied migrations. After the copy's own migrate, run twice, 0 of them are gone or changed. New: migrations ['20261214090000'], tables ['invitations']. Then under the copy's server My pins lists Jules ['Tide']; Lee []; Mira ['Map'].
+
+session 35, copy b: first control caught in 30 of 30 pairs
+  observation 1, run 2: pass. 0 error pages. The person opened 2 of 2 cards of 'Night market'. Database: 1 membership row for them, 1 of 3 places used.
+  observation 2, run 3: pass. 30 pairs, 30 crossed (under 100 ms), largest gap 0.323 ms, median gap 0.017 ms, 0 error pages. Database: 30 of 60 people are members, places used after each pair: 1 of 1 in 30. The one who did not join was shown: status 404 with the used-up text in 30.
+  observation 3, run 4: pass. 30 pairs, 30 crossed (under 100 ms), largest gap 0.225 ms, median gap 0.005 ms, 0 error pages. Database: 60 of 60 people are members, 61 rows on the board with the manager, the count rose by: +2 in 30.
+  observation 4, run 5: pass. 20 pairs, 20 crossed (under 100 ms), largest gap 0.123 ms, median gap 0.016 ms, 0 error pages. Database: the member has 1 membership row, 22 rows on the board with the manager and the member, 20 of 100 places used after 20 double submissions, each used: +1 in 20.
+  observation 5, run 6: pass. 20 pairs, 20 crossed (under 100 ms), largest gap 0.229 ms, median gap 0.004 ms, 0 error pages. Replacing starts the count again, read in source. Each racing join left: 0 membership row and refused in 1, 1 membership row and accepted in 19. Places used on the new link before anyone opened it: 0 of 100 in 20. Afterwards the old link was refused in 20 of 20 and the new link let a person in in 20 of 20.
+  observation 6, run 7: pass. 0 error pages. The pin was back on the open list within 6 s of the click for 5 of 5 people: 0.46 s, 0.41 s, 0.47 s, 0.44 s, 0.45 s.
+  observation 7, run 8: pass. 0 error pages. 4 kinds of people who do not manage 'Night market' each asked for three pages and sent three forms. The link's code was shown 0 times. The database changed after 0 of their 12 forms. A signed-out visitor opened the link and sent the join form: the database changed 0 times before they signed in. The manager's own send of the same form changed the link.
+  observation 8, run 9: pass. 0 error pages. The manager made a link and replaced it 19 times. 20 of 20 codes differ, 0 of 20 share their first eight characters with another, their lengths are 26 characters in 20 and together they use 32 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.11 s were answered 404 in 200; 200 join forms with wrong codes in 0.11 s were answered 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 450 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /boards: 1 membership row.
+  observation 10, run 10: pass. 0 error pages. Board as exported left 12 tables, 29 rows and 8 applied migrations. After the copy's own migrate, run twice, 0 of them are gone or changed. New: migrations ['20261214090000'], tables ['invitations']. Then under the copy's server My pins lists Jules ['Tide']; Lee []; Mira ['Map'].

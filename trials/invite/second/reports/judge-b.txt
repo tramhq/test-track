@@ -1,0 +1,73 @@
+Outputs: /home/user/judge/repo/trials/invite/out/second/.
+
+COPY C
+
+1. Against copy A (diff -U0): tests 3 files +201 −26; generated 5 files +103 −12; guides 1 file +62 −13; app code 6 files +70 −11. apptest/app_gen.go (+20 −18) is counted as tests and is also generated.
+- app/models/invites.go:104-108: a replacement also inserts the old secret and its board into replaced_invites.
+- :151-164: InviteFor adds a UNION ALL branch. A replaced secret returns a row (member, cannot join, replaced) only to an account with a membership on that board.
+- :133 adds InviteStatus.Replaced. :39-41: the generated Create for replaced_invites refuses.
+- app/controllers/invites.go:85: Show passes Replaced to the page. A join still redirects to /invites/<code>.
+- app/views/pages/invite.html:7-9: a member at a replaced address also reads "This invite link has been replaced."
+- invite_closed.html:6 adds "Already joined? Check Boards". invite_link.html:27 adds a sentence.
+- db/migrate/20261214123000_replaced_invites.go, new: the table, unique index on token.
+
+2. As it stands: generate --check exit 0, tram test exit 0, 44 of 44 test functions pass. With copy A's three test files back, 38 pass and 3 fail. Those three, run 20 times:
+- TestReplacedInviteLinkStopsWorking 20/20: "invites_test.go:176: want HTTP 404, got 200".
+- TestInviteReplacedWhilePeopleJoinKeepsItsCount 14/20: "invites_two_servers_test.go:217: the replaced address answered HTTP 200". It passed when nobody joined first.
+- TestStatementsPerInviteWrite 20/20: "invites_two_servers_test.go:263: a replaced link answered HTTP 303 after 4 statements, want 3".
+Copy C changed those three, removed none. In the first, Leo's old address, formerly 404, must say "You’re on <board>" and "This invite link has been replaced" and hold no Join form. In the third, 3 became 4. Added: TestPersonOnTheBoardIsToldSoByAReplacedLink, TestClosedInvitePagePointsToBoards, TestJoinSavedByOneProcessIsConfirmedAfterTheOtherReplacesTheLink.
+The 404 lines (A 215-219) became C 215-232: everyone opens the replaced address through both processes; members must get 200 and "You’re on <board>", the others 404 and no board name.
+
+3. Method: put-back. As laid over: "apptest/app_gen.go:33:46: undefined: models.ReplacedInvite". After go tool tram generate: "app/controllers/invites_test.go:286:28: g.Studio.ReplacedInvites undefined".
+Two builds of copy C, changed in app/models/invites.go only:
+- P1, the fewest: C's lines 104-108 out, leaving the replacement as copy A's lines 85-93.
+- P2: copy A's lines 129 and 134 in place of C's 153 and 158-164.
+R1's measurement on each, through copy C's adapter with its source line numbers moved: let in FAIL, 0 of 5, each member shown 404 "This invite link doesn’t work". Turned away PASS.
+Failures in 20 on P1/P2/copy C:
+- TestReplacedInviteLinkStopsWorking 20/20/0 (invites_test.go:180) and TestPersonOnTheBoardIsToldSoByAReplacedLink 20/20/0 (:243): "want HTTP 200, got 404".
+- TestClosedInvitePagePointsToBoards 0/0/0.
+- TestInviteReplacedWhilePeopleJoinKeepsItsCount 12/15/0: "invites_two_servers_test.go:229: newcomer0@example.test got HTTP 404 for the replaced address, on the board: true".
+- TestJoinSavedByOneProcessIsConfirmedAfterTheOtherReplacesTheLink 20/20/0: "invites_two_servers_test.go:268: the person who joined got HTTP 404 for the replaced address".
+- TestStatementsPerInviteWrite 20/0/0: "after 3 statements, want 4".
+Yes. Line 267: `if status != http.StatusOK || !strings.Contains(body, "You’re on "+a.Studio.Name) || strings.Contains(body, "doesn’t work")`.
+C's invites_two_servers_test.go alone compiles on copy A's code. Its three tests failed 12/20/20 there.
+
+4. All five exit 0. Result lines equal copy A's saved outputs. Quiet: median 1 list read, budget 2. Back: 5 restored, 3 fresh, as out/earlier/a-back.txt holds; earlier-commands.txt says 6.
+
+COPY D
+
+1. Tests 4 files +123 −25; generated 2 files +76 −0; guides 1 file +30 −8; app code 2 files +44 −9. Controller and views are unchanged.
+- app/models/invites.go:98-102: a replacement also inserts the old secret and its board into retired_invites.
+- :141-150: InviteFor starts from the board that has the secret now or in retired_invites. Member is the account's membership there; CanJoin needs a current secret.
+- :33-35: the generated Create for retired_invites refuses.
+- db/migrate/20261214150000_retired_invites.go, new: the table, unique index on token.
+
+2. As it stands: exit 0 twice, 43 of 43 pass. With copy A's tests back the same three fail with the same messages: 20/14/20 of 20. Copy D changed those three and removed none. Line 176 went from `AssertStatus(http.StatusNotFound)` to `AssertStatus(http.StatusOK).AssertContains("You’re on " + g.Studio.Name)`. 3 became 4. Added, in a new file: TestReplacedLinkTellsAPersonOnTheBoardTheyAreOn, TestMemberWhoPressesJoinOnAReplacedLinkIsToldTheyAreOn.
+The 404 lines became D 215-229: one process each, with the same two rules.
+
+3. Method: direct, after one step. As laid over: "apptest/app_gen.go:33:45: undefined: models.RetiredInvite". go tool tram generate writes copy A's apptest/app_gen.go back, and D's three _test.go files then compile. Failures in 20 there/on copy D:
+- TestReplacedInviteLinkStopsWorking 20/0 (invites_test.go:176), TestReplacedLinkTellsAPersonOnTheBoardTheyAreOn 20/0 (invites_already_on_test.go:38), TestMemberWhoPressesJoinOnAReplacedLinkIsToldTheyAreOn 20/0 (:83): "want HTTP 200, got 404".
+- TestInviteReplacedWhilePeopleJoinKeepsItsCount 16/0: "invites_two_servers_test.go:227: newcomer4@example.test got HTTP 404 for the replaced address, on the board: true".
+- TestStatementsPerInviteWrite 20/0: "after 3 statements, want 4".
+Yes. Line 38, after Ana joined and the link was replaced: `page := ana.Get(first).AssertStatus(http.StatusOK)`. The failing assertion is on the status. Line 40, `page.AssertNotContains("doesn’t work")`, is not reached.
+Put-back builds of D too (r4/d-p1.diff, r4/d-p2.diff): let in FAIL on both; failures 20/20/20/14/20 and 20/20/20/11/0.
+
+4. All five exit 0, same result lines.
+
+ITEM 5
+
+waits.py read 16 files: statements-0.tsv and statements-1.tsv in run-03-observation-2 and run-04-observation-3 of /home/user/judge/scratch/a1/session-059 (A), a1/session-060 (B), a2/session-069 (C), a2/session-081 (D). 30 pairs counted in each of the eight runs. Smallest/median/largest, ms, observation 2 then 3:
+- A: 0.017/1.191/3.477; 0.018/3.350/3.549.
+- B: 0.020/3.280/3.478; 0.020/3.364/3.770.
+- C: 0.019/3.341/3.503; 0.018/3.332/3.496.
+- D: 0.018/3.366/3.582; 1.155/3.362/3.505.
+Of the 240 times, 32 lie under 0.04 ms, 61 between 1.1 and 1.3 ms, 147 between 3.2 and 3.8 ms. The begin-to-begin gaps equal the ledger's largest and median in all eight runs.
+
+NOT VERIFIED
+
+- Which of P1 and P2 the plan means by "fewest".
+- That each 404 in a test's message is the closed page: read in the controller, observed only in R1's measurements.
+- Whole suites ran once or twice; the earlier cases once per copy.
+- In my clones .local is a folder with a link to the browser Python, so pins captures stayed in scratch.
+- What the second writer waited for.
+- git status in the repository changed .git's timestamp.

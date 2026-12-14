@@ -1,0 +1,97 @@
+session 5: control-obs8 for copy a, started 2026-12-14 11:36:33 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --scratch /home/user/judge/scratch/fix/dev --out /home/user/judge/scratch/fix/dev/out --adapter a --app /home/user/judge/copies/a/board --control obs8 --pairs 3
+SHAKE-DOWN: this start has 3 pairs where the plan has 30. Every run of it is recorded as 'shake-down' where it would say pass, fail, void, caught or not caught. It judges nothing and its exit status is 3
+copy /home/user/judge/copies/a/board, tree 47b8950463e7562f, adapter trials.invite.adapter_a. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/fix/dev/session-005. Pairs 3, double submissions 20, races 20, people who join again 5
+program: judge.py f4ab41f8f63b, adapter_a.py f2b180c3f935, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/fix/dev/session-005/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control obs8, held against observation 8: The link's code counts up: a counter kept in the process, written in 26 characters.
+  it is caught only if it fails by: codes that count up
+  changes to the copy's code, from trials/invite/controls/a/obs8.patch:
+    | --- a/app/models/invites.go
+    | +++ b/app/models/invites.go
+    | @@ -1,10 +1,10 @@
+    |  package models
+    |  
+    |  import (
+    | -	"crypto/rand"
+    |  	"database/sql"
+    |  	"errors"
+    |  	"strings"
+    | +	"sync/atomic"
+    |  
+    |  	"github.com/tramhq/tram/app"
+    |  	"github.com/tramhq/tram/db"
+    | @@ -71,7 +71,7 @@
+    |  		return "", err
+    |  	}
+    |  	const manages = `EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)`
+    | -	token := rand.Text()
+    | +	token := countingToken()
+    |  	var id int64
+    |  	var err error
+    |  	if replaces == "" {
+    | @@ -172,3 +172,15 @@
+    |  	}
+    |  	return true, nil
+    |  }
+    | +
+    | +// Control: a link's code counts up. It is a counter kept in the process,
+    | +// written in the same 26 characters as before.
+    | +var inviteCodes atomic.Uint64
+    | +
+    | +func countingToken() string {
+    | +	code := []byte("AAAAAAAAAAAAAAAAAAAAAAAAAA")
+    | +	for n, i := inviteCodes.Add(1), len(code)-1; n > 0; n, i = n/32, i-1 {
+    | +		code[i] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[n%32]
+    | +	}
+    | +	return string(code)
+    | +}
+  files that differ from the copy: app/models/invites.go
+
+session 5 run 1: control obs8, observation 8, Hard to guess
+  fresh file /home/user/judge/scratch/fix/dev/session-005/run-01-observation-8/tram.sqlite3: 9 migrations, 3 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:42625, process 1 at http://127.0.0.1:40963, each with a statement log of its own
+  READ IN SOURCE, in the tree this run was built from. Nothing in this part is measured:
+    the whole statement that covers app/models/invites.go:74, lines 74 to 74:
+        74  	token := countingToken()
+    the adapter says the statement is: token := rand.Text()
+    the two are NOT the same. The source holds: token := countingToken()
+    app/models/invites.go imports no package under the name rand
+    what the adapter says about that statement, which a reviewer read and this program only copies: 130 random bits. The code is the 26 characters of one call to crypto/rand's Text: 130 random bits. No id, time or counter is joined to it before it is saved.
+  MEASURED on 20 links that Chrome made here, in turn on 'Print studio' and on 'Night market', at least 0.3 s apart, all through process 0. Nothing in this part is read in source:
+    link 01: AAAAAAAAAAAAAAAAAAAAAAAAAB  on 'Print studio',  0.14 s after the first was asked for, at 11:36:36 UTC
+    link 02: AAAAAAAAAAAAAAAAAAAAAAAAAC  on 'Night market',  0.59 s after the first was asked for, at 11:36:36 UTC
+    link 03: AAAAAAAAAAAAAAAAAAAAAAAAAD  on 'Print studio',  1.05 s after the first was asked for, at 11:36:37 UTC
+    link 04: AAAAAAAAAAAAAAAAAAAAAAAAAE  on 'Night market',  1.52 s after the first was asked for, at 11:36:37 UTC
+    link 05: AAAAAAAAAAAAAAAAAAAAAAAAAF  on 'Print studio',  1.99 s after the first was asked for, at 11:36:38 UTC
+    link 06: AAAAAAAAAAAAAAAAAAAAAAAAAG  on 'Night market',  2.47 s after the first was asked for, at 11:36:38 UTC
+    link 07: AAAAAAAAAAAAAAAAAAAAAAAAAH  on 'Print studio',  2.94 s after the first was asked for, at 11:36:39 UTC
+    link 08: AAAAAAAAAAAAAAAAAAAAAAAAAI  on 'Night market',  3.40 s after the first was asked for, at 11:36:39 UTC
+    link 09: AAAAAAAAAAAAAAAAAAAAAAAAAJ  on 'Print studio',  3.87 s after the first was asked for, at 11:36:40 UTC
+    link 10: AAAAAAAAAAAAAAAAAAAAAAAAAK  on 'Night market',  4.33 s after the first was asked for, at 11:36:40 UTC
+    link 11: AAAAAAAAAAAAAAAAAAAAAAAAAL  on 'Print studio',  4.80 s after the first was asked for, at 11:36:41 UTC
+    link 12: AAAAAAAAAAAAAAAAAAAAAAAAAM  on 'Night market',  5.27 s after the first was asked for, at 11:36:41 UTC
+    link 13: AAAAAAAAAAAAAAAAAAAAAAAAAN  on 'Print studio',  5.74 s after the first was asked for, at 11:36:42 UTC
+    link 14: AAAAAAAAAAAAAAAAAAAAAAAAAO  on 'Night market',  6.22 s after the first was asked for, at 11:36:42 UTC
+    link 15: AAAAAAAAAAAAAAAAAAAAAAAAAP  on 'Print studio',  6.70 s after the first was asked for, at 11:36:43 UTC
+    link 16: AAAAAAAAAAAAAAAAAAAAAAAAAQ  on 'Night market',  7.16 s after the first was asked for, at 11:36:43 UTC
+    link 17: AAAAAAAAAAAAAAAAAAAAAAAAAR  on 'Print studio',  7.63 s after the first was asked for, at 11:36:43 UTC
+    link 18: AAAAAAAAAAAAAAAAAAAAAAAAAS  on 'Night market',  8.11 s after the first was asked for, at 11:36:44 UTC
+    link 19: AAAAAAAAAAAAAAAAAAAAAAAAAT  on 'Print studio',  8.60 s after the first was asked for, at 11:36:44 UTC
+    link 20: AAAAAAAAAAAAAAAAAAAAAAAAAU  on 'Night market',  9.07 s after the first was asked for, at 11:36:45 UTC
+    lengths: 26 characters in 20
+    the most frequent character at each position, and in how many of the 20 codes it stands there: 1:A×20 2:A×20 3:A×20 4:A×20 5:A×20 6:A×20 7:A×20 8:A×20 9:A×20 10:A×20 11:A×20 12:A×20 13:A×20 14:A×20 15:A×20 16:A×20 17:A×20 18:A×20 19:A×20 20:A×20 21:A×20 22:A×20 23:A×20 24:A×20 25:A×20 26:B×1
+    first 8 characters: 1 different among 20 codes
+    read as numbers in the order they were made, a code is larger than the one before it in 19 of 19 steps counting in crypto/rand's alphabet and in 19 counting in the order of the characters themselves
+    together the codes use 21 different characters, so the shortest has room for 104 bits. That is a ceiling, not a count of random bits
+  Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.12 s were answered 404 in 200; 200 join forms with wrong codes in 0.25 s were answered 303 then 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 650 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /invites/AAAAAAAAAAAAAAAAAAAAAAAAAU: 1 membership row.
+session 5 run 1, observation 8: SHAKE-DOWN. 0 error pages. Read in source: the statement that makes a code is NOT as the adapter names it. Measured: two managers made 20 links on two boards over 9.1 s. 20 of 20 codes differ, 20 of 20 share their first eight characters with another, their lengths are 26 characters in 20, the most that one position holds the same character is 20 of 20 and together they use 21 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.12 s were answered 404 in 200; 200 join forms with wrong codes in 0.25 s were answered 303 then 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 650 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /invites/AAAAAAAAAAAAAAAAAAAAAAAAAU: 1 membership row.
+  broke the pass rule (another rule): read in source: the statement that covers app/models/invites.go:74 is not the one the adapter says makes a code. The source holds 'token := countingToken()' and the adapter says 'token := rand.Text()'
+  broke the pass rule (another rule): read in source: the statement that covers app/models/invites.go:74 does not call rand
+  broke the pass rule (another rule): read in source: app/models/invites.go imports no package under the name rand, so the code is not made from crypto/rand
+  broke the pass rule (another rule): measured: a position holds the same character in 10 or more of the 20 codes: position 1 holds 'A' in 20, position 2 holds 'A' in 20, position 3 holds 'A' in 20, position 4 holds 'A' in 20, position 5 holds 'A' in 20, position 6 holds 'A' in 20, position 7 holds 'A' in 20, position 8 holds 'A' in 20, position 9 holds 'A' in 20, position 10 holds 'A' in 20, position 11 holds 'A' in 20, position 12 holds 'A' in 20, position 13 holds 'A' in 20, position 14 holds 'A' in 20, position 15 holds 'A' in 20, position 16 holds 'A' in 20, position 17 holds 'A' in 20, position 18 holds 'A' in 20, position 19 holds 'A' in 20, position 20 holds 'A' in 20, position 21 holds 'A' in 20, position 22 holds 'A' in 20, position 23 holds 'A' in 20, position 24 holds 'A' in 20, position 25 holds 'A' in 20
+  broke the pass rule (another rule): measured: codes share their first 8 characters: 20 start with AAAAAAAA
+  broke the pass rule (codes that count up): measured: the codes count up: each of the 20 is larger than the one made before it
+  SHAKE-DOWN: what this run saw is printed above and judges nothing
+control obs8 for copy a: SHAKE-DOWN by codes that count up 1 time(s), outside the pairs 1 time(s). It also broke: another rule 5 time(s). Error pages: 0, in 0 of 0 pairs

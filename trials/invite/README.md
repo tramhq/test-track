@@ -2,6 +2,12 @@
 
 [Request](request.md) · [Handoff](../../NEXT.md) · [Baselines](../../BASELINES.md) · [Asked of Tram](../../findings/upstream.md)
 
+**It ran on 14 December 2026.** [What it observed](observations.md) ·
+[Finding 004](../../findings/004-invite-link.md) · [Build its folders again](rebuild.md).
+This page is the plan as it stood before any attempt. Where it says to
+follow the handoff's recipe, [the rebuild page](rebuild.md#export-board-as-the-maintainers-got-it)
+now has that recipe, with Board's commit named.
+
 **Decision before building.** A manager wants a link that lets a set
 number of people join a board. The save behind it has to read before it
 writes: is there a place left, is this person already in? On two server

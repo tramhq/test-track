@@ -1,0 +1,105 @@
+Clone: `git clone --branch trial/invite https://github.com/tramhq/test-track /home/user/review/pr7-rebuild/repo`, exit 0, HEAD 426f8b2 "Correct two sentences of finding 004 found on re-reading". Environment for every Go and Python command: the brief's exports and unset line. The local `go` is 1.24.7. GOTOOLCHAIN=go1.26.12 loaded 1.26.12 from the module cache.
+
+## 1. Blocks (in the page's order, run from the clone root)
+
+**Block 1, "Export Board as the maintainers got it"** (rebuild.md:18-31)
+- Run as written, except for MY CHANGE: before the block I exported `TMPDIR=/home/user/review/pr7-rebuild/scratch/tmp GOCACHE=/home/user/review/pr7-rebuild/scratch/gocache GOPROXY=off`.
+  - Reason: as written, `mktemp -d` writes under /tmp and Go writes its build cache under /root/.cache. Both are outside my folders. GOPROXY=off makes sure no network is used.
+  - I did not run it without the change, so I have no failure to record.
+- Exit status: 0.
+- First line: `Board 5ffaaf27dfb5b3b21eee1421e599a624c1ec71d7194ff3b316029687f9afa021 in /home/user/review/pr7-rebuild/scratch/tmp/tmp.VoZpJclg6p. Add the request beside it.`
+- `generate --check` printed nothing.
+- Last lines: `ok example.com/board/app/controllers 28.844s`, `ok example.com/board/apptest 0.146s`, and the `[no test files]` lines for the other packages, ending `?  example.com/board/routes [no test files]`.
+
+**Block 2, "The reviewers' folder, first round"** (rebuild.md:46-67)
+- Variables: `judge=/home/user/review/pr7-rebuild/judge`, `handoff=/home/user/review/pr7-rebuild/scratch/tmp/tmp.VoZpJclg6p`.
+- As written, line 53 is `git clone -q --single-branch --branch main https://github.com/tramhq/test-track "$judge/repo"`. That is a second network clone, which this job forbids, so I did not run it.
+- MY CHANGE: line 53 became `git clone -q --single-branch --branch trial/invite /home/user/review/pr7-rebuild/repo "$judge/repo"`. Every other line was as written.
+- Exit status: 0. It printed nothing.
+- Result: copies/base, a, b; scratch; and 6 brief files (checker-report.txt, commands.txt, judge-fix.txt, ledger-first.tsv, out-first.sha256, verifier-2.txt).
+
+**Block 3, "The reviewers' folder, second round"** (rebuild.md:85-107)
+- Run as written, with `judge` set to the same folder.
+- Exit status: 0. It printed nothing.
+- Result: copies c and d. briefs/ now holds 16 files; this block added 10.
+
+**Maintainers' folders and other pages:** none of the three blocks needs the maintainers' folders. I ran no lines from README.md, second/README.md, NEXT.md or trials/pins/README.md. The `handoff` value came from block 1's printed line.
+
+## 2. Comparisons
+
+1. `diff -r -x .git <mine>/copies/X/board /home/user/judge/copies/X/board` for X = base, a, b, c, d: each printed nothing, exit 0.
+2. `diff -r /home/user/review/pr7-rebuild/judge/repo/trials/invite/F /home/user/review/pr7-rebuild/repo/trials/invite/F` for F = judge.py, adapter_a.py, adapter_b.py, adapter_bc.py, adapter_bp.py, adapter_c.py, adapter_d.py, seed.go, test_judge.py, waits.py, controls, out: each printed nothing, exit 0.
+3. `diff -r -x .git` of the two whole trials/invite folders: nothing, exit 0.
+
+This match tells you little. Because of my change, `$judge/repo` is a clone of trial/invite itself, not main.
+
+To see what the page as written would give, I cloned my clone at 82747e2 into /home/user/review/pr7-rebuild/scratch/sim-main and copied in the files that block 2 and block 3 copy:
+- 82747e2 is the main commit that 8fc0326 "Merge main ... into the trial's branch" merged. I did not reach the current main.
+- At 82747e2, trials/invite holds only README.md, maintainer-brief.txt, request.md and reviews.
+- After the copies, the folder lacks adapter_c.py, adapter_d.py, adapter_bp.py and waits.py. All four were added in 10b4859, and neither block copies them. The reviewers' /home/user/judge/repo/trials/invite does hold them.
+- There, `python3 -B -m unittest trials.invite.test_judge` gave "Ran 1 test ... FAILED (errors=1)", because test_judge.py:15 imports adapter_c and adapter_d.
+- `python3 -B -c "import trials.invite.adapter_c"` gave `ModuleNotFoundError: No module named 'trials.invite.adapter_c'`.
+
+## 3. Repeated measurement
+
+**Set-up**
+- I linked the existing Python: `ln -s /home/user/judge/repo/.local /home/user/review/pr7-rebuild/judge/repo/.local`. Its Playwright is 1.62.0.
+- `pgrep -fc "trials\."` printed 0, on the first look and again just before the run.
+
+**Unit tests** (judge's repo root): `python3 -B -m unittest trials.invite.test_judge`, exit 0, "Ran 93 tests in 0.025s / OK".
+
+**Measurement**
+- Command, from the judge's repo root, with the same TMPDIR, GOCACHE and GOPROXY=off as block 1 (MY CHANGE, for the same reason):
+  `.local/browser/bin/python -B -m trials.invite.judge --adapter c --app /home/user/review/pr7-rebuild/judge/copies/c/board --scratch /home/user/review/pr7-rebuild/scratch/a2 --measure answered`
+- Exit status: 0.
+- Session number 93. It wrote /home/user/review/pr7-rebuild/judge/repo/trials/invite/out/session-093-c-measure-answered.txt and two lines in ledger.tsv.
+
+Result lines, session 93 next to session 80:
+
+| Line | Session 93 (mine) | Session 80 (saved) |
+|---|---|---|
+| Header | `session 93 run 1, measurement answered: MEASURED, apart from every observation and from the score. 0 error pages.` | same text with 80 |
+| LET IN | `LET IN: PASS. 0 people broke its rule, 5 of 5 of its replacements took and 0 tries ... broke the rule about answers` | identical |
+| TURNED AWAY | `TURNED AWAY: PASS. 0 people broke its rule, 5 of 5 ... 0 tries ...` | identical |
+| Let in detail | `Let in: PASS ... status 200 at /invites/<the old code>, headed 'You’re on Night market', read as accepted in 5 ... 1 membership row in 5 ... 0 such tries.` | identical |
+| Turned away detail | `Turned away: PASS ... status 404 ..., headed 'This invite link doesn’t work', read as refused in 5 ... 0 membership row in 5 ... 0 such tries.` | identical |
+| Replacements | `Every replacement took, with the old link tried through both processes and the new one through both: YES, 10 of 10.` | identical |
+| Member all along | `... a person who has been a member all along ... was shown: status 200 at /invites/<the old code>, headed 'You’re on Night market', read as accepted, with 1 membership row in 5.` | identical |
+
+The two files are both 56 lines. I compared the whole files after replacing paths, invite codes, ports, times and session numbers. What remained were the session number inside scratch paths (session-080 against session-093, lines 3, 5 and 10). Both record copy tree 6432646158623a3e and the same program hashes (judge.py fce95ceaa739, adapter_c.py 68a76e0e023c, seed.go c8ea8d893d7e). There is no difference other than paths, ports, codes and times.
+
+## 4. Sentences that did not hold when followed
+
+1. **rebuild.md:53** (block 2's clone of `main`, "Run each block ... as written"): this needs a second network clone. Not run, under this job's rules.
+2. **rebuild.md:116-117**, "Both blocks copy the program as this repository holds it now", and **rebuild.md:111-112**, "Both copies, the ten brief files and the program's files came out the same as those the reviewers were given": these did not hold for the program files as written.
+   - The blocks copy judge.py, adapter_a/b/bc.py, seed.go, test_judge.py, controls and out. They do not copy adapter_c.py, adapter_d.py, adapter_bp.py or waits.py.
+   - The reviewers' repo holds all four, and test_judge.py:15 imports adapter_c and adapter_d.
+   - On main as merged at 82747e2, these files are missing. The unit tests then error on import, and `--adapter c` (needed for the measurement this job asked for) cannot be imported.
+   - Main's current state was not checked (no network).
+3. **rebuild.md:5-6**, "Everything the maintainers and reviewers worked in ... is gone when the Lead's container goes": /home/user/judge is present on this machine. I did not test this sentence further.
+4. **rebuild.md:7-8**, "Run each block ... with Go 1.26.12": the blocks do not set it themselves, and the machine's `go` is 1.24.7. It held only with GOTOOLCHAIN=go1.26.12 from the brief's environment.
+
+Sentences that held:
+- rebuild.md:14-15: `git log -1 --format=%H -- board` still prints 5ffaaf27..., and setup.txt:11 records the same commit.
+- rebuild.md:33-35: both test packages passed, and base/board is identical to the reviewers' copy.
+- Copies a to d are identical to the reviewers' copies.
+- rebuild.md:110-112: block 3 copied exactly ten brief files.
+- rebuild.md:73: 10 of the 16 brief files name /home/user/judge.
+- rebuild.md:76 and 113: the two linked scripts exist at trials/invite/briefs/judge-fix-workflow.txt and trials/invite/second/briefs/judging-workflow.txt.
+- rebuild.md:121-122: `git log --oneline -- trials/invite/judge.py` lists 10b4859, d2078d7 and 6eeee83.
+
+## 5. What I did not do
+
+- Did not clone main over the network, and did not check the current main.
+- Did not make the maintainers' folders: I ran none of the blocks in README.md, second/README.md or NEXT.md.
+- Did not make .local/browser as trials/pins/README.md says; I linked the existing one instead.
+- Did not run the blocks with no TMPDIR, GOCACHE or GOPROXY set, so I have no failure output for those.
+- Started no session other than session 93, and ran no other judge command.
+- Did not change /home/user/judge, push anything, or contact anyone.
+- Left in place:
+  - the handoff folder /home/user/review/pr7-rebuild/scratch/tmp/tmp.VoZpJclg6p
+  - the simulation folder /home/user/review/pr7-rebuild/scratch/sim-main
+  - the logs /home/user/review/pr7-rebuild/scratch/block1.log and /home/user/review/pr7-rebuild/scratch/measure.log
+  - the modified ledger.tsv and the `.local` link in the judge's repo
+
+Memory: there were no notes, and nothing here came from memory.

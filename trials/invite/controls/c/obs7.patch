@@ -1,0 +1,52 @@
+--- a/app/models/board_access.go
++++ b/app/models/board_access.go
+@@ -26,7 +26,7 @@
+ 		FROM boards b
+ 		JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1
+ 		LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager
+-		LEFT JOIN invites i ON mine.manager AND i.board_id = b.id
++		LEFT JOIN invites i ON i.board_id = b.id
+ 		ORDER BY b.name, b.id, peer.display_name, peer.id`, accountID)
+ 	if err != nil {
+ 		return nil, err
+--- a/app/views/pages/boards.html
++++ b/app/views/pages/boards.html
+@@ -31,6 +31,9 @@
+       {{ render InviteLink(board, token) }}
+     {{ else }}
+       <span class="board-name">Member</span>
++      {{ if board.Invite.Token != "" }}
++        <p><a data-invite href="{{ routes.InvitePath(board.Invite.Token) }}">Invite link for {{ board.Name }}</a></p>
++      {{ end }}
+     {{ end }}
+   </section>
+ {{ end }}
+--- a/app/views/pages/boards_gen.go
++++ b/app/views/pages/boards_gen.go
+@@ -74,6 +74,16 @@
+ 		} else {
+ 			add8 := data1.Group()
+ 			var data2 view.Data
++			add9 := data2.Group()
++//line boards.html:34
++			if board.Invite.Token != "" {
++				var data3 view.Data
++//line boards.html:35
++				data3.Text(view.Text(routes.InvitePath(board.Invite.Token)))
++//line boards.html:35
++				data3.Text(view.Text(board.Name))
++				add9(data3)
++			}
+ 			add8(data2)
+ 		}
+ 		add3(data1)
+@@ -113,6 +123,9 @@
+       {{index . 2}}
+     {{end}}{{range index . 2}}
+       <span class="board-name">Member</span>
++      {{range index . 0}}
++        <p><a data-invite href="{{index . 0}}">Invite link for {{index . 1}}</a></p>
++      {{end}}
+     {{end}}
+   </section>
+ {{end}}

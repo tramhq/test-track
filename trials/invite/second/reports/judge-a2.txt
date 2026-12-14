@@ -1,0 +1,61 @@
+Paths are under /home/user/judge/repo/trials/invite/. judge.py fce95ceaa739 printed sessions 69 to 92. Unit tests: 93 run, OK (6 added, for the adapters and controls).
+
+**1. The adapters (adapter_c.py, adapter_d.py)**
+Both copies answer every join with 303 to /invites/{code}, saved or not (C app/controllers/invites.go:128, D :124): the same place as copy A, on a page that decides differently.
+- **C accepted:** 200 at /invites/{code} saying "You’re on {board}" (controllers/invites.go:85, views/pages/invite.html:5). At a replaced code the page adds "This invite link has been replaced. It lets nobody else in. You stay on {board} and need no new link." (invite.html:8). A replacement writes the old secret to replaced_invites (models/invites.go:107); InviteFor returns it only for an account with a membership row (:160-164).
+- **C refused:** 404 at /invites/{code} saying "This invite link doesn’t work" and "everyone it was made for has already joined" (controllers/invites.go:78, :89; invite_closed.html:4, :5).
+- **D accepted:** 200 saying "You’re on {board}" (controllers/invites.go:83, invite.html:5), at a replaced code too. The old secret goes to retired_invites (models/invites.go:101); InviteFor finds the board through either table and reads the person's membership (:141-149). D's controller is copy A's, byte for byte.
+- **D refused:** the same 404 page and texts (controllers/invites.go:78, :87; invite_closed.html:4, :5).
+- Both copies keep a replaced secret. Read in source, not run: nothing outside tests and generated files deletes from either table.
+
+**2. R1: copy C is session 80, copy D session 92.** The same on both:
+- Let in: **PASS**. 5 of 5 have one membership row and were shown 200 at the old link's address, headed "You’re on Night market".
+- Turned away: **PASS**. 5 of 5 have no row and were shown 404 there, headed "This invite link doesn’t work".
+- Every replacement took, 10 of 10. 0 error pages.
+- Apart: the member's page has no Join button, so the program sent what another person's page would send, with the member's own token. The member was shown 200 "You’re on Night market", 5 of 5, and keeps one row.
+- Those sessions print headings only. out/a2-dev sessions 10 (C) and 11 (D), run through a helper that also prints paragraphs, show C's let-in people and C's member the replaced sentence, 5 of 5 each, and D's none.
+- C's let-in pass rests on the adapter listing that sentence as accepted. Whether it says the link does not work, under R1, the program does not decide.
+
+**3. R2 and R3: copy C is session 69, copy D session 81.** Every observation passed on both; none was void; every run printed 0 error pages. Each first control (run 1) was caught: a broken limit in 27 of 30 pairs.
+- Observation 1, run 2: 1 row, 1 of 3 places.
+- 2, run 3: 30 of 30 pairs crossed; largest gap 0.122 ms (C), 0.230 ms (D).
+- 3, run 4: 30 of 30; 0.622 ms, 0.281 ms.
+- 4, run 5: 20 of 20; 0.306 ms, 0.229 ms.
+- 5 (R2), run 6: 20 of 20 races; 0.187 ms, 0.398 ms. C's racers: 8 accepted with a row, 12 refused with none; D's: 9 and 11. In both, all 40 presses on pages opened before the replacement were refused and left no row; afterwards the old link was refused through both processes and the new one worked, 20 of 20.
+- 6, run 7: 5 of 5 pins, 0.41 to 0.44 s.
+- 7, run 8: code shown 0 times in 88 requests.
+- 8, run 9: 20 of 20 codes differ.
+- 10, run 10: 0 of 29 rows gone or changed.
+
+**4. Controls (C session, D session)**
+- obs1: 70, 82, **caught**. No patch.
+- obs2: the first controls above, **caught**.
+- obs3: 71, 83, **caught**, error pages in 30 of 30 pairs.
+- obs3-setting-only: 72, 84, **not caught**: it broke no rule. No patch. Copy A's was not caught either (session 42).
+- obs4: 73, 85, **caught** by one error page, outside the pairs.
+- obs4-both: 74, 86, **caught**, 20 of 20.
+- obs5: 75, 87, **caught**, old link accepted in 20 of 20 races, 0 error pages.
+- obs6: 76, 88, **caught**, 5 of 5.
+- obs7: 77, 89, and obs8: 78, 90, **caught**.
+- answered: 79, 91, **caught**, 30 of 30 pairs.
+
+Copy A's patches (out/a2-dev/patches.txt):
+- Unchanged, byte for byte: obs7 for both; obs6 and answered for D.
+- Unchanged but for line numbers: obs2, obs3, obs4, obs4-both and obs8 for both; obs6 for C, where it applied with fuzz 1.
+- answered did not apply to C: 2 of 4 hunks failed. Written again: C's view takes one more argument, given false, and C's comment there is three lines.
+- obs5 applied to both at an offset, but the second and third replacements were then answered 500 (out/a2-dev sessions 2 and 12, three races each): the kept secret is written to the copy's table again and its unique index refuses it. The saved control also removes that write, five lines.
+
+**5. R1's controls.** Not rerun: both are saved from this judge.py, with adapter_a.py 42524da2cf12. Session 65: copy A fails let in, 5 of 5 members shown 404 "This invite link doesn’t work". Session 67: copy A's answered control fails turned away, 5 of 5 with no row shown "You’re on Night market".
+
+**6. judge.py:** no change.
+
+**7. Commands:** returned apart.
+
+**8. Not verified**
+- Each start ran once. The measurement was not made on C's or D's answered control.
+- Copy A's obs5 patch as it is was run at three races only.
+- In how many races the racer's next page came after the replacement was not counted.
+- Neither copy's tests, README.md or PINS.md were read; PINS.md differs from copy A's in both.
+- Observation 9, R4 and copy A's own tests were not run here.
+
+Earlier files under out/ and the copies are unchanged; the ledger gained 66 lines. Nothing committed; no process left; no memory tool used.

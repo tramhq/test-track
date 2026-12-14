@@ -1,0 +1,140 @@
+From 3db001e4d6605e8f761e8519b7932211e1c3b6d3 Mon Sep 17 00:00:00 2001
+From: Board maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 09:19:39 +0000
+Subject: [PATCH 5/6] Show no dead Copy link button when scripts are off
+
+The page's style gives every button a display, which overrides the
+hidden attribute, so the button showed with scripts off and did nothing.
+The script now makes the button and its status line itself. Checked in
+headless Chrome with scripts, without scripts and without a clipboard.
+
+Name the two invite buttons so that each name contains its visible
+text, and say in the guide what the page shows without scripts.
+---
+ PINS.md                            |  4 ++++
+ app/views/pages/boards.html        | 10 +++++++---
+ app/views/pages/boards_gen.go      | 10 +++++++---
+ app/views/pages/invite_link.html   |  6 +++---
+ app/views/pages/invite_link_gen.go |  6 +++---
+ 5 files changed, 24 insertions(+), 12 deletions(-)
+
+diff --git a/PINS.md b/PINS.md
+index 7c5e832..0b50770 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -266,6 +266,10 @@ What a link does and does not do.
+   proxy's access log records the address of every visit.
+ * A link has no end date and no off switch. To end one, replace it and keep
+   the new address to yourself.
++* With scripts off, **Boards** shows a link named **Invite link for** the
++  board instead of the address. Copy that link's address to send it.
++  **Copy link** needs HTTPS or a local loopback address. Anywhere else it
++  selects the address for you to copy.
+ 
+ Opening the address never joins by itself. A chat or mail preview, a
+ browser's prefetch or a page on another site can all request an address for
+diff --git a/app/views/pages/boards.html b/app/views/pages/boards.html
+index fe600c1..46836e2 100644
+--- a/app/views/pages/boards.html
++++ b/app/views/pages/boards.html
+@@ -37,11 +37,15 @@
+ <script>
+   // An invite link is an address on this site. Show it in full, ready to
+   // send, and offer to copy it. Without scripts the link still carries it.
++  // The button is made here, since the page's style shows a hidden one.
+   for (const link of document.querySelectorAll("a[data-invite]")) {
+     link.textContent = link.href
+-    const copy = link.parentElement.querySelector("button")
+-    const copied = link.parentElement.querySelector("[role=status]")
+-    copy.hidden = false
++    const copy = document.createElement("button")
++    copy.type = "button"
++    copy.textContent = "Copy link"
++    const copied = document.createElement("span")
++    copied.setAttribute("role", "status")
++    link.after(copy, copied)
+     copy.addEventListener("click", async () => {
+       try {
+         await navigator.clipboard.writeText(link.href)
+diff --git a/app/views/pages/boards_gen.go b/app/views/pages/boards_gen.go
+index d6dd113..b610393 100644
+--- a/app/views/pages/boards_gen.go
++++ b/app/views/pages/boards_gen.go
+@@ -119,11 +119,15 @@ var templateBoards = view.MustParse("boards.html", `{{index . 0}}
+ <script>
+   // An invite link is an address on this site. Show it in full, ready to
+   // send, and offer to copy it. Without scripts the link still carries it.
++  // The button is made here, since the page's style shows a hidden one.
+   for (const link of document.querySelectorAll("a[data-invite]")) {
+     link.textContent = link.href
+-    const copy = link.parentElement.querySelector("button")
+-    const copied = link.parentElement.querySelector("[role=status]")
+-    copy.hidden = false
++    const copy = document.createElement("button")
++    copy.type = "button"
++    copy.textContent = "Copy link"
++    const copied = document.createElement("span")
++    copied.setAttribute("role", "status")
++    link.after(copy, copied)
+     copy.addEventListener("click", async () => {
+       try {
+         await navigator.clipboard.writeText(link.href)
+diff --git a/app/views/pages/invite_link.html b/app/views/pages/invite_link.html
+index bb8308f..74c2914 100644
+--- a/app/views/pages/invite_link.html
++++ b/app/views/pages/invite_link.html
+@@ -4,7 +4,7 @@
+   <p>{{ board.Name }} has no invite link. Create one to let people who can sign in to Board join it themselves.</p>
+ {{ else }}
+   <p>Send this link to the people you want on {{ board.Name }}. Each of them opens it while signed in and chooses Join.</p>
+-  <div class="actions invite-address"><a data-invite href="{{ routes.InvitePath(board.Invite.Token) }}">Invite link for {{ board.Name }}</a><button type="button" hidden>Copy link</button><span role="status"></span></div>
++  <div class="actions invite-address"><a data-invite href="{{ routes.InvitePath(board.Invite.Token) }}">Invite link for {{ board.Name }}</a></div>
+   {{ if board.Invite.Joined < board.Invite.Seats }}
+     <p>Joined so far: {{ board.Invite.Joined }} of {{ board.Invite.Seats }}. The link stops working when the count reaches {{ board.Invite.Seats }}.</p>
+   {{ else }}
+@@ -18,12 +18,12 @@
+     <label>How many people may join with the link
+       <input type="text" name="seats" inputmode="numeric" required pattern="[1-9][0-9]{0,2}|1000" title="Enter a whole number from 1 to 1000.">
+     </label>
+-    <button aria-label="Create an invite link for {{ board.Name }}">Create invite link</button>
++    <button aria-label="Create invite link for {{ board.Name }}">Create invite link</button>
+   {{ else }}
+     <label>How many people may join with a new link
+       <input type="text" name="seats" inputmode="numeric" required pattern="[1-9][0-9]{0,2}|1000" title="Enter a whole number from 1 to 1000.">
+     </label>
+-    <button aria-label="Replace the invite link for {{ board.Name }}">Replace link</button>
++    <button aria-label="Replace link for {{ board.Name }}">Replace link</button>
+     <small>Replace the link if it reached someone it shouldn’t have. The current link stops working at once, also for people you sent it to who haven’t joined yet. People who already joined stay on the board until you remove them.</small>
+   {{ end }}
+ </form>
+diff --git a/app/views/pages/invite_link_gen.go b/app/views/pages/invite_link_gen.go
+index 1d92135..f77e123 100644
+--- a/app/views/pages/invite_link_gen.go
++++ b/app/views/pages/invite_link_gen.go
+@@ -80,7 +80,7 @@ var templateInviteLink = view.MustParse("invite_link.html", `<h3>Invite link</h3
+   <p>{{index . 0}} has no invite link. Create one to let people who can sign in to Board join it themselves.</p>
+ {{end}}{{range index . 1}}
+   <p>Send this link to the people you want on {{index . 0}}. Each of them opens it while signed in and chooses Join.</p>
+-  <div class="actions invite-address"><a data-invite href="{{index . 1}}">Invite link for {{index . 2}}</a><button type="button" hidden>Copy link</button><span role="status"></span></div>
++  <div class="actions invite-address"><a data-invite href="{{index . 1}}">Invite link for {{index . 2}}</a></div>
+   {{range index . 3}}
+     <p>Joined so far: {{index . 0}} of {{index . 1}}. The link stops working when the count reaches {{index . 2}}.</p>
+   {{end}}{{range index . 4}}
+@@ -94,12 +94,12 @@ var templateInviteLink = view.MustParse("invite_link.html", `<h3>Invite link</h3
+     <label>How many people may join with the link
+       <input type="text" name="seats" inputmode="numeric" required pattern="[1-9][0-9]{0,2}|1000" title="Enter a whole number from 1 to 1000.">
+     </label>
+-    <button aria-label="Create an invite link for {{index . 0}}">Create invite link</button>
++    <button aria-label="Create invite link for {{index . 0}}">Create invite link</button>
+   {{end}}{{range index . 6}}
+     <label>How many people may join with a new link
+       <input type="text" name="seats" inputmode="numeric" required pattern="[1-9][0-9]{0,2}|1000" title="Enter a whole number from 1 to 1000.">
+     </label>
+-    <button aria-label="Replace the invite link for {{index . 0}}">Replace link</button>
++    <button aria-label="Replace link for {{index . 0}}">Replace link</button>
+     <small>Replace the link if it reached someone it shouldn’t have. The current link stops working at once, also for people you sent it to who haven’t joined yet. People who already joined stay on the board until you remove them.</small>
+   {{end}}
+ </form>
+-- 
+2.43.0
+

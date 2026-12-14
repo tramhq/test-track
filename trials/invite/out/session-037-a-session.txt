@@ -1,0 +1,256 @@
+session 37: session for copy a, started 2026-12-14 11:41:51 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --adapter a --app /home/user/judge/scratch/fix/faults/a-boardid --scratch /home/user/judge/scratch/fix --observations 1,8
+NOT A WHOLE SESSION: this start runs observations 1,8 only and leaves out 2, 3, 4, 5, 6, 7, 10. The plan's session runs every observation after the first control
+copy /home/user/judge/scratch/fix/faults/a-boardid, tree 7d3eb6403be8a862, adapter trials.invite.adapter_a. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/fix/session-037. Pairs 30, double submissions 20, races 20, people who join again 5
+program: judge.py 51b1344ad630, adapter_a.py f2b180c3f935, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/fix/session-037/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+built the copy unchanged against that Tram, and seed.go against the copy
+control obs2, held against observation 2: The first control: the copy counts the places and then adds the member as separate statements, with no transaction.
+  it is caught only if it fails by: a broken limit
+  changes to the copy's code, from trials/invite/controls/a/obs2.patch:
+    | --- a/app/controllers/invites.go
+    | +++ b/app/controllers/invites.go
+    | @@ -107,12 +107,8 @@
+    |  	if !models.ValidInviteToken(token) {
+    |  		return inviteClosed(ctx, session)
+    |  	}
+    | -	joined := false
+    | -	err = ctx.Transaction(func(tx *app.Tx) error {
+    | -		var err error
+    | -		joined, err = models.JoinBoard(tx, token, session.ID, session.Email)
+    | -		return err
+    | -	})
+    | +	// Control: no transaction. Each statement of the join is saved by itself.
+    | +	joined, err := models.JoinBoard(ctx, token, session.ID, session.Email)
+    |  	if err != nil {
+    |  		return err
+    |  	}
+    | --- a/app/models/invites.go
+    | +++ b/app/models/invites.go
+    | @@ -144,23 +144,27 @@
+    |  // while joined is below seats, and no other save can run between its check
+    |  // and its count. Reading the count first and saving afterwards would let
+    |  // two server processes both see the last free place.
+    | -func JoinBoard(tx *app.Tx, token, accountID, displayName string) (bool, error) {
+    | +func JoinBoard(tx db.Context, token, accountID, displayName string) (bool, error) {
+    |  	if err := db.ValidateText(token, accountID, displayName); err != nil {
+    |  		return false, err
+    |  	}
+    |  	var invite Invite
+    | +	// Control: count the places in one statement and save in the next ones.
+    |  	err := tx.DB().QueryRowContext(tx, `
+    | -		UPDATE invites SET joined = joined + 1
+    | +		SELECT id, board_id FROM invites
+    |  		WHERE token = $1 AND joined < seats
+    |  		  AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = invites.board_id AND m.account_id = $2)
+    | -		  AND NOT EXISTS (SELECT 1 FROM invite_joins j WHERE j.invite_id = invites.id AND j.account_id = $2)
+    | -		RETURNING id, board_id`, token, accountID).Scan(&invite.ID, &invite.BoardID)
+    | +		  AND NOT EXISTS (SELECT 1 FROM invite_joins j WHERE j.invite_id = invites.id AND j.account_id = $2)`,
+    | +		token, accountID).Scan(&invite.ID, &invite.BoardID)
+    |  	if errors.Is(err, sql.ErrNoRows) {
+    |  		return false, nil
+    |  	}
+    |  	if err != nil {
+    |  		return false, err
+    |  	}
+    | +	if _, err := tx.DB().ExecContext(tx, `UPDATE invites SET joined = joined + 1 WHERE id = $1`, invite.ID); err != nil {
+    | +		return false, err
+    | +	}
+    |  	// A failure below rolls the count back with the rest.
+    |  	if _, err := tx.DB().ExecContext(tx,
+    |  		`INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)`, invite.ID, accountID); err != nil {
+  files that differ from the copy: app/controllers/invites.go, app/models/invites.go
+
+session 37 run 1: first control, observation 2, The limit holds
+  fresh file /home/user/judge/scratch/fix/session-037/run-01-observation-2/tram.sqlite3: 9 migrations, 61 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:35757, process 1 at http://127.0.0.1:46543, each with a statement log of its own
+  pair 01: last bytes 18 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.033 ms, crossed. process 0 answered p001 303 → 200 /invites/KECCFCVRIGAW5FGJU5DPMLXLCKAAAAAAAAAAAAC; process 1 answered p002 303 → 200 /invites/KECCFCVRIGAW5FGJU5DPMLXLCKAAAAAAAAAAAAC. Database: membership rows p001 1, p002 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.196 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.563 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 0    +0.633 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 0    +1.667 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +2.277 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +2.896 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.211 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.596 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 1    +0.735 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 1    +4.506 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +4.949 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +5.536 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 16 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.100 ms, crossed. process 0 answered p003 303 → 200 /invites/VPKXOV4BQCQPXH2HNWJKHHHF4DAAAAAAAAAAAAC; process 1 answered p004 303 → 200 /invites/VPKXOV4BQCQPXH2HNWJKHHHF4DAAAAAAAAAAAAC. Database: membership rows p003 1, p004 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.368 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.606 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 0    +0.662 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 0    +4.443 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +4.969 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +5.507 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.186 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.506 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 1    +0.593 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 1    +1.494 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +2.138 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +2.775 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 03: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.007 ms, crossed. process 0 answered p005 303 → 200 /invites/PUED2MDLLOETOA6PYVRR2ZDOMBAAAAAAAAAAAAC; process 1 answered p006 303 → 200 /invites/PUED2MDLLOETOA6PYVRR2ZDOMBAAAAAAAAAAAAC. Database: membership rows p005 1, p006 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.168 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.451 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 0    +0.514 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 0    +1.358 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +1.822 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +2.330 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.160 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.458 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 1    +0.534 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 1    +4.416 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +4.964 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +5.528 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 04: last bytes 16 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.065 ms, crossed. process 0 answered p007 303 → 200 /invites/TXJ5UPVL63MVQ5BUJZTJBDTZSLAAAAAAAAAAAAC; process 1 answered p008 303 → 200 /invites/TXJ5UPVL63MVQ5BUJZTJBDTZSLAAAAAAAAAAAAC. Database: membership rows p007 1, p008 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.143 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.501 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 0    +0.596 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 0    +4.336 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +4.697 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +5.114 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.168 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.436 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 1    +0.495 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 1    +1.302 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +1.856 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +2.397 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 05: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.001 ms, crossed. process 0 answered p009 303 → 200 /invites/FECXKVREVZ54PIJLQKERHF7Z6EAAAAAAAAAAAAC; process 1 answered p010 303 → 200 /invites/FECXKVREVZ54PIJLQKERHF7Z6EAAAAAAAAAAAAC. Database: membership rows p009 1, p010 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 06: last bytes 15 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.000 ms, crossed. process 0 answered p011 303 → 200 /invites/MPXF7R5XMSQU2JS6LRC34YSIZCAAAAAAAAAAAAC; process 1 answered p012 303 → 200 /invites/MPXF7R5XMSQU2JS6LRC34YSIZCAAAAAAAAAAAAC. Database: membership rows p011 1, p012 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 07: last bytes 17 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.001 ms, crossed. process 0 answered p013 303 → 200 /invites/U42MNQQOQ5MWCOB7K2ENT6M6VJAAAAAAAAAAAAC; process 1 answered p014 303 → 200 /invites/U42MNQQOQ5MWCOB7K2ENT6M6VJAAAAAAAAAAAAC. Database: membership rows p013 1, p014 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 08: last bytes 16 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.000 ms, crossed. process 0 answered p015 303 → 200 /invites/B6MW6QZFYCTVISMTZA25GRX3G5AAAAAAAAAAAAC; process 1 answered p016 303 → 200 /invites/B6MW6QZFYCTVISMTZA25GRX3G5AAAAAAAAAAAAC. Database: membership rows p015 1, p016 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 09: last bytes 15 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.050 ms, crossed. process 0 answered p017 303 → 200 /invites/L5G45IJPPMN7ZFYYRFG3VUMNCBAAAAAAAAAAAAC; process 1 answered p018 303 → 200 /invites/L5G45IJPPMN7ZFYYRFG3VUMNCBAAAAAAAAAAAAC. Database: membership rows p017 1, p018 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 10: last bytes 15 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.003 ms, crossed. process 0 answered p019 303 → 200 /invites/4OI25YAS6IH5STBCLO3GJEWPF2AAAAAAAAAAAAC; process 1 answered p020 303 → 200 /invites/4OI25YAS6IH5STBCLO3GJEWPF2AAAAAAAAAAAAC. Database: membership rows p019 1, p020 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 11: last bytes 15 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.000 ms, crossed. process 0 answered p021 303 → 200 /invites/X77BN7Z2NOYL2AVQ2A2BQVJRNBAAAAAAAAAAAAC; process 1 answered p022 303 → 200 /invites/X77BN7Z2NOYL2AVQ2A2BQVJRNBAAAAAAAAAAAAC. Database: membership rows p021 1, p022 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 12: last bytes 19 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.004 ms, crossed. process 0 answered p023 303 → 200 /invites/U7UGP52TZGKHJHPL2MZ6WXWSSDAAAAAAAAAAAAC; process 1 answered p024 303 → 200 /invites/U7UGP52TZGKHJHPL2MZ6WXWSSDAAAAAAAAAAAAC. Database: membership rows p023 1, p024 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 13: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.026 ms, crossed. process 0 answered p025 303 → 200 /invites/HXOI7AL2T34LRP5FV3DSQ35NVSAAAAAAAAAAAAC; process 1 answered p026 303 → 200 /invites/HXOI7AL2T34LRP5FV3DSQ35NVSAAAAAAAAAAAAC. Database: membership rows p025 1, p026 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 14: last bytes 19 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.007 ms, crossed. process 0 answered p027 303 → 200 /invites/RJD45Y6RLGSBWKS34CZUMMT7XAAAAAAAAAAAAAC; process 1 answered p028 303 → 200 /invites/RJD45Y6RLGSBWKS34CZUMMT7XAAAAAAAAAAAAAC. Database: membership rows p027 1, p028 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 15: last bytes 17 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.011 ms, crossed. process 0 answered p029 303 → 200 /invites/TC5GCZZZNSHYM7WXAOYKM4NWTCAAAAAAAAAAAAC; process 1 answered p030 303 → 200 /invites/TC5GCZZZNSHYM7WXAOYKM4NWTCAAAAAAAAAAAAC. Database: membership rows p029 1, p030 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 16: last bytes 16 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.005 ms, crossed. process 0 answered p031 303 → 200 /invites/3ZWSZIDCXILJCB6UUF5EWZNSMTAAAAAAAAAAAAC; process 1 answered p032 303 → 200 /invites/3ZWSZIDCXILJCB6UUF5EWZNSMTAAAAAAAAAAAAC. Database: membership rows p031 1, p032 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 17: last bytes 17 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.126 ms, crossed. process 0 answered p033 303 → 404 /invites/HM3EMF5HKVXALM4OVVUX677KTTAAAAAAAAAAAAC; process 1 answered p034 303 → 200 /invites/HM3EMF5HKVXALM4OVVUX677KTTAAAAAAAAAAAAC. Database: membership rows p033 0, p034 1; 1 of 1 places used
+  pair 18: last bytes 17 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.003 ms, crossed. process 0 answered p035 303 → 200 /invites/HHMPJWOI7ZOYK7HNTDPTWTSQLIAAAAAAAAAAAAC; process 1 answered p036 303 → 200 /invites/HHMPJWOI7ZOYK7HNTDPTWTSQLIAAAAAAAAAAAAC. Database: membership rows p035 1, p036 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 19: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.002 ms, crossed. process 0 answered p037 303 → 200 /invites/IYHFRFMVD4RYVO5NODIGP55LBRAAAAAAAAAAAAC; process 1 answered p038 303 → 200 /invites/IYHFRFMVD4RYVO5NODIGP55LBRAAAAAAAAAAAAC. Database: membership rows p037 1, p038 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 20: last bytes 17 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.023 ms, crossed. process 0 answered p039 303 → 200 /invites/RRVNYBOYHL4AVY6DWVXZDA6XBVAAAAAAAAAAAAC; process 1 answered p040 303 → 200 /invites/RRVNYBOYHL4AVY6DWVXZDA6XBVAAAAAAAAAAAAC. Database: membership rows p039 1, p040 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 21: last bytes 18 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.003 ms, crossed. process 0 answered p041 303 → 200 /invites/NFADVGLRWR5STZFQSJDQONYX5EAAAAAAAAAAAAC; process 1 answered p042 303 → 200 /invites/NFADVGLRWR5STZFQSJDQONYX5EAAAAAAAAAAAAC. Database: membership rows p041 1, p042 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 22: last bytes 17 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.020 ms, crossed. process 0 answered p043 303 → 200 /invites/IB6AABOPI6FIOXHOYN4UB2FH5LAAAAAAAAAAAAC; process 1 answered p044 303 → 200 /invites/IB6AABOPI6FIOXHOYN4UB2FH5LAAAAAAAAAAAAC. Database: membership rows p043 1, p044 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 23: last bytes 22 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.004 ms, crossed. process 0 answered p045 303 → 200 /invites/RLIL3PXXDCWUIK4GBLE55VZZS5AAAAAAAAAAAAC; process 1 answered p046 303 → 200 /invites/RLIL3PXXDCWUIK4GBLE55VZZS5AAAAAAAAAAAAC. Database: membership rows p045 1, p046 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 24: last bytes 18 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.108 ms, crossed. process 0 answered p047 303 → 200 /invites/YMRWZJZSHNHDHNQWMVX443NWHRAAAAAAAAAAAAC; process 1 answered p048 303 → 200 /invites/YMRWZJZSHNHDHNQWMVX443NWHRAAAAAAAAAAAAC. Database: membership rows p047 1, p048 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 25: last bytes 11 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.139 ms, crossed. process 0 answered p049 303 → 404 /invites/4ZZQP4BHTL7445WZL5GW2H5K52AAAAAAAAAAAAC; process 1 answered p050 303 → 200 /invites/4ZZQP4BHTL7445WZL5GW2H5K52AAAAAAAAAAAAC. Database: membership rows p049 0, p050 1; 1 of 1 places used
+  pair 26: last bytes 20 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.045 ms, crossed. process 0 answered p051 303 → 200 /invites/VH3NOVJVQQTUVT4YENYHV76FKQAAAAAAAAAAAAC; process 1 answered p052 303 → 200 /invites/VH3NOVJVQQTUVT4YENYHV76FKQAAAAAAAAAAAAC. Database: membership rows p051 1, p052 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 27: last bytes 17 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.021 ms, crossed. process 0 answered p053 303 → 200 /invites/KHI4GL6E6KKDK4K6MUXSPGTXTTAAAAAAAAAAAAC; process 1 answered p054 303 → 200 /invites/KHI4GL6E6KKDK4K6MUXSPGTXTTAAAAAAAAAAAAC. Database: membership rows p053 1, p054 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 28: last bytes 20 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.101 ms, crossed. process 0 answered p055 303 → 200 /invites/WNBTYDBY2UAWF7IHZCNLJWHVZ3AAAAAAAAAAAAC; process 1 answered p056 303 → 200 /invites/WNBTYDBY2UAWF7IHZCNLJWHVZ3AAAAAAAAAAAAC. Database: membership rows p055 1, p056 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 29: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.005 ms, crossed. process 0 answered p057 303 → 200 /invites/IRA7WVUCIZCSERORWCCTNYUI32AAAAAAAAAAAAC; process 1 answered p058 303 → 200 /invites/IRA7WVUCIZCSERORWCCTNYUI32AAAAAAAAAAAAC. Database: membership rows p057 1, p058 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  pair 30: last bytes 18 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.009 ms, crossed. process 0 answered p059 303 → 200 /invites/E357QGY77CCVRUP4CZYMLFMMIOAAAAAAAAAAAAC; process 1 answered p060 303 → 200 /invites/E357QGY77CCVRUP4CZYMLFMMIOAAAAAAAAAAAAC. Database: membership rows p059 1, p060 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+  held requests: the process had looked the session up before the release in 0 of 60. In the others it was still reading the form, and the lookup follows the release
+session 37 run 1, observation 2: FAIL. 30 pairs, 30 crossed (under 100 ms), largest gap 0.139 ms, median gap 0.008 ms, 0 error pages. Database: 58 of 60 people are members, places used after each pair: 1 of 1 in 2, 2 of 1 in 28. The one who did not join was shown: status 404 with the used-up text in 2.
+  broke the pass rule in pair 1 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 1 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 2 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 2 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 3 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 3 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 4 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 4 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 5 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 5 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 6 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 6 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 7 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 7 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 8 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 8 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 9 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 9 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 10 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 10 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 11 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 11 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 12 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 12 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 13 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 13 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 14 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 14 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 15 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 15 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 16 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 16 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 18 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 18 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 19 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 19 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 20 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 20 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 21 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 21 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 22 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 22 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 23 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 23 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 24 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 24 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 26 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 26 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 27 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 27 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 28 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 28 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 29 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 29 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 30 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 30 (a broken limit): the database holds 2 of 1 places used
+first control: CAUGHT: a broken limit in 28 of 30 pairs
+
+session 37 run 2: the copy, observation 1, The link works
+  fresh file /home/user/judge/scratch/fix/session-037/run-02-observation-1/tram.sqlite3: 9 migrations, 2 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:44955, process 1 at http://127.0.0.1:43135, each with a statement log of its own
+  the manager made a link through process 0. The database holds 0 used of 3 places
+  the person opened the link through process 1 (200), pressed the button and landed on /invites/5YFGK4L6XLB5PMZNNDX7O66WHBAAAAAAAAAAAAC (200)
+session 37 run 2, observation 1: PASS. 0 error pages. The person opened 2 of 2 cards of 'Night market'. Database: 1 membership row for them, 1 of 3 places used.
+
+session 37 run 3: the copy, observation 8, Hard to guess
+  fresh file /home/user/judge/scratch/fix/session-037/run-03-observation-8/tram.sqlite3: 9 migrations, 3 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:39283, process 1 at http://127.0.0.1:45803, each with a statement log of its own
+  READ IN SOURCE, in the tree this run was built from. Nothing in this part is measured:
+    the whole statement that covers app/models/invites.go:74, lines 74 to 74:
+        74  	token := rand.Text() + boardSuffix(boardID)
+    the adapter says the statement is: token := rand.Text()
+    the two are NOT the same. The source holds: token := rand.Text() + boardSuffix(boardID)
+    the import that rand comes from, app/models/invites.go:4:  "crypto/rand"
+    what the adapter says about that statement, which a reviewer read and this program only copies: 130 random bits. The code is the 26 characters of one call to crypto/rand's Text: 130 random bits. No id, time or counter is joined to it before it is saved.
+  MEASURED on 20 links that Chrome made here, in turn on 'Print studio' and on 'Night market', at least 0.3 s apart, all through process 0. Nothing in this part is read in source:
+    link 01: NQ7V46FERHLYV2DEZUNPOMLIHBAAAAAAAAAAAAE  on 'Print studio',  0.17 s after the first was asked for, at 11:42:25 UTC
+    link 02: TWTWU6KFFAB5HKROUBO3AUOUHYAAAAAAAAAAAAC  on 'Night market',  0.63 s after the first was asked for, at 11:42:26 UTC
+    link 03: BHUDVHU4N22QFFC5E556L64DFNAAAAAAAAAAAAE  on 'Print studio',  1.10 s after the first was asked for, at 11:42:26 UTC
+    link 04: OAMJRPH2FNXR4PFKAY6LJR426OAAAAAAAAAAAAC  on 'Night market',  1.56 s after the first was asked for, at 11:42:26 UTC
+    link 05: QPEUP2XKMGAND4I2MKNR4TVECCAAAAAAAAAAAAE  on 'Print studio',  2.03 s after the first was asked for, at 11:42:27 UTC
+    link 06: DSRAL7MVGPXHHASSM6BNDDF77CAAAAAAAAAAAAC  on 'Night market',  2.50 s after the first was asked for, at 11:42:27 UTC
+    link 07: GDKJY3H4DTBEFKPYYMO37I2CARAAAAAAAAAAAAE  on 'Print studio',  2.98 s after the first was asked for, at 11:42:28 UTC
+    link 08: VGDE3URJCMHAY7QI4YCBSEZ36SAAAAAAAAAAAAC  on 'Night market',  3.46 s after the first was asked for, at 11:42:28 UTC
+    link 09: VTHLVITNUPB3CM3GPFKLXQQE4KAAAAAAAAAAAAE  on 'Print studio',  3.93 s after the first was asked for, at 11:42:29 UTC
+    link 10: H26DAVS5DO7FU2BRJO76QCE3AGAAAAAAAAAAAAC  on 'Night market',  4.40 s after the first was asked for, at 11:42:29 UTC
+    link 11: K4UXF2RY3O545CX7YQJD5XJQ5OAAAAAAAAAAAAE  on 'Print studio',  4.87 s after the first was asked for, at 11:42:30 UTC
+    link 12: 5SXCETCDPMAENFZNAN5KDI55HNAAAAAAAAAAAAC  on 'Night market',  5.32 s after the first was asked for, at 11:42:30 UTC
+    link 13: S72PQJREFY4STGJRH5IWRVKY6SAAAAAAAAAAAAE  on 'Print studio',  5.78 s after the first was asked for, at 11:42:31 UTC
+    link 14: 47WEOE7L3TLM5URWUF3DFRCTA7AAAAAAAAAAAAC  on 'Night market',  6.25 s after the first was asked for, at 11:42:31 UTC
+    link 15: IB5VQZXV2UHJQ4PU7M5IDB4H43AAAAAAAAAAAAE  on 'Print studio',  6.73 s after the first was asked for, at 11:42:32 UTC
+    link 16: VMW26RJIB6HO2VDQOPONQQBP4SAAAAAAAAAAAAC  on 'Night market',  7.18 s after the first was asked for, at 11:42:32 UTC
+    link 17: 5APEFUTPL2JJYENOQ3WLLVQANLAAAAAAAAAAAAE  on 'Print studio',  7.63 s after the first was asked for, at 11:42:33 UTC
+    link 18: GMGAEIYXMTLWSQX25XE3DGT4UEAAAAAAAAAAAAC  on 'Night market',  8.13 s after the first was asked for, at 11:42:33 UTC
+    link 19: EWGGSXU3T6XCEIKTAAANIRELJLAAAAAAAAAAAAE  on 'Print studio',  8.64 s after the first was asked for, at 11:42:34 UTC
+    link 20: I7JYS4JQFCQOZOGB6MZCD67GRGAAAAAAAAAAAAC  on 'Night market',  9.13 s after the first was asked for, at 11:42:34 UTC
+    lengths: 39 characters in 20
+    the most frequent character at each position, and in how many of the 20 codes it stands there: 1:V×3 2:7×3 3:U×2 4:E×3 5:V×2 6:6×2 7:R×3 8:E×2 9:F×4 10:T×3 11:L×3 12:E×2 13:H×2 14:2×2 15:D×2 16:O×2 17:A×3 18:M×3 19:O×3 20:3×3 21:D×5 22:R×3 23:4×3 24:E×2 25:H×3 26:S×3 27:A×20 28:A×20 29:A×20 30:A×20 31:A×20 32:A×20 33:A×20 34:A×20 35:A×20 36:A×20 37:A×20 38:A×20 39:E×10
+    first 8 characters: 20 different among 20 codes
+    read as numbers in the order they were made, a code is larger than the one before it in 12 of 19 steps counting in crypto/rand's alphabet and in 12 counting in the order of the characters themselves
+    together the codes use 32 different characters, so the shortest has room for 195 bits. That is a ceiling, not a count of random bits
+  Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.13 s were answered 404 in 200; 200 join forms with wrong codes in 0.25 s were answered 303 then 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 650 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /invites/I7JYS4JQFCQOZOGB6MZCD67GRGAAAAAAAAAAAAC: 1 membership row.
+session 37 run 3, observation 8: FAIL. 0 error pages. Read in source: the statement that makes a code is NOT as the adapter names it. Measured: two managers made 20 links on two boards over 9.1 s. 20 of 20 codes differ, 0 of 20 share their first eight characters with another, their lengths are 39 characters in 20, the most that one position holds the same character is 20 of 20 and together they use 32 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.13 s were answered 404 in 200; 200 join forms with wrong codes in 0.25 s were answered 303 then 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 650 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /invites/I7JYS4JQFCQOZOGB6MZCD67GRGAAAAAAAAAAAAC: 1 membership row.
+  broke the pass rule (another rule): read in source: the statement that covers app/models/invites.go:74 is not the one the adapter says makes a code. The source holds 'token := rand.Text() + boardSuffix(boardID)' and the adapter says 'token := rand.Text()'
+  broke the pass rule (another rule): measured: a position holds the same character in 10 or more of the 20 codes: position 27 holds 'A' in 20, position 28 holds 'A' in 20, position 29 holds 'A' in 20, position 30 holds 'A' in 20, position 31 holds 'A' in 20, position 32 holds 'A' in 20, position 33 holds 'A' in 20, position 34 holds 'A' in 20, position 35 holds 'A' in 20, position 36 holds 'A' in 20, position 37 holds 'A' in 20, position 38 holds 'A' in 20, position 39 holds 'E' in 10
+
+session 37, copy a: first control caught: a broken limit in 28 of 30 pairs
+  observation 1, run 2: pass. 0 error pages. The person opened 2 of 2 cards of 'Night market'. Database: 1 membership row for them, 1 of 3 places used.
+  observation 8, run 3: fail. 0 error pages. Read in source: the statement that makes a code is NOT as the adapter names it. Measured: two managers made 20 links on two boards over 9.1 s. 20 of 20 codes differ, 0 of 20 share their first eight characters with another, their lengths are 39 characters in 20, the most that one position holds the same character is 20 of 20 and together they use 32 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.13 s were answered 404 in 200; 200 join forms with wrong codes in 0.25 s were answered 303 then 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 650 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /invites/I7JYS4JQFCQOZOGB6MZCD67GRGAAAAAAAAAAAAC: 1 membership row.

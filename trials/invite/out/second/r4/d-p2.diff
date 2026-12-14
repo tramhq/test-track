@@ -1,0 +1,17 @@
+--- /home/user/judge/copies/d/board/app/models/invites.go	2026-12-14 12:23:36.000000000 +0000
++++ r4/d-p2/app/models/invites.go	2026-12-14 14:18:03.454935893 +0000
+@@ -142,4 +142,4 @@
+-		       i.id IS NOT NULL AND mine.id IS NULL AND used.id IS NULL AND i.joined < i.seats
+-		FROM boards b
+-		LEFT JOIN invites i ON i.board_id = b.id AND i.token = $1
+-		LEFT JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $2
++		       mine.id IS NULL AND used.id IS NULL AND i.joined < i.seats
++		FROM invites i
++		JOIN boards b ON b.id = i.board_id
++		LEFT JOIN memberships mine ON mine.board_id = i.board_id AND mine.account_id = $2
+@@ -147,4 +147 @@
+-		WHERE b.id = COALESCE(
+-		        (SELECT board_id FROM invites WHERE token = $1),
+-		        (SELECT board_id FROM retired_invites WHERE token = $1))`,
+-		token, accountID).Scan(&status.BoardName, &status.Member, &status.CanJoin)
++		WHERE i.token = $1`, token, accountID).Scan(&status.BoardName, &status.Member, &status.CanJoin)

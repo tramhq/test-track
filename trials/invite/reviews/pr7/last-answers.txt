@@ -1,0 +1,145 @@
+FALSE: 3
+
+Clone: /home/user/review/pr7-last/repo, made with `git clone https://github.com/tramhq/test-track repo` and checked out at 7fd00103f770da28761f77a7b40181fe8259a935bcbe3bed754320388a527973 ("Answer the check of the answers to the review of pull request 7"). That was the head of origin/trial/invite when I cloned, at 16:46 UTC on 14 December 2026. Paths are relative to the clone root unless absolute. Short names: "review page" = trials/invite/reviews/pr7/README.md, "obs" = trials/invite/observations.md, "rebuild page" = trials/invite/rebuild.md, "ledger for Tram" = findings/upstream.md, "finding" = findings/004-invite-link.md, "copies" = /home/user/judge/copies, "Tram" = /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9. Nothing outside /home/user/review/pr7-last was changed. Nothing was pushed or posted. No browser and no session of judge.py was started. Memory: no note existed and none was used.
+
+FALSE
+
+1. rebuild page :98-99, added by this diff: "The block puts in place the brief files of the two reviewers who fixed the program and of the second checker." One reviewer fixed the program.
+- The block (rebuild page :76-77) copies two brief files, trials/invite/briefs/judge-fix.txt and trials/invite/briefs/verifier-2.txt.
+- trials/invite/briefs/judge-fix-workflow.txt:1-2: "The script that started the fixing reviewer and then the second checker, one after the other". Line 15: "A fresh reviewer fixes the seven gaps a checker found in the judging program". Lines 29-30 start one agent with judge-fix.txt and lines 35-36 one with verifier-2.txt.
+- obs :163-166: "A third reviewer changed the program on each and ran everything again. A second checker undid three of the changes".
+- The answer to B8 (review page :164) points to this sentence.
+
+2. review page :149-150: "four held in part: 1.2, 2.1, 3.4 and 4.2. Those four rows are corrected above and say what was caught." Row 1.2 does not say what was caught.
+- Row 2.1 (:64) has "The check of the answers caught that". Row 3.4 (:72) has "which the check of the answers caught". Row 4.2 (:79) has "The check of the answers caught that".
+- Row 1.2 (:55) ends "The handoff gives the control's 90 pairs. The front page gives no count." and has no sentence on the check or on what it caught. What was caught on 1.2 is said only in row B7 (:163).
+
+3. obs :792, not a line this diff changed. In the table "What each met", for copies C and D and the message `this build lacks an applied migration`, the column "What it did" reads: "Nothing. C calls it "expected; documented". D gives the message under its rollback check and calls it nothing." Each of the two maintainers added a sentence on that refusal to the guide.
+- trials/invite/second/attempts/c.patch:44-45 adds "The same holds for the build with invite links but without `replaced_invites`. It serves a migrated database and its `migrate` refuses." It is in copies/c/board/PINS.md:205-206.
+- trials/invite/second/attempts/d.patch:44-45 adds "The build just before `20261214150000` also serves the migrated database and refuses to migrate it." It is in copies/d/board/PINS.md:202-204.
+- trials/invite/second/reports/c.txt:51 ends "expected; documented."
+- This diff corrected the same wording in two other places for this reason: obs :153 went from "Nothing. Both wrote it in the guide." to "No change to code. ...", and the ledger for Tram :82 from "none changed anything for it" to "none changed code for it". If "Nothing" at :792 is read as "no change to code", the cell is true of the code and leaves both guide sentences out.
+
+SMALLER
+
+S1. review page :7-8: "The returns and the answers are also in comments on pull request 7." When I read the pull request, at 16:56:29 and again at 17:01:36 UTC, it had six comments and each was a return. None held the answers. It is not under FALSE because the evidence is the hosting site at one moment and not a saved file.
+- `gh api repos/tramhq/test-track/pulls/7 --jq '{comments, head: .head.sha[0:12], updated_at, state}'` printed {"comments":6,"head":"f4509ebc346b","state":"open","updated_at":"2026-12-14T16:47:16Z"}.
+- `gh api 'repos/tramhq/test-track/issues/7/comments?per_page=100'`, first line and time of each: "## Blind review, ..." 16:18:36, "## Check of the numbers, ..." 16:18:46, "## Following the rebuild page, ..." 16:18:47, "## Check of the answers, ..." 16:47:01, "## Second check of the numbers, ..." 16:47:01, "## Running the rebuild page again, ..." 16:47:02.
+- The first three say "The answers follow in a later comment." The fourth says "What was done about each is in a later comment." I read only the first 420 and the last 300 characters of each comment.
+
+S2. ledger for Tram :82 (row F8), added by this diff: "The guide each was handed already said so of an earlier migration, and copy B's maintainer added a sentence for its own." True as far as it goes (copies/base/board/PINS.md:175-176; trials/invite/attempts/b-first.patch:42-43). The row is about all four maintainers and names one of the three who added a sentence. Those of copies C and D did too, as under FALSE 3. Copy A's did not: its patch has the sentence as context lines only (trials/invite/attempts/a-first.patch:49-52). The answer to B15 (review page :171) repeats the row.
+
+S3. LOG.md:1345-1346 and review page :160 say the control's brief "predicted" an error page "in 29 or 30 pairs of 30". The saved brief gives those numbers as what the other control showed: trials/invite/reviews/pr7/control-workflow.txt:24, "For copy B that control showed an error page in 29 or 30 pairs of 30 in sessions 10, 32 and 50. Nobody has run the same thing against observation 2". Line 27 has "expected failure an error page". "The brief predicted 29 or 30 error-page pairs of 30" are the reviewer's words (trials/invite/reviews/pr7/control.txt:111).
+
+S4. LOG.md:1354-1355, ledger for Tram :26 and review page :167 say the statement logs show the write followed by a rollback. The saved output shows it for 12 of the 87 error pages. Each of sessions 94, 95 and 96 prints statement lines for pairs 01 to 04 only: `grep -c rollback` on each session file prints 4, and in each of the 12 the `UPDATE invitations` line is followed by `rollback`. The full statement logs of those sessions are not saved. trials/invite/out/control-logs holds six `.err` files and nothing else.
+
+S5. "theirs held the same 92 commits" (rebuild page :84-85), "as the reviewers' own did" (LOG.md:1380) and "as the reviewers' did" (review page :159) rest on the Lead's word. No saved file gives the number of commits in /home/user/judge/repo, and I may not read that folder. "Where the reviewers' clone stood" rests on trials/invite/reviews/pr7/fix-handoff.txt:5.
+
+S6. review page :33-34 says fix-workflow.txt "has the eight decisions, D1 to D8, and each brief". Decision D4 ends "Its result: ${CONTROL}" (fix-workflow.txt:43) and D7 ends "${TESTS}" (:46). Both were arguments to the script (:16-17) and their text is not saved in the file. check-workflow.txt has ${HEAD} and ${READ} in the same way, and its line 8 says what they were.
+
+S7. review page :182-184 gives what the second check of numbers could not check as "Fizzy's figures, Tram's later revisions and what the Lead says it ran". trials/invite/reviews/pr7/check-numbers.txt:115-118 also lists the agents' kinds, that the checkers compared every row, the checkers' claims that hashes are unchanged, and that it ran no session and no Go test.
+
+S8. review page :169 (B13): "The rebuild page and the observations name them." The rebuild page names the three variables (:159). obs :513-515 says "three variables of its own" and gives no name.
+
+S9. obs :522-524, rebuild page :176-178 and review page :189-191 list what differs between sessions 92 and 97 as paths, ports, codes, times and the program's hash. The session number differs too, on lines 1, 9 and 45 of the two files. With it set aside one line differs, as trials/invite/reviews/pr7/check-rebuild.txt:44 says.
+
+S10. LOG.md:1340-1341 says the new entry corrects "Four sentences" of the entry before it. The fourth bullet (:1360) is a promise kept, not a correction.
+
+S11. rebuild page :85-86 says the folder "names no remote". In the folder I built `git remote -v` printed nothing, and `.git/FETCH_HEAD` holds the line "... of https://github.com/tramhq/test-track".
+
+S12. review page :77 (answer to 3.9) names the rows of the two linked checks. Point 3.9 also lists row I3 (trials/invite/reviews/pr7/report.txt:59). The first linked file checks that row's sentences at findings/upstream-tram-eac4f7b-check.txt:79-81 without giving the row's name.
+
+S13. The front page's row 4 against AGENTS.md "The front page" (:62-69): I found no rule it breaks. It is one row, with the question as a user would ask it, no section, no count of runs, no command, no total, no pin, and no word on who or what did the work. Closest to a rule: the section is "for a visitor who has read nothing else here" (:64) and a row "uses those words and plain ones" (:67). The row says "On links replaced after each change" before anything on the page says a link can be replaced. It says "counting that as a pass" and names nothing that can be passed. It has eight sentences. Rows 1 to 3 have three or four.
+
+S14. rebuild page :189, "Nobody else has run the changed block yet", and review page :204-207 will need changing: the run is under "The changed blocks" below.
+
+S15. Outside this diff and already on `main`: trials/quiet/reports/a-first.txt:155 has a folder path that carries a product's name. `git grep` over the whole tree at this commit found no other such name.
+
+S16. Outside the repository: the pull request's title still reads "The invitation trial: a join that reads first holds, and an inherited report is answered". review page :57 says no page says the report "is answered", and the title is not a page. Each of the six comments ends with a line that names the tool that posted it.
+
+NOT CHECKED
+
+- The remote branch moved after I cloned. `git ls-remote origin refs/heads/trial/invite` printed f4509ebc346b at 17:01 UTC. I did not fetch or read that commit.
+- The export block's two Go lines (`go tool tram generate --check`, `go tool tram test`). I made `handoff` with that block's `mktemp` and `git archive` lines alone, as rebuild page :183-185 says the Lead did, because a Go build reads more of the machine than my brief allows. That block's commands are unchanged since 453891f.
+- /home/user/judge outside copies/, so: the commits in the reviewers' own clone (S5) and whether the saved control-logs equal the originals.
+- Any other agent's folder, so: that session-097-d-measure-answered.txt and its ledger rows are the files that agent's run wrote, that the three saved returns are word for word what came back, and the ten runs of copy C's race test that obs :676-679 cites from trials/invite/reviews/pr7/check-answers.txt:68.
+- Tram at any revision but the pin: decisions D166 and D167 in the answer to B8, and the rows of 3.9.
+- What the Lead says it did or read itself: review page :34-35, :151, :164 and :200-204, and rebuild page :42-47, :104-106, :147-150 and :183-189 as to who ran what.
+- The hosted checks and the rest of the pull request's description and comments.
+- Whether the session link in commit messages opens for others.
+- Sentences of the pages outside the diff, except where a changed sentence or an answer led to them.
+
+THE RECORD, STEP BY STEP
+
+Step 1. `git diff 453891f HEAD --stat` ends "16 files changed, 963 insertions(+), 61 deletions(-)". Eight .md files: BASELINES.md, LOG.md (82 added, 0 removed), README.md, the finding, the ledger for Tram, obs, the rebuild page, the review page. Others: trials/invite/out/ledger.tsv (2 rows added), trials/invite/out/session-097-d-measure-answered.txt (new, 51 lines), and six new files under trials/invite/reviews/pr7: check-answers.txt, check-numbers.txt, check-rebuild.txt, check-workflow.txt, control-workflow.txt, fix-workflow.txt. I read every added or changed line of the .md files and all six new files.
+
+Step 2, B1 to B17 (the answers are at review page :157-173).
+- B1 TRUE. Ledger for Tram :84, "Two maintainers of the invitation trial report it, one in each round". review page :72. finding :201-203. Evidence: trials/invite/reports/b-first.txt:47, trials/invite/second/reports/d.txt:42. trials/invite/second/reports/c.txt has no refused sign-in (:33-37, :46-52).
+- B2 TRUE. README.md:28. Copy C shows a member at a replaced address "You're on" the board and the sentence on the replacement (copies/c/board/app/views/pages/invite.html:5, :7-9). Copy D has no such sentence (copies/d/board/app/views/pages/invite.html:4-6).
+- B3 TRUE in all I could run: see "The changed blocks". "As the reviewers' did" is S5. rebuild page :90-96 has what the agent saw.
+- B4 TRUE, with S3. LOG.md:1343-1347. trials/invite/judge.py:271 and trials/invite/out/session-094-b-control-obs2-setting-only.txt:8, "it is caught only if it fails by: an error page".
+- B5 TRUE. Ledger for Tram :83. a-first.patch:44-47 adds "Migrate before starting this build". It is a context line in c.patch:19 and d.patch:25. c.patch:24-30 and d.patch:29-31 add what answers 500. obs :793 said so.
+- B6 TRUE. `git show --stat e531c46` lists the three workflow files. The review page links them at :33, :41-42 and :139-140. fix-workflow.txt:39-47 has D1 to D8. See S6.
+- B7 TRUE. review page :55. NEXT.md:31-32 gives 90 pairs and 87. README.md:28 gives no count.
+- B8 PARTLY TRUE. The four items are trials/invite/reviews/pr7/fix-ledger.txt:88 and :109 and fix-handoff.txt:57 and :58. The reading of D166 and D167 cannot be checked from here. The saved readings (findings/upstream-tram-eac4f7b.txt:39-40 and :63-64, ledger for Tram :96) do not contradict it. The rebuild page does say which briefs it copies (:98-102), and that sentence is FALSE 1.
+- B9 TRUE. LOG.md:1348-1351. The entry between is at LOG.md:1153, from `main` (commit 466241d).
+- B10 TRUE. LOG.md:1362-1364 against LOG.md:1117-1118 and finding :279-281.
+- B11 TRUE, with S4. Ledger for Tram :26, LOG.md:1352-1359. `cat trials/invite/out/control-logs/*.err | wc -l` prints 87 and every line is `controller error on "POST /joins": HTTP 500`.
+- B12 TRUE. obs :675-679. trials/invite/out/second/r4/twenty-times-a-with-c-two-servers.txt:4 prints only "invites_two_servers_test.go:214: 3 of 10 joined before the link was replaced". The failing message is at line 229 of copies/c/board/app/controllers/invites_two_servers_test.go.
+- B13 PARTLY TRUE. S8. trials/invite/reviews/pr7/rebuild.txt:6, :17, :52.
+- B14 TRUE. review page :77. The first file names U3, U4, U8, U9, U10 and I4. The second names U2, U5 and U6. See S12.
+- B15 PARTLY TRUE. obs :153 and ledger for Tram :82 say what the answer says. S2 and FALSE 3 have what they leave out.
+- B16 TRUE. LOG.md:1360.
+- B17 TRUE. `git diff --numstat 453891f HEAD -- LOG.md` prints "82 0".
+
+Step 2, the second check of numbers (answers at review page :175-184).
+- "No expectation was written down" (check-numbers.txt:9): TRUE, as B4.
+- Generated lines include db/schema.json (:10): TRUE. finding :163-165, obs :467-473 and :751-752, review page :104-105. `git apply --numstat` on the four patches gives db/schema.json 48, 34, 19 and 19 added. Generated lines without it are 495, 361, 104 and 77, so 543, 395, 123 and 96 with it. Copies' db/schema.json begins `{ "$tram": 2,` with no mark. Tram README.md:382: "Keep `db/schema.json` for the generated schema." trials/invite/second/reports/d.txt:11 lists it as generated.
+- "which has 49" (:11): TRUE. review page :110 says 50. `awk 'END{print NR}'` on d.txt prints 50 and `wc -l` prints 49. The last line has no newline.
+- "One line changed", incomplete (:26): TRUE, as B13.
+- "Three met it", the Lead's reading (:40): TRUE, as B1.
+
+Step 2, the seven sentences of check-rebuild.txt section D (answer at review page :192-198). All seven TRUE.
+- 1: the sentence is gone. rebuild page :169-178 and :189.
+- 2: rebuild page :13-14.
+- 3: :119-120.
+- 4: :90-96.
+- 5: :109-112. trials/invite/reports/judge-fix-commands.txt:6 sets CHROME to the browser's path.
+- 6: :22-24. `git log -1 --format=%h 8a0a057 -- board` printed 5ffaaf2, exit 0. trials/invite/setup.txt:4-5 and :11.
+- 7: :42-47, :104-106 and :147-150 are unchanged, and review page :218 says so.
+
+Step 3, the added sentences.
+- BASELINES.md:48: HOLDS. Ledger sessions 93 (copy C) and 97 (copy D).
+- LOG.md:1321-1338: HOLDS. check-workflow.txt:91-93 gives one agent of the first kind and two of the second. Each return gives its clone at 453891fb59bb. In check-answers.txt:7-48, 36 lines begin "HOLDS.", 2 "HOLDS," and 4 "PARTLY" (1.2, 2.1, 3.4, 4.2). B1 to B6 are under SHOULD FIX and B7 to B17 under NOTE. check-numbers.txt:9-50 is 42 rows and the first three are DOES NOT HOLD. Both agents who ran the blocks set environment variables of their own first (check-answers.txt:85, check-rebuild.txt:4).
+- LOG.md:1343-1364: the four quotations are at LOG.md:1244-1245, :1204-1205, :1284 and :1311-1312, and "Five of six in the second" at :1117-1118. HOLDS, with S3, S4 and S10. "Nothing was written about the limit" HOLDS for the brief and the program's entry: control-workflow.txt:41 only asks for the count. The run showed 30, 29 and 28 (ledger rows 94 to 96). Row U4's `database is locked` is at ledger for Tram :20.
+- LOG.md:1366-1373: HOLDS, as B1, B2, B5 and the generated lines above.
+- LOG.md:1375-1383: HOLDS by my run, except "as the reviewers' own did" (S5).
+- LOG.md:1385-1390: HOLDS. Step 4. Three points blocked in report.txt:5. check-answers.txt:52 has none and six to fix.
+- README.md:28: HOLDS. "Each time it was measured": the let-in half is PASS with "headed 'You're on Night market', read as accepted in 5" in sessions 80, 92, 93 and 97 and in trials/invite/out/verify-3/session-001 and session-002.
+- finding :163-165, :211, :262-264, :266-267: HOLDS.
+- Ledger for Tram, U10 (:26): HOLDS, with S4. F8 (:82): HOLDS as far as it goes, S2. F9 (:83): HOLDS, as B5. F10 (:84): HOLDS, as B1. Both reports place the refusal in a run of two servers (b-first.txt:35, d.txt:23).
+- obs :153: HOLDS for copies A and B. :169-174, :467-473, :513-527, :675-679, :751-752: HOLDS, with S9.
+- rebuild page :12-14, :22-25, :83-96, :100-102, :109-112, :118-120, :156-189: HOLDS, except "theirs held the same 92 commits" (S5). `git rev-list --count 8a0a057` prints 92. :98-99 DOES NOT HOLD (FALSE 1). That the Lead ran the blocks is its word. What :183-189 says came out is what came out for me.
+- review page as it stands: :5-8 is S1. :33-42 HOLDS, with S6. Rows 1.2, 2.1, 3.4, 3.9 and 4.2 HOLD. :104-105 and :110 HOLD. :137-146 HOLDS. :148-150 has the counts right and its last sentence is FALSE 2. :175-184 HOLDS, with S7. :186-198 HOLDS, with S9. :200-207 HOLDS by my run. The weights of the 37 points that have a row of their own agree with report.txt.
+
+Step 4. trials/invite/out/ledger.tsv has 305 lines: a header and 304 rows. Its first column holds 97 distinct numbers, 1 to 97 with none missing. Session 97 has two rows. `diff` of rows 92 and 97 with the first column cut prints nothing. session-097-d-measure-answered.txt has 51 lines and begins "session 97: measure-answered for copy d, started 2026-12-14 16:17:19 UTC". Its command, paths, hashes and result lines are those of check-rebuild.txt:35-48. Lines 45 to 51 of the two session files are the same once "session 92" and "session 97" are made alike: "MEASURED ... 0 error pages", "LET IN: PASS", "TURNED AWAY: PASS", the two detail lines, "YES, 10 of 10", and the member all along shown "You're on Night market" in 5. With that folder's path, the ports, the 26-letter codes, the time and the session number made alike, `diff` prints one line: "program: judge.py fce95ceaa739" against "judge.py 26128c58daee". `sha256sum trials/invite/judge.py` begins 26128c58daee. The file as it was before commit 3f4d0b5, which added the control, hashes to fce95ceaa739.
+
+Step 5. S13.
+
+Step 6. I searched the 963 added lines of all 16 files, case-insensitively and by whole word, for about 60 names of AI products, models and vendors. No hit. Found beside that: the browser binary's path, whose first word is a company's name (rebuild page :112; check-rebuild.txt:32 and :55; control-workflow.txt:21). `model: '<second kind>'`, with the name already replaced (check-workflow.txt:92-93, control-workflow.txt:11 and :48, fix-workflow.txt:149-150). The earlier checker's own search words (check-answers.txt:83). Not lines of the diff: the author field and the last two lines of both commit messages name the tool.
+
+Step 7, from the clone root.
+- `python3 bin/check-handoff`: exit 0. Last line "PASS 37 pages, 46 cited commits in history, 21 registered outside revisions, Tram pin 7ecde694adb9".
+- `python3 -m unittest discover -s bin`: exit 0. "Ran 16 tests in 0.396s", last line "OK".
+- `python3 -B -m unittest trials.invite.test_judge`: exit 0. "Ran 93 tests in 0.023s", last line "OK".
+
+The changed blocks. From the clone root, with TMPDIR=/home/user/review/pr7-last/scratch/tmp, judge=/home/user/review/pr7-last/scratch/judge and handoff=/home/user/review/pr7-last/scratch/tmp/tmp.jYmYt0TS4T, I ran the block at rebuild page :56-81 and then the block at :122-145, each cut from the page by a script and changed in no line.
+- First round's block: exit 0, printed nothing. Its fetch of the one commit over the network worked.
+- Second round's block: exit 0, printed nothing.
+- In $judge/repo: `git log -1 --format='%H %s'` printed 8a0a05781511975609dac4ace3bdd1a67a8d39967b094666bbe7b02009a47d12 "Merge pull request #5: plans for the invitation and backup trials, reviewed before either runs". `git rev-list --count HEAD` printed 92. `git cat-file --batch-all-objects --batch-check` listed 92 commits. `git remote -v` printed nothing. `git branch -a` printed "* (HEAD detached at 8a0a057)". `git cat-file -e` failed for 7fd0010, 453891f, e531c46, 3f4d0b5 and 6eeee83. trials/invite/reports, trials/invite/second/reports, trials/invite/observations.md and findings/004-invite-link.md are neither in the commit nor on disk.
+- `diff -r $judge/copies/X/board /home/user/judge/copies/X/board` for X = base, a, b, c, d: exit 0 and no output, five times.
+- `diff -r` of judge.py, the six adapters, seed.go, test_judge.py, waits.py, controls and out against the clone: exit 0 each.
+- In $judge/repo, `python3 -B -m unittest trials.invite.test_judge`: "Ran 93 tests in 0.025s", "OK", exit 0.
+- $judge/briefs holds 16 files. $judge/repo/trials/invite/out holds 107 entries, sessions 001 to 097 among them.
+
+Left on the machine: /home/user/review/pr7-last/repo (18 MB, `git status --short` empty) and /home/user/review/pr7-last/scratch (19 MB): the diff, the list of added lines, the two block scripts and their logs, the built folder under scratch/judge, the exported app under scratch/tmp, the numstat files and the normalized copies of sessions 92 and 97.

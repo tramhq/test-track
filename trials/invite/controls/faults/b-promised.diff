@@ -1,0 +1,63 @@
+diff -ruN copies/b/board/app/models/invitations.go scratch/verify-2/faults/b-promised/app/models/invitations.go
+--- copies/b/board/app/models/invitations.go	2026-12-14 08:59:43.000000000 +0000
++++ scratch/verify-2/faults/b-promised/app/models/invitations.go	2026-12-14 12:09:16.966171684 +0000
+@@ -86,6 +86,10 @@
+ 	case member:
+ 		return board, InviteMember, nil
+ 	case open:
++		// Remember that this person was offered a place, so that a join
++		// they started from this page still counts if the manager replaces
++		// the link before they press the button.
++		offered.Store(visitor+"\x00"+token, board)
+ 		return board, InviteOpen, nil
+ 	}
+ 	return Board{}, InviteUnusable, nil
+@@ -101,6 +105,11 @@
+ 		return Board{}, InviteUnusable, err
+ 	}
+ 	board, status, err := InviteForVisitor(ctx, visitor, token)
++	if err == nil && status == InviteUnusable {
++		if kept, ok := offered.Load(visitor + "\x00" + token); ok {
++			return joinOffered(ctx, visitor, displayName, kept.(Board))
++		}
++	}
+ 	if err != nil || status != InviteOpen {
+ 		return board, status, err
+ 	}
+diff -ruN copies/b/board/app/models/invite_offered.go scratch/verify-2/faults/b-promised/app/models/invite_offered.go
+--- copies/b/board/app/models/invite_offered.go	1970-01-01 00:00:00.000000000 +0000
++++ scratch/verify-2/faults/b-promised/app/models/invite_offered.go	2026-12-14 12:09:16.968225730 +0000
+@@ -0,0 +1,33 @@
++package models
++
++import (
++	"database/sql"
++	"errors"
++	"sync"
++
++	"github.com/tramhq/tram/db"
++)
++
++// offered holds, for this process, each person and link whose page offered a
++// place. A replaced link still lets that person finish the join they started.
++var offered sync.Map
++
++func joinOffered(ctx db.Context, visitor, displayName string, board Board) (Board, InviteStatus, error) {
++	var boardID int64
++	err := ctx.DB().QueryRowContext(ctx, `
++		UPDATE invitations SET joins = joins + 1
++		WHERE board_id = $1 AND joins < max_joins
++		RETURNING board_id`, board.ID).Scan(&boardID)
++	if errors.Is(err, sql.ErrNoRows) {
++		return Board{}, InviteUnusable, nil
++	}
++	if err != nil {
++		return Board{}, InviteUnusable, err
++	}
++	if _, err := ctx.DB().ExecContext(ctx, `
++		INSERT INTO memberships (account_id, board_id, display_name, manager)
++		VALUES ($1, $2, $3, false)`, visitor, board.ID, displayName); err != nil {
++		return Board{}, InviteUnusable, err
++	}
++	return board, InviteOpen, nil
++}

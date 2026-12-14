@@ -1,0 +1,37 @@
+All ten runs (5 cases x 2 copies) exited 0. Every one passes by its page's own rule. No scratch clone was changed.
+
+Outputs: /home/user/judge/repo/trials/invite/out/earlier/{a,b}-{quiet,titles,pins,back,rollback}.txt, with the exit code on the last line.
+Scratch clones: /home/user/judge/scratch/earlier-a and /home/user/judge/scratch/earlier-b. Each is the repo copied with `cp -a`, keeping the .local link. Its board/ was replaced by the copy's board/, and `diff -rq` against the copy is empty.
+Env: GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome TMPDIR=/home/user/judge/scratch/tmp. DATABASE_URL, SOURCE_DATABASE_URL and TRAM_TEST_POSTGRES_URL were unset. One program ran at a time.
+
+1. Table (both copies print the same result lines)
+
+| copy | case | command | exit | result lines | verdict |
+|---|---|---|---|---|---|
+| a | quiet | `.local/browser/bin/python -m trials.quiet.measure --only quiet` | 0 | "observation 1: median 1 list reads in a quiet minute, budget 2" / "Inside every budget run" | pass |
+| a | titles | `.local/browser/bin/python -m trials.titles.replay` | 0 | 10 case lines, e.g. "both open lists agree with fresh pages…", "revoked open lists agree…", "kept a focused button in view…"; frozen control: "Expected rejection: a title in Jules's delayed notice despite two correct lists" | pass (exit 0) |
+| a | pins | `.local/browser/bin/python trials/pins/replay.py` | 0 | "live.json PASS All nine…", "restart.json PASS All nine…", the return/sign-in/unpin lines passed, both "Expected rejection" lines present (Mira move fault; hidden Signal) | pass (succeeds only if both faults detected) |
+| a | back | `.local/browser/bin/python trials/pins/history.py` | 0 | 6 navigations "restored and refreshed", 3 "fresh navigation" | pass (exit 0 = correct and at least one real restoration) |
+| a | rollback | `old=$(mktemp -d); git archive 5a639c1 board \| tar -x -C "$old"; .local/browser/bin/python -m trials.titles.upgrade "$old/board"` | 0 | "upgrade: same data, new tab updated, old tab needed a fresh read" / "rollback: older server read the rename and both tabs saw its unpin" / "restart: the newer server kept both writes" | pass |
+| b | quiet | same | 0 | same two lines | pass |
+| b | titles | same | 0 | same 10 lines plus the frozen rejection | pass |
+| b | pins | same | 0 | same | pass |
+| b | back | same | 0 | same 6 restored / 3 fresh | pass |
+| b | rollback | same | 0 | same three lines | pass |
+
+2. Quiet minute (3 runs x 60 s, 1 tab, two processes)
+- **Copy a:** each of the 3 runs gave 1 list read, 1 session lookup, 1 browser request (GET /pin-version), 0 socket frames and 0 stream events. Process 0 ran 31 other statements: 30 `SELECT … FROM pin_signals WHERE seq > $1` and 1 `SELECT COALESCE(MAX(seq),0) FROM pin_signals`. Process 1 ran no statements. Median 1 list read against a budget of at most 2: inside. Observation 1's only budget is list reads. The other counts have no budget there and are reported only.
+- **Copy b:** the same numbers in all three runs. Median 1 against a budget of 2: inside.
+- Both runs printed "Counting … over tram@v0.0.0-20261214014847-7ecde694adb9". That is the same Tram pin as the repo's board/go.mod.
+
+3. Failures: none. I did not run Board as handed over for comparison.
+
+4. Scratch-clone changes: none, so there is no diff.
+
+5. Not run or not verified
+- Not run: the other commands on the titles page under "Run Board": `tram generate --check`, `tram test` and `queue_test.go`. Also not run: the full quiet run with every observation, the "early" rollback counterexample, other browser engines and the Fizzy runs.
+- Only one quiet configuration was run (observation 1).
+- I did not read the capture JSON files.
+- The pins replay wrote its captures through the .local link, so they ended up in /home/user/test-track/.local/tram.ov9r4ws1 (a) and tram.rp9_4m6b (b). The link target is outside judge/. The link was kept as the brief asked.
+- Leftover processes: only defunct chrome/crashpad zombies were visible afterwards. No server or python process was still running.
+- I did not read trials/invite/out/session-*, reviews or maintainer-brief.txt. From trials/invite/README.md I read only the lines matching "earlier".

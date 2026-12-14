@@ -1,0 +1,161 @@
+The script that started the four agents who corrected seven pages after the review of pull request 7, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent of the second kind, the name
+is replaced here by <second kind>, in 2 places. An agent with no model
+named is of the first kind, as the Lead is. Nothing else is changed.
+Their returns are fix-finding.txt, fix-observations.txt, fix-ledger.txt and fix-handoff.txt. The text the Lead gave them was wrong in places; the returns say where, and LOG.md records it.
+The script was started with two texts, which it puts where ${CONTROL} and ${TESTS} stand in decisions D4 and D7.
+They are copied here from the Lead's own record of the call, which is not in this repository.
+CONTROL: Copy B was built against Tram without its one setting and with no line of its own changed, and held against observation 2, where one place is left, in three sessions of 30 crossed pairs each, numbers 94, 95 and 96. The limit held in all 90 pairs and exactly one of the two joined every time. The one who did not join was shown "Internal Server Error" (HTTP 500) in 30, 29 and 28 pairs of 30, which is 87 of 90, and was told the link is used up (HTTP 404) in the other 3. The earlier control of the same kind on observation 3, where there is room for both (sessions 10, 32 and 50), showed an error page in 30, 30 and 29 pairs of 30. The return of the reviewer who ran the new control is trials/invite/reviews/pr7/control.txt and the outputs are trials/invite/out/session-094-b-control-obs2-setting-only.txt and the two after it. Check these numbers in those files before you write them.
+TESTS: The judging program gained that one control and no rule of it changed. Its unit tests still number 93, because the control is one more row in a table inside a test that was already there. trials/invite/out/ledger.tsv now has 303 lines, its heading among them.
+
+export const meta = {
+  name: 'pr7-answer-review',
+  description: 'Four agents correct the pages of pull request 7 after its review, each in files of its own, from the decisions of the Lead',
+  phases: [
+    { title: 'Correct', detail: 'finding, observations, ledger for Tram, rebuild page with handoff and baselines' },
+  ],
+}
+
+const CONTROL = args.control
+const TESTS = args.tests
+
+const COMMON = `You are correcting pages of a public repository after a review. The repository is Test Track: a team that builds one web application, Board, on a Go framework called Tram, and writes down what it finds for Tram's team. Work in /home/user/work/trial, a git worktree on the branch trial/invite. Do not commit, do not push, do not switch branches. Change only the files named below as yours. Other agents are correcting other files in the same folder at the same time, so never touch a file that is not yours, and never run a command that rewrites files (no formatters, no git checkout, no git stash, no git restore).
+
+WHAT HAPPENED
+Three reviewers read this branch for pull request 7. Their returns are saved as returned in trials/invite/reviews/pr7/: report.txt (a blind reviewer; its points are numbered 1.1 to 7.6), numbers.txt (a checker of numbers) and rebuild.txt (an agent who followed the rebuild page). You answer the points listed for you below, in your files only. Line numbers in the returns are from before today's edits and may have moved by a few lines: find the sentence, not the line.
+
+HOW TO ANSWER A POINT
+Read the reviewer's point. Then check the evidence it cites yourself: in the saved files of this repository (trials/invite/out, trials/invite/reports, trials/invite/second/reports, trials/invite/attempts, trials/invite/second/attempts, trials/invite/README.md and trials/invite/second/README.md, which are the two plans), in the four copies of Board at /home/user/judge/copies/{base,a,b,c,d}/board, and in Tram at the pin, read-only, at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9 . If the reviewer is right, correct the sentence. If the reviewer is wrong, change nothing and say what you read. Where the Lead has decided how a point is answered, the decision is below and you apply it, after checking its facts. If a fact in a decision is wrong, do not write it: say so in your return.
+
+RULES FOR THE PAGES
+- Change the fewest sentences that make the page true. Keep each page's structure, headings and links unless a point or a decision is about them. Add no section unless told to.
+- Write as the page already does: short plain declarative sentences. No rhetorical questions, no metaphors, no slogans. Say a thing once.
+- A statement that rests on someone's word says whose: "its maintainer reports", "by their own lists", "the reviewer reports". A statement read in source and not run says "Read at the pin and not run".
+- Never name an AI product, model or vendor. The pages say "an AI coding agent", "the first kind", "the second kind", "the Lead", "a maintainer", "a reviewer", "a checker".
+- Put no hexadecimal word of seven or more characters in a .md file unless that word is already in the repository's .md files as a commit. A program reads each one as a commit of this repository and fails the build.
+- Dates are written like "14 December 2026".
+- Never edit: LOG.md, README.md at the root, AGENTS.md, anything under trials/invite/out, trials/invite/reports, trials/invite/second/reports, trials/invite/reviews, trials/invite/attempts, trials/invite/second/attempts, trials/invite/briefs, trials/invite/second/briefs, or any .txt, .tsv, .patch, .py or .go file.
+- Run no Go command, no browser, no judging program and none of its tests. Use reading tools, grep, git diff and "python3 bin/check-handoff" only.
+- If you change a heading, grep the whole repository for links to its old anchor and list every one in your return. Fix those in your own files only.
+- When you are done, run "python3 bin/check-handoff" in /home/user/work/trial and give its last line. If it fails because of your file, fix it. If it fails because of someone else's file, report it and leave it.
+
+DECISIONS OF THE LEAD, WHICH EVERY PAGE MUST NOW AGREE WITH
+D1 (point 1.1). It is false that Tram at the pin "has nothing that carries one message across a redirect". Tram has no general flash, but its generated password reset sets a 60-second cookie tram_password_changed, redirects to the sign-in page, and that page shows one fixed notice and clears the cookie. The code is generated into the application and Board has it (board/app/controllers/password_resets.go and sessions.go). No maintainer used it or reports looking for one. We still ask Tram for nothing here.
+D2 (points 2.1 and 2.3). Copy C's pass of R1 rests on the Lead's reading of one sentence that copy C shows a member at a replaced address ("This invite link has been replaced. It lets nobody else in. You stay on Night market and need no new link."). Every place that gives copy C's R1 verdict, or says that both copies pass, or that both answered the report, says in a clause that copy C's rests on the Lead's reading of one sentence, or links to where that is said. Where a page says the second maintainers "broke nothing the first maintainer had right", it must also say that three of copy A's 41 tests fail on each copy, which three, and that counting them as no breakage is the Lead's judgement.
+D3 (point 3.2). Request U12 is withdrawn before it was sent. Three things it rested on were false. (a) Board's signed-in test sessions already send the form token: Board's apptest.As calls Tram's authtest.SignIn, which calls UseFormToken, and Tram's guide says so of s.As. (b) The counts "20 times and the other's 13" were not what the trial added: Board as handed over already fetched a page for the token 13 times, copy B added none and copy A added 7. (c) Three of the four refusals were in scripts outside the tests (curl), where test support does not apply; one was in a test, which stopped at "missing hidden _csrf input". What is left is one new row of friction, F12, in findings/upstream.md: a form refused for its token is answered "Forbidden" with HTTP 403 and Tram logs nothing for it (read at the pin and not run), and three of the four maintainers had looked for the token on a page that has no form. No page may now call U12 a request that stands, say that none of the four found UseFormToken, or quote the counts 20 and 13 as the trial's.
+D4 (point 1.2). The limit is not what Tram's change protects in copy B: copy B's write checks the places again as it writes (WHERE ... joins < max_joins). What the change protects is the join itself. The pages say that copy B kept its limit in the 120 pairs that had one place left and that the count was right in all 240. They do not say the limit held in 240 pairs. A control beyond the plan was run after the review, by a reviewer and not by the Lead, to see this with one place left. Its result: ${CONTROL}
+D5 (points 1.3 and 1.4). Two ways stopped copy A's fault and each leaves something. Copy B sends a new member to the board, a page that does not ask about the link. Copies C and D keep the redirect and remember replaced codes, so the link's page can still tell a member they are in. A case recorded apart from every verdict: a person who has been on the board for some time opens a replaced address. Copies A and B tell them the link does not work; copies C and D tell them they are on the board. And in copies C and D the address in the manager's own report, replaced before the new table existed, still says the link does not work. So no page says flatly that the report "is answered": it says what was measured, on a link replaced after the change.
+D6 (point 7.2). Board still takes copy B. The Lead writes the reasons in the log. Pages that say Board takes copy B also say, where they give what copy B leaves open, that copies C and D answer the member at a replaced address and copy B does not.
+D7. The session numbers. Sessions 1 to 92 are as before. Session 93 is the measurement of session 80 made again by the agent who followed the rebuild page, from the folder that page built; it agrees with session 80 apart from paths, ports, codes and times. Sessions 94, 95 and 96 are the control of D4. trials/invite/out/ledger.tsv and the session files are saved. ${TESTS}
+D8. Cost table. The lines of copies A and B are counted by the rule already used for copies C and D: a generated file counts as generated even when it lies under apptest. That gives copy A 468 app, 651 tests, 543 generated and copy B 353 app, 307 tests, 395 generated. Copies C and D do not change.
+
+WHAT TO RETURN (plain text, facts only; do not write an account of how you reasoned)
+For every point and decision given to you, one entry: its number; FIXED, NOT CHANGED or PARTLY; the file and line; the old sentence and the new one, word for word; the evidence you read, as path:line; anything in it you could not verify. Then: every link to a changed anchor that lies in a file that is not yours. Then: anything else in your files that you saw to be false and that was not on your list. Do not fix those; list them. Last: the final line of python3 bin/check-handoff.`
+
+const FINDING = `${COMMON}
+
+YOUR FILE: findings/004-invite-link.md and nothing else.
+
+THE POINTS YOU ANSWER, from report.txt unless marked: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 1.10, 2.1 (the places in this file), 2.3 (if this file says it), 3.2 (the bullet under "What we would tell Tram"), 3.3 and 3.4 (the bullet "Smaller things": keep it to what the maintainers' reports support), 7.3, 7.5, 7.6. From numbers.txt: every entry marked DOES NOT HOLD, Partly or CANNOT BE CHECKED that quotes this file (among them: the comment that "repeats the sentence", "a signed-in person", the cost table's rule, the waits, "tried that name first", "found the token on a page with a form", the Fizzy figures). For an entry that cannot be checked, say in the sentence whose word it is, or that it was read and not run.
+
+TEXT THE LEAD HAS WRITTEN FOR THIS FILE. Use it, after checking every number and fact in it against the saved output. Where a number is wrong, write the right one and tell me.
+
+(a) The title becomes:
+# A join that reads first no longer fails on two processes, and the fault we found was the app's own
+
+(b) The opening paragraph (from "**Leave Tram's transaction as it is." to "the code they were handed.") becomes, with its last sentence made true by you from point 1.5 and the saved output of R4 (trials/invite/out/second/r4 and trials/invite/second/reports/judge-b.txt):
+**Leave Tram's transaction as it is. Do not let the page a person lands on after joining depend on the link still working. Ask Tram for one small thing about a route's name.** Two maintainers each added an invite link with a limit to Board from the same request. One wrote the join the way that used to fail at once on Tram: it reads, decides and then writes inside a transaction. On the Tram that takes the write lock as a transaction begins, that copy showed nobody an error page in 240 arranged pairs of joins and kept its limit in the 120 that had one place left. With that one setting taken out of Tram it showed an error page in nearly every pair and still kept its limit. The other copy held its limit too and had a fault that no count shows. It could tell a person it had just let in that the link does not work. Two more maintainers were then given that copy and a manager's complaint. Both stopped it for every link replaced from then on, copy C by the Lead's reading of one sentence. [One true sentence here on the tests each left that fail on the code they were handed, saying on which code they were run.] Everything ran on one machine with SQLite and two processes, and each session ran once.
+
+(c) The paragraph that begins "Read at the pin and not run: Tram has nothing that carries" becomes:
+Read at the pin and not run: Tram has no general way to carry one message across a redirect. Its generated password reset does it for one fixed notice, with a 60-second cookie that the sign-in page reads and clears, and Board has that code. No maintainer used it or reports looking for one, and Fizzy's join does not use one. Copy B sends a new member to the board. We ask Tram for nothing here.
+
+(d) In the section on Tram's change, the sentence "The limit and the count held in all 240 and nobody saw an error page." becomes a true sentence by decision D4, and after the sentences on the control of observation 3 you add the result of the control of D4 (sessions 94 to 96) and two or three sentences that say what Tram's change protects here and what it does not. Check in copy B's code that its write checks the places again before you say so, and cite nothing you did not read.
+
+(e) The heading "An agent inherited the feature and answered a user's report" becomes "An agent inherited the feature and a user's report". The table's first row no longer says "The report is answered"; it says what was measured, on a link replaced after the change, and that copy C's pass is by the Lead's reading. After the table add one short paragraph for the case recorded apart and for the address in the manager's own report, by decision D5 (the page's Limits already has the second; say it once, where the reader meets the table, and trim Limits so it is not said twice).
+
+(f) The bullet "A refused form does not say it was the form token" becomes:
+* **Nothing about the form token, after a review.** All four maintainers sent a form without a valid one, three from a script outside the tests and one in a test, and got \`HTTP 403\` or \`missing hidden _csrf input\`. Each then took the token from a page with a form. We drafted a request, U12, and [withdrew it](upstream.md#requests) before it was sent: Board's signed-in test sessions already send the token, and Tram's guide says so. What is left is [friction](upstream.md#friction-with-no-request-yet): the refusal is the one word \`Forbidden\` and nothing is logged.
+
+(g) "Run it again": the count of sessions and of unit tests by decision D7. Say that sessions 94 to 96 are a control beyond the plan, run after the review. Correct the paragraph "A wrong case each check caught" by point 1.10.
+
+(h) "Limits": add two sentences. One: a blind review of this page before it was merged found three statements in it false, and [the page on that review](../trials/invite/reviews/pr7/README.md) lists them and what changed. Two: an agent followed the rebuild page and made session 80's measurement again with the same result (session 93).
+
+(i) The cost table by decision D8, and check that the sentence under it still holds.`
+
+const OBSERVATIONS = `${COMMON}
+
+YOUR FILE: trials/invite/observations.md and nothing else. It is long. Read all of it before you change anything.
+
+THE POINTS YOU ANSWER, from report.txt unless marked: 2.1 (every place in this file that gives copy C's verdict unmarked: the banner near the top, "Both copies pass R1 to R4", and the others the reviewer lists), 2.2, 2.3, 2.4, 2.5, 1.5 (the R4 tables and their sentences), 1.6 (where this file states as fact what a maintainer's own list says), 1.7, 1.9, 1.10, 3.4 and 3.5 (the rows of the two tables of what each maintainer met), 3.6 and 7.4 (the first round's table "What each maintainer met" leaves out messages copy B's maintainer reported: add them, quoted from trials/invite/reports/b-first.txt). From numbers.txt: every entry marked DOES NOT HOLD, Partly or CANNOT BE CHECKED that quotes this file (among them "on four of the second checker's points", "The second checker left five things", the expectations row on copy D's first change, the waits, the cost table's rule), and every sentence in its section B that this file states as observed and that rests on a maintainer's or a reviewer's word: say whose word it is.
+
+ALSO, by the decisions:
+- D3: wherever this file cites U12 or says that none of the four found Tram's helper, bring it in line. The friction row is F12 in findings/upstream.md (another agent is writing that row now; link to upstream.md#friction-with-no-request-yet).
+- D4 and D7: under the heading where this file gives what Tram's change did, add the control of sessions 94 to 96 with its numbers, said to be beyond the plan and run after the review of pull request 7. Bring the count of sessions and of ledger rows up to date wherever the file gives them (count the rows of trials/invite/out/ledger.tsv yourself), and say where the file lists how the judging was checked that an agent followed the rebuild page and made session 80's measurement again as session 93, with the same result apart from paths, ports, codes and times (trials/invite/reviews/pr7/rebuild.txt).
+- D5: the case recorded apart and the address in the manager's own report are said where this file gives the second round's verdicts, if they are not already.
+- D8: the cost table.`
+
+const LEDGER = `${COMMON}
+
+YOUR FILE: findings/upstream.md and nothing else. It is a ledger of what Test Track would ask of Tram's team: a table of requests (U rows), a table of friction (F rows) and a table of things read in Tram's source (I rows). Nothing in it has been sent. Each row is one long line of a Markdown table: keep it one line.
+
+THE POINTS YOU ANSWER, from report.txt unless marked: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8 with 1.2 (the sentences added to row U4), 3.9 (read the reviewer's note; change nothing in those rows unless you find a sentence false, and then only list it). From numbers.txt: every entry marked DOES NOT HOLD, Partly or CANNOT BE CHECKED that quotes this file.
+
+HOW, by the decisions:
+- Row U4: its new sentences by decision D4. Say that the limit was at stake in 120 of the 240 pairs, give the control of observation 3 as it is, and add the control of sessions 94 to 96.
+- Row U11: keep the request. Take out or reword what the builders' reports do not support (point 3.1 and the checker's "tried that name first"): say only what each report says happened.
+- Row U12: keep the row and its number. It now begins "**Withdrawn 14 December 2026, before it was sent.**" and says in a few sentences what it asked, the three things by decision D3 that were false, that a blind review of pull request 7 found them, and that what is left is row F12. Its last column says the same in a few words. Take the old text of the request out of the row: [the review's page](../trials/invite/reviews/pr7/README.md) and the saved return keep what it said.
+- A new row F12 at the end of the friction table, by decision D3. Its first column says what happened, with the four cases as the four reports give them (trials/invite/reports/a-first.txt, b-first.txt, trials/invite/second/reports/c.txt, d.txt: one in a test, three from scripts, and which of them had looked for the token on a page with no form). Read at the pin and not run: what the refusal's body is and that nothing is logged (app/http.go, auth/session.go). Say that Tram's guide gives the behaviour: a signed-in write with a missing or invalid token gets 403. Its workaround column: each took the token from a page with a form. Its source column links the two tables of observations as rows F9 to F11 do.
+- Row F8 by point 3.5, with the words each report uses.
+- Row F9 by point 3.3: say what Tram logs at the pin, read and not run, and that one maintainer's report quotes "no such table" without saying where it was read.
+- Row F10 by point 3.4: three maintainers met it, one of them in the first round; give each case as its report gives it. Say that writing the manager's membership by hand is a gap in Board, which has no command for it, and not in Tram.
+- Row F11 by point 3.6: add the messages it leaves out, quoted from the report, and say for the two about apptest that Board's package and Tram's share that name.
+- The paragraph under the requests table that begins "U11 and U12 came out of" and any other sentence of the page that counts the requests: bring them in line with U12 withdrawn and F12 added.
+- Row I5: check point 3.7 and correct only what is false.`
+
+const HANDOFF = `${COMMON}
+
+YOUR FILES: trials/invite/rebuild.md, NEXT.md, BASELINES.md, and one paragraph in each of trials/invite/README.md and trials/invite/second/README.md (see below). Nothing else.
+
+THE POINTS YOU ANSWER, from report.txt unless marked: 4.2, 4.3, 4.4, 4.5, 4.6, 2.1 (the places in NEXT.md and BASELINES.md), 1.2 (NEXT.md and BASELINES.md where they speak of the limit), 1.8 (NEXT.md's sentence that go doc led a maintainer to something), 1.1 (the second plan, see below). From rebuild.txt: everything under what did not go as written. From numbers.txt: every entry marked DOES NOT HOLD, Partly or CANNOT BE CHECKED that quotes one of your files.
+
+HOW
+
+trials/invite/rebuild.md
+- Point 4.2. The reviewers' folder must not be a clone of main as it will be after this pull request merges, because main will then hold the maintainers' reports, the observations and the finding, which the briefs keep from reviewers. The reviewers' clone was made at the commit that merged the plans, 8a0a05781511975609dac4ace3bdd1a67a8d39967b094666bbe7b02009a47d12 (git log -1 in /home/user/judge/repo shows it). Change the clone line so the folder is that commit: clone the repository, then check that commit out. Say in the text why.
+- What the follower found (rebuild.txt): the blocks did not copy adapter_bp.py, adapter_c.py, adapter_d.py or waits.py, so the unit tests and the adapters of copies C and D could not be imported in the folder the page builds. Make both blocks copy every program file the trial has: trials/invite/*.py and trials/invite/seed.go, with controls and out. Make every block set GOTOOLCHAIN=go1.26.12 itself, and GOFLAGS=-buildvcs=false where Go builds, as the trial's commands did (see trials/invite/reports/judge-fix-commands.txt for the environment the reviewers set).
+- Point 4.3. Every sentence that says the Lead ran a block and what came out describes the block as it stood before it was moved to this page or before today's correction. Make each say so. Add what is known since: on 14 December 2026 an agent of the second kind followed this page from a fresh clone, with one line changed because its brief forbade a network clone, built all five copies file for file the same as the reviewers', found the missing files above, and made session 80's measurement again as session 93 with the same result apart from paths, ports, codes and times ([its return](reviews/pr7/rebuild.txt)). Say plainly that nobody has yet run the blocks as they stand after this correction; the Lead will replace that sentence when a second agent has.
+- Point 4.5: say once what exists only on the machine that ran the trial and is not saved (the statement logs behind the waits among it), if the page does not.
+- Do not run the blocks. Read them through for mistakes as a shell would: quoting, the order of mkdir and cp, a glob that matches nothing.
+
+NEXT.md (the handoff a new Lead reads first; keep its sections State, In flight, Next step, Reviewer only, Open questions, Waiting on Drew, and do not touch the first paragraph of In flight)
+- 2.1 and decision D2: where State gives the second round's result.
+- Decision D3: where it counts what the ledger for Tram gained (now one request, U11, four rows of friction F9 to F12 and one row read in source, I5; a second request, U12, was drafted and withdrawn after the review) and under Waiting on Drew, where U12 is listed among drafts not sent: take it out of that list.
+- Decision D4: where State or any other section says what Tram's change did for copy B.
+- Point 1.8.
+- Point 4.4, in Next step: the block gains a "git fetch origin" before the switch; the text after it says to commit the applied patch on the new branch and that copy B's two commits are saved as one diff, so their two messages are in the maintainer's report and not in history.
+- Decisions D5 and D6: under Open questions add one numbered question: copy B tells a member who opens a replaced address that the link does not work, and copies C and D do not; whether Board takes that as it is, or a maintainer is given the manager's report on copy B, is open. Under Reviewer only keep what is there and make it agree.
+
+BASELINES.md
+- The row "A join that reads first, two people at the same moment, two processes": by decision D4 (the limit in 120 pairs, the count in 240, the two controls with their sessions) and by point 4.6 (what sessions 5 and 35 were).
+- The row "A person let in is never told the link does not work": by decision D2.
+- Keep each row one line of the table and keep the command column runnable.
+
+The two plans, trials/invite/README.md and trials/invite/second/README.md
+- Each has, near its top, one paragraph that begins "**It ran on 14 December 2026.**". The rest of each page is a plan written before the trial ran and must not change by one character.
+- In trials/invite/second/README.md add to that paragraph, and nowhere else: the plan's sentence that Tram has nothing that carries a message across a redirect was false as written, by decision D1, said in one or two sentences with a link to [the review of pull request 7](../reviews/pr7/README.md).
+- In both, where the paragraph says the rebuild page has the recipe, change nothing unless it is now false.`
+
+phase('Correct')
+const jobs = [
+  { key: 'finding', prompt: FINDING, model: undefined },
+  { key: 'observations', prompt: OBSERVATIONS, model: undefined },
+  { key: 'ledger', prompt: LEDGER, model: '<second kind>' },
+  { key: 'handoff', prompt: HANDOFF, model: '<second kind>' },
+]
+const results = await parallel(jobs.map(j => () => {
+  const opts = { label: `correct:${j.key}`, phase: 'Correct' }
+  if (j.model) opts.model = j.model
+  return agent(j.prompt, opts).then(r => ({ key: j.key, result: r }), e => ({ key: j.key, error: String(e && e.message || e) }))
+}))
+return { results }

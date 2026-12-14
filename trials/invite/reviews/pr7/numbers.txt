@@ -1,0 +1,102 @@
+Clone: git clone --branch trial/invite https://github.com/tramhq/test-track /home/user/review/pr7-checker/repo (HEAD 8fc0326; text under check added in 8eab371). Line counts come from `git apply --numstat`, run from /home/user/review/pr7-checker/scratch. Run from inside the repo, numstat prints nothing for a patch whose paths lie outside the current folder. Abbreviations: inv = trials/invite, ledger = inv/out/ledger.tsv, s/ = inv/second/reports/, T = the pinned Tram.
+
+## A. Numbers and quotations
+
+| Where | What it says | Source | Verdict |
+|---|---|---|---|
+| 004 l.9-10 / l.32-35 "kept its limit in every crossed pair" / "120 times ... 120 times ... all 240" | copy B: 120 crossed pairs in obs 2 and 120 in obs 3, no error page | ledger sessions 5, 35, 39, 60: obs2 30/30 and obs3 30/30 each, error_pages 0 | HOLDS |
+| 004 l.37-39; BASELINES row 1; U4 "Seen from an application"; README "29 or 30 of 30" | without the setting, B shows "Internal Server Error" in 29 or 30 of 30, three sessions of three | ledger 10 (30), 32 (30), 50 (29); "Internal Server Error" appears 60/60/58 times in those session files | HOLDS |
+| 004 l.46-47; obs "Copy A's first statement" | A without the setting broke no rule, 3 sessions of 3; C and D the same, sessions 72 and 84 | ledger 9, 27, 42, 72, 84: "not caught", 0 of 30 | HOLDS |
+| 004 l.43; obs l.96 | "Copy B's comment ... repeats the sentence Tram added to go doc" | T app/transaction.go:65 "With SQLite opened by db.Open, it reserves the writer before calling work."; b-first.patch:726-728 "Run it in a transaction that reserves the writer, so two visitors ..." | DOES NOT HOLD as worded. B shares the phrase "reserves the writer" and does not repeat the sentence. The sentence is missing at Tram 48de5321250d and 8851fe55dd89 and present at 7ecde694adb9 |
+| 004 l.51-52 | "In most crossed pairs ... paused about 3.3 ms ... never more than 3.8 ms, in all four copies" | out/second/waits.txt: 147 of 240 are ≥2 ms; largest is 3.770 (B obs3) | HOLDS for "most" (≥2 ms) and the maximum. The figure "about 3.3" rests on medians, 7 of 8 between 3.280 and 3.366 |
+| obs "What the lock costs" | "147 lie between 3.2 and 3.8 ms, 61 between 1.1 and 1.3 ms and 32 under 0.04 ms" | waits.txt buckets only: <0.1 ms 7+1+5+3+6+4+6+0=32; 0.1–2 ms 61; ≥2 ms 147. The narrow ranges appear only in s/judge-b.txt:64. The statement logs read (/home/user/judge/scratch/...) are not saved | Totals HOLD. The narrow ranges CANNOT BE CHECKED FROM THE REPOSITORY (reviewer's word) |
+| same | "longest is 3.77 ms"; "median 3.3 to 3.4 in seven of eight, 1.2 in ... copy A's observation 2"; "sessions 59, 60, 69 and 81" | waits.txt: max 3.770; medians 1.191 (A obs2), 3.280–3.366 for the others; runs read from sessions 059/060/069/081 | HOLDS |
+| 004 l.61; obs table incl. "Session 59 ... 20 \| 3" | 1 of 20 in two sessions, 3 of 20 in three | session 34 run 6: 1 (p023); reports/verifier.txt §3: 1 (p037); session 38: 3 (pairs 3, 8, 12); reports/verifier-2.txt:23: 3; session 59 run 6: 3 (pairs 5, 8, 13) | HOLDS |
+| 004 l.62-64; obs sessions 56, 57 | measured with no timing, A 5 of 5 | session-056: 404 "This invite link doesn’t work", 1 row in 5; session-057: 200 /boards in 5 | HOLDS |
+| obs sentence on sessions 65 and 66 | "came out the same" | 065: let in FAIL, 5 shown 404; 066: let in PASS, 5 shown /boards | HOLDS |
+| 004 l.66 | "Copy A passed every other observation" | session 38/59: obs 1-4, 6-8, 10 PASS | HOLDS |
+| 004 l.67-68; obs l.221-225 | A's test opens the replaced address as people who joined and expects 404 | a-first.patch invites_two_servers_test.go:215-218 (status != 404 → error) | HOLDS (read) |
+| 004 l.78-79 | "its six commits" | inv/attempts/a-first-commits: 6 files | HOLDS |
+| 004 table row 1; obs R1 rows; BASELINES row 2 | C and D: 5/5 let in shown "You’re on Night market"; 5/5 turned away shown 404; 10 of 10 replacements took | session-080, session-092: LET IN PASS, TURNED AWAY PASS, 5 of 5 replacements each half; verify-3 sessions 001/002 match line for line after normalising (only the command line differs) | HOLDS |
+| 004 table row 2; obs R2 | C: 8 accepted and 12 refused; D: 9 and 11; all 40 opened-before presses refused | session 69 run 6, session 81 run 6 | HOLDS |
+| 004 table row 3; obs R3 | copy A's 41 tests: 38 pass and 3 fail | out/second/tests/c-with-copy-a-tests-go-test-v.txt: 38 PASS, 3 FAIL; d-with-...: 40 PASS, 3 FAIL (the 2 extra are D's own new tests) | HOLDS |
+| obs "The three inherited tests that fail" | 20/14/20 on both C and D, with the quoted messages | tests/c-with-copy-a-tests-twenty-times.txt, tests/d-...: 20, 14, 20; messages match | HOLDS |
+| 004 table row 4; obs R4 row and both R4 tables | C: P1 20,20,20,12,20,0; P2 20,20,20,15,0,0; own copy all 0. D: 20,20,20,16,20 on A; 0 on D | r4/twenty-times-c-p1.txt, -c-p2.txt, -c-own.txt, -a-with-d-tests.txt, -d-own.txt | HOLDS |
+| obs checker's put-back | "20, 20, 20, 13 and 20 ... none on copy C"; D let-in 5 of 5 failed | out/verify-3/r4/c-back.log FAIL counts 20, 20, 20, 13, 20; c-own.log ok; verify-3 ledger: cv3 and dv3 "let in fail" | HOLDS |
+| 004 table row 5; obs C/D table; "What the plan said" | C app 70+/11− in six files; D 44+/9− in two | numstat c.patch, d.patch | HOLDS |
+| 004 cost table; obs C/D table | tests C 181, D 103; generated C 123, D 96 | numstat: these figures count apptest/app_gen.go (C 20/18, D 20/18) as generated | HOLDS by that rule |
+| 004 cost table; obs cost table | A: app 468, tests 669, generated 525, guides 116. B: app 353, tests 309, generated 393, guides 32 | numstat a-first and b-first: these figures count apptest/app_gen.go (A 18, B 2) and apptest/auth.go (B 5) as tests | Figures HOLD, but the rule is not the one used for C and D. With C/D's rule, A is tests 651 / generated 543 and B is tests 307 / generated 395. "Generated outnumber app lines in all four" holds under either rule |
+| 004 l.98-100 | go doc names: "eleven for copy C and four for copy D" | s/c.txt:33-37 (11 names); s/d.txt:97 (4) | HOLDS (maintainers' word) |
+| 004 l.98 | "What each took from Tram was one migration ... and go doc" | s/c.txt:36: C also searched T auth/*.go directly and ran several `go tool tram ... --help` | DOES NOT HOLD for C (it also opened Tram source files) |
+| 004 l.101-102 | D's two new tests: "one app, a signed-in person, a page and its status" | d.patch invites_already_on_test.go: one process via Board's newTeam/apptest; first test uses ana, ben, maya, leo, a removal and a third replacement | Partly. One process holds. "a signed-in person" understates the first test |
+| 004 l.102-105; I5 | C's third test runs on newLiveApp; A and B raced on it; C and D changed or added a test on it | a: invites_two_servers_test.go:96,168,235; b: invitations_race_test.go:20; c.patch:352; d.patch changes invites_two_servers_test.go | HOLDS |
+| 004 l.128-131; U11; NEXT U11 bullet | the message `has a table, remove Form or choose a different form name`; both renamed the route | T internal/generate/router.go:159; trials/pins/observations.md:118; inv/reports/b-first.txt:42; board/config/routes.go:12 personal_pins | Message and renames HOLD. "tried that name first": neither report says it was the first name tried, so CANNOT BE CHECKED |
+| U11 | "Read at Tram eac4f7b90da0 ... message is unchanged" | that Tram is not in the module cache | CANNOT BE CHECKED FROM THE REPOSITORY |
+| 004 l.132-134; U12; LOG | all four sent a form without a valid token; `HTTP 403` or `missing hidden _csrf input` | a-first.txt:56; b-first.txt:48; c.txt:49; d.txt:104 | HOLDS. A's case was a test calling FormToken() on a page with no form |
+| 004 l.135; U12 | "Each found the token on a page with a form" | c.txt:49 says only "fixed" | CANNOT BE CHECKED for C; HOLDS for A, B and D by their word |
+| 004 l.135-136; U12 "None of the four found it"; LOG "none found Tram's helper" | none found UseFormToken | board/apptest/auth.go:26 calls authtest.SignIn, which calls s.UseFormToken (T apptest/authtest/account.go:43) in every session signed in through As(). B's new join helper posts with no _csrf and relies on it (invitations_test.go:36-37). B ran go doc on apptest/authtest and apptest.Session (b-first.txt:37) | DOES NOT HOLD as stated. None called it by name, but it was already active in their test sessions, and B was shown it by go doc |
+| U12 | "One copy's tests fetch a page for the token 20 times and the other's 13" | grep "FormToken()": Board as handed over (board/app/controllers/*_test.go) 13; A's new tests 7; B's new tests 0 | DOES NOT HOLD as a statement about the maintainers. 20 and 13 are whole-folder totals, and all 13 of B's predate B. A added 7 and B added 0 |
+| U12 | 403 body is "Forbidden", the same as an app refusal, not logged; go doc shows UseFormToken; one openwiki page names it; the guide does not | T app/http.go:303-304; auth/session.go returns app.Forbidden; apptest/session.go:161; only openwiki/requests.md matches; README.md has no match | HOLDS (read, not run) |
+| U4 sentence | "kept its limit and its count in 240 crossed pairs ... 29 or 30 ... three sessions of three" | as above | HOLDS |
+| F8 | all four reported it; "two called it expected"; five cases; guide has a section | a-first.txt:60 "Documented"; b-first.txt:34 "as documented"; c.txt:51 "expected; documented"; d.txt:91 no such word; T README.md:443 | All four and five cases HOLD. "two called it expected" DOES NOT HOLD: one did (C) |
+| F9 | three maintainers met HTTP 500; one quoted `no such table` | a-first.txt:59; c.txt:48; d.txt:86 | HOLDS. "on every page that needs the new table" is not shown: each report names one or two pages |
+| F10 | "Email or password was incorrect."; an env var that `tram dev` sets decides it; the guide says the accounts are separate | d.txt:103; T auth/session.go:30 (`_TRAM_DEV_MARKER`); T README.md:1149 | HOLDS (read) |
+| F11 | four messages, quoted | b-first.txt:40-44 | HOLDS |
+| I5 | harness has a cookie jar and its own token reading | board/app/controllers/pin_signals_test.go:180, 234, 247 | HOLDS. "Tram's vision at ef08e5aa4c76" CANNOT BE CHECKED |
+| 004 l.146-148 | "92 numbered sessions"; "93 unit tests run in the hosted check" | ledger last session 92; `grep -c "^    def test_" inv/test_judge.py` = 93; .github/workflows/check.yml:21 | HOLDS |
+| obs "How the judging was checked" | "64 after the first round and ... 93 now" | test_judge.py at 10b4859^: 64; at 10b4859: 93 | HOLDS |
+| same | fourth reviewer loosened eleven rules, each failed a named test | out/a1-dev/mutants.txt "11 mutants, 0 survived" | HOLDS |
+| same | "all 107 ledger rows of sessions 58 to 92" | awk: 107 rows for sessions 58–92 | HOLDS (the check itself is the checker's word) |
+| 004 l.162-166 | first control "broke the limit in 26 to 30 pairs of 30"; answered control 30 of 30 on all four | ledger first-control rows at 30 pairs: 26–30; sessions 62, 64, 79, 91 "in 30 of 30 pairs" | HOLDS |
+| obs "every control was caught" | seven of A's patches applied to C and eight to D; ten caught on each; sessions 72/84 not caught | out/a2-dev/patches.txt (excluding obs5, which was changed; obs6 on C with fuzz 1); ledger 69–92 | HOLDS |
+| obs | session 67: turned away fails 5 of 5 with "You’re on Night market" | session-067 | HOLDS |
+| obs "case recorded apart" | C/D show the member "You’re on" 5 of 5; A/B "doesn’t work" 5 of 5 | "Apart from both verdicts" lines in sessions 065, 066, 080, 092 | HOLDS |
+| obs "Not verified" | A's obs5 control answered 500 from the second replacement; ran at three races | s/judge-a2.txt:90, :100 | HOLDS (reviewer's word) |
+| obs l.437-438 | D's commits 4 and 6 minutes after the start; C's 15 to 18 | inv/second/returned.txt:5-16: start about 12:17; D 12:21, 12:23; C 12:32, 12:32, 12:35 | HOLDS |
+| obs "Before the second round was judged" | the fourth reviewer worked "on four of the second checker's points" | inv/second/briefs/judge-a1.txt items 1-4; reports/verifier-2.txt | DOES NOT HOLD. Items 1-3 trace to verifier-2 points 1 and 6. Item 4, the measurement, comes from the second round's R1 |
+| obs "What the program still cannot see" | "The second checker left five things"; "closed three" | verifier-2.txt lists remaining gaps under points 1, 2, 4, 5, 6 and 7 | "closed three" HOLDS. "five" DOES NOT HOLD. The page leaves out point 2 (a later statement rewriting the code passes the source check of obs 8) and point 4 (an expected kind counts wherever it occurs) |
+| obs same | session 58: b-promised fails 20 of 20; earlier caught in 2 of 20; a1-dev session 11 not caught 30 of 30 | session-058 run 2; verifier-2.txt:29; out/a1-dev/ledger.tsv row 11 | HOLDS |
+| obs third checker bullets | four changes in place, two undone, one named test failed each | s/verifier-3.txt:5-12 | HOLDS |
+| 004 l.177-180 | first checker: seven places, two faulty copies passed. Second: "three only partly done. A fourth reviewer closed those" | verifier.txt §1 (seven) and §5 (two NOT caught); verifier-2.txt points 1, 2, 6 "partly gone" | Seven and two HOLD. "closed those" DOES NOT HOLD: point 2 (obs 8 source) was not among the fourth reviewer's items |
+| 004 l.184-186 | 20 races failing 1 in 20 pass "about one time in three" | 0.95^20 = 0.358 | HOLDS |
+| 004 l.191-194; obs; LOG | C's sentence quoted | c.patch:577 | HOLDS |
+| 004 l.196-197; obs; LOG | expectations wrong 2 of 3, then 5 of 6 | obs first-round table; inv/second/README.md "What the Lead expects" (six) | HOLDS |
+| obs "What the plan said" | plan items; "Both changed it and neither removed it"; nothing deletes from either table | inv/second/README.md; s/judge-b.txt:18, :45; s/judge-a2.txt:53 | HOLDS (deletion: read, not run) |
+| 004 l.174-175 | one machine, four cores | inv/setup.txt:41 | HOLDS |
+| 004 l.199 | Board 5ffaaf2 | inv/setup.txt:11; `git log -1 -- board` = 5ffaaf2 | HOLDS |
+| 004 l.22-27 | brief says two processes on one SQLite file; plan on main before start | inv/maintainer-brief.txt:10-11; inv/setup.txt:4-6 | HOLDS (setup is the Lead's word) |
+| README "Fourth trial" | "The join has to read before it writes" | copy A's first statement is the write (obs table; adapter) | DOES NOT HOLD. One of the two joins reads first |
+| README | "kept its limit in 240 crossed pairs" | the limit is obs 2 (120 pairs); obs 3 (120) checks the count | DOES NOT HOLD: limit in 120, count in 120 |
+| BASELINES row 1 | sessions 5, 35, 39, 60; 120 of each kind; control 3 sessions | ledger | HOLDS |
+| BASELINES row 2 | B, C, D 5 of 5; A 5 of 5 "doesn’t work"; checker reran C and D; 56/57 earlier | sessions 065, 066, 080, 092; out/verify-3; 056, 057; command headings in judge-a1-commands.txt:45 and judge-a2-commands.txt:24, :41 | HOLDS |
+| LOG | A fails obs 5 in 3 of 20 and the measurement 5 of 5; B passes again; sessions 58–92 | sessions 59, 65, 60, 66 | HOLDS |
+| LOG | "a program changed a third time" | sessions 16-92 print judge.py hashes 984f3d4ee57d, de80ffe4f9b4, 51b1344ad630, fce95ceaa739; sessions 1-15 print none | Consistent; exact count CANNOT BE CHECKED |
+| LOG; NEXT opening | Tram 75 commits past the pin; D166, D167; a third request answered | BASELINES Tram row eac4f7b; upstream (U3, U4, U10 answered) | Third request HOLDS. 75 commits and D-numbers CANNOT BE CHECKED FROM THE REPOSITORY |
+| NEXT State | four findings; B is the only one whose save leans on the change; F9–F11 and I5 = four rows | findings/001-004; sessions 9/27/42/72/84 vs 10/32/50 | HOLDS |
+| NEXT "Next step" | Board unchanged since handed over; the patch applies as it is | `git diff --stat 5ffaaf2 origin/main -- board` empty; `git apply --check --directory=board b-first.patch` on an archive of origin/main's board: applies | HOLDS |
+| 004 cost table Fizzy column | about 320, 261, none | Fizzy is not in the repository | CANNOT BE CHECKED FROM THE REPOSITORY |
+
+## B. Stated as observed, but resting on a maintainer's or reviewer's word, or read and not run
+
+- 004 l.44 "Neither maintainer opened Tram's guide." Maintainers' own lists (a-first.txt, b-first.txt).
+- 004 l.72 "No maintainer looked for one". Rests on maintainers' lists. "Fizzy's join does not use one" was read outside the repository.
+- 004 table rows "Saw the reported page before changing a file" and "Taken from outside the machine". These come from s/c.txt and s/d.txt only. Obs expectations row 1 says D's first change was "a failing test", where d.txt:80 has two.
+- 004 l.98-101 go doc counts and "Neither opened Tram's guide or its decision log". Maintainers' word.
+- 004 l.135 / U12 "Each found the token on a page with a form". Maintainers' word, and absent from C's report.
+- 004 l.137-141 (HTTP 500; seeded accounts). Maintainers' reports, not repeated. F9 says so; the finding does not.
+- 004 l.186-187 "a replaced code is never deleted". Read in source by a reviewer, not run (s/judge-a2.txt:53).
+- Obs "What the lock costs": the narrow ranges (3.2–3.8, 1.1–1.3, <0.04 ms) are the reviewer's word (s/judge-b.txt:64). The statement logs are not saved.
+- Obs "What the plan said": "Neither took anything from outside the machine, and neither opened Tram's guide"; "A maintainer looks for a way to carry one message ... Neither did." Maintainers' word.
+- U11 "each lost little time"; F10 "Both maintainers ... wanted the compiled build on two processes". Maintainers' reports.
+- LOG "The Lead ran the export ... and the app came out file for file the one the reviewers judged from". No saved output in the repository.
+- Obs third checker "found all four changes in place"; "compared all 107 ledger rows". Checker's word. I re-checked only the counts and the R1 rerun.
+
+## C. Not checked
+
+- Fizzy figures, Tram commit counts, D-numbers and anything at Tram eac4f7b90da0, f43e7fb or ef08e5aa4c76.
+- Observation 9 beyond the tail lines of out/second/{c,d}-*.txt (exit 0; quiet median 1, budget 2).
+- Obs rows outside the brief, for example session 38 timings and the A/B cost table's Fizzy breakdown.
+- That the narrow buckets in waits are right.
+- That the plan reached main before the maintainers started, beyond inv/setup.txt.
+- The unit tests and every session: none was run.
+- Agent kinds for each reviewer and checker, beyond the workflow files under inv/briefs and inv/second/briefs.

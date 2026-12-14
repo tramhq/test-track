@@ -25,6 +25,7 @@ It uses Tram the way an adopter would, with a pinned public revision and the pub
 | 1 | [Who can still see a pinned card after it moves to a private board?](findings/001-personal-pins.md) | Board and the Rails application both showed the correct lists. They differed when the card moved back. Board restored both users’ pins. The Rails result depended on the timing of two cleanup jobs. |
 | 2 | [What reaches a browser when a title changes while an update is delayed?](findings/002-delayed-titles.md) | A deliberately broken version sent an old title to a reader who had lost access, and both final screens still looked correct. Inspecting the responses caught it. Board now sends a notice with no content, and each page reads its list again under its own login. |
 | 3 | [Can an open list stop polling and stay current across two server processes?](findings/003-quiet-list.md) | Two separate implementations both worked on one process and failed on two. Both then used the same relay through the database. The trial also found two faults in Tram, both since fixed. |
+| 4 | [Does an invite link keep its limit when two people join at the same moment?](findings/004-invite-link.md) | Two separate implementations both kept the limit on two server processes. One reads the link and then writes inside a transaction. That pattern used to end in an error page on Tram, and after a change in Tram it did not. The other could tell a person it had just let in that the link does not work, if a manager swapped the link for a new one at that moment. Two maintainers were each given that version and a user’s report, and after each one’s change such a person was told they were on the board, each time it was measured. One changed version also tells them the link was swapped, and counting that as meeting the rule written beforehand is our judgement. |
 
 Requests for Tram that come out of a finding are tracked in [findings/upstream.md](findings/upstream.md) with their evidence and status.
 
@@ -54,7 +55,7 @@ You need Linux or WSL2 with Go 1.26 or 1.27.
 ./bin/try-tram
 ```
 
-**Replay a trial.** Each trial has its own setup and commands for [pins](trials/pins/README.md#run-board), [titles](trials/titles/README.md#run-board) and [the quiet list](trials/quiet/README.md#run-it).
+**Replay a trial.** Each trial has its own setup and commands for [pins](trials/pins/README.md#run-board), [titles](trials/titles/README.md#run-board), [the quiet list](trials/quiet/README.md#run-it) and [the invite link](trials/invite/rebuild.md).
 
 ## License and security
 

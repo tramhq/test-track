@@ -1,0 +1,49 @@
+The script that started the agent who ran the control beyond the plan, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent of the second kind, the name
+is replaced here by <second kind>, in 2 places. An agent with no model
+named is of the first kind, as the Lead is. Nothing else is changed.
+Its return is control.txt.
+
+export const meta = {
+  name: 'pr7-control-one-place',
+  description: 'One agent adds a control beyond the plan to the judging program and runs it three times: copy B without the Tram setting, one place left',
+  phases: [{ title: 'Measure', detail: 'add control obs2-setting-only, unit tests, three sessions one after the other', model: '<second kind>' }],
+}
+
+const BRIEF = `You are a reviewer for a trial of a web application called Board, built on a Go framework called Tram. You have no part in the application's code. Your job is one small change to the judging program and three runs of it. Report facts and observations only: what you changed, the commands you ran, what they printed, what you could not verify. Do not write an account of how you reasoned.
+
+WHERE THINGS ARE
+- The reviewers' folder: /home/user/judge/repo (a git clone). The judging program is trials/invite/judge.py there, with adapters adapter_*.py, unit tests test_judge.py, controls/ and saved output in out/ (out/ledger.tsv has every session so far; the last is session 93).
+- A Python with Playwright: /home/user/judge/repo/.local/browser/bin/python. Run the program from /home/user/judge/repo.
+- The copies of Board it judges, which you only read: /home/user/judge/copies/{base,a,b,c,d}/board.
+- How earlier reviewers started it, with the environment they set, is listed in /home/user/work/trial/trials/invite/reports/judge-fix-commands.txt (read it; change nothing under /home/user/work).
+- Environment for every command: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+
+WHAT IS ALREADY KNOWN
+The program has a table CONTROLS. The control "obs3-setting-only" builds a copy, with no line of its own changed, against a scratch copy of Tram that has lost the one setting "&_txlock=immediate" in db/db.go, and holds it against observation 3 (two people join at the same moment through two processes, with room for both). For copy B that control showed an error page in 29 or 30 pairs of 30 in sessions 10, 32 and 50. Nobody has run the same thing against observation 2, where ONE place is left. That is what you add and run.
+
+THE CHANGE
+1. In trials/invite/judge.py add one entry to CONTROLS named "obs2-setting-only": observation 2, Tram loses its setting, no patch, expected failure an error page (the same tuple shape as "obs3-setting-only"). Its text: "Beyond the plan, asked for after the review of pull request 7: Tram without " + SETTING + " and the copy's own code unchanged, held against observation 2, where one place is left." Make sure no patch is ever applied for it, exactly as for "obs3-setting-only" (see where the program tests that name). Change nothing else in the program's behaviour: no rule, no count, no verdict, no other control.
+2. If trials/invite/test_judge.py lists or counts the controls, bring it in line, and add one test for the new entry of the kind the file already has for "obs3-setting-only" if there is one. Run: python3 -B -m unittest trials.invite.test_judge   (from /home/user/judge/repo). All tests must pass. Report the count.
+3. Do not touch any adapter, any file under controls/, any copy, or any saved session output other than what the program itself appends.
+
+THE RUNS
+Before each run, the command   pgrep -fc "trials\\."   must print 0 (nothing else is timing on this machine). Run one at a time, never two together, and start nothing else heavy while one runs.
+Run the new control on copy B three times, each its own session:
+  .local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/pr7 --control obs2-setting-only
+The program may refuse to start until you say what changed in it since its last start; it has an option --changed for one sentence. Use it as the program asks, with a plain true sentence ("One control added beyond the plan, obs2-setting-only: Tram without its setting, the copy unchanged, held against observation 2. No rule or verdict is changed."). The three sessions should be numbered 94, 95 and 96. If a run is void by the program's own rule, say so and run it once more, and report every run including void ones.
+
+WHAT TO REPORT (plain text)
+A. The change: the output of   git -C /home/user/judge/repo diff -- trials/invite/judge.py trials/invite/test_judge.py   (if those files are untracked there, give instead a unified diff against /home/user/work/trial/trials/invite/judge.py and test_judge.py). The sha256 of the new judge.py and test_judge.py, first 12 characters. The unit test count and result line.
+B. Each command you ran that started a session, with its exit status, and the path of the file the session wrote under out/.
+C. For each session, word for word: the line that begins "control obs2-setting-only for copy b:", and its rows in out/ledger.tsv.
+D. For each session, counted from what the session's output file prints (say "not printed" where it does not print it; do not guess): pairs run; pairs that crossed; pairs in which a person was shown an error page; pairs in which the limit broke (both joined with one place left); pairs in which exactly one of the two became a member; pairs in which neither did; what the person who did not join was shown, by count. Quote one failing pair's lines from the output as an example, word for word.
+E. What the two processes logged for one error page, if the session's scratch folder keeps the servers' logs: the line, word for word, and the file it is in.
+F. Anything you could not verify, and anything that did not go as this brief says.
+
+Do not name any AI product, model or vendor anywhere in what you write or change.`
+
+phase('Measure')
+const result = await agent(BRIEF, { label: 'measure:control-one-place', phase: 'Measure', model: '<second kind>' })
+return { result }

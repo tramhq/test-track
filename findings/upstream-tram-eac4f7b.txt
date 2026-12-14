@@ -1,0 +1,89 @@
+What Tram's public main held on 14 December 2026, the fourth time the
+Lead looked: revision eac4f7b90da0, 75 commits after Board's pin and 21
+after the last look at f43e7fb85be7. Its last commit is stamped
+11:50 UTC that day.
+
+Returned by an AI coding agent of the second kind. It was given a
+clone of this repository's branch trial/invite at e797b18, a clone of
+Tram with history, and the brief saved beside this file as
+upstream-tram-eac4f7b-brief.txt, and told to read with git and run
+nothing. Saved as returned. The Lead then checked against Tram's
+source the quotations a ledger row rests on, and ran one command the
+return disputes; the ledger and the invitation trial's observations
+say which.
+
+----------------------------------------------------------------------
+
+Everything below was read with git log, show, diff and grep. Nothing was built or run. Lines are at eac4f7b90da0 unless another revision is named.
+
+**1. Pull requests, f43e7fb85be7..eac4f7b90da0, oldest first**
+- #106 (bcf85a9, 3331f42; merge 428e086), D159: **app code**. app/turbo.go now appends app/assets/submit.js to the served turbo.js. Also changes internal/generate/seed/form.tmpl.
+- #107 (b2bd115; e7e442b), D160: db/db.go, but only a doc comment on `Collect`. Also the starter README template and tests. No callable change.
+- #108 (73f43a3; 5c2c90c), D161: checks only (internal/check/testdata/mysql).
+- #109 (bf6494f; f09ba72), D162: blog tests and checks only.
+- #110 (b23c6f5; 76d83ab), D163: **cmd/tram/main.go**.
+- #111 (97a9d66; 51b2e6a), D164: **app/http.go, app/stream.go**.
+- #112 (e034652; eadf53f), D165: **app/transaction.go, apptest/jobs.go, apptest/session.go, jobs/\*, internal/jobrun**.
+- #113 (f9bcf9d; 1439b7a), D166: **jobs/cron.go**.
+- #114 (8112498; 2688d20), D167: blog tests and checks only.
+- #115 (9054b3e; eac4f7b), D168: **view/view.go**, plus a blog view and generator tests.
+
+**2. Decisions added**
+- **D159 Wait for a saved order to appear.** Nested scaffold forms lock while a submission is in flight and show a status with a link. "Unmarked forms and native submissions keep their behavior" (DECISIONS.md:2751).
+- **D160 Read one page of invoices.** Shows a keyset page method kept in the app. No new API.
+- **D161 Keep the original invoice number.** Covers MySQL unsigned IDs. Guidance only.
+- **D162 Save a second story after a restore.** Blog check only.
+- **D163 Run app commands from the module root.** The CLI refuses to run outside the folder that holds go.mod.
+- **D164 Distinguish a canceled request from a controller failure.** Adds new log lines. It is the only decision in the range that links the team's repository, at DECISIONS.md:2829: `https://github.com/tramhq/test-track/blob/8a0a05781511975609dac4ace3bdd1a67a8d39967b094666bbe7b02009a47d12/trials/quiet/reviews/pr3/u10_test.go`. That commit exists in the team clone ("Merge pull request #5…").
+- **D165 Queue work for one record.** Adds `jobs.DefineWithID`.
+- **D166 Start another copy during a job.** An unchanged registration no longer writes at restart.
+- **D167 Keep two pages readable while replies wait.** An opt-in reader pool. Guidance only.
+- **D168 Show the size of a list.** `view.Text` accepts `int`.
+- D154 changed one line, adding a pointer to D165 (DECISIONS.md:2677).
+
+**3. Ledger rows**
+- **U1, U2, U5, U6, U7: unchanged.** `Broadcast` is still a method on `*Context` (app/stream.go:88). Both refusals remain: `"app: stream snapshot needs at least one update"` (:121) and `"app: stream update needs a target"` (:127). auth/ has no diff.
+- **U8, U9: unchanged.** U8 gets nothing new across processes. D166 and D167 are about connections, not broadcasts.
+- **U10, answered by D164.** Format, app/http.go:347: `"%s on %q%s%s"`.
+  - A visitor who abandons the request: `request canceled on "GET /pin-version": HTTP 500`. This applies when the request context is canceled and the error is `context.Canceled` through single wrappers (:343–344).
+  - A query that failed while the request was still live: `controller error on "GET /pin-version": HTTP 500`.
+  - A failed query after the request was canceled: `controller error on … HTTP 500 (request canceled)` (:346).
+  - After a response has started, the stage reads ` after response started`.
+  - A stream: `stream canceled on … after response started`. This needs an EOF, a normal or going-away close, and a per-reader snapshot (app/stream.go:173–175, 240). A failed shared refresh stays a controller error.
+  - The response is unchanged: "without changing the response" (DECISIONS.md:2829).
+  - Board: `ended` (board/app/controllers/personal_pins.go:53–58) returns nil whenever `ctx.Err() != nil`. If Board deleted it, an abandoned check would print the `request canceled` line where today it prints nothing, and the response would still be a 500. Board could delete it only if it accepts that labelled line.
+- **I3, answered by D165.**
+  - Define the job with `jobs.DefineWithID[T ~int64 | ~uint64]` (jobs/id.go:23).
+  - Queue it with `DiscussionDigest.PerformLater(tx, post.ID)`, inside "the transaction accepting a reply" (REFERENCE.md:805, 808). This calls `(*Tx).EnqueueJobID` (app/transaction.go:259).
+  - Register it with `.OnDemand()` passed to `jobs.Serve`.
+  - Run D165 for an older worker: "An old worker cannot register the `:i64` and `:u64` endings. Its old runs still work" (DECISIONS.md:2845). The test says "Each worker claims only its own signature, even after an old restart" (jobs/id_test.go:84). So an older worker leaves the job queued.
+  - Mid-range commit 76d83ab "acknowledged work … without passing it the number" (:2843). Later commits in the range fixed that.
+  - The job's ID goes in a new `_tram_jobs.record_id` column (jobs/schema.go, marker `tram:jobs:id:v1`).
+- **I4 and the backup plan.**
+  - D166: "On a local SQLite file in the default journal mode, a worker trying to claim the same job held the only connection. Both pairs missed" (DECISIONS.md:2865). And: "A separate one-connection pool for workers freed the first two reads in another trial."
+  - D167: "Give the two reads their own pool" (:2875). And: "Keep the default one-connection SQLite app. Opt in at boot with an explicit file" (:2881).
+  - No new function. The guide uses the existing `db.OpenReader` (db/reader.go:20, since bd089be) with `reader.SetMaxOpenConns(1)` (REFERENCE.md:896), or `database.SetMaxOpenConns(5)` (:873).
+  - `(*Context).Snapshot` (app/transaction.go:60) dates from 2d38977, which is already in the pin. Neither decision covers WAL.
+- **U4: unchanged since 7ecde694adb9.** db/db.go:189 is still `…busy_timeout(5000)&_txlock=immediate`, and db.go:201 still has `SetMaxOpenConns(1)`. Since the pin, app/transaction.go only gained `EnqueueJobID`.
+- **F1: unchanged.** internal/generate/router.go:159 reads `%s has a table, remove Form or choose a different form name` at both revisions.
+- **F3, F4: no rename in the range.**
+- **F8: unchanged.** db/target.go:61. Framework markers are skipped at :159, so the new job marker does not trigger it.
+- **F2, F5, F6, F7: nothing found.**
+
+**4. Invitation trial**
+- **a. Flash.** I searched source, guides and templates at both revisions for `flash`, `flashes`, `notice` and `SetFlash`. There is no framework flash. The blog uses its own cookie: "This cookie only selects a fixed notice on the next sign-in page" (blog/app/controllers/password_resets.go:47). It uses `ctx.SetCookie` and `ctx.Cookie` (app/http.go:83, 75). The same is true at the pin.
+- **b. FormToken.** "It fails the test if the page has none" (apptest/session.go:198). The message is `missing hidden _csrf input` (:206). For a page with no form, `s.UseFormToken(read)` "opts into sending a session form token on subsequent posts" with `s.Post` (:165–167, :107). Both are unchanged since the pin.
+- **c. Route generator message.** Unchanged (see F1).
+- **d. else if.** Not supported: "Use one optional {{ else }} per {{ if }}" (view/view.go:19). The parser accepts only a bare `else` (internal/generate/views.go:205). views.go has not changed since the pin. Also new: `func Text[T string | int | int64]` (view/view.go:57). Maintainer B's error, `int does not satisfy string | int64`, would no longer occur.
+- **e. `db:migrate --help`.** Read, not run. `run` checks `helpText` first (cmd/tram/main.go:37–40). help.go:130–133 prints "go tool tram db:migrate / Apply migrations, save db/schema.json and regenerate Go files. Only run this against a database this app owns. Readers skip this command." It then returns nil, so the exit status is 0. Exit 2 happens only on the `usage` error (main.go:28–30). The starter's cmd/migrate/main.go.tmpl reads no arguments, and the help path never reaches it. help.go is the same at the pin. This contradicts observations.md:119 ("exited 2 after printing its help"). Reading did not resolve the difference.
+- **f. Rate limit.** I searched for `rate limit`, `ratelimit`, `throttl`, `x/time/rate`, `TooManyRequests` and `429`. There is nothing an app can use. auth/ has only its own sign-in limit: `(retry_at <= $1 OR attempts < 5)` (auth/password.go:107).
+
+**5. Before moving the pin (two processes on one SQLite file)**
+- Log alerts that match `controller error on` will miss the new `request canceled` and `stream canceled` lines. D164 says to "Review any alert that matches the old text."
+- No generated name was renamed. `generate --check` would report apptest/app_gen.go (`NewWithSQLCounts`, `withFixtures`), which commit 4edd6e4 added before f43e7fb. Within the range, the generator changed only seed/form.tmpl, which applies to new nested scaffolds.
+- jobs.Serve with record jobs refuses to start until `jobs.Schema` adds `record_id`. A scheduled worker on a read-only connection fails with "jobs: scheduled workers need a writable database" (jobs/cron.go:258). A restart with unchanged schedules no longer writes. Board passes no schedules.
+- submit.js is now served inside turbo.js. It acts only on a form containing `[data-tram-submitting]` inside a frame (submit.js:18–19).
+- In D166's two-process SQLite trial, a worker held a process's only connection. Two guest page reads, about 200 ms apart, each missed a two-second limit.
+
+**6. Not read or not found**
+I did not read Tram's NEXT.md, DEV_LOOP.md, or REFERENCE.md beyond the sections cited. I did not read the bodies of the blog and check tests, Board beyond the files cited, Tram's issue tracker or any unpushed work. I did not find what produced exit 2 in observation 119. Nothing was run.

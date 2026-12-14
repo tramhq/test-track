@@ -1,0 +1,63 @@
+Paths are under /home/user/judge/repo/trials/invite/ unless absolute. Final judge.py: sha256 de80ffe4f9b4. Whole sessions: A = session 34 (s34), B = s35. No run was void. Nothing committed, nothing left running, nothing from memory.
+
+1. FILES
+- judge.py (changed): observations 5, 6, 7, 8, 10; controls obs5-obs8; --base, --races, --returns; prints its file hashes.
+- seed.go (changed): a second board with its manager.
+- adapter_a.py, adapter_b.py (changed): source readings for 5 and 8; the "accepted" page.
+- test_judge.py (changed): 8 tests added; 25 pass.
+- controls/a/ and controls/b/: obs5.patch, obs6.patch, obs7.patch, obs8.patch (new).
+- out/session-014 to session-035 (new); out/ledger.tsv (appended); s1-s13 kept.
+- Defects fixed: the in-session count of consecutive void runs was reset by any verdict other than "void", including runs without pairs; a failed build command's error text was discarded.
+
+2. OBSERVATIONS (run; crossed/pairs, largest gap ms, median gap ms; 0 error pages in every run)
+1: both pass (2): 2 of 2 cards opened.
+2: A pass (3) 30/30, 0.204, 0.026. B pass (3) 30/30, 0.323, 0.017. One joined in 30 of 30; the other got 404 with the used-up text.
+3: A pass (4) 30/30, 0.083, 0.006. B pass (4) 30/30, 0.225, 0.005. Count +2 in 30 of 30.
+4: A pass (5) 20/20, 0.102, 0.001. B pass (5) 20/20, 0.123, 0.016. +1 place in 20 of 20; member unchanged.
+5: A FAIL (6) 20/20, 0.112, 0.001. B pass (6) 20/20, 0.229, 0.004: 19 joins saved and accepted, 1 refused without a row.
+6: A pass (7): 0.44, 0.44, 0.40, 0.42, 0.47 s. B pass (7): 0.46, 0.41, 0.47, 0.44, 0.45 s.
+7: both pass (8): code shown 0 times; 0 of 12 forms changed the database (404 signed in, 401 signed out); 0 memberships before sign-in.
+8: both pass (9): 20 codes differ, none share their first eight characters.
+10: both pass (10): 12 tables, 29 rows, 8 migrations unchanged after migrate ran twice.
+
+A's failure, observation 5, pair 12: p023's join was answered 303 to /invites/N5ITSMP6EIOU5WKBBSBZEPWCJU; that page, requested at once, answered 404, the closed-link page. Database: p023 has 1 membership row. The statement adding the member is stamped 1.729 ms before the replacement's answer arrived; the 404 page arrived 2.333 ms after it. Other 19 races: 11 refused without a row, 8 accepted with one. Afterwards: old link refused 20/20, new link worked 20/20 with 0 of 100 used. Copy A answers every join, saved or not, with the same redirect; the program takes the page that follows as the answer.
+
+3. CONTROLS
+- obs1, Board as exported. Caught: A s25, B s31.
+- obs2, first control, join without its transaction; A: SELECT, then unconditional UPDATE; B: UPDATE loses `AND joins < max_joins`. Caught 30/30: A s34 run 1, B s35 run 1.
+- obs3, go.mod replace to Tram without `&_txlock=immediate`; A also gains a SELECT before JoinBoard's UPDATE. Caught 30/30 with 30 error pages: A s26, B s32.
+- obs3-setting-only, A only, the setting alone. NOT caught, 0/30: s27.
+- obs4, A drops `NOT EXISTS (... memberships ...)`; B treats a member's status as open. A caught: 500 when the member joined, 0/20 pairs (s28). B caught 20/20 (s33).
+- obs4-both, A only, drops both NOT EXISTS conditions. Caught 20/20: s29.
+- obs5, A sets `token = replaces` before the UPDATE; B's upsert stops setting `token`. Caught 20/20: A s16, B s17.
+- obs6, removes `signalPins(ctx, session.ID)` from the join. Caught, 0 of 5 within 12 s: A s18, B s19.
+- obs7, board_access.go join loses `mine.manager AND`; boards.html shows members the link; boards_gen.go regenerated. Caught: A s20, B s21.
+- obs8, `rand.Text()` replaced by a process counter in 26 characters. Caught, 20 codes start AAAAAAAA: A s22, s24; B s23, s30.
+
+4. READ IN SOURCE
+Observation 5: both start the count again. A: app/models/invites.go:86 (`joined = 0`) and :91 (deletes invite_joins). B: app/models/invitations.go:54 (`joins = 0`).
+Observation 8: a code is one call of crypto/rand's Text, 26 characters, 130 bits, nothing joined to it. A: app/models/invites.go:74. B: app/models/invitations.go:55.
+Many tries: neither copy limits them. Signed in, 200 wrong addresses got 404; 200 wrong join forms got 303 then 404 (A) or 404 (B), no membership. Signed out, 50 got 303. No 429 in 650 (A) and 450 (B) answers. The right link worked straight after.
+
+5. ALSO RECORD
+- App lines added, counted as `+` lines of `diff -U0` against base, blanks and comments included, leaving out *_gen.go, db/schema.json, *_test.go, apptest/, *.md: A 468 (8 removed), B 353 (6 removed).
+- New dependency: none; go.mod and go.sum equal base.
+- Save: a transaction in both. A: app/controllers/invites.go:111, app/models/invites.go:152-170, conditional UPDATE then two INSERTs. B: app/controllers/invitations.go:94, app/models/invitations.go:103-121, SELECT, conditional UPDATE, INSERT.
+- Places left: both show the manager used of limit. A: app/views/pages/invite_link.html:9. B: app/views/pages/invite_link_form.html:8.
+- Migrations. A: db/migrate/20261214090500_invites.go adds `invites` (board, token, seats, joined) and `invite_joins` (invite, account_id). B: db/migrate/20261214090000_invitations.go adds `invitations` (board, token, max_joins, joins, created_by). All with unique indexes.
+
+6. PROGRAM CHANGES
+After a void run or an uncaught control: none. No run was void; nothing changed after s27. Other changes between runs: the hash line (after s14, s15); observation 8's printed wording only (after s16-s23; obs8 controls rerun as s24, s30).
+
+7. In rerun_commands.
+
+8. NOT VERIFIED
+- Observation 9.
+- How often A's observation 5 failure recurs: each whole session ran once; s14, s15 were shake-downs (3 pairs, 2 doubles, 4 races, 1 return).
+- Whether A's observation 3 pass counts, given s27; obs3-setting-only is the first reviewer's addition.
+- Whether crossed statements overlapped.
+- Observation 10 has no faulty copy; its comparison and the void-run handling ran only in unit tests.
+- Observation 7 sent only the manager's own forms; it adds a manager of another board, beyond the plan.
+- The copies' own tests; errors the maintainers met.
+- The first reviewer's code for observations 1-4 was not re-derived; its controls were rerun.
+- I once listed the two top-level names in /home/user/judge/repo/.local.

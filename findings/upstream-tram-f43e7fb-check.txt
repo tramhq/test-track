@@ -1,0 +1,48 @@
+A check of the ledger's sentences about Tram at f43e7fb85be7, as the
+Lead first wrote them in this repository's commit bb9ecf5.
+
+Returned by a further AI coding agent of the second kind on
+14 December 2026. It was given the uncommitted edits and a read-only
+clone of Tram and told to assume they overstate or misquote. Saved as
+returned. The Lead applied all seven corrections in the next commit.
+
+----------------------------------------------------------------------
+
+OVERSTATES / WRONG
+
+1. U8 row, LOG.md, NEXT.md: "each server reads the shared database once a second for what its open public streams depend on" (NEXT: "because each server reads the shared database once a second for it"). OVERSTATES.
+   - app/watch.go:19-21 says PollPublic "checks the inputs of active WatchPublic streams once a second. Install it on readers that share a database with other writers… StreamPublic and StreamUpdates are unaffected."
+   - The poller starts only when a watched group exists (watch.go:85-88) and stops when the last one leaves (126-137).
+   - A failing group backs off up to 32 s (watch.go:92-99, 174).
+   - It checks only `_tram_cache_revisions` (cache/watch.go:18-19) and whether a first upload exists (storage/watch.go). It does not check everything the stream depends on. D153 says "Enable checks only where needed."
+   - Corrected: "A server where the app installs `app.PollPublic` checks, about once a second, the cache revision and first upload behind each open `WatchPublic` stream."
+
+2. U8: "Nothing is carried from one process to another". OVERSTATES. Readers poll a revision that the writer's process bumps in the shared table (cache/watch.go:18-19). That carries state through the database. No message is sent: nothing in app/, live/, cache/, storage/ or internal/watch uses LISTEN/NOTIFY, a socket or a message table (git grep). D153 says Tram looked at Solid Cable's polled message table and chose revisions instead.
+   - Corrected: "No process sends a signal to another; readers poll revisions in the shared database." (NEXT.md's "Nothing carries a signal between processes" already holds.)
+
+3. U8 quote "does not receive the first server's broadcast". Small misquote: REFERENCE.md:1219 reads "It does not receive the first server’s broadcast.", with a curly apostrophe (U+2019) where the edit has a straight one (checked with od). The meaning matches. The same paragraph then sends readers to follow changes on each reader.
+
+4. U6 quote "stay with a normal read and explicit replacement of the results". DECISIONS.md:2705 begins with a capital "Stay". Otherwise it is word for word, and it is the conclusion of the Turbo 8.0.23 trial (app/assets/turbo.js), so "bundled" holds.
+
+5. U6 "That page listens with script of its own, as Board's does" and LOG "Tram chose script of its own for its list as Board did". OVERSTATES the likeness. The blog page uses `BroadcastChannel` plus `fetch` with no server socket (blog/app/views/partials/saved_updates.html:5,12,16,42). Board's page wrote its own WebSocket code. Corrected: "That page uses script of its own: a BroadcastChannel between tabs and an ordinary fetch, with no stream."
+
+6. NEXT.md: "set the private page aside for its own blog". OVERSTATES. D157 (DECISIONS.md:2699-2713) keeps a private-list example in the blog and says only that other writers are "a different problem". Corrected: "kept a private list in its blog current between tabs only."
+
+7. Omission that matters for U8 and U5: REFERENCE.md:1244 says of StreamPublic and StreamUpdates, "Neither follows writes on another server." That is the direct statement for Board's list. "Unaffected" (watch.go:21) only says PollPublic leaves them alone. Cite :1244.
+
+HOLDS
+- Commit counts: `rev-list --count` gives 54 for 7ecde694adb9..f43e7fb85be7 and 25 for ef08e5aa4c76..f43e7fb85be7.
+- "An app that needs those other writers has a different problem." is word for word (DECISIONS.md:2703).
+- D157 links finding 003 at commit 9286c126… (DECISIONS.md:2703). That commit exists in the trial repository, which uses SHA-256 object IDs, and contains findings/003-quiet-list.md. D157's list works between tabs of one browser only (:2703).
+- Board's list uses `StreamUpdates` (board/app/controllers/pin_signals.go:41).
+- `Broadcast` is still a method on `*Context` (app/stream.go:84-86, "signals readers on this router"). `StreamUpdates` still refuses an empty snapshot and an update with no target (stream.go:118-126).
+- U2 row (BroadcastChannel, no stream, no second reader with a membership change).
+- D151 / `CountSQLCalls`: "during f… Wait for each expected delivery inside f to include work after the HTTP response", on "this test pool" (apptest/sql.go:53-63).
+- The test wrapper must be generated again: internal/generate/adapter.go now emits `NewWithSQLCounts` and `withFixtures`, and D151 says "regenerate".
+- The stream internals were rewritten: app/stream.go `subscribe` and topics changed in the 7ecde694..f43e7fb diff.
+- U5 and U7 are untouched. D153 adds `WatchPublic`/`PollPublic`. The BASELINES row holds.
+
+NOT CHECKED
+- Whether Board builds, passes `generate --check`, or behaves differently on the new stream code (nothing was run).
+- Whether 9286c12 is pushed to the public repository that D157 links to.
+- Tram's issue tracker.

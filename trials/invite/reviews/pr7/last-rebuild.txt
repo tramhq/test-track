@@ -1,0 +1,119 @@
+ALL THREE BLOCKS RAN AS WRITTEN
+
+Clone: /home/user/review/pr7-last-rebuild/repo, checked out at 7fd00103f770da28761f77a7b40181fe8259a935bcbe3bed754320388a527973.
+  git log -1 --format='%H %s' -> 7fd00103f770... Answer the check of the answers to the review of pull request 7
+I copied the blocks out of trials/invite/rebuild.md with awk into /home/user/review/pr7-last-rebuild/block{1,2,3}.sh. `diff` against rebuild.md lines 28-39, 57-80 and 123-144 printed nothing: they are the same text. I ran each one with `bash blockN.sh` from the clone root.
+
+1. Set-up
+I set these in every shell that ran a block, before anything else ran:
+  export TMPDIR=/home/user/review/pr7-last-rebuild/tmp GOCACHE=/home/user/review/pr7-last-rebuild/gocache judge=/home/user/review/pr7-last-rebuild/judge
+I made the tmp and gocache folders. I did not make judge beforehand. I did not set GOPROXY.
+`pgrep -fc "trials\."` printed 0 before block 1 (exit 1, which is what pgrep returns when nothing matches). It printed 0 again at the end.
+
+2-3. The blocks
+Block 1, the export (rebuild.md:27-40): exit 0, 21 lines of output.
+  First line: Board 5ffaaf27dfb5b3b21eee1421e599a624c1ec71d7194ff3b316029687f9afa021 in /home/user/review/pr7-last-rebuild/tmp/tmp.mQAeYYbT75. Add the request beside it.
+  `go tool tram generate --check` printed nothing.
+  Two test packages ran: "ok example.com/board/app/controllers 29.144s" and "ok example.com/board/apptest 0.156s". Every other package printed "[no test files]".
+  Last line: ?  example.com/board/routes  [no test files]
+  I exported handoff=/home/user/review/pr7-last-rebuild/tmp/tmp.mQAeYYbT75.
+Block 2, the first round (rebuild.md:56-81): exit 0, printed nothing. The network fetch worked.
+Block 3, the second round (rebuild.md:122-145): exit 0, printed nothing.
+I did not need any MY CHANGE.
+
+4. diff -r of $judge/copies/<name>/board against /home/user/judge/copies/<name>/board
+  base exit 0, a exit 0, b exit 0, c exit 0, d exit 0.
+
+5. $judge/repo (/home/user/review/pr7-last-rebuild/judge/repo)
+- `git log -1 --format='%H %s'` -> 8a0a05781511975609dac4ace3bdd1a67a8d39967b094666bbe7b02009a47d12 Merge pull request #5: plans for the invitation and backup trials, reviewed before either runs
+- `git rev-list --all | wc -l` -> 92. `git rev-list HEAD | wc -l` -> 92. There is no .git/shallow.
+- `git remote -v` -> printed nothing.
+- `git branch -a` -> "* (HEAD detached at 8a0a057)"
+- `git for-each-ref` -> printed nothing.
+- `git cat-file -e 7fd00103f770...` -> exit 1, printed nothing.
+- `git log --all --oneline -- trials/invite/reports trials/invite/second/reports trials/invite/observations.md findings/004-invite-link.md | wc -l` -> 0
+- `test -e` on each of the four paths in the working tree: all four are absent.
+- .git/config has no [remote] section. .git/FETCH_HEAD does hold the URL: "8a0a0578...  '8a0a0578...' of https://github.com/tramhq/test-track".
+- `git status --short` lists 12 untracked entries: adapter_a/b/bc/bp/c/d.py, controls/, judge.py, out/, seed.go, test_judge.py, waits.py.
+
+Are the sentences after block 2 true of this folder?
+- rebuild.md:83-84, "fetches one commit, 8a0a057, ... and the 91 before it": true. The fetch names one commit and the history holds 92 commits.
+- rebuild.md:84, "That is where the reviewers' clone stood": I cannot see the reviewers' folder. Related fact: the five board copies match theirs.
+- rebuild.md:84-85, "theirs held the same 92 commits": I cannot check this. I have no access to the reviewers' own repository folder.
+- rebuild.md:85, "holds no later commit": true. 7fd0010 is absent and the four paths have no history.
+- rebuild.md:85-86, "names no remote": true for `git remote -v` and .git/config. FETCH_HEAD still records the URL.
+- rebuild.md:86-88, "A clone of main after the trial merged would hold ...": this describes a future state.
+  - Today origin/main holds none of the four paths: `git cat-file -e origin/main:<path>` fails for each.
+  - HEAD of trial/invite holds all four.
+  - So the sentence is true once the branch merges. I did not check "which the briefs keep from a reviewer".
+- rebuild.md:90-92, "copies in the program and everything it has printed, as this repository holds them now": true.
+  - `diff -r` of $judge/repo/trials/invite/out against the clone's out: no difference.
+  - `diff -r` of controls: no difference.
+  - `cmp` of every trials/invite/*.py and seed.go: no difference.
+- rebuild.md:92-93, "also holds the output of every session of both rounds and of the sessions after the review": out/ holds 107 entries, including session-093 to session-097.
+- rebuild.md:93-96 is advice, not a claim about the folder. Its link to #the-program-is-copied-as-it-is-now resolves (rebuild.md:191).
+
+6. Unit tests and briefs
+`python3 -B -m unittest trials.invite.test_judge` in $judge/repo: exit 0.
+  Last lines: "Ran 93 tests in 0.023s" / "OK".
+`ls $judge/briefs` shows 16 files: checker-2-report.txt, checker-report.txt, commands-2.txt, commands.txt, earlier-commands.txt, judge-a1.txt, judge-a2.txt, judge-b.txt, judge-fix.txt, ledger-first.tsv, ledger-second.tsv, out-first.sha256, report.md, second-plan.md, verifier-2.txt, verifier-3.txt.
+- Block 2 (rebuild.md:76-79) copies 6 of them: judge-fix.txt, verifier-2.txt, ledger-first.tsv, out-first.sha256, checker-report.txt (from reports/verifier.txt) and commands.txt (from reports/judge-2-commands.txt).
+- Block 3 (rebuild.md:136-143) copies 10 of them. That matches "the ten brief files" at rebuild.md:149.
+- 6 + 10 = 16, and the names match the cp lines.
+- 10 of the 16 contain "/home/user/judge", as rebuild.md:107-108 says the briefs do.
+
+7. Ledger and session 97
+trials/invite/out/ledger.tsv has 305 lines: a header and 304 rows.
+  The session column has 97 distinct values, 1 to 97, with none missing. Every row has the header's 13 fields.
+  This matches observations.md:169-170 ("97 sessions in 304 rows").
+`cmp trials/invite/out/session-097-d-measure-answered.txt /home/user/review/pr7-rebuild-2/judge/repo/trials/invite/out/session-097-d-measure-answered.txt`: exit 0, no output.
+  Both files have sha256 0995dbf0907bc328e1cbd17a5f655ad0bdafad206e686473c72158bf4508a6a4.
+
+8. rebuild.md as it now stands
+`git log -1 --format=%h 8a0a057 -- board` in the clone printed 5ffaaf2, exit 0.
+  With %H it prints 5ffaaf27dfb5b3b21eee1421e599a624c1ec71d7194ff3b316029687f9afa021, the `board=` value at rebuild.md:32.
+  setup.txt:11 has the same hash.
+Links: all of these resolve in the clone, relative to trials/invite/: README.md, observations.md, second/README.md, ../../NEXT.md, out/second/waits.txt, out/second/waits-logs, setup.txt, briefs, ../pins/README.md, reports/judge-fix-commands.txt, briefs/judge-fix-workflow.txt, second/briefs/judging-workflow.txt, reviews/pr7/rebuild.txt, reviews/pr7/check-answers.txt, reviews/pr7/check-rebuild.txt.
+Anchors:
+  - #give-the-maintainer-less-than-this-page: README.md:65 and second/README.md:54 both have "## Give the maintainer less than this page".
+  - #the-program-is-copied-as-it-is-now: rebuild.md:191.
+
+Sentences that are false, unclear or describe a block otherwise than it is:
+- rebuild.md:189, "Nobody else has run the changed block yet." Now false: this run used the changed block. It was true when written as far as I can tell; I cannot verify that.
+- rebuild.md:193-194, "the program as the last reviewer left it". Doubtful.
+  - `git log --format='%h %ad %s' -- 'trials/invite/*.py' trials/invite/controls` shows 3f4d0b5 (15:46, "Save a control beyond the plan: copy B without Tram's setting, one place left"). That commit came after 10b4859 (14:52, "Save what the four reviewers of the second round returned").
+  - It changed trials/invite/judge.py (+4/-1) and test_judge.py (+2).
+  - rebuild.md:177-178 itself says the program's hash changed when the control of sessions 94 to 96 was added.
+  - So the program as copied is the last reviewer's program plus the Lead's later control change.
+- rebuild.md:85-86, "names no remote". True of `git remote -v`, but .git/FETCH_HEAD keeps the URL. This is a minor precision point.
+- rebuild.md:98-102 is unclear.
+  - "the brief files of the two reviewers who fixed the program and of the second checker": block 2 copies one brief for the fixers (judge-fix.txt), verifier-2.txt, two ledger/hash files and two reports.
+  - It says verifier.txt and earlier-cases.txt "are not copied". Block 2 does copy reports/verifier.txt as checker-report.txt (rebuild.md:78), and block 3 copies reports/earlier-cases.txt as earlier-commands.txt (rebuild.md:143).
+  - Same-named files under reports/ are copied, while the briefs/ files of those names are not.
+- rebuild.md:109-110, "a Python with Playwright at .local/browser in the folder": unclear which folder.
+  - judge.py:7 uses the relative path .local/browser/bin/python.
+  - reports/judge-fix-commands.txt:12 uses /home/user/judge/repo/.local/browser, which is $judge/repo, not $judge.
+- rebuild.md:118-120, "puts the briefs' files in place": block 3 also copies three reports (rebuild.md:141-143). This is accurate if "the briefs' files" includes them.
+- rebuild.md:152, "Start it from an empty folder": unclear what "it" is (the workflow script) and which folder.
+- rebuild.md:42-47, 104-106, 147-150, 156-189: accounts of earlier runs by the Lead and by agents. I did not repeat those runs.
+  - I checked these points only: reviews/pr7/rebuild.txt:55-69 records session 93, and check-answers.txt:85 records TMPDIR, GOCACHE and GOPROXY=off.
+  - My own results agree with rebuild.md:186-189 apart from its last sentence: exit 0, the five folders the same, 92 commits, no later commit, no remote, unit tests pass.
+- I found nothing false in rebuild.md:5-10, 12-18, 22-25 or 49-52.
+  - rebuild.md:8, "Each sets Go 1.26.12 itself": true. GOTOOLCHAIN is set at :30, :59 and :125.
+
+Left on the machine (all under /home/user/review/pr7-last-rebuild):
+- repo/ (17M)
+- judge/ (18M, with copies/{base,a,b,c,d}, repo, briefs, scratch, which is empty)
+- tmp/tmp.mQAeYYbT75 (the exported Board)
+- gocache/ (215M)
+- block1-3.sh and their .out files, and unittest.out
+I started no processes and none are left running.
+`find /root/go/pkg/mod -newer block1.sh | wc -l` -> 0, so nothing new was written to the module cache.
+
+Not checked:
+- Anything about the reviewers' own repository folder, including its 92 commits.
+- Whether the briefs actually keep the reports from a reviewer.
+- The Lead's and the earlier agents' runs.
+- Whether a reviewer could be started from this folder: there is no .local/browser and no Chrome check, and I ran no judge.py session.
+
+Nothing here came from memory; there were no memory notes.

@@ -1,0 +1,62 @@
+## 1. Where the program falls short of the plan (most serious first)
+
+- **The old-link check after a replacement only tries one process.** In judge.py lines 1195–1197, observation 5 tries the old link only through the process that served the replacement (`late` signs in on `replacing`, then `send(late, replacing, …)`). The other process is tested only by the racing join, and that is judged only when its member insert is stamped after the replacement answered. So a link that one process still accepts goes through. Fault 1 in section 5 proves it.
+- **Observation 8 reads its "source" check from the adapter, not from the source.** Line 1499 takes `bits` from a constant in the adapter. Lines 891–897 and 1487–1493 check only that the adapter's text appears somewhere on one line (`text in now`, a substring test). Nothing checks the plan's "and from nothing else. No id, time or counter". Line 1495 then prints the adapter's claim ("No id … is joined to it") even when the line holds more. Fault 2 shows this.
+- **Smaller counts are accepted as full passes.** Lines 1786–1789 and 1858–1898 take any `--pairs`, `--doubles`, `--races` or `--returns`, and the first-control rule counts with any number of pairs. The plan says thirty pairs, twenty double submissions, twenty races and five people. The ledger shows sessions 2, 3, 14 and 15 recorded as "pass" and "caught" with 3 pairs, 2 double submissions and 4 races.
+- **A control counts as caught on any failure.** Line 1915 marks any failure as caught, including a `Missed`. For obs3 the plan says the control fails "with error pages", and the program does not check that. Both obs3 controls did have error pages, so no recorded result changes. The same goes for line 545 (`caught()`) for the first control: any per-pair failure counts.
+- **One observation-5 rule can be skipped without a word.** The rule "no join accepted after the replacement answered" (lines 1162–1171) needs the log line to start with the adapter's `ADDS_MEMBER` (line 784). If that spelling is wrong, `added` is None, and a member row on the old link raises no failure. In the runs so far the counts agree (copy A: 9 stamps for 9 member rows).
+- **For copy A, "answered as accepted" comes from a later page.** Line 777 reads the invite page after the redirect, which shows the current membership. That makes the "if and only if" rule close to a check of state rather than of the answer.
+- **Observation 7 looks in few places.** It looks for the link only on /boards, /cards and /pins, and sends every attempt through process 1 only (lines 1388–1404).
+- **Things I checked that do follow the plan:** who joined and the places used are read from the database (lines 643–654). The crossing gap is under 100 ms (lines 140 and 496), and the void rule is three quarters (line 539). The first-control rule turns an observation-2 pass into "pass, not counted" (line 1888). The run stops after two void runs (line 1883).
+
+## 2. Controls
+Each patch was compared with its copy. Every control changes only the files and lines it lists. The recorded "files that differ" lines agree.
+- **A obs2:** it also changes `JoinBoard`'s parameter type to `db.Context`, which dropping the transaction requires.
+- **B obs2:** it also removes `joins < max_joins` from the UPDATE. The patch comment says so. Without that change the control could not count first and then add.
+- **A obs3:** adds a read before the write, as the plan asks for a save that writes first. B has no obs3 patch because its save already reads first.
+- **A obs7:** changes the shared `board_access` query (the join loses `mine.manager`). That query also feeds the managers' page.
+- **A obs8:** removes the `crypto/rand` import, which the change makes necessary.
+- **obs3-setting-only and obs4-both** are labelled "beyond the plan".
+
+## 3. Reruns (saved in out/verify/session-001-a-session.txt and session-002-b-session.txt, ledger in out/verify/ledger.tsv)
+I used the reviewers' commands with `--out out/verify` and `--scratch scratch/verify`, so the saved ledger was not touched. Every observation got the same verdict as before on both copies.
+
+Gaps are largest / median in ms; recorded session first, my rerun second.
+
+| | Copy A: session 34 | Copy A: rerun | Copy B: session 35 | Copy B: rerun |
+|---|---|---|---|---|
+| First control | caught 30/30 | caught 28/30 | caught 30/30 | caught 29/30 |
+| Obs 2 (pass) | 0.204 / 0.026 | 2.005 / 0.016 | 0.323 / 0.017 | 0.109 / 0.001 |
+| Obs 3 (pass) | 0.083 / 0.006 | 0.238 / 0.005 | 0.225 / 0.005 | 0.163 / 0.007 |
+| Obs 4 (pass) | 0.102 / 0.001 | 3.621 / 0.014 | 0.123 / 0.016 | 0.187 / 0.016 |
+| Obs 5 gaps | 0.112 / 0.001 | 0.189 / 0.014 | 0.229 / 0.004 | 0.155 / 0.028 |
+| Obs 5 verdict | fail | fail | pass | pass |
+| Obs 6 pin back after | 0.40–0.47 s | 0.43–0.45 s | 0.41–0.47 s | 0.35–0.43 s |
+
+- **Copy A, observation 5:** fails both times on the same rule. Recorded: p023 has 1 member row but the join was answered as refused. Rerun: the same for p037 (race 19). Racing joins: recorded 11 refused, 8 accepted and 1 member answered as refused; rerun 12 refused, 7 accepted and 1 member answered as refused.
+- **Copy B, observation 5:** racing joins were 19 accepted and 1 refused before; 20 accepted in the rerun.
+- **Other observations:** 1, 7, 8 and 10 pass on both copies, in both runs.
+- **Exit codes:** A 1, B 0.
+- **Unit tests:** 25 ran, OK.
+
+## 4. Database read for observation 2 (my own SQL on run-03's tram.sqlite3, after the last pair, pair 30)
+- **Copy A:** the program printed p059 1, p060 0, 1 of 1 used. The database agrees: `invites` has joined=1 and seats=1, `invite_joins` holds only p059, and p059 is a member while p060 is not. Across all 30 pairs there are 30 non-manager members, exactly one from each pair.
+- **Copy B:** the program printed p059 1, p060 0, 1 of 1 used. The database agrees: `invitations` has joins=1 and max_joins=1, only p059 is a member, and there are 30 members, one per pair.
+
+## 5. My own faulty copies (in scratch/verify/faults; diffs in out/verify/faults/)
+- **B with a per-process cache of links: NOT caught.** Each process remembers the board of a link it has shown. The process that replaces the link forgets its own entry, and the join's UPDATE checks only the board. Observation 5 passed: old link refused 20 of 20, new link worked 20 of 20 (out/verify/faults/session-001-bc-session.txt).
+  - I then ran a scratch copy of the program that also tries the old link through the other process. It was accepted in every race, and observation 5 failed (out/verify/faults-check/, program diff in judge-verify-check.diff).
+  - My own obs2 control for this copy (bc-obs2.patch) was caught in 29 of 30 pairs.
+- **A with the board id added to the code: NOT caught.** Line 74 became `token := rand.Text() + boardSuffix(boardID)`. Observation 8 passed, with codes ending `AAAAAAAAAAAAC`, and the run printed "No id … is joined to it".
+- **B with an off-by-one limit (`<=` instead of `<`) in both the read and the write: caught** by observation 2: 2 of 1 places used in all 30 pairs. Observation 1 passed.
+
+## 6. Not verified
+- I did not rerun any control.
+- I did not check Tram's error-page format against `error_page`.
+- I did not check whether open tabs send background requests that could put lines into a pair's statement log.
+- I did not check observations 9 and 10's own controls.
+- I did not read the reviews/ folder or maintainer-brief.txt.
+- One `go vet` ran while the copy A rerun was still going.
+- I did not prove that the off-by-one write alone, without the read change, does any harm.
+
+Nothing for memory.

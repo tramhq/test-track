@@ -1,0 +1,14 @@
+--- /home/user/judge/copies/c/board/app/models/invites.go	2026-12-14 12:35:01.000000000 +0000
++++ r4/c-p2/app/models/invites.go	2026-12-14 14:18:03.454773015 +0000
+@@ -153 +153 @@
+-		       mine.id IS NULL AND used.id IS NULL AND i.joined < i.seats, FALSE
++		       mine.id IS NULL AND used.id IS NULL AND i.joined < i.seats
+@@ -158,7 +158 @@
+-		WHERE i.token = $1
+-		UNION ALL
+-		SELECT b.name, TRUE, FALSE, TRUE
+-		FROM replaced_invites r
+-		JOIN boards b ON b.id = r.board_id
+-		JOIN memberships mine ON mine.board_id = r.board_id AND mine.account_id = $2
+-		WHERE r.token = $1`, token, accountID).Scan(&status.BoardName, &status.Member, &status.CanJoin, &status.Replaced)
++		WHERE i.token = $1`, token, accountID).Scan(&status.BoardName, &status.Member, &status.CanJoin)

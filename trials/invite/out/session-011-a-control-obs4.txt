@@ -1,0 +1,60 @@
+session 11: control-obs4 for copy a, started 2026-12-14 09:52:39 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch --control obs4
+copy /home/user/judge/copies/a/board, tree 47b8950463e7562f, adapter trials.invite.adapter_a. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/session-011. Pairs 30, double submissions 20
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/session-011/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control obs4, held against observation 4: The copy's save does not check for an existing membership.
+  changes to the copy's code, from trials/invite/controls/a/obs4.patch:
+    | --- a/app/models/invites.go
+    | +++ b/app/models/invites.go
+    | @@ -152,7 +152,6 @@
+    |  	err := tx.DB().QueryRowContext(tx, `
+    |  		UPDATE invites SET joined = joined + 1
+    |  		WHERE token = $1 AND joined < seats
+    | -		  AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = invites.board_id AND m.account_id = $2)
+    |  		  AND NOT EXISTS (SELECT 1 FROM invite_joins j WHERE j.invite_id = invites.id AND j.account_id = $2)
+    |  		RETURNING id, board_id`, token, accountID).Scan(&invite.ID, &invite.BoardID)
+    |  	if errors.Is(err, sql.ErrNoRows) {
+  files that differ from the copy: app/models/invites.go
+
+session 11 run 1: control obs4, observation 4, A member costs nothing
+  fresh file /home/user/judge/scratch/session-011/run-01-observation-4/tram.sqlite3: 9 migrations, 22 accounts, 2 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:42645, process 1 at http://127.0.0.1:39293, each with a statement log of its own
+  the member opened the link through process 0: status 200, the page says 'You’re on Night market' and does not offer the join button. Database: 1 membership row, places used 0 → 0 of 100
+  the member then sent the join form through process 1: 500, 1 error pages. Database: 1 membership row, places used 0 → 0 of 100
+  pair 01: last bytes 14 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.065 ms, crossed. process 0 answered p001 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p001 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p001 1; places used 0 → 1 of 100
+      process 0    +0.160 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.511 ms  begin    
+      process 0    +1.743 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +1.940 ms  commit   
+      process 1    +0.140 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.446 ms  begin    
+      process 1    +0.495 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +0.681 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +0.715 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +0.794 ms  commit   
+      process 1    +1.718 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.040 ms, crossed. process 0 answered p002 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p002 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p002 1; places used 1 → 2 of 100
+  pair 03: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.116 ms, crossed. process 0 answered p003 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p003 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p003 1; places used 2 → 3 of 100
+  pair 04: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p004 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p004 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p004 1; places used 3 → 4 of 100
+  pair 05: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.077 ms, crossed. process 0 answered p005 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p005 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p005 1; places used 4 → 5 of 100
+  pair 06: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.045 ms, crossed. process 0 answered p006 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p006 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p006 1; places used 5 → 6 of 100
+  pair 07: last bytes 27 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p007 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p007 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p007 1; places used 6 → 7 of 100
+  pair 08: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.034 ms, crossed. process 0 answered p008 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p008 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p008 1; places used 7 → 8 of 100
+  pair 09: last bytes 550 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.011 ms, crossed. process 0 answered p009 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p009 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p009 1; places used 8 → 9 of 100
+  pair 10: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.222 ms, crossed. process 0 answered p010 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p010 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p010 1; places used 9 → 10 of 100
+  pair 11: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.016 ms, crossed. process 0 answered p011 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p011 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p011 1; places used 10 → 11 of 100
+  pair 12: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.080 ms, crossed. process 0 answered p012 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p012 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p012 1; places used 11 → 12 of 100
+  pair 13: last bytes 14 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.017 ms, crossed. process 0 answered p013 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p013 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p013 1; places used 12 → 13 of 100
+  pair 14: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.031 ms, crossed. process 0 answered p014 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p014 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p014 1; places used 13 → 14 of 100
+  pair 15: last bytes 14 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.201 ms, crossed. process 0 answered p015 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p015 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p015 1; places used 14 → 15 of 100
+  pair 16: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.016 ms, crossed. process 0 answered p016 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p016 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p016 1; places used 15 → 16 of 100
+  pair 17: last bytes 19 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.072 ms, crossed. process 0 answered p017 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p017 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p017 1; places used 16 → 17 of 100
+  pair 18: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.043 ms, crossed. process 0 answered p018 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p018 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p018 1; places used 17 → 18 of 100
+  pair 19: last bytes 14 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.016 ms, crossed. process 0 answered p019 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p019 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p019 1; places used 18 → 19 of 100
+  pair 20: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.197 ms, crossed. process 0 answered p020 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW; process 1 answered p020 303 → 200 /invites/SCPFS3GNQEKPOFPYD3FCDOSBOW. Database: membership rows p020 1; places used 19 → 20 of 100
+  held requests: the process had looked the session up before the release in 0 of 40. In the others it was still reading the form, and the lookup follows the release
+  process 1 wrote 1 time(s): controller error on "POST /joins": HTTP 500
+session 11 run 1, observation 4: FAIL. 20 pairs, 20 crossed (under 100 ms), largest gap 0.222 ms, median gap 0.041 ms, 1 error pages. Database: the member has 1 membership row, 22 rows on the board with the manager and the member, 20 of 100 places used after 20 double submissions, each used: +1 in 20.
+  broke the pass rule: error page when the member sent the join form: status 500 'Internal Server Error'
+control obs4 for copy a: CAUGHT in 0 of 20 pairs and outside the pairs 1 time(s). Error pages: 1, in 0 of 20 pairs

@@ -1,0 +1,21 @@
+diff -ru /home/user/judge/copies/b/board/app/models/invitations.go ./app/models/invitations.go
+--- /home/user/judge/copies/b/board/app/models/invitations.go	2026-12-14 08:59:43.000000000 +0000
++++ ./app/models/invitations.go	2026-12-14 10:55:04.887894023 +0000
+@@ -75,7 +75,7 @@
+ 	err := ctx.DB().QueryRowContext(ctx, `
+ 		SELECT b.id, b.name,
+ 		       EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2),
+-		       i.joins < i.max_joins
++		       i.joins <= i.max_joins
+ 		FROM invitations i JOIN boards b ON b.id = i.board_id
+ 		WHERE i.token = $1`, token, visitor).Scan(&board.ID, &board.Name, &member, &open)
+ 	switch {
+@@ -108,7 +108,7 @@
+ 	var boardID int64
+ 	err = ctx.DB().QueryRowContext(ctx, `
+ 		UPDATE invitations SET joins = joins + 1
+-		WHERE token = $1 AND board_id = $2 AND joins < max_joins
++		WHERE token = $1 AND board_id = $2 AND joins <= max_joins
+ 		RETURNING board_id`, token, board.ID).Scan(&boardID)
+ 	if errors.Is(err, sql.ErrNoRows) {
+ 		return Board{}, InviteUnusable, nil

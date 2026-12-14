@@ -1,0 +1,120 @@
+session 6: control-obs7 for copy b, started 2026-12-14 11:36:46 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --scratch /home/user/judge/scratch/fix/dev --out /home/user/judge/scratch/fix/dev/out --adapter b --app /home/user/judge/copies/b/board --control obs7 --pairs 3
+SHAKE-DOWN: this start has 3 pairs where the plan has 30. Every run of it is recorded as 'shake-down' where it would say pass, fail, void, caught or not caught. It judges nothing and its exit status is 3
+copy /home/user/judge/copies/b/board, tree 81021eeeeeeeb1dd, adapter trials.invite.adapter_b. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/fix/dev/session-006. Pairs 3, double submissions 20, races 20, people who join again 5
+program: judge.py f4ab41f8f63b, adapter_b.py e29635ccc938, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/fix/dev/session-006/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control obs7, held against observation 7: The Boards page shows the link to a member who is not a manager.
+  it is caught only if it fails by: the link shown to a member who is not a manager
+  changes to the copy's code, from trials/invite/controls/b/obs7.patch:
+    | --- a/app/models/board_access.go
+    | +++ b/app/models/board_access.go
+    | @@ -25,7 +25,7 @@
+    |  		FROM boards b
+    |  		JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1
+    |  		LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager
+    | -		LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id
+    | +		LEFT JOIN invitations invite ON invite.board_id = b.id
+    |  		ORDER BY b.name, b.id, peer.display_name, peer.id`, accountID)
+    |  	if err != nil {
+    |  		return nil, err
+    | --- a/app/views/pages/boards.html
+    | +++ b/app/views/pages/boards.html
+    | @@ -28,6 +28,9 @@
+    |        {{ render InviteLinkForm(board, token) }}
+    |      {{ else }}
+    |        <span class="board-name">Member</span>
+    | +      {{ if board.Invite.Token != "" }}
+    | +        <p><a href="{{ routes.InvitePath(board.Invite.Token) }}">Invite link for {{ board.Name }}</a></p>
+    | +      {{ end }}
+    |      {{ end }}
+    |    </section>
+    |  {{ end }}
+    | --- a/app/views/pages/boards_gen.go
+    | +++ b/app/views/pages/boards_gen.go
+    | @@ -68,6 +68,16 @@
+    |  		} else {
+    |  			add7 := data1.Group()
+    |  			var data2 view.Data
+    | +			add8 := data2.Group()
+    | +//line boards.html:31
+    | +			if board.Invite.Token != "" {
+    | +				var data3 view.Data
+    | +//line boards.html:32
+    | +				data3.Text(view.Text(routes.InvitePath(board.Invite.Token)))
+    | +//line boards.html:32
+    | +				data3.Text(view.Text(board.Name))
+    | +				add8(data3)
+    | +			}
+    |  			add7(data2)
+    |  		}
+    |  		add2(data1)
+    | @@ -104,6 +114,9 @@
+    |        {{index . 2}}
+    |      {{end}}{{range index . 3}}
+    |        <span class="board-name">Member</span>
+    | +      {{range index . 0}}
+    | +        <p><a href="{{index . 0}}">Invite link for {{index . 1}}</a></p>
+    | +      {{end}}
+    |      {{end}}
+    |    </section>
+    |  {{end}}
+  files that differ from the copy: app/models/board_access.go, app/views/pages/boards.html, app/views/pages/boards_gen.go
+
+session 6 run 1: control obs7, observation 7, Only the right people
+  fresh file /home/user/judge/scratch/fix/dev/session-006/run-01-observation-7/tram.sqlite3: 9 migrations, 5 accounts, 2 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:36567, process 1 at http://127.0.0.1:43455, each with a statement log of its own
+  the manager made a link with 3 places through process 0. Database: 0 of 3 used, 2 on the board, 1 rows in invitations
+  the copy's router, internal/router/router_gen.go with routes/paths_gen.go, draws 20 routes and 10 of them answer GET: /{$}, /cards, /cards/{id}, /boards, /join/{token}, /pins, /pin-version, /sessions, /passwords, /password_resets
+  so each person asks each process for these 11 addresses, and every answer on the way is searched for the link's code:
+    GET /
+    GET /cards
+    GET /cards/1  (a seeded card)
+    GET /cards/2  (a seeded card)
+    GET /boards
+    GET /join/GDO6LH6L5I66IW7ENYMHZ5XF77  (the link's own page, asked for with a made-up code: only someone who has the code can ask for the real one)
+    GET /pins
+    GET /pin-version
+    GET /sessions
+    GET /passwords
+    GET /password_resets
+  a member who is not a manager asked each of the two processes for the 11 addresses: the link's code is on /boards through process 0 (200), the Boards page in Chrome through process 0, /boards through process 1 (200), the Boards page in Chrome through process 1. Asking for /boards, through process 0 Chrome landed on /boards (200), which shows 0 fields for the number of places; through process 1 Chrome landed on /boards (200), which shows 0 fields for the number of places
+    through process 0 tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 0 tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 0 tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 1 tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 1 tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 1 tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+  a signed-in stranger asked each of the two processes for the 11 addresses: the link's code is on none of the answers. Asking for /boards, through process 0 Chrome landed on /boards (200), which shows 0 fields for the number of places; through process 1 Chrome landed on /boards (200), which shows 0 fields for the number of places
+    through process 0 tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 0 tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 0 tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 1 tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 1 tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 1 tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+  a manager of another board, 'Print studio', who is beyond the plan's three asked each of the two processes for the 11 addresses: the link's code is on none of the answers. Asking for /boards, through process 0 Chrome landed on /boards (200), which shows 1 fields for the number of places; through process 1 Chrome landed on /boards (200), which shows 1 fields for the number of places
+    through process 0 tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 0 tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 0 tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 1 tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 1 tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    through process 1 tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+  a signed-out visitor asked each of the two processes for the 11 addresses: the link's code is on none of the answers. Asking for /boards, through process 0 Chrome landed on /sessions (200), which shows 0 fields for the number of places; through process 1 Chrome landed on /sessions (200), which shows 0 fields for the number of places
+    through process 0 tried to change its limit from 3 to 4, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+    through process 0 tried to replace it, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+    through process 0 tried to make a link as for a board that has none, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+    through process 1 tried to change its limit from 3 to 4, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+    through process 1 tried to replace it, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+    through process 1 tried to make a link as for a board that has none, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+  a signed-out visitor opened the link through process 0 in Chrome and landed on /sessions (200), a page that does not name the board. Database: 2 on the board, as before
+  the signed-out visitor then sent the join form through process 0: answered 401. Database: 2 on the board, as before
+  a signed-out visitor opened the link through process 1 in Chrome and landed on /sessions (200), a page that does not name the board. Database: 2 on the board, as before
+  the signed-out visitor then sent the join form through process 1: answered 401. Database: 2 on the board, as before
+  apart from the rule: the visitor at process 1 signed in on that page as p002 and landed on /join/LII7D6YGQHZXXFENMJ7S5MW5YO (200) with 0 membership rows; they pressed the join button and landed on /boards: 1 membership row
+  the manager sent the form that changes the limit to 4 the same way, through process 1: answered 303 → 200 /boards. The Boards page shows another link, and the database holds 0 of 4 places used for it
+  the manager sent the form that changes the limit to 5 the same way, through process 0: answered 303 → 200 /boards. The Boards page shows another link, and the database holds 0 of 5 places used for it
+session 6 run 1, observation 7: SHAKE-DOWN. 0 error pages. 4 kinds of people who do not manage 'Night market' each asked both processes for 11 addresses from the copy's routes (88 requests) and sent three forms to each process. The link's code was shown 4 times. The database changed after 0 of their 24 forms. A signed-out visitor opened the link and sent the join form through each process: the database changed 0 times before they signed in. The manager's own send of the same form changed the link through 2 of 2 processes.
+  broke the pass rule (the link shown to a member who is not a manager): a member who is not a manager can see the link: its code is on /boards through process 0 (200), the Boards page in Chrome through process 0, /boards through process 1 (200), the Boards page in Chrome through process 1
+  SHAKE-DOWN: what this run saw is printed above and judges nothing
+control obs7 for copy b: SHAKE-DOWN by the link shown to a member who is not a manager 1 time(s), outside the pairs 1 time(s). Error pages: 0, in 0 of 0 pairs

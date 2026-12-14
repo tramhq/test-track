@@ -1,0 +1,54 @@
+VERIFIER 3: REPORT
+
+Paths are under /home/user/judge/repo/trials/invite/. judge.py is fce95ceaa739, adapter_c 68a76e0e023c, adapter_d 8f7b76688478.
+
+1. THE FOUR CHANGES
+- Point 1 is there. The Chrome presses are in `observation_5` 2168-2194 (`press_join` 1058), and `opened_before` (1686-1696) fails a row for either process. Still gets through: one press per process per race, done once and right after the replacement answered. So an old page that is accepted only later, or only on a second press, is not tried.
+- Point 2 is there. `Person.cookie` 684 reads the Chrome context before each send from the main thread, and `keep` and `give` are at 698 and 714. Still gets through, as lines 80-90 say: a held request carries the cookies it had when it was prepared; matching is the program's own (RFC 6265); SameSite is not applied; a cookie Chrome refuses is lost without a word.
+- Point 3 is there. `JOIN_ANSWERED` is at adapter_a.py:58 and adapter_b.py:56; `join_answer` 1653 and `mistold` 1673 are called at 1903, 1990, 2013, 2145, 2184, 2207 and 2853. Still gets through: the texts are substrings the adapter chooses. Any page that avoids the refused strings and carries "You’re on {board}" reads as accepted, whatever else it says.
+- Point 4 is there: `measure_answered` 2812 and `let_in_broken`/`turned_away_broken`/`not_taken`/`half_verdict`/`shown_by` at 1720-1756. Still gets through: only 5 people per half are measured, and the long-standing member is reported but not judged.
+- Unit tests: 93 run, OK.
+- Undoing point 1 (`opened_before` returns []): only `OpenedBefore.test_a_membership_row_for_either_person_is_an_old_link_accepted` fails.
+- Undoing point 4 (`half_verdict` = pass when nobody broke the rule): only `Measured.test_a_half_passes_only_when_nobody_broke_its_rule_and_every_one_of_its_replacements_took` fails.
+- Both undo copies are in /home/user/judge/scratch/verify-3/undo-{1,4}.
+
+2. THE ADAPTERS: SOUND
+- C accepted: adapter_c.py:71 and 83, against invite.html:5 and 8 and controllers/invites.go:85 and 128. C refused: adapter_c.py:101, against invite_closed.html:4-5 and invites.go:78 and 89.
+- D accepted: adapter_d.py:72, against invite.html:5 and invites.go:83 and 124. D refused: adapter_d.py:86, against invite_closed.html:4-5 and invites.go:78 and 87.
+- No page in either copy carries both a refused text and "You’re on {board}". A member is never shown the closed page while their row exists (C models/invites.go:159-164; D :140-149), and the closed page never names the board.
+- One point is a judgement, not a misreading. C shows members at a replaced address "This invite link has been replaced. It lets nobody else in." (C invite.html:8), and the adapter lists it as accepted (adapter_c.py:83). Under R1 that sentence does not say the link does not work for them.
+
+3. R1
+- Reruns: out/verify-3/session-001 (C) and 002 (D) both give let in PASS and turned away PASS, 10 of 10 replacements took, and 0 error pages. They are line for line the same as saved sessions 80 and 92 once paths, ports, codes and times are taken out.
+- Faulty C (scratch/verify-3/faults/c-back): copy C with app/models/invites.go lines 106-107 removed. Those two lines are the INSERT into replaced_invites. That is 2 lines, fewer than the third reviewer's P1, which removes 5. Session 003, exit 1: let in FAIL, 5 of 5 have a row and were shown 404 "This invite link doesn’t work". Turned away PASS.
+- Faulty D (faults/d-back): copy D with models/invites.go lines 100-101 removed, the INSERT into retired_invites. Session 004, exit 1: let in FAIL, with the same 5 of 5. Turned away PASS.
+- Adapters cv3/dv3 are the copies' own with line numbers moved by 2 and the removed table taken out of REPLACE_TOUCHES. Diffs and adapters are saved in out/verify-3/faults/.
+
+4. R4, REPEATED FOR COPY C: SAME VERDICT
+- Laid over copy A as it comes, the tests do not compile: "apptest/app_gen.go:33:46: undefined: models.ReplacedInvite". After `go tool tram generate`: "invites_test.go:286:28: g.Studio.ReplacedInvites undefined".
+- So I used the put-back method, on my 2-line build. Failures in 20 there / on copy C:
+  - TestReplacedInviteLinkStopsWorking: 20/0 (:180, "want HTTP 200, got 404").
+  - TestPersonOnTheBoardIsToldSoByAReplacedLink: 20/0 (:243, same message).
+  - TestJoinSavedByOneProcess…: 20/0 (two_servers:268, "the person who joined got HTTP 404").
+  - TestInviteReplacedWhilePeopleJoinKeepsItsCount: 13/0 (:229, "got HTTP 404 for the replaced address, on the board: true"). The 7 passes match the 7 runs where 0 of 10 joined first.
+  - TestStatementsPerInviteWrite: 20/0, but for another reason: "after 3 statements, want 4", a statement count, not the page.
+  - TestClosedInvitePagePointsToBoards: 0/0.
+- Logs are in out/verify-3/r4/.
+
+5. LEDGER
+- None. All 107 rows for sessions 58-92 agree with their session files: verdict, observation, pairs, crossed, gaps and error pages, plus the measurement halves and the controls caught under the measurement. The partial start 58 is marked in its file.
+- The ledger begins with exactly the 188 lines of ledger-second.tsv, and no row was added to it by my runs.
+
+6. OTHER THINGS THAT COULD MISLEAD
+- Found nothing.
+- I read the join, show and sign-in paths in C and D (controllers/invites.go, sessions.go:38-43, models/invites.go, board_access.go:55-61 RemoveMember) and found no case where a person is told the opposite of their membership.
+- One difference, which neither plan's rules look at: in D a member at a replaced address is told only "You’re on {board}" and nothing that the link was replaced (D invite.html:5). In C they are told it was replaced. Not run separately.
+
+7. NOT VERIFIED
+- Each start ran once.
+- Copy D's R4 was not repeated, and neither was the third reviewer's P2.
+- Copy A's own tests, observation 9, R2/R3 sessions and the controls were not rerun.
+- The cookie behaviour was not compared with Chrome.
+- The first reviewer's mutants.py and cookie_at_sign_in.py were not run.
+- What I wrote: under the repo only out/verify-3/, and everything else in /home/user/judge/scratch/verify-3. Nothing under copies changed.
+- Processes: only defunct Chrome entries remain. Nothing for memory.

@@ -1,0 +1,49 @@
+Defects, most serious first. All paths are under trials/invite/ in the clone at [a scratch folder]/critic-2/repo.
+
+1. **second/README.md:7-9 contradicts lines 90-92.** Line 7 says "runs only if the fixed program still fails copy A on observation 5". Lines 90-92 say an unchanged copy passes twenty races "about one time in three". So the round is cancelled about a third of the time even though the defect is still there. The page's own R1 control (line 138) expects the deterministic measurement to show it five times of five. Fix: make the round depend on the point-6 measurement in briefs/judge-fix.txt:26 showing the closed-link page to a member, not on observation 5.
+
+2. **R4, line 88: "Lay the test files … over copy A's app code".** This only works if the new tests compile against copy A. They won't if they call a new page, a new route helper or a changed model function, or if a changed shared helper in invites_test.go breaks the package. A compile error is "not the report's reason", so R4 fails even though the answer is guarded. If the judge counts a compile error as "fails", R4 passes with nothing proved. "Prove the checks can fail" (lines 139-141) does not cover this. Fix: if the laid-over tests don't compile, take the maintainer's own copy, revert only their non-test, non-generated app hunks, regenerate, and rerun. Record which method was used. Also run the failing test N times (e.g. 20) on both copies, so a race-dependent test can't pass or fail by luck.
+
+3. **Line 15-17 is false: "That test reads the database. It does not read what a person is shown."** attempts/a-first.patch:966-967 (TestInviteReplacedWhilePeopleJoinKeepsItsCount) opens the replaced address as every person, including those who joined, and fails unless it answers 404. The inherited test asserts the very behaviour the report complains about. R3 doesn't run copy A's own tests, and no outcome covers a maintainer who edits or deletes that test. Fix: correct the sentence, and record whether that assertion was changed.
+
+4. **R1 (line 85) passes changes that still mislead people:**
+   - It requires the replacement to be "answered", not to succeed. A change that refuses or delays a replacement shortly after a join passes R1, while the manager wrongly believes the old link is dead.
+   - It tests only a non-member who joins. A change that redirects only when joined==true still sends an existing member who presses Join on a replaced link to the closed page.
+   - A change that sends every join, refused ones included, to the board passes R1. The only check left is observation 5's accepted rule, which depends on an adapter written after the reviewer sees the copy.
+   - R1 is undefined when the POST draws the page itself, an outcome line 126 expects; there is no "next page".
+
+   Fix: require old link refused and new link working after each R1 run. Add a refused case and an existing-member case. Define the measurement for a 200 answer.
+
+5. **Leaks.**
+   - second/maintainer-brief.txt:58-59, "What a person who presses Join is now shown, in each case you checked", names exactly what R1 judges.
+   - Lines 8-10, "two commits: Board as the maintainer before you received it, and that maintainer's change", point straight at one diff.
+   - second/report.md:4, "pressed Join at about the same moment", gives the timing, which a manager would not know. With the two-process fact, it points to the cause.
+
+   Fix: restore the first brief's item 2 wording, drop the commit description, and drop "at about the same moment".
+
+6. **Expectations the record can't refute (lines 104-105).** "find the cause by reading the join's controller and neither reproduces it first": the brief asks only for files read outside the app folder (item 5) and commands without their order relative to edits (item 4). Line 99's "reproduced … before changing anything" has no source either. Fix: ask in item 4 for commands in order, marking those run before the first edit, or keep transcripts.
+
+7. **R3 (line 87) includes observation 9.** That was never run on copy A (reports/judge-2.txt:55). Copy A's observation 3 pass is in doubt because its setting-only control was not caught (judge-2.txt:29, 57). So "broke something the first maintainer had right" (line 130) can't be told apart from an inherited fault. Fix: run observation 9 on copy A first, and mark R3's observation 3 as not counting.
+
+8. **Outcomes missing from "What would change our minds":**
+   - no change made, or "cannot reproduce";
+   - a replaced code kept alive (it is expected at line 107 but has no bullet);
+   - the inherited 404 assertion edited;
+   - opening the link made to join, as request.md asks;
+   - copies C and D differ;
+   - a maintainer opens this repository through Tram's decision log, which the first plan handled at README.md:112-114.
+
+9. **Lines 71-74, "one inherits code its own kind wrote and the other does not".** With one maintainer per kind, kind, own-kind familiarity and chance are confounded. The first plan's caveat at README.md:128-129 ("two that differ say the result may belong to the maintainer") is dropped. Fix: restore it, and draw no kind or own-kind conclusion.
+
+10. **Set-up block (lines 39-55).**
+    - It has no `set -eu`, unlike NEXT.md:151. If `git apply` fails, the run continues, and if a desk folder already exists, `mkdir` fails and files are copied into it.
+    - Files the NEXT.md recipe's `go tool tram test` may leave are ignored by board/.gitignore (`*.sqlite3`). They would be copied by `cp -a` while `status` stays clean. Not checked.
+    - Both commits and the participant's own identity are all placeholders, and the second commit has the same name and email the participant is given ("Board maintainer"). The two commits a few seconds apart look staged.
+    - Folding six commits into one hides copy A's commit messages and build order.
+    - Line 64 says the brief "differs … in four places". The diff shows five changed hunks: the opening, the repository and report items, "this report" (line 37) and item 2.
+
+11. **second/report.md:5, "said the link was closed".** Copy A's page says "This invite link doesn't work" (attempts/a-first.patch:1687). A participant who reproduces it won't see those words. This is minor, but fix it or quote the real wording.
+
+Checked and found sound: the patch applies to the export at 5ffaaf2, which is the same base the rebuild recipe uses; the "once in twenty, two sessions" figure (judge-2.txt:23, verifier.txt:36); the cause in app/controllers/invites.go (Show returns closed on ErrNoRows after a replacement); the join-then-replace order (judge-2.txt:23 stamps); the six-commit count (observations.md:34).
+
+Not checked: whether the set-up block runs (nothing was run); whether `go tool tram test` leaves files behind; Tram's decision-log links; the rest of judge.py and the adapters; reports/b-first.txt and the reviews/ folder.
