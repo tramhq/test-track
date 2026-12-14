@@ -551,6 +551,18 @@ reference app locks [turns on write-ahead logging](https://github.com/rails/rail
 read in source and not run. This is an open question in the
 [handoff](../../NEXT.md#open-questions), not a finding yet.
 
+**Corrected on 14 December 2026.** "Not found described" was too
+strong. The Lead read Tram again at `7ecde694adb9`. Decision D145
+says "A snapshot can also hold up a commit on SQLite" and "The busy
+timeout can still expire". The guide's section on reading before a
+write says "A waiting writer can still occupy the only connection". So
+Tram does name a reader holding up a writer and a request waiting
+behind another on one connection. What it does not
+give is the size: a reader of six seconds turns a one-statement save
+in another process into an error page after five, and an ordinary long
+read does it as well as a snapshot. Those are the two rows above, run
+on two small Tram apps and not on Board.
+
 **What the newer Tram offers for what Board built.** Read in its
 source, not run: nothing yet for a broadcast outside a request, a
 message with no content, ending a person's streams, carrying a

@@ -151,9 +151,11 @@ entry.
 2. **What does one slow read do to everyone else on SQLite?** Tram
    keeps SQLite's rollback journal. The Rails that the reference app
    locks turns on write-ahead logging, read in its source and not run.
-   In one exploratory run on Tram `7ecde694adb9`, a read held open for
-   six seconds in one process made a save in the other fail after five
-   with an error page. That run is not in the repository. Tram's guide
+   In [probes](trials/quiet/observations.md#public-tram-a-few-hours-later)
+   on two small Tram apps at `7ecde694adb9`, a read held open for six
+   seconds in one process made a save in the other fail after five
+   with an error page. Tram's log says a snapshot can hold up a commit
+   and that the wait can run out. It gives no size. Tram's guide
    tells an adopter to back up a running database with `VACUUM INTO`,
    which is a long read. Tram's decision log asks for a full
    application comparison before it changes the journal mode. A trial
