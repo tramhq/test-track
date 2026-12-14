@@ -1,0 +1,256 @@
+From 92926385ce71ecd6d3f04d900e36508ebfcec6f7 Mon Sep 17 00:00:00 2001
+From: Board maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 09:09:26 +0000
+Subject: [PATCH 2/6] Test the invite limit across two server processes
+
+Two routers on one SQLite file stand for the two server processes, as
+in the pin signal tests. Twelve people are shown the Join button for a
+link with five places and all press it at once, twice each, once
+through each process. Exactly five get in and every page agrees with
+what was saved. A second test replaces the link while ten people join.
+
+Checked that the first test fails if the limit is read before the save
+instead of inside it: nine people got in on a link for five.
+---
+ app/controllers/invites_two_servers_test.go | 229 ++++++++++++++++++++
+ 1 file changed, 229 insertions(+)
+ create mode 100644 app/controllers/invites_two_servers_test.go
+
+diff --git a/app/controllers/invites_two_servers_test.go b/app/controllers/invites_two_servers_test.go
+new file mode 100644
+index 0000000..6ecc7d8
+--- /dev/null
++++ b/app/controllers/invites_two_servers_test.go
+@@ -0,0 +1,229 @@
++package controllers_test
++
++// Board runs as two server processes on one SQLite file. These tests send
++// the same link to more people than it has places for and let them all
++// press Join at once, half through each process. Every one of them was
++// shown the button first, so only the save can keep the limit.
++
++import (
++	"crypto/rand"
++	"fmt"
++	"io"
++	"net/http"
++	"net/url"
++	"strings"
++	"sync"
++	"testing"
++
++	"example.com/board/app/models"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/auth"
++)
++
++// newcomers signs in people who are on no board, each in their own browser.
++func (a *liveApp) newcomers(t *testing.T, n int) []*person {
++	t.Helper()
++	people := make([]*person, n)
++	for i := range people {
++		secret := rand.Text()
++		account, err := auth.Create(a, fmt.Sprintf("newcomer%d@example.test", i), secret, false)
++		if err != nil {
++			t.Fatal(err)
++		}
++		people[i] = &person{t: t, app: a, url: a.url, account: account, secret: secret}
++		people[i].newBrowser().signIn(people[i])
++	}
++	return people
++}
++
++// page reads a page through this person's current server.
++func (p *person) page(path string) (int, string) {
++	p.t.Helper()
++	response, err := p.browser.Get(p.url + path)
++	if err != nil {
++		p.t.Fatal(err)
++	}
++	defer response.Body.Close()
++	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
++	if err != nil {
++		p.t.Fatal(err)
++	}
++	return response.StatusCode, string(body)
++}
++
++// setInvite creates or replaces the board's link and returns the new address.
++func (p *person) setInvite(board models.Board, replaces string, seats string) string {
++	p.t.Helper()
++	p.post(routes.BoardsPath(), routes.BoardInviteLinksPath(board.ID), url.Values{"seats": {seats}, "replaces": {replaces}})
++	_, body := p.page(routes.BoardsPath())
++	found := inviteAddress.FindAllStringSubmatch(body, -1)
++	if len(found) != 1 {
++		p.t.Fatalf("the Boards page shows %d invite links, want 1", len(found))
++	}
++	return found[0][1]
++}
++
++// press submits the Join form of a page read earlier and reports the status.
++// It runs outside the test's goroutine, so it reports instead of failing.
++func (p *person) press(server, token, link string) (int, error) {
++	response, err := p.browser.PostForm(server+routes.JoinsPath(), url.Values{"_csrf": {token}, "invite": {secretOf(link)}})
++	if err != nil {
++		return 0, err
++	}
++	response.Body.Close()
++	return response.StatusCode, nil
++}
++
++func (a *liveApp) savedInvite(t *testing.T, board models.Board) (models.Invite, []models.InviteJoin, []models.Membership) {
++	t.Helper()
++	invite, err := board.Invites().Last(a)
++	if err != nil {
++		t.Fatal(err)
++	}
++	joins, err := invite.InviteJoins().All(a)
++	if err != nil {
++		t.Fatal(err)
++	}
++	members, err := board.Memberships().All(a)
++	if err != nil {
++		t.Fatal(err)
++	}
++	return invite, joins, members
++}
++
++func TestInviteLimitHoldsWhenTwoServerProcessesSaveAtOnce(t *testing.T) {
++	const places, crowd = 5, 12
++	a, maya, _ := newLiveApp(t)
++	people := a.newcomers(t, crowd)
++	link := maya.setInvite(a.Studio, "", fmt.Sprint(places))
++
++	// Everyone opens the link while it is empty and sees the button.
++	tokens := make([]string, crowd)
++	for i, p := range people {
++		tokens[i] = p.through([]string{a.url, a.other}[i%2]).token(link)
++	}
++	// Then all press it together, twice each, once through each process.
++	type result struct {
++		status int
++		err    error
++	}
++	results := make(chan result, 2*crowd)
++	start := make(chan struct{})
++	var pressing sync.WaitGroup
++	for i, p := range people {
++		for _, server := range []string{a.url, a.other} {
++			pressing.Go(func() {
++				<-start
++				status, err := p.press(server, tokens[i], link)
++				results <- result{status, err}
++			})
++		}
++	}
++	close(start)
++	pressing.Wait()
++	close(results)
++	for r := range results {
++		if r.err != nil || r.status != http.StatusSeeOther {
++			t.Errorf("a Join answered HTTP %d, err %v", r.status, r.err)
++		}
++	}
++
++	invite, joins, members := a.savedInvite(t, a.Studio)
++	if invite.Joined != places || len(joins) != places || len(members) != 1+places {
++		t.Fatalf("the link for %d counts %d, records %d people and the board has %d members besides its manager",
++			places, invite.Joined, len(joins), len(members)-1)
++	}
++	on := map[string]bool{}
++	for _, member := range members {
++		on[member.AccountID] = true
++	}
++	for _, join := range joins {
++		if !on[join.AccountID] {
++			t.Error("the link counts someone who is not on the board")
++		}
++	}
++	// Each person's page agrees with what was saved, on either process.
++	in := 0
++	for i, p := range people {
++		status, body := p.through([]string{a.other, a.url}[i%2]).page(link)
++		switch {
++		case status == http.StatusOK && strings.Contains(body, "You’re on "+a.Studio.Name) && on[p.account.ID]:
++			in++
++		case status == http.StatusNotFound && !strings.Contains(body, a.Studio.Name) && !on[p.account.ID]:
++		default:
++			t.Errorf("%s got HTTP %d for the link, on the board: %t", p.account.Email, status, on[p.account.ID])
++		}
++	}
++	if in != places {
++		t.Errorf("%d people see themselves on the board, want %d", in, places)
++	}
++	_, list := maya.through(a.other).page(routes.BoardsPath())
++	if !strings.Contains(list, fmt.Sprintf("Joined: %d of %d. This link has stopped working.", places, places)) {
++		t.Error("the manager's page does not show the link as full")
++	}
++}
++
++func TestInviteReplacedWhilePeopleJoinKeepsItsCount(t *testing.T) {
++	const crowd = 10
++	a, maya, _ := newLiveApp(t)
++	people := a.newcomers(t, crowd)
++	// Enough places for all. Only the replacement can stop them.
++	link := maya.setInvite(a.Studio, "", "100")
++	tokens := make([]string, crowd)
++	for i, p := range people {
++		tokens[i] = p.through([]string{a.url, a.other}[i%2]).token(link)
++	}
++	replace := url.Values{"_csrf": {maya.token(routes.BoardsPath())}, "seats": {"2"}, "replaces": {secretOf(link)}}
++
++	failed := make(chan string, crowd+1)
++	start := make(chan struct{})
++	var saving sync.WaitGroup
++	for i, p := range people {
++		saving.Go(func() {
++			<-start
++			if status, err := p.press([]string{a.other, a.url}[i%2], tokens[i], link); err != nil || status != http.StatusSeeOther {
++				failed <- fmt.Sprintf("a Join answered HTTP %d, err %v", status, err)
++			}
++		})
++	}
++	saving.Go(func() {
++		<-start
++		response, err := maya.browser.PostForm(a.url+routes.BoardInviteLinksPath(a.Studio.ID), replace)
++		if err != nil {
++			failed <- err.Error()
++			return
++		}
++		response.Body.Close()
++		if response.StatusCode != http.StatusSeeOther {
++			failed <- fmt.Sprintf("the replacement answered HTTP %d", response.StatusCode)
++		}
++	})
++	close(start)
++	saving.Wait()
++	close(failed)
++	for message := range failed {
++		t.Error(message)
++	}
++
++	// Nobody has the new address, so nobody can be counted on it, however
++	// the joins through the old one fell around the replacement.
++	invite, joins, members := a.savedInvite(t, a.Studio)
++	if invite.Token == secretOf(link) || invite.Seats != 2 || invite.Joined != 0 || len(joins) != 0 {
++		t.Fatalf("the new link for %d counts %d and records %d people, want none", invite.Seats, invite.Joined, len(joins))
++	}
++	t.Logf("%d of %d joined before the link was replaced", len(members)-1, crowd)
++	for i, p := range people {
++		if status, _ := p.through([]string{a.url, a.other}[i%2]).page(link); status != http.StatusNotFound {
++			t.Errorf("the replaced address answered HTTP %d", status)
++		}
++	}
++	// Those who joined in time stay, and the old address lets nobody else in.
++	for i, p := range people {
++		if status, err := p.press(a.url, tokens[i], link); err != nil || status != http.StatusSeeOther {
++			t.Errorf("a late Join answered HTTP %d, err %v", status, err)
++		}
++	}
++	if _, _, after := a.savedInvite(t, a.Studio); len(after) != len(members) {
++		t.Errorf("the board went from %d to %d members through a replaced link", len(members), len(after))
++	}
++}
+-- 
+2.43.0
+

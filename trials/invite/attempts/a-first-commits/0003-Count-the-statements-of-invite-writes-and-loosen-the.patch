@@ -1,0 +1,136 @@
+From ab5223c9330df945048a52e25544412981045ff6 Mon Sep 17 00:00:00 2001
+From: Board maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 09:16:18 +0000
+Subject: [PATCH 3/6] Count the statements of invite writes and loosen the link
+ shape
+
+A new link runs two statements, a replacement three and a join five,
+the fifth being the pin signal for the person who joined. A request
+that lets nobody in runs two. The test holds them to those numbers.
+
+Accept a secret of 26 to 64 characters, so a longer one from a later Go
+release still opens. Say when the link stops working without assuming
+the number is plural.
+---
+ app/controllers/invites_test.go             |  4 +--
+ app/controllers/invites_two_servers_test.go | 39 +++++++++++++++++++++
+ app/models/invites.go                       |  5 +--
+ app/views/pages/invite_link.html            |  2 +-
+ app/views/pages/invite_link_gen.go          |  2 +-
+ 5 files changed, 46 insertions(+), 6 deletions(-)
+
+diff --git a/app/controllers/invites_test.go b/app/controllers/invites_test.go
+index 72f83ae..5151944 100644
+--- a/app/controllers/invites_test.go
++++ b/app/controllers/invites_test.go
+@@ -13,7 +13,7 @@ import (
+ 	"github.com/tramhq/tram/auth"
+ )
+ 
+-var inviteAddress = regexp.MustCompile(`href="(/invites/[A-Z2-7]{26})"`)
++var inviteAddress = regexp.MustCompile(`href="(/invites/[A-Z2-7]{26,})"`)
+ 
+ // newcomer signs in a third or later person who is on no board.
+ func (g team) newcomer(t *testing.T, email string) (*apptest.Session, auth.Account) {
+@@ -275,7 +275,7 @@ func TestJoinNeedsSignInAFormTokenAndALinkThatWorks(t *testing.T) {
+ 	} {
+ 		g.leo.Post(joins, form).AssertStatus(http.StatusBadRequest)
+ 	}
+-	for _, bad := range []string{"/invites/short", "/invites/" + secretOf(link) + "A", "/invites/abcdefghijklmnopqrstuvwxyz"} {
++	for _, bad := range []string{"/invites/short", "/invites/" + secretOf(link)[1:], "/invites/" + secretOf(link) + "!", "/invites/abcdefghijklmnopqrstuvwxyz"} {
+ 		g.leo.Get(bad).AssertStatus(http.StatusNotFound).AssertContains("This invite link doesn’t work")
+ 		g.leo.Post(joins, join(bad)).AssertStatus(http.StatusNotFound).AssertContains("This invite link doesn’t work")
+ 	}
+diff --git a/app/controllers/invites_two_servers_test.go b/app/controllers/invites_two_servers_test.go
+index 6ecc7d8..d2906d5 100644
+--- a/app/controllers/invites_two_servers_test.go
++++ b/app/controllers/invites_two_servers_test.go
+@@ -227,3 +227,42 @@ func TestInviteReplacedWhilePeopleJoinKeepsItsCount(t *testing.T) {
+ 		t.Errorf("the board went from %d to %d members through a replaced link", len(members), len(after))
+ 	}
+ }
++
++// The statements each invite write runs, as PINS.md gives them. A session
++// lookup comes first. Transactions begin and end uncounted. A join also
++// saves a pin signal, since pins hidden by lost access can come back.
++func TestStatementsPerInviteWrite(t *testing.T) {
++	a, maya, leo := newLiveApp(t)
++	write := func(name string, want int, p *person, tokenPage, path string, form url.Values) {
++		t.Helper()
++		form.Set("_csrf", p.token(tokenPage))
++		a.ran.take()
++		response, err := p.browser.PostForm(a.url+path, form)
++		if err != nil {
++			t.Fatal(err)
++		}
++		response.Body.Close()
++		ran := 0
++		for _, n := range a.ran.take() {
++			ran += n
++		}
++		if response.StatusCode != http.StatusSeeOther || ran != want {
++			t.Errorf("%s answered HTTP %d after %d statements, want %d", name, response.StatusCode, ran, want)
++		}
++	}
++	address := func() string {
++		_, body := maya.page(routes.BoardsPath())
++		found := inviteAddress.FindStringSubmatch(body)
++		if found == nil {
++			t.Fatal("no invite link on the Boards page")
++		}
++		return found[1]
++	}
++	boards, set := routes.BoardsPath(), routes.BoardInviteLinksPath(a.Studio.ID)
++	write("a new link", 2, maya, boards, set, url.Values{"seats": {"3"}, "replaces": {""}})
++	write("a replaced link", 3, maya, boards, set, url.Values{"seats": {"1"}, "replaces": {secretOf(address())}})
++	link := address()
++	write("a join", 5, leo, link, routes.JoinsPath(), url.Values{"invite": {secretOf(link)}})
++	// The link is full now. A request that lets nobody in saves nothing.
++	write("a refused join", 2, leo, routes.CardsPath(), routes.JoinsPath(), url.Values{"invite": {secretOf(link)}})
++}
+diff --git a/app/models/invites.go b/app/models/invites.go
+index 21bb3a4..47ba8ab 100644
+--- a/app/models/invites.go
++++ b/app/models/invites.go
+@@ -41,9 +41,10 @@ var ErrInviteChanged = errors.New("the board's invite link changed")
+ const inviteAlphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+ 
+ // ValidInviteToken reports whether value has the shape of a link's secret.
+-// Check it before using a value from a URL, form or cookie.
++// Check it before using a value from a URL, form or cookie. Today's secrets
++// have 26 characters. A longer one from a later Go release still passes.
+ func ValidInviteToken(value string) bool {
+-	if len(value) != 26 {
++	if len(value) < 26 || len(value) > 64 {
+ 		return false
+ 	}
+ 	for _, c := range value {
+diff --git a/app/views/pages/invite_link.html b/app/views/pages/invite_link.html
+index f8bf023..bb8308f 100644
+--- a/app/views/pages/invite_link.html
++++ b/app/views/pages/invite_link.html
+@@ -6,7 +6,7 @@
+   <p>Send this link to the people you want on {{ board.Name }}. Each of them opens it while signed in and chooses Join.</p>
+   <div class="actions invite-address"><a data-invite href="{{ routes.InvitePath(board.Invite.Token) }}">Invite link for {{ board.Name }}</a><button type="button" hidden>Copy link</button><span role="status"></span></div>
+   {{ if board.Invite.Joined < board.Invite.Seats }}
+-    <p>Joined so far: {{ board.Invite.Joined }} of {{ board.Invite.Seats }}. The link stops working once {{ board.Invite.Seats }} have joined.</p>
++    <p>Joined so far: {{ board.Invite.Joined }} of {{ board.Invite.Seats }}. The link stops working when the count reaches {{ board.Invite.Seats }}.</p>
+   {{ else }}
+     <p>Joined: {{ board.Invite.Joined }} of {{ board.Invite.Seats }}. This link has stopped working.</p>
+   {{ end }}
+diff --git a/app/views/pages/invite_link_gen.go b/app/views/pages/invite_link_gen.go
+index e4683d2..1d92135 100644
+--- a/app/views/pages/invite_link_gen.go
++++ b/app/views/pages/invite_link_gen.go
+@@ -82,7 +82,7 @@ var templateInviteLink = view.MustParse("invite_link.html", `<h3>Invite link</h3
+   <p>Send this link to the people you want on {{index . 0}}. Each of them opens it while signed in and chooses Join.</p>
+   <div class="actions invite-address"><a data-invite href="{{index . 1}}">Invite link for {{index . 2}}</a><button type="button" hidden>Copy link</button><span role="status"></span></div>
+   {{range index . 3}}
+-    <p>Joined so far: {{index . 0}} of {{index . 1}}. The link stops working once {{index . 2}} have joined.</p>
++    <p>Joined so far: {{index . 0}} of {{index . 1}}. The link stops working when the count reaches {{index . 2}}.</p>
+   {{end}}{{range index . 4}}
+     <p>Joined: {{index . 0}} of {{index . 1}}. This link has stopped working.</p>
+   {{end}}
+-- 
+2.43.0
+

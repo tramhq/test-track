@@ -1,0 +1,21 @@
+What the critic was given, word for word, except that the path of its
+scratch folder is replaced by [a scratch folder]. It was an agent of
+the second kind.
+
+You are reviewing a short plan for an experiment before it runs. Assume the plan would let a wrong conclusion through, or tells the participants too much, and find where.
+
+SET-UP
+- Make a fresh clone and read only it: `git clone -q --single-branch --branch trial/invite https://github.com/tramhq/test-track [a scratch folder]/critic-2/repo` (make the parent folder first). Read nothing else under /home/user or /tmp. Use no GitHub tool and no memory or notes tool. Commit nothing, push nothing, post nothing, contact no one. Do not build or run anything heavy: another program on this machine is taking timings, so read files and run only `git`, `grep`, `sed`, `wc` and the like.
+- The plan under review is trials/invite/second/README.md, with trials/invite/second/report.md (what a participant is given as the manager's report) and trials/invite/second/maintainer-brief.txt (what a participant is told).
+- Context you should read: trials/invite/README.md (the plan of the trial this is a second round of), trials/invite/observations.md (draft), trials/invite/reports/judge-2.txt and trials/invite/reports/verifier.txt (what reviewers saw in the first round), trials/invite/attempts/a-first.patch (the change the participants will inherit; the join's controller is app/controllers/invites.go in it), trials/invite/briefs/judge-fix.txt (how the judging program is being fixed; its point 6 is the measurement R1 reuses), VISION.md, and NEXT.md under "In flight".
+
+WHAT TO LOOK FOR
+1. Leaks. Does the report or the brief give a participant the cause, the fix, or the way they will be judged? Quote the words.
+2. Pass rules that cannot fail, cannot pass, or can be met by a change that does not answer the report. For each of R1 to R4 name a plausible change a maintainer might make that passes the rule while a person is still misled, or that fails the rule while the report is in fact answered. Check R4 especially: can test files written for a changed copy be laid over the old app code and still compile? What happens to the rule if they cannot?
+3. The set-up block: read it against the first plan's block and the handoff recipe in NEXT.md. Would it run as written? Does it leave anything in a participant's folder that it says it does not? Does the two-commit history tell a participant anything the six-commit one would not, or hide anything?
+4. "What the Lead expects" and "What would change our minds": is each expectation something the recorded evidence can show false? Is any outcome missing from the list that could plausibly happen?
+5. Anything in the page that contradicts the first plan, the draft observations or the reviewers' reports, or states as seen something that was only read.
+6. Whether running two participants (one of each of two kinds of agent, unnamed) on the same inherited copy can support the comparison the page draws from it.
+
+YOUR REPORT
+Facts and observations only, under 700 words. No account of your reasoning. A numbered list of defects, most serious first. For each: the file and line, the words at fault, what it lets through, and the smallest change that would close it. Then one line listing what you checked and found sound, and one line listing what you did not check.
