@@ -13,13 +13,12 @@ showed an error page in nearly every pair and still kept its limit.
 The other copy held its limit too and had a fault that no count
 shows. It could tell a person it had just let in that the link does
 not work. Two more maintainers were then given that copy and a
-manager's complaint. Both stopped it where it was measured, on a link
-replaced after their change, copy C by the Lead's reading of one
-sentence. Each left tests that fail for the reported reason on the
-code it was handed, three of copy D's and two of copy C's, whose
-other test file does not compile there and was run on copy C with its
-change taken out. Everything ran on one machine with SQLite and two
-processes, and each session ran once.
+manager's complaint. Both changed it so that a person who has just
+been let in is told so. That was measured on a link replaced after
+their change, and copy C's pass rests on the Lead's reading of one
+sentence. Each left tests that fail for the reported reason when its
+change is taken out. Everything ran on one machine on one day, with
+SQLite and two processes, and no person has repeated a run.
 
 ## What was asked
 
@@ -31,8 +30,8 @@ brief](../trials/invite/maintainer-brief.txt) that says Board runs as
 two processes on one SQLite file. Copy A went to an AI coding agent
 of one kind and copy B to one of a second kind. Neither knew of the
 other. [The plan](../trials/invite/README.md), with ten observations
-and a faulty copy for each check, was on `main` before either
-started.
+and a faulty copy for observations 2 to 8, was on `main` before
+either started.
 
 ## Tram's change held where an application leans on it
 
@@ -77,11 +76,12 @@ without the setting it broke no rule. So nothing said here of Tram's
 transaction rests on copy A, or on copies C and D, which keep its
 save.
 
-In most crossed pairs the join that began second paused 2 ms or more
-before its first statement ran, and never more than 3.8 ms, in all
-four copies. The median was about 3.3 ms in seven of the eight runs.
-A reviewer computed this from statement logs that are not saved here,
-and what the join waited for was not looked at. [The numbers](../trials/invite/observations.md#what-trams-change-did-here).
+The join that began second paused before its first statement ran, in
+all four copies: 3.2 to 3.8 ms in 147 of 240 crossed pairs, 1.1 to
+1.3 ms in 61 and under 0.04 ms in 32. A reviewer computed this from
+the statement logs. They are [saved](../trials/invite/out/second/waits-logs),
+and the Lead counted the same from them. What the join waited for was
+not looked at. [The numbers](../trials/invite/observations.md#what-trams-change-did-here).
 
 ## The fault that no count shows
 
@@ -89,8 +89,9 @@ In copy A a join is answered with a redirect to the link's own page,
 and that page looks the code up again. If the manager's replacement
 lands before the browser follows the redirect, the person who has
 just been let in reads "This invite link doesn’t work". It happened
-in 1 race of 20 in two sessions and in 3 of 20 in three more. A
-reviewer then measured it with no timing: the join is answered, the
+in 1, 3 and 3 races of 20 in three numbered sessions, and in 1 and 3
+of 20 in two sessions that checkers ran for themselves. A reviewer
+then measured it with no timing: the join is answered, the
 link is replaced through the other process, and only then is the next
 page asked for. It happened 5 times of 5.
 
@@ -128,7 +129,7 @@ the board that they are on it. A replaced code lets nobody in.
 | --- | --- | --- |
 | A person let in is told so, measured with no timing on a link replaced after the change | Pass, by [the Lead's reading of one sentence](#limits). 5 of 5 let in were told they are on the board, and 5 of 5 turned away were told the link does not work | Pass. The same counts |
 | The twenty races and every other observation | Pass | Pass |
-| Copy A's 41 tests, as its maintainer left them | 38 pass. The 3 that fail are the ones the maintainer changed: two asserted the page the report complains of and one counts statements | The same |
+| Copy A's 41 tests, as its maintainer left them | 38 pass. The 3 that fail are the ones the maintainer changed: two expect 404 at a replaced address from people who joined, and one counts statements | The same |
 | New or changed tests that fail without the change, for the reported reason | 4, on copy C with its change taken out: three fail 20 times of 20 and one 12 or 15. They do not all compile on the code handed over. The one file that does has two of the four, which failed there 20 and 12 times of 20 | 3, on the code handed over with its generated files made again: two fail 20 times of 20 and one 16. A fourth fails 20 of 20 on the case recorded apart |
 | App lines | 70 added and 11 removed, in six files | 44 added and 9 removed, in two files |
 | Saw the reported page before changing a file, by its own report | Yes, on two processes | No. Its first change was two failing tests |
@@ -147,10 +148,10 @@ By their own lists, what each took from Tram was one migration for
 the new table and `go doc` for a handful of names, eleven for copy C
 and four for copy D. Copy C's maintainer also searched Tram's `auth`
 source once and read the help of its commands. Neither lists Tram's
-guide or its decision log. Copy D's two new tests use Tram's test
-support alone: one app, signed-in people, pages and their status.
-Copy C's third runs on the two-server harness
-Board has owned since [the quiet trial](003-quiet-list.md). Both
+guide or its decision log. Copy D's two new tests run in one app,
+through Board's test package and the test support of Tram's that it
+wraps: signed-in people, pages and their status. Copy C's third runs
+on the two-server harness Board has owned since [the quiet trial](003-quiet-list.md). Both
 first maintainers raced their save through two servers on that
 harness, and both second ones changed or added a test on it. Tram
 offers none, and [the ledger](upstream.md#read-in-trams-source-and-waiting-for-a-run)
@@ -176,7 +177,7 @@ says which copy it takes.
 ## What we would tell Tram
 
 * **Nothing about the transaction.** It did what request U4 asked,
-  for a feature written without help.
+  for a feature a maintainer wrote without being told how.
 * **A route with a form cannot have its table's name, and two
   builders in two trials each tried that name.** Each was stopped by
   `has a table, remove Form or choose a different form name` and
@@ -257,7 +258,9 @@ with changes of its own that [its return](../trials/invite/reviews/pr7/rebuild.t
 lists, and made session 80's measurement again with the same result
 (session 93).
 
-Each session ran once. Twenty races that fail one time in twenty
+Each session of the plan ran once. Session 93 repeats one
+measurement and the control beyond the plan ran three times. Twenty
+races that fail one time in twenty
 would pass about one time in three, which is why the measurement with
 no timing decides and the races do not. In copies C and D a replaced
 code is never deleted, read in source by a reviewer and not run. Both

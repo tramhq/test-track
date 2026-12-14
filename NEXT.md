@@ -2,8 +2,8 @@
 
 **The invitation trial is done and Board does not have the feature
 yet.** [Finding 004](findings/004-invite-link.md) says what it showed:
-a join that reads before it writes now holds on two processes, and
-the one fault found was an app's own. Three pieces of work follow, in
+a join that reads before it writes no longer ends in an error page
+on two processes, and the one fault found was an app's own. Three pieces of work follow, in
 this order, each on a branch of its own. Board takes one maintainer's
 invite link, with a code review nobody has given it. Board's pin moves
 to public Tram, which is 75 commits ahead and has answered a third
@@ -19,8 +19,9 @@ new pin. [Next step](#next-step) has the first of the three.
   checks the responses and the final screen independently. [The quiet list](findings/003-quiet-list.md)
   keeps My pins current across two processes with a signal and a relay
   that Board owns. [The invite link](findings/004-invite-link.md)
-  shows Tram's transaction holding under a join that reads first, and
-  an agent answering a user's report on code another agent wrote.
+  shows a join that reads first no longer failing on Tram's
+  transaction, and two agents each changing code another agent wrote
+  to answer a user's report.
 * **The invitation trial ran on 14 December 2026 and nothing of it is
   in Board.** Four copies of Board exist only as patches under
   `trials/invite`. Copy A and copy B are two maintainers' first

@@ -6,8 +6,8 @@
 [Finding 004](../../../findings/004-invite-link.md). This page is the
 plan as it stood before either maintainer existed. Where it says to
 follow the handoff's recipe, [the rebuild page](../rebuild.md#export-board-as-the-maintainers-got-it)
-now has that recipe, with Board's commit named. Its sentence that
-Tram has nothing that carries a message across a redirect was false as
+now has that recipe, with Board's commit named. This plan's sentence
+that Tram has nothing that carries a message across a redirect was false as
 written: Tram has no general flash, but its generated password reset
 sets a 60-second cookie, redirects to the sign-in page, and that page
 shows one fixed notice and clears the cookie. Board has that code, as

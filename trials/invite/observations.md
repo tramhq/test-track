@@ -106,7 +106,7 @@ maintainers' word.
 | | Copy A | Copy B |
 | --- | --- | --- |
 | First thing read outside the app folder | `go doc github.com/tramhq/tram/route` | The same command |
-| Then | `go doc` four more times, then about 20 files of the pinned Tram in the module cache. Among them `app/transaction.go` and `db/db.go`. | `go doc` only, on 13 names. Among them `app.Tx` and `db.Open`. |
+| Then | `go doc` four more times, then about 20 files of the pinned Tram in the module cache, with a sixth `go doc` among them. Among them `app/transaction.go` and `db/db.go`. | `go doc` only, on 13 names. Among them `app.Tx` and `db.Open`. |
 | Tram's guide, reference or decision log | Not listed | Not listed |
 | Anything from outside the machine | Nothing | Nothing |
 | This repository | Not opened, it says | Not listed |
@@ -306,7 +306,8 @@ lock as a transaction begins, copy B kept its limit in every one of
 the 120 crossed pairs of observation 2, where one place is left, and
 its count was right in all 240 crossed pairs of observations 2 and 3.
 Those are the four sessions at the plan's counts, 5, 35, 39 and 60,
-and none showed an error page. Built against the
+and none showed an error page. Session 5 ran observations 1 to 4
+only, and sessions 5 and 35 ran on the program before its fixes. Built against the
 same Tram with that one setting taken out, and with no line of its own
 changed, it was held against observation 3, where there is room for
 both. It showed a person "Internal Server Error" in 30, 30 and 29
@@ -321,7 +322,7 @@ for both, that is a join lost. With one place left, it is the person
 who could not join anyway, shown an error page in place of the page
 that says the link is used up. The second of these comes from a
 control beyond the plan, run after the review of pull request 7 by a
-reviewer and not by the Lead. Copy B
+reviewer of the second kind and not by the Lead. Copy B
 was built against Tram without the one setting, with no line of its
 own changed, and held against observation 2 in three sessions of 30
 crossed pairs each: [94](out/session-094-b-control-obs2-setting-only.txt),
@@ -345,19 +346,28 @@ control broke no rule on either, sessions 72 and 84.
 **What the lock costs the one who waits.** A reviewer of the second
 round [read the statement logs](out/second/waits.txt) of observations
 2 and 3 in sessions 59, 60, 69 and 81, one for each of the four
-copies. The sixteen logs it read were in the reviewers' scratch folder
-and are not saved here, so the saved output is all that can be
-checked. In each crossed pair it took the transaction that began
+copies. In each crossed pair it took the transaction that began
 second and timed it from that begin to its next statement. Of 240
 such times the saved output puts 147 at 2 ms or more, 61 from 0.1 ms
 to under 2 ms and 32 under 0.1 ms. The reviewer reports narrower
-ranges that the saved output does not show: 3.2 to 3.8 ms, 1.1 to 1.3
-ms and under 0.04 ms. The longest is 3.77 ms. The median is 3.3 to
+ranges: 3.2 to 3.8 ms, 1.1 to 1.3 ms and under 0.04 ms. The logs it
+read were in the reviewers' scratch folder when pull request 7 was
+reviewed, and the reviewer of that pull request could check neither.
+[They are saved now](out/second/waits-logs), with the first control's
+logs of each session, which [the script](waits.py) asks for. Run on
+the saved logs by the Lead, the script prints what the saved output
+has, line for line apart from the folders it names, and a count of
+the same 240 times puts every one inside the reviewer's three ranges:
+147, 61 and 32. The longest is 3.77 ms. The median is 3.3 to
 3.4 ms in seven of the eight runs and 1.2 ms in the eighth, copy A's
 observation 2. So the one of two crossed joins that began second
 paused a few milliseconds before its first statement ran, on this
 machine and this disk, and never came near Tram's five-second limit.
-What it was waiting for in those milliseconds was not looked at.
+What it was waiting for in those milliseconds was not looked at. The
+three groups would fit a writer that tries, sleeps about 1 ms, tries
+again, sleeps about 2 ms and tries a third time, which is how
+SQLite's own busy handler begins. That is the Lead's guess from the
+numbers. Nobody read the driver or measured it.
 
 ### What the program still cannot see
 
@@ -441,8 +451,9 @@ A generated file counts as generated wherever it lies, the one under
 [further down](#both-gave-the-same-answer-and-not-the-one-the-lead-expected).
 Copy B's three test accounts in `apptest/auth.go` count as tests.
 Fizzy's are the lines of its own files for the same feature at
-`64df0b6fdd34`, counted with `wc -l`. Fizzy's source is not in this
-repository, so its column cannot be checked from here. Fizzy's
+`64df0b6fdd34`, counted with `wc -l` before the trial ran. Who
+counted, and in which checkout, is not recorded. Fizzy's source is
+not in this repository, so its column cannot be checked from here. Fizzy's
 feature does more: a limit on tries, a JSON answer, and an account
 made for a visitor who has none.
 
@@ -718,15 +729,17 @@ run it.
 
 The lines are counted with `git apply --numstat` on each patch.
 
-Copy A's maintainer had written the opposite on purpose. One of its
+Copy A's maintainer had written the opposite, and by the Lead's
+reading of the test's own words, on purpose. One of its
 tests says of a member "His old address has gone too" and expects 404.
 Another opens the replaced address as each of ten people after a race
 and expects 404 from all of them. Both new maintainers changed both.
 In each copy the second test now expects "You’re on" from the people
 who got in and a 404 that names nothing from the rest. The two
-rewrites are close to word for word alike. Both took their form from
-a test some sixty lines higher in the same inherited file, which
-already sorts people by whether they are on the board.
+rewrites are close to word for word alike. Read in source: both have
+the form of a test some sixty lines higher in the same inherited
+file, which already sorts people by whether they are on the board.
+Neither report says where its form came from.
 
 ### What each did first
 
@@ -755,7 +768,7 @@ last column is the Lead's.
 | --- | --- | --- | --- |
 | C and D | A script of its own, outside the tests, sent a POST without a valid form token and got `HTTP 403`. D's had taken "an empty form token from a page that had none". C's "lacked the session's form token". | D took the token from the invite page. C's report says only "fixed". | Yes. Both first maintainers met it. All four were refused once for the token, three in scripts and one in a test, and three of the four had asked a page with no form for it. It is [F12](../../findings/upstream.md#friction-with-no-request-yet), friction with no request. |
 | C and D | The handed-over build's `migrate` on a database the new build had migrated: `this build lacks an applied migration`. | Nothing. C calls it "expected; documented". D gives the message under its rollback check and calls it nothing. | Yes. It is [F8](../../findings/upstream.md#friction-with-no-request-yet), and both first maintainers met it too |
-| C and D | The new build on a database without the new table answers the link's page and Replace with `HTTP 500`. C quotes `no such table: replaced_invites`. | Both wrote in the guide to migrate before starting the new build. | The first round's copy A logged the same on a file not yet migrated |
+| C and D | The new build on a database without the new table answers the link's page and Replace with `HTTP 500`. C quotes `no such table: replaced_invites`. | Copy A's guide already said to migrate before starting the new build. Both added to it what the missing table does. | The first round's copy A logged the same on a file not yet migrated |
 | D | Signing in as the seeded manager on a compiled build: "Email or password was incorrect." | Made accounts with `account:add` and "added the manager membership directly in the database". | Yes. Copy B's maintainer met it in the first round, where its sign-in by `curl` was answered 422, and also made a manager with a direct SQL insert. It is [F10](../../findings/upstream.md#friction-with-no-request-yet). That Board has no command that makes a manager is Board's. |
 | C | Wanted to know what makes an account a development account. | Searched Tram's `auth` source for `development`, `TRAM_ENV` and `TRAM_DEV`. | No. The same question as D's, asked of the source |
 

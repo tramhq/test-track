@@ -1186,3 +1186,132 @@ unchanged, so this branch is not under In flight.
 
 **Would reopen it.** A reader who cannot tell from a row what was
 learned, or enough findings that the table stops being quick to scan.
+
+## 2026-12-14 · The review of pull request 7, and what it changed
+
+**Who.** Three AI coding agents reviewed, each started by the Lead
+from an empty folder with a brief and a fresh clone: a blind reviewer
+of the first kind, a checker of numbers of the second kind and an
+agent of the second kind who followed the rebuild page. Four more,
+two of each kind, then corrected the pages, each in files of its own,
+from the review's points and the Lead's decisions. A reviewer of the
+second kind ran one control. [Every return and every answer](trials/invite/reviews/pr7/README.md)
+is with the trial.
+
+**Seen.** The reviewer marked three points as blocking the merge and
+all three were right. The finding said Tram has nothing that carries
+a message across a redirect. Tram's generated password reset carries
+one with a cookie, in code Board already has. The entry above this
+one said copy C's verdict "is marked as the Lead's wherever it is
+given", and it was given unmarked in about ten places. Request U12
+rested on three things that were false. Eighteen more points were
+marked to fix, and most were overstatements: a number said of 240
+pairs that was true of 120, "both answered it" where the reporter's
+own address is not fixed, a maintainer's own list repeated as
+something observed. The Lead wrote every one of those pages alone,
+from the reviewers' returns. The rebuild page left out four of the
+program's files, so the folder it built could not run the unit tests.
+
+**Corrects the entry of the same day, "The invitation trial is
+judged".** Three sentences of it are wrong. "The verdict is marked as
+the Lead's wherever it is given" was false when written. It is true
+of the pages as this pull request leaves them, and a search of them
+made it so. "Four maintainers of four sent a form without a valid
+token and none found Tram's helper for it" is wrong: Board's
+signed-in test sessions already use that helper, through the sign-in
+that Tram's test support gives every app. "Two requests and four
+smaller rows" is now one request, U11, four rows of friction and one
+row read in source.
+
+**Decided: U12 is withdrawn before it was sent.** Three of the four
+refusals were in scripts outside the tests, where no test support
+applies. The counts it quoted, 20 and 13, were mostly Board's own
+from before the trial: copy A added 7 and copy B none. Tram's guide
+says a signed-in write with a missing token gets 403. What is left
+is friction, row F12. The row U12 stays in the ledger, marked
+withdrawn, so that its number is not used again.
+
+**Decided: one control beyond the plan, and what it showed.** The
+reviewer saw that copy B's write checks the places again as it
+writes, so the limit might not rest on Tram's change at all, and that
+no session had run copy B without the setting where one place is
+left. A reviewer of the second kind added that control to the program
+and ran it three times, sessions 94 to 96. The limit held in all 90
+pairs. The person who did not join was shown an error page in 87 of
+them. So Tram's change does not keep copy B's limit. It keeps a
+person from an error page where they should be told the link is used
+up, and, where there is room, from losing a join they should have
+had. The finding's title and first paragraph now say that. No
+expectation was written down before the control ran.
+
+**Decided again: Board takes copy B.** The review said the earlier
+entry gave one reason and did not weigh the one case where the copies
+differ for a member. Weighed here. A person who has been on the board
+all along presses Join on a page of a replaced link. Copy B tells
+them the link does not work and copy D tells them they are on the
+board. That is the page the manager's report was about, reached
+another way, so copy D answers more of that report than copy B does.
+Against copy D: it is copy A and 44 lines more, 512 app lines to copy
+B's 353, it keeps every replaced code for good, and its save writes
+first, so nothing in Board would lean on Tram's transaction. Board is
+here to exercise Tram. It takes copy B with the gap written as [open
+question 11](NEXT.md#open-questions), and the manager's report can be
+given to a later maintainer of copy B.
+
+**Decided: the reviewers' folder is built from the commit that
+merged the plans.** The rebuild page cloned `main`. After this pull
+request merges, `main` holds the maintainers' reports and the finding,
+which the briefs keep from a reviewer. The page now checks out
+`8a0a057` and copies the program in beside it.
+
+**Decided: the statement logs behind the waits are saved.** The
+reviewer could not check the waits because the logs were in a scratch
+folder. They were still on the machine. They are under
+`trials/invite/out/second/waits-logs` now, 24 files and 3.7 MB. The
+Lead ran the trial's own script on the saved logs and it prints what
+the saved output has. A count of the same 240 times puts every one in
+the three narrow ranges the reviewer had reported. That is a script
+that reads files and no session.
+
+**Decided: the rule for friction says what was practised.** The
+ledger said to promote a row when a second independent case appears.
+Four rows had three or more cases and stayed. The rule now says a row
+becomes a request when a second trial shows the same step holding a
+builder up again, as F1 did, and that it is the Lead's call. Rows F9
+and F12 say why they stay.
+
+**Rejected: a request that a 500's log line carry its cause.** In the
+control, 87 error pages from a database the other process held each
+left one line that names the route and nothing else. Tram's decision
+D103 keeps the cause out on purpose and its guide says so. The one
+time a missing cause cost this team time is already request U10,
+which Tram answered for a cancelled request. The control was built to
+fail this way, so nobody had to look for the cause. It is recorded as
+a sighting in row U10, with the servers' logs saved.
+
+**Corrected by the agents who made the fixes.** The Lead gave the
+agent correcting the finding seven passages already written. It found
+three of them wrong against the saved files and did not write them as
+given: that no maintainer had carried a message with a cookie, when
+copies A and B each do so for a signed-out visitor; that both second
+maintainers "stopped it for every link replaced from then on", when
+only links replaced after the change were measured and one report
+names an exception; and that the review found "three statements" of
+the finding false. [Its return](trials/invite/reviews/pr7/fix-finding.txt)
+has each.
+
+**Main moved a second time.** Pull request 8 made the README a front
+page with one row per finding while this review ran, and left this
+trial's row to whichever branch merged second. The Lead merged `main`
+into the branch, dropped the section this branch had added and wrote
+the row.
+
+**Not checked when this was written.** Nobody who did not make these
+corrections has read them. The rebuild page's blocks have not been
+run as they now stand. Both are the next step, and an entry after
+this one says how they went.
+
+**Would reopen it.** A check of these answers that finds one false.
+For U12: a maintainer stopped by the form token inside a signed-in
+test session. For the control: a run of copy B without the setting
+that breaks the limit.

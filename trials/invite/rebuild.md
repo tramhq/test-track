@@ -11,9 +11,10 @@ December 2026.
 
 Some of it exists only on the machine that ran the trial and is not
 saved here: the four copies as the reviewers judged them, the rest of
-`/home/user/judge` with the statement logs behind [the waits](out/second/waits.txt)
-among it, the maintainers' folders `/home/user/desk-a` to `desk-d`,
+`/home/user/judge`, the maintainers' folders `/home/user/desk-a` to `desk-d`,
 and the Python with Playwright at `.local/browser`, which git ignores.
+The statement logs behind [the waits](out/second/waits.txt) were
+there too and are [saved now](out/second/waits-logs).
 
 ## Export Board as the maintainers got it
 
