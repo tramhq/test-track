@@ -9,6 +9,7 @@ Nothing in board/ changes.
 import argparse
 import json
 import os
+import random
 import shutil
 import socket
 import sqlite3
@@ -213,6 +214,7 @@ class Stage:
     """Two processes on one fresh database, Jules reading through the first, Lee editing through the last."""
 
     deaf = False
+    direct_wait = 12.0
 
     def __init__(self, browser, work, name, processes=2, linked=False):
         self.browser, self.stack = browser, ExitStack()
@@ -398,10 +400,11 @@ def direct(browser, work):
         with sqlite3.connect(files[0], timeout=5) as connection:
             changed = connection.execute("UPDATE cards SET title = ? WHERE title = ?", (TITLES[0], "Signal")).rowcount
         require(changed == 1, "the direct update did not change one card")
-        taken = stage.arrives([TITLES[0], "Tide"], monotonic())
+        taken = stage.arrives([TITLES[0], "Tide"], monotonic(), limit=Stage.direct_wait)
         require(stage.fresh() == [TITLES[0], "Tide"], "a fresh page did not show the direct update")
         print("direct SQL update: " + (f"shown after {taken:.2f} s" if taken is not None
-                                       else "NOT shown within 12 s, a fresh page shows it"), flush=True)
+                                       else f"NOT shown within {Stage.direct_wait:.0f} s, a fresh page shows it"),
+              flush=True)
         return taken
     finally:
         stage.close()
@@ -521,7 +524,101 @@ def deploy(browser, work, tabs=8):
         stage.close()
 
 
-CASES = ("quiet", "tabs", "empty", "fresh", "single", "direct", "away", "signed-out", "deploy")
+def handover(browser, work):
+    """Not in the plan. Close the tab that opened first, then every tab, and save through the other process."""
+    stage = Stage(browser, work, "handover")
+    try:
+        second = stage.context.new_page()
+        visit(second, "/pins")
+        check_list(second, "Tide", "Signal")
+        second.wait_for_timeout(3000)
+        stage.page.close()
+        second.wait_for_timeout(3000)
+        first = stage.arrives([TITLES[0], "Tide"], stage.rename(TITLES[0]), second)
+        second.close()
+        stage.editor.wait_for_timeout(5000)
+        third = stage.context.new_page()
+        visit(third, "/pins")
+        check_list(third, "Tide", TITLES[0])
+        third.wait_for_timeout(3000)
+        later = stage.arrives([TITLES[1], "Tide"], stage.rename(TITLES[1]), third)
+        said = [f"{taken:.2f} s" if taken is not None else "NOT within 12 s" for taken in (first, later)]
+        print(f"handover: after the first tab closed the next tab showed an edit in {said[0]}, "
+              f"and a tab opened after every tab had closed showed one in {said[1]}", flush=True)
+        return all(taken is not None and taken <= BUDGET for taken in (first, later))
+    finally:
+        stage.close()
+
+
+def crossed(browser, work, rounds=8):
+    """Not in the plan. Two cards on one reader's list saved at the same moment, one through each process."""
+    stage = Stage(browser, work, "crossed")
+    try:
+        visit(stage.editor, "/cards")
+        tide = stage.editor.get_by_role("link", name="Tide", exact=True).get_attribute("href")
+        near = stage.editor.context.new_page()  # Lee again, saving through the reader's process
+        readers = {"process 0": stage.page, "process 1": stage.context.new_page()}
+        readers["process 1"].goto(stage.origins[1] + "/pins", wait_until="domcontentloaded")
+        require(sorted(stage.shown(readers["process 1"])) == ["Signal", "Tide"], "second reader did not load")
+        readers["process 1"].wait_for_timeout(3000)
+        waits, slowest, late = random.Random(7), {name: 0.0 for name in readers}, []
+        for number in range(rounds):
+            titles = {stage.path: f"Signal {number}", tide: f"Tide {number}"}
+            forms = [(stage.editor, stage.origins[1], stage.path), (near, stage.origins[0], tide)]
+            for page, origin, path in forms:
+                page.goto(origin + path, wait_until="domcontentloaded")
+                page.get_by_label("Card title", exact=True).fill(titles[path])
+            clicked, clicked_ns = monotonic(), time_ns()
+            clicks = []
+            for page, _, _ in forms[::1 if number % 2 else -1]:
+                page.get_by_role("button", name="Rename card", exact=True).click(no_wait_after=True)
+                clicks.append(monotonic() - clicked)
+            expected, taken, saved = sorted(titles.values()), {}, {}
+            while monotonic() - clicked < 12.0 and len(taken) + len(saved) < len(readers) + len(forms):
+                for page, origin, path in forms:
+                    try:
+                        if origin not in saved and page.locator("article h1").text_content(timeout=50) == titles[path]:
+                            saved[origin] = monotonic() - clicked
+                    except Error:
+                        pass  # still on its way to the confirmation page
+                for name, page in readers.items():
+                    if name not in taken and sorted(stage.shown(page) or []) == expected:
+                        taken[name] = monotonic() - clicked
+                readers["process 1"].wait_for_timeout(25)
+            require(len(saved) == len(forms), f"round {number}: a save was not confirmed within 12 s")
+            for name in readers:
+                if name not in taken or taken[name] > BUDGET:
+                    late.append(f"round {number} on {name}")
+                slowest[name] = max(slowest[name], taken.get(name, 12.0))
+            ran = []
+            for log in stage.logs:
+                stamps = [int(line.split("\t", 1)[0]) for line in log.read_text().splitlines()
+                          if "UPDATE cards SET title" in line]
+                ran += [f"{(stamp - clicked_ns) / 1e9:.2f} s" for stamp in stamps if stamp >= clicked_ns]
+            if os.environ.get("QUIET_TIMELINE") and any(float(text.split()[0]) > 0.5 for text in ran):
+                for process, log in enumerate(stage.logs):
+                    for line in log.read_text().splitlines():
+                        stamp, kind, sql = line.split("\t", 2)
+                        if clicked_ns - 200_000_000 <= int(stamp) <= clicked_ns + 3_000_000_000:
+                            print(f"      process {process} {(int(stamp) - clicked_ns) / 1e9:+.3f} s {kind:8} {sql[:60]}")
+            print(f"  pair {number}: the clicks returned after " + " and ".join(f"{t:.2f} s" for t in clicks)
+                  + ", the servers ran the updates after " + " and ".join(ran)
+                  + ", saves confirmed after " + " and ".join(f"{t:.2f} s" for t in saved.values())
+                  + ", readers current after "
+                  + " and ".join(f"{taken[name]:.2f} s" if name in taken else "NOT in 12 s" for name in readers),
+                  flush=True)
+            stage.editor.wait_for_timeout(int(waits.uniform(0, 2000)))
+        require(sorted(stage.fresh()) == expected, "a fresh page did not show the last two titles")
+        print(f"crossed: {rounds} pairs of saves a few milliseconds apart through both processes, slowest "
+              + ", ".join(f"{taken:.2f} s on {name}" for name, taken in slowest.items())
+              + (f", LATE: {late}" if late else ", every reader current each time"), flush=True)
+        return not late
+    finally:
+        stage.close()
+
+
+CASES = ("quiet", "tabs", "empty", "fresh", "single", "direct", "away", "signed-out", "deploy", "handover",
+         "crossed")
 
 
 def main():
@@ -529,8 +626,11 @@ def main():
     parser.add_argument("--app", type=Path, default=BOARD, help="a copy of board/ to judge")
     parser.add_argument("--only", choices=CASES, action="append")
     parser.add_argument("--control", choices=("deaf",), help="break the reader on purpose, expect failures")
+    parser.add_argument("--direct-wait", type=float, default=12.0,
+                        help="seconds to wait for a direct SQL write, long enough to time an app's slow check")
     args = parser.parse_args()
     Stage.deaf = args.control == "deaf"
+    Stage.direct_wait = args.direct_wait
     chosen = args.only or CASES
     failures = []
     with tempfile.TemporaryDirectory() as directory, sync_playwright() as playwright:
@@ -567,6 +667,10 @@ def main():
                 failures.append("8")
         if "deploy" in chosen and not deploy(browser, work):
             failures.append("deploy")
+        if "handover" in chosen and not handover(browser, work):
+            failures.append("handover")
+        if "crossed" in chosen and not crossed(browser, work):
+            failures.append("crossed")
         browser.close()
     print("Outside the budgets: observation " + ", ".join(failures) if failures else "Inside every budget run",
           flush=True)

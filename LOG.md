@@ -225,3 +225,70 @@ with eight tabs connected, save a title through the other process and
 start it again. The old app and both attempts caught up within two
 seconds and the process exited at once. Nothing to report to Tram there
 except that it held.
+
+## 2026-12-14 · The relay goes into Board and Tram gets seven new requests
+
+Both maintainers passed every budget in the second round, on two
+processes, with app code alone. Both built a relay through a new table.
+[Numbers](trials/quiet/observations.md#the-second-round).
+
+**Decided.** Board takes maintainer B's version, at `c32db1f`. The plan
+said to keep app code that passes. Every check was run again on the
+tree in this repository before the finding was written.
+
+**Why B's and not A's.**
+
+* B's table holds one row for each account and nothing ever deletes
+  from it. A's adds a row for each signal and trims old rows while
+  saving.
+* B's reader runs inside an open stream's own request. A's runs on its
+  own goroutine and calls `Broadcast` on a request that belongs to
+  someone else. Both lean on Tram's internals. B's leans less.
+* B's page checks once a minute and A's every five. That check is all
+  that catches a lost signal, a silent socket or a direct write.
+* B's statement budget is a test in the app's own suite.
+
+**What it costs.** One list read a minute for each open tab, where A's
+costs none. 143 lines of statement counter. A's quieter page was the
+better answer to the question as first asked. The safety check won.
+
+**Both verdicts in the plan came true, in turn.** The first round
+passed on one process and failed on two. That verdict says to write
+down the smallest thing that would have let the maintainer finish. It
+is a broadcast outside a request, U5 in [the ledger](findings/upstream.md#requests).
+The second round passed with app code alone. That verdict says to keep
+it and expects "no change for Tram". The Lead departs from those four
+words. Passing took about 450 app lines, a migration and a call Tram
+does not promise, built twice the same way. That is a cost to report,
+and U5 to U8 report it.
+
+**Found outside the plan.**
+
+* Tram's own stream element reconnects in a loop when a socket opens
+  and then drops. U3.
+* A transaction that reads before it writes fails at once on SQLite
+  when another process writes. U4. It was found by accident. A case
+  written to break B's relay showed saves arriving whole seconds late.
+  The Lead took that for two writers waiting on one file and was wrong.
+  The servers' own statement log showed the slow server idle and the
+  request late out of the browser. The small test written to chase the
+  stall found the real fault instead. **Kept from this:** print what
+  the server ran before blaming it.
+* Three statement counters were written in one trial. U9.
+
+**Rejected.** Adding the two-process run to hosted checks now. The
+workflow runs only on `main` and on pull requests, so a change to it on
+this branch could not be seen to work. It waits for the branch to
+reach a pull request.
+
+**Not done.** PostgreSQL, a balancer, HTTPS and a third process. One
+maintainer put its own list of what it read in order from its session
+log. The Lead did not ask for that and did not read the log.
+
+**Next.** A save that reads before it writes, asked of a fresh
+maintainer on two processes. It tests whether U4 is a trap people walk
+into or a corner nobody visits. [NEXT.md](NEXT.md) has the outline.
+
+**Would reopen the adoption.** A newer Tram that lets Board pass the
+quiet run without the relay. A lost signal in any run. A PostgreSQL run
+that skips one.

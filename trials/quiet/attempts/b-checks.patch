@@ -1,0 +1,1476 @@
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..1c09963
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,3 @@
++# Local trial folders, logs and the demo passwords printed by cmd/demo.
++/work/
++/demo-passwords.txt
+diff --git a/checks/01-first-visit.js b/checks/01-first-visit.js
+new file mode 100644
+index 0000000..53e85ae
+--- /dev/null
++++ b/checks/01-first-visit.js
+@@ -0,0 +1,42 @@
++// PINS.md steps 1 and 2 on the handed-over app: sign in as two people and
++// save the three pins. Run once on the seeded database. It stops before step 3,
++// so Maya keeps the poster and the map and Leo keeps the poster.
++const { base, chromium, signIn, titles, log, check } = require("./lib")
++
++async function pin(page, title) {
++  await page.goto(base + "/cards")
++  await page.click(`#card-list a:text-is("${title}")`)
++  await page.waitForSelector(`h1:text-is("${title}")`)
++  await Promise.all([page.waitForURL(base + "/pins"), page.click('button[name="pinned"][value="true"]')])
++}
++
++(async () => {
++  const browser = await chromium.launch()
++  const maya = await signIn(browser, "maya@example.test")
++  const leo = await signIn(browser, "leo@example.test")
++
++  const mayaCards = await maya.page.locator("#card-list li").allTextContents()
++  const leoCards = await leo.page.locator("#card-list li").allTextContents()
++  log("Maya, All cards:", JSON.stringify(mayaCards.map(s => s.replace(/\s+/g, " ").trim())))
++  log("Leo, All cards:", JSON.stringify(leoCards.map(s => s.replace(/\s+/g, " ").trim())))
++  check(mayaCards.some(s => /Print studio/i.test(s)), "Maya sees a Print studio card")
++  check(!leoCards.some(s => /Print studio/i.test(s)), "Leo sees no Print studio card")
++  check(leoCards.some(s => /Night market/i.test(s)) && leoCards.some(s => /Site visit/i.test(s)), "Leo sees Night market and Site visit cards")
++
++  await pin(maya.page, "Print the posters")
++  log("Maya, My pins:", JSON.stringify(await titles(maya.page)))
++  await leo.page.goto(base + "/pins")
++  check((await titles(leo.page)).length === 0, "Leo's pins are still empty after Maya pins the poster")
++  log("Leo, My pins text:", JSON.stringify((await leo.page.locator("#card-list").innerText()).trim()))
++
++  await pin(leo.page, "Print the posters")
++  await pin(maya.page, "Map the side entrance")
++  const mayaPins = await titles(maya.page)
++  await leo.page.goto(base + "/pins")
++  const leoPins = await titles(leo.page)
++  log("Maya, My pins:", JSON.stringify(mayaPins))
++  log("Leo, My pins:", JSON.stringify(leoPins))
++  check(JSON.stringify(mayaPins) === JSON.stringify(["Map the side entrance", "Print the posters"]), "Maya has the map and the poster")
++  check(JSON.stringify(leoPins) === JSON.stringify(["Print the posters"]), "Leo has only the poster")
++  await browser.close()
++})().catch(error => { console.error(error); process.exit(1) })
+diff --git a/checks/02-live-rename.js b/checks/02-live-rename.js
+new file mode 100644
+index 0000000..a8f7a2e
+--- /dev/null
++++ b/checks/02-live-rename.js
+@@ -0,0 +1,95 @@
++// PINS.md "Try a title change" with Leo's My pins left open.
++// Counts Leo's requests so a return to timed polling shows up, and puts the
++// poster title back at the end. Set BOARD_URL to choose the server.
++const { base, chromium, signIn, titles, log, check } = require("./lib")
++
++const poster = "Print the posters"
++const map = "Map the side entrance"
++
++async function rename(page, from, to) {
++  await page.goto(base + "/cards")
++  await page.click(`#card-list a:text-is("${from}")`)
++  await page.fill('input[name="title"]', to)
++  await Promise.all([page.waitForNavigation(), page.click('button:text-is("Rename card")')])
++}
++
++async function waitForTitles(page, want, limit = 10000) {
++  const started = Date.now()
++  await page.waitForFunction(expected => {
++    const found = [...document.querySelectorAll("#card-list .cards h2 a")].map(a => a.textContent)
++    return JSON.stringify(found) === expected
++  }, JSON.stringify(want), { timeout: limit, polling: 20 })
++  return Date.now() - started
++}
++
++(async () => {
++  const browser = await chromium.launch()
++  const leo = await signIn(browser, "leo@example.test")
++  const maya = await signIn(browser, "maya@example.test")
++
++  const requests = []
++  const frames = []
++  const sockets = []
++  leo.page.on("request", request => requests.push(new URL(request.url()).pathname))
++  leo.page.on("websocket", socket => {
++    sockets.push(socket.url())
++    socket.on("framereceived", frame => frames.push(String(frame.payload)))
++    socket.on("close", () => sockets.push("closed"))
++  })
++  const quiet = async (ms, label) => {
++    const before = requests.length
++    const framesBefore = frames.length
++    await leo.page.waitForTimeout(ms)
++    log(`${label}: ${requests.length - before} requests and ${frames.length - framesBefore} signals from Leo's tab in ${ms / 1000}s`)
++    return { requests: requests.length - before, frames: frames.length - framesBefore }
++  }
++
++  await leo.page.goto(base + "/pins")
++  check(JSON.stringify(await titles(leo.page)) === JSON.stringify([poster]), "Leo starts with the poster pinned")
++  await leo.page.waitForTimeout(1500)
++  log("Leo's requests after opening My pins:", JSON.stringify(requests))
++  log("Leo's sockets:", JSON.stringify(sockets), "first signals:", JSON.stringify(frames))
++  check(sockets.length === 1 && sockets[0].endsWith("/pin-version"), "Leo's tab opened one WebSocket to /pin-version")
++  check(frames.length === 1, "the server sent one signal on connection")
++
++  const idle = await quiet(10000, "Idle")
++  check(idle.requests === 0 && idle.frames === 0, "an idle tab sends no requests for ten seconds")
++
++  // A teammate renames the pinned card.
++  let before = requests.length
++  await rename(maya.page, poster, poster + " by Friday")
++  let took = await waitForTitles(leo.page, [poster + " by Friday"])
++  log(`Leo saw the new title ${took}ms after Maya's rename returned`)
++  await leo.page.waitForTimeout(500)
++  log("Leo's requests for that change:", JSON.stringify(requests.slice(before)))
++  check(frames.length === 2, "the rename sent Leo one more signal")
++
++  // Two quick changes: Leo ends with the latest title.
++  await rename(maya.page, poster + " by Friday", "First quick edit")
++  await rename(maya.page, "First quick edit", "Second quick edit")
++  took = await waitForTitles(leo.page, ["Second quick edit"])
++  log(`Leo saw the second quick edit after ${took}ms`)
++
++  // Leo has not pinned the map. Its rename is none of his tab's business.
++  before = frames.length
++  const requestsBefore = requests.length
++  await rename(maya.page, map, map + " again")
++  await maya.page.goto(base + "/pins")
++  log("Maya's pins:", JSON.stringify(await titles(maya.page)))
++  await leo.page.waitForTimeout(1500)
++  check(frames.length === before && requests.length === requestsBefore, "renaming a card Leo has not pinned sends his tab nothing")
++  await rename(maya.page, map + " again", map)
++
++  // Put the poster back and watch it arrive.
++  await rename(maya.page, "Second quick edit", poster)
++  took = await waitForTitles(leo.page, [poster])
++  log(`Leo saw the original title again after ${took}ms`)
++  check(frames.every(frame => !/Print|quick|Friday|csrf|value=/.test(frame)), "no signal carried a title or a form")
++  log("A signal:", JSON.stringify(frames[0]))
++
++  const after = await quiet(8000, "Idle again")
++  check(after.requests === 0, "the tab goes quiet again")
++  await maya.page.goto(base + "/pins")
++  check(JSON.stringify(await titles(maya.page)) === JSON.stringify([map, poster]), "Maya still has the map and the poster")
++  await browser.close()
++})().catch(error => { console.error(error); process.exit(1) })
+diff --git a/checks/03-connection.js b/checks/03-connection.js
+new file mode 100644
+index 0000000..f05b696
+--- /dev/null
++++ b/checks/03-connection.js
+@@ -0,0 +1,162 @@
++// Leo loses his connection while Maya renames his pinned card, then comes back.
++//
++// Leo's browser reaches the app through a small TCP relay in this script, so
++// the script can break only his connection. Maya uses the app directly.
++// BOARD_UPSTREAM is the running app (default 127.0.0.1:3202) and BOARD_RELAY a
++// free local address for the relay (default 127.0.0.1:3201).
++// The script renames the poster several times and puts its title back.
++const net = require("net")
++const upstream = process.env.BOARD_UPSTREAM || "127.0.0.1:3202"
++const relayAddress = process.env.BOARD_RELAY || "127.0.0.1:3201"
++process.env.BOARD_URL = "http://" + upstream
++const { chromium, signIn, titles, log, check } = require("./lib")
++
++const direct = "http://" + upstream
++const relayed = "http://" + relayAddress
++const poster = "Print the posters"
++
++// "open" passes bytes both ways. "cut" resets every connection, like a
++// server or router that went away. "silent" keeps Leo's connections open but
++// delivers nothing either way, like a network that drops packets.
++const relay = {
++  mode: "open",
++  pairs: new Set(),
++  server: net.createServer(client => relay.accept(client)),
++  accept(client) {
++    client.on("error", () => {})
++    if (relay.mode === "cut") return client.destroy()
++    const pair = { client, server: null }
++    relay.pairs.add(pair)
++    client.on("close", () => { relay.pairs.delete(pair); pair.server?.destroy() })
++    if (relay.mode === "silent") return
++    const [host, port] = upstream.split(":")
++    pair.server = net.connect(Number(port), host)
++    pair.server.on("error", () => {})
++    pair.server.on("close", () => { if (!pair.muted) client.destroy() })
++    client.pipe(pair.server)
++    pair.server.pipe(client)
++  },
++  cut() {
++    relay.mode = "cut"
++    for (const pair of relay.pairs) pair.client.destroy()
++  },
++  silence() {
++    relay.mode = "silent"
++    for (const pair of relay.pairs) {
++      pair.muted = true
++      pair.client.unpipe()
++      pair.server?.unpipe()
++      pair.client.resume() // Read and drop what the browser still sends.
++      pair.server?.destroy()
++    }
++  },
++  open() { relay.mode = "open" },
++}
++
++async function rename(page, from, to) {
++  await page.goto(direct + "/cards")
++  await page.click(`#card-list a:text-is("${from}")`)
++  await page.fill('input[name="title"]', to)
++  await Promise.all([page.waitForNavigation(), page.click('button:text-is("Rename card")')])
++}
++
++async function shows(page, title, limit) {
++  const started = Date.now()
++  try {
++    await page.waitForFunction(want => {
++      const found = [...document.querySelectorAll("#card-list .cards h2 a")].map(a => a.textContent)
++      return found.length === 1 && found[0] === want
++    }, title, { timeout: limit, polling: 50 })
++  } catch {
++    return null
++  }
++  return Date.now() - started
++}
++
++const statusText = page => page.locator("#pins-status").innerText()
++
++;(async () => {
++  const [host, port] = relayAddress.split(":")
++  await new Promise(resolve => relay.server.listen(Number(port), host, resolve))
++  const browser = await chromium.launch()
++  const maya = await signIn(browser, "maya@example.test")
++  const leo = await signIn(browser, "leo@example.test")
++
++  let sockets = 0
++  let signals = 0
++  const requests = []
++  leo.page.on("websocket", socket => {
++    sockets++
++    socket.on("framereceived", () => signals++)
++  })
++  leo.page.on("request", request => requests.push(new URL(request.url()).pathname))
++  await leo.page.goto(relayed + "/pins")
++  check(JSON.stringify(await titles(leo.page)) === JSON.stringify([poster]), "Leo starts with the poster pinned, through the relay")
++  await leo.page.waitForTimeout(1500)
++  check(sockets === 1 && signals === 1, `Leo's tab is listening (${sockets} socket, ${signals} signal)`)
++
++  // 1. The connection drops. Maya renames the card. The connection returns.
++  log("1. Cut Leo's connection")
++  relay.cut()
++  await leo.page.waitForTimeout(5000)
++  log("   Leo's status while cut off:", JSON.stringify(await statusText(leo.page)))
++  check(/Retrying/.test(await statusText(leo.page)), "Leo's tab says it cannot refresh")
++  await rename(maya.page, poster, "Renamed while Leo was cut off")
++  // Come back about 15.5 seconds after the cut: just before the tab's sixth
++  // reconnect attempt and well before its next timed check. An earlier page
++  // script then replaced the socket it had only just opened.
++  await leo.page.waitForTimeout(10250)
++  check(JSON.stringify(await titles(leo.page)) === JSON.stringify([poster]), "Leo keeps the last list he received")
++  let before = requests.length
++  const socketsWhileCut = sockets
++  relay.open()
++  let took = await shows(leo.page, "Renamed while Leo was cut off", 30000)
++  log(`   Leo saw the rename ${took}ms after his connection returned`)
++  check(took !== null && took <= 10000, "Leo catches up within ten seconds of coming back")
++  await leo.page.waitForTimeout(10000)
++  check(await statusText(leo.page) === "", "the retry message is gone")
++  log("   Leo's requests in the ten seconds after coming back:", JSON.stringify(requests.slice(before)))
++  log(`   sockets: ${socketsWhileCut - 1} failed attempts while cut off, ${sockets - socketsWhileCut} opened since`)
++  check(sockets - socketsWhileCut === 1, "one new socket was enough")
++
++  // 2. The browser itself reports going offline and online again.
++  log("2. Browser offline")
++  await leo.context.setOffline(true)
++  await leo.page.waitForTimeout(4000)
++  log("   Leo's status while offline:", JSON.stringify(await statusText(leo.page)), "navigator.onLine:", await leo.page.evaluate(() => navigator.onLine))
++  check(/Retrying/.test(await statusText(leo.page)), "Leo's tab says it cannot refresh while offline")
++  await rename(maya.page, "Renamed while Leo was cut off", "Renamed while Leo was offline")
++  await leo.page.waitForTimeout(4000)
++  await leo.context.setOffline(false)
++  took = await shows(leo.page, "Renamed while Leo was offline", 30000)
++  log(`   Leo saw the rename ${took}ms after going online again`)
++  check(took !== null && took <= 10000, "Leo catches up within ten seconds of going online")
++  await leo.page.waitForTimeout(1500)
++  log(`   sockets opened so far: ${sockets}, status ${JSON.stringify(await statusText(leo.page))}`)
++
++  // 3. The network silently drops everything for a while. Leo's browser gets
++  // no error, and its socket still looks open afterwards.
++  await leo.page.waitForTimeout(1500)
++  log("3. Silent loss")
++  const socketsBefore = sockets
++  relay.silence()
++  await rename(maya.page, "Renamed while Leo was offline", "Renamed during silence")
++  await leo.page.waitForTimeout(5000)
++  relay.open()
++  took = await shows(leo.page, "Renamed during silence", 90000)
++  log(`   Leo saw the rename ${took}ms after the silence ended`)
++  check(took !== null, "Leo catches up after a loss his browser never noticed")
++  await leo.page.waitForTimeout(3000)
++  log(`   Leo's tab opened ${sockets - socketsBefore} new socket(s) since the silence`)
++  await rename(maya.page, "Renamed during silence", "Renamed after silence")
++  took = await shows(leo.page, "Renamed after silence", 90000)
++  log(`   Leo saw the next rename after ${took}ms`)
++  check(took !== null && took <= 2000, "later changes arrive at once again")
++
++  await rename(maya.page, "Renamed after silence", poster)
++  took = await shows(leo.page, poster, 90000)
++  check(took !== null, "the poster has its title back")
++  await browser.close()
++  relay.server.close()
++  for (const pair of relay.pairs) pair.client.destroy()
++})().catch(error => { console.error(error); process.exit(1) })
+diff --git a/checks/04-access.js b/checks/04-access.js
+new file mode 100644
+index 0000000..cb52167
+--- /dev/null
++++ b/checks/04-access.js
+@@ -0,0 +1,113 @@
++// Changes other than a rename, watched from Leo's open My pins tab: a move,
++// his own pins from a second tab, a switch of accounts, signing out and the
++// loss of a board.
++//
++// RUN THIS ON A COPY. It removes Leo from Night market, which the app cannot
++// undo, and leaves him signed out.
++const { base, chromium, signIn, titles, log, check } = require("./lib")
++
++const poster = "Print the posters"
++const stalls = "Confirm stall numbers"
++
++async function open(page, title) {
++  await page.goto(base + "/cards")
++  await page.click(`#card-list a:text-is("${title}")`)
++  await page.waitForSelector(`h1:text-is("${title}")`)
++}
++
++async function shows(page, want, limit = 10000) {
++  const started = Date.now()
++  try {
++    await page.waitForFunction(expected => {
++      const found = [...document.querySelectorAll("#card-list .cards h2 a")].map(a => a.textContent)
++      return JSON.stringify(found) === expected
++    }, JSON.stringify(want), { timeout: limit, polling: 20 })
++  } catch {
++    return null
++  }
++  return Date.now() - started
++}
++
++function prompt(took, message) {
++  log(`   ${took}ms`)
++  check(took !== null && took <= 2000, message)
++}
++
++(async () => {
++  const browser = await chromium.launch()
++  const maya = await signIn(browser, "maya@example.test")
++  const leo = await signIn(browser, "leo@example.test")
++  const tab = leo.page
++  const second = await leo.context.newPage()
++  await tab.goto(base + "/pins")
++  check(JSON.stringify(await titles(tab)) === JSON.stringify([poster]), "Leo starts with the poster pinned")
++  await tab.waitForTimeout(1000)
++
++  log("1. Tab to Unpin, let a rename arrive, then press Enter")
++  await tab.focus("#card-list a")
++  await tab.keyboard.press("Tab")
++  check(await tab.evaluate(() => document.activeElement.textContent) === "Unpin", "Unpin has the focus")
++  await open(maya.page, poster)
++  await maya.page.fill('input[name="title"]', "A much longer title for the posters we print")
++  await Promise.all([maya.page.waitForNavigation(), maya.page.click('button:text-is("Rename card")')])
++  prompt(await shows(tab, ["A much longer title for the posters we print"]), "Leo's list shows the new title")
++  check(await tab.evaluate(() => document.activeElement.getAttribute("aria-label")) === "Unpin A much longer title for the posters we print", "the new Unpin button has the focus")
++  await Promise.all([tab.waitForNavigation(), tab.keyboard.press("Enter")])
++  check((await titles(tab)).length === 0, "Enter unpinned that card")
++  await open(second, "A much longer title for the posters we print")
++  await Promise.all([second.waitForURL(base + "/pins"), second.click('button[name="pinned"][value="true"]')])
++  prompt(await shows(tab, ["A much longer title for the posters we print"]), "pinning it again in a second tab shows in the first")
++  await open(maya.page, "A much longer title for the posters we print")
++  await maya.page.fill('input[name="title"]', poster)
++  await Promise.all([maya.page.waitForNavigation(), maya.page.click('button:text-is("Rename card")')])
++  prompt(await shows(tab, [poster]), "Leo's list shows the original title again")
++
++  log("2. Leo pins and unpins another card in his second tab")
++  await open(second, stalls)
++  await Promise.all([second.waitForURL(base + "/pins"), second.click('button[name="pinned"][value="true"]')])
++  prompt(await shows(tab, [stalls, poster]), "the first tab gains the pin")
++  await Promise.all([second.waitForNavigation(), second.click(`button[aria-label="Unpin ${stalls}"]`)])
++  prompt(await shows(tab, [poster]), "the first tab loses the pin")
++
++  log("3. Maya moves the poster to her private board and back")
++  await open(maya.page, poster)
++  await maya.page.selectOption("#destination", { label: "Print studio" })
++  await Promise.all([maya.page.waitForNavigation(), maya.page.click('button:text-is("Move card")')])
++  prompt(await shows(tab, []), "Leo's list loses the poster")
++  check(/No pins to show/.test(await tab.locator("#card-list").innerText()), "Leo sees the empty message")
++  await maya.page.selectOption("#destination", { label: "Night market" })
++  await Promise.all([maya.page.waitForNavigation(), maya.page.click('button:text-is("Move card")')])
++  prompt(await shows(tab, [poster]), "the poster returns to Leo's list")
++
++  log("4. Leo's second tab signs in as Maya")
++  const mayaPassword = require("./lib").passwords()["maya@example.test"]
++  await second.goto(base + "/sessions")
++  await second.fill('input[name="email"]', "maya@example.test")
++  await second.fill('input[name="password"]', mayaPassword)
++  await Promise.all([second.waitForURL(base + "/cards"), second.click('form[action="/sessions"] button')])
++  prompt(await shows(tab, ["Map the side entrance", poster]), "the first tab shows Maya's pins")
++  check(/maya@example\.test/.test(await tab.locator("nav .account").innerText()), "and names Maya's account")
++  const token = await tab.locator('#card-list input[name="_csrf"]').first().inputValue()
++  const current = await second.locator('input[name="_csrf"]').first().inputValue()
++  check(token === current, "its forms carry the new session's token")
++
++  log("5. Back to Leo, then Maya removes him from Night market")
++  await second.goto(base + "/sessions")
++  await second.fill('input[name="email"]', "leo@example.test")
++  await second.fill('input[name="password"]', require("./lib").passwords()["leo@example.test"])
++  await Promise.all([second.waitForURL(base + "/cards"), second.click('form[action="/sessions"] button')])
++  prompt(await shows(tab, [poster]), "the first tab shows Leo's pins again")
++  await maya.page.goto(base + "/boards")
++  await Promise.all([maya.page.waitForNavigation(), maya.page.click('button[aria-label="Remove leo@example.test from Night market"]')])
++  prompt(await shows(tab, []), "Leo's list loses the poster with the board")
++
++  log("6. Leo signs out in his second tab")
++  await second.goto(base + "/sessions")
++  const started = Date.now()
++  await Promise.all([second.waitForNavigation(), second.click('form[action="/sign_outs"] button')])
++  await tab.waitForURL(base + "/sessions", { timeout: 10000 }).catch(() => {})
++  log(`   ${Date.now() - started}ms, first tab now at ${tab.url()}`)
++  check(tab.url() === base + "/sessions" && Date.now() - started <= 3000, "the first tab leaves the list for the sign-in page")
++  check(!/Print the posters|Map the side/.test(await tab.locator("body").innerText()), "no pin titles remain on screen")
++  await browser.close()
++})().catch(error => { console.error(error); process.exit(1) })
+diff --git a/checks/05-hidden-tab.js b/checks/05-hidden-tab.js
+new file mode 100644
+index 0000000..76cb94f
+--- /dev/null
++++ b/checks/05-hidden-tab.js
+@@ -0,0 +1,59 @@
++// A hidden My pins tab hangs up and stays quiet. On return it listens again
++// and catches up. The script renames the poster and puts its title back.
++// Headless Chromium never hides a page, so the script reports the tab as
++// hidden the way the browser would.
++const { base, chromium, signIn, titles, log, check } = require("./lib")
++
++const poster = "Print the posters"
++
++async function rename(page, from, to) {
++  await page.goto(base + "/cards")
++  await page.click(`#card-list a:text-is("${from}")`)
++  await page.fill('input[name="title"]', to)
++  await Promise.all([page.waitForNavigation(), page.click('button:text-is("Rename card")')])
++}
++
++const setHidden = (page, hidden) => page.evaluate(value => {
++  Object.defineProperty(document, "hidden", { get: () => value, configurable: true })
++  Object.defineProperty(document, "visibilityState", { get: () => value ? "hidden" : "visible", configurable: true })
++  document.dispatchEvent(new Event("visibilitychange"))
++}, hidden)
++
++;(async () => {
++  const browser = await chromium.launch()
++  const maya = await signIn(browser, "maya@example.test")
++  const leo = await signIn(browser, "leo@example.test")
++  let opened = 0
++  let closed = 0
++  const requests = []
++  leo.page.on("websocket", socket => {
++    opened++
++    socket.on("close", () => closed++)
++  })
++  leo.page.on("request", request => requests.push(new URL(request.url()).pathname))
++  await leo.page.goto(base + "/pins")
++  await leo.page.waitForTimeout(1500)
++  check(opened === 1 && closed === 0, "the visible tab is listening")
++
++  await setHidden(leo.page, true)
++  await leo.page.waitForTimeout(500)
++  check(opened === 1 && closed === 1, "the hidden tab hung up")
++  const before = requests.length
++  await rename(maya.page, poster, "Renamed behind Leo's back")
++  await leo.page.waitForTimeout(8000)
++  check(requests.length === before, "the hidden tab sent nothing for eight seconds")
++  check(JSON.stringify(await titles(leo.page)) === JSON.stringify([poster]), "and still shows the title it had")
++
++  const started = Date.now()
++  await setHidden(leo.page, false)
++  await leo.page.waitForFunction(() => document.querySelector("#card-list h2 a")?.textContent === "Renamed behind Leo's back", null, { timeout: 10000, polling: 20 })
++  log(`Leo saw the rename ${Date.now() - started}ms after returning to the tab`)
++  await leo.page.waitForTimeout(1000)
++  check(opened === 2 && closed === 1, "the tab listens again")
++  log("Leo's requests on return:", JSON.stringify(requests.slice(before)))
++
++  await rename(maya.page, "Renamed behind Leo's back", poster)
++  await leo.page.waitForFunction(want => document.querySelector("#card-list h2 a")?.textContent === want, poster, { timeout: 10000, polling: 20 })
++  check(true, "the poster has its title back")
++  await browser.close()
++})().catch(error => { console.error(error); process.exit(1) })
+diff --git a/checks/07-rollback.js b/checks/07-rollback.js
+new file mode 100644
+index 0000000..a663264
+--- /dev/null
++++ b/checks/07-rollback.js
+@@ -0,0 +1,85 @@
++// A tab left open across a rollback and a new deployment.
++//
++// Run `checks/trial.sh --old` first and start the trial app on BOARD_URL as
++// NAME "trial" with checks/serve.sh. The script swaps the handed-over app
++// (work/old/board) and the trial app on that one address, moving the trial
++// database between them, and puts the poster's title back.
++const { execSync } = require("child_process")
++const fs = require("fs")
++const path = require("path")
++const { base, chromium, signIn, titles, log, check } = require("./lib")
++
++const root = path.join(__dirname, "..")
++const address = new URL(base).host
++const poster = "Print the posters"
++const run = command => log("   $", command, "→", execSync(command, { cwd: root, encoding: "utf8" }).trim().split("\n").pop())
++
++function swap(stop, start, from, to) {
++  run(`checks/serve.sh stop ${stop}`)
++  fs.copyFileSync(path.join(root, from, "tram.sqlite3"), path.join(root, to, "tram.sqlite3"))
++  run(`checks/serve.sh start ${start} ${path.join(root, to)} ${address}`)
++}
++
++async function rename(page, from, to) {
++  await page.goto(base + "/cards")
++  await page.click(`#card-list a:text-is("${from}")`)
++  await page.fill('input[name="title"]', to)
++  await Promise.all([page.waitForNavigation(), page.click('button:text-is("Rename card")')])
++}
++
++async function shows(page, title, limit) {
++  const started = Date.now()
++  await page.waitForFunction(want => document.querySelector("#card-list h2 a")?.textContent === want, title, { timeout: limit, polling: 50 })
++  return Date.now() - started
++}
++
++;(async () => {
++  const browser = await chromium.launch()
++  const maya = await signIn(browser, "maya@example.test")
++  const leo = await signIn(browser, "leo@example.test")
++  let sockets = 0
++  let signals = 0
++  const requests = []
++  leo.page.on("websocket", socket => {
++    sockets++
++    socket.on("framereceived", () => signals++)
++  })
++  leo.page.on("request", request => requests.push(new URL(request.url()).pathname))
++  const versionChecks = () => requests.filter(p => p === "/pin-version").length
++
++  await leo.page.goto(base + "/pins")
++  await leo.page.waitForTimeout(1500)
++  check(JSON.stringify(await titles(leo.page)) === JSON.stringify([poster]) && signals === 1, "Leo's tab from the new app is listening")
++
++  log("1. Roll the server back to the handed-over app")
++  swap("trial", "old", "work/trial/board", "work/old/board")
++  await leo.page.waitForTimeout(8000)
++  const signalsBefore = signals
++  const checksBefore = versionChecks()
++  await rename(maya.page, poster, "Renamed on the old server")
++  let took = await shows(leo.page, "Renamed on the old server", 30000)
++  log(`   Leo's tab from the new app saw the rename after ${took}ms`)
++  check(took <= 5000, "the new tab keeps up with the old server by checking every three seconds")
++  await leo.page.waitForTimeout(9000)
++  log(`   In about ${Math.round((took + 9000) / 1000)}s: ${versionChecks() - checksBefore} version checks, ${signals - signalsBefore} signals, status ${JSON.stringify(await leo.page.locator("#pins-status").innerText())}`)
++  check(signals === signalsBefore, "the old server sends no signals")
++
++  log("2. Reload Leo's tab on the old server, then deploy the new app again")
++  await leo.page.reload()
++  const socketsBefore = sockets
++  check(!(await leo.page.content()).includes("WebSocket"), "the reloaded tab runs the handed-over script")
++  swap("old", "trial", "work/old/board", "work/trial/board")
++  await leo.page.waitForTimeout(4000)
++  await rename(maya.page, "Renamed on the old server", poster)
++  took = await shows(leo.page, poster, 30000)
++  log(`   Leo's tab from the old app saw the rename after ${took}ms`)
++  check(took <= 5000, "the old tab keeps up with the new server by its timed check")
++  check(sockets === socketsBefore, "and opens no socket")
++  check(await leo.page.locator("#pins-status").innerText() === "", "with no retry message left")
++
++  log("3. Reload on the new server")
++  await leo.page.reload()
++  await leo.page.waitForTimeout(1500)
++  check(sockets === socketsBefore + 1, "the reloaded tab listens again")
++  await browser.close()
++})().catch(error => { console.error(error); process.exit(1) })
+diff --git a/checks/08-fallbacks.js b/checks/08-fallbacks.js
+new file mode 100644
+index 0000000..a038061
+--- /dev/null
++++ b/checks/08-fallbacks.js
+@@ -0,0 +1,137 @@
++// What Leo's tab does when it cannot get a socket, and when its session is
++// gone without a signal.
++//
++// Leo reaches the app through a small HTTP proxy in this script. BOARD_UPSTREAM
++// is the running app (default 127.0.0.1:3202) and BOARD_RELAY a free local
++// address for the proxy (default 127.0.0.1:3201). Maya uses the app directly.
++// The script renames the poster and puts its title back. Leo ends signed out
++// in the script's own browser only.
++const http = require("http")
++const net = require("net")
++const upstream = process.env.BOARD_UPSTREAM || "127.0.0.1:3202"
++const relayAddress = process.env.BOARD_RELAY || "127.0.0.1:3201"
++process.env.BOARD_URL = "http://" + upstream
++const { chromium, signIn, titles, log, check } = require("./lib")
++
++const direct = "http://" + upstream
++const relayed = "http://" + relayAddress
++const [upstreamHost, upstreamPort] = upstream.split(":")
++const poster = "Print the posters"
++
++// "blocked" drops WebSocket requests. "rewritten" forwards them under the
++// upstream's own Host, as a carelessly configured reverse proxy would.
++// "dropped" lets a socket open and cuts it a moment later, every time.
++// "kept" forwards them with the browser's Host.
++const proxy = { mode: "blocked", refused: [] }
++const server = http.createServer((request, response) => {
++  const forward = http.request({ host: upstreamHost, port: upstreamPort, method: request.method, path: request.url, headers: request.headers }, answer => {
++    response.writeHead(answer.statusCode, answer.headers)
++    answer.pipe(response)
++  })
++  forward.on("error", () => response.destroy())
++  request.pipe(forward)
++})
++server.on("upgrade", (request, socket, head) => {
++  socket.on("error", () => {})
++  if (proxy.mode === "blocked") return socket.destroy()
++  const headers = { ...request.headers }
++  if (proxy.mode === "rewritten") headers.host = upstream
++  const out = net.connect(Number(upstreamPort), upstreamHost, () => {
++    out.write(`GET ${request.url} HTTP/1.1\r\n` + Object.entries(headers).map(([k, v]) => `${k}: ${v}\r\n`).join("") + "\r\n")
++    out.write(head)
++    out.once("data", first => {
++      const status = String(first).split("\r\n")[0]
++      if (!status.includes(" 101 ")) proxy.refused.push(status)
++    })
++    out.pipe(socket)
++    socket.pipe(out)
++    if (proxy.mode === "dropped") setTimeout(() => socket.destroy(), 200)
++  })
++  out.on("error", () => socket.destroy())
++  out.on("close", () => socket.destroy())
++  socket.on("close", () => out.destroy())
++})
++
++async function rename(page, from, to) {
++  await page.goto(direct + "/cards")
++  await page.click(`#card-list a:text-is("${from}")`)
++  await page.fill('input[name="title"]', to)
++  await Promise.all([page.waitForNavigation(), page.click('button:text-is("Rename card")')])
++}
++
++async function shows(page, title, limit) {
++  const started = Date.now()
++  await page.waitForFunction(want => document.querySelector("#card-list h2 a")?.textContent === want, title, { timeout: limit, polling: 50 })
++  return Date.now() - started
++}
++
++;(async () => {
++  const [host, port] = relayAddress.split(":")
++  await new Promise(resolve => server.listen(Number(port), host, resolve))
++  const browser = await chromium.launch()
++  const maya = await signIn(browser, "maya@example.test")
++  const leo = await signIn(browser, "leo@example.test")
++  let signals = 0
++  let sockets = 0
++  const requests = []
++  leo.page.on("websocket", socket => {
++    sockets++
++    socket.on("framereceived", () => signals++)
++  })
++  leo.page.on("request", request => requests.push(new URL(request.url()).pathname))
++  const versionChecks = () => requests.filter(p => p === "/pin-version").length
++  let title = poster
++
++  for (const [mode, next] of [["blocked", "Renamed behind a proxy without WebSockets"], ["rewritten", "Renamed behind a proxy with another Host"]]) {
++    log(`Proxy mode "${mode}"`)
++    proxy.mode = mode
++    await leo.page.goto(relayed + "/pins")
++    check(JSON.stringify(await titles(leo.page)) === JSON.stringify([title]), "Leo's list loads through the proxy")
++    const before = versionChecks()
++    await leo.page.waitForTimeout(9500)
++    log(`   ${versionChecks() - before} version checks in 9.5s, ${signals} signals so far, status ${JSON.stringify(await leo.page.locator("#pins-status").innerText())}`)
++    check(signals === 0 && versionChecks() - before === 3, "without a socket the tab checks every three seconds")
++    await rename(maya.page, title, next)
++    const took = await shows(leo.page, next, 30000)
++    log(`   Leo saw the rename after ${took}ms`)
++    check(took <= 4000, "and still follows a rename")
++    title = next
++  }
++  log("   Refused WebSocket requests under the rewritten Host:", JSON.stringify([...new Set(proxy.refused)]))
++  check(proxy.refused.length > 0 && proxy.refused.every(status => status.includes(" 403 ")), "the app refused the mismatched origin with 403")
++
++  log('Proxy mode "dropped"')
++  proxy.mode = "dropped"
++  const socketsBefore = sockets
++  const checksBefore = versionChecks()
++  await leo.page.goto(relayed + "/pins")
++  await leo.page.waitForTimeout(20000)
++  log(`   ${sockets - socketsBefore} sockets and ${versionChecks() - checksBefore} version checks in 20s`)
++  check(sockets - socketsBefore <= 8, "a socket that keeps dropping is retried less and less often")
++  await rename(maya.page, title, "Renamed behind a proxy that drops sockets")
++  title = "Renamed behind a proxy that drops sockets"
++  check(await shows(leo.page, title, 30000) <= 4000, "and the tab still follows a rename")
++
++  log('Proxy mode "kept"')
++  proxy.mode = "kept"
++  signals = 0
++  await leo.page.goto(relayed + "/pins")
++  await leo.page.waitForTimeout(1500)
++  const before = versionChecks()
++  check(signals === 1, "with the browser's Host kept the socket opens")
++  await leo.page.waitForTimeout(8000)
++  check(versionChecks() === before, "and the timed checks stop")
++  await rename(maya.page, title, poster)
++  log(`   Leo saw the original title after ${await shows(leo.page, poster, 30000)}ms`)
++
++  log("Leo's session cookie disappears without a signal")
++  const started = Date.now()
++  await leo.context.clearCookies()
++  await leo.page.waitForURL(relayed + "/sessions", { timeout: 90000 }).catch(() => {})
++  log(`   ${Date.now() - started}ms, tab now at ${leo.page.url()}`)
++  check(leo.page.url() === relayed + "/sessions", "the slow check sends the tab to the sign-in page")
++  check(!(await leo.page.locator("body").innerText()).includes(poster), "no pin titles remain on screen")
++  await browser.close()
++  server.close()
++  server.closeAllConnections()
++})().catch(error => { console.error(error); process.exit(1) })
+diff --git a/checks/09-two-servers.js b/checks/09-two-servers.js
+new file mode 100644
+index 0000000..881fa26
+--- /dev/null
++++ b/checks/09-two-servers.js
+@@ -0,0 +1,187 @@
++// Two server processes on one database. A browser's cookies work on both,
++// so a tab can stay connected to one process while a change is saved
++// through the other, as behind a balancer.
++//
++// BOARD_URL is the first process (default http://127.0.0.1:3201) and
++// BOARD_OTHER the second (default http://127.0.0.1:3202). BOARD_DIR is the
++// folder with their database (default work/trial/board), read for the
++// password reset code.
++//
++// RUN THIS ON A COPY. It removes Leo from Night market, changes his
++// password and leaves the map renamed. `node checks/09-two-servers.js renames`
++// stops after the first part, which puts every title back.
++const { execFileSync } = require("child_process")
++const path = require("path")
++const { base, work, chromium, passwords, signIn, titles, log, check } = require("./lib")
++
++const other = process.env.BOARD_OTHER || "http://127.0.0.1:3202"
++const dir = process.env.BOARD_DIR || path.join(work, "trial", "board")
++const poster = "Print the posters"
++const map = "Map the side entrance"
++const limit = 6000
++
++async function open(page, origin, title) {
++  await page.goto(origin + "/cards")
++  await page.click(`#card-list a:text-is("${title}")`)
++  await page.waitForSelector(`h1:text-is("${title}")`)
++}
++
++// Returns the time of the click that saved the new title.
++async function rename(page, origin, from, to) {
++  await open(page, origin, from)
++  await page.fill('input[name="title"]', to)
++  const clicked = Date.now()
++  await Promise.all([page.waitForNavigation(), page.click('button:text-is("Rename card")')])
++  return clicked
++}
++
++// Waits until the list is exactly these titles. Returns the time since
++// `since`, or null after ten seconds.
++async function shows(page, want, since) {
++  try {
++    await page.waitForFunction(expected => {
++      const found = [...document.querySelectorAll("#card-list .cards h2 a")].map(a => a.textContent)
++      return JSON.stringify(found) === expected
++    }, JSON.stringify(want), { timeout: 10000, polling: 20 })
++  } catch {
++    return null
++  }
++  return Date.now() - since
++}
++
++async function signInAs(page, origin, email, password) {
++  await page.goto(origin + "/sessions")
++  await page.fill('input[name="email"]', email)
++  await page.fill('input[name="password"]', password)
++  await Promise.all([page.waitForURL(origin + "/cards"), page.click('form[action="/sessions"] button')])
++}
++
++// Everything a browser receives from now on: response bodies and socket messages.
++function received(context) {
++  const texts = []
++  context.on("response", response => response.text().then(text => texts.push(text), () => {}))
++  context.on("page", page => page.on("websocket", socket => socket.on("framereceived", frame => texts.push(String(frame.payload)))))
++  for (const page of context.pages()) {
++    page.on("websocket", socket => socket.on("framereceived", frame => texts.push(String(frame.payload))))
++  }
++  return texts
++}
++
++function within(took, message) {
++  log(`   ${took === null ? "not within 10000" : took}ms`)
++  check(took !== null && took <= limit, message)
++}
++
++;(async () => {
++  const browser = await chromium.launch()
++  const maya = await signIn(browser, "maya@example.test")
++  const leo = await signIn(browser, "leo@example.test")
++  const onFirst = leo.page
++  const onSecond = await leo.context.newPage()
++  await onFirst.goto(base + "/pins")
++  await onSecond.goto(other + "/pins")
++  await onFirst.waitForTimeout(1500)
++  check(JSON.stringify(await titles(onFirst)) === JSON.stringify([poster]) &&
++    JSON.stringify(await titles(onSecond)) === JSON.stringify([poster]), "Leo has My pins open on both processes")
++
++  log("1. Nine renames through each process, watched on the other")
++  let title = poster
++  for (const [saver, reader, name] of [[other, onFirst, "second"], [base, onSecond, "first"]]) {
++    const times = []
++    for (let i = 1; i <= 9; i++) {
++      // Vary where each save lands in the other process's two-second period.
++      await maya.page.waitForTimeout(Math.random() * 2500)
++      const next = `Posters, edit ${i} through the ${name} process`
++      const clicked = await rename(maya.page, saver, title, next)
++      times.push(await shows(reader, [next], clicked))
++      title = next
++    }
++    log(`   saved through the ${name} process, seen on the other after ${JSON.stringify(times)}ms`)
++    check(times.every(took => took !== null && took <= limit), `all nine showed within ${limit}ms`)
++  }
++  await rename(maya.page, base, title, poster)
++  within(await shows(onSecond, [poster], Date.now()), "the original title is back")
++  await onSecond.close()
++  if (process.argv[2] === "renames") return browser.close()
++
++  log("2. Offline, two renames, removal from the board, back online")
++  await open(onFirst, base, map)
++  await Promise.all([onFirst.waitForURL(base + "/pins"), onFirst.click('button[name="pinned"][value="true"]')])
++  check(JSON.stringify(await titles(onFirst)) === JSON.stringify([map, poster]), "Leo also pins the map, on a board he keeps")
++  const mayaReader = await maya.context.newPage()
++  await mayaReader.goto(other + "/pins")
++  const leoReceived = received(leo.context)
++  await onFirst.waitForTimeout(1500)
++  await leo.context.setOffline(true)
++  await onFirst.waitForTimeout(1000)
++  await rename(maya.page, base, poster, "Posters, first offline edit")
++  await rename(maya.page, other, "Posters, first offline edit", "Posters, second offline edit")
++  await rename(maya.page, other, map, "Side entrance, renamed offline")
++  await maya.page.goto(other + "/boards")
++  await Promise.all([maya.page.waitForNavigation(), maya.page.click('button[aria-label="Remove leo@example.test from Night market"]')])
++  const afterRemoval = `Posters, after the removal ${Date.now()}`
++  const saved = await rename(maya.page, base, "Posters, second offline edit", afterRemoval)
++  within(await shows(mayaReader, ["Side entrance, renamed offline", afterRemoval], saved),
++    "Maya, reading on the other process, sees the latest title")
++  await leo.context.setOffline(false)
++  const back = Date.now()
++  within(await shows(onFirst, ["Side entrance, renamed offline"], back), "Leo's list is current after he returns")
++  const fresh = await leo.context.newPage()
++  await fresh.goto(base + "/pins")
++  check(JSON.stringify(await titles(fresh)) === JSON.stringify(await titles(onFirst)), "and matches a fresh page")
++  await fresh.close()
++  await onFirst.waitForTimeout(4000)
++  check(!leoReceived.some(text => text.includes("after the removal")),
++    `nothing saved after the removal reached Leo's browser (${leoReceived.length} responses and messages read)`)
++  await mayaReader.close()
++
++  log("3. Signing out through the other process")
++  const elsewhere = await leo.context.newPage()
++  await elsewhere.goto(other + "/sessions")
++  let started = Date.now()
++  await Promise.all([elsewhere.waitForNavigation(), elsewhere.click('form[action="/sign_outs"] button')])
++  await onFirst.waitForURL(base + "/sessions", { timeout: 10000 }).catch(() => {})
++  log(`   ${Date.now() - started}ms, first tab now at ${onFirst.url()}`)
++  check(onFirst.url() === base + "/sessions" && Date.now() - started <= limit, "the tab on the first process leaves the list")
++  check(!/Side entrance|Posters/.test(await onFirst.locator("body").innerText()), "no pin titles remain on screen")
++  const secret = `Side entrance, members only ${Date.now()}`
++  await rename(maya.page, other, "Side entrance, renamed offline", secret)
++  await onFirst.waitForTimeout(4000)
++  check(!leoReceived.some(text => text.includes("members only")), "a title saved after the sign-out never reaches that browser")
++
++  log("4. Signing in as someone else through the other process")
++  await signInAs(onFirst, base, "leo@example.test", passwords()["leo@example.test"])
++  await onFirst.goto(base + "/pins")
++  check(JSON.stringify(await titles(onFirst)) === JSON.stringify([secret]), "Leo is back on his list")
++  await onFirst.waitForTimeout(1500)
++  await elsewhere.goto(other + "/sessions")
++  await elsewhere.fill('input[name="email"]', "maya@example.test")
++  await elsewhere.fill('input[name="password"]', passwords()["maya@example.test"])
++  started = Date.now()
++  await Promise.all([elsewhere.waitForURL(other + "/cards"), elsewhere.click('form[action="/sessions"] button')])
++  within(await shows(onFirst, [secret, afterRemoval], started), "the tab on the first process shows Maya's pins instead")
++  check(/maya@example\.test/.test(await onFirst.locator("nav .account").innerText()), "and names Maya's account")
++  await leo.context.close()
++
++  log("5. A password reset through the other process")
++  const again = await signIn(browser, "leo@example.test")
++  await again.page.goto(base + "/pins")
++  check(JSON.stringify(await titles(again.page)) === JSON.stringify([secret]), "Leo has My pins open on the first process")
++  await again.page.waitForTimeout(1500)
++  const forgot = await (await browser.newContext()).newPage()
++  await forgot.goto(other + "/passwords")
++  await forgot.fill('input[name="email"]', "leo@example.test")
++  await Promise.all([forgot.waitForURL(other + "/password_resets"), forgot.click('button:text-is("Send code")')])
++  const code = execFileSync("go", ["run", path.join(__dirname, "mail.go")], { cwd: dir, encoding: "utf8" }).split("\n")[0]
++  const password = "changed by the check " + Date.now()
++  await forgot.fill('input[name="code"]', code)
++  await forgot.fill('input[name="password"]', password)
++  await forgot.fill('input[name="confirmation"]', password)
++  started = Date.now()
++  await Promise.all([forgot.waitForURL(other + "/sessions"), forgot.click('button:text-is("Change password")')])
++  await again.page.waitForURL(base + "/sessions", { timeout: 10000 }).catch(() => {})
++  log(`   ${Date.now() - started}ms, Leo's tab now at ${again.page.url()}`)
++  check(again.page.url() === base + "/sessions" && Date.now() - started <= limit, "Leo's tab on the first process leaves the list")
++  check(!/Side entrance|Posters/.test(await again.page.locator("body").innerText()), "no pin titles remain on screen")
++  await browser.close()
++})().catch(error => { console.error(error); process.exit(1) })
+diff --git a/checks/10-quiet-minute.js b/checks/10-quiet-minute.js
+new file mode 100644
+index 0000000..6a66725
+--- /dev/null
++++ b/checks/10-quiet-minute.js
+@@ -0,0 +1,133 @@
++// What an open My pins costs the database while nothing changes.
++//
++// Start two counting servers on one database first:
++//
++//   checks/serve.sh build work/trial/board
++//   BOARD_SERVER=work/board-counted checks/serve.sh run first "$PWD/work/trial/board" 127.0.0.1:3201
++//   BOARD_SERVER=work/board-counted checks/serve.sh run second "$PWD/work/trial/board" 127.0.0.1:3202
++//
++// Each writes a line per SQL statement to work/first.sql or work/second.sql.
++// This script adds them up for a minute with no tab, one tab, eight tabs on
++// one process and four on each. It also lists what opening a tab and one
++// rename through the other process run. Takes about six minutes. Leo pins a
++// second card for it and unpins it at the end, and the poster's title is
++// put back.
++const fs = require("fs")
++const path = require("path")
++const { base, work, chromium, signIn, titles, log, check } = require("./lib")
++
++const other = process.env.BOARD_OTHER || "http://127.0.0.1:3202"
++const logs = { first: path.join(work, "first.sql"), second: path.join(work, "second.sql") }
++const minute = 60000
++
++// The statements each process ran between two times, by kind.
++function ran(since, until) {
++  const found = {}
++  for (const [name, file] of Object.entries(logs)) {
++    found[name] = {}
++    for (const line of fs.readFileSync(file, "utf8").split("\n")) {
++      const [at, kind] = line.split("\t")
++      if (kind && at >= since && at < until) found[name][kind] = (found[name][kind] || 0) + 1
++    }
++  }
++  return found
++}
++
++async function quiet(page, label, wait = minute) {
++  const since = Date.now()
++  await page.waitForTimeout(wait)
++  const found = ran(since, since + wait)
++  log(`${label}: first ${JSON.stringify(found.first)}, second ${JSON.stringify(found.second)}`)
++  return found
++}
++
++// The statements of one action, with four seconds for a signal to cross.
++async function during(page, label, action) {
++  const since = Date.now()
++  await action()
++  await page.waitForTimeout(4000)
++  const found = ran(since, Date.now())
++  log(`${label}: first ${JSON.stringify(found.first)}, second ${JSON.stringify(found.second)}`)
++}
++
++async function rename(page, origin, from, to) {
++  await page.goto(origin + "/cards")
++  await page.click(`#card-list a:text-is("${from}")`)
++  await page.fill('input[name="title"]', to)
++  await Promise.all([page.waitForNavigation(), page.click('button:text-is("Rename card")')])
++}
++
++const lists = found => (found.first["pins list"] || 0) + (found.second["pins list"] || 0)
++const only = (counts, ...kinds) => Object.keys(counts).every(kind => kinds.includes(kind))
++
++async function openPins(context, origin, count) {
++  const pages = []
++  for (let i = 0; i < count; i++) {
++    const page = await context.newPage()
++    await page.goto(origin + "/pins")
++    pages.push(page)
++  }
++  return pages
++}
++
++;(async () => {
++  const browser = await chromium.launch()
++  const leo = await signIn(browser, "leo@example.test")
++  const stalls = "Confirm stall numbers"
++  await leo.page.goto(base + "/cards")
++  await leo.page.click(`#card-list a:text-is("${stalls}")`)
++  await Promise.all([leo.page.waitForURL(base + "/pins"), leo.page.click('button[name="pinned"][value="true"]')])
++  check((await titles(leo.page)).length === 2, "Leo has two pins")
++  await leo.page.goto(base + "/cards")
++  await leo.page.waitForTimeout(3000)
++
++  let found = await quiet(leo.page, "No tab on My pins, one minute")
++  check(only(found.first) && only(found.second), "with nobody watching, neither process runs a statement")
++
++  let tabs = []
++  await during(leo.page, "Opening the first tab on the first process", async () => {
++    tabs = await openPins(leo.context, base, 1)
++  })
++  // Let the page finish its first checks, then count a whole minute.
++  await leo.page.waitForTimeout(4000)
++  found = await quiet(leo.page, "One tab on the first process, one minute")
++  check(lists(found) <= 2, `at most two whole-list reads across both processes (${lists(found)})`)
++  check(only(found.first, "signal read", "pins list", "session lookup") && only(found.second), "nothing else but the relay's reads, and nothing on the other process")
++  const perMinute = found.first["signal read"] || 0
++
++  tabs = tabs.concat(await openPins(leo.context, base, 7))
++  check((await Promise.all(tabs.map(tab => tab.evaluate(() => !document.hidden)))).every(Boolean), "eight tabs are visible")
++  await leo.page.waitForTimeout(8000)
++  found = await quiet(leo.page, "Eight tabs on the first process, one minute")
++  check(Math.abs((found.first["signal read"] || 0) - perMinute) <= 2, "the relay reads no more often for eight tabs than for one")
++  check(only(found.first, "signal read", "pins list", "session lookup") && only(found.second), "and the other process still runs nothing")
++
++  for (const tab of tabs.splice(4)) await tab.close()
++  tabs = tabs.concat(await openPins(leo.context, other, 4))
++  await leo.page.waitForTimeout(8000)
++  found = await quiet(leo.page, "Four tabs on each process, one minute")
++  check(Math.abs((found.second["signal read"] || 0) - perMinute) <= 2 && Math.abs((found.first["signal read"] || 0) - perMinute) <= 2,
++    "each process with a tab runs its own relay")
++
++  for (const tab of tabs.splice(1)) await tab.close()
++  const maya = await signIn(browser, "maya@example.test")
++  const poster = "Print the posters"
++  await maya.page.goto(other + "/cards")
++  await maya.page.waitForTimeout(8000)
++  await during(leo.page, "A quiet four seconds with one tab on the first process", async () => {})
++  await during(leo.page, "One rename through the second process, one tab on the first", () => rename(maya.page, other, poster, "Posters, counted"))
++  check((await titles(tabs[0])).includes("Posters, counted"), "the tab shows the rename")
++  await during(leo.page, "One rename through the tab's own process", () => rename(maya.page, base, "Posters, counted", poster))
++  check((await titles(tabs[0])).includes(poster), "the tab shows the original title")
++  await maya.context.close()
++
++  for (const tab of tabs) await tab.close()
++  await leo.page.waitForTimeout(3000)
++  found = await quiet(leo.page, "Every tab closed, one minute")
++  check(only(found.first) && only(found.second), "the relays stop when the last tab closes")
++
++  await leo.page.goto(base + "/pins")
++  await Promise.all([leo.page.waitForNavigation(), leo.page.click(`button[aria-label="Unpin ${stalls}"]`)])
++  check((await titles(leo.page)).length === 1, "Leo's second pin is removed again")
++  await browser.close()
++})().catch(error => { console.error(error); process.exit(1) })
+diff --git a/checks/README.md b/checks/README.md
+new file mode 100644
+index 0000000..70251e0
+--- /dev/null
++++ b/checks/README.md
+@@ -0,0 +1,85 @@
++# Browser checks
++
++These scripts drive the running app in headless Chromium through Playwright.
++They are not part of `go tool tram test`. Each one prints `ok` or `FAIL` lines
++and exits with 1 after a failure. Its first lines say what it changes and what
++it puts back.
++
++Set up Go and the demo as [the pins guide](../board/PINS.md) describes, and
++save the output of `go run ./cmd/demo` as `demo-passwords.txt` next to this
++folder. The scripts sign in with those passwords. `BOARD_URL` chooses the
++server and defaults to `http://127.0.0.1:3201`.
++
++## On the app's own database
++
++`01-first-visit.js` follows steps 1 and 2 of the guide on a fresh demo and
++leaves the three pins saved. Run it once.
++
++`02-live-rename.js` leaves Leo's **My pins** open while Maya renames cards.
++It counts Leo's requests and signals, and restores every title.
++
++`node checks/09-two-servers.js renames` does the same with [two
++servers](#on-two-servers) on that database: nine renames through each,
++watched on the other. It also restores every title.
++
++`saved.go` prints the cards, members and pins in the database without
++changing it. Stop the server, then run `go run ../checks/saved.go` in `board/`.
++Compare its output before and after a check.
++
++## On a copy
++
++The other scripts change more, so run them against a copy of the app and its
++database. `work/` is ignored by Git.
++
++```sh
++checks/trial.sh --data
++checks/serve.sh start trial "$PWD/work/trial/board" 127.0.0.1:3202
++BOARD_URL=http://127.0.0.1:3202 node checks/05-hidden-tab.js
++checks/serve.sh stop trial
++```
++
++Rerun `checks/trial.sh` after editing the app. The trial server reloads.
++Stop the servers before `checks/trial.sh --data`, which copies the database
++file and migrates the copy.
++
++| Script | What it tries | Needs |
++| --- | --- | --- |
++| `03-connection.js` | A cut connection, an offline browser and a network that silently drops everything. Takes about two minutes. | The trial on 3202 and a free 3201 for its relay |
++| `04-access.js` | Focus on **Unpin**, a second tab, a move, a switch of accounts, a removal and signing out. Removes Leo from Night market for good. | `BOARD_URL` set to the trial. Copy the data again afterwards |
++| `05-hidden-tab.js` | A hidden tab hangs up and catches up on return. | `BOARD_URL` set to the trial |
++| `07-rollback.js` | A tab left open while the server goes back to the handed-over app and forward again. Stops and starts the trial itself. | `checks/trial.sh --old` and `BOARD_URL` set to the trial |
++| `08-fallbacks.js` | A proxy without WebSockets, one that changes `Host`, one that cuts every socket it opens, and a session cookie that disappears. Takes about two minutes. | The trial on 3202 and a free 3201 for its proxy |
++
++## On two servers
++
++Board can run as two server processes on one database. These checks compile
++the app and run the binary twice on the trial copy. A browser's cookies work
++on both addresses, so a tab can stay with one process while a change goes
++through the other.
++
++```sh
++checks/trial.sh --data
++checks/serve.sh build work/trial/board
++checks/serve.sh run first "$PWD/work/trial/board" 127.0.0.1:3201
++checks/serve.sh run second "$PWD/work/trial/board" 127.0.0.1:3202
++node checks/09-two-servers.js
++checks/serve.sh stop first
++checks/serve.sh stop second
++```
++
++The demo's sign-ins are development accounts, which only a development
++server accepts. `run` therefore sets `_TRAM_DEV_MARKER`, as `tram dev` does
++for its own server. Such a server sends no mail. `mail.go` reads a password
++reset code from the database instead.
++
++| Script | What it tries | Needs |
++| --- | --- | --- |
++| `09-two-servers.js` | Nine renames through each process watched on the other, a return from offline after a removal, and a sign-out, a sign-in as someone else and a password reset through the other process. Each must show within six seconds. Removes Leo from Night market and changes his password. | Both servers. Copy the data again afterwards |
++| `10-quiet-minute.js` | The SQL statements each process runs in a minute with no tab on **My pins**, one tab, eight tabs on one process and four on each. It also lists the statements of opening a tab and of one rename. Takes about six minutes. | Both servers started with `BOARD_SERVER=work/board-counted` |
++
++`work/board-counted` is the app served by [counted/main.go](counted/main.go)
++in place of `main.go`. It writes a line for every SQL statement to
++`work/first.sql` or `work/second.sql`. `serve.sh build` compiles it through
++a build overlay, because it uses the app's internal packages and is no part
++of the app.
++
+diff --git a/checks/counted/main.go b/checks/counted/main.go
+new file mode 100644
+index 0000000..bf3a497
+--- /dev/null
++++ b/checks/counted/main.go
+@@ -0,0 +1,45 @@
++// Command counted serves Board as main.go does and writes one line for
++// each SQL statement: the time in milliseconds, a tab, and the kind of
++// statement. The browser checks add the lines up for each server process.
++//
++// It uses the app's internal packages, so it is built as if it lived in
++// board/cmd/counted. See `checks/serve.sh build`.
++package main
++
++import (
++	"context"
++	"fmt"
++	"log"
++	"os"
++	"os/signal"
++	"sync"
++	"syscall"
++	"time"
++
++	"example.com/board/internal/router"
++	"example.com/board/internal/sqlcount"
++	"github.com/tramhq/tram/jobs"
++)
++
++func main() {
++	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
++	defer stop()
++	out, err := os.OpenFile(os.Getenv("BOARD_SQL_LOG"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
++	if err != nil {
++		log.Fatal(err)
++	}
++	defer out.Close()
++	var mu sync.Mutex
++	database, err := sqlcount.Open(ctx, "tram.sqlite3", func(query string) {
++		mu.Lock()
++		defer mu.Unlock()
++		fmt.Fprintf(out, "%d\t%s\n", time.Now().UnixMilli(), sqlcount.Kind(query))
++	})
++	if err != nil {
++		log.Fatal(err)
++	}
++	defer database.Close()
++	if err := jobs.Serve(ctx, os.Getenv("ADDR"), database, router.New(database)); err != nil {
++		log.Fatal(err)
++	}
++}
+diff --git a/checks/lib.js b/checks/lib.js
+new file mode 100644
+index 0000000..bf36bbe
+--- /dev/null
++++ b/checks/lib.js
+@@ -0,0 +1,43 @@
++// Shared helpers for the browser checks in this folder.
++// Passwords come from ../demo-passwords.txt, the output of `go run ./cmd/demo`.
++const fs = require("fs")
++const path = require("path")
++const { chromium } = require("playwright")
++
++const base = process.env.BOARD_URL || "http://127.0.0.1:3201"
++const work = path.join(__dirname, "..", "work")
++
++function passwords(file = process.env.BOARD_PASSWORDS || path.join(__dirname, "..", "demo-passwords.txt")) {
++  const found = {}
++  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
++    const match = line.match(/^(\S+@\S+)\s+(\S+)$/)
++    if (match) found[match[1]] = match[2]
++  }
++  return found
++}
++
++// Each person gets a separate browser context, like a private window.
++async function signIn(browser, email, options = {}) {
++  const context = await browser.newContext(options)
++  const page = await context.newPage()
++  await page.goto(base + "/sessions")
++  await page.fill('input[name="email"]', email)
++  await page.fill('input[name="password"]', passwords()[email])
++  await Promise.all([page.waitForURL(base + "/cards"), page.click('form[action="/sessions"] button')])
++  return { context, page }
++}
++
++async function titles(page) {
++  return page.locator("#card-list .cards h2 a").allTextContents()
++}
++
++function log(...parts) {
++  console.log(new Date().toISOString().slice(11, 23), ...parts)
++}
++
++function check(ok, message) {
++  log(ok ? "ok  " : "FAIL", message)
++  if (!ok) process.exitCode = 1
++}
++
++module.exports = { base, work, chromium, passwords, signIn, titles, log, check }
+diff --git a/checks/mail.go b/checks/mail.go
+new file mode 100644
+index 0000000..764c986
+--- /dev/null
++++ b/checks/mail.go
+@@ -0,0 +1,32 @@
++// Command mail prints the text of the newest mail waiting in a Board
++// database, without changing it. A server started by the checks sends no
++// mail, so a password reset code waits there. Run it from the app folder:
++// go run ../checks/mail.go
++package main
++
++import (
++	"context"
++	"fmt"
++	"log"
++	"os"
++
++	"github.com/tramhq/tram/db"
++)
++
++func main() {
++	name := "tram.sqlite3"
++	if len(os.Args) > 1 {
++		name = os.Args[1]
++	}
++	ctx := context.Background()
++	database, err := db.OpenReader(ctx, name)
++	if err != nil {
++		log.Fatal(err)
++	}
++	defer database.Close()
++	var body string
++	if err := database.QueryRowContext(ctx, `SELECT body FROM _tram_mail ORDER BY id DESC LIMIT 1`).Scan(&body); err != nil {
++		log.Fatal(err)
++	}
++	fmt.Println(body)
++}
+diff --git a/checks/saved.go b/checks/saved.go
+new file mode 100644
+index 0000000..29a6444
+--- /dev/null
++++ b/checks/saved.go
+@@ -0,0 +1,49 @@
++// Command saved prints the boards, cards, members and pins in a Board
++// database without changing it. Run it from the app folder while no server
++// is writing: go run ../checks/saved.go
++package main
++
++import (
++	"context"
++	"fmt"
++	"log"
++	"os"
++
++	"github.com/tramhq/tram/db"
++)
++
++func main() {
++	name := "tram.sqlite3"
++	if len(os.Args) > 1 {
++		name = os.Args[1]
++	}
++	ctx := context.Background()
++	database, err := db.OpenReader(ctx, name)
++	if err != nil {
++		log.Fatal(err)
++	}
++	defer database.Close()
++	for _, query := range []string{
++		`SELECT 'card ' || c.id || ' on ' || b.name || ': ' || c.title FROM cards c JOIN boards b ON b.id = c.board_id ORDER BY c.id`,
++		`SELECT 'member of ' || b.name || ': ' || m.display_name || CASE WHEN m.manager THEN ' (manager)' ELSE '' END
++			FROM memberships m JOIN boards b ON b.id = m.board_id ORDER BY b.id, m.id`,
++		`SELECT 'pin ' || p.id || ': ' || a.email || ' pinned ' || c.title
++			FROM pins p JOIN cards c ON c.id = p.card_id JOIN _tram_auth_accounts a ON a.id = p.account_id ORDER BY p.id`,
++	} {
++		rows, err := database.QueryContext(ctx, query)
++		if err != nil {
++			log.Fatal(err)
++		}
++		lines, err := db.Collect(rows, func(row db.Scanner) (string, error) {
++			var line string
++			err := row.Scan(&line)
++			return line, err
++		})
++		if err != nil {
++			log.Fatal(err)
++		}
++		for _, line := range lines {
++			fmt.Println(line)
++		}
++	}
++}
+diff --git a/checks/serve.sh b/checks/serve.sh
+new file mode 100755
+index 0000000..54b0652
+--- /dev/null
++++ b/checks/serve.sh
+@@ -0,0 +1,74 @@
++#!/bin/sh
++# Start or stop a server for the browser checks.
++#
++#   checks/serve.sh start NAME DIR ADDR   serve the app in DIR on ADDR with
++#                                         `go tool tram dev`
++#   checks/serve.sh build DIR             compile the app in DIR once, as
++#                                         work/board-server, and with
++#                                         checks/counted as work/board-counted
++#   checks/serve.sh run NAME DIR ADDR     run the binary on the database in
++#                                         DIR. Run it twice with two names and
++#                                         addresses for two server processes
++#   checks/serve.sh stop NAME             stop the server started as NAME
++#
++# The log and process ID go to work/NAME.log and work/NAME.pid. Only the
++# process recorded there is stopped. Set up the Go environment first, as
++# board/PINS.md describes.
++#
++# The demo's sign-ins are development accounts. `tram dev` marks its server
++# as a development one, and `run` sets the same mark. With
++# BOARD_SERVER=work/board-counted it runs the counting binary, which lists
++# its SQL statements in work/NAME.sql.
++set -e
++root=$(cd "$(dirname "$0")/.." && pwd)
++mkdir -p "$root/work"
++case "$1" in
++build)
++  dir=$(cd "$2" && pwd)
++  (cd "$dir" && go build -o "$root/work/board-server" .)
++  # The counting command imports the app's internal packages. The overlay
++  # builds it as part of the app without adding it to the app.
++  printf '{"Replace": {"%s/cmd/counted/main.go": "%s/checks/counted/main.go"}}\n' "$dir" "$root" > "$root/work/overlay.json"
++  (cd "$dir" && go build -overlay "$root/work/overlay.json" -o "$root/work/board-counted" ./cmd/counted)
++  echo "built work/board-server and work/board-counted from $dir"
++  ;;
++start|run)
++  name=$2 dir=$3 addr=$4
++  cd "$dir"
++  if [ "$1" = start ]; then
++    ADDR="$addr" nohup go tool tram dev > "$root/work/$name.log" 2>&1 &
++  else
++    case "${BOARD_SERVER:=$root/work/board-server}" in /*) ;; *) BOARD_SERVER=$root/$BOARD_SERVER ;; esac
++    : > "$root/work/$name.sql"
++    ADDR="$addr" BOARD_SQL_LOG="$root/work/$name.sql" _TRAM_DEV_MARKER=checks nohup "$BOARD_SERVER" \
++      > "$root/work/$name.log" 2>&1 < /dev/null &
++  fi
++  echo $! > "$root/work/$name.pid"
++  for i in $(seq 1 120); do
++    code=$(curl -sS --noproxy '*' -o /dev/null -w '%{http_code}' "http://$addr/" 2>/dev/null || true)
++    if [ "$code" = 303 ]; then
++      echo "$name ready on $addr (pid $(cat "$root/work/$name.pid"))"
++      exit 0
++    fi
++    sleep 1
++  done
++  echo "$name did not start"
++  cat "$root/work/$name.log"
++  exit 1
++  ;;
++stop)
++  name=$2
++  pid=$(cat "$root/work/$name.pid")
++  kill "$pid" 2>/dev/null || true
++  for i in $(seq 1 40); do
++    [ -d "/proc/$pid" ] || break
++    sleep 0.5
++  done
++  rm -f "$root/work/$name.pid"
++  echo "$name stopped"
++  ;;
++*)
++  echo "usage: serve.sh start|run NAME DIR ADDR | build DIR | stop NAME" >&2
++  exit 2
++  ;;
++esac
+diff --git a/checks/trial.sh b/checks/trial.sh
+new file mode 100755
+index 0000000..83eaabc
+--- /dev/null
++++ b/checks/trial.sh
+@@ -0,0 +1,30 @@
++#!/bin/sh
++# Copy the app for trials that change data.
++#
++#   checks/trial.sh          refresh the source in work/trial/board
++#   checks/trial.sh --data   also replace the trial database with a copy of
++#                            board/tram.sqlite3 and migrate the copy, as an
++#                            upgrade would (stop the trial's servers first)
++#   checks/trial.sh --old    unpack the handed-over app into work/old/board
++#
++# The trial keeps its own tram.sqlite3, so board/tram.sqlite3 stays as it is.
++set -e
++root=$(cd "$(dirname "$0")/.." && pwd)
++cd "$root"
++if [ "$1" = --old ]; then
++  rm -rf work/old
++  mkdir -p work/old
++  git archive "$(git rev-list --max-parents=0 HEAD)" board | tar -x -C work/old
++  echo "handed-over app in work/old/board"
++  exit 0
++fi
++mkdir -p work/trial/board
++find work/trial/board -mindepth 1 -depth -not -name '*.sqlite3*' \( -type f -o -type l \) -delete
++tar -C board --exclude='*.sqlite3*' -cf - . | tar -C work/trial/board -xf -
++if [ "$1" = --data ] || [ ! -e work/trial/board/tram.sqlite3 ]; then
++  rm -f work/trial/board/tram.sqlite3*
++  cp -p board/tram.sqlite3 work/trial/board/tram.sqlite3
++  (cd work/trial/board && go tool tram db:migrate)
++  echo "trial database copied from board/tram.sqlite3 and migrated"
++fi
++echo "trial app in work/trial/board"

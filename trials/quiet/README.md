@@ -111,9 +111,13 @@ python3 -m trials.quiet.measure                      # every observation, about 
 python3 -m trials.quiet.measure --only quiet         # observation 1
 python3 -m trials.quiet.measure --app ../copy/board  # judge another copy
 python3 -m trials.quiet.measure --only fresh --only away --control deaf
+python3 -m trials.quiet.measure --only direct --direct-wait 75   # time an app's slow check
+python3 -m trials.quiet.measure --only crossed       # two saves at one moment
+QUIET_TIMELINE=1 python3 -m trials.quiet.measure --only crossed   # and each server's statements around a slow pair
+go -C board test -count=1 -v ../trials/quiet/crossed_test.go      # the same without a browser or an app
 ```
 
-The last line is the second control. The reader's pages load and submit
+The fourth line is the second control. The reader's pages load and submit
 forms but can never check again. It must end with observations 4 and 7
 outside their budgets.
 
@@ -133,3 +137,12 @@ on the old app, before reading either maintainer's work.
   more title. A removed reader who is connected again is the sharper
   case.
 * Observation 8 signs out twice, once through each process.
+* Three cases were added that the plan does not list: `deploy`,
+  `handover` and `crossed`. Each is reported apart from the ten
+  observations. The last two were written after reading the
+  maintainers' designs, to break them.
+* `--direct-wait` lets observation 6 wait longer than 12 seconds, to
+  time an app's slow check.
+* [`crossed_test.go`](crossed_test.go) is not part of the plan. It
+  [records a fault](observations.md#a-transaction-that-reads-first-fails-at-once)
+  in how the pinned Tram opens SQLite.
