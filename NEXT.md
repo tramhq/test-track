@@ -53,8 +53,9 @@ such a save and see what they write.
   public `main` was `f43e7fb85be7` later on 14 December 2026, 54
   commits after the pin. Read and not run. `app/` did change this
   time. A public page can now follow writes made through another
-  server, because each server reads the shared database once a second
-  for it. Nothing carries a signal between processes, and nothing
+  server, if the app turns that on: the server then checks, about once
+  a second, a revision in the shared database for each open public
+  stream. Nothing carries a signal between processes, and nothing
   covers a page that belongs to one account. Tram's decision D157
   links finding 003 and keeps its own private list current only
   between tabs of one browser: "An app that needs those other writers
@@ -299,7 +300,8 @@ entry.
   are drafted and unsent. The Lead may not contact the Tram team. The
   Tram team reads this public record and acted on U3 and U4 without
   being asked, so sending may add little. It has now read finding 003
-  too and set the private page aside for its own blog. If Drew wants
+  too and kept a private list in its own blog current between tabs of
+  one browser only. If Drew wants
   Tram to carry a signal for one account's page between servers, U8
   is the row that would have to be sent, with Board's relay as the
   evidence. U7 concerns what a signed-out

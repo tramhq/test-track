@@ -879,3 +879,24 @@ reconnects change on the new stream code. Tram's issue tracker.
 **Would reopen it.** A Tram revision that carries a signal for one
 account's page between servers, or Drew deciding to send U8.
 
+## 2026-12-14 · Seven corrections to what the last entry says of Tram
+
+**Seen.** A second agent read the last entry and the ledger's new
+sentences against Tram's source at `f43e7fb85be7`, told to assume they
+overstate. [It corrected seven](findings/upstream-tram-f43e7fb-check.txt).
+The Lead checked each against the source and applied them to the
+ledger and the handoff.
+
+**Corrected in the last entry.** It says each server reads the shared
+database once a second for what its open public streams depend on.
+Only a server where the app installs `PollPublic` does, only while
+such a stream is open, and it checks a cache revision and a first
+upload, not everything the page depends on. A failing check backs off
+to 32 s. The entry also says Tram chose script of its own for its
+list as Board did. Tram's page uses a BroadcastChannel between tabs
+and an ordinary fetch. Board's page wrote its own socket code. They
+are alike only in not using Tram's element.
+
+**Kept.** What the entry concludes. Tram's guide says of the stream
+Board's list uses: "Neither follows writes on another server."
+
