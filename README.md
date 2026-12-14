@@ -37,6 +37,16 @@ Board runs as two server processes on one database. An open My pins page asked f
 * [Inspect both rounds, the saved attempts and the two faults](trials/quiet/observations.md).
 * [See what three blind reviewers found wrong](trials/quiet/reviews/README.md) and what was done about each point.
 
+## Fourth trial — invite people with a link
+
+A manager wants a link that lets a set number of people join a board and can be replaced if it gets out. Two maintainers each got Board and [her request](trials/invite/request.md). The join has to read before it writes, which on two processes is where Tram used to fail at once. Then two more maintainers got one of the results and a complaint in the manager's words.
+
+**[Fourth finding](findings/004-invite-link.md)** — The copy that reads first kept its limit in 240 crossed pairs on the Tram that changed, and showed an error page in 29 or 30 of 30 without that change. The other copy passed every count and could still tell a person it had just let in that the link does not work. Both inheriting maintainers answered the complaint and left a test that fails on the code they were handed.
+
+* [Inspect both rounds, the four saved copies and every session's output](trials/invite/observations.md).
+* [See how the judging program was wrong twice](trials/invite/observations.md#what-the-program-still-cannot-see) and what still gets past it.
+* [Build the folders again](trials/invite/rebuild.md) from what is saved here.
+
 ## Run the two starting checks
 
 From the repository root, check the evaluator offline with Python 3.10 or newer.

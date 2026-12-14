@@ -1059,3 +1059,78 @@ agrees with it.
 
 **Would reopen it.** A run on Board at a newer pin that prints a line
 the corrected row does not predict.
+
+## 2026-12-14 · The invitation trial is judged, and what Board does next
+
+**Seen.** Three reviewers and a checker judged the second round, each
+from a brief alone, in sessions 58 to 92. Their returns are under
+`trials/invite/second/reports` as returned. Copies C and D both pass
+R1 to R4 of [the second round's plan](trials/invite/second/README.md#decide-what-a-pass-means).
+Copy A, run again by a program changed a third time, fails
+observation 5 in 3 races of 20 and the measurement with no timing 5
+times of 5. Copy B passes everything again. [The observations](trials/invite/observations.md#what-the-reviewers-found)
+have every number and [finding 004](findings/004-invite-link.md) says
+what follows.
+
+**Checked by the Lead.** The verdict lines of sessions 59, 60, 65, 66,
+69, 80, 81 and 92, the ledger rows of 58 to 92 and the twenty-run
+summaries of R4, each read in the saved output and held against the
+report that cites it. The Lead ran no session. The program's 93 unit
+tests pass in this repository.
+
+**Decided: copy C's extra sentence passes R1.** Copy C tells a member
+at a replaced address "This invite link has been replaced. It lets
+nobody else in. You stay on Night market and need no new link." R1
+forbids a page that says the link does not work. The program passes
+the page because the adapter lists the sentence as accepted, and a
+reviewer and the checker both said that is a judgement. The Lead's:
+the report was about a person who could not tell whether they were
+in, and this page tells them. A stricter reading would fail it. The
+verdict is marked as the Lead's wherever it is given.
+
+**Decided: two requests and four smaller rows for Tram.** F1 met a
+second independent builder and is now U11. Four maintainers of four
+sent a form without a valid token and none found Tram's helper for
+it. That is U12, though all four were in one trial, because the four
+worked apart on two different tasks. F9, F10 and F11 are friction
+met inside this trial only. I5 records that every two-server test in
+Board runs on a harness Board owns. Nothing was sent.
+
+**Decided: Board takes copy B, on a branch of its own.** The vision
+says to keep one application alive and let membership changes
+interact, and a join by link is a new way to gain access. Copy B and
+not copy D, for one reason: copy B's join reads
+before it writes, so Board's own tests would then lean on Tram's
+transaction at every pin move. Copy D keeps copy A's save, which
+writes first and passed without Tram's change. What copy B leaves
+open is written in [the handoff](NEXT.md#reviewer-only): a member at
+a replaced address is told the link does not work, and nothing limits
+tries. Nobody has reviewed its code.
+
+**Decided: the pin moves before the backup trial runs.** The backup
+plan names the pin of 14 December. Tram is 75 commits past it after
+one day and is working on SQLite's connections now, by its decisions
+D166 and D167. A result on a pin Tram has left tells its team less,
+and U10 cannot be verified until the pin moves. The plan's one line
+changes, with an entry here, before any run.
+
+**The Lead's expectations.** Two of three were wrong in the first
+round and five of six in the second. They were written down so that
+a result could not be bent toward them, and that is all they were
+good for.
+
+**Moved.** The blocks that build the reviewers' folders left the
+handoff for [a page in the trial's folder](trials/invite/rebuild.md).
+Its export names Board's commit, where the handoff's recipe took the
+newest. The Lead ran the export as it now stands and the app came out
+file for file the one the reviewers judged from.
+
+**Not checked.** No person has repeated a run. Each session ran once.
+The Lead did not run copy B as part of Board, and did not run the
+rebuild page's second and third blocks again after moving them.
+
+**Would reopen it.** A session of the saved program, run again from
+the rebuild page, that gives another verdict for any copy. A person at
+a replaced address in copy C who reads its sentence as "you are not
+in". A code review of copy B that finds its join wrong in a way no
+observation looked at.

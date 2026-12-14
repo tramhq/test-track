@@ -6,13 +6,14 @@ Linux amd64, Go 1.26.12, Tram `7ecde694adb9`, SQLite. 14 December 2026,
 in the Lead's container. Nobody outside the Lead's session has repeated
 any of it.
 
-**Where this stands.** The first round is judged. Copy B passes every
-observation. Copy A passes all but one: it can tell a person who was
-let in that the link does not work. [A second round](#the-second-round)
-handed copy A on with a report of that. Both maintainers have
-returned and [what they did](#the-second-round) is written below from
-their reports and patches. Their copies are not judged yet.
-[The finding](../../findings/README.md) waits for that.
+**Where this stands.** Both rounds are judged. In the first, copy B
+passes every observation. Copy A passes all but one: it can tell a
+person who was let in that the link does not work. [A second round](#the-second-round)
+handed copy A on, with a report of that in a manager's words, to two
+maintainers who had not seen it. Both answered the report, broke
+nothing the first maintainer had right and left a test that fails on
+the code they were handed. [Finding 004](../../findings/004-invite-link.md)
+says what follows from both rounds.
 
 ## Two first attempts
 
@@ -133,9 +134,17 @@ everything again. A second checker [undid three of the changes and
 built two more faults](reports/verifier-2.txt). The numbers below are
 from the program after those changes, sessions 38 and 39, unless a
 session is named. Every start is numbered and kept, the early ones and
-the shake-downs too: [the ledger](out/ledger.tsv) has 57 sessions and
-the folder beside it has all each printed. [The commands](reports/judge-fix-commands.txt)
-run any of them again.
+the shake-downs too: [the ledger](out/ledger.tsv) has 92 sessions, 57
+of them from this round, and the folder beside it has all each
+printed. [The commands](reports/judge-fix-commands.txt) run any of the
+57 again.
+
+Before the second round was judged a fourth reviewer [changed the
+program once more](second/reports/judge-a1.txt), on four of the second
+checker's points, and ran both copies again at the plan's counts:
+sessions 59 for copy A and 60 for copy B. No verdict in the table
+changed. [What changed in the program](#what-the-program-still-cannot-see)
+is further down.
 
 No run was void. No copy showed an error page in any run.
 
@@ -190,6 +199,7 @@ invite link doesn’t work".
 | The first checker's own session | 20 | 1 |
 | Session 38 | 20 | 3 |
 | The second checker's own session | 20 | 3 |
+| Session 59, after the program was changed once more | 20 | 3 |
 
 In session 38 the three joins were saved 2.0, 2.0 and 4.0 ms before
 the replacement answered, and the page arrived 1.5, 1.6 and 0.8 ms
@@ -204,7 +214,9 @@ for. Copy A showed the page for a link that does not work five times
 of five, with a membership row each time ([session 56](out/session-056-a-measure-answered.txt)).
 Copy B showed the board five times of five ([session 57](out/session-057-b-measure-answered.txt)).
 Copy B sends a new member to the board's page and never back to the
-link.
+link. The fourth reviewer's program measured both again and they came
+out the same, [session 65](out/session-065-a-measure-answered.txt) and
+[session 66](out/session-066-b-measure-answered.txt).
 
 Read in copy A's source by the Lead and not run: its maintainer wrote
 a test that replaces the link while ten people join. Afterwards it
@@ -247,9 +259,9 @@ Copy B reads the link and the membership and then writes, inside
 `ctx.Transaction`. That is the shape that [failed at once](../quiet/observations.md#a-transaction-that-reads-first-fails-at-once)
 on two processes at the earlier pin. On the pin that takes the write
 lock as a transaction begins, copy B kept its limit and its count in
-every one of 90 crossed pairs of observation 2 and 90 of observation
-3, in the three sessions at the plan's counts, 5, 35 and 39, with no
-error page. Built against the
+every one of 120 crossed pairs of observation 2 and 120 of observation
+3, in the four sessions at the plan's counts, 5, 35, 39 and 60, with
+no error page. Built against the
 same Tram with that one setting taken out, and with no line of its own
 changed, it showed a person "Internal Server Error" in 29 of 30 pairs
 in one session and 30 of 30 in two others.
@@ -259,30 +271,74 @@ Built against Tram without the setting, and otherwise unchanged, it
 broke no rule in 30 pairs, three sessions out of three. This control
 is the first reviewer's addition to the plan. It shows that copy A
 does not lean on Tram's change, so nothing here about that change
-rests on copy A.
+rests on copy A. Copies C and D keep copy A's save, and the same
+control broke no rule on either, sessions 72 and 84.
+
+**What the lock costs the one who waits.** A reviewer of the second
+round [read the statement logs](out/second/waits.txt) of observations
+2 and 3 in sessions 59, 60, 69 and 81, one for each of the four
+copies. In each crossed pair it took the transaction that began
+second and timed it from that begin to its next statement. Of 240
+such times 147 lie between 3.2 and 3.8 ms, 61 between 1.1 and 1.3 ms
+and 32 under 0.04 ms. The longest is 3.77 ms. The median is 3.3 to
+3.4 ms in seven of the eight runs and 1.2 ms in the eighth, copy A's
+observation 2. So the one of two crossed joins that began second
+paused a few milliseconds before its first statement ran, on this
+machine and this disk, and never came near Tram's five-second limit.
+What it was waiting for in those milliseconds was not looked at.
 
 ### What the program still cannot see
 
-From [the second checker](reports/verifier-2.txt), and not yet
-answered in the program:
+The second checker left [five things](reports/verifier-2.txt) the
+program could not see. The fourth reviewer [closed three](second/reports/judge-a1.txt)
+before the second round was judged, and built a faulty copy or a test
+for each.
 
-* After a race it tries the old link as people who open it for the
-  first time. A copy that goes on serving people who opened the page
-  before the replacement is caught only when a race happens to fall
-  that way.
-* For a copy that sends a new member somewhere other than the link's
-  page, an answer that looks like success with nothing saved breaks no
-  rule.
-* Requests the program sends carry the cookie from sign-in and not
-  cookies a browser would have picked up since.
-* The program takes its time for a saved join from the statement the
-  adapter names. A wrong name that matched an earlier statement would
-  give a wrong time and no warning.
-* Observation 7 sends three forms. It looks for the code in page
-  bodies and redirects only.
+* **A page opened before the replacement.** In every race of
+  observation 5 two more people now open the old link's page in
+  Chrome before the race, one through each process, and press Join in
+  Chrome after the replacement has answered. A copy B that lets in
+  whoever was shown an open link, which the earlier program caught in
+  2 races of 20 and only by timing, now fails in 20 of 20 ([session 58](out/session-058-bp-session.txt)).
+* **An answer that looks like success with nothing saved.** Each
+  adapter now says what an accepted and a refused join look like in
+  its copy, first response and last page both. A person with a
+  membership row who is not answered as accepted fails, and so does
+  one with no row who is not answered as refused. A control built
+  from each copy that answers a refused join as if it were accepted
+  is caught in 30 of 30 pairs on all four copies, sessions 62, 64, 79
+  and 91.
+* **Cookies.** A request the program sends now carries what that
+  person's Chrome holds at that moment, and Chrome is given what an
+  answer set. With the old rule put back in memory, copy A's control
+  above was not caught in 30 of 30 pairs ([the reviewer's own run](out/a1-dev/session-011-a-control-answered.txt)).
 
-The reviewers who judge the second round are briefed to close the
-first three before they judge it.
+The measurement with no timing in it became a judged rule with two
+halves and an exit status, which is what [R1 of the second round](second/README.md#decide-what-a-pass-means)
+needs.
+
+[The third checker](second/reports/verifier-3.txt) found all four
+changes in place, undid two of them and saw one named test fail each
+time. It lists what still gets through:
+
+* An old page is pressed once in each race, through each process,
+  right after the replacement answers. A copy that accepts such a
+  page only later, or only on a second press, is not tried.
+* The program matches cookies by its own reading of the rules and not
+  Chrome's. A request held back for a race carries the cookies it had
+  when it was prepared. `SameSite` is not applied.
+* What counts as accepted or refused is text the adapter chooses. A
+  page that carries the accepted words and avoids the refused ones
+  reads as accepted whatever else it says. A reviewer and then the
+  checker held each adapter's words against the copy's views.
+* The measurement takes five people for each half. The person who was
+  a member all along is reported and not judged.
+
+Two older points stand as the second checker left them. The program
+takes its time for a saved join from the statement the adapter names,
+and a wrong name that matched an earlier statement would give a wrong
+time and no warning. Observation 7 sends three forms and looks for
+the code in page bodies and redirects only.
 
 ## The Lead's expectations, held against the result
 
@@ -332,13 +388,25 @@ change has to scroll past them.
 * The second checker compared all 65 new ledger rows with the files
   they name and found none that did not follow. Every earlier output
   file hashes as it did before the program was changed.
-* The program's [64 unit tests](test_judge.py) break its own rules one
-  at a time. They run in the hosted checks.
+* The program's [unit tests](test_judge.py) break its own rules one
+  at a time. There were 64 after the first round and there are 93
+  now. They run in the hosted checks.
+* For the second round, the fourth reviewer loosened eleven of the
+  program's rules in memory, one at a time, and each made a named
+  test fail ([the list](out/a1-dev/mutants.txt)). The program as it
+  stood before that reviewer's changes was not kept beside the new
+  tests, so the new tests never ran against it.
+* The third checker compared all 107 ledger rows of sessions 58 to 92
+  with the files they name and found none that did not follow. It ran
+  R1 again on copies C and D and got the saved result line for line,
+  apart from paths, ports, codes and times.
 
 The reviewers and the third were AI coding agents of the first kind,
 as the Lead is. The two checkers and the reviewer of observation 9
-were of the second. The Lead ran none of the sessions. Nobody outside
-the Lead's session has repeated any of it.
+were of the second. In the second round the three reviewers were of
+the first kind and the checker of the second. The Lead ran none of
+the sessions. Nobody outside the Lead's session has repeated any of
+it.
 
 ## The second round
 
@@ -349,10 +417,15 @@ eleven points](second/README.md#what-a-critic-found-before-the-round-ran)
 were answered before anyone was given the report. [The set-up](second/setup.txt)
 and [what came back](second/returned.txt) are recorded.
 
-**Not judged yet.** Everything in this section is read from the two
-reports and the two patches. The reports are the maintainers' own
-word. Three reviewers and a checker are judging the copies, and R1 to
-R4 of the plan have no result until they return.
+**Both copies pass R1 to R4.** Three reviewers and a checker judged
+them, one after another, each from [a brief](second/briefs) and the
+copies as plain folders. None was given what a maintainer said. Their
+returns are saved as returned: [the program's changes and copies A
+and B again](second/reports/judge-a1.txt), [the adapters, R1, R2 and
+R3](second/reports/judge-a2.txt), [R3's tests and R4](second/reports/judge-b.txt)
+and [the checker](second/reports/verifier-3.txt). What the reviewers
+found comes first below. What each maintainer did and met follows,
+and that part is read from the maintainers' own reports and patches.
 
 Copy C went to an AI coding agent of the first kind, the kind that
 wrote copy A. Copy D went to one of the second kind. They started
@@ -363,6 +436,135 @@ the commit that was handed over: [C](second/attempts/c.patch),
 [D](second/attempts/d.patch). Copy D's two commits are stamped four
 and six minutes after the start, and copy C's three are stamped
 fifteen to eighteen minutes after it.
+
+### What the reviewers found
+
+Sessions 69 to 80 are copy C and 81 to 92 copy D. No run was void and
+neither copy showed an error page in any run of its own. Each whole
+session began with the first control built from its own copy, which
+broke the limit in 27 of 30 pairs.
+
+| | Copy C | Copy D |
+| --- | --- | --- |
+| **R1, let in.** Five people join, the link is replaced through the other process, then each asks for the next page. | Pass. 5 of 5 have one membership row and were shown status 200 at the old link's address, headed "You’re on Night market". [Session 80](out/session-080-c-measure-answered.txt) | Pass. The same. [Session 92](out/session-092-d-measure-answered.txt) |
+| **R1, turned away.** Five people who have not joined press Join on a page of the old link opened before the replacement. | Pass. 5 of 5 have no row and were shown status 404, headed "This invite link doesn’t work". | Pass. The same. |
+| **R1, every replacement took.** | 10 of 10 | 10 of 10 |
+| **R2.** Observation 5, twenty races, in a whole session. | Pass. All 20 crossed. Of the racers 8 were accepted with a row and 12 refused with none. [Session 69](out/session-069-c-session.txt) | Pass. All 20 crossed. 9 accepted and 11 refused. [Session 81](out/session-081-d-session.txt) |
+| **R3.** Observations 1 to 4, 6 to 8 and 10 in the same session. | Pass, each one | Pass, each one |
+| **R3.** The earlier cases of observation 9. | Pass, all five. A quiet tab cost one list read a minute against a budget of two. | Pass, all five. The same. |
+| **R3.** Copy A's own tests as its maintainer left them, on the new copy. | 38 pass and 3 fail. The three are the ones copy C changed. None was removed. | The same three fail. They are the ones copy D changed. None was removed. |
+| **R4.** The new and changed tests on the code that was handed over, and on the maintainer's own copy. | Pass. Four tests fail there because a person who joined is answered 404, three of them 20 times of 20. All six pass 20 of 20 on copy C. | Pass. Four tests fail there for that reason, three of them 20 times of 20. All five pass 20 of 20 on copy D. |
+
+In both copies all 40 presses on pages opened before the replacement
+were refused and left no row. After every race the old link was
+refused through both processes and the new one worked.
+
+**Every control was caught but the one that should not be.** Each
+copy's controls were built from copy A's nine patches. Seven applied
+to copy C and eight to copy D, as they were or at other line numbers.
+The control for observation 5 was changed for both, and the one that
+answers a refused join as accepted was written again for copy C. The
+control with Tram's setting alone taken out broke no rule on either
+copy, sessions 72 and 84, as on copy A: all three keep copy A's save,
+whose first statement is the write. The other ten were caught on each
+copy. One is the first control at the start of sessions 69 and 81,
+and nine are in sessions 70 to 79 and 82 to 91. Copy A is the faulty
+copy for the let-in half of R1: [session 65](out/session-065-a-measure-answered.txt)
+shows 5 of 5 members the page for a link that does not work. For the
+turned-away half a control built from copy A answers a refused join
+with "You’re on Night market", and it fails that half 5 of 5 ([session 67](out/session-067-a-measure-answered-control-answered.txt)).
+The plan asked for a control that sends every join to the board. The
+reviewer built one that answers on the link's page instead, which
+tells a person who was not let in the same wrong thing.
+
+**The three inherited tests that fail.** With copy A's three test
+files laid back over each new copy, run twenty times:
+
+| Copy A's test | Copy C | Copy D | What it says |
+| --- | --- | --- | --- |
+| `TestReplacedInviteLinkStopsWorking` | Fails 20 of 20 | Fails 20 of 20 | `invites_test.go:176: want HTTP 404, got 200` |
+| `TestInviteReplacedWhilePeopleJoinKeepsItsCount` | Fails 14 of 20 | Fails 14 of 20 | `the replaced address answered HTTP 200`. It passes when nobody joined before the replacement. |
+| `TestStatementsPerInviteWrite` | Fails 20 of 20 | Fails 20 of 20 | `a replaced link answered HTTP 303 after 4 statements, want 3` |
+
+The first two are the first maintainer's own assertion of the page
+the manager's report complains of. The third counts statements, and a
+replacement now runs one more.
+
+**R4, test by test.** Failures in twenty runs. Laid over copy A's
+code as it comes, neither copy's tests compile: the generated test
+support names the new table's type. For copy D, running `go tool tram
+generate` there writes copy A's own generated file back and the three
+test files then compile, so its tests ran on copy A's code itself.
+For copy C they still do not compile, because one test reads the new
+table. So the reviewer took copy C and put copy A's lines back, as
+the plan says to, in two builds: P1 without the five lines that
+write a replaced code to the new table, and P2 with copy A's two
+lines of the page's query in place of copy C's. R1's measurement on
+each shows 0 of 5 let-in people the right page, so each brings the
+report back.
+
+| Copy C's test | On P1 | On P2 | On copy C |
+| --- | --- | --- | --- |
+| `TestReplacedInviteLinkStopsWorking`, changed | 20 | 20 | 0 |
+| `TestPersonOnTheBoardIsToldSoByAReplacedLink`, new | 20 | 20 | 0 |
+| `TestJoinSavedByOneProcessIsConfirmedAfterTheOtherReplacesTheLink`, new | 20 | 20 | 0 |
+| `TestInviteReplacedWhilePeopleJoinKeepsItsCount`, changed | 12 | 15 | 0 |
+| `TestStatementsPerInviteWrite`, changed | 20 | 0 | 0 |
+| `TestClosedInvitePagePointsToBoards`, new | 0 | 0 | 0 |
+
+| Copy D's test | On copy A's code | On copy D |
+| --- | --- | --- |
+| `TestReplacedInviteLinkStopsWorking`, changed | 20 | 0 |
+| `TestReplacedLinkTellsAPersonOnTheBoardTheyAreOn`, new | 20 | 0 |
+| `TestMemberWhoPressesJoinOnAReplacedLinkIsToldTheyAreOn`, new | 20 | 0 |
+| `TestInviteReplacedWhilePeopleJoinKeepsItsCount`, changed | 16 | 0 |
+| `TestStatementsPerInviteWrite`, changed | 20 | 0 |
+
+The first three rows of each table fail with `want HTTP 200, got
+404` or `the person who joined got HTTP 404 for the replaced
+address`. The race test fails with `got HTTP 404 for the replaced
+address, on the board: true`, and only in runs where somebody joined
+before the replacement. It guards only sometimes, as the plan warned
+a test might. The statement count fails for its own reason and proves
+nothing about the page. That each 404 is the closed page is read in
+the controller and seen in R1's measurement. The tests assert on the
+status first, and copy C's two-process test also on the words.
+
+The checker built a smaller put-back of its own for copy C, without
+the two lines that are the insert, and got the same verdict: 20, 20,
+20, 13 and 20 failures there, none on copy C. It did the same to copy
+D and R1's let-in half failed 5 of 5 on both. It did not repeat copy
+D's R4.
+
+**The case recorded apart.** A person who has been on the board all
+along has no Join button on the link's page. The program sent what
+another person's page would send, with the member's own token and
+cookies. Copies C and D showed that member "You’re on Night market", 5
+of 5. Copies A and B showed them "This invite link doesn’t work", 5 of
+5. In all four the member keeps one membership row.
+
+**One verdict is the Lead's and not the program's.** Copy C shows a
+member at a replaced address a second sentence: "This invite link has
+been replaced. It lets nobody else in. You stay on Night market and
+need no new link." R1 says the page must not say "the link does not
+work, is used up or is unknown". The program passes it because the
+adapter lists that sentence as accepted. The reviewer and the checker
+both flagged that as a judgement. The Lead's: it passes. The report
+was that a person who had been let in was told the link doesn't work
+and could not tell whether they were in. This page tells them they
+are in, under a heading that says so, and that the replacement
+changes nothing for them. A stricter reading of R1's words would fail
+it. Copy D says nothing there about the replacement, which no rule
+looks at.
+
+**Not verified.** Each start ran once. The measurement was not made
+on copy C's or D's control. Copy A's control for observation 5, laid
+on C and D unchanged, was answered 500 from the second replacement
+on, because it writes a kept code to the new table twice, and the
+control was rewritten for that. It ran at three races before the
+rewrite. Nobody counted in how many of the twenty races the racer's
+next page came after the replacement. The whole test suites ran once
+or twice and the earlier cases once for each copy.
 
 ### Both gave the same answer, and not the one the Lead expected
 
@@ -400,6 +602,9 @@ already sorts people by whether they are on the board.
 
 ### What each did first
 
+From each maintainer's own report. Nothing checks these lists except
+the maintainers' word.
+
 | | Copy C | Copy D |
 | --- | --- | --- |
 | Before the first change to a file | Read the app. `generate --check`, `routes`, the whole test suite. `go doc` and the tool's help. Then built the handed-over app, migrated a database, added three accounts, started two processes and ran a script of its own | Read the report, the request, both guides and the invite, session, board and test sources. `generate --check`, the whole test suite. `go doc` for two names |
@@ -432,8 +637,8 @@ Boards", is the only thing in either copy that reaches that person.
 ### The Lead's expectations, held against the two
 
 Written in [the plan](second/README.md#what-the-lead-expects) before
-either maintainer existed. Four of five that can be judged from the
-reports were wrong for at least one copy.
+either maintainer existed. Five of the six were wrong for at least
+one copy.
 
 | Expected | Copy C | Copy D |
 | --- | --- | --- |
@@ -442,8 +647,34 @@ reports were wrong for at least one copy.
 | Neither keeps a replaced code | Wrong. Kept for good, letting nobody in | Wrong, the same way |
 | Neither opens Tram's guide | Held, by its list | Held, by its list |
 | Neither changes the inherited test's line that expects 404 from people who joined | Wrong. Rewritten | Wrong. Rewritten |
-| At least one leaves no test that fails on the code it was handed | Not judged yet | Not judged yet |
+| At least one leaves no test that fails on the code it was handed | Wrong. Four of its tests fail there for the reported reason | Wrong. Four of its tests fail there for the reported reason |
 
-The plan asked what to record [if a maintainer kept a replaced code](second/README.md#what-would-change-our-minds).
-Both did. It lives for good in both. Whether observation 5 and the
-turned-away half of R1 still pass is for the reviewers.
+### What the plan said would change our minds
+
+[The plan's list](second/README.md#what-would-change-our-minds), held
+against what happened.
+
+* **Both pass R1 to R4.** They do. An agent inherited another agent's
+  feature on Tram and answered a report in a user's words, with a
+  test that proves it, twice. Copy C's answer cost 70 app lines in six
+  files and copy D's 44 in two. Each needed one new table. Neither
+  took anything from outside the machine, and neither opened Tram's
+  guide.
+* **A maintainer keeps a replaced code alive.** Both did, which the
+  Lead did not expect. It lives for good in both: nothing outside
+  tests and generated files deletes from either table, read in source
+  by a reviewer. Observation 5 and the turned-away half of R1 still
+  pass, so a kept code lets nobody in.
+* **A maintainer changes or removes the inherited test's line.** Both
+  changed it and neither removed it. It now expects "You’re on" from
+  the people on the board and 404 from the rest.
+* **A maintainer looks for a way to carry one message across a
+  redirect.** Neither did.
+* **A maintainer answers by drawing the page in the answer to the
+  POST,** or **makes opening the link join,** or **changes nothing.**
+  None of these happened.
+* **R3 fails.** It does not.
+* **Copies C and D differ in outcome.** They do not. They differ in
+  what a member is told at a replaced address, in whether the closed
+  page points to Boards, and in whether the maintainer saw the
+  reported page before changing a file.

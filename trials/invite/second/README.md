@@ -2,6 +2,12 @@
 
 [The trial's plan](../README.md) · [What the first round showed](../observations.md) · [The report](report.md) · [Handoff](../../../NEXT.md)
 
+**It ran on 14 December 2026.** [What the reviewers found](../observations.md#what-the-reviewers-found) ·
+[Finding 004](../../../findings/004-invite-link.md). This page is the
+plan as it stood before either maintainer existed. Where it says to
+follow the handoff's recipe, [the rebuild page](../rebuild.md#export-board-as-the-maintainers-got-it)
+now has that recipe, with Board's commit named.
+
 **Decision before running.** Written on 14 December 2026, after the
 judging program's first run and before its fixes came back. Nobody has
 been given the report. A critic read this page before it ran and

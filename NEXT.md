@@ -1,24 +1,44 @@
-# Next assignment · a save that reads before it writes
+# Next assignment · Board takes the invite link, then its pin moves
 
-**Can a Board maintainer add a rule that must read before it saves, and
-keep it correct on two server processes?** On the Tram Board used
-until 14 December 2026 such a save [failed at once](trials/quiet/observations.md#a-transaction-that-reads-first-fails-at-once)
-when another process was writing. Tram changed that within hours of
-our finding, and Board's pin has moved to the Tram that holds the
-change. Board's own code has since answered what a reviewer found in
-it. What is left before the question can be asked is under
-[In flight](#in-flight). Then give a maintainer a feature that needs
-such a save and see what they write.
+**The invitation trial is done and Board does not have the feature
+yet.** [Finding 004](findings/004-invite-link.md) says what it showed:
+a join that reads before it writes now holds on two processes, and
+the one fault found was an app's own. Three pieces of work follow, in
+this order, each on a branch of its own. Board takes one maintainer's
+invite link, with a code review nobody has given it. Board's pin moves
+to public Tram, which is 75 commits ahead and has answered a third
+request. Then [the backup trial](trials/backup/README.md) runs on the
+new pin. [Next step](#next-step) has the first of the three.
 
 [Lead instructions](AGENTS.md) · [Why we got here](LOG.md) · [Baselines](BASELINES.md) · [Asked of Tram](findings/upstream.md)
 
 ## State
 
-* Three findings stand. [Personal pins](findings/001-personal-pins.md)
+* Four findings stand. [Personal pins](findings/001-personal-pins.md)
   separates the saved preference from current access. [Delayed titles](findings/002-delayed-titles.md)
   checks the responses and the final screen independently. [The quiet list](findings/003-quiet-list.md)
   keeps My pins current across two processes with a signal and a relay
-  that Board owns.
+  that Board owns. [The invite link](findings/004-invite-link.md)
+  shows Tram's transaction holding under a join that reads first, and
+  an agent answering a user's report on code another agent wrote.
+* **The invitation trial ran on 14 December 2026 and nothing of it is
+  in Board.** Four copies of Board exist only as patches under
+  `trials/invite`. Copy A and copy B are two maintainers' first
+  attempts. Copies C and D are copy A after two more maintainers
+  answered a report. Copy B passes every observation and is the only
+  one whose save leans on Tram's change. Copy A can tell a person it
+  has let in that the link does not work. Copies C and D answer that
+  with a table of replaced codes and pass everything, R1 to R4 of the
+  second round. [What was observed](trials/invite/observations.md),
+  with every session's output and the judging program. [One page](trials/invite/rebuild.md)
+  builds the folders again.
+* **The ledger for Tram gained two requests and four smaller rows.**
+  [U11](findings/upstream.md#requests): a route with a form cannot
+  have its table's name, and two builders tried that name first.
+  [U12](findings/upstream.md#requests): a refused form does not say
+  it was refused for its token. U4 is now seen from a feature a
+  maintainer wrote unprompted. F9 to F11 and I5 are in the same page.
+  Nothing was sent.
 * Board's code is as `672d8da` left it. `477507a` answered a code
   review's nine points, and `672d8da` answered the four code points
   of the review of the whole branch. Its guide, `board/PINS.md`, was
@@ -107,151 +127,24 @@ such a save and see what they write.
 * The Lead, both maintainers and the four blind reviewers of pull
   requests 2, 3 and 4 were AI coding agents of one kind. An auditor
   and a verifier of a second kind checked the answers to the review
-  of pull request 3. No person has repeated a run.
+  of pull request 3. In the invitation trial one maintainer of each
+  round, every checker and the reviewer of the earlier cases were of
+  the second kind. No person has repeated a run.
 * **The vision gained a question on 14 December 2026**, from Drew:
   [how far can one binary and a database take us?](VISION.md#how-far-can-one-binary-and-a-database-take-us)
   [benchmarks/](benchmarks/README.md) holds the method and a proposed
-  first trial. Nothing there has run. The pin move is done. The
-  invitation trial still comes first. The open questions below on the
+  first trial. Nothing there has run. The open questions below on the
   slow read, on PostgreSQL and on several copies are where it lands.
 
 ## In flight
 
-**The branch `trial/invite` is the work in flight.** It runs the
-invitation trial by [its plan](trials/invite/README.md). It was made
-from `main` at `8a0a057`, after the plans merged, and pushed before
-the app was exported. The steps, in order, each pushed when done. A
-step with no file to show for it has not happened.
-
-1. Export Board and make the two maintainers' folders. Shown by
-   `trials/invite/setup.txt`. Done.
-2. Two maintainers, one of each kind, work from the brief alone.
-   Shown by a report and a patch for each under `trials/invite/reports`
-   and `trials/invite/attempts`. Done.
-3. Fresh reviewers write the judging program and run it on both
-   copies. Shown by `trials/invite/judge.py`, its adapters and
-   controls, the saved output under `trials/invite/out` and four
-   returns under `trials/invite/reports`. Done once. A checker then
-   found [seven places](trials/invite/reports/verifier.txt) where the
-   program asserts less than the plan asks.
-4. A fresh reviewer fixes those seven and runs both copies again, by
-   [this brief](trials/invite/briefs/judge-fix.txt). A second checker
-   follows, by [this one](trials/invite/briefs/verifier-2.txt). Shown
-   by `trials/invite/reports/judge-fix.txt` and
-   `trials/invite/reports/verifier-2.txt`. Done. Copy B passes every
-   observation and copy A fails observation 5 again. The second
-   checker calls three of the seven fixes only partly done, and those
-   are not answered yet.
-5. The Lead finishes `trials/invite/observations.md`, writes a
-   finding, and the branch goes through a pull request with a blind
-   review.
-
-What the first run of the program said, before the fixes: copy B
-passed every observation it ran. Copy A failed observation 5 in two
-sessions out of two. A person who pressed Join just before the manager
-replaced the link was let in and then shown the page for a closed
-link. [A second round is planned](trials/invite/second/README.md)
-that hands copy A, with a report in the manager's words, to two
-maintainers who have not seen it. It was written before the fixed
-program returned and runs only if that program still fails copy A.
-The fixed program then showed copy A doing it five times of five
-with no timing in it, so the round runs. `trials/invite/second/setup.txt`
-shows its two folders were made. The round has run when two reports
-are saved beside it. If the set-up file is there and the reports are
-not, the maintainers' session died with them: make the folders again
-by [the round's block](trials/invite/second/README.md#give-the-maintainer-less-than-this-page)
-and start two maintainers with [its brief](trials/invite/second/maintainer-brief.txt).
-
-Both maintainers returned on 14 December 2026. Their reports are
-`trials/invite/second/reports/c.txt` and `d.txt`, each copy's change
-is a patch under `trials/invite/second/attempts`, and
-[what came back](trials/invite/second/returned.txt) is written down.
-Both added a table that remembers a replaced link's code, and both
-left the join's answer where it was. Nothing of either copy is judged
-yet. The round is judged when four more returns are saved under
-`trials/invite/second/reports`: `judge-a1.txt`, `judge-a2.txt`,
-`judge-b.txt` and `verifier-3.txt`. Three reviewers and a checker
-write them, one after another, by the four briefs in
-`trials/invite/second/briefs`. If those returns are missing, the
-reviewers' session died with its folder. Build the folder again with
-the two blocks below and start [the script](trials/invite/second/briefs/judging-workflow.txt)
-from an empty folder.
-
-If you arrive and the last step shown is 1, the maintainers' session
-died with them. Their folders are outside this repository and are
-gone. Make fresh copies, say so in the log and start step 2 again.
-
-If you arrive and the last step shown is 3, the reviewers' folder is
-gone too. It was `/home/user/judge`, outside this repository. Build it
-again from what is saved here and run the brief of step 4.
-
-```sh
-(
-  set -eu
-  : "${judge:?set it to a new folder outside this repository}"
-  : "${handoff:?set it to the folder the recipe under Next step printed}"
-  here=$PWD
-  mkdir -p "$judge/copies/base" "$judge/copies/a" "$judge/copies/b" "$judge/scratch" "$judge/briefs"
-  git clone -q --single-branch --branch main https://github.com/tramhq/test-track "$judge/repo"
-  cp -r trials/invite/judge.py trials/invite/adapter_a.py trials/invite/adapter_b.py \
-    trials/invite/seed.go trials/invite/test_judge.py trials/invite/controls trials/invite/out \
-    "$judge/repo/trials/invite/"
-  cp -a "$handoff/board" "$judge/copies/base/board"
-  for copy in a b; do
-    cp -a "$handoff/board" "$judge/copies/$copy/board"
-    (cd "$judge/copies/$copy/board" && git init -q . &&
-      git apply "$here/trials/invite/attempts/$copy-first.patch" && rm -rf .git)
-  done
-  cp trials/invite/briefs/judge-fix.txt trials/invite/briefs/verifier-2.txt \
-    trials/invite/briefs/ledger-first.tsv trials/invite/briefs/out-first.sha256 "$judge/briefs/"
-  cp trials/invite/reports/verifier.txt "$judge/briefs/checker-report.txt"
-  cp trials/invite/reports/judge-2-commands.txt "$judge/briefs/commands.txt"
-)
-```
-
-The Lead ran this block on 14 December 2026 from this branch, with
-`handoff` set to the exported app. Each copy came out the same as the
-one the reviewers judged. Nobody has started a reviewer from the
-folder it makes. The briefs name `/home/user/judge`, so either use
-that path or change it in them. The program needs a Python with
-Playwright at `.local/browser` in the clone, made as
-[the pins trial says](trials/pins/README.md). [The script that
-started the two reviewers](trials/invite/briefs/judge-fix-workflow.txt)
-is saved with the briefs.
-
-For the second round's reviewers, run this after the block above,
-with `judge` set to the same folder. It brings the program to where
-the fixing reviewer left it, makes copies C and D from copy A and the
-two patches, and puts the briefs' files in place.
-
-```sh
-(
-  set -eu
-  : "${judge:?set it to the folder the block above made}"
-  here=$PWD
-  cp -r trials/invite/judge.py trials/invite/adapter_a.py trials/invite/adapter_b.py \
-    trials/invite/adapter_bc.py trials/invite/seed.go trials/invite/test_judge.py \
-    trials/invite/controls trials/invite/out "$judge/repo/trials/invite/"
-  for copy in c d; do
-    mkdir "$judge/copies/$copy"
-    cp -a "$judge/copies/a/board" "$judge/copies/$copy/board"
-    (cd "$judge/copies/$copy/board" && git init -q . &&
-      git apply "$here/trials/invite/second/attempts/$copy.patch" && rm -rf .git)
-  done
-  cp trials/invite/second/README.md "$judge/briefs/second-plan.md"
-  cp trials/invite/second/report.md trials/invite/second/briefs/judge-a1.txt \
-    trials/invite/second/briefs/judge-a2.txt trials/invite/second/briefs/judge-b.txt \
-    trials/invite/second/briefs/verifier-3.txt trials/invite/second/briefs/ledger-second.tsv \
-    "$judge/briefs/"
-  cp trials/invite/reports/verifier-2.txt "$judge/briefs/checker-2-report.txt"
-  cp trials/invite/reports/judge-fix-commands.txt "$judge/briefs/commands-2.txt"
-  cp trials/invite/reports/earlier-cases.txt "$judge/briefs/earlier-commands.txt"
-)
-```
-
-The Lead ran this second block on 14 December 2026 into a scratch
-folder that held copy A. Both copies, the ten brief files and the
-program's files came out the same as those the reviewers were given.
+**Nothing is running.** The branch `trial/invite` holds the whole
+invitation trial and goes to `main` through a pull request with a
+blind review. If you arrive and that branch is on the remote and not
+merged, read its pull request: the review's report and the Lead's
+answers are in comments there and under `trials/invite/reviews` once
+they exist. Everything the trial's agents worked in was outside this
+repository. [One page](trials/invite/rebuild.md) makes it again.
 
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
 It held the plans for the next two trials, written before either
@@ -296,83 +189,69 @@ when its pull request merged.
 
 ## Next step
 
-**Run the invitation trial.** [Its plan](trials/invite/README.md) says
-what a pass means, what the Lead expects and who checks. It must be on
-`main` before any maintainer starts. First export the app as it
-stands, with the recipe below. Run it from the root using Go 1.26 or
-1.27. The trial's own runs use Go 1.26.12, as the plan says. Keep the
-Git history here. Then follow the plan's section
-[Give the maintainer less than this page](trials/invite/README.md#give-the-maintainer-less-than-this-page).
-It turns the export into two identical copies of one commit and says
-how to fill in [the brief](trials/invite/maintainer-brief.txt), which
-is all a maintainer gets beside their copy.
+**1. Board takes copy B's invite link.** A branch of its own, named
+`board/invite`, from `main` after the trial has merged. Board's
+folder has not changed since the copy was handed over, so the saved
+patch applies as it is and gives copy B's tree, which the Lead
+checked on 14 December 2026.
 
 ```sh
 (
   set -eu
-  export GOWORK=off
+  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
   unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
-  board=$(git log -1 --format=%H -- board)
-  handoff=$(mktemp -d)
-  git archive "$board" board | tar -x -C "$handoff"
-  printf 'Board %s in %s. Add the request beside it.\n' "$board" "$handoff"
-  cd "$handoff/board"
+  git switch -c board/invite origin/main
+  git apply --directory=board trials/invite/attempts/b-first.patch
+  cd board
   go tool tram generate --check
   go tool tram test
 )
 ```
 
-The request: "I manage Night market and
-three new people start on Monday. Today I have no way to let them in.
-Give me a link I can send them. Whoever opens it while signed in joins
-the board. It should stop working once the number of people I chose
-have joined. If it gets out, I need to be able to replace it."
+Then, before it merges: a blind reviewer reads the app code, which no
+reviewer has done. The trial's reviewers judged what the copy does
+and never its code. Run [the quiet run](trials/quiet/README.md#run-it)
+and the older replays, because the copy adds a way to gain access and
+a migration. Put the request's words and the two things the copy
+leaves open into Board's guide. [The log](LOG.md) says why copy B and
+not copy D.
 
-The same words are in [the trial's folder](trials/invite/request.md).
-It replaces the request this page carried before, a limit of three
-pins. [The log](LOG.md) says why. Board's guide says it has no
-invitation screen. The reference app has this feature as a join code
-with a limit, and its save takes a row lock, checks and counts. A new
-maintainer gets only the app, its guide, the request and what the
-brief adds: that Board runs as two processes on one SQLite file, and
-the two answers a manager would give if asked. The quiet trial already
-showed what happens when the first of those is left out.
+**2. Move Board's pin to public Tram.** A branch of its own. Tram's
+`main` was `eac4f7b90da0` when last read and will have moved. Four
+things have to be seen again on the new pin: the quiet run, the
+closes of request U10 with Board's own `ended` taken out, any log
+alert that matches the old text, and the join's crossed pairs from
+step 1. Then try what Tram's D165 offers for [row I3](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run).
+
+**3. Run the backup trial.** [Its plan](trials/backup/README.md) names
+the old pin. Change that one line, with a log entry, before any run.
 
 ## Reviewer only
 
-Decide these before reading an attempt.
+Decide these before reading copy B's code.
 
-* Three ways to write the join can all pass on one process. A count and
-  then an insert as two statements can let one person too many in. The
-  same two inside a transaction failed with `database is locked` at the
-  earlier pin and should now wait. One statement that checks inside the
-  write does neither. Predict which a maintainer writes and record the
-  prediction.
-* The sharp case: one place left, two people who are not members join
-  at the same moment through both processes. Exactly one may join.
-  Neither may see an error page. Release the two requests together
-  from a program. Clicks in a browser cross only sometimes, and the
-  quiet trial [was misled by that once](trials/quiet/observations.md#two-saves-at-the-same-moment).
-  Print how far apart the two saves ran. A run in which fewer than
-  three quarters of the pairs crossed is void and cannot pass. A
-  failure counts whether its pair crossed or not and whether or not
-  the run is void. [The plan has the rule](trials/invite/README.md#decide-what-a-pass-means).
-* A new member is a new way to gain access. An open My pins list hears
-  about it only if the code that adds the member signals the account.
-  Check that a pin hidden by a removal comes back on an open list when
-  its owner joins again through the other process.
-* Build a faulty copy for each check and see it fail. One is built
-  against Tram at the pin with the setting taken out that takes the
-  write lock as a transaction begins. It must show the error page that
-  setting removed. [The plan lists every one](trials/invite/README.md#prove-the-checks-can-fail).
-* Run two processes from the first attempt. In the quiet trial one
+* The trial judged copy B from outside. Name what a code review could
+  still find that no observation looked at: a query that reads more
+  than its caller may see, a path that skips the signal to an open My
+  pins list, a migration that cannot be rolled back.
+* A person already on the board who presses Join on a page of a
+  replaced link is told by copy B that the link does not work,
+  [recorded apart](trials/invite/observations.md#what-the-reviewers-found)
+  in the trial and judged by no rule. Read in copy B's source and not
+  run: a member who opens a replaced address again is told the same.
+  Decide whether Board keeps that or takes the second round's answer,
+  and say which in the guide.
+* Neither copy limits how often someone may try a code. The request
+  does not ask for it and the reference app has it.
+* Run two processes from the first check. In the quiet trial one
   process hid the failure for a whole round.
-* Make the instrument prove it can see the app before it judges. The
-  quiet program [once passed an app that still polled](trials/quiet/reviews/README.md#everything-outside-the-app),
-  because it knew the list read by its spelling.
+* Make the instrument prove it can see the app before it judges, and
+  have a checker build a faulty copy that it passes. The invitation
+  trial's program [was wrong twice](findings/README.md#challenge-a-passing-result)
+  before it was right.
 * Keep every earlier case and [the quiet run](trials/quiet/README.md#run-it).
-* Ask a maintainer for changes, commands, output and what stayed
-  unverified. Never for an account of its reasoning. That brief
+* Ask a maintainer or reviewer for changes, commands, output and what
+  stayed unverified. Never for an account of its reasoning. That brief
   [stopped two maintainers](trials/quiet/briefs/maintainer-first-stopped.txt)
   on 13 December 2026.
 
@@ -381,9 +260,12 @@ Decide these before reading an attempt.
 Ordered by the decision each could change. Reorder with a [log](LOG.md)
 entry.
 
-1. **The save that reads first**, above. It decides whether Tram's
-   change is enough for a feature a maintainer writes unprompted, and
-   whether its guide leads them to it.
+1. **The save that reads first is answered** for SQLite and two
+   processes, by [finding 004](findings/004-invite-link.md). Tram's
+   change was enough for a feature a maintainer wrote unprompted, and
+   `go doc` led them to it without the guide. What is left: nobody
+   ran it on PostgreSQL, and the one who waits was only timed in
+   pairs, never under many writers at once.
 2. **What does one slow read do to everyone else on SQLite?** Tram
    keeps SQLite's rollback journal. The Rails that the reference app
    locks turns on write-ahead logging, read in its source and not run.
@@ -397,7 +279,7 @@ entry.
    application comparison before it changes the journal mode. A trial
    that backs up Board while people save would be that comparison.
    [Its plan](trials/backup/README.md) is written and it runs after
-   the invitation trial.
+   the pin moves.
 3. **Does PostgreSQL change any verdict?** Every browser trial ran on
    SQLite. Both maintainers said the relay's numbering could skip a
    signal there. The app tests passed on PostgreSQL 16 and 17 with one
@@ -423,15 +305,21 @@ entry.
    reversible handoff from Rails with accepted writes intact. Needs a
    machine with Ruby 4.0.10.
 8. **Would a person inherit as these agents did?** Every maintainer so
-   far whose kind is recorded was an AI coding agent. Try one handoff
-   to a person.
+   far whose kind is recorded was an AI coding agent. Two of them have
+   now answered a user's report on code another agent wrote. Try one
+   handoff to a person.
 9. **Which pins should survive a round trip?** A product choice for
    Board, parked. It gives Tram nothing to change.
+10. **What does a maintainer build to test two processes when the app
+    has no harness?** Board has one from the quiet trial and every
+    maintainer since has leaned on it. [Row I5](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run)
+    says what would test it.
 
 ## Waiting on Drew
 
-* **Send requests to Tram?** [U1, U2 and U5 to U10](findings/upstream.md#requests)
-  are drafted and unsent. The Lead may not contact the Tram team. The
+* **Send requests to Tram?** [U1, U2, U5 to U9, U11 and U12](findings/upstream.md#requests)
+  are drafted and unsent. Tram answered U10 unasked, as it had U3 and
+  U4. The Lead may not contact the Tram team. The
   Tram team reads this public record and acted on U3 and U4 without
   being asked, so sending may add little. It has now read finding 003
   too and kept a private list in its own blog current between tabs of
