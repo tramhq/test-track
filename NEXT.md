@@ -82,26 +82,34 @@ such a save and see what they write.
 
 ## In flight
 
-**The branch `plan/next-trials` is the work in flight.** It holds the
-plans for the next two trials, written before either exists: [invite people with a link](trials/invite/README.md)
-and [back up Board while people work](trials/backup/README.md). A blind
-reviewer read both on 14 December 2026, and [each of its 20 points is answered](trials/invite/reviews/README.md).
-The branch left `pin/tram-head` before that branch was finished. So it
-took a merge from `main` afterwards, and the two copies of this page
-and of the log were settled by hand. If you are reading this on
-`main`, the plans are agreed and no trial has started unless the state
-above says so. Pull request 5 carries the branch, with the reviewer's
-report and the Lead's answers posted on it. An agent then tried to
-follow the plans as a Lead with no memory would, and [its ten gaps are answered too](trials/invite/reviews/README.md#a-second-check-by-an-agent-with-no-memory).
-If you find the pull request open, it needs the hosted checks on its
-last commit and the merge, [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
+**The branch `trial/invite` is the work in flight.** It runs the
+invitation trial by [its plan](trials/invite/README.md). It was made
+from `main` at `8a0a057`, after the plans merged, and pushed before
+the app was exported. The steps, in order, each pushed when done. A
+step with no file to show for it has not happened.
 
-**The invitation trial will run on `trial/invite`.** That branch does
-not exist until the plans are on `main`. It will hold the two
-attempts, the maintainers' reports, the judging program and the
-result. The Lead makes it from `main` once pull request 5 has merged
-and pushes it before exporting the app. If the remote has no branch of
-that name, no maintainer has started. Its next step is the one below.
+1. Export Board and make the two maintainers' folders. Shown by
+   `trials/invite/setup.txt`.
+2. Two maintainers, one of each kind, work from the brief alone.
+   Shown by a report and a patch for each under `trials/invite/reports`
+   and `trials/invite/attempts`.
+3. A fresh reviewer writes the judging program and runs it on both
+   copies. Shown by the program and its saved output.
+4. The Lead writes `trials/invite/observations.md` and a finding, and
+   the branch goes through a pull request with a blind review.
+
+If you arrive and the last step shown is 1, the maintainers' session
+died with them. Their folders are outside this repository and are
+gone. Make fresh copies, say so in the log and start step 2 again.
+
+**`plan/next-trials` merged as pull request 5 on 14 December 2026.**
+It held the plans for the next two trials, written before either
+exists: [invite people with a link](trials/invite/README.md) and
+[back up Board while people work](trials/backup/README.md). A blind
+reviewer read both, and [each of its 20 points is answered](trials/invite/reviews/README.md).
+An agent then tried to follow the plans as a Lead with no memory
+would, and [its ten gaps are answered too](trials/invite/reviews/README.md#a-second-check-by-an-agent-with-no-memory).
+The backup trial has not started and has no branch.
 
 **`pin/tram-head` merged as pull request 3 on 14 December 2026.** It
 did three jobs, each with a code commit of its own, so that a changed
@@ -130,8 +138,8 @@ number can be traced to one of them. Nothing of it is left to do.
    nothing, and the guard beside it now has a test that fails without
    it. The quiet run and the older replays passed afterwards.
 
-The remote also has `trial/invite-plan`. That is this branch under its
-first name and behind it. It holds nothing else. The Lead's session
+The remote also has `trial/invite-plan`. That is the plans branch
+under its first name and behind it. It holds nothing else. The Lead's session
 could not delete it. GitHub removed `pin/tram-head` from the remote
 when its pull request merged.
 
