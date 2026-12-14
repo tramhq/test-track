@@ -1700,3 +1700,50 @@ licence for this purpose yet.
 **Would reopen it.** Drew correcting the reading. A trial that needs
 Board deployed where people can reach it. The three signs being met.
 
+## 2026-12-14 · The review of the vision change, and what it corrected
+
+**Decision.** The vision's new section goes back to Drew's own words
+in three places, the handoff's section is rewritten, and the entry
+above is corrected here.
+
+**What the review found.** [A blind reviewer](reviews/pr12/review.txt)
+held the section against what Drew wrote and found no change of
+substance and nothing that licenses work Drew did not ask for. It
+found that the Lead had made Drew's words firmer than they were, and
+two facts wrong.
+
+* The entry above says Drew ruled out starting any of it. **That is
+  wrong.** Drew wrote that there is no requirement to. Starting
+  nothing now is the Lead's choice, and the handoff now says so.
+* The vision had turned "I'd love for it to become" into an order,
+  dropped "prioritize" from the sentence on presentation work, and
+  dropped "when you believe" from the last one. Each is restored.
+* The handoff called the inheritance trial the first comparison with
+  another framework and said it was being run. Finding 001 compared
+  Board with Fizzy on 13 December, and the trial's comparison is
+  planned and has not run.
+* The handoff described the titles feature as a delayed save. It is a
+  pinned list that takes a card's new title when the update arrives
+  late.
+* The signs for coming back were a list of features, which the vision
+  gives no standing. They are now three things a visitor or a record
+  can show.
+* What will need Drew was not what the working rules list. It is now.
+* The entry above says three pull requests and the inheritance trial
+  were in flight. Pull requests 9, 10 and 11 were open when Drew
+  wrote, and 10 was the inheritance plan, so that counted it twice.
+  It also leaves out that the handoff's list of work in flight was
+  edited. This change adds this branch to that list, brings the
+  paragraph on the inheritance plan up to date, and names the two
+  open pull requests.
+
+**Rejected.** Adding a sentence to the vision that squares "recognize
+the application" with its line on a product clone. The vision is
+Drew's, and the section already says no parity is required. The
+handoff carries the Lead's reading of how the two fit.
+
+**Limits.** Drew has not seen the wording of the section. One
+reviewer read it, of the one kind that can be started this week.
+
+**Would reopen it.** Drew correcting a word of it.
+

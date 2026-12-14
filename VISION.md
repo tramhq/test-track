@@ -30,11 +30,11 @@ Start with one copy. How much more can a team serve by running more copies of th
 
 ## A demonstration people can visit
 
-As Board matures, let it become a publicly accessible, interactive demonstration of what building a substantial Rails application in Tram looks like. Someone familiar with Fizzy should eventually be able to recognize the application, experience it firsthand, inspect the implementation and explore reproducible comparisons of productivity, performance, operational complexity and cost.
+As [Board](board/README.md) matures, we would love it to become a publicly accessible, interactive demonstration of what building a substantial Rails application in Tram looks like. Someone familiar with [Fizzy](trials/pins/README.md#public-reference) should eventually be able to recognize the application, experience it firsthand, inspect the implementation and explore reproducible comparisons of productivity, performance, operational complexity and cost.
 
 The demonstration should honestly represent the research, including where Tram falls short. Preserve the independence of the investigations and let meaningful application requirements drive development.
 
-This is a future publication opportunity. Nothing requires feature parity, a commercial service, a deployment or presentation work today. The Lead revisits it when Board and the accumulated evidence warrant a compelling public demonstration.
+This is a future publication opportunity. There is no requirement to achieve feature parity, operate a commercial service, deploy anything or prioritize presentation work today. [The Lead](AGENTS.md) revisits it when it believes Board and the accumulated evidence warrant a compelling public demonstration.
 
 ## Independent judgment
 

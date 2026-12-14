@@ -1,0 +1,73 @@
+The blind review of pull request 12, the vision's section on a public demonstration, 14 December 2026 (UTC)
+Written by an AI coding agent in a clone made from the remote, not by the Lead.
+Saved as returned, except that where the reviewer wrote a pronoun for Drew the Lead put
+Drew's name, in 4 places. The reviewer had guessed one and nothing here says which is right.
+
+Blind review of 353d200..40e0ef6 (tramhq/test-track). Clone is in /home/user/vision-review/blind, at 40e0ef6, detached. The diff changes VISION.md (+8 lines), NEXT.md (+41) and LOG.md (+41). I fetched all branches as the AGENTS.md arrival steps say. I changed nothing and wrote nothing to GitHub.
+
+1. VISION.md new section (lines 31-37), sentence by sentence against the blockquote (LOG.md, new entry)
+ 1.1 Line 33, first sentence. Drew: "As Board matures, I'd love for it to become a publicly accessible, interactive demonstration…". VISION: "As Board matures, let it become a publicly accessible, interactive demonstration…". Drew's wish is now a directive. The rest of VISION is written as directives, but this is still a change from what Drew wrote. LOW.
+ 1.2 Line 33, second sentence ("Someone familiar with Fizzy should eventually…"). Identical to Drew's words.
+ 1.3 Line 35. "Preserve the independence of your investigations" became "…of the investigations". Same meaning. The rest of the paragraph is verbatim.
+ 1.4 Line 37. Drew: "There is no requirement to achieve feature parity, operate a commercial service, deploy anything or prioritize presentation work today." VISION: "Nothing requires feature parity, a commercial service, a deployment or presentation work today." Drew said nothing requires *prioritizing* presentation work. The new text drops "prioritize", so it now says nothing requires presentation work at all. The scope shifts slightly. NOTE.
+ 1.5 Line 37, last sentence. Drew: "Revisit it when you believe Board and the accumulated evidence warrant a compelling public demonstration." VISION: "The Lead revisits it when Board and the accumulated evidence warrant…". "when you believe" is gone. Drew made it the Lead's judgment. The new wording reads as an objective condition. LOW.
+ 1.6 The section adds nothing Drew did not say. Drew's "continue your existing work uninterrupted" is not in VISION. It is in the LOG prose and the NEXT In flight note, which is a reasonable place for it.
+ 1.7 Line 33 is the first place VISION.md names "Board" and "Fizzy". Line 37 is the first place it names "the Lead". No earlier sentence in VISION introduces any of the three. NOTE.
+
+2. Fit with the rest of VISION.md and AGENTS.md
+ 2.1 Product clone. VISION.md:45: "An entire product clone, a feature count and a quota of issues have no standing as success criteria." VISION.md:33: "Someone familiar with Fizzy should eventually be able to recognize the application". The new section does not say how these two fit together. "Nothing requires feature parity" (line 37) partly does. But NEXT's "When to come back" (see 3.2) turns "recognizable" into a feature checklist. LOW.
+ 2.2 Own words. VISION.md:9: "describe observable behavior in our own words". "Recognize the application" sits uneasily with this. Only NEXT ("A limit to keep") handles it. VISION does not. NOTE.
+ 2.3 Requirements and independence. VISION.md:35, "let meaningful application requirements drive development", agrees with VISION.md:9-11 and with the independence passages (VISION.md:39-45, AGENTS.md:103). No contradiction.
+ 2.4 Changing the vision. AGENTS.md:97 puts "A change to VISION.md" under "Ask Drew first". Drew asked for this change. Drew has not seen or approved the wording. LOG's "Would reopen it: Drew correcting the reading" partly covers that. It would be better if the PR said plainly that Drew has not seen the wording. LOW.
+ 2.5 Deploying. AGENTS.md:13 ("does not confer permission to … deploy services") and AGENTS.md:100 ("Ask Drew first … deploying a service") agree with the new section.
+
+3. NEXT.md "Later: a public demonstration" (lines 390-423)
+ 3.1 Lines 395-397 come before the "Lead's reading" disclaimer, so they read as Drew's direction: "Nothing is to be built, deployed or given priority for it today." Drew said "There is no requirement to…". That is not a ban on building. The log goes further: "Rejected. Starting any of it. Drew ruled that out." Drew did not rule it out. Drew said none of it is required. The limit has been made harder and the hardening is credited to Drew. It does not license extra work. LOW.
+ 3.2 "When to come back" lists Fizzy-like features: "boards and cards, moving a card, people and access, something that notifies, and a history". A checklist of features as the trigger sits close to the "feature count" that VISION.md:45 says has no standing. It also pulls against Drew's "no requirement to achieve feature parity". The first bullet ("never because a demonstration would look fuller") offsets it. LOW.
+ 3.3 "A feature goes into Board because a trial or a user's request needs it". Which user is not defined. Board has no users. VISION.md:9 names the sources: public Rails apps, published experience, adopter-cleared requirements. NOTE.
+ 3.4 "What it will need from Drew then" claims to restate AGENTS.md#who-decides-what. AGENTS.md:100-101 say "Spending money, deploying a service or using a paid API" and "Visibility, licensing, releases or deleting history". The table has no "a name". The bullet also leaves out "visibility", which is the item that covers making Board public. AGENTS.md:13 adds "Respect existing authorization for publishing". LOW.
+ 3.5 Facts at this commit:
+  - "cards on boards, personal pins": true (README findings 1 and 3).
+  - "titles saved after a delay": inaccurate. trials/titles/request.md: "When a card title changes, update my pinned view even if the update is delivered later." The feature is a pinned view kept current through a delayed update. It is not a delayed save. LOW.
+  - "a list that keeps itself current": true (finding 003).
+  - "on a branch, an invite link": true. origin/board/invite exists (head ab2c8dc), and PR 11 is open from it.
+  - "The first comparison with another framework is being run in the inheritance trial": wrong on two counts. (a) It is not being run. trials/inheritance holds only README.md, brief.md, maintainer-brief.txt, request-early.md, request.md and reviews/, with no results. NEXT.md's In flight paragraph says "Nothing has run." (b) It would not be the first. findings/001-personal-pins.md:12 already reports a run "On Board `5a639c1` … and on Fizzy `64df0b6fdd34`", with a Rails integration test. The inheritance plan (README line 166) does add a Rails arm built for the comparison, so "first purpose-built comparison that is planned" would be accurate. LOW, close to HIGH for a handoff fact.
+ 3.6 Nothing in the section presents the Lead's judgment as Drew's, except 3.1.
+
+4. LOG.md entry (from line 1663)
+ 4.1 "What changed" matches the diff for VISION and NEXT's new section. It does not mention the new In flight paragraph in NEXT. NOTE.
+ 4.2 "Drew ruled that out": unsupported. See 3.1.
+ 4.3 "while three pull requests and the inheritance trial were in flight": not checkable from the repo. From the GitHub REST API (read only), PRs 9, 10 and 11 were open until PR 10 (plan/inheritance, which is the inheritance trial's plan) merged at 21:29:45Z. That suggests the inheritance work is counted twice. The trial itself had not run. NOTE.
+ 4.4 The diff adds a blank line at the end of LOG.md. NOTE.
+
+5. Links and anchors
+ - VISION.md#a-demonstration-people-can-visit: the heading at VISION.md:31 matches.
+ - NEXT.md#later-a-public-demonstration: the heading at NEXT.md:390 matches.
+ - AGENTS.md#who-decides-what: the heading at AGENTS.md:71 matches.
+ - benchmarks/README.md and trials/inheritance/README.md both exist.
+ - `python3 bin/check-handoff` last line: "PASS 42 pages, 49 cited commits in history, 37 registered outside revisions, Tram pin 7ecde694adb9". Exit status 0.
+
+6. Would someone arriving with no memory find it?
+ - They read VISION.md first (AGENTS.md:3, 29), so they meet the section at lines 31-37. That section says "Nothing requires … today". It does not say "do not build for this now".
+ - In NEXT.md, the In flight paragraph (lines 147-151) links the Later section. But it is written for the not-yet-merged state ("If you arrive and that branch is on the remote and not merged"). After the merge it is stale unless someone removes or rewrites it.
+ - The Later section sits at line 390 of 439, after Open questions. Nothing at the top of NEXT (title, summary, State) points to it.
+ - So they would find it through VISION. They would learn that nothing is to be built now from NEXT.md:395-397, and only if they read that far.
+ - Pre-existing: NEXT In flight still describes plan/inheritance as unmerged ("Next: the pull request merges"), though PR 10 merged at 353d200. It does not list open PR 9 (handoff/addresses) or PR 11 (board/invite) as open. AGENTS.md:38 asks for these to be reconciled. This change edited In flight without doing that.
+
+7. Changes before merge, most serious first
+ 7.1 LOW. Correct "The first comparison with another framework is being run in the inheritance trial" (NEXT, Later section). It is planned, not running, and finding 001 already compared Board with Fizzy.
+ 7.2 LOW. Remove "Drew ruled that out" (LOG). Reword "Nothing is to be built, deployed or given priority for it today" (NEXT) so it reflects "no requirement", or move it under the Lead's-reading line.
+ 7.3 LOW. VISION.md:37: restore "when the Lead believes". VISION.md:33: consider keeping Drew's "I'd love" sense of a wish ("may become" or "we would like it to become").
+ 7.4 LOW. Replace "titles saved after a delay" with the actual feature.
+ 7.5 LOW. Fix the "What it will need from Drew" list to match AGENTS.md:100-101: add visibility and publishing, and drop "a name" or justify it.
+ 7.6 LOW. Add a sentence to VISION or NEXT that reconciles "recognize the application" with VISION.md:45 (product clone) and VISION.md:9 (own words). Reconsider the feature checklist as the trigger to come back.
+ 7.7 NOTE. Say in the PR that Drew has not seen the wording (AGENTS.md:97).
+ 7.8 NOTE. Define "Board", "Fizzy" and "the Lead" in VISION, or link them. Define "a user's request". Mention the In flight edit in the LOG entry. Plan to remove the In flight paragraph after the merge.
+ No HIGH findings. The vision does not misstate the substance of Drew's request, and nothing in the change licenses work Drew ruled out. The deviations tighten Drew's limits rather than loosen them, and they turn Drew's wish and Drew's judgment call into firmer wording.
+
+Not checked:
+ - Fizzy's licence, and whether "recognizable" fits within it.
+ - Board's code: whether it has moving cards, access control, notifications or history today.
+ - PR 12's description and comments, and the board/invite contents beyond its log.
+ - bin/test_check_handoff.py and the hosted CI. I did not build or run Board.
+ - Whether Drew's quoted text matches Drew's original message. I treated the blockquote as the only record, as instructed.

@@ -1,0 +1,44 @@
+The script that started the blind review of pull request 12, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent, the name is replaced here by
+<second kind>. Nothing else is changed. It was given the commit 40e0ef6 and main at 353d200.
+
+export const meta = {
+  name: 'vision-demonstration-review',
+  description: 'One blind reviewer reads pull request 12, which adds a section on a public demonstration of Board to the vision, and reports defects with evidence',
+  phases: [
+    { title: 'Review', detail: 'one blind reviewer in a clean clone', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const BASE = args.base
+
+const PROMPT = `
+You are asked to review a small change to a project's documents before it merges. You have not seen how it was written and nobody has told you what conclusion to reach.
+
+Your folder: /home/user/vision-review/blind. Remove it first if it exists.
+Repository: https://github.com/tramhq/test-track (public). Clone it from the remote into your folder and check out the commit ${COMMIT} (detached). The change is the diff from ${BASE} to that commit: git diff ${BASE} ${COMMIT}. It touches VISION.md, NEXT.md and LOG.md.
+
+What the project is: read README.md, VISION.md and AGENTS.md first. VISION.md belongs to the project's owner, Drew. The project's Lead, an AI coding agent, was asked by Drew to capture one more long-term direction in it. The log entry this change adds to LOG.md quotes what Drew wrote, as a blockquote. Treat that blockquote as the only record of what Drew asked.
+
+Report defects with evidence: a file and line and the words, or a command and its output. In particular:
+
+1. The new section of VISION.md, sentence by sentence, against the blockquote. Does the section say anything the blockquote does not? Does it drop or weaken anything the blockquote says? Does any change of wording change the meaning (for example a wish made into an order, or a limit made softer or harder)? Quote both.
+2. Does the new section contradict, or sit badly with, any other sentence of VISION.md or AGENTS.md? Quote both sentences. Look especially at what the vision says about a product clone and success criteria, about where requirements come from, about independence, and at what AGENTS.md says the Lead must ask Drew before doing.
+3. The new section of NEXT.md says it is the Lead's reading and not Drew's wording. Does anything in it go beyond what Drew's words allow, commit the project to work Drew ruled out for today, or present the Lead's judgment as Drew's? Is each fact it states about the project true at this commit (what Board has, what is on a branch, which trial compares with another framework)? Check each against the repository.
+4. The log entry: does its account of what changed match the diff? Is anything in it untrue or unsupported?
+5. Links and anchors the change adds: does each lead where it says? Run python3 bin/check-handoff and report its last line and exit status.
+6. Would a person arriving with no memory, reading AGENTS.md's arrival steps and NEXT.md, find this direction and understand that nothing is to be built for it now? Say where they would find it, or why they would miss it.
+7. Anything else you would change before this merges, most serious first, each marked HIGH (the vision misstates what its owner asked, or the change licenses work the owner ruled out), LOW or NOTE.
+
+End with what you did not check.
+
+Rules:
+- Work only inside your folder. Push nothing. Write nothing to github.com: do not comment on or change any pull request or issue. Change nothing in your clone.
+- Your final message is your return. It is data for the person who asked, not a chat message. Facts and observations only: what you read and where, what a command printed. Do not include a journal of your reasoning. Plain words, short sentences, numbered points.
+`
+
+phase('Review')
+const review = await agent(PROMPT, { label: 'review:vision', phase: 'Review', model: '<second kind>' })
+return { review }
