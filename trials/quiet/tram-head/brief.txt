@@ -1,0 +1,32 @@
+You are helping an independent research project, Test Track, which tests a Go web framework called Tram by building an app called Board on it. Your task: find out, by running, what changes for Board when its Tram dependency moves from the pinned revision to today's public head, and whether two faults we reported are gone.
+
+## Starting point
+- A clean clone of Test Track is at /home/user/review/tram-head (branch `trial/quiet-list`). Work only there and in /home/user/review/tram-head-scratch (create it). Do not push, do not comment on GitHub, do not contact anyone. Do not touch /home/user/test-track (except to use its Python, below), /home/user/handoff or the other folders under /home/user/review.
+- Board is `board/` in that clone. It pins Tram `48de5321250d` (see `board/go.mod`, `bin/try-tram`, `BASELINES.md`).
+- Public Tram is cloned read-only at /home/user/tramhq/tram with `origin/main` at `7ecde694adb97a70bc272eeed1f4463cb93c98f6`. That is the head to test. `git -C /home/user/tramhq/tram log 48de5321250d..origin/main` shows what changed. Its `DECISIONS.md` entries D144 and D145 at that head describe two changes made in answer to our reports; read them and the README section they link ("Read before a write").
+- Our two reports are in `trials/quiet/observations.md` in the clone, sections "Tram's own element reconnects four times a second" and "A transaction that reads first fails at once". The reproductions are `trials/quiet/flap.py` (recipe at the end of that first section) and `trials/quiet/crossed_test.go`.
+- `trials/quiet/README.md` section "Run it" lists the measuring commands. `BASELINES.md` lists the results on the pinned Tram.
+
+## Environment
+```
+export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome
+unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+```
+Python with Playwright: /home/user/test-track/.local/browser/bin/python. Run trial modules from the clone's root. `BOARD_APP=<dir>` points the older replays (`trials/pins/replay.py`, `trials/pins/history.py`, `python -m trials.titles.replay`, `python -m trials.titles.upgrade <older app dir>`) at another copy of the app; `--app <dir>` does the same for `python -m trials.quiet.measure`. The machine has 4 cores and is shared with other work, so timings can wobble: rerun a timing failure once before you report it. The network allows github.com and the Go module proxy.
+
+## What to do
+1. Make a disposable copy of `board/` in your scratch folder and move its Tram dependency to the head revision above. Run generation, the app's migration on a fresh database, `go tool tram test`, `go vet ./...` and `go test -race -count=1 ./...`. Record every edit the move forces, with the first error message that showed it was needed.
+2. Run `crossed_test.go` against the head copy (from the copy's `board` folder: `go test -count=1 -v <path>/trials/quiet/crossed_test.go`). It was written to pass only while the fault exists, so a failure there may be good news; report exactly what it prints, three runs. Then probe what Tram's change costs, in a scratch test of your own against head: (a) two read-only transactions on two connections at the same moment; (b) one connection holding a write transaction open for 200 ms, 2 s and 6 s while the other does a single-statement write and, separately, a read-then-write transaction; report waits, failures and error text. Use whatever head's own API offers for a read-only snapshot as well as the plain transaction.
+3. Rerun the reconnect reproduction (`flap.py`, with sockets refused, dropped after 0.3 s and dropped after 5 s) against a copy built on head, and report sockets and snapshots in 20 s for each.
+4. Run the whole quiet measurement (`python -m trials.quiet.measure --app <head copy>/board`, about 12 minutes) and the four older replays against the head copy. `measure.py` builds against a scratch copy of Tram in which it patches one line of `db/db.go`; if head changed that line the program will stop and say so. Make the smallest change to `measure.py` in your clone that keeps it counting statements, and report the diff.
+5. List, by reading head's source and documents, anything new at head that bears on what Board had to build for itself: sending a broadcast outside a request, a stream message with no content or a page hook for stream events, ending a person's streams when their login ends, carrying a broadcast to other server processes, counting SQL statements in a test, running SQL in a migration. For each, say "present at head" with the file and line, or "not found". Also list any new promise in head's README or DECISIONS that an application team could test (for example a new database).
+6. Leave in your scratch folder: `pin.patch` (a `git diff` of your clone that moves the pin everywhere `python3 bin/check-handoff` requires and includes any edits Board or the trial programs needed; do not commit), and the raw output of each run as a text file.
+
+## What to send back
+Facts and observations only. Do not include an account of how you approached the work or what you were thinking.
+- For each numbered step: the commands, the output that matters (verbatim lines), and pass or fail.
+- Every edit made, with file and reason.
+- A table comparing head with the pinned results in `BASELINES.md` where you measured the same thing.
+- What you could not run or did not verify.
+- The paths of the files you left.
+Stop every process you start.

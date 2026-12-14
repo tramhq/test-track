@@ -53,7 +53,12 @@ def exercise(browser, work):
         check_list(old_tab, "Tide", FIRST)
         # Put the next check on the far side of the rollback and the unpin.
         pending = Delivery(new_tab, NOTICE)
-        pending.wait()
+        try:
+            pending.wait()
+        except RuntimeError:
+            # A page that waits to be told makes no timed check. Hold the
+            # one it makes when this server goes away instead.
+            print("no timed check while connected, holding the next one", flush=True)
         print("upgrade: same data, new tab updated, old tab needed a fresh read", flush=True)
 
     with server(previous, work, address):
@@ -62,6 +67,7 @@ def exercise(browser, work):
         check_list(old_tab, "Tide", FIRST)
         submit(old_tab, f"Unpin {FIRST}", "/pins")
         expect(old_tab.locator("h2 a")).to_have_text(["Tide"])
+        pending.wait()
         with new_tab.expect_response(lambda r: urlsplit(r.url).path == NOTICE) as result:
             pending.route.continue_()
         require(result.value.status == 404, "old build unexpectedly understood the new check")

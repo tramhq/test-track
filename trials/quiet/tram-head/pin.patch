@@ -1,0 +1,480 @@
+diff --git a/BASELINES.md b/BASELINES.md
+index f305d07..8b81f8b 100644
+--- a/BASELINES.md
++++ b/BASELINES.md
+@@ -9,7 +9,7 @@ Keep misses. The detail stays with each trial's observations.
+ 
+ | Pin | Revision | Declared in |
+ | --- | --- | --- |
+-| Tram pin | `48de5321250d`, resolved as `v0.0.0-20261213164257-48de5321250d` | [bin/try-tram](bin/try-tram) and [board/go.mod](board/go.mod) |
++| Tram pin | `7ecde694adb9`, resolved as `v0.0.0-20261214014847-7ecde694adb9` | [bin/try-tram](bin/try-tram) and [board/go.mod](board/go.mod) |
+ | Fizzy reference | `64df0b6fdd34` | [trials/pins/replay-fizzy](trials/pins/replay-fizzy) |
+ | Board | `c32db1f`, on the branch `trial/quiet-list`. The app code last changed there. Before the quiet trial it was `3d5b09c`, and the trial's saved patches apply to that. | [board/](board/) |
+ 
+@@ -54,7 +54,8 @@ check rejects a hash that is neither a commit here nor on this list.
+ 
+ | Project | Revision | Why we cite it |
+ | --- | --- | --- |
+-| [Tram](https://github.com/tramhq/tram) | `48de5321250d36b72c17d9c306bd8b9286251962` | The pin |
++| [Tram](https://github.com/tramhq/tram) | `7ecde694adb97a70bc272eeed1f4463cb93c98f6` | The pin. Public `main` on 14 December 2026. |
++| Tram | `48de5321250d36b72c17d9c306bd8b9286251962` | The pin before that |
+ | Tram | `4c2061f34de3d37be3bb857ad0738302d5f9730c` | Upgrade tried from `5a639c1` |
+ | Tram | `fc37cfcda2e2d58eebe235513a260b1ab79bdbde` | Upgrade tried from `8ed3f3c` |
+ | Tram | `46ec0ae782523ee2c692a02406829f187d874391` | Upgrade that renamed a generated reader |
+diff --git a/bin/try-tram b/bin/try-tram
+index 1a43350..75d49b3 100755
+--- a/bin/try-tram
++++ b/bin/try-tram
+@@ -2,7 +2,7 @@
+ # Start the same way as a consumer. No Tram checkout or globally installed CLI.
+ set -euo pipefail
+ module=github.com/tramhq/tram
+-revision=48de5321250d36b72c17d9c306bd8b9286251962
++revision=7ecde694adb97a70bc272eeed1f4463cb93c98f6
+ root=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
+ 
+ if [[ $# -gt 1 || ( $# -eq 1 && $1 != --create ) ]]; then
+diff --git a/board/app/models/board_gen.go b/board/app/models/board_gen.go
+index cc1cdc1..7c90db9 100644
+--- a/board/app/models/board_gen.go
++++ b/board/app/models/board_gen.go
+@@ -5,6 +5,7 @@ package models
+ import "github.com/tramhq/tram/db"
+ 
+ type Board struct {
++	_    struct{} // Use named fields. Migrations can change their order.
+ 	ID   int64
+ 	Name string
+ }
+@@ -14,12 +15,14 @@ type BoardQuery struct{}
+ func Boards() BoardQuery { return BoardQuery{} }
+ 
+ type BoardParams struct {
++	_    struct{} // Use named fields. Migrations can change their order.
+ 	Name string
+ }
+ 
+-const boardColumns = `"id", "name"`
++// Use boardProjection with readBoardProjection. SELECT * can return a different column order.
++const boardProjection = `"id", "name"`
+ 
+-func scanBoard(row db.Scanner) (Board, error) {
++func readBoardProjection(row db.Scanner) (Board, error) {
+ 	var b Board
+ 	err := row.Scan(&b.ID, &b.Name)
+ 	return b, err
+@@ -32,22 +35,22 @@ func (BoardQuery) Create(ctx db.Context, params BoardParams) (Board, error) {
+ 	if err := db.ValidateText(params.Name); err != nil {
+ 		return Board{}, err
+ 	}
+-	return scanBoard(ctx.DB().QueryRowContext(ctx,
+-		`INSERT INTO "boards" ("name") VALUES ($1) RETURNING `+boardColumns, params.Name))
++	return readBoardProjection(ctx.DB().QueryRowContext(ctx,
++		`INSERT INTO "boards" ("name") VALUES ($1) RETURNING `+boardProjection, params.Name))
+ }
+ 
+ func (BoardQuery) Find(ctx db.Context, id int64) (Board, error) {
+-	return scanBoard(ctx.DB().QueryRowContext(ctx, `SELECT `+boardColumns+` FROM "boards" WHERE id = $1`, id))
++	return readBoardProjection(ctx.DB().QueryRowContext(ctx, `SELECT `+boardProjection+` FROM "boards" WHERE id = $1`, id))
+ }
+ 
+ func (BoardQuery) Last(ctx db.Context) (Board, error) {
+-	return scanBoard(ctx.DB().QueryRowContext(ctx, `SELECT `+boardColumns+` FROM "boards" ORDER BY id DESC LIMIT 1`))
++	return readBoardProjection(ctx.DB().QueryRowContext(ctx, `SELECT `+boardProjection+` FROM "boards" ORDER BY id DESC LIMIT 1`))
+ }
+ 
+ func (BoardQuery) All(ctx db.Context) ([]Board, error) {
+-	rows, err := ctx.DB().QueryContext(ctx, `SELECT `+boardColumns+` FROM "boards" ORDER BY id DESC`)
++	rows, err := ctx.DB().QueryContext(ctx, `SELECT `+boardProjection+` FROM "boards" ORDER BY id DESC`)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return db.Collect(rows, scanBoard)
++	return db.Collect(rows, readBoardProjection)
+ }
+diff --git a/board/app/models/card_gen.go b/board/app/models/card_gen.go
+index b1f59ad..683b883 100644
+--- a/board/app/models/card_gen.go
++++ b/board/app/models/card_gen.go
+@@ -5,10 +5,11 @@ package models
+ import "github.com/tramhq/tram/db"
+ 
+ type Card struct {
++	_       struct{} // Use named fields. Migrations can change their order.
+ 	ID      int64
+ 	BoardID int64
+-	Title   string
+ 	Body    string
++	Title   string
+ }
+ 
+ type CardQuery struct {
+@@ -18,15 +19,17 @@ type CardQuery struct {
+ func (p Board) Cards() CardQuery { return CardQuery{boardID: p.ID} }
+ 
+ type CardParams struct {
+-	Title string
++	_     struct{} // Use named fields. Migrations can change their order.
+ 	Body  string
++	Title string
+ }
+ 
+-const cardColumns = `"id", "board_id", "title", "body"`
++// Use cardProjection with readCardProjection. SELECT * can return a different column order.
++const cardProjection = `"id", "board_id", "body", "title"`
+ 
+-func scanCard(row db.Scanner) (Card, error) {
++func readCardProjection(row db.Scanner) (Card, error) {
+ 	var c Card
+-	err := row.Scan(&c.ID, &c.BoardID, &c.Title, &c.Body)
++	err := row.Scan(&c.ID, &c.BoardID, &c.Body, &c.Title)
+ 	return c, err
+ }
+ 
+@@ -34,23 +37,23 @@ func (q CardQuery) Create(ctx db.Context, params CardParams) (Card, error) {
+ 	if err := params.Validate(); err != nil {
+ 		return Card{}, err
+ 	}
+-	if err := db.ValidateText(params.Title, params.Body); err != nil {
++	if err := db.ValidateText(params.Body, params.Title); err != nil {
+ 		return Card{}, err
+ 	}
+-	return scanCard(ctx.DB().QueryRowContext(ctx,
+-		`INSERT INTO "cards" ("board_id", "title", "body") VALUES ($1, $2, $3) RETURNING `+cardColumns, q.boardID, params.Title, params.Body))
++	return readCardProjection(ctx.DB().QueryRowContext(ctx,
++		`INSERT INTO "cards" ("board_id", "body", "title") VALUES ($1, $2, $3) RETURNING `+cardProjection, q.boardID, params.Body, params.Title))
+ }
+ 
+ func (q CardQuery) Last(ctx db.Context) (Card, error) {
+-	return scanCard(ctx.DB().QueryRowContext(ctx,
+-		`SELECT `+cardColumns+` FROM "cards" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
++	return readCardProjection(ctx.DB().QueryRowContext(ctx,
++		`SELECT `+cardProjection+` FROM "cards" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
+ }
+ 
+ func (q CardQuery) All(ctx db.Context) ([]Card, error) {
+ 	rows, err := ctx.DB().QueryContext(ctx,
+-		`SELECT `+cardColumns+` FROM "cards" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
++		`SELECT `+cardProjection+` FROM "cards" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return db.Collect(rows, scanCard)
++	return db.Collect(rows, readCardProjection)
+ }
+diff --git a/board/app/models/membership_gen.go b/board/app/models/membership_gen.go
+index 41ab0ad..5a09d3d 100644
+--- a/board/app/models/membership_gen.go
++++ b/board/app/models/membership_gen.go
+@@ -5,11 +5,12 @@ package models
+ import "github.com/tramhq/tram/db"
+ 
+ type Membership struct {
++	_           struct{} // Use named fields. Migrations can change their order.
+ 	ID          int64
+ 	AccountID   string
+ 	BoardID     int64
+-	Manager     bool
+ 	DisplayName string
++	Manager     bool
+ }
+ 
+ type MembershipQuery struct {
+@@ -19,16 +20,18 @@ type MembershipQuery struct {
+ func (p Board) Memberships() MembershipQuery { return MembershipQuery{boardID: p.ID} }
+ 
+ type MembershipParams struct {
++	_           struct{} // Use named fields. Migrations can change their order.
+ 	AccountID   string
+-	Manager     bool
+ 	DisplayName string
++	Manager     bool
+ }
+ 
+-const membershipColumns = `"id", "account_id", "board_id", "manager", "display_name"`
++// Use membershipProjection with readMembershipProjection. SELECT * can return a different column order.
++const membershipProjection = `"id", "account_id", "board_id", "display_name", "manager"`
+ 
+-func scanMembership(row db.Scanner) (Membership, error) {
++func readMembershipProjection(row db.Scanner) (Membership, error) {
+ 	var m Membership
+-	err := row.Scan(&m.ID, &m.AccountID, &m.BoardID, &m.Manager, &m.DisplayName)
++	err := row.Scan(&m.ID, &m.AccountID, &m.BoardID, &m.DisplayName, &m.Manager)
+ 	return m, err
+ }
+ 
+@@ -39,20 +42,20 @@ func (q MembershipQuery) Create(ctx db.Context, params MembershipParams) (Member
+ 	if err := db.ValidateText(params.AccountID, params.DisplayName); err != nil {
+ 		return Membership{}, err
+ 	}
+-	return scanMembership(ctx.DB().QueryRowContext(ctx,
+-		`INSERT INTO "memberships" ("account_id", "board_id", "manager", "display_name") VALUES ($1, $2, $3, $4) RETURNING `+membershipColumns, params.AccountID, q.boardID, params.Manager, params.DisplayName))
++	return readMembershipProjection(ctx.DB().QueryRowContext(ctx,
++		`INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, $3, $4) RETURNING `+membershipProjection, params.AccountID, q.boardID, params.DisplayName, params.Manager))
+ }
+ 
+ func (q MembershipQuery) Last(ctx db.Context) (Membership, error) {
+-	return scanMembership(ctx.DB().QueryRowContext(ctx,
+-		`SELECT `+membershipColumns+` FROM "memberships" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
++	return readMembershipProjection(ctx.DB().QueryRowContext(ctx,
++		`SELECT `+membershipProjection+` FROM "memberships" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
+ }
+ 
+ func (q MembershipQuery) All(ctx db.Context) ([]Membership, error) {
+ 	rows, err := ctx.DB().QueryContext(ctx,
+-		`SELECT `+membershipColumns+` FROM "memberships" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
++		`SELECT `+membershipProjection+` FROM "memberships" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return db.Collect(rows, scanMembership)
++	return db.Collect(rows, readMembershipProjection)
+ }
+diff --git a/board/app/models/pin_gen.go b/board/app/models/pin_gen.go
+index 361219e..7798bb9 100644
+--- a/board/app/models/pin_gen.go
++++ b/board/app/models/pin_gen.go
+@@ -5,6 +5,7 @@ package models
+ import "github.com/tramhq/tram/db"
+ 
+ type Pin struct {
++	_         struct{} // Use named fields. Migrations can change their order.
+ 	ID        int64
+ 	AccountID string
+ 	CardID    int64
+@@ -17,12 +18,14 @@ type PinQuery struct {
+ func (p Card) Pins() PinQuery { return PinQuery{cardID: p.ID} }
+ 
+ type PinParams struct {
++	_         struct{} // Use named fields. Migrations can change their order.
+ 	AccountID string
+ }
+ 
+-const pinColumns = `"id", "account_id", "card_id"`
++// Use pinProjection with readPinProjection. SELECT * can return a different column order.
++const pinProjection = `"id", "account_id", "card_id"`
+ 
+-func scanPin(row db.Scanner) (Pin, error) {
++func readPinProjection(row db.Scanner) (Pin, error) {
+ 	var p Pin
+ 	err := row.Scan(&p.ID, &p.AccountID, &p.CardID)
+ 	return p, err
+@@ -35,20 +38,20 @@ func (q PinQuery) Create(ctx db.Context, params PinParams) (Pin, error) {
+ 	if err := db.ValidateText(params.AccountID); err != nil {
+ 		return Pin{}, err
+ 	}
+-	return scanPin(ctx.DB().QueryRowContext(ctx,
+-		`INSERT INTO "pins" ("account_id", "card_id") VALUES ($1, $2) RETURNING `+pinColumns, params.AccountID, q.cardID))
++	return readPinProjection(ctx.DB().QueryRowContext(ctx,
++		`INSERT INTO "pins" ("account_id", "card_id") VALUES ($1, $2) RETURNING `+pinProjection, params.AccountID, q.cardID))
+ }
+ 
+ func (q PinQuery) Last(ctx db.Context) (Pin, error) {
+-	return scanPin(ctx.DB().QueryRowContext(ctx,
+-		`SELECT `+pinColumns+` FROM "pins" WHERE "card_id" = $1 ORDER BY id DESC LIMIT 1`, q.cardID))
++	return readPinProjection(ctx.DB().QueryRowContext(ctx,
++		`SELECT `+pinProjection+` FROM "pins" WHERE "card_id" = $1 ORDER BY id DESC LIMIT 1`, q.cardID))
+ }
+ 
+ func (q PinQuery) All(ctx db.Context) ([]Pin, error) {
+ 	rows, err := ctx.DB().QueryContext(ctx,
+-		`SELECT `+pinColumns+` FROM "pins" WHERE "card_id" = $1 ORDER BY id`, q.cardID)
++		`SELECT `+pinProjection+` FROM "pins" WHERE "card_id" = $1 ORDER BY id`, q.cardID)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return db.Collect(rows, scanPin)
++	return db.Collect(rows, readPinProjection)
+ }
+diff --git a/board/app/models/pin_signal_gen.go b/board/app/models/pin_signal_gen.go
+index 25eb66d..31d1d19 100644
+--- a/board/app/models/pin_signal_gen.go
++++ b/board/app/models/pin_signal_gen.go
+@@ -5,6 +5,7 @@ package models
+ import "github.com/tramhq/tram/db"
+ 
+ type PinSignal struct {
++	_         struct{} // Use named fields. Migrations can change their order.
+ 	ID        int64
+ 	AccountID string
+ 	Seq       int64
+@@ -16,14 +17,16 @@ type PinSignalQuery struct{}
+ func PinSignals() PinSignalQuery { return PinSignalQuery{} }
+ 
+ type PinSignalParams struct {
++	_         struct{} // Use named fields. Migrations can change their order.
+ 	AccountID string
+ 	Seq       int64
+ 	Server    string
+ }
+ 
+-const pin_signalColumns = `"id", "account_id", "seq", "server"`
++// Use pin_signalProjection with readPinSignalProjection. SELECT * can return a different column order.
++const pin_signalProjection = `"id", "account_id", "seq", "server"`
+ 
+-func scanPinSignal(row db.Scanner) (PinSignal, error) {
++func readPinSignalProjection(row db.Scanner) (PinSignal, error) {
+ 	var p PinSignal
+ 	err := row.Scan(&p.ID, &p.AccountID, &p.Seq, &p.Server)
+ 	return p, err
+@@ -36,22 +39,22 @@ func (PinSignalQuery) Create(ctx db.Context, params PinSignalParams) (PinSignal,
+ 	if err := db.ValidateText(params.AccountID, params.Server); err != nil {
+ 		return PinSignal{}, err
+ 	}
+-	return scanPinSignal(ctx.DB().QueryRowContext(ctx,
+-		`INSERT INTO "pin_signals" ("account_id", "seq", "server") VALUES ($1, $2, $3) RETURNING `+pin_signalColumns, params.AccountID, params.Seq, params.Server))
++	return readPinSignalProjection(ctx.DB().QueryRowContext(ctx,
++		`INSERT INTO "pin_signals" ("account_id", "seq", "server") VALUES ($1, $2, $3) RETURNING `+pin_signalProjection, params.AccountID, params.Seq, params.Server))
+ }
+ 
+ func (PinSignalQuery) Find(ctx db.Context, id int64) (PinSignal, error) {
+-	return scanPinSignal(ctx.DB().QueryRowContext(ctx, `SELECT `+pin_signalColumns+` FROM "pin_signals" WHERE id = $1`, id))
++	return readPinSignalProjection(ctx.DB().QueryRowContext(ctx, `SELECT `+pin_signalProjection+` FROM "pin_signals" WHERE id = $1`, id))
+ }
+ 
+ func (PinSignalQuery) Last(ctx db.Context) (PinSignal, error) {
+-	return scanPinSignal(ctx.DB().QueryRowContext(ctx, `SELECT `+pin_signalColumns+` FROM "pin_signals" ORDER BY id DESC LIMIT 1`))
++	return readPinSignalProjection(ctx.DB().QueryRowContext(ctx, `SELECT `+pin_signalProjection+` FROM "pin_signals" ORDER BY id DESC LIMIT 1`))
+ }
+ 
+ func (PinSignalQuery) All(ctx db.Context) ([]PinSignal, error) {
+-	rows, err := ctx.DB().QueryContext(ctx, `SELECT `+pin_signalColumns+` FROM "pin_signals" ORDER BY id DESC`)
++	rows, err := ctx.DB().QueryContext(ctx, `SELECT `+pin_signalProjection+` FROM "pin_signals" ORDER BY id DESC`)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return db.Collect(rows, scanPinSignal)
++	return db.Collect(rows, readPinSignalProjection)
+ }
+diff --git a/board/app/models/pin_signals.go b/board/app/models/pin_signals.go
+index d84bf43..6253558 100644
+--- a/board/app/models/pin_signals.go
++++ b/board/app/models/pin_signals.go
+@@ -70,9 +70,9 @@ func LastPinSignal(ctx db.Context) (int64, error) {
+ // PinSignalsAfter lists the signals saved after that number, oldest first.
+ func PinSignalsAfter(ctx db.Context, seq int64) ([]PinSignal, error) {
+ 	rows, err := ctx.DB().QueryContext(ctx,
+-		`SELECT `+pin_signalColumns+` FROM pin_signals WHERE seq > $1 ORDER BY seq`, seq)
++		`SELECT `+pin_signalProjection+` FROM pin_signals WHERE seq > $1 ORDER BY seq`, seq)
+ 	if err != nil {
+ 		return nil, err
+ 	}
+-	return db.Collect(rows, scanPinSignal)
++	return db.Collect(rows, readPinSignalProjection)
+ }
+diff --git a/board/db/schema.json b/board/db/schema.json
+index b1b6295..ad2d854 100644
+--- a/board/db/schema.json
++++ b/board/db/schema.json
+@@ -1,4 +1,5 @@
+ {
++  "$tram": 2,
+   "boards": [
+     {
+       "name": "id",
+@@ -26,12 +27,12 @@
+       "references": "boards"
+     },
+     {
+-      "name": "title",
++      "name": "body",
+       "type": "text",
+       "nullable": false
+     },
+     {
+-      "name": "body",
++      "name": "title",
+       "type": "text",
+       "nullable": false
+     }
+@@ -54,17 +55,17 @@
+       "nullable": false,
+       "references": "boards"
+     },
+-    {
+-      "name": "manager",
+-      "type": "boolean",
+-      "nullable": false,
+-      "default": "false"
+-    },
+     {
+       "name": "display_name",
+       "type": "text",
+       "nullable": false,
+       "default": "''"
++    },
++    {
++      "name": "manager",
++      "type": "boolean",
++      "nullable": false,
++      "default": "false"
+     }
+   ],
+   "pin_signals": [
+diff --git a/board/go.mod b/board/go.mod
+index c2a7c4f..b9e8bff 100644
+--- a/board/go.mod
++++ b/board/go.mod
+@@ -4,7 +4,7 @@ go 1.26.0
+ 
+ require (
+ 	github.com/coder/websocket v1.8.16
+-	github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
++	github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9
+ )
+ 
+ require (
+diff --git a/board/go.sum b/board/go.sum
+index a490d33..aa63238 100644
+--- a/board/go.sum
++++ b/board/go.sum
+@@ -18,8 +18,8 @@ github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec h1:W09IVJc94
+ github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec/go.mod h1:qqbHyh8v60DhA7CoWK5oRCqLrMHRGoxYCSS9EjAz6Eo=
+ github.com/robfig/cron/v3 v3.0.1 h1:WdRxkvbJztn8LMz/QEvLN5sBU+xKpSqwwUO1Pjr4qDs=
+ github.com/robfig/cron/v3 v3.0.1/go.mod h1:eQICP3HwyT7UooqI/z+Ov+PtYAWygg1TEWWzGIFLtro=
+-github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d h1:+cyQKppc0C/D4kW9VjLskcOpkxqvh9tMG4zUGUpI6Ig=
+-github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d/go.mod h1:Vone8mim6vIT943Hlj0Z0uZlFHkPKlr4NOrjKT2f0G4=
++github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9 h1:jlZhYOSVC5y8ho5YkNBr3uRpNq6/t2IE/nacwyv/MAM=
++github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9/go.mod h1:Vone8mim6vIT943Hlj0Z0uZlFHkPKlr4NOrjKT2f0G4=
+ golang.org/x/crypto v0.61.0 h1:+NM0C+V6ik1W6g+IfnOCluS/oMe9xRcsUPWL5QRmLqU=
+ golang.org/x/crypto v0.61.0/go.mod h1:TGXmdml0XUWQoOrnHpTCpkjJrNiVRC+uPNmK7V7E5Zs=
+ golang.org/x/mod v0.44.0 h1:hg0fDBZ88WVX4qybWUskhnZCKlW/QT+FsC6RL0a8DhQ=
+diff --git a/board/internal/router/internal/controllers/aliases_gen.go b/board/internal/router/internal/controllers/aliases_gen.go
+new file mode 100644
+index 0000000..3fbe1ca
+--- /dev/null
++++ b/board/internal/router/internal/controllers/aliases_gen.go
+@@ -0,0 +1,20 @@
++// Code generated by Tram. DO NOT EDIT.
++
++package controllers
++
++import appcontrollers "example.com/board/app/controllers"
++
++type CardsController = appcontrollers.CardsController
++type RenamesController = appcontrollers.RenamesController
++type MovesController = appcontrollers.MovesController
++type BoardsController = appcontrollers.BoardsController
++type RemovalsController = appcontrollers.RemovalsController
++type PersonalPinsController = appcontrollers.PersonalPinsController
++type PinVersionsController = appcontrollers.PinVersionsController
++type SessionsController = appcontrollers.SessionsController
++type SessionParams = appcontrollers.SessionParams
++type PasswordsController = appcontrollers.PasswordsController
++type PasswordParams = appcontrollers.PasswordParams
++type PasswordResetsController = appcontrollers.PasswordResetsController
++type PasswordResetParams = appcontrollers.PasswordResetParams
++type SignOutsController = appcontrollers.SignOutsController
+diff --git a/board/internal/router/router_gen.go b/board/internal/router/router_gen.go
+index 676e8d6..64e1e43 100644
+--- a/board/internal/router/router_gen.go
++++ b/board/internal/router/router_gen.go
+@@ -5,7 +5,7 @@ package router
+ import (
+ 	"net/http"
+ 
+-	"example.com/board/app/controllers"
++	"example.com/board/internal/router/internal/controllers"
+ 	"example.com/board/routes"
+ 	"github.com/tramhq/tram/app"
+ 	"github.com/tramhq/tram/db"

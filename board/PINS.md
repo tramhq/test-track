@@ -45,17 +45,105 @@ a different title in the other, then submit the draft. Compare the two
 titles before choosing **Keep saved title** or **Save my title**. A manager
 can also review a draft after a move if they still manage the new board.
 
-Each visible **My pins** page checks `/pin-version` about every three seconds
-and on return to the tab. Only a session-specific digest comes back. A
-change triggers an ordinary read of `/pins`. Board checks the version again
-before updating the list in place. Try focusing **Unpin** with Tab. After
-a rename, pressing Enter should still unpin that card.
+Each visible **My pins** page opens a WebSocket to `/pin-version` and waits
+for a signal. The server sends one when the page connects and one whenever
+that account's list may have changed. That covers a rename or move of a card
+they pinned and can open, their own pin or unpin in another tab and their
+removal from a board. Renaming a card Leo hasn't pinned sends his page nothing.
+
+A signal is an empty message. The page answers it by reading `/pin-version`
+as before. Only a session-specific digest comes back. A change triggers an
+ordinary read of `/pins`. Board checks the version again before updating the
+list in place. Titles, forms and tokens never travel over the socket. Try
+focusing **Unpin** with Tab. After a rename, pressing Enter should still
+unpin that card.
 
 If a refresh fails, the last list stays visible with a retry message.
-Changes can arrive after the final check. The next check catches them.
-With JavaScript disabled, reload **My pins** manually. Existing databases
-need no new migration. A server rolled back to the previous app returns
-404 for the new address. The tab then reloads the older, manual list.
+With JavaScript disabled, reload **My pins** manually. A database from
+before the signals needs [one migration](#upgrade-an-existing-database).
+
+## Lose the connection and come back
+
+Leave Leo's **My pins** open. In his browser's developer tools, set the
+network to offline. The retry message appears within a few seconds. Rename
+the poster as Maya, then set Leo's network back to online. His list should
+show the new title within a few seconds, and the message should clear.
+
+The page reconnects on its own, waiting a little longer after each failed
+attempt, up to eight seconds. It also reconnects when the browser reports
+that the network is back and when you return to a hidden tab. A hidden tab
+hangs up and sends nothing. Each new connection starts with a signal, so
+the page checks for anything it missed.
+
+While the socket is open the page also checks once a minute. That covers
+three cases the signal can miss.
+
+* A network can drop a connection without telling the browser. The page
+  replaces a socket that stayed silent about a change or through a failed
+  check. The first missed change can take over a minute to appear.
+* A change written straight to the database saves no signal. Neither does
+  a server still running the build from before the signals. Pages catch up
+  within about a minute.
+* A session ends after eight hours. The page then reloads to the sign-in
+  page.
+
+Without an open socket the page checks every three seconds, as the previous
+app always did. This happens while it reconnects, behind a proxy that blocks
+WebSockets and after a rollback. A server rolled back to the previous app
+answers the WebSocket request with a plain version, so the handshake fails
+and the timed check carries on. A page opened before the upgrade keeps its
+own three-second check against the new server. A server rolled back further
+returns 404 for the check address. The tab then reloads the older, manual
+list.
+
+Behind a reverse proxy, pass WebSocket upgrades through and keep the
+browser's `Host` header, including its port. Tram refuses a stream whose
+`Origin` doesn't match the host with 403. It expects HTTPS except on a local
+loopback address.
+
+Signing out, signing in again in the same browser or resetting the password
+closes that session's sockets. An open **My pins** tab then shows the sign-in
+page or the new session's list. Try signing out in a second tab.
+
+## Run more than one server
+
+Board can run as several server processes on one database, behind a
+balancer that sends each request to any of them. A page's WebSocket then
+stays with one process while a teammate's change is saved by another. Tram
+delivers a signal only inside the process that sent it. So Board also saves
+each signal in the `pin_signals` table, one row per account, numbered in the
+order they were saved.
+
+The process that saves a change still signals its own pages at once. Every
+other process with a **My pins** page connected reads the new rows every two
+seconds and signals its own pages. A rename, a move, a pin, a removal, a
+sign-out, a sign-in as someone else and a password reset all cross within
+about two seconds. Both processes must run this build.
+
+While a process has at least one **My pins** page connected, it runs one
+small indexed read every two seconds, however many pages there are. One of
+its open streams does the reading for all of them, because Tram only lets a
+request send a signal. A process with no page connected reads nothing. Each
+page also keeps its own check once a minute. Saving a change costs one more
+statement than before for a pin, a removal, a sign-out, a replaced sign-in
+and a password reset. A rename or move saves its signals in the statement
+that used to look up who pinned the card.
+
+The numbering relies on SQLite letting one writer in at a time. On
+PostgreSQL two signals saved at the same moment could share a number, and
+a process could skip one. Check that before running several processes
+there.
+
+## Upgrade an existing database
+
+The signals need one new table. Stop the servers, back up `tram.sqlite3`
+and run `go tool tram db:migrate`, or `./board migrate` for a deployed
+binary. The migration adds `pin_signals` and changes no saved row.
+`go tool tram db:status` then lists `20261213231000` as applied.
+
+A server started on a database without the table still saves every change.
+It refuses the WebSocket and logs an error for each attempt, so the pages
+keep checking every three seconds, as they did before the signals.
 
 ## Check a move or membership change
 
@@ -72,7 +160,11 @@ leaves earlier memberships intact and grants no manager roles. Keep an
 older demo for its saved data and use a fresh copy to try management.
 
 Run `go test -count=1 -v ./app/controllers` for isolated tests including
-stale forms, permission changes and shared pins.
+stale forms, permission changes, shared pins and the signals each account
+receives over a real WebSocket. They run two routers on one database file
+for the signals that cross between server processes, and count the
+statements a quiet process runs. They do not open a browser, so they do not
+cover the page's own script.
 
 The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
 check the card's current board. Losing access hides a saved pin until access

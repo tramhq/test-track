@@ -38,15 +38,25 @@ Compare the handoff's **In flight** section with the open pull requests and the 
 
 ## Keep it recoverable
 
-* **`main` is the handoff.** Integrate verified work with a merge commit. Never squash, rebase or force-push published history. Findings and recipes cite commits by hash and `git archive` them.
+* **`main` is the handoff.** Integrate verified work [through a reviewed pull request](#how-a-change-reaches-main) with a merge commit. Never squash, rebase or force-push published history. Findings and recipes cite commits by hash and `git archive` them.
 * **Name unfinished work on `main`.** Before starting on a branch, put the branch, its purpose and its next step under **In flight** in [NEXT.md](NEXT.md) and get that onto `main`. A branch that `main` does not mention is invisible to the next Lead.
 * **Write before you run.** Commit and push the question, the budgets and what would change our minds before building or measuring. Record a result when you have it, including a miss.
 * **Push at every step.** A result that exists only in a container or a conversation does not exist. Push the branch after each commit that someone would miss.
 * **Log decisions as you make them.** Add a dated entry to [LOG.md](LOG.md) for a decision, a correction, a rejected path or a change of Lead. Say what would reopen it.
 * **Say who checked.** For every build and review, record whether a person or an agent did it, which one, what they were given and the revision. Keep the reviewer's own report with the trial. Ask an agent for its changes, its commands, what it observed and what it left unverified. Do not ask an agent to keep a journal of its reasoning. A model's safeguards can stop that request before any work is done.
-* **Register what you cite.** A new revision of Tram, Fizzy or another project goes under [External revisions](BASELINES.md#external-revisions). A new measurement goes in [BASELINES.md](BASELINES.md) with its command.
+* **Register what you cite.** A new revision of Tram, Fizzy or another project goes under [External revisions](BASELINES.md#external-revisions). A new measurement goes in [BASELINES.md](BASELINES.md) with its command. Quote enough of a hash to hold a letter and a digit. The check reads nothing else as a commit, so a short hash of digits alone goes unchecked.
 
 [bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files and a log out of date order. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
+
+## How a change reaches main
+
+1. Push a branch and name it under **In flight** in [NEXT.md](NEXT.md).
+2. Open a pull request. The hosted checks run on it. Say in its description what was run by hand and what was not.
+3. Give a blind reviewer the pull request and a clean clone. Blind means a fresh agent or a person who has not seen the Lead's conversation, the builders' explanations or the conclusion the Lead hopes for. Ask for defects with evidence: a file and line, or a command and its output. Ask what was left unchecked.
+4. Post the reviewer's report on the pull request, labelled with who or what wrote it. Answer every point there with a fix or a reason.
+5. Merge with a merge commit once the hosted checks pass on the final commit. A reviewer's report is advice. The Lead decides and says why in the pull request.
+
+The Lead may use other agents freely for building, measuring and reviewing. Each one starts from the repository and a written brief, so the brief and the report belong with the trial.
 
 ## Who decides what
 
@@ -64,13 +74,17 @@ Drew set the Lead's brief on 13 December 2026. These sentences are quoted exactl
 >
 > Once you've established continuity, resume active development and research from the most appropriate existing point. You own how we get there.
 
+On 14 December 2026 Drew approved the merge of pull request 1 and then added this, quoted exactly.
+
+> Work autonomously towards the vision. Open prs and get a blind reviewer to review them and merge. Leverage subagents freely and efficiently
+
 The table is the Lead's reading of that brief, not Drew's wording. Drew can correct any line and the correction belongs in [the log](LOG.md).
 
 | The Lead decides and acts | Ask Drew first |
 | --- | --- |
 | Which question comes next, the trial design, budgets and verdict | A change to [VISION.md](VISION.md) |
 | Commits, branches and pushes in this repository | Sending anything to the Tram team or anyone else |
-| Integrating verified work into `main` with its history intact | Writing to any other repository, including Tram |
+| Opening a pull request here, having a [blind reviewer](#how-a-change-reaches-main) check it and merging it with its history intact | Writing to any other repository, including Tram |
 | These conventions and the checks that enforce them | Spending money, deploying a service or using a paid API |
 | Moving the Tram pin, with a log entry | Visibility, licensing, releases or deleting history |
 

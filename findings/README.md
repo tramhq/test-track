@@ -30,6 +30,14 @@ what had already left the server at each change. Inspect both readers'
 responses before drawing a conclusion from the final screen. Repeat
 with an ordinary user action underway, such as tabbing to a button.
 
+In [the quiet list](003-quiet-list.md), two maintainers finished on one
+process and neither version worked on two. Run the app the way it is
+deployed from the first attempt. Tell the maintainer how it is deployed,
+or record that you did not. When a result looks slow, print what each
+server ran before blaming it. One stall there belonged to the measuring
+program. Once you have read a design, add a case meant to break it and
+report that case apart from the plan.
+
 ## When a finding belongs upstream
 
 First isolate whether the problem belongs to the app, its documentation, an optional integration or the framework. For a temporary bridge, name the point at which it can safely be removed. For a recurring problem, describe what would prevent it.

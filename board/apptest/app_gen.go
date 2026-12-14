@@ -26,6 +26,7 @@ type Fixtures struct {
 	boards      *apptest.FixtureSet[models.Board, models.BoardParams]
 	cards       *apptest.FixtureSet[models.Card, models.CardParams]
 	memberships *apptest.FixtureSet[models.Membership, models.MembershipParams]
+	pin_signals *apptest.FixtureSet[models.PinSignal, models.PinSignalParams]
 	pins        *apptest.FixtureSet[models.Pin, models.PinParams]
 }
 
@@ -38,6 +39,7 @@ func New(t *testing.T) *Session {
 		boards:      apptest.NewFixtureSet[models.Board, models.BoardParams](s),
 		cards:       apptest.NewFixtureSet[models.Card, models.CardParams](s),
 		memberships: apptest.NewFixtureSet[models.Membership, models.MembershipParams](s),
+		pin_signals: apptest.NewFixtureSet[models.PinSignal, models.PinSignalParams](s),
 		pins:        apptest.NewFixtureSet[models.Pin, models.PinParams](s),
 	}}
 }

@@ -169,3 +169,230 @@ Read first attempts from the commits they leave.
 
 **Would reopen this.** Drew declining the merge. Then the default branch
 needs a pointer some other way and the Lead should ask him how.
+
+## 2026-12-13 · The counter found the old 19 before judging anything new
+
+The quiet trial's measuring program logs SQL in each process through a
+patched scratch copy of Tram. On Board `3d5b09c` it counted 19 list reads
+and 19 session lookups per quiet tab-minute, 159 for eight tabs and none
+with no tabs. That matches the browser count in finding 002 and confirms
+by measurement what was only read in source. A reader that can never
+check again failed observations 4 and 7. Both happened before either
+maintainer's work was read. [Numbers](trials/quiet/observations.md#the-old-app).
+
+Two things were learned on the way.
+
+* A Go build overlay refuses files in the module cache. Counting inside
+  a dependency takes a copy and a `replace`. Tram has no hook for
+  logging statements, so an application that wants to know its own query
+  count has to wrap the driver itself.
+* Read in Tram's source at the pin, not run. `jobs.Serve` starts job
+  workers only when the app passes schedules. Each worker then looks for
+  work once a second. Board passes none, which is why no tabs cost no
+  statements. An attempt that reaches across processes through the job
+  queue would start that standing work. Watch for it in observation 3.
+
+## 2026-12-13 · Two maintainers built the same signal and stopped at the same wall
+
+Both maintainers finished a first working version of the quiet list
+without knowing the plan or the two-process condition. Both used Tram's
+stream as a message with no content for each account and kept the
+authorized read. Both wrote their own socket code and a dummy update to
+get there. Both wrote in the app's guide that a signal stays inside one
+server process and kept a slow timed check for that reason. Measured on
+two processes, neither showed an edit within 12 seconds, and a list
+stayed on screen after a sign-out handled by the other process.
+[Numbers](trials/quiet/observations.md#two-first-attempts).
+
+**Decided.** Run the second round the plan called for. Give each
+maintainer the unseen cases and the two-process condition. Hold them to
+the pinned Tram with no fork. Ask them to stop and name the missing call
+if a budget cannot be met in a way they would maintain. The second round
+answers what an application has to own to cross processes today. That is
+the evidence Tram's own decision D66 says it lacks.
+
+**Why not stop here.** The first round already matches the plan's second
+verdict. Stopping would leave "the smallest thing that would have let
+the maintainer finish" as the Lead's guess. A guess about another team's
+framework is what this project exists to replace.
+
+**Kept in mind.** The two maintainers are the same kind of agent. They
+chose the same query and the same reconnect delays. Treat their
+agreement as one strong case, not two.
+
+**Added outside the plan.** A deploy case. Stop the reader's process
+with eight tabs connected, save a title through the other process and
+start it again. The old app and both attempts caught up within two
+seconds and the process exited at once. Nothing to report to Tram there
+except that it held.
+
+## 2026-12-14 · The relay goes into Board and Tram gets seven new requests
+
+Both maintainers passed every budget in the second round, on two
+processes, with app code alone. Both built a relay through a new table.
+[Numbers](trials/quiet/observations.md#the-second-round).
+
+**Decided.** Board takes maintainer B's version, at `c32db1f`. The plan
+said to keep app code that passes. Every check was run again on the
+tree in this repository before the finding was written.
+
+**Why B's and not A's.**
+
+* B's table holds one row for each account and nothing ever deletes
+  from it. A's adds a row for each signal and trims old rows while
+  saving.
+* B's reader runs inside an open stream's own request. A's runs on its
+  own goroutine and calls `Broadcast` on a request that belongs to
+  someone else. Both lean on Tram's internals. B's leans less.
+* B's page checks once a minute and A's every five. That check is all
+  that catches a lost signal, a silent socket or a direct write.
+* B's statement budget is a test in the app's own suite.
+
+**What it costs.** One list read a minute for each open tab, where A's
+costs none. 143 lines of statement counter. A's quieter page was the
+better answer to the question as first asked. The safety check won.
+
+**Both verdicts in the plan came true, in turn.** The first round
+passed on one process and failed on two. That verdict says to write
+down the smallest thing that would have let the maintainer finish. It
+is a broadcast outside a request, U5 in [the ledger](findings/upstream.md#requests).
+The second round passed with app code alone. That verdict says to keep
+it and expects "no change for Tram". The Lead departs from those four
+words. Passing took about 450 app lines, a migration and a call Tram
+does not promise, built twice the same way. That is a cost to report,
+and U5 to U8 report it.
+
+**Found outside the plan.**
+
+* Tram's own stream element reconnects in a loop when a socket opens
+  and then drops. U3.
+* A transaction that reads before it writes fails at once on SQLite
+  when another process writes. U4. It was found by accident. A case
+  written to break B's relay showed saves arriving whole seconds late.
+  The Lead took that for two writers waiting on one file and was wrong.
+  The servers' own statement log showed the slow server idle and the
+  request late out of the browser. The small test written to chase the
+  stall found the real fault instead. **Kept from this:** print what
+  the server ran before blaming it.
+* Three statement counters were written in one trial. U9.
+
+**Rejected.** Adding the two-process run to hosted checks now. The
+workflow runs only on `main` and on pull requests, so a change to it on
+this branch could not be seen to work. It waits for the branch to
+reach a pull request.
+
+**Not done.** PostgreSQL, a balancer, HTTPS and a third process. One
+maintainer put its own list of what it read in order from its session
+log. The Lead did not ask for that and did not read the log.
+
+**Next.** A save that reads before it writes, asked of a fresh
+maintainer on two processes. It tests whether U4 is a trap people walk
+into or a corner nobody visits. [NEXT.md](NEXT.md) has the outline.
+
+**Would reopen the adoption.** A newer Tram that lets Board pass the
+quiet run without the relay. A lost signal in any run. A PostgreSQL run
+that skips one.
+
+## 2026-12-14 · Pull request 1 is on main
+
+Drew approved the merge the session had refused twice. Pull request 1
+went into `main` at `06a02b0` with a merge commit, so its history is
+kept. The merge deleted the branch `trial/personal-pins`. All four
+hosted checks passed on `main` afterwards.
+
+**Decided.** Merge `main` into `trial/quiet-list` and keep working
+there. The branch already held every commit, so only history changed.
+A rebase was rejected. It would have renamed commits that the findings
+cite.
+
+**Left as it is.** The `NEXT.md` on `main` still says pull request 1
+is waiting. The Lead did not push a correction straight to `main`.
+Nobody asked for that, and a change to the default branch should pass
+the hosted checks first. It is put right when this branch lands, which
+needs a pull request and Drew's word.
+
+## 2026-12-14 · Drew widens the brief: pull requests, a blind reviewer, more agents
+
+Drew wrote: "Work autonomously towards the vision. Open prs and get a
+blind reviewer to review them and merge. Leverage subagents freely and
+efficiently". [AGENTS.md](AGENTS.md#who-decides-what) quotes it.
+
+**Decided.** Every change now reaches `main` through a pull request
+that a blind reviewer has read and the hosted checks have passed.
+[The steps](AGENTS.md#how-a-change-reaches-main) say what blind means
+here. The Lead still decides what to merge and answers each point of a
+review in the pull request.
+
+**Decided.** The two-process run joins the hosted checks, with the
+test that records the SQLite fault. A pull request can now show that a
+change to the workflow works. That was the reason for leaving it out
+the day before.
+
+**Unchanged.** Sending anything to the Tram team still needs Drew's
+word. The new sentence does not mention it.
+
+**Would reopen it.** A reviewer that only agrees. If two pull requests
+in a row draw no defect, change who reviews or what they are given.
+
+
+## 2026-12-14 · Two blind reviews, and Tram answers before being asked
+
+Two blind reviewers read pull request 2 and a third agent ran Board on
+a newer Tram. [The review page](trials/quiet/reviews/README.md) lists
+every point and what the Lead did with it. The first review found
+twelve things outside the app. The second found nine small things in
+Board's code and no lost signal or leak.
+
+**Corrected.** The measuring program passed an old app that still
+polled 19 times a minute, once one table name in its SQL was quoted. It
+knew the list read by its spelling. It now stops when it cannot see a
+list read during the page loads, and the hosted job runs the old app
+and requires it to fail.
+
+**Corrected.** The `crossed` case counted pairs of saves as crossed
+without checking. Some ran two seconds apart. A reviewer found why: a
+click on a page that is not the front tab of its browser context
+returns one or two seconds late. That was the open question "what held
+the browser". The earlier 48 pairs cannot be sorted afterwards. The
+program now prints the gap and judges only pairs that crossed.
+
+**Learned.** Public Tram changed both faults of the third finding
+within hours, working from this repository. Its decision log names the
+finding. Nobody sent a request and nobody spoke to the Tram team, so
+independence held. The ledger gains a status for it: answered and
+never sent. A request is verified only when our own reproduction
+passes on Board's pin.
+
+**Decided.** Fix the instruments and the wording in pull request 2 and
+leave Board's code as it is there. Every number in the finding was
+measured on Board `c32db1f`. The nine code points go to the next
+branch, `pin/tram-head`, as a second commit after the pin move, so a
+changed number can be traced to Tram or to Board. Two pull requests
+were rejected. They would touch the same generated files in turn and
+cost two review rounds.
+
+**Decided.** The next request is an invitation link with a limit, not
+a limit of three pins. The three-pin rule was invented to walk a
+maintainer into a fault that Tram has since changed. The reference app
+has a join code with a limit and saves it under a row lock, so there
+is real behaviour to compare. A new member is also a new way to gain
+access, which tests whether an inheritor remembers Board's relay. The
+vision asks for membership and visibility to interact.
+
+**Decided.** Reports and briefs from agents are kept as plain text.
+The handoff check reads every hexadecimal word in a Markdown page as a
+commit, and a report names commits in copies that are gone.
+
+**Reordered the open questions.** The pin move comes first and the
+save that reads first comes second. A new third: Tram leaves SQLite in
+rollback-journal mode where the reference app's Rails turns on
+write-ahead logging, and one probe saw a six-second read in one
+process fail a save in the other. MySQL joins the list because Tram
+now commits to it. "What held the browser" is closed.
+
+**Would do differently.** Three agents timed things on one four-core
+machine at once, and one ran CPU loops meanwhile. It said so. Each
+brief now says what else is running, and timing runs take turns.
+
+**Would reopen it.** A run on Board's new pin that shows either fault
+again. A reviewer who finds that the instrument fixes hide a failure.

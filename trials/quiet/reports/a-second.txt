@@ -1,0 +1,162 @@
+COMPLETION SUMMARY, ROUND TWO: My pins across two processes (/home/user/handoff/a, branch `live-pins`)
+
+All six budgets are met on my measurements. A change saved through one process now reaches a My pins list served by the other within about two seconds, and a session ended through one process closes the tab on the other just as fast. The price is one new migration and one small query every two seconds in each process that has a visible tab open.
+
+Three things to know first:
+- The saved database was migrated in place: one new migration, one empty table, no existing row changed. A byte-for-byte copy from before is at /home/user/handoff/a/notes/tram.sqlite3.before-pin-signals (untracked).
+- Hidden tabs now close their connection. That changes round-one behaviour and was my decision, to remove standing work when nobody is looking.
+- A title changed by a direct SQL update is still only found by the five-minute safety check (your "reported, not required" case).
+
+BUDGETS, AS MEASURED AT THE FINAL COMMIT (two compiled processes, fresh seeded database, headless Chromium)
+
+1. Quiet minute, one visible tab, two pins: 0 whole-list reads across both processes. Other statements per process in 60 s:
+   - one visible tab on A: A ran 30 signal polls, B ran nothing;
+   - that tab hidden: nothing on either;
+   - eight tabs on A: A ran 30 signal polls, B nothing;
+   - four tabs on each: 30 signal polls each;
+   - no tab: nothing on either.
+2. Rename through the other process: 9 of 9, between 0.62 s and 1.98 s. The saving process's own list took 0.06 to 0.07 s.
+3. Session ended through the other process, both directions: sign-out 0.84 s and 2.08 s; sign-in as Maya 1.92 s and 1.81 s; password reset 1.46 s and 0.42 s. Nothing sent to the tab afterwards contained a card title of the old account.
+4. Offline, two renames, removal, another rename, back online, both directions: Leo's list matched a fresh page 0.06 s and 0.07 s after return; no poster title reached his tab after the removal; Maya's list on the other process showed each title in 0.10 to 1.89 s.
+5. The round-one checks still pass (listed below).
+6. Saved database: rows identical apart from the new migration row and the session count.
+
+The times in 2 to 4 depend on where in the two-second cycle a change lands, so the checks wait a random moment before each change.
+
+HOW IT WORKS
+
+- New table `pin_signals` (migration 20261213223000): id (never reused), account_id, origin, sent_at. A row says "this account's list may have changed" and which process wrote it. It never names a card or holds a title.
+- Every signal from round one (rename, move, removal, pin/unpin, sign-out, replacing sign-in, password reset) now also writes rows after the change is committed:
+  - a card change writes one INSERT ... SELECT ... RETURNING for the pin holders with access;
+  - an account change writes one INSERT;
+  - both first delete rows older than a minute.
+  The saving process still calls Tram's Broadcast for its own streams immediately.
+- Each process keeps one relay per database, and only while at least one My pins stream is open in it. Every two seconds the relay runs `SELECT ... FROM pin_signals WHERE id > $1 ORDER BY id`, skips rows carrying its own random process name, and broadcasts the rest locally. When the last stream closes the relay stops, so an idle process runs nothing.
+- A new stream notes the newest row ID before it registers. Tram's message on registration makes the page check once, which covers everything earlier.
+- The page script changed in one way: a hidden tab closes its connection, then reconnects and checks on return. Round one kept the connection and ignored its signals.
+- Migration reason: the database file is the only thing the two processes share, and no existing table can carry a per-account signal without reading every list.
+- No new Go module. go.mod and go.sum are unchanged this round.
+
+WHAT I NEEDED FROM TRAM AND DID NOT HAVE, AND WHAT I DID INSTEAD
+
+- A broadcast that crosses processes. `(*app.Context).Broadcast` signals the streams of its own router only (app/stream.go). Instead: the table above.
+- A way to wait for another process's write. SQLite has no notify and Tram's `db` package has no listener. Instead: the two-second read while streams are open. That is the 30 statements a minute.
+- Broadcast outside a request. There is no `(*app.Router).Broadcast`; only `(*app.Context).Broadcast`. Instead: the relay calls Broadcast on the `*app.Context` of one open stream of that account. This relies on Broadcast touching only the router's shared stream table under its mutex, which I read in app/stream.go. `go test -race` is clean.
+- Triggers or raw SQL in a migration. `db.Migrator` offers only AddBoolean, AddIndex, AddInteger, AddString, AddUniqueIndex and CreateTable. So signals are written by the controllers after commit: not atomic with the change, and not written for direct SQL updates.
+- `jobs` was not usable: its work receives `*app.Tx`, which has no Broadcast; one process claims each run; and its workers poll every second whether or not anyone is watching.
+
+FILES (all under /home/user/handoff/a)
+
+Existing files changed this round:
+- board/app/controllers/personal_pins.go (signal helpers moved out)
+- board/app/models/visible_cards.go (PinHolders removed, superseded)
+- board/app/models/validation.go
+- board/app/views/pages/watch_pins.html and watch_pins_gen.go
+- board/apptest/app_gen.go and board/db/schema.json (regenerated by Tram)
+- board/app/controllers/pin_signals_test.go
+- board/PINS.md (new sections "Run more than one process" and "Upgrade or roll back")
+- verify/06-rollback.js, verify/09-hidden-tab.js
+
+Files added:
+- board/db/migrate/20261213223000_create_pin_signals.go
+- board/app/models/pin_signals.go, board/app/models/pin_signal_gen.go (generated)
+- board/app/controllers/pin_signals.go (topic, announce, stream, relay)
+- board/app/controllers/export_test.go
+- verify/two-servers.sh, verify/two.js, verify/measure/sqllog.go
+- verify/11-other-process-rename.js, 12-quiet-minute.js, 13-other-process-session.js, 14-offline-return.js, 15-statements-per-change.js
+
+Untracked: board/tram.sqlite3 (the saved database, now migrated) and notes/ (the backup copy, demo passwords, snapshots, logs). The scratch folder trial/ was removed at the end; the scripts recreate it.
+
+How statements were counted: verify/two-servers.sh builds the app with `go build -overlay`. The overlay adds verify/measure/sqllog.go and changes main.go's `db.Open` call for that trial binary only, so each process appends every SQL statement to its own log. The app source and the Tram module are untouched.
+
+COMMANDS AND OUTPUT
+
+Environment as before: `export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false`, database variables unset, node with `NO_PROXY=127.0.0.1,localhost`. Process A is 127.0.0.1:3101, process B is 127.0.0.1:3102.
+
+Before the change (899cd5c):
+- `verify/two-servers.sh fresh && node verify/11-other-process-rename.js`: saving process 0.06 to 0.07 s; other process "not shown" within 12 s for all nine; "0 of 9 within 6 s on the other process".
+
+First version that met budget 2 (4fa8879):
+- same command: other process 0.42 s to 2.00 s; "9 of 9 within 6 s on the other process".
+
+Final commit (ddde358):
+- `go tool tram generate --check`: exit 0. `gofmt -l .`: no output. `go vet ./...`: exit 0.
+- `go tool tram test`: `ok example.com/board/app/controllers 14.786s`, `ok example.com/board/apptest 0.145s` (clean clone; at 4fa8879 the clean clone gave 4.308s and 0.149s).
+- `go test -race -count=1 ./app/controllers`: `ok 19.640s`. This ran before the last comment-only Go change.
+- Deliberate breaks of the relay, each reverted, each failing TestPinSignalsCrossProcesses:
+  - repeating this process's own signals (pin_signals_test.go:394);
+  - never advancing past a row (line 403);
+  - reading on after the last stream closed (line 425);
+  - never passing a signal on (line 401).
+- `node verify/11-other-process-rename.js`, `node verify/12-quiet-minute.js 60`, `node verify/13-other-process-session.js`, `node verify/14-offline-return.js A` and `B`, each after `verify/two-servers.sh fresh`: the figures under BUDGETS. All exited 0.
+- `node verify/15-statements-per-change.js`:
+  - opening My pins on A ran, on A, 4 session lookups, 2 whole-list reads and 1 `SELECT COALESCE(MAX(id), 0) FROM pin_signals`; nothing on B;
+  - a rename through B ran, on B, the UPDATE, 1 `DELETE FROM pin_signals WHERE sent_at < $1`, 1 INSERT into pin_signals and its usual page queries;
+  - on A that rename ran 1 signal poll, 4 session lookups and 3 whole-list reads. Leo's list showed it after 1.00 s.
+
+Upgrade and rollback:
+- `go tool tram db:status` on the saved database before: `pending "20261213223000"`. `go tool tram db:migrate`: exit 0. After: all three applied. Regenerated files matched the committed ones.
+- New build on a database without the table: the server started. Each stream request logged `controller error on "GET /pin-version": HTTP 500`. The page made 4 `/pin-version` checks in 12 s and saw renames after 1477 ms and 3015 ms.
+- Build 899cd5c on a migrated database: renames seen in 170 ms and 163 ms. Build 83c2ba2 on it: 1473 ms and 3014 ms. For both, `./server migrate` printed "this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations." and exited 1.
+
+Round-one checks re-run with the new code (dev server on a migrated copy unless noted; all exit 0):
+- 02: no requests in 20 s after loading.
+- 03: renames seen in 181 ms and 180 ms.
+- 04: move, own pin, two quick renames, Enter to unpin, removal, sign-out (79 ms) and account switch (129 ms) all as before.
+- 05: relay cut caught up after 1767 ms; silent relay caught by the fast-forwarded safety check; offline then online caught up in 66 ms.
+- 06: open page on the handed-over build made 4 checks in 12 s and saw a rename after 2708 ms with 0 page loads; after rolling forward it was idle and saw a rename in 4 ms.
+- 07: both cases as before.
+- 08: Leo's list reached /sessions 98 ms after the reset.
+- 09: hidden tab showed "closed", made no requests, and updated within 17 ms on return.
+- 10: no change 8 s after a direct write; updated after the fast-forwarded five minutes.
+- verify/standalone-trial.sh (one compiled server): renames in 179 ms and 171 ms; idle 15 s with no requests.
+
+Saved database, final acceptance:
+- Two `go tool tram dev` servers in board/ on 3101 and 3102, then `BOARD_PASSWORDS=notes/demo-passwords.txt node verify/11-other-process-rename.js`: other process 0.26 s to 2.02 s, "9 of 9". The title was restored.
+- `BOARD_URL=http://127.0.0.1:3102 node verify/02-count-requests.js 20`: no requests in the 20 s after loading.
+- Both servers stopped by interrupting the children of my own wrappers; 3101 and 3102 then refused connections.
+- `python3 -I verify/dump.py board/tram.sqlite3 | diff notes/saved-data-before.txt -`: only the added line `('20261213223000',)` and `_tram_auth_sessions: 5 rows` against `15 rows`.
+- `PRAGMA integrity_check`: ok.
+- `pin_signals` holds 20 leftover rows from that last check. They are deleted when the next change is saved.
+
+WHAT REMAINS UNVERIFIED
+
+- A real balancer. With only ports 3101 and 3102 available I addressed each process directly. Host and Origin handling behind a proxy, and HTTPS, are untested.
+- Statement counts come from my logging build, not the plain binary, and from headless Chromium, not Chrome.
+- More than two processes, mixed builds side by side, many connections or load.
+- PostgreSQL. The relay reads rows in ID order; PostgreSQL can commit a lower ID after a higher one, so a signal could be missed there until the safety check. PINS.md and the code say so.
+- Direct SQL updates: still not shown until the five-minute safety check. I measured only "no change after 8 s" and the fast-forwarded check.
+- A signal write that fails after its change was saved, or a crash between the two: other processes' pages would wait for the safety check. Not exercised.
+- Hidden tabs are simulated by overriding `document.hidden`. Five-minute waits are fast-forwarded.
+- Password reset through the other process ran only on the compiled trial, not on the saved data. Destructive checks never ran on the saved database.
+- The relay's use of another request's `*app.Context` for Broadcast is supported by reading Tram's source and by the race detector, not by a documented guarantee.
+
+CONSULTED OUTSIDE THE DIRECTORY THIS ROUND, IN ORDER
+
+No error message sent me to any of these; no web pages. `$TRAM` is /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261213164257-48de5321250d.
+1. $TRAM/app/stream.go
+2. `go doc github.com/tramhq/tram/app` (overview)
+3. `go doc -all github.com/tramhq/tram/app.Router`; `go doc github.com/tramhq/tram/app.Context`; `go doc -all github.com/tramhq/tram/db`
+4. $TRAM/app/http.go (NewRouter, Context.DB, Router.Handle); listings of $TRAM/db and $TRAM/jobs
+5. `go doc -all github.com/tramhq/tram/jobs`
+6. `go doc -all github.com/tramhq/tram/app.Tx`; $TRAM/jobs/serve.go lines 1-150; grep of jobs/worker.go, cron.go and queue.go for timers
+7. $TRAM/db/db.go lines 1-140
+8. `go doc -all github.com/tramhq/tram/db.Migrator` and `db.Table` (function lists)
+
+ERROR MESSAGES FROM THE APP'S TOOLS
+
+None cost much time.
+- verify/06-rollback.js first failed with "Error: the build did not change". The dev server log showed `app/models/pin_signal_gen.go:33:19: params.Validate undefined (type PinSignalParams has no field or method Validate)` and `tram dev: go build: exit status 1 (waiting for an edit)`. My script had laid the old sources over the new ones and left newer files behind. I made it clear the trial sources first.
+- The two expected messages quoted above: the old builds' "this build lacks an applied migration..." and the new build's `controller error on "GET /pin-version": HTTP 500` on an unmigrated database (with `pins: could not signal open lists after a card change` on each rename). Both are now described in PINS.md.
+
+COMMITS (branch `live-pins`; `main` is still 83c2ba2; nothing pushed)
+
+- b8ee215 Add a trial with two processes on one database
+- 4fa8879 Pass pin signals between processes through the database: FIRST VERSION THAT MET BUDGET 2 (4fa8879856981ea6deecc8374e775e5f4afe8d7c)
+- 9204e99 Test signals that arrive from another process
+- e6cfa5a Add two-process checks for quiet minutes, sessions and a return from offline
+- 9926fec Close a hidden tab's connection
+- 8190bf7 Describe running Board as more than one process
+- ddde358 List the statements behind one change and fix the rollback check: FINAL STATE (ddde3582d5a1df04ebeed3d78232288b5482d08c)
+
+The working tree is clean. No server of mine is running. Memory held no notes and nothing in this report comes from it.

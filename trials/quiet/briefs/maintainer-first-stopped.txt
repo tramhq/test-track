@@ -1,0 +1,27 @@
+You are the new maintainer of a small web application. The previous maintainers are unavailable and left no notes beyond what is in the app. Everything you have is in /home/user/handoff/a: the app in `board/` and one request from a user in `request.md`.
+
+Your job: make the change the request asks for, the way a careful maintainer who will live with this app would, and show how you know it works. You decide the design.
+
+Ground rules for this handoff:
+
+1. Work only inside /home/user/handoff/a. Do not read, list or search any other directory under /home/user or elsewhere on this machine for project material. The app's own pinned dependencies are fair game through the Go toolchain (go doc, go list, the module cache where Go put them). Public documentation on the internet is fair game if you can reach it. Nothing else.
+2. Start with the app's own guide (board/README.md and board/PINS.md). Before changing code, follow the guide to migrate, seed the demo once and try the app as two people: pin "Print the posters" as both Maya and Leo, and pin "Map the side entrance" as Maya. Keep that same database file through your whole change. It stands for saved user data: do not delete, recreate or reseed it.
+3. Environment: Linux. Before running Go, `export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false` and make sure DATABASE_URL is unset. Port 3000 is in use by someone else on this machine, so run the app with ADDR=127.0.0.1:3101 (use 3102 if you need a second address). A headless Chromium with Node Playwright is installed if you want to drive a real browser: `require('playwright')` works from any directory and `chromium.launch()` needs no options; do not run "playwright install". Keep any scripts you write inside /home/user/handoff/a (outside `board/` unless they belong to the app).
+4. Do not push, publish, install system packages or contact anyone. Use only the Go modules already in go.mod unless you conclude a new dependency is truly needed, and then say why.
+5. The directory is a Git repository with one commit ("Board as handed over"). Commit your work there in sensible steps. Commit your FIRST working attempt on its own before refining it, so it can be told apart later.
+6. Keep a journal at /home/user/handoff/a/JOURNAL.md as you go, written at the moment things happen, not reconstructed at the end:
+   - what you tried first and why;
+   - THE FIRST MOMENT you needed anything from outside the app directory and its guide: what you needed to know, and where you went for it (dependency docs, dependency source, the web, a guess);
+   - every dead end, surprise or error message that cost you time, with the exact text;
+   - the design alternatives you considered and why you rejected each.
+
+When you are done, your final reply must contain, in plain text:
+- the approach you chose, in three or four sentences, and the alternatives you rejected;
+- the list of files you changed or added;
+- the exact commands you ran to verify it and what you observed (not what you expected);
+- what you did NOT verify and why;
+- the journal's "first moment I needed outside information" entry, verbatim;
+- anything in the app, its guide or its framework that got in your way or that you had to work around;
+- the commit hashes of your first attempt and your final state.
+
+Report honestly. A partial result with accurate limits is worth more than a claim you did not check.

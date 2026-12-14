@@ -1,0 +1,29 @@
+++ go tool tram generate
+++ echo 'exit 0'
+exit 0
+++ go get github.com/tramhq/tram@7ecde694adb97a70bc272eeed1f4463cb93c98f6
+go: upgraded github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d => v0.0.0-20261214014847-7ecde694adb9
+++ go mod tidy
+++ go tool tram generate --check
+tram: generated files are out of date
+update app/models/board_gen.go
+update app/models/card_gen.go
+update app/models/membership_gen.go
+update app/models/pin_gen.go
+create internal/router/internal/controllers/aliases_gen.go
+update internal/router/router_gen.go
+run go tool tram generate
+++ echo 'exit 1'
+exit 1
+++ go tool tram generate
+++ echo 'exit 0'
+exit 0
+++ go mod tidy
+++ go build ./...
+++ echo 'exit 0'
+exit 0
+++ go vet ./...
+++ echo 'exit 0'
+exit 0
+++ go list -m github.com/tramhq/tram
+github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9

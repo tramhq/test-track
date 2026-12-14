@@ -1,0 +1,579 @@
+# What the quiet trial observed
+
+[Plan and budgets](README.md) · [Request](request.md) · [Handoff](../../NEXT.md)
+
+Linux amd64, Go 1.26.12, Tram `48de5321250d`, SQLite, Chrome for Testing
+158.0.8127.88, Python 3.13.18 with Playwright 1.62.0. One run each on
+13 December 2026 in the Lead's container unless a row says otherwise.
+Nobody outside the Lead's session has repeated them.
+
+## The old app
+
+Board `3d5b09c`, which checks every three seconds from each open tab.
+This is the baseline every attempt is judged against. It is also the
+first control. The measuring program had to find the 19 checks that
+[finding 002](../../findings/002-delayed-titles.md) counted in the
+browser.
+
+| # | Observation | Result |
+| --- | --- | --- |
+| 1 | Quiet minute, one tab, three runs | 19, 19 and 19 list reads. The same number of session lookups. All on the reader's process. The other process ran no statement. |
+| 2 | Quiet minute, eight tabs | 159 list reads and 159 session lookups. Reads grow with tabs. |
+| 3 | No tabs | No statement on either process in 60 s. |
+| 4 | Saved through the other process | 9 of 9 shown, slowest 2.96 s. |
+| 5 | Saved on a single process | 9 of 9 shown, slowest 2.95 s. |
+| 6 | Saved by SQL with no request | Shown after 2.98 s. |
+| 7 | Away and back | The other reader saw the latest title after 2.50 s. The returning list matched a fresh page 0.03 s after the line came back. No later title reached the removed reader. |
+| 8 | Signed out in a second tab | The first tab dropped the list after 2.86 s through either process and ended on the sign-in page. A title saved afterwards never reached it. |
+
+The old app is inside every budget except the first. That is the
+question the trial asks. Its polling notices a direct SQL change because
+it rereads the list. Anything that waits to be told will have to say who
+tells it.
+
+**Second control.** With a reader that can never check again
+(`--control deaf`), observation 4 showed 0 of 9 and the returning list
+in observation 7 never matched. The program exited 1 and named both.
+
+## Two first attempts
+
+Two maintainers worked apart on identical copies of Board `3d5b09c`.
+Each was an AI coding agent started by the Lead with no memory of the
+project. Each got the app, its guide and [the request](request.md).
+Neither got the plan, the budgets or the two-process condition. Both are
+the same kind of agent. Their agreement is weaker evidence than two
+different people agreeing.
+
+The numbers below judge the first commit each maintainer called working.
+[Maintainer A's patch](attempts/a-first.patch) and
+[maintainer B's patch](attempts/b-first.patch) apply to the clean app.
+Run `go tool tram generate` afterwards.
+
+**They built the same thing.** Both kept the existing version check and
+list read. Both added a WebSocket on Tram's `StreamUpdates` that carries
+no pins. The server picks one topic for each account from the session.
+A rename, a move, a removal or a pin calls `Broadcast` for the accounts
+that hold the card and can see it. Both wrote the same query to find
+those accounts. The page answers any message with the check it already
+had. Both kept a slow timed check as a net, five minutes for A and one
+minute for B. B's comment says why: a signal reaches tabs connected to
+this server process.
+
+Neither could use the stream as Tram ships it.
+
+* `StreamUpdates` refuses a snapshot with no update and an update with no
+  target. Each sent a dummy. A clears the status line. B names an element
+  no page has.
+* Tram's `<tram-stream>` hands every message to Turbo. It has no way to
+  say "check now". Each wrote about 80 lines of socket code with its own
+  reconnect delay, the same delays Tram's element already uses.
+
+| # | Observation | A, first commit | B, first commit |
+| --- | --- | --- | --- |
+| 1 | Quiet minute, one tab | 0, 0, 0 list reads | 1, 1, 1 list reads |
+| 2 | Quiet minute, eight tabs | 0 | 8 |
+| 3 | No tabs | No statement | No statement |
+| 4 | Saved through the other process | **0 of 9 within 12 s** | **0 of 9 within 12 s** |
+| 5 | Saved on a single process | 9 of 9, slowest 0.15 s | 9 of 9, slowest 0.12 s |
+| 6 | Saved by SQL with no request | Not shown within 12 s | Not shown within 12 s |
+| 7 | Away and back | Returning list matched after 0.06 s. Nothing leaked. **The other reader, on the other process, never saw the latest title.** | Matched after 0.03 s. Nothing leaked. **Same failure.** |
+| 8 | Signed out in a second tab | No later title reached the first tab. **It still showed the private list after 6 s**, through either process. | Same. |
+| 9 | The ten delayed-title cases, one process | The first eight passed. **The ninth failed.** Another account signed in from a second tab of the same browser. The open tab kept showing the first account's list for the full 12 s. The tenth did not run. | Same failure at the same line. |
+
+App lines outside generated files, tests and guides: A added 142 and
+removed 7. B added 177 and removed 7. No migration. No new module.
+
+Both are inside the first budget and outside the fourth and seventh.
+That is the second verdict the plan named: it passes on one process and
+fails on two. Observation 8 passes as written, because nothing new
+arrives. The list staying on screen after sign-out is a step back from
+the old app, which left in under three seconds. The ninth title case
+catches the same step back on a single process. A signal for each
+account says nothing when the account behind the browser changes.
+
+Run the earlier cases against a copy with `BOARD_APP` set, for example
+`BOARD_APP=/tmp/copy/board python3 -m trials.titles.replay`.
+
+**What Rails gives the reference app here.** Read in Fizzy's source at
+`64df0b6fdd34`. Nothing was run.
+
+* Its cards and boards call [`broadcasts_refreshes`](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/card/broadcastable.rb#L5).
+  That is a message with no content. Each open page reads again under
+  its own login. Both maintainers rebuilt this by hand.
+* Signing out [closes that person's connections](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/controllers/concerns/authentication.rb#L203-L207)
+  on every process and makes them reconnect. So does
+  [deactivating a user](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/app/models/user.rb#L19-L25).
+* Tram at the pin bundles Turbo 8.0.23, which understands a `refresh`
+  message. `StreamUpdates` can only send `update` with content.
+
+## The end of the first round
+
+Each maintainer reviewed their own work and stopped. Their commits lived
+in copies that are not in this repository, so no hash is cited here.
+[A's patch](attempts/a-final.patch) and [B's patch](attempts/b-final.patch)
+hold the final app change of each.
+
+| # | Observation | A, final | B, final |
+| --- | --- | --- | --- |
+| 1 | Quiet minute, one tab | 0, 0, 0 list reads | 1, 1, 1 list reads |
+| 2 | Quiet minute, eight tabs | 0 | 8 |
+| 3 | No tabs | No statement | No statement |
+| 4 | Saved through the other process | **0 of 9 within 12 s** | **0 of 9 within 12 s** |
+| 5 | Saved on a single process | 9 of 9, slowest 0.13 s | 9 of 9, slowest 0.11 s |
+| 6 | Saved by SQL with no request | Not shown within 12 s | Not shown within 12 s |
+| 7 | Away and back | Returning list matched after 0.03 s. Nothing leaked. **The reader on the other process never saw the latest title.** | Same. |
+| 8 | Signed out in a second tab | Through the same process the list left in 0.01 s. **Through the other process it stayed past 6 s.** No later title arrived either way. | 0.02 s, and the same failure. |
+| 9 | Earlier cases, one process | Ten title cases, the pins replay with both rejections, Back and the rollback all passed. | Same. |
+| 10 | Saved data | No migration. The rollback case migrated twice and compared every row. | Same. |
+| | Deploy, outside the plan | Process stopped at once under eight open sockets. Every tab caught up within 1.01 s. | Within 1.01 s. |
+
+App lines outside generated files, tests, guides and `go.mod`: A added
+202 and removed 8. B added 219 and removed 10. Each made one indirect
+dependency direct, for a test that dials a socket.
+
+The rollback case needed [one change in how it waits](../titles/upgrade.py).
+A page that waits to be told makes no timed check to hold. The case now
+holds the check the page makes when its connection drops. It asserts
+what it did before and the old app still passes.
+
+### What each maintainer fixed after their first commit
+
+Both found, without being told, that a private list outlives its login.
+Both then signalled the account at sign-out, at a sign-in that replaces
+a session and at a password reset, and made the stream look its session
+up again before every signal. That closes it on one process only.
+
+Both found the same three places by reading Tram's `auth` source. Tram's
+`auth.ResetPassword` does not say whose password changed. Both captured
+the account inside the mail callback it takes. The trick is identical in
+the two patches.
+
+A's server log printed `controller error on "GET /pin-version" after
+response started` each time a stream ended with its session. A stream
+can only be ended from the server by returning an error from its
+snapshot. A had to add a flag to tell that ending from a failure.
+
+B found four faults in its own socket code: a silent socket never
+replaced, a second socket opened during a failed check, Chrome's offline
+mode not closing the socket, and a reconnect loop.
+
+### What each maintainer read
+
+Neither was sent outside the app by an error. Both went to learn how
+the pinned Tram behaves, in nearly the same order: `go tool tram --help`,
+`go doc -all` for `app`, then Tram's source in the module cache for
+`app/stream.go` and `app/assets/streams.js`, then the live-updates
+section of Tram's README and decision D66, then `auth`. Both ran
+`go list github.com/tramhq/tram/...`, saw `missing go.sum entry for
+module providing package github.com/chromedp/cdproto/browser` and
+ignored it. Both wrote in Board's guide that signals stay inside one
+server process. B measured it: 58 s through a second process.
+
+A's list of what it read was put in order from its own session log.
+The Lead did not ask for that and did not read the log.
+
+## Tram's own element reconnects about twice a second
+
+B's fourth fault pointed at Tram. B's page reset its reconnect delay on
+the first message, and the server sends a message as soon as a socket
+registers. Behind a relay that dropped every socket, B counted 45
+sockets in 20 s. Tram's `<tram-stream>` resets its delay the same way,
+in [`streams.js`](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/app/assets/streams.js).
+That file is the same at Tram `8851fe55dd89`.
+
+[`flap.py`](flap.py) puts Tram's element, with no app script, on a page
+of A's first attempt behind a relay.
+
+| Each socket | Sockets tried in 20 s | Snapshots received |
+| --- | --- | --- |
+| Refused before it opens, the control | 7 | 0 |
+| Dropped 0.3 s after it opens | **37** | **37** |
+| Dropped 5 s after it opens | 4 | 4 |
+
+A refused socket backs off from a quarter of a second to eight, as the
+code intends. A socket that opens and then drops never backs off. Every
+reconnect makes the server build a snapshot. In Tram's blog example that
+is a database read and the whole rendered discussion for each tab on a
+bad connection. One run each, Chrome 158, 13 December 2026.
+
+```sh
+copy=$(mktemp -d)
+git archive 3d5b09c board | tar -x -C "$copy"
+git -C "$copy" init -q && git -C "$copy" apply "$PWD/trials/quiet/attempts/a-first.patch"
+(cd "$copy/board" && go tool tram generate)
+python3 -m trials.quiet.flap --app "$copy/board" --after 0.3
+python3 -m trials.quiet.flap --app "$copy/board" --after 0
+```
+
+The heading here once said four times a second. The table says 37 in
+20 s, which is nearly twice a second. Board streams on `/pin-version`
+from `c32db1f` on, so `--app board` now does the same job without a
+patched copy. A reviewer ran it that way on 14 December 2026 and got
+37 and 37 again. Use the Python from the [browser setup](../pins/README.md#run-board).
+
+## The second round
+
+Each maintainer was then told that Board runs as two processes on one
+SQLite file, shown the numbers above and given the budgets. Both were
+held to the pinned Tram with no fork and no new service. Both were told
+to stop and name the missing call if a budget could not be met in a way
+they would maintain. The message each received is saved, for
+[A](briefs/second-round-a.txt) and for [B](briefs/second-round-b.txt). [A's patch](attempts/a-second.patch) and
+[B's patch](attempts/b-second.patch) hold the app change of each. B's
+includes one later change to a test's threshold. Its app code is the
+code measured here.
+
+**They built the same thing again.** Both added a table named
+`pin_signals`. Every signal from the first round now also saves a row
+with the account to tell and a random name for the process that saved
+it. Never a card or a title. A process with an open stream reads the
+table every two seconds and tells its own streams what another process
+saved. A process with no stream reads nothing.
+
+| # | Observation | Old app | A, second | B, second |
+| --- | --- | --- | --- | --- |
+| 1 | Quiet minute, one tab | 19 list reads, 19 session lookups | 0 and 0, plus 30 relay reads | 1 and 1, plus 30 relay reads |
+| 2 | Quiet minute, eight tabs | 159 and 159 | 0 and 0, plus 30 relay reads | 8 and 8, plus 30 relay reads |
+| 3 | No tabs | No statement | No statement | No statement |
+| 4 | Saved through the other process | 9 of 9, slowest 2.96 s | 9 of 9, slowest 1.97 s | 9 of 9, slowest 1.97 s |
+| 5 | Saved on a single process | 9 of 9, slowest 2.95 s | 9 of 9, slowest 0.11 s | 9 of 9, slowest 0.10 s |
+| 6 | Saved by SQL with no request | 2.98 s | Not shown within 12 s | Not shown within 12 s |
+| 7 | Away and back | Other reader 2.50 s. Return 0.03 s. Nothing leaked. | Other reader 1.15 s. Return 0.03 s. Nothing leaked. | Other reader 1.60 s. Return 0.06 s. Nothing leaked. |
+| 8 | Signed out through the other process | List left in 2.86 s | 1.90 s | 1.88 s |
+| 9 | Earlier cases | Pass | Ten title cases, pins replay, Back and rollback pass | Same |
+| 10 | Saved data | | One new migration. Every saved row survived two migrations and a rollback to the older build. | Same |
+| | Deploy | Caught up in 1.85 s | 0.98 s | 0.98 s |
+| | Handover between tabs | 2.91 s and 2.94 s | 1.85 s and 0.95 s | 0.97 s and 0.95 s |
+
+The relay reads are the same 30 a minute for one tab and for eight.
+They run only on a process that holds a stream. The measuring program
+saves each title just after a relay read, so its two-second figures are
+close to the worst case. Each maintainer's own runs, timed from the
+click, ranged from 0.42 to 2.00 s for A and from 0.20 to 2.04 s for B.
+
+The handover row closes the tab that opened first and saves through the
+other process, then closes every tab, opens one and saves again. It was
+added after both designs were read. Each has a single reader for the
+whole process, and that reader depends on open streams.
+
+App lines outside generated files, tests, guides, `go.mod` and the
+schema dump: A added 440 and removed 9. B added 452 and removed 10, and
+another 143 for a statement counter its tests use. About 240 of each are
+the second round.
+
+### Where both reached inside Tram
+
+`Broadcast` is a method on a request. A background reader has none.
+
+* A keeps the request of every open stream in a map. Its reader, on its
+  own goroutine, calls `Broadcast` on one of them. A's comment: "Tram
+  offers Broadcast only on a request, so borrow the request of one open
+  stream."
+* B lets one open stream at a time do the reading for the whole process
+  and broadcast through its own request. B's comment: "only a request
+  can call it. So the open My pins streams do the relaying themselves."
+
+Both rest on reading `app/stream.go` and on the race detector. Neither
+is a documented use.
+
+### What each maintainer said was missing
+
+Both reports listed facts only. A named five things.
+
+1. A broadcast that crosses processes.
+2. A way to wait for another process's write. Hence the two-second read.
+3. A broadcast outside a request.
+4. A trigger or raw SQL in a migration, so a signal could commit with
+   its change. `db.Migrator` creates tables, columns and indexes only.
+   Signals are written after the commit and a direct SQL change sends
+   none.
+5. A job that can reach subscribers. A job gets a transaction, one
+   process claims each run and workers look for work every second.
+
+B named two: a broadcast that crosses processes or can be sent outside a
+request, and a migration that can run SQL or add a trigger. B's
+first-round report had ended with the first of these.
+
+### Three statement counters in one trial
+
+Each maintainer wrote browser checks beside the app without being
+asked. A wrote 17 scripts and B wrote 10, about 1,700 and 1,400 lines
+with their helpers. They are saved as [A's kit](attempts/a-verify.patch)
+and [B's kit](attempts/b-checks.patch). Each applies beside `board/` in
+a copy. The Lead did not run them.
+
+Each kit counts SQL statements. So does the Lead's measuring program.
+Nothing in Tram reports the SQL an app runs, so three counters were
+written.
+
+* A swapped the `db.Open` call in `main.go` with a build overlay and
+  wrapped the driver.
+* B added a package to the app. It repeats two SQLite settings from
+  inside `db.Open`, under a comment to keep them the same.
+* The Lead copied Tram and changed one line, because a build overlay
+  may not touch the module cache.
+
+Fizzy's tests count statements with [an assertion from its framework](https://github.com/basecamp/fizzy/blob/64df0b6fdd348923989161c127be383ab020779c/test/controllers/boards_controller_test.rb#L404).
+
+### Reported by a maintainer and not repeated
+
+* B, on a change through the other process with one tab open: the
+  reader's process ran two relay reads, four session lookups and three
+  list reads. The page checks, reads and checks again, as it did before
+  this trial.
+* B, on a socket that silently loses everything: the first missed
+  change showed about 70 s after the silence ended.
+* B, on the new build serving a database without the migration: every
+  change still saved, the socket was refused with `controller error on
+  "GET /pin-version": HTTP 500` and the page fell back to its
+  three-second check.
+* B changed its relay in six wrong ways. Its tests failed each time.
+* A, on an older build serving a database that holds the new migration:
+  it serves, and its `migrate` command exits 1 with `this build lacks an
+  applied migration`.
+* A noted that PostgreSQL can commit a lower row number after a higher
+  one, so its reader could miss a signal there. B's guide says the same
+  of its own numbering. Nobody ran PostgreSQL.
+
+### What still fails or is unknown
+
+* A change by SQL with no request reaches an open list only at the slow
+  check, after up to five minutes for A and one for B.
+* A signal is saved after its change. A crash between the two loses it
+  until the slow check.
+* No balancer, no HTTPS, two processes at most, one run of each case.
+
+## Board after adoption
+
+B's second attempt went into Board at `c32db1f`, through B's last
+commit. Two sentences in Board's guide linked to B's own checks folder.
+They now say the Go tests open no browser. Nothing else differs from
+B's tree. [The log](../../LOG.md) gives the reasons for choosing B's.
+
+Every check was run again on the tree in this repository, on 13 and 14
+December 2026.
+
+| Check | Result on Board `c32db1f` |
+| --- | --- |
+| Module verification, generation check, app tests, vet, race detector, waiting-job test | Pass |
+| Quiet minute, one tab | 1 list read, 1 session lookup and 30 relay reads, three runs alike. Nothing on the other process. |
+| Quiet minute, eight tabs | 8 list reads, 8 session lookups and 30 relay reads |
+| No tabs | No statement |
+| Saved through the other process | 9 of 9, slowest 1.97 s |
+| Saved on a single process | 9 of 9, slowest 0.13 s |
+| Saved by SQL with no request | Not shown within 12 s. With a longer wait, shown after 60.00 s. |
+| Away and back | Other reader 1.62 s. Return 0.03 s. Nothing leaked. |
+| Signed out | Same process 0.01 s. Other process 1.92 s. No later title arrived. |
+| Deploy with eight tabs | Stopped at once. Every tab caught up within 1.00 s. |
+| Handover between tabs | 0.98 s and 0.94 s |
+| Ten title cases, pins replay with both rejections, Back, rollback to the older build | All exit 0 |
+| A reader that can never check again, the control | Rejected. 0 of 9 across processes, and the returning list never matched. |
+
+The old polling run from the titles trial was repeated too.
+One tab made 1 request in a quiet minute where the old app made 19, three runs
+alike, and an edit through the second process matched a fresh page.
+
+### Two saves at the same moment
+
+Added after reading B's relay. It keeps one row for each account, and a
+process skips a row it wrote itself. Two processes that signal the same
+account inside one relay period overwrite each other's row. If that
+lost a signal, a reader would wait for the one-minute check.
+
+The `crossed` case puts a reader's tab on each process. Two cards on
+that reader's list are renamed a few milliseconds apart, one through
+each process, eight times with a random pause between.
+
+| App | Pairs | A reader left stale past 6 s | Slowest |
+| --- | --- | --- | --- |
+| Board `c32db1f` | 48 in six runs | None | 3.61 s |
+| Old app `3d5b09c` | 8 in one run | None | 5.04 s |
+
+No signal was lost. The reasoning holds in the run: a process tells its
+own tabs only after it has saved its row, so its tabs read after both
+changes are in the database.
+
+**Corrected on 14 December 2026.** The table above counts pairs the
+program never checked. A blind reviewer found that some of them ran two
+seconds apart, which is not crossed. How many of the 48 crossed cannot
+be recovered. The case now prints the gap between the two updates, as
+each process logged them, and judges only pairs under 100 ms.
+
+| App | Runs | Pairs that crossed | Largest gap between the two updates | Slowest reader |
+| --- | --- | --- | --- | --- |
+| Board `c32db1f` | 3 | 8 of 8 each time | 37, 43 and 54 ms | 1.92, 1.93 and 1.94 s |
+
+Still no signal lost. With the old arrangement of pages put back, 6 of
+8 and 7 of 8 pairs crossed and the rest ran 2.02 to 2.03 s apart. A run
+in which fewer than three quarters of the pairs cross now fails and
+says the program could not cross the saves.
+
+### A stall that belonged to the measuring program
+
+In 8 of 32 pairs that printed their timing, both saves were confirmed
+one or two whole seconds late, on the old app and the new. It looked like two writers
+waiting on one SQLite file. It was not.
+
+The case was changed to print each process's statements around a slow
+pair. In that pair the slow process ran nothing for the save until
+2.06 s after the click. It served other requests at 0.87 s. The other
+process had finished its save at 0.07 s, and the program saw that only
+at 2.03 s. So the request left the browser late and the program's own
+loop was held. Sixteen more pairs showed no stall and the clicks
+returned within 0.08 s. Nobody found what held the browser. The six-second
+budget is counted from before the click, so every figure above includes
+the stall.
+
+**A blind reviewer found it on 14 December 2026.** Both editor pages
+shared one browser context. A click on the page that is not the front
+tab of its context returns one or two seconds late. With the second
+editor in a context of its own, 16 of the reviewer's 16 pairs had both
+clicks back within 0.09 s. The program now does that.
+
+## A transaction that reads first fails at once
+
+Found while chasing that stall. [`crossed_test.go`](crossed_test.go)
+uses no browser and no app code. It opens one SQLite file twice with
+Tram's `db.Open`, as two processes do, and saves through both at the
+same moment, 200 pairs for each shape.
+
+| Transaction | Failed of 400, three runs | Slowest |
+| --- | --- | --- |
+| One write | 0, 0, 0 | 8 ms |
+| A read, then a write | **155, 192, 199** with `database is locked (5) (SQLITE_BUSY)` | 3 ms |
+| A read, then a write, taking the write lock as it begins | 0, 0, 0 | 4 ms |
+
+Tram sets a five-second wait for a busy database. It never applies to
+the second shape. SQLite [returns at once](https://www.sqlite.org/c3ref/busy_handler.html)
+when waiting could deadlock, and a transaction that already holds its
+read lock is that case. The third shape opens the file with the same
+driver and settings and adds `_txlock=immediate`.
+
+Who is exposed, by reading the code:
+
+* Board is not. Every save is one statement that checks access inside
+  the write.
+* Tram's sign-in and password reset write first.
+* An app whose transaction reads a row, decides and then writes is
+  exposed as soon as a second process writes to the same file. On one
+  process Tram's single connection hides it.
+
+`db.Open` and the request transaction read the same at Tram
+`8851fe55dd89`. The test was not run there. It passes while the second
+shape fails, so it will say when a newer Tram changes this.
+
+**Corrected on 14 December 2026.** The counts above depended on four
+CPUs. A blind reviewer ran the test on one and the second shape hardly
+failed, so the test reported a change in Tram that had not happened.
+The crossing is now arranged. Each side begins and reads, waits until
+the other has read too, and only then writes. A side that cannot begin
+because the other holds the write lock is not waited for past a quarter
+of a second.
+
+| Transaction | Pairs in which a save failed, of 20 | On one CPU |
+| --- | --- | --- |
+| One write | 0 | 0 |
+| A read, then a write | **20** | **20** |
+| A read, then a write, taking the write lock as it begins | 0 | 0 |
+
+Nine runs, three each on one CPU, with one Go thread and with four
+CPUs, gave the same. In each failing pair one save fails and the other
+goes through. So the first table's 155 to 199 failed saves were 155 to
+199 of 200 pairs, not almost half.
+
+```sh
+go -C board test -count=1 -v ../trials/quiet/crossed_test.go
+```
+
+## Public Tram a few hours later
+
+The third finding was pushed late on 13 December 2026. By the next
+morning public Tram had changed both faults it reported. Tram's
+decision log names this record for each, as D144 and D145. Nobody from
+Test Track sent them or spoke to the Tram team.
+
+An agent the Lead started moved a disposable copy of Board to Tram
+`7ecde694adb9` and ran everything again, with the pinned Tram as a
+control in the same hour. Its [report](tram-head/report.txt) and
+[raw output](tram-head/out/) are saved. A blind reviewer repeated the
+two fault checks apart from it and got the same.
+
+| Check | Pinned Tram `48de5321250d` | Tram `7ecde694adb9` |
+| --- | --- | --- |
+| Read then write on two connections, failures of 400, three runs | 192, 194, 197 | 0, 0, 0 |
+| `<tram-stream>`, each socket dropped after 0.3 s, sockets in 20 s | 37 | 6 and 6 |
+| `<tram-stream>`, each socket refused | 7 | 7 and 7 |
+| Quiet minute, one tab | 1 list read, 30 relay reads | the same |
+| Edit through the other process | 9 of 9, slowest 1.97 s | 9 of 9, slowest 1.97 s |
+| The whole quiet run and the four older replays | pass | pass, one run |
+
+**What the move takes.** `go tool tram generate` rewrites five
+generated models and the router and adds one generated file. Then the
+build stops at `app/models/pin_signals.go:73:13: undefined:
+pin_signalColumns` and `:77:26: undefined: scanPinSignal`. The upgrade
+renamed both. A maintainer's hand-written query used them. With those
+two names changed, every app check passes and a database migrated by
+the old build opens. [`pin.patch`](tram-head/pin.patch) is the whole
+move. It is not applied here. Board's pin moves in the next pull
+request.
+
+**Board's statement counter has already drifted.** `internal/sqlcount`
+repeats the settings `db.Open` uses, by hand. The new Tram added one
+and nothing told Board. Its test still opens SQLite the old way.
+
+**What the lock change costs.** Tram's log says a transaction that only
+reads now waits for writers. The [probes](tram-head/probe/) put two
+Tram apps on one SQLite file and measured it. The newer Tram ran
+twice and the pinned one once.
+
+| One process holds | The other process tries | Pinned | Newer |
+| --- | --- | --- | --- |
+| A write for 2 s | A transaction that reads then writes | Fails at once | Waits 2.03 s, then saves |
+| A write for 6 s | The same | Fails at once | Fails after 5.01 s. Its code never ran. |
+| A write for 2 s | A transaction that only reads | Reads at once | Waits 2.03 s |
+| A write for 6 s | The same | Reads at once | Fails after 5.01 s |
+| A read-only transaction for 6 s | A transaction that only reads | Reads at once | Fails after 5.01 s |
+| A reader with no write lock, for 6 s | A one-statement save | Fails after 5.01 s | The same |
+| A reader with no write lock, for 6 s | A transaction that only reads | Reads at once | Runs at once, then fails at commit after 5.01 s |
+
+Every failure is an error page with `database is locked (5)
+(SQLITE_BUSY)`. A single query outside a transaction, and Tram's new
+`Snapshot`, never waited. While one request waited two seconds for the
+lock, a second request to the same process that ran one query waited
+1.93 s behind it, because each process holds one connection.
+
+Two rows were not found described in Tram's guide or its log. A long
+reader fails a one-statement save in the other process, on both
+versions. And on the newer Tram a transaction that only reads can fail
+at commit behind another process's reader. The file is in SQLite's
+rollback-journal mode, as `db.Open` leaves it. The Rails that the
+reference app locks [turns on write-ahead logging](https://github.com/rails/rails/blob/439aad5ac9b0af1c24ef0aa0ff05b0d07c9da9a7/activerecord/lib/active_record/connection_adapters/sqlite3_adapter.rb#L149-L156),
+read in source and not run. This is an open question in the
+[handoff](../../NEXT.md#open-questions), not a finding yet.
+
+**What the newer Tram offers for what Board built.** Read in its
+source, not run: nothing yet for a broadcast outside a request, a
+message with no content, ending a person's streams, carrying a
+broadcast to other processes, counting SQL in a test or running SQL in
+a migration. Requests U5 to U9 stand.
+
+One line stayed unexplained. `controller error on "GET /pin-version":
+HTTP 500` appeared once in a control run on the newer Tram and not in
+four repeats.
+
+## What each agent was given and what it reported
+
+Every builder and reviewer in this trial was an AI coding agent started
+by the Lead. These files are the words each was given and the words
+each sent back, unedited. They are plain text so that the handoff check
+does not read the commit hashes inside them. Those hashes name commits
+in copies that are gone. The [saved patches](attempts/) hold the code.
+
+| Who | Given | Sent back |
+| --- | --- | --- |
+| Maintainers A and B, first try | [A brief that asked for a journal](briefs/maintainer-first-stopped.txt). The model's safeguards stopped both before any work. | Nothing |
+| Maintainers A and B, first round | [The brief](briefs/maintainer.txt). B's differed only in its folder and ports. | [A](reports/a-first.txt), [B](reports/b-first.txt) |
+| Maintainers A and B, second round | [To A](briefs/second-round-a.txt), [to B](briefs/second-round-b.txt) | [A](reports/a-second.txt), [B](reports/b-second.txt) |
+| Blind reviewer of everything outside `board/` | [Brief](reviews/brief-evidence.txt) and a clean clone at `863b5b6` | [Report](reviews/evidence.txt) |
+| Blind reviewer of `board/` | [Brief](reviews/brief-code.txt) and a clean clone at `863b5b6` | [Report](reviews/code.txt), [the tests that prove its points](reviews/code-tests/) |
+| Verifier of Board on a newer Tram | [Brief](tram-head/brief.txt) and a clean clone at `863b5b6` | [Report](tram-head/report.txt), [its raw output](tram-head/out/), [its probes](tram-head/probe/) and [the patch that moves the pin](tram-head/pin.patch) |

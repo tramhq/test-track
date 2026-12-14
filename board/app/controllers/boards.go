@@ -45,6 +45,8 @@ func (*RemovalsController) Create(ctx *app.Context, boardID int64) error {
 	if err := models.RemoveMember(ctx, session.ID, boardID, form.Get("member")); err != nil {
 		return err
 	}
+	// The member's pins on this board are now hidden from them.
+	signalPins(ctx, form.Get("member"))
 	return ctx.Redirect(routes.BoardsPath())
 }
 
@@ -70,5 +72,7 @@ func (*MovesController) Create(ctx *app.Context, cardID int64) error {
 	if err := models.MoveCard(ctx, session.ID, cardID, from, to); err != nil {
 		return err
 	}
+	// Members of the old board can lose the pin. Members of the new one can gain it.
+	signalCardPins(ctx, cardID, from, to)
 	return ctx.Redirect(routes.CardPath(cardID))
 }

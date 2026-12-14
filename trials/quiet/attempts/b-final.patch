@@ -1,0 +1,887 @@
+diff --git a/board/PINS.md b/board/PINS.md
+index b2e25e3..65492bd 100644
+--- a/board/PINS.md
++++ b/board/PINS.md
+@@ -45,17 +45,65 @@ a different title in the other, then submit the draft. Compare the two
+ titles before choosing **Keep saved title** or **Save my title**. A manager
+ can also review a draft after a move if they still manage the new board.
+ 
+-Each visible **My pins** page checks `/pin-version` about every three seconds
+-and on return to the tab. Only a session-specific digest comes back. A
+-change triggers an ordinary read of `/pins`. Board checks the version again
+-before updating the list in place. Try focusing **Unpin** with Tab. After
+-a rename, pressing Enter should still unpin that card.
++Each visible **My pins** page opens a WebSocket to `/pin-version` and waits
++for a signal. The server sends one when the page connects and one whenever
++that account's list may have changed. That covers a rename or move of a card
++they pinned and can open, their own pin or unpin in another tab and their
++removal from a board. Renaming a card Leo hasn't pinned sends his page nothing.
++
++A signal is an empty message. The page answers it by reading `/pin-version`
++as before. Only a session-specific digest comes back. A change triggers an
++ordinary read of `/pins`. Board checks the version again before updating the
++list in place. Titles, forms and tokens never travel over the socket. Try
++focusing **Unpin** with Tab. After a rename, pressing Enter should still
++unpin that card.
+ 
+ If a refresh fails, the last list stays visible with a retry message.
+-Changes can arrive after the final check. The next check catches them.
+ With JavaScript disabled, reload **My pins** manually. Existing databases
+-need no new migration. A server rolled back to the previous app returns
+-404 for the new address. The tab then reloads the older, manual list.
++need no new migration.
++
++## Lose the connection and come back
++
++Leave Leo's **My pins** open. In his browser's developer tools, set the
++network to offline. The retry message appears within a few seconds. Rename
++the poster as Maya, then set Leo's network back to online. His list should
++show the new title within a few seconds, and the message should clear.
++
++The page reconnects on its own, waiting a little longer after each failed
++attempt, up to eight seconds. It also reconnects when the browser reports
++that the network is back and when you return to a hidden tab. A hidden tab
++hangs up and sends nothing. Each new connection starts with a signal, so
++the page checks for anything it missed.
++
++While the socket is open the page also checks once a minute. That covers
++three cases the signal can miss.
++
++* A network can drop a connection without telling the browser. The page
++  replaces a socket that stayed silent about a change or through a failed
++  check. The first missed change can take over a minute to appear.
++* A signal reaches only pages connected to the server process that saved
++  the change. With two servers on one database, or a direct database write,
++  the other pages catch up within about a minute.
++* A session ends after eight hours. The page then reloads to the sign-in
++  page.
++
++Without an open socket the page checks every three seconds, as the previous
++app always did. This happens while it reconnects, behind a proxy that blocks
++WebSockets and after a rollback. A server rolled back to the previous app
++answers the WebSocket request with a plain version, so the handshake fails
++and the timed check carries on. A page opened before the upgrade keeps its
++own three-second check against the new server. A server rolled back further
++returns 404 for the check address. The tab then reloads the older, manual
++list.
++
++Behind a reverse proxy, pass WebSocket upgrades through and keep the
++browser's `Host` header, including its port. Tram refuses a stream whose
++`Origin` doesn't match the host with 403. It expects HTTPS except on a local
++loopback address.
++
++Signing out, signing in again in the same browser or resetting the password
++closes that session's sockets. An open **My pins** tab then shows the sign-in
++page or the new session's list. Try signing out in a second tab.
+ 
+ ## Check a move or membership change
+ 
+@@ -72,7 +120,9 @@ leaves earlier memberships intact and grants no manager roles. Keep an
+ older demo for its saved data and use a fresh copy to try management.
+ 
+ Run `go test -count=1 -v ./app/controllers` for isolated tests including
+-stale forms, permission changes and shared pins.
++stale forms, permission changes, shared pins and the signals each account
++receives over a real WebSocket. The [browser checks](../checks/README.md)
++cover the page itself, including a lost connection and a rollback.
+ 
+ The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
+ check the card's current board. Losing access hides a saved pin until access
+diff --git a/board/app/controllers/boards.go b/board/app/controllers/boards.go
+index 4e4815b..cd8fa49 100644
+--- a/board/app/controllers/boards.go
++++ b/board/app/controllers/boards.go
+@@ -45,6 +45,8 @@ func (*RemovalsController) Create(ctx *app.Context, boardID int64) error {
+ 	if err := models.RemoveMember(ctx, session.ID, boardID, form.Get("member")); err != nil {
+ 		return err
+ 	}
++	// The member's pins on this board are now hidden from them.
++	signalPins(ctx, form.Get("member"))
+ 	return ctx.Redirect(routes.BoardsPath())
+ }
+ 
+@@ -70,5 +72,7 @@ func (*MovesController) Create(ctx *app.Context, cardID int64) error {
+ 	if err := models.MoveCard(ctx, session.ID, cardID, from, to); err != nil {
+ 		return err
+ 	}
++	// Members of the old board can lose the pin. Members of the new one can gain it.
++	signalCardPins(ctx, cardID, from, to)
+ 	return ctx.Redirect(routes.CardPath(cardID))
+ }
+diff --git a/board/app/controllers/cards.go b/board/app/controllers/cards.go
+index e43b922..b0ed4a8 100644
+--- a/board/app/controllers/cards.go
++++ b/board/app/controllers/cards.go
+@@ -96,6 +96,8 @@ func (*RenamesController) Create(ctx *app.Context, cardID int64) error {
+ 		}
+ 	} else if err != nil {
+ 		return err
++	} else {
++		signalCardPins(ctx, cardID, boardID, boardID)
+ 	}
+ 	return ctx.Redirect(routes.CardPath(cardID))
+ }
+diff --git a/board/app/controllers/password_resets.go b/board/app/controllers/password_resets.go
+index f4583fc..ce8b1a4 100644
+--- a/board/app/controllers/password_resets.go
++++ b/board/app/controllers/password_resets.go
+@@ -9,6 +9,7 @@ import (
+ 	"example.com/board/routes"
+ 	"github.com/tramhq/tram/app"
+ 	"github.com/tramhq/tram/auth"
++	"github.com/tramhq/tram/mail"
+ )
+ 
+ type PasswordResetsController struct{}
+@@ -22,7 +23,12 @@ func (c *PasswordResetsController) Index(ctx *app.Context) error {
+ }
+ 
+ func (c *PasswordResetsController) Create(ctx *app.Context, params PasswordResetParams) error {
+-	if err := auth.ResetPassword(ctx, params.Code, params.Password, params.Confirmation, mailers.PasswordChanged); err != nil {
++	var changed string
++	confirm := func(account auth.Account) mail.Message {
++		changed = account.ID
++		return mailers.PasswordChanged(account)
++	}
++	if err := auth.ResetPassword(ctx, params.Code, params.Password, params.Confirmation, confirm); err != nil {
+ 		if errors.Is(err, app.Forbidden) {
+ 			return c.form(ctx, http.StatusForbidden, "This form expired. If your code is still valid, try again with the same code.")
+ 		}
+@@ -32,6 +38,8 @@ func (c *PasswordResetsController) Create(ctx *app.Context, params PasswordReset
+ 		}
+ 		return err
+ 	}
++	// The reset signed this account out everywhere. Tell its open My pins tabs.
++	signalPins(ctx, changed)
+ 	ctx.SetCookie(passwordChangedNotice(ctx, 60))
+ 	return ctx.Redirect(routes.SessionsPath())
+ }
+diff --git a/board/app/controllers/personal_pins.go b/board/app/controllers/personal_pins.go
+index d148ea8..968149b 100644
+--- a/board/app/controllers/personal_pins.go
++++ b/board/app/controllers/personal_pins.go
+@@ -15,7 +15,7 @@ import (
+ 
+ type PersonalPinsController struct{}
+ 
+-// Only signal changes to this browser's visible list. Bind the version to the
++// The version changes only with this browser's visible list. Bind it to the
+ // session so signing in again refreshes the page's forms even for identical pins.
+ func pinsVersion(cards []models.CardSummary, token string) string {
+ 	mac := hmac.New(sha256.New, []byte(token))
+@@ -27,6 +27,8 @@ func pinsVersion(cards []models.CardSummary, token string) string {
+ 
+ // Keep the change check on a separate path. Earlier Board builds ignore
+ // a query on /pins and send an entire HTML page instead of a version.
++// A WebSocket request to the same path waits for signals instead. A build
++// without it answers with the version, and the tab keeps checking by timer.
+ type PinVersionsController struct{}
+ 
+ func (*PinVersionsController) Index(ctx *app.Context) error {
+@@ -34,6 +36,9 @@ func (*PinVersionsController) Index(ctx *app.Context) error {
+ 	if err != nil {
+ 		return err
+ 	}
++	if ctx.StreamRequested() {
++		return watchPins(ctx, session)
++	}
+ 	cards, err := models.ListCards(ctx, session.ID, true)
+ 	if err != nil {
+ 		return err
+@@ -65,5 +70,7 @@ func (*PersonalPinsController) Create(ctx *app.Context) error {
+ 	if err := models.SetPinned(ctx, session.ID, cardID, pinned); err != nil {
+ 		return err
+ 	}
++	// The same person may have My pins open in another tab or browser.
++	signalPins(ctx, session.ID)
+ 	return ctx.Redirect(routes.PersonalPinsPath())
+ }
+diff --git a/board/app/controllers/pin_signals.go b/board/app/controllers/pin_signals.go
+new file mode 100644
+index 0000000..2c0fa80
+--- /dev/null
++++ b/board/app/controllers/pin_signals.go
+@@ -0,0 +1,66 @@
++package controllers
++
++import (
++	"errors"
++	"log"
++
++	"example.com/board/app/models"
++	"github.com/tramhq/tram/app"
++	"github.com/tramhq/tram/auth"
++)
++
++// Each account has one topic. The server picks it from the session, so
++// a browser can only listen for its own account.
++func pinsTopic(accountID string) string { return "pins " + accountID }
++
++// pinsSignal is the whole message. It names an element no page has.
++const pinsSignal = "pins-changed"
++
++var errSessionEnded = errors.New("the session that opened this stream has ended")
++
++// watchPins keeps a My pins tab informed without sending it the list. The
++// stream only says "check now", once on connection and again after each
++// signal. The tab then reads its version and its list through the ordinary
++// requests, which check the session every time. Titles, forms and tokens
++// stay out of the socket.
++func watchPins(ctx *app.Context, opened auth.Session) error {
++	err := ctx.StreamUpdates(pinsTopic(opened.ID), func() ([]app.Update, error) {
++		// A socket can outlive its sign-in. Stop once that session ends.
++		session, err := auth.Current(ctx)
++		if err != nil {
++			return nil, err
++		}
++		if session.ID != opened.ID {
++			return nil, errSessionEnded
++		}
++		return []app.Update{{Target: pinsSignal}}, nil
++	})
++	if errors.Is(err, errSessionEnded) {
++		return nil
++	}
++	return err
++}
++
++// signalPins asks these accounts' open My pins tabs to check their version.
++// Call it after the write has committed. An empty account is skipped. The
++// signal reaches tabs connected to this server process. Other tabs catch
++// up on their next periodic check.
++func signalPins(ctx *app.Context, accounts ...string) {
++	for _, accountID := range accounts {
++		if accountID != "" {
++			ctx.Broadcast(pinsTopic(accountID))
++		}
++	}
++}
++
++// signalCardPins reaches everyone who pinned the card and can see it on
++// either board. The card is already saved, so a failed lookup must not
++// fail the request. Log without the error, which can quote private data.
++func signalCardPins(ctx *app.Context, cardID, from, to int64) {
++	accounts, err := models.PinWatchers(ctx, cardID, from, to)
++	if err != nil {
++		log.Printf("pins: no live signal after a change to card %d", cardID)
++		return
++	}
++	signalPins(ctx, accounts...)
++}
+diff --git a/board/app/controllers/pin_signals_test.go b/board/app/controllers/pin_signals_test.go
+new file mode 100644
+index 0000000..02f58a7
+--- /dev/null
++++ b/board/app/controllers/pin_signals_test.go
+@@ -0,0 +1,363 @@
++package controllers_test
++
++import (
++	"context"
++	"crypto/rand"
++	"database/sql"
++	"errors"
++	"io"
++	"net/http"
++	"net/http/cookiejar"
++	"net/http/httptest"
++	"net/url"
++	"regexp"
++	"slices"
++	"strconv"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++
++	"example.com/board/app/models"
++	"example.com/board/db/setup"
++	"example.com/board/internal/demo"
++	"example.com/board/internal/router"
++	"example.com/board/routes"
++	"github.com/coder/websocket"
++	"github.com/tramhq/tram/app"
++	tramtest "github.com/tramhq/tram/apptest"
++	"github.com/tramhq/tram/auth"
++	"github.com/tramhq/tram/db"
++	"github.com/tramhq/tram/mail"
++)
++
++// The whole message. It names no card, board, person or token.
++const signal = `<turbo-stream action="update" target="pins-changed"><template></template></turbo-stream>`
++
++func TestPinWatchersCanSeeTheCardTheyPinned(t *testing.T) {
++	g := newTeam(t)
++	pins := routes.PersonalPinsPath()
++	g.maya.Post(pins, pinForm(g.Poster, true)).AssertRedirect(pins)
++	g.maya.Post(pins, pinForm(g.Map, true)).AssertRedirect(pins)
++	g.leo.Post(pins, pinForm(g.Poster, true)).AssertRedirect(pins)
++	both := []string{g.first.ID, g.second.ID}
++	slices.Sort(both)
++	for _, tc := range []struct {
++		name     string
++		card     models.Card
++		from, to models.Board
++		want     []string
++	}{
++		{"a card both pinned on a shared board", g.Poster, g.Market, g.Market, both},
++		{"a card only Maya pinned", g.Map, g.Site, g.Site, []string{g.first.ID}},
++		{"a card nobody pinned", g.Stalls, g.Market, g.Market, nil},
++		{"a board Leo cannot open", g.Poster, g.Studio, g.Studio, []string{g.first.ID}},
++		{"a move away from Leo's board", g.Poster, g.Market, g.Studio, both},
++		{"a move to Leo's board", g.Poster, g.Studio, g.Site, both},
++	} {
++		got, err := models.PinWatchers(g.maya, tc.card.ID, tc.from.ID, tc.to.ID)
++		slices.Sort(got)
++		if err != nil || !slices.Equal(got, tc.want) {
++			t.Errorf("%s: got %d accounts, want %d, err %v", tc.name, len(got), len(tc.want), err)
++		}
++	}
++}
++
++func TestPinStreamNeedsSignInAndTheSameOrigin(t *testing.T) {
++	g := newTeam(t)
++	check := routes.PinVersionsPath()
++	guest := g.maya.NewBrowser()
++	guest.GetWithHeader(check, "Upgrade", "websocket").AssertStatus(http.StatusUnauthorized)
++	// Test requests carry no Origin header, like a script outside a browser.
++	g.leo.GetWithHeader(check, "Upgrade", "websocket").AssertStatus(http.StatusForbidden)
++	// Tabs opened by an earlier build keep reading the version here.
++	version := g.leo.GetWithHeader(check, "Accept", "*/*")
++	version.AssertHeader("Content-Type", "text/plain; charset=utf-8")
++	version.AssertHeader("Cache-Control", "no-store")
++}
++
++// liveApp serves the router on a real listener. A stream needs a
++// connection to take over, and a signal only reaches the router that
++// handled the write.
++type liveApp struct {
++	demo.Cards
++	context.Context
++	database *db.Database
++	url      string
++	mu       sync.Mutex
++	outbox   []mail.Message
++}
++
++func (a *liveApp) DB() db.Executor { return a.database.DB }
++
++func (a *liveApp) EnqueueMail(_ context.Context, _ *sql.Tx, message mail.Message) error {
++	a.mu.Lock()
++	defer a.mu.Unlock()
++	a.outbox = append(a.outbox, message)
++	return nil
++}
++
++func (a *liveApp) lastMail() string {
++	a.mu.Lock()
++	defer a.mu.Unlock()
++	if len(a.outbox) == 0 {
++		return ""
++	}
++	return a.outbox[len(a.outbox)-1].Text
++}
++
++type person struct {
++	t       *testing.T
++	app     *liveApp
++	account auth.Account
++	secret  string
++	browser *http.Client
++}
++
++func newLiveApp(t *testing.T) (*liveApp, *person, *person) {
++	t.Helper()
++	database := tramtest.NewDatabase(t, setup.Systems...)
++	a := &liveApp{Context: t.Context(), database: database}
++	server := httptest.NewServer(app.WithMailQueue(router.New(database), a))
++	t.Cleanup(server.Close)
++	a.url = server.URL
++	people := make([]*person, 2)
++	for i, email := range []string{"first@example.test", "other@example.test"} {
++		secret := rand.Text()
++		account, err := auth.Create(a, email, secret, false)
++		if err != nil {
++			t.Fatal(err)
++		}
++		people[i] = &person{t: t, app: a, account: account, secret: secret}
++	}
++	cards, err := demo.Populate(a, people[0].account, people[1].account)
++	if err != nil {
++		t.Fatal(err)
++	}
++	a.Cards = cards
++	for _, p := range people {
++		p.newBrowser().signIn(p)
++	}
++	return a, people[0], people[1]
++}
++
++func (p *person) newBrowser() *person {
++	p.t.Helper()
++	jar, err := cookiejar.New(nil)
++	if err != nil {
++		p.t.Fatal(err)
++	}
++	p.browser = &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error {
++		return http.ErrUseLastResponse
++	}}
++	return p
++}
++
++var hiddenToken = regexp.MustCompile(`name="_csrf" value="([^"]+)"`)
++
++// token reads the form token from a page, as a browser would submit it.
++func (p *person) token(path string) string {
++	p.t.Helper()
++	response, err := p.browser.Get(p.app.url + path)
++	if err != nil {
++		p.t.Fatal(err)
++	}
++	defer response.Body.Close()
++	body, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
++	if err != nil {
++		p.t.Fatal(err)
++	}
++	match := hiddenToken.FindSubmatch(body)
++	if response.StatusCode != http.StatusOK || match == nil {
++		p.t.Fatalf("no form token on %s, HTTP %d", path, response.StatusCode)
++	}
++	return string(match[1])
++}
++
++func (p *person) post(tokenPage, path string, form url.Values) {
++	p.t.Helper()
++	form.Set("_csrf", p.token(tokenPage))
++	response, err := p.browser.PostForm(p.app.url+path, form)
++	if err != nil {
++		p.t.Fatal(err)
++	}
++	response.Body.Close()
++	if response.StatusCode != http.StatusSeeOther {
++		p.t.Fatalf("POST %s: HTTP %d", path, response.StatusCode)
++	}
++}
++
++// signIn uses this browser's cookies to sign in as who, possibly someone else.
++func (p *person) signIn(who *person) {
++	p.t.Helper()
++	p.post(routes.SessionsPath(), routes.SessionsPath(), url.Values{"email": {who.account.Email}, "password": {who.secret}})
++}
++
++func (p *person) write(path string, form url.Values) {
++	p.t.Helper()
++	p.post(routes.CardsPath(), path, form)
++}
++
++func (p *person) pin(card models.Card, pinned bool) {
++	p.t.Helper()
++	p.write(routes.PersonalPinsPath(), url.Values{"card_id": {strconv.FormatInt(card.ID, 10)}, "pinned": {strconv.FormatBool(pinned)}})
++}
++
++func (p *person) rename(card models.Card, board models.Board, from, to string) {
++	p.t.Helper()
++	p.write(routes.CardRenamesPath(card.ID), url.Values{"from": {strconv.FormatInt(board.ID, 10)}, "original": {from}, "title": {to}})
++}
++
++func (p *person) move(card models.Card, from, to models.Board) {
++	p.t.Helper()
++	p.write(routes.CardMovesPath(card.ID), url.Values{"from": {strconv.FormatInt(from.ID, 10)}, "to": {strconv.FormatInt(to.ID, 10)}})
++}
++
++type tab struct {
++	t    *testing.T
++	name string
++	conn *websocket.Conn
++}
++
++func (p *person) dial(origin string) (*websocket.Conn, *http.Response, error) {
++	ctx, cancel := context.WithTimeout(p.t.Context(), 5*time.Second)
++	defer cancel()
++	return websocket.Dial(ctx, p.app.url+routes.PinVersionsPath(), &websocket.DialOptions{
++		HTTPClient: p.browser, HTTPHeader: http.Header{"Origin": {origin}},
++	})
++}
++
++// listen opens My pins' stream and reads the signal sent on connection.
++func (p *person) listen() *tab {
++	p.t.Helper()
++	conn, _, err := p.dial(p.app.url)
++	if err != nil {
++		p.t.Fatalf("%s could not open a stream: %v", p.account.Email, err)
++	}
++	p.t.Cleanup(func() { conn.CloseNow() })
++	opened := &tab{p.t, p.account.Email, conn}
++	opened.signaled("on connection")
++	return opened
++}
++
++func (p *person) refused(origin string, status int) {
++	p.t.Helper()
++	conn, response, err := p.dial(origin)
++	if err == nil {
++		conn.CloseNow()
++		p.t.Fatalf("a stream opened for origin %q", origin)
++	}
++	if response == nil || response.StatusCode != status {
++		p.t.Fatalf("stream refusal for origin %q: %v, want HTTP %d", origin, err, status)
++	}
++}
++
++func (w *tab) read(wait time.Duration) (string, error) {
++	ctx, cancel := context.WithTimeout(w.t.Context(), wait)
++	defer cancel()
++	_, data, err := w.conn.Read(ctx)
++	return string(data), err
++}
++
++func (w *tab) signaled(when string) {
++	w.t.Helper()
++	if message, err := w.read(5 * time.Second); err != nil || message != signal {
++		w.t.Fatalf("%s got no plain signal %s: %d bytes, %v", w.name, when, len(message), err)
++	}
++}
++
++// quiet ends the tab. A read that times out closes its connection.
++func (w *tab) quiet(when string) {
++	w.t.Helper()
++	if message, err := w.read(300 * time.Millisecond); !errors.Is(err, context.DeadlineExceeded) {
++		w.t.Fatalf("%s got an unexpected signal or lost the stream %s: %d bytes, %v", w.name, when, len(message), err)
++	}
++}
++
++func (w *tab) closed(when string) {
++	w.t.Helper()
++	if message, err := w.read(5 * time.Second); err == nil || errors.Is(err, context.DeadlineExceeded) {
++		w.t.Fatalf("%s kept the stream %s: %d bytes, %v", w.name, when, len(message), err)
++	}
++}
++
++func TestPinSignalsReachOnlyAccountsWhoseListCanChange(t *testing.T) {
++	a, maya, leo := newLiveApp(t)
++	maya.pin(a.Poster, true)
++	maya.pin(a.Map, true)
++	leo.pin(a.Poster, true)
++	mayaTab, leoTab := maya.listen(), leo.listen()
++
++	maya.rename(a.Poster, a.Market, a.Poster.Title, "Hang the posters")
++	mayaTab.signaled("after renaming a card both pinned")
++	leoTab.signaled("after a teammate renamed his pinned card")
++
++	// A stale form and an unchanged title save nothing and signal nobody.
++	maya.rename(a.Poster, a.Market, a.Poster.Title, "Hang the posters")
++	maya.rename(a.Map, a.Site, a.Map.Title, "Map the main entrance")
++	mayaTab.signaled("after renaming a card only she pinned")
++
++	maya.move(a.Poster, a.Market, a.Studio)
++	mayaTab.signaled("after moving the card")
++	leoTab.signaled("after the card left his boards")
++	maya.rename(a.Poster, a.Studio, "Hang the posters", "Print the posters again")
++	mayaTab.signaled("after renaming the card on her private board")
++	maya.move(a.Poster, a.Studio, a.Market)
++	mayaTab.signaled("after moving the card back")
++	leoTab.signaled("after the card came back")
++
++	leo.pin(a.Stalls, true)
++	leoTab.signaled("after he pinned a card in another tab")
++	maya.write(routes.BoardRemovalsPath(a.Market.ID), url.Values{"member": {leo.account.ID}})
++	leoTab.signaled("after losing a board")
++
++	// Every signal above was read. Anything left over went to the wrong tab.
++	leoTab.quiet("for changes that cannot alter his list")
++	mayaTab.quiet("for Leo's own pins and access")
++}
++
++func TestPinStreamEndsWithItsSession(t *testing.T) {
++	a, maya, leo := newLiveApp(t)
++	leo.pin(a.Poster, true)
++	guest := (&person{t: t, app: a}).newBrowser()
++	guest.refused(a.url, http.StatusUnauthorized)
++	leo.refused("https://elsewhere.example", http.StatusForbidden)
++
++	// Signing out in one tab ends the stream of another.
++	leoTab := leo.listen()
++	leo.write(routes.SignOutsPath(), url.Values{})
++	leoTab.closed("after signing out")
++	leo.refused(a.url, http.StatusUnauthorized)
++
++	// Signing in again, here as someone else, replaces the session.
++	leo.signIn(leo)
++	leoTab = leo.listen()
++	leo.signIn(maya)
++	leoTab.closed("after the browser signed in again")
++	leo.newBrowser().signIn(leo)
++
++	// An expired session hears nothing more, whatever the browser does.
++	leoTab, mayaTab := leo.listen(), maya.listen()
++	if _, err := a.DB().ExecContext(a, "UPDATE _tram_auth_sessions SET expires_at = 0 WHERE account_id = $1", leo.account.ID); err != nil {
++		t.Fatal(err)
++	}
++	maya.pin(a.Poster, true)
++	mayaTab.signaled("after her own pin")
++	maya.rename(a.Poster, a.Market, a.Poster.Title, "Hang the posters")
++	mayaTab.signaled("after her rename")
++	leoTab.closed("after his session expired")
++
++	// A password reset signs the account out everywhere, from any browser.
++	leo.newBrowser().signIn(leo)
++	leoTab = leo.listen()
++	forgot := (&person{t: t, app: a}).newBrowser()
++	forgot.post(routes.PasswordsPath(), routes.PasswordsPath(), url.Values{"email": {leo.account.Email}})
++	code, _, _ := strings.Cut(a.lastMail(), "\n")
++	secret := rand.Text()
++	forgot.post(routes.PasswordResetsPath(), routes.PasswordResetsPath(), url.Values{
++		"code": {code}, "password": {secret}, "confirmation": {secret},
++	})
++	leoTab.closed("after a password reset")
++	leo.refused(a.url, http.StatusUnauthorized)
++	mayaTab.quiet("for Leo's sessions")
++}
+diff --git a/board/app/controllers/sessions.go b/board/app/controllers/sessions.go
+index e0bcdad..6a75701 100644
+--- a/board/app/controllers/sessions.go
++++ b/board/app/controllers/sessions.go
+@@ -21,6 +21,11 @@ func (c *SessionsController) Index(ctx *app.Context) error {
+ }
+ 
+ func (c *SessionsController) Create(ctx *app.Context, params SessionParams) error {
++	// Signing in replaces this browser's session, even for the same account.
++	previous, err := auth.Current(ctx)
++	if err != nil {
++		return err
++	}
+ 	if err := auth.SignIn(ctx, params.Email, params.Password); err != nil {
+ 		var invalid app.Invalid
+ 		if errors.As(err, &invalid) {
+@@ -28,6 +33,8 @@ func (c *SessionsController) Create(ctx *app.Context, params SessionParams) erro
+ 		}
+ 		return err
+ 	}
++	// A My pins tab left open here switches to the new session's list and forms.
++	signalPins(ctx, previous.ID)
+ 	return ctx.Redirect("/")
+ }
+ 
+diff --git a/board/app/controllers/sign_outs.go b/board/app/controllers/sign_outs.go
+index da0d057..f3cce44 100644
+--- a/board/app/controllers/sign_outs.go
++++ b/board/app/controllers/sign_outs.go
+@@ -8,8 +8,15 @@ import (
+ type SignOutsController struct{}
+ 
+ func (c *SignOutsController) Create(ctx *app.Context) error {
++	// Note whose tabs to tell before the session is gone.
++	session, err := auth.Current(ctx)
++	if err != nil {
++		return err
++	}
+ 	if err := auth.SignOut(ctx); err != nil {
+ 		return err
+ 	}
++	// An open My pins tab in this browser then stops showing the list.
++	signalPins(ctx, session.ID)
+ 	return ctx.Redirect("/")
+ }
+diff --git a/board/app/models/visible_cards.go b/board/app/models/visible_cards.go
+index db5b794..4336a06 100644
+--- a/board/app/models/visible_cards.go
++++ b/board/app/models/visible_cards.go
+@@ -89,3 +89,23 @@ func SetPinned(ctx db.Context, accountID string, cardID int64, pinned bool) erro
+ 	var id int64
+ 	return ctx.DB().QueryRowContext(ctx, target, accountID, cardID).Scan(&id)
+ }
++
++// PinWatchers lists the accounts that pinned this card and can see it on
++// either board. Pass the same board twice for a change that stays on one
++// board. Starting from the boards' members uses the existing indexes, and
++// leaves out a pin hidden by lost access.
++func PinWatchers(ctx db.Context, cardID, from, to int64) ([]string, error) {
++	rows, err := ctx.DB().QueryContext(ctx, `
++		SELECT DISTINCT m.account_id
++		FROM memberships m
++		JOIN pins p ON p.account_id = m.account_id AND p.card_id = $1
++		WHERE m.board_id IN ($2, $3)`, cardID, from, to)
++	if err != nil {
++		return nil, err
++	}
++	return db.Collect(rows, func(row db.Scanner) (string, error) {
++		var accountID string
++		err := row.Scan(&accountID)
++		return accountID, err
++	})
++}
+diff --git a/board/app/views/pages/watch_pins.html b/board/app/views/pages/watch_pins.html
+index 505cd20..41239ee 100644
+--- a/board/app/views/pages/watch_pins.html
++++ b/board/app/views/pages/watch_pins.html
+@@ -5,9 +5,20 @@
+     const list = document.getElementById("card-list")
+     const status = document.getElementById("pins-status")
+     const current = document.currentScript.dataset
++    // The server signals a change over a WebSocket on the check address.
++    // While that signal is live, a slow check only covers what it can miss.
++    // Without it, check as often as the earlier pages did.
++    const quick = 3000
++    const slow = 60000
+     let checking = false
++    let again = false
+     let stopped = false
+-    let timer = setTimeout(check, 3000)
++    let timer = setTimeout(check, quick, true)
++    let socket = null
++    let live = false
++    let doubted = false
++    let retry = 0
++    let wait = 250
+ 
+     async function read(url) {
+       const response = await fetch(url, {
+@@ -31,6 +42,7 @@
+       return response.text()
+     }
+ 
++    // Reports whether the list now matches the server.
+     async function refresh() {
+       const html = await read(location.pathname)
+       const page = new DOMParser().parseFromString(html, "text/html")
+@@ -40,7 +52,7 @@
+ 
+       // A slow list request can outlive a second edit or a board move.
+       // Confirm the actual page we received before replacing anything.
+-      if (await read(current.check) !== version || stopped || document.hidden) return
++      if (await read(current.check) !== version || stopped || document.hidden) return false
+       const active = list.contains(document.activeElement) ? document.activeElement : null
+       const bounds = active?.getBoundingClientRect()
+       const account = page.querySelector("nav .account").textContent
+@@ -56,30 +68,106 @@
+           target.scrollIntoView({block: "nearest", inline: "nearest"})
+         }
+       }
++      return true
+     }
+ 
+-    async function check() {
+-      if (stopped || checking || document.hidden) return
++    // A routine check comes from the timer. The others answer a signal or
++    // a return to the tab or the network.
++    async function check(routine) {
++      if (stopped || document.hidden) return
++      if (checking) {
++        // A signal during a check can describe a newer change. Check once more.
++        again = true
++        return
++      }
+       clearTimeout(timer)
+       checking = true
++      let settled = false
+       try {
+         const version = await read(current.check)
+-        if (!stopped && !document.hidden && version !== current.pinsVersion) await refresh()
++        if (stopped || document.hidden) return
++        const unannounced = routine === true && version !== current.pinsVersion
++        settled = version === current.pinsVersion || await refresh()
+         status.textContent = ""
++        // A socket can look open after its connection is lost. Replace one
++        // that stayed silent about a change or through a failed check.
++        if (live && (doubted || unannounced && !again)) listen()
+       } catch {
++        doubted = live
+         status.textContent = "Couldn’t refresh your pins. Retrying…"
+       } finally {
+         checking = false
+-        if (!stopped) timer = setTimeout(check, 3000)
++        if (again) {
++          again = false
++          check()
++        } else if (!stopped) {
++          timer = setTimeout(check, live && settled ? slow : quick, true)
++        }
++      }
++    }
++
++    // The messages carry no pins. Each one only asks for a check, and the
++    // server sends one on every connection to cover the time spent away.
++    function listen() {
++      hangUp()
++      if (stopped || document.hidden) return
++      const url = new URL(current.check, location.href)
++      url.protocol = location.protocol === "https:" ? "wss:" : "ws:"
++      const opened = socket = new WebSocket(url)
++      let since = 0
++      doubted = false
++      opened.onopen = () => {
++        live = true
++        since = Date.now()
++      }
++      opened.onmessage = () => check()
++      opened.onclose = () => {
++        const wasLive = live
++        socket = null
++        live = false
++        // Reconnect quickly after a connection that lasted. One that keeps
++        // failing or dropping waits longer each time, up to eight seconds.
++        if (wasLive && Date.now() - since >= 8000) wait = 250
++        retry = setTimeout(listen, wait)
++        wait = Math.min(2 * wait, 8000)
++        // The server also closes the socket of a session that has ended.
++        // A check then finds the sign-in page. Otherwise it starts the
++        // quick checks that cover the time without a signal.
++        if (wasLive) check()
+       }
+     }
+ 
+-    document.addEventListener("visibilitychange", check)
+-    addEventListener("online", check)
++    function hangUp() {
++      clearTimeout(retry)
++      live = false
++      if (!socket) return
++      socket.onopen = socket.onmessage = socket.onclose = null
++      socket.close()
++      socket = null
++    }
++
++    // A hidden tab neither listens nor checks. Catch up on return.
++    document.addEventListener("visibilitychange", () => {
++      if (document.hidden) return hangUp()
++      listen()
++      check()
++    })
++    // The browser reports a network change. The old socket can look open
++    // long after the network went away, so start over either way. Offline,
++    // the failed check shows the retry message at once.
++    for (const type of ["online", "offline"]) {
++      addEventListener(type, () => {
++        wait = 250
++        listen()
++        check()
++      })
++    }
+     // A canceled form submission leaves the same page open.
+     addEventListener("pagehide", () => {
+       stopped = true
+       clearTimeout(timer)
++      hangUp()
+     })
++    listen()
+   })()
+ </script>
+diff --git a/board/go.mod b/board/go.mod
+index b121795..1604d88 100644
+--- a/board/go.mod
++++ b/board/go.mod
+@@ -2,10 +2,12 @@ module example.com/board
+ 
+ go 1.26.0
+ 
+-require github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
++require (
++	github.com/coder/websocket v1.8.16
++	github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
++)
+ 
+ require (
+-	github.com/coder/websocket v1.8.16 // indirect
+ 	github.com/dustin/go-humanize v1.1.0 // indirect
+ 	github.com/google/uuid v1.6.0 // indirect
+ 	github.com/lib/pq v1.12.3 // indirect

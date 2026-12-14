@@ -1,0 +1,132 @@
+## Review of pull request 2, `board/` only (branch `trial/quiet-list` at 863b5b6, base `origin/main` 06a02b0)
+
+I found no lost signal, no private content on the socket, no delivery after a session ends and no harm to an existing database. All nine findings below are low severity.
+
+The clone is unchanged (`git status --short` is empty). Scratch files are in `/home/user/review/pr2-code-scratch`.
+
+## 1. Findings, most severe first
+
+**F1. The guide understates what a write now costs.** Shown by running.
+- Where: `/home/user/review/pr2-code/board/PINS.md:127-130`. It says a sign-out and a replaced sign-in cost one more statement, and that a rename or move reuses "the statement that used to look up who pinned the card". Main has no such statement.
+- Proof: `/home/user/review/pr2-code-scratch/zz_review_count_test.go`, run in a copy of main and a copy of the PR with `go test -count=1 -v -run TestReviewCountStatementsPerWrite ./app/controllers`. Output is in `count-main-src.txt` and `count-pr-src.txt`.
+
+| Write | Main | PR |
+| --- | --- | --- |
+| pin | 2 | 3 |
+| unpin | 2 | 3 |
+| rename | 2 | 3 |
+| move | 2 | 3 |
+| removal | 2 | 3 |
+| password reset | 5 | 6 |
+| sign-out | 2 | 4 |
+| replaced sign-in | 5 | 7 |
+| first sign-in | 5 | 6 |
+
+- Cause: `sessions.go:25` and `sign_outs.go:12` add a session lookup on top of the signal insert.
+- Fix: correct the sentence. Rename and move cost +1, sign-out and replaced sign-in +2, every other sign-in +1.
+
+**F2. The app's tests pass with a relay that loses signals.** Shown by running.
+- Where: `board/app/controllers/pin_relay.go:57`, with tests in `pin_signals_test.go`.
+- Proof: in a scratch copy I changed `if r.streams == 0 {` to `if true {`, so every new stream resets the starting point. `go test -count=1 -run 'TestPin|TestQuiet' ./app/controllers` still printed `ok`.
+- My test `pr-src/board/app/controllers/zz_review_converge_test.go` failed on that change in 3 of 30 rounds, for example `round 12: stale after 3.5s with no timed check: [first@example.test on 1]`.
+- The unmodified code passed that test with 0 stale tabs in 30 rounds on each of 5 runs, one of them under `-race`.
+- Two other changes also pass the app's tests: removing the reset altogether, and delaying the first read after a takeover.
+- Fix: add a test where a second stream opens on the receiving process between a save through the other process and its relay, and the first tab must still be signalled.
+
+**F3. Ordinary stream closes produce error log lines.** Shown by running.
+- Where: `pin_signals.go:56-59` and `pin_relay.go:89-96`.
+- (a) A stream that closes while its session lookup or write is in flight returns `context canceled`. Tram logs `controller error on "GET /pin-version" after response started`. My stress test printed 10 and 11 such lines in two runs of 720 closes each.
+- (b) A reader whose stream closes during a read can print `pins: cannot read the signals saved by other server processes`. An instrumented copy showed `err=context canceled ctxErr=context canceled`, so the request context was already cancelled when the check at line 90 let it through. It appeared 1 or 2 times in 3 of the 7 stress runs.
+- Neither line appeared in 20 runs of the app's own tests, nor in the server logs of the browser sessions.
+- Fix: in `watchPins`, return nil when `ctx.Err() != nil`. In `pass`, also return when `ctx.Err() != nil`.
+
+**F4. When the signal save fails, a rename or move signals nobody, including tabs on the same process.** Shown by running.
+- Where: `pin_signals.go:80-86`. `signalPins` at `:66-76` still broadcasts locally on the same failure.
+- Proof: `zz_review_savefail_test.go` makes every insert into `pin_signals` fail with a trigger. Output: `own pin with a failing save: Leo's tab on the same process got 88 bytes`, then `rename with a failing save: Leo's tab on the same process heard nothing in 2s`, and the same for Maya's tab.
+- Fix: on error, read the accounts with the same SELECT without the INSERT and broadcast to them.
+
+**F5. If the numbering goes backwards under a connected tab, that process stops relaying and logs nothing.** Shown by running.
+- Where: `pin_relay.go:107-124`. A code comment at `app/models/pin_signals.go:11` says to keep the rows. `PINS.md` does not.
+- Proof: `zz_review_backwards_test.go` deletes the rows while a tab is connected on the other process, then renames. Output: `the tab on the other process heard nothing in 2s (100 relay periods)`.
+- Fix: say in the guide that the rows must stay and servers restart after a restore. Or have `read` start again when `MAX(seq)` is below what it has seen.
+
+**F6. The page does duplicate reads.** Shown by running (`run/browser4.py`, Chrome 158 headless, both builds).
+- Where: `board/app/views/pages/watch_pins.html:123`, `:136`, `:150-154`, `:158-164`.
+- Return to the tab with nothing changed: the PR sends `GET /pin-version` twice (the event's check, then the new socket's first signal). Main sends it once.
+- The page's own Unpin: the old page answers its own signal with `GET /pin-version` before navigating. Another run (`browser1.py`) also showed a `GET /pins` fetch. Main sends only the POST and the document GET.
+- Fix: in the visibility and online handlers, call `listen()` and arm the quick timer instead of calling `check()`. Dropping the socket's first signal instead would be unsafe.
+
+**F7. After the migration, the previous build serves but its `migrate` command fails.** Shown by running.
+- Where: `PINS.md:92-96` and `:137-142` describe rollback without saying so.
+- Proof: on a migrated database, `board-main` answered `GET /pins` 200 and the upgrade attempt 200. `board-main migrate` printed `this build lacks an applied migration...` and exited 1.
+- Fix: one sentence in the guide. A deploy step that always runs `./board migrate` will fail on rollback.
+
+**F8. "A signal is an empty message" is not literal.** Shown by running.
+- Where: `PINS.md:54`.
+- Proof: the frame is 88 bytes: `<turbo-stream action="update" target="pins-changed"><template></template></turbo-stream>`.
+- Fix: say "a fixed message with no data".
+
+**F9. Reconnects have no jitter.** Read in code; one tab's timing shown by running.
+- Where: `watch_pins.html:130-132`.
+- Every tab whose socket lasted 8 s reconnects 250 ms after a server restart, and each reads the version twice (F6). One tab's first attempt came at +0.25 s after a kill.
+- Fix: add a random part to `wait`.
+
+## 2. Checked and held
+
+**Build and tests**
+- `go tool tram generate --check`, `go vet ./...`, `go tool tram test` and `go test -race -count=1 ./...` all pass. `go mod tidy -diff` and `gofmt -l .` are empty.
+- `go list -deps . | grep -c sqlcount` is 0, so the server does not import the counter.
+- Timing: 0 failures of the signal tests in 12 race runs, 15 race runs with eight CPU loops on four cores, 8 race runs on one core shared with three loops and `GOMAXPROCS=1`, and 20 non-race runs.
+- The app's tests do catch these scratch changes: relaying a process's own signals, never advancing `seen`, a reader that never gives up the turn and a reader that ignores the end of its stream.
+
+**Relay**
+- Reader handoff, tabs joining mid-burst, and both processes saving for the same accounts inside one period: 0 stale tabs (see F2).
+- After the stress test, no statement ran on either process in 500 ms and goroutines went from 9 to 6. The race detector reported nothing in app code.
+- Two real processes on one SQLite file for 12 s (`run/hammer.py`): 3995 pins and 1041 renames returned 303, plus 288 expected 409 title conflicts. There were no 500s and no `pins:` log lines. Final `MAX(seq)` was 5038, which equals 2 + 3995 + 1041.
+- Query plans: the relay read, the starting read and both saves use `index_pin_signals_on_seq` and existing indexes, with no table scan of a base table.
+- All seven `signalPins` and `signalCardPins` call sites run after an autocommit statement or a returned `Transaction`.
+- PostgreSQL 16, one process: the fixture-based tests pass, including `TestPinSignalsAreSavedForAccountsWhoCanSeeTheCardTheyPinned`. The server log had 0 errors and there were 0 `pins:` lines.
+
+**Privacy and access**
+- The topic comes only from the session (`pin_signals.go:15`, `:40`). The message is a constant.
+- Every delivery re-checks the opening request's own cookie first (`pin_signals.go:42-48`). The app's tests cover guest 401, foreign origin 403, and sign-out, replaced sign-in, expiry and reset on one and two processes.
+- A removal signals only a member who was actually removed. `RemoveMember` returns `sql.ErrNoRows` otherwise (`boards.go:45-49`).
+- In Chrome, signing out through the other process took the My pins tab to `/sessions` after 1.37 s. Signing in as Maya through the other process showed her list after 0.8 s.
+
+**Migration**
+- A populated database from main, migrated by the PR build: the full dump diff adds only the table, two indexes and one `tram_migrations` row. A second run changes nothing.
+- `go tool tram db:status` goes from `pending "20261213231000"` to `applied`. `db:migrate` leaves `schema.json` unchanged.
+- PR build without the table: each upgrade attempt returns 500 with one log line. Pin, rename, move, removal and sign-out return 303 with a `pins:` line each. `GET /pin-version` returns 200.
+
+**Page script** (Chrome 158 headless, real servers, production two-second period)
+
+| Case | Observed |
+| --- | --- |
+| Rename through the other process | shown after 0.48 s |
+| Rename through the page's own process | shown after 0.01 s |
+| 65 s idle | one `GET /pin-version`, 60 s after the previous one |
+| Two quick renames, P1 then P2 | second shown at +0.96 s |
+| Hidden tab, 8 s | socket closed, no requests; caught up 0.01 s after return |
+| Page loaded hidden, 8 s | only the document request |
+| Server killed | socket attempts at +0.25, 0.76, 1.76, 3.76, 7.76 s, then every 8 s; checks every 3 s; retry message shown |
+| Server restarted | caught up after 1.91 s, message cleared |
+| Rolled back to main's build | handshake fails every 8 s, checks every 3 s, a change shown after 2.99 s |
+| Rolled forward again | socket back after 6.96 s |
+| Offline, then online | message at once; caught up 0.02 s after online |
+| Socket open but frames dropped | change shown after 57.33 s, socket replaced, next change after 0.49 s |
+
+## 3. Not checked
+- Several processes on PostgreSQL, and more than two processes by running.
+- The statement count at the production two-second period on a real server. Tests use 20 ms.
+- Browsers other than headless Chrome. Hidden tabs were emulated by overriding `document.hidden`. Network loss was emulated with Playwright offline mode and a route that drops frames.
+- A reverse proxy, HTTPS and the Origin rule behind one. The 404 "rolled back further" path. JavaScript disabled. `go tool tram dev`.
+- Eight-hour expiry and password reset in a browser. Both are covered only by the app's Go tests and the code path.
+- More than 15 tabs or a large number of accounts.
+- Everything outside `board/`.
+
+## Things you should know about how this ran
+- **Added load:** I ran eight CPU-bound loops from about 02:17 to 02:21 and three loops pinned to CPU 0 for about three minutes after 02:35. Another job (`trials.quiet.measure --only crossed`) was running on the machine, so its timings may have been affected.
+- **Leftover servers:** five scratch servers stayed running, idle, from about 02:09 to 02:33 because my helper recorded the wrong PID. I stopped them by PID and redid the migration diff and old-build check with none attached. Results were the same. Nothing of mine is running now.
+- **PostgreSQL:** I started and stopped a temporary instance in the scratch directory on port 54329. `TRAM_TEST_POSTGRES_URL` was set for that one run only, which departs from the environment you gave.
+- **Scratch contents:** `pr-src/board` holds pristine app code plus my `zz_review_*_test.go` files and `cmd/rvseed`. The three `*.keep` files in the scratch root are instrumented copies, not the PR's code.
+- **Memory:** no notes were present and none were used.

@@ -15,7 +15,8 @@ from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-BOARD = ROOT / "board"
+# BOARD_APP points every replay at another copy of the app. The cases stay the same.
+BOARD = Path(os.environ.get("BOARD_APP") or ROOT / "board").resolve()
 SCENARIO = (HERE / "scenario.json").read_text(encoding="utf-8")
 
 
@@ -74,8 +75,8 @@ def build_controls(work):
 
 
 @contextmanager
-def server(binary, database, address="127.0.0.1:0"):
-    with subprocess.Popen([binary], cwd=database, env={"ADDR": address},
+def server(binary, database, address="127.0.0.1:0", **settings):
+    with subprocess.Popen([binary], cwd=database, env={"ADDR": address, **settings},
                           stdout=subprocess.PIPE, text=True) as child:
         try:
             require(select.select([child.stdout], [], [], 15)[0], "server startup timed out")

@@ -10,8 +10,10 @@ reads and publish their price. Keep a small application change. Or show
 the exact place where Tram's live updates stop short of a private list.
 
 This plan was committed before any maintainer saw the request. The
-[first budgets](../../NEXT.md#reviewer-only) came from the earlier Lead.
-The rest are the inheriting Lead's additions.
+[first budgets](https://github.com/tramhq/test-track/blob/48535b6d5b61ff6bdf9318d3ed9c2f15c7aa41be5cf0359ade35b3b34a2a3c77/NEXT.md#reviewer-only)
+came from the earlier Lead. The rest are the inheriting Lead's
+additions. That link and the recipe below point at the handoff as it
+stood at `48535b6`. Today's handoff describes a later trial.
 
 ## What the two frameworks offer
 
@@ -41,8 +43,8 @@ of these a maintainer lands on and what it costs to finish the job.
 
 ## Give the maintainer less than this page
 
-Follow the [handoff recipe](../../NEXT.md#next-step). The maintainer
-gets the exported app, its guide and [the request](request.md). They do
+Follow the [handoff recipe](https://github.com/tramhq/test-track/blob/48535b6d5b61ff6bdf9318d3ed9c2f15c7aa41be5cf0359ade35b3b34a2a3c77/NEXT.md#next-step).
+The maintainer gets the exported app, its guide and [the request](request.md). They do
 not get this page, the two-process condition or the reference notes.
 Run two maintainers separately on identical copies. One attempt is an
 anecdote. Record for each who they were, what they chose first and the
@@ -52,12 +54,13 @@ Then share the cases below and record the second attempt.
 ## Decide what a pass means
 
 Count at the database, not in the browser. A socket or a held request
-moves work off the request count. Build Board's own router into a
-measuring program, `counted.go` in this directory, that logs every SQL statement and every
-HTTP request for each process. Keep it out of `board/`. Before trusting
-it, point it at Board `3d5b09c`. It must report the known baseline of 19
-list reads in a quiet minute for one tab. An instrument that cannot
-reproduce the old number cannot judge the new one.
+moves work off the request count. [`measure.py`](measure.py) builds the
+app unchanged against a scratch copy of its Tram. In that copy
+[`counted.go`](counted.go) logs every SQL statement for each process.
+Nothing in `board/` changes. Before trusting it, point it at Board
+`3d5b09c`. It must report the known baseline of 19 list reads in a quiet
+minute for one tab. An instrument that cannot reproduce the old number
+cannot judge the new one. [It does](observations.md#the-old-app).
 
 All runs use Linux amd64, Go 1.26.12, Tram `48de5321250d`, one fresh
 local SQLite file, two Board processes and Chrome. The reader is on one
@@ -98,5 +101,81 @@ guides, any new dependency and what could be deleted if polling stayed.
 * A copy that never checks again must fail observations 4 and 7.
 * The measuring program on the old app must count 19, as above.
 
-Results go in `observations.md` beside this page. The verdict goes in
+Results go in [observations](observations.md). The verdict goes in
 [findings](../../findings/README.md).
+
+## Run it
+
+Use the [browser setup](../pins/README.md#run-board) from the pins
+trial. It makes the Python below. A plain `python3` has no Playwright.
+
+```sh
+py=.local/browser/bin/python
+$py -m trials.quiet.measure                      # every observation, about 12 minutes
+$py -m trials.quiet.measure --only quiet         # observation 1
+$py -m trials.quiet.measure --app ../copy/board  # judge another copy
+$py -m trials.quiet.measure --only fresh --only away --control deaf
+$py -m trials.quiet.measure --only direct --direct-wait 75   # time an app's slow check
+$py -m trials.quiet.measure --only crossed       # two saves at one moment
+$py -m trials.quiet.measure --only phase         # saves timed to land just after a relay read
+QUIET_TIMELINE=1 $py -m trials.quiet.measure --only crossed   # and each server's statements around a slow pair
+go -C board test -count=1 -v ../trials/quiet/crossed_test.go  # the same without a browser or an app
+```
+
+The fourth line is the second control. The reader's pages load and submit
+forms but can never check again. It must end with observations 4 and 7
+outside their budgets.
+
+## Changed after the plan was committed
+
+The observations and budgets above stand as written at `48535b6`. The
+measuring program differs from the plan. The first four differences
+were settled on the old app, before reading either maintainer's work.
+Each later one says when it came.
+
+* The plan said to log HTTP requests in each process. The program counts
+  them in the browser, by method and path. Statements are still logged
+  in each process.
+* A Go overlay cannot replace files in the module cache. The program
+  copies Tram to a scratch directory and points a scratch `go.mod` at it.
+* Observation 7 cuts real connections through a small relay and also
+  tells the browser it is offline. After the reader returns it saves one
+  more title. A removed reader who is connected again is the sharper
+  case.
+* Observation 8 signs out twice, once through each process.
+* Three cases were added that the plan does not list: `deploy`,
+  `handover` and `crossed`. Each is reported apart from the ten
+  observations. The last two were written after reading the
+  maintainers' designs, to break them.
+* `--direct-wait` lets observation 6 wait longer than 12 seconds, to
+  time an app's slow check.
+* [`crossed_test.go`](crossed_test.go) is not part of the plan. It
+  [records a fault](observations.md#a-transaction-that-reads-first-fails-at-once)
+  in how the pinned Tram opens SQLite.
+
+Two [blind reviews](reviews/README.md) on 14 December 2026 found
+defects in the program. These changes answer them. Each was proved on
+a copy made to fail.
+
+* **Observation 8 is stricter than the plan.** A private list that
+  stays on screen after sign-out now fails it. The plan only asked that
+  no later title arrive.
+* The program stops if loading the reader's list runs no statement it
+  recognises as a list read. It knows that read by its spelling. An old
+  app with one table name quoted polled 19 times a minute and passed
+  observation 1 before this.
+* The program stops if the app prepares a statement. The counter logs a
+  prepared statement once and would count its later runs as nothing.
+* `crossed` gives the second editor a browser context of its own,
+  prints how far apart the two updates ran and judges only pairs under
+  100 ms. It fails when fewer than three quarters of the pairs cross.
+* `phase` is new. It aims each save a few milliseconds after the
+  reader's process has looked for signals, the slowest moment. It
+  knows the relay read by its spelling too. Board must show one. A
+  copy without a relay is reported as not run.
+* `crossed_test.go` arranges the crossing so that it does not depend on
+  how many CPUs the machine has.
+* The program downloads Tram's module before it looks for it, so a
+  cold cache no longer stops the run.
+* The hosted check also counts the old app at `3d5b09c` and passes only
+  if that run ends outside the budget of observation 1.

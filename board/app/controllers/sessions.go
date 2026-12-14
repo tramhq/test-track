@@ -21,6 +21,11 @@ func (c *SessionsController) Index(ctx *app.Context) error {
 }
 
 func (c *SessionsController) Create(ctx *app.Context, params SessionParams) error {
+	// Signing in replaces this browser's session, even for the same account.
+	previous, err := auth.Current(ctx)
+	if err != nil {
+		return err
+	}
 	if err := auth.SignIn(ctx, params.Email, params.Password); err != nil {
 		var invalid app.Invalid
 		if errors.As(err, &invalid) {
@@ -28,6 +33,8 @@ func (c *SessionsController) Create(ctx *app.Context, params SessionParams) erro
 		}
 		return err
 	}
+	// A My pins tab left open here switches to the new session's list and forms.
+	signalPins(ctx, previous.ID)
 	return ctx.Redirect("/")
 }
 

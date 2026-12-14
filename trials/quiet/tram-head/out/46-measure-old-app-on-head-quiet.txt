@@ -1,0 +1,17 @@
+=== instrument control, old polling app 3d5b09c moved to head: (cd /home/user/review/tram-head && /home/user/test-track/.local/browser/bin/python -m trials.quiet.measure --app /home/user/review/tram-head-scratch/old-3d5b09c-head/board --only quiet)   expected to end outside budget 1 with 19 list reads
+Counting /home/user/review/tram-head-scratch/old-3d5b09c-head/board over tram@v0.0.0-20261214014847-7ecde694adb9
+Chromium 158.0.8127.88
+run 1, 1 tab(s), 60 s quiet: 19 list reads, 19 session lookups, 19 browser requests {'GET /pin-version': 19}, socket frames {}, stream events 0
+  statements process 0: 19 list read, 19 session lookup
+  statements process 1: no statements
+    process 0    19  SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development =
+    process 0    19  SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND
+run 2, 1 tab(s), 60 s quiet: 19 list reads, 19 session lookups, 19 browser requests {'GET /pin-version': 19}, socket frames {}, stream events 0
+  statements process 0: 19 list read, 19 session lookup
+  statements process 1: no statements
+run 3, 1 tab(s), 60 s quiet: 19 list reads, 19 session lookups, 19 browser requests {'GET /pin-version': 19}, socket frames {}, stream events 0
+  statements process 0: 19 list read, 19 session lookup
+  statements process 1: no statements
+observation 1: median 19 list reads in a quiet minute, budget 2
+Outside the budgets: observation 1
+exit 1
