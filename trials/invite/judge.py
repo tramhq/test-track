@@ -268,6 +268,9 @@ CONTROLS = {
     "obs3-setting-only": (3, True, False, (ERROR_PAGE,),
                           "Beyond the plan: Tram without " + SETTING + " and the copy's own code unchanged, "
                           "whatever its save does first."),
+    "obs2-setting-only": (2, True, False, (ERROR_PAGE,),
+                          "Beyond the plan, asked for after the review of pull request 7: Tram without " + SETTING
+                          + " and the copy's own code unchanged, held against observation 2, where one place is left."),
     "obs4": (4, False, True, (MEMBER_PLACE, TWO_PLACES, ERROR_PAGE),
              "The copy's save does not check for an existing membership."),
     "obs4-both": (4, False, True, (MEMBER_PLACE, TWO_PLACES, ERROR_PAGE),
@@ -489,7 +492,7 @@ def control_copy(app, adapter, name, work, base=None, half=None):
         return copy
     copy = scratch_copy(app, work / f"control-{name}")
     patch = HERE / "controls" / adapter.NAME / f"{name}.patch"
-    patched = name != "obs3-setting-only" and patch.is_file()
+    patched = name not in ("obs3-setting-only", "obs2-setting-only") and patch.is_file()
     require(patched or not needs_patch, f"{patch} is missing")
     if patched:
         applied = subprocess.run(["patch", "-p1", "--no-backup-if-mismatch", "-i", str(patch)], cwd=copy,

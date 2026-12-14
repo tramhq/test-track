@@ -1,0 +1,112 @@
+All three sessions (94, 95, 96) ran and exited with status 0. Each one reported control obs2-setting-only on copy B as CAUGHT, with error pages in 30, 29 and 28 of 30 pairs. None of the runs was void. The 93 unit tests passed. No test was added: the test file has no test of its own for "obs3-setting-only", only its row in the table of controls.
+
+A. THE CHANGE
+In /home/user/judge/repo, both trials/invite/judge.py and trials/invite/test_judge.py are untracked (`git ls-files --error-unmatch trials/invite/test_judge.py` gives "did not match any file(s) known to git"; judge.py shows as `??` in git status). So this is the unified diff against /home/user/work/trial/trials/invite/, whose two files were the same as the repository's before I edited:
+
+```
+--- /home/user/work/trial/trials/invite/judge.py
++++ trials/invite/judge.py
+@@ -268,6 +268,9 @@
+     "obs3-setting-only": (3, True, False, (ERROR_PAGE,),
+                           "Beyond the plan: Tram without " + SETTING + " and the copy's own code unchanged, "
+                           "whatever its save does first."),
++    "obs2-setting-only": (2, True, False, (ERROR_PAGE,),
++                          "Beyond the plan, asked for after the review of pull request 7: Tram without " + SETTING
++                          + " and the copy's own code unchanged, held against observation 2, where one place is left."),
+     "obs4": (4, False, True, (MEMBER_PLACE, TWO_PLACES, ERROR_PAGE),
+@@ -489,7 +492,7 @@
+     copy = scratch_copy(app, work / f"control-{name}")
+     patch = HERE / "controls" / adapter.NAME / f"{name}.patch"
+-    patched = name != "obs3-setting-only" and patch.is_file()
++    patched = name not in ("obs3-setting-only", "obs2-setting-only") and patch.is_file()
+     require(patched or not needs_patch, f"{patch} is missing")
+--- /home/user/work/trial/trials/invite/test_judge.py
++++ trials/invite/test_judge.py
+@@ -394,6 +394,8 @@
+             "obs1": (judge.NO_LINK,), "obs2": (judge.BROKEN_LIMIT,), "obs3": (judge.ERROR_PAGE,),
+             "obs3-setting-only": (judge.ERROR_PAGE,),
++            # Asked for after the review of pull request 7: the setting alone, held against observation 2.
++            "obs2-setting-only": (judge.ERROR_PAGE,),
+             "obs4": (judge.MEMBER_PLACE, judge.TWO_PLACES, judge.ERROR_PAGE),
+```
+
+- sha256, first 12 characters: judge.py 26128c58daee, test_judge.py ec57c1849374. Each session's output prints "program: judge.py 26128c58daee".
+- Unit tests: `python3 -B -m unittest trials.invite.test_judge` gave "Ran 93 tests in 0.027s" / "OK". The test table in that file now lists the new control.
+
+B. COMMANDS
+Each was run from /home/user/judge/repo with the brief's environment, one at a time. `pgrep -fc "trials\."` printed 0 before each.
+- Command (the same each time): `.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/pr7 --control obs2-setting-only`
+- Session 94: exit 0, wrote /home/user/judge/repo/trials/invite/out/session-094-b-control-obs2-setting-only.txt
+- Session 95: exit 0, wrote /home/user/judge/repo/trials/invite/out/session-095-b-control-obs2-setting-only.txt
+- Session 96: exit 0, wrote /home/user/judge/repo/trials/invite/out/session-096-b-control-obs2-setting-only.txt
+- I did not pass --changed. Before the first run, `Ledger.owed('b')` returned None and the next session was 94, so the program owed no change and did not refuse to start. No out/changes.tsv exists.
+
+C. RESULT LINES AND LEDGER ROWS (the ledger is tab-separated)
+- Session 94:
+  - "control obs2-setting-only for copy b: CAUGHT. It failed by an error page 30 time(s), in 30 of 30 pairs. It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 30 time(s). Error pages: 30, in 30 of 30 pairs"
+  - `94	0	b	control-obs2-setting-only								started	`
+  - `94	1	b	control obs2-setting-only	2	30	30	no	0.176	0.009	30	caught	It failed by an error page 30 time(s), in 30 of 30 pairs. It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 30 time(s)`
+- Session 95:
+  - "control obs2-setting-only for copy b: CAUGHT. It failed by an error page 29 time(s), in 29 of 30 pairs. It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 29 time(s). Error pages: 29, in 29 of 30 pairs"
+  - `95	0	b	control-obs2-setting-only								started	`
+  - `95	1	b	control obs2-setting-only	2	30	30	no	0.187	0.002	29	caught	It failed by an error page 29 time(s), in 29 of 30 pairs. It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 29 time(s)`
+- Session 96:
+  - "control obs2-setting-only for copy b: CAUGHT. It failed by an error page 28 time(s), in 28 of 30 pairs. It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 28 time(s). Error pages: 28, in 28 of 30 pairs"
+  - `96	0	b	control-obs2-setting-only								started	`
+  - `96	1	b	control obs2-setting-only	2	30	30	no	3.887	0.013	28	caught	It failed by an error page 28 time(s), in 28 of 30 pairs. It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 28 time(s)`
+
+D. COUNTS FROM THE OUTPUT FILES
+The counts come from each file's run summary line (line 111) and the per-pair lines.
+
+| | Session 94 | Session 95 | Session 96 |
+|---|---|---|---|
+| Pairs run | 30 | 30 | 30 |
+| Pairs crossed | 30 | 30 | 30 |
+| Pairs with an error page | 30 | 29 | 28 |
+| Pairs where the limit broke | 0 | 0 | 0 |
+| Pairs where exactly one joined | 30 | 30 | 30 |
+| Pairs where neither joined | 0 | 0 | 0 |
+| Person who did not join was shown: 500 without the used-up text | 30 | 29 | 28 |
+| Person who did not join was shown: 404 with the used-up text | 0 | 1 | 2 |
+
+- The program does not print the last three numbers rows ("limit broke", "exactly one", "neither") as single counts. I read them from what it does print:
+  - "Database: 30 of 60 people are members, places used after each pair: 1 of 1 in 30".
+  - Every pair line shows one membership row of 1 and one of 0.
+- Session 95's one pair without an error page is "Answered: … as accepted, … as refused". Session 96's two are "… as refused, … as accepted".
+- Summary lines, word for word:
+  - Session 94: "session 94 run 1, observation 2: FAIL. 30 pairs, 30 crossed (under 100 ms), largest gap 0.176 ms, median gap 0.009 ms, 30 error pages. Database: 30 of 60 people are members, places used after each pair: 1 of 1 in 30. The one who did not join was shown: status 500 WITHOUT the used-up text in 30. Each join left: 0 membership row and an error page in 30, 1 membership row and accepted in 30."
+  - Session 95: "session 95 run 1, observation 2: FAIL. 30 pairs, 30 crossed (under 100 ms), largest gap 0.187 ms, median gap 0.002 ms, 29 error pages. Database: 30 of 60 people are members, places used after each pair: 1 of 1 in 30. The one who did not join was shown: status 404 with the used-up text in 1, status 500 WITHOUT the used-up text in 29. Each join left: 0 membership row and an error page in 29, 0 membership row and refused in 1, 1 membership row and accepted in 30."
+  - Session 96: "session 96 run 1, observation 2: FAIL. 30 pairs, 30 crossed (under 100 ms), largest gap 3.887 ms, median gap 0.013 ms, 28 error pages. Database: 30 of 60 people are members, places used after each pair: 1 of 1 in 30. The one who did not join was shown: status 404 with the used-up text in 2, status 500 WITHOUT the used-up text in 28. Each join left: 0 membership row and an error page in 28, 0 membership row and refused in 2, 1 membership row and accepted in 30."
+- Example failing pair, session 94, pair 01. The SQL text is cut short in the file itself.
+```
+  pair 01: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.035 ms, crossed. process 0 answered p001 500; process 1 answered p002 303 → 200 /boards. Database: membership rows p001 0, p002 1; 1 of 1 places used. Answered: p001 as an error page, p002 as accepted  FAILS: error page: status 500 'Internal Server Error'; p001 has no membership row and their join was answered as an error page, not as refused: first response 500 with no Location, which is also the last page
+      process 0    +0.206 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.609 ms  begin    
+      process 0    +0.639 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.700 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.758 ms  rollback 
+      process 1    +0.180 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.574 ms  begin    
+      process 1    +0.594 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.654 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.845 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +0.901 ms  commit   
+      process 1    +2.056 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+```
+- Session 94 also printed "changes to the copy's code: none" and "files that differ from the copy: go.mod", so no patch was applied. controls/b/ has no obs2-setting-only.patch in any case.
+
+E. WHAT THE SERVERS LOGGED
+The scratch folder keeps the servers' logs, under /home/user/judge/scratch/pr7/session-0NN/run-01-observation-2/process-0.err and process-1.err.
+- The only line in either file, in every session, is this one (time stamp varies): `2026/12/14 15:42:53 controller error on "POST /joins": HTTP 500` (first line of /home/user/judge/scratch/pr7/session-094/run-01-observation-2/process-0.err).
+- Session 94: process 0 wrote it 14 times and process 1 16 times.
+- Session 95: 13 and 16.
+- Session 96: 15 and 13.
+- No underlying database error (busy, locked or other) is logged in the .err files. A grep for busy/lock/error in statements-0.tsv for session 94 found nothing.
+
+F. NOT VERIFIED, AND DEPARTURES FROM THE BRIEF
+- Both changed files are untracked in the repository, so the diff is against /home/user/work/trial instead of git diff.
+- --changed was not used, because the program did not ask for it.
+- Leaving the patch check alone would have given the same result for copy B, since there is no controls/b/obs2-setting-only.patch. I still added the name to the explicit exclusion, as the brief asks.
+- I could not see the cause of the 500s beyond the one-line log above. The ROLLBACK after UPDATE invitations in the losing process is visible in the statement log, but its error text is not printed anywhere I found.
+- The brief predicted 29 or 30 error-page pairs of 30 based on the obs3 results. Session 96 had 28, with 2 pairs answered correctly as refused (404).
+- Nothing under /home/user/work, the adapters, controls/ or the copies was changed.

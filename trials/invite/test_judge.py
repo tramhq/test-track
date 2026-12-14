@@ -394,6 +394,8 @@ class ControlsCaught(unittest.TestCase):
         self.assertEqual(expected, {
             "obs1": (judge.NO_LINK,), "obs2": (judge.BROKEN_LIMIT,), "obs3": (judge.ERROR_PAGE,),
             "obs3-setting-only": (judge.ERROR_PAGE,),
+            # Asked for after the review of pull request 7: the setting alone, held against observation 2.
+            "obs2-setting-only": (judge.ERROR_PAGE,),
             "obs4": (judge.MEMBER_PLACE, judge.TWO_PLACES, judge.ERROR_PAGE),
             "obs4-both": (judge.MEMBER_PLACE, judge.TWO_PLACES, judge.ERROR_PAGE),
             "obs5": (judge.OLD_ACCEPTED,), "obs6": (judge.NO_PIN,), "obs7": (judge.SHOWN_TO_MEMBER,),
