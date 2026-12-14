@@ -151,13 +151,17 @@ version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
 is saved unchanged and [the Lead's plan](trials/inheritance/README.md)
 is beside it, with [the request](trials/inheritance/request.md) a
-maintainer will get. The plan has two parts: a count of the machinery
-Board's team already maintains, read from Board's history, and one
-more change to personal pins, an order of one's own, made by two
-maintainers who have never seen the app and judged after the change,
-through an upgrade and after a rollback. Nothing has run and no
-reviewer has read the plan. Next: a blind review of the plan, then
-Part 1, which builds nothing. Drew asked that the three steps under
+maintainer will get. The plan first writes down what Tram's source
+already settles: a migration only adds and only goes forward, and
+changing saved rows is left to the app. Part 1 lists the mechanisms
+Board's team already maintains, read from Board's history. Part 2 is
+one more change to personal pins, an order of one's own, made three
+times by two maintainers each: in Board as it is, in Board when pins
+were its only feature, and in a small Rails app. Each copy is judged
+after the change, through an upgrade and after a rollback. Two blind
+reviewers read the first version and [each point is answered](trials/inheritance/reviews/README.md).
+Nothing has run. Next: a third agent checks the answers against the
+plan, the pull request merges, and Part 1 starts. It builds nothing. Drew asked that the three steps under
 [Next step](#next-step) keep moving, so this comes beside them. The same branch holds [what three agents read](findings/upstream-tram-9c17d6c.json)
 in the 61 commits public Tram gained from the pin to `9c17d6c287c3`,
 for step 2. [The script](findings/upstream-tram-9c17d6c-workflow.txt)

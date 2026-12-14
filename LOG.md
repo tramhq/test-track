@@ -1580,3 +1580,43 @@ by two readers' agreement. The plan is not reviewed yet.
 **Would reopen it.** The blind review of the plan. Drew naming
 another feature. Part 1 showing that Board's history already answers
 the question well enough that a new change adds nothing.
+
+## 2026-12-14 · The inheritance plan after its blind review
+
+**Decision.** The plan for Drew's question is written a second time.
+[Two reviewers' returns and the Lead's answer to each of 39 points](trials/inheritance/reviews/README.md)
+are kept beside it.
+
+**What the review found.** Three observations could have failed a
+correct copy, and one could not be run on Board at all. The fault
+meant to break a rollback cannot be built, because SQLite will not
+add an empty column that must be filled to a table with rows and
+Tram's migrations add nothing without a default. The condition that
+was to start the comparison with Rails was sure to be met. The labels
+for hand-written code gave no single answer on Board's own code. And
+the recommendation had been written down before the run with no
+reachable result that withdrew it.
+
+**What changed.** A section says what is known from Tram's source
+before anything runs: a migration only adds and only goes forward,
+changing saved rows is left to the app in Tram's own words, and
+nothing checks an older build against a newer database. Part 1 lists
+mechanisms and no longer labels lines. Part 2 has three arms: Board
+as it is, Board when pins were its only feature, and a small Rails
+app built from the first request, with two maintainers each. A rule
+fixed before the run says which result leads to which recommendation,
+and the Lead's forecast is kept apart from it.
+
+**Rejected.** Keeping the comparison behind a condition. The reading
+already shows the two frameworks differ at this point, and the rule
+gives a different recommendation for each way the difference can
+turn out. Using the reference Rails app: it needs a newer Ruby than
+this machine has and is far larger than the part compared.
+
+**Limits.** The reading of Tram is one reviewer's. The trial is now
+six maintainers, two builders, a judging program and its adapters,
+which is more than the first version and more to go wrong.
+
+**Would reopen it.** The check of the answers. A second reader who
+finds the reading of Tram's migrations wrong. Drew saying the
+comparison is more than the question needs.
