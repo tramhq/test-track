@@ -1,0 +1,28 @@
+diff -ru '--exclude=*.sqlite3*' '--exclude=tmp' '--exclude=log' '--exclude=*.log' '--exclude=board' '--exclude=*.test' at-pin/board/app/controllers/personal_pins.go diag/board/app/controllers/personal_pins.go
+--- at-pin/board/app/controllers/personal_pins.go	2026-12-14 04:08:38.000000000 +0000
++++ diag/board/app/controllers/personal_pins.go	2026-12-14 03:54:42.938183532 +0000
+@@ -5,6 +5,7 @@
+ 	"crypto/sha256"
+ 	"encoding/hex"
+ 	"fmt"
++	"log"
+ 	"net/http"
+ 
+ 	"example.com/board/app/models"
+@@ -31,7 +32,15 @@
+ // without it answers with the version, and the tab keeps checking by timer.
+ type PinVersionsController struct{}
+ 
+-func (*PinVersionsController) Index(ctx *app.Context) error {
++func (c *PinVersionsController) Index(ctx *app.Context) error {
++	err := c.index(ctx)
++	if err != nil {
++		log.Printf("DIAG pin-version stream=%v context=%v error=%T %v", ctx.StreamRequested(), ctx.Err(), err, err)
++	}
++	return err
++}
++
++func (*PinVersionsController) index(ctx *app.Context) error {
+ 	session, err := auth.Require(ctx)
+ 	if err != nil {
+ 		return err

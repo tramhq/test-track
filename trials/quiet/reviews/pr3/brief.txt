@@ -1,0 +1,96 @@
+Brief for the blind reviewer of pull request 3
+Given on 14 December 2026 by the Lead of Test Track. Saved as given.
+
+You are reviewing a pull request in the public repository
+tramhq/test-track. You have not seen how it was written and nobody will
+tell you. A fresh clone is at /home/user/review/pr3, on the branch
+pin/tram-head. Its base is origin/main. Write scratch files only under
+/home/user/review/pr3-scratch. Do not change the clone, commit, push,
+or open or comment on anything on GitHub. Do not contact anyone. A
+read-only clone of the framework, Tram, is at /home/user/tramhq/tram.
+Do not write to it. Read nothing else on this machine: no other
+checkout, no other folder under /home/user or /tmp, no notes or
+memory. Go's module cache and the installed tools are fine.
+
+Start with AGENTS.md and NEXT.md in the clone. Then read the change:
+  git -C /home/user/review/pr3 log --oneline origin/main..HEAD
+  git -C /home/user/review/pr3 diff origin/main...HEAD
+The branch does two jobs. Its first commit, 2c4ef8b, moves the app,
+Board, from one revision of Tram to a newer one and is meant to change
+nothing else about the app. A later commit, 477507a, changes Board's
+own code to answer nine points of an earlier code review. That review
+is in the clone at trials/quiet/reviews/code.txt. In
+trials/quiet/reviews/README.md the section "The app code" says what
+was to happen for each point, and the section "What was done about the
+app code" says what the branch claims was done and how it was shown.
+Treat every line of that as a claim to test, not as a fact.
+The branch also took a merge from main, which brought a change to
+VISION.md and a folder benchmarks/. Those were reviewed elsewhere and
+are not yours. NEXT.md and LOG.md were settled by hand in that merge
+and are yours.
+
+WHAT TO ANSWER
+A. The pin move.
+ 1. Is the first commit only what it says: regenerated files, two
+    renamed names in one hand-written file, one setting in
+    board/internal/sqlcount, the pin in three places? Regenerate from
+    a clean copy and compare.
+ 2. trials/quiet/crossed_test.go now expects no failure through Tram's
+    own connections and keeps a control. Can the test still fail? Show
+    it failing on a change that should fail it.
+ 3. findings/upstream.md marks requests U3 and U4 verified. Repeat the
+    two checks behind that and say what you got.
+B. Board's code.
+ 4. For each of the nine points: is it answered as the table says, and
+    is the fix right? For each test that claims to prove a fix, undo
+    the fix in a scratch copy and say whether the test fails.
+ 5. Look for what the fixes broke or left: a signal that can be lost, a
+    tab that stays stale past the six-second budget, a private title or
+    a signal reaching a signed-out or removed reader, a request served
+    an error page, an error line in the server log on an ordinary path,
+    a reconnect storm, a read or statement count that went up.
+ 6. Is board/PINS.md now true? Check each number it states by running.
+    The branch says the browser now reads the version once, not twice,
+    when a tab comes back and after the page's own Unpin. Count it.
+C. The record.
+ 7. NEXT.md, LOG.md, BASELINES.md, findings/upstream.md and
+    trials/quiet/observations.md (sections from "Public Tram a few
+    hours later" on): is each statement of fact supported by something
+    in the repository or by a run you can repeat? Name each one that is
+    not. Check the log's claim that Tram renamed its generated readers
+    once, against Tram's history.
+ 8. Request U10 in findings/upstream.md says Tram logs an abandoned
+    request as a server error. Show it or refute it.
+ 9. Would a new Lead with only this repository know what is done, what
+    is in flight and what comes next?
+
+ENVIRONMENT
+  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
+  export CHROME=/usr/bin/google-chrome
+  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+  py=/home/user/test-track/.local/browser/bin/python   (Python with Playwright)
+Useful commands, from the clone's root unless it says board/:
+  python3 bin/check-handoff
+  (in board/) go mod verify; go tool tram generate --check; go tool tram test; go vet ./...
+  (in board/) go test -count=1 -v ../trials/quiet/crossed_test.go
+  $py trials/pins/replay.py
+  $py -m trials.titles.replay
+  $py -m trials.quiet.measure            the whole quiet run, about nine minutes
+  $py -m trials.quiet.measure --only fresh --only away --only signed-out --control deaf
+                                         a control that must end with exit status 1
+  $py -m trials.quiet.flap --app board --after 0.3
+The machine has four cores. Run browser commands one at a time, and
+start one only when   pgrep -fc "trials\."   prints 0, so that two
+timing runs never overlap. Say in your report if you ran CPU-heavy
+work beside a timing run. Do not stop any process you did not start.
+
+WHAT TO REPORT
+Facts and observations only.
+* Findings, most severe first. For each: where (file and line), what is
+  wrong, how you showed it (the command and what it printed) and the
+  smallest fix. Say for each whether you showed it by running or only
+  read it.
+* What you checked and found sound, with the numbers you measured.
+* What you could not check.
+Do not include an account of how you reasoned or a journal of your
+thinking. If you find nothing wrong in a part, say so plainly.

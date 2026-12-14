@@ -87,8 +87,19 @@ it open, finish what is listed below and merge it [the way AGENTS.md says](AGENT
    The reviewer's four tests are in Board's own tests. The quiet run
    and the older replays passed afterwards.
 
-**Left to do on the branch:** a blind review of all of it, the Lead's
-answer to every point, and the merge.
+**The blind review of the whole branch came back on 14 December
+2026.** [The report](trials/quiet/reviews/pr3/report.txt) found
+nothing lost, nothing leaked and no run outside a budget. It lists
+seven low points. [What the Lead decided for each](trials/quiet/reviews/pr3/decisions.txt)
+is saved beside it, with the reviewer's programs and what they
+printed.
+
+**Left to do on the branch:** make the four small code changes and
+the corrections to the record that the decisions list. Have a second
+agent try to undo each change. Write the answers on [the reviews page](trials/quiet/reviews/README.md).
+Post the report and the answers on the pull request. Merge. If you
+find this half done, the decisions file says what is left, and none of
+it needs the earlier conversation.
 
 The branch is on the remote. Nothing irreplaceable lives outside the
 repository.

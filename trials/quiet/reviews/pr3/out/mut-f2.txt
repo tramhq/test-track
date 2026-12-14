@@ -1,0 +1,87 @@
+--- copy f2a, -run 'TestTabsConvergeAcrossProcessesWhileTheReaderChanges', run 1: exit 1
+--- FAIL: TestTabsConvergeAcrossProcessesWhileTheReaderChanges (31.05s)
+    pin_relay_test.go:194: round 3: stale after 3.5s with no timed check: [first@example.test on 0]
+    pin_relay_test.go:194: round 4: stale after 3.5s with no timed check: [first@example.test on 1 other@example.test on 1]
+    pin_relay_test.go:194: round 7: stale after 3.5s with no timed check: [first@example.test on 1 other@example.test on 1]
+    pin_relay_test.go:194: round 25: stale after 3.5s with no timed check: [other@example.test on 1]
+    pin_relay_test.go:207: rounds 30, lost 4, slow 0
+    pin_relay_test.go:222: goroutines before 9, after 6
+FAIL
+FAIL	example.com/board/app/controllers	31.059s
+FAIL
+--- copy f2a, -run 'TestTabsConvergeAcrossProcessesWhileTheReaderChanges', run 2: exit 1
+--- FAIL: TestTabsConvergeAcrossProcessesWhileTheReaderChanges (22.07s)
+    pin_relay_test.go:194: round 6: stale after 3.5s with no timed check: [first@example.test on 0]
+    pin_relay_test.go:207: rounds 30, lost 1, slow 0
+    pin_relay_test.go:222: goroutines before 9, after 6
+FAIL
+FAIL	example.com/board/app/controllers	22.078s
+FAIL
+--- copy f2a, -run 'TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave', run 1: exit 1
+--- FAIL: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (5.57s)
+    pin_relay_test.go:246: other@example.test got no plain signal after a rename saved before another stream opened: 0 bytes, failed to get reader: context deadline exceeded
+FAIL
+FAIL	example.com/board/app/controllers	5.577s
+FAIL
+--- copy f2a, -run 'TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave', run 2: exit 1
+--- FAIL: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (5.56s)
+    pin_relay_test.go:246: other@example.test got no plain signal after a rename saved before another stream opened: 0 bytes, failed to get reader: context deadline exceeded
+FAIL
+FAIL	example.com/board/app/controllers	5.569s
+FAIL
+--- copy f2a, -run 'TestPin|TestQuiet', run 1: exit 1
+--- FAIL: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (5.55s)
+    pin_relay_test.go:246: other@example.test got no plain signal after a rename saved before another stream opened: 0 bytes, failed to get reader: context deadline exceeded
+FAIL
+FAIL	example.com/board/app/controllers	12.523s
+FAIL
+--- copy f2b, -run 'TestTabsConvergeAcrossProcessesWhileTheReaderChanges', run 1: exit 0
+ok  	example.com/board/app/controllers	18.870s
+--- copy f2b, -run 'TestTabsConvergeAcrossProcessesWhileTheReaderChanges', run 2: exit 0
+ok  	example.com/board/app/controllers	18.914s
+--- copy f2b, -run 'TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave', run 1: exit 1
+--- FAIL: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (0.14s)
+    pin_relay_test.go:237: other@example.test got an unexpected signal or lost the stream about a pin saved before the process had a stream: 88 bytes, <nil>
+FAIL
+FAIL	example.com/board/app/controllers	0.143s
+FAIL
+--- copy f2b, -run 'TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave', run 2: exit 1
+--- FAIL: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (0.13s)
+    pin_relay_test.go:237: other@example.test got an unexpected signal or lost the stream about a pin saved before the process had a stream: 88 bytes, <nil>
+FAIL
+FAIL	example.com/board/app/controllers	0.139s
+FAIL
+--- copy f2b, -run 'TestPin|TestQuiet', run 1: exit 1
+--- FAIL: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (0.12s)
+    pin_relay_test.go:237: other@example.test got an unexpected signal or lost the stream about a pin saved before the process had a stream: 88 bytes, <nil>
+--- FAIL: TestPinsWorkWithoutTheSignalsTable (0.10s)
+    pin_signals_test.go:523: a stream opened for origin "http://127.0.0.1:43275"
+FAIL
+FAIL	example.com/board/app/controllers	6.277s
+FAIL
+--- copy f2c, -run 'TestTabsConvergeAcrossProcessesWhileTheReaderChanges', run 1: exit 0
+ok  	example.com/board/app/controllers	18.704s
+--- copy f2c, -run 'TestTabsConvergeAcrossProcessesWhileTheReaderChanges', run 2: exit 0
+ok  	example.com/board/app/controllers	18.734s
+--- copy f2c, -run 'TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave', run 1: exit 1
+--- FAIL: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (1.95s)
+    pin_relay_test.go:253: the stream that took over did not pass on Maya's pin within half a period: 0 bytes, failed to get reader: context deadline exceeded
+FAIL
+FAIL	example.com/board/app/controllers	1.958s
+FAIL
+--- copy f2c, -run 'TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave', run 2: exit 1
+--- FAIL: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (1.96s)
+    pin_relay_test.go:253: the stream that took over did not pass on Maya's pin within half a period: 0 bytes, failed to get reader: context deadline exceeded
+FAIL
+FAIL	example.com/board/app/controllers	1.967s
+FAIL
+--- copy f2c, -run 'TestPin|TestQuiet', run 1: exit 1
+--- FAIL: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (1.93s)
+    pin_relay_test.go:253: the stream that took over did not pass on Maya's pin within half a period: 0 bytes, failed to get reader: context deadline exceeded
+FAIL
+FAIL	example.com/board/app/controllers	8.863s
+FAIL
+
+real	3m1.368s
+user	0m34.069s
+sys	0m11.319s
