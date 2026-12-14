@@ -2090,3 +2090,70 @@ demonstration the vision describes](VISION.md) would need it.
 
 **Would reopen it.** A way to gain access, lose data or pass a link's
 limit. A sentence of the guide shown false by a run.
+
+## 2026-12-14 · The third round on pull request 9 is built and checked, and nothing more is built before the merge
+
+**Built.** Two agents of the second kind built [the Lead's decisions on the last check](reviews/pr9/round-3.md),
+one the address check and one the merge block, each in a clone of its
+own. The Lead applied both patches unchanged. A fresh agent then
+checked each build in another clone, with the builder's account as a
+claim to test.
+
+**The address check now.** Inside a link only the sign-in part
+passes. A remote passes as hosted Git writes it, or when its path
+ends in `.git`. A version is what begins with a plain digit. A page
+that cannot be read gets a line and no traceback, and an error nobody
+foresaw gets one line without its own words and status 2. Git's
+output and file names are read as UTF-8 under any language setting.
+The tests went from 92 to 123.
+
+**The merge block now.** It asks the host whether the pull request
+with that number is open, aimed at `main` and from the branch typed.
+It stops when the host reports more check runs than it read, and when
+a file is marked "assume unchanged". It goes back to where it started
+before it pushes, so only the closing message follows the push.
+
+**What the two checkers found.** Every decision built, and nothing
+they rated above low. The block's checker ran it in 37 situations and
+in none was work lost, an unchecked commit pushed, or `main` moved on
+a failing exit. The check's checker found no way past the check that
+this build opened. Seven points on the block and ten on the check are
+[each answered](reviews/pr9/round-3.md#what-has-been-built).
+
+**Corrects.** The working rules and the program's opening lines said
+since this build that the check "prints no address it recognises".
+Git's own error about a folder whose name holds an address goes to
+the screen unread, as it did before the round. Both places now say
+that the program's own lines print none and that Git's go out as Git
+wrote them. Two sentences under the merge block said more than the
+block does about where a stop leaves the checkout, and are corrected.
+This log's entry on the last check said the three accidents "get a
+fix and a test". They did. The same rule still lets through an
+address that a dot and a digit follow directly, and both places now
+name that shape.
+
+**What the Lead ran.** The tests in three settings, the handoff
+check, the stand-in for the host, the replay of every case of all
+three rounds, and 114 one-piece breaks of the check, all caught. The
+Lead also asked GitHub the block's two new questions and got the
+answers the block expects.
+
+**Decided: nothing further is built before the merge.** The Lead
+changed words only after the checks. No line of the program that
+runs and no line of the block changed.
+
+**Left open, and written where the next reader will look.** Two
+lines of the language-setting fix have no test. A folder that cannot
+be read stops the check rather than getting a line. A root given as
+a relative path gives false alarms. A named pipe as a link's target
+hangs the check. The block compares a pull request by its branch's
+name only.
+
+**Rejected.** Reading Git's own error output through the mask before
+the merge: it is a change to the program after its last check, for a
+case that needs a folder named after a person. A fourth round of
+readers, for the reason the entry above gives.
+
+**Would reopen it.** A commit on `main` whose author or committer
+address is not a no-reply one. A merge the block lets through with a
+failed check, or a stop of the block that loses work.

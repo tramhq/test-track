@@ -170,7 +170,12 @@ answers every point and says what stayed open. Two more agents then
 went at the second version, and [the Lead's decision on each point and what was built](reviews/pr9/round-2.md)
 are on a page of their own. A last pair read what was built, and
 [the Lead's decision on each of their points](reviews/pr9/round-3.md)
-says what is still to build before the merge. If you arrive and that
+was built by two agents and each build checked by another. That page
+ends with every point of the two checkers and its answer, and with
+what stays open. No further round follows. What stood between the
+branch and the merge when this was written: the hosted checks on its
+last commit, then the block in [the Lead's instructions](AGENTS.md#how-a-change-reaches-main).
+If you arrive and that
 branch is on the remote and not merged, read its pull request. If it
 is merged, nothing of it is left to do. **Either way, the check fails
 in a new checkout until it has pinned an address.** [The arrival

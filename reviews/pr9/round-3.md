@@ -86,9 +86,10 @@ B9 asks, and still runs the block's own expressions.
 ## What has been built
 
 Status late on 14 December 2026: both sets of decisions are built and
-on the branch. The build of the merge block has been checked by a
-second agent. The check of the address-check build is not back as
-this is written, and the section below gains it when it is.
+on the branch, and a second agent has checked each build. Neither
+checker found a decision unbuilt or anything it rated above low. Each
+of their points has an answer below. Nothing further is built before
+the merge.
 
 Two AI coding agents of the second kind built from this page, one the
 address check and one the merge block, each in a clone of its own at
@@ -101,6 +102,7 @@ The Lead applied both patches unchanged in one commit.
 | [build-check-3.txt](build-check-3.txt) | The builder of the address check | Built C1 to C3 and C5 to C9, added 31 tests, and took each new piece out to see its test fail |
 | [build-block-3.txt](build-block-3.txt) | The builder of the merge block | Built B1, B2, B4 and B9, reworded the rest, and added a case to the stand-in for each |
 | [verify-block-3.txt](verify-block-3.txt) | A fresh agent, given the block's patch and the builder's account as a claim to test | Applied the patch in a clone, ran the Lead's stand-in twice, built a stand-in of its own and ran the block in 37 situations under two shells |
+| [verify-check-3.txt](verify-check-3.txt) | A fresh agent, given the check's patch and the builder's account as a claim to test | Applied the patch in a clone, rebuilt the reviewer's items by hand against the old program and the new, took each fix out a piece at a time, and tried again for new ways past and for an address in the output |
 
 ### The merge block
 
@@ -138,6 +140,33 @@ answer to each.
 | M05 has no test. C6 gave it one only if C3 rewrote its piece, and C3 did not. | **Stays without one.** The change M05 makes turns the check stricter. The one case the reviewer named for it, item 48's digit, now fails either way. |
 | The break "`.git` only" left [lead-breaks.py](lead-breaks.py). | **Accepted.** On the rewritten line it is the same change as the entry that takes the name `git` out. The Lead compared the two lines. |
 | Item 20, `pkg@1.2.rc`, still fails. | **Stays**, as C8 allowed. |
+
+The checker computed the same sum for the patch as the builder gave.
+It found C1 to C8 built as decided. Every item of the last check that
+passed now fails, the eleven inputs that must still pass do, and each
+fix taken out makes a named test fail, with two exceptions that are
+point 5 below. On C9 it found one sentence that said more than the
+program does. It found no way past the check that this build opened.
+The Lead ran sixteen of its examples and three of the working rules'
+own through the program's functions and got the same answer for each.
+
+| The checker's point | Answer |
+| --- | --- |
+| 1. "Prints no address it recognises" is false. Git's own error about a folder whose name holds an address goes straight to the screen, and the run then passes. It did so before this round too. | **Words.** The rule of this round is that no sentence says more than the check does. Both places now say that the program's own lines print no address it recognises and that what Git itself prints goes out as Git wrote it. The program is not changed: on a hosted runner, where the output is public, no folder is named after a person. |
+| 2. A remote under another name that ends in `.git` and is followed by a full stop, a bracket, a backtick, a comma or a slash now fails. It passed before. | **Words.** It fails safe and costs a reworded message. Both places now say the path must be followed by a space or the end of the line, and name this among the things taken for addresses that are not. |
+| 3. `numpy@1.26.post1`, `pkg@1.0.dev3` and `h@self.w2` now fail, and "an attribute with a long name" does not describe the last. | **Words.** Each fails safe. The opening lines now say an attribute of two characters or more, and both places name a version whose last part begins with a letter. |
+| 4. An address with a dot and a digit directly after it passes, in a message, a name or a setting, and is printed unmasked. Eleven cases. It was so before, and C3's rule keeps it. | **Words.** No real address ends in a part that begins with a digit, so the rule cannot miss an address that stands alone. It misses one that text runs into without a space. Both places now name this as a fourth shape that passes and is not masked. |
+| 5. Two pieces of C7 have no test: the file-name conversion at a link's destination and at the line that says whether a link stays inside. Under the C setting the first then stops the check with status 2 and the second garbles a name. | **Stays.** Neither lets an address through, the first fails loudly, and both show only under one language setting. A later change to those two lines is not caught by a test, and that is written here. |
+| 6. Any name passes before a colon and a path that ends in `.git`, a person's address before a link to a repository among them. | **As C2 decided, and now in words.** Both places say that an address typed directly before such a path passes with it. |
+| 7. A tracked folder the account cannot read stops the check with one line and status 2. C5 reads as if each page in it got a line of its own. | **Stays.** It stops loudly and prints no address. C5's sentence is about a page that cannot be read. A folder that cannot be read is this note. |
+| 8. A reader of the output that closes early, as `head` does, turns status 1 into 2 with the line about a fault of the check. | **Stays.** The Lead runs the check as a command of its own and never at the head of a pipe, for the older reason [the log](../../LOG.md) gives: a pipe hides its status. |
+| 9. `mailto://`, `webcal://` and `ftp://` before a person's address pass as the sign-in shape. | **Words.** Both places now say "under any scheme". An address after `mailto:` with no slashes fails, as the Lead saw. |
+| 10. Four things that were there before: a root given as `.` makes 54 false lines, a named pipe as a link's target hangs the check, a page whose name is not UTF-8 is skipped, and the mask eats the `#` of a heading. | **Words for the first, the rest stay.** The usage line now asks for an absolute path and the opening lines say what a relative one does. The Lead ran it with `.` and saw the 54 lines, every one about a link to a heading of the same page. The arrival commands give no root. The other three are written here and nowhere else. |
+
+The Lead changed words only: one paragraph of the working rules and
+the opening lines of the program. No line of the program that runs
+was changed after its check, and the 123 tests pass in the three
+settings on the result.
 
 ### What the Lead ran
 

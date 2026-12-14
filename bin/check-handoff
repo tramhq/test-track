@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when a fresh Lead could not recover Test Track from the repository alone.
 
-Usage: bin/check-handoff [repository root]
+Usage: bin/check-handoff [repository root, as an absolute path]
 
 Exit 0 when every check passes, 1 for a broken handoff and 2 when the
 checkout cannot answer, for example a shallow clone without the cited history.
@@ -14,13 +14,20 @@ The review of a pull request still reads names and messages. It looks for addres
 in the commits under HEAD, not in the files they hold or in the files' names, and it
 reads no tag. Three shapes pass on purpose: a comment in parentheses before the at
 sign, an address made of numbers with or without brackets, and the sign-in part of
-a link, the name between // and the at sign. A remote passes as git@host:path, or
-under another name when its path ends in .git. A local run with GITHUB_ACTIONS=true
+a link under any scheme, the name between // and the at sign. It also lets through
+an address that a dot and a digit follow directly, which it takes for a package's
+version and does not mask. A remote passes as git@host:path, or under another name
+when its path ends in .git and a space or the end of the line follows, and an address
+typed directly before such a path passes with it. A local run with GITHUB_ACTIONS=true
 in its environment skips the question of who the checkout would commit as, and its
 PASS line says it was not asked. It also takes some things for addresses that are
 not, such as a sign-in after ssh at a host that looks real, Python's at sign before
-an attribute with a long name, and Make's $@ before a name with two dots. Each costs
-a reworded message. It prints no address it recognises.
+an attribute of two characters or more, a version whose last part begins with a
+letter, a remote with a full stop or a bracket after .git, and Make's $@ before a
+name with two dots. Each costs a reworded message. Its own lines print no address it
+recognises. What Git itself prints, such as an error that names a folder, goes out
+as Git wrote it. A root given as a relative path makes a link to a
+heading of the same page look as if it left the repository.
 """
 
 import codecs
