@@ -467,3 +467,27 @@ as it is. Changing it on a guess would hide the next failure.
 
 **Would reopen it.** A second `no new list` on any run. An error line
 that still appears after Board's change.
+
+## 2026-12-14 · The code review's nine points are answered
+
+**Done.** Board's code answers all nine points of the blind code
+review, in one commit after the pin move. [The review page](trials/quiet/reviews/README.md#what-was-done-about-the-app-code)
+says what was done for each and how it was shown. An AI coding agent
+wrote the change to the Lead's brief. The Lead read the diff, ran the
+checks and counted the page's requests before and after.
+
+**Decided.** A relay that sees the signal numbers go back starts over
+by itself, and the guide also says to restart after a restore. The
+reviewer offered either. Both were taken, because a guide line alone
+fails silently for whoever does not read it. The price is one
+statement a minute on a process with a tab.
+
+**Decided.** Board swallows the error of a cancelled request on
+`/pin-version` only. Doing it for every controller would be Board
+writing the framework's error handling, which is request U10.
+
+**Rejected.** Folding the fixes into the pin-move commit. A number
+that moved could then belong to Tram or to Board.
+
+**Would reopen it.** The second blind review showing that a fix hides
+a failure, or that a test passes with its fix undone.

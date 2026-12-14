@@ -52,8 +52,9 @@ called all nine points low severity. The Lead agrees with each and
 fixed none of them in pull request 2. Every number in the finding was
 measured on Board `c32db1f`. Changing the page script or the relay
 there would have left those numbers describing code that no longer
-runs. The fixes belong to the next branch, `pin/tram-head`, as its
-second commit, where the whole run is repeated.
+runs. The fixes went to the next branch, `pin/tram-head`, after its
+pin move, where the whole run was repeated. [What was done](#what-was-done-about-the-app-code)
+is below the table.
 
 | # | The reviewer's point | What happens on `pin/tram-head` |
 | --- | --- | --- |
@@ -66,6 +67,34 @@ second commit, where the whole run is repeated.
 | F7 | After the migration the old build serves, but its `migrate` command refuses to run. | Say so in the guide. A deploy step that always migrates will fail on rollback. |
 | F8 | "A signal is an empty message" is not literal. It is 88 bytes. | Say a fixed message with no data. |
 | F9 | Every tab reconnects at the same moment after a restart. | Add a random part to the wait. |
+
+### What was done about the app code
+
+Done on `pin/tram-head` in a commit of its own, after the pin move, so
+that a changed number belongs to one or the other. An AI coding agent
+wrote the change to a brief from the Lead. The Lead read the diff, ran
+Board's checks on the result and counted the page's requests in a
+browser. A second blind reviewer then read the whole branch.
+
+| # | Done | Shown by |
+| --- | --- | --- |
+| F1 | The guide states the cost of each write as a test counts it. | `statements_per_write_test.go` asserts the numbers: 3 for a pin, unpin, rename, move and removal, 4 for a sign-out, 7 for a sign-in that replaces a session, 6 for a first sign-in and a password reset. The same test on the app before the signals counted 2, 2, 5, 5 and 5. |
+| F2 | The reviewer's converge test is in Board's tests, with a new one where a second stream opens between a save through the other process and its relay. | Three relays made wrong on purpose. Resetting on every new stream: the converge test lost 6 of 30 rounds and the new test failed. Never resetting: the new test failed on a signal that should not have come. A delayed first read: the new test failed. The real code: 0 lost of 30. |
+| F3 | A stream that closes, and a plain check whose tab closed mid-request, return no error. A session lookup that fails while the tab is still there is still returned and logged. | Before, a test that closes streams early logged 149 `controller error` lines and a test that cuts plain checks short logged 50, 156 and 194 in three runs. After, none. No such line in a full quiet run. |
+| F4 | When saving a signal fails after a rename or a move, the accounts are read without the save and this process's tabs are told. | The reviewer's test, with every insert into `pin_signals` made to fail. Before: both tabs heard nothing in 2 s. After: both got the signal. |
+| F5 | After 30 reads in a row that find nothing, about once a minute, the reading stream checks that the newest signal number is not below the one it has seen. If it is, it logs a line and starts over. The guide says to keep the rows and restart after a restore. | The reviewer's test, which deletes the rows under a connected tab. Before: nothing in 5 s. After: the signal arrives and the line is logged. It costs one more statement a minute on a process with a tab. |
+| F6 | Returning to the tab and coming back online open the socket and arm the three-second timer in place of an immediate check. Submitting a form from the page stops its checks until the page leaves. | The reviewer's own browser script, run by the Lead on the build before and after, six times each. Return to the tab: 2 version reads before, 1 after. The page's own Unpin: 2 before, 1 after. |
+| F7 | The guide says the older build serves a migrated database and that its `migrate` command exits 1 there. | The older build's `migrate` was run on a migrated database: the message and exit status 1. |
+| F8 | The guide says a fixed message with no data. | Read. |
+| F9 | The reconnect wait is half fixed and half random, with the same eight-second ceiling. | Read. The dropping-socket check still counts 7 in 20 s. The spread across many tabs was not measured. |
+
+After the fixes the whole quiet run ended inside every budget on the
+agent's machine and on the hosted check: 9 of 9 edits through the
+other process with the slowest 1.95 s, and 18 of 18 saves aimed after
+a relay read with the slowest 2.06 s. The control with a deaf reader
+ended outside observations 4, 7 and 8, as it must. Not checked: the
+look back at its real one-minute pace on a running server, and any of
+this on PostgreSQL.
 
 The reviewer checked far more than it faulted. Two real processes took
 3,995 pins and 1,041 renames in 12 seconds with no error page and no

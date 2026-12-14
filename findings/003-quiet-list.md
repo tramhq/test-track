@@ -137,10 +137,11 @@ record for each. Nobody sent a request, and the other requests stay
 drafted and unsent. On 14 December 2026, in
 disposable copies of Board on Tram `7ecde694adb9`, neither fault
 appeared: no save failed of 400, and a dropping socket was retried 6
-times in 20 seconds where it had been 37. Board's own pin has not moved
-yet, so the [ledger](upstream.md#requests) says answered and not yet
-verified. Tram offers nothing yet for the four things both maintainers
-built. [What was run](../trials/quiet/observations.md#public-tram-a-few-hours-later).
+times in 20 seconds where it had been 37. Board's pin then moved to
+that Tram and [the same checks on Board itself](../trials/quiet/observations.md#board-on-the-new-pin)
+agree, so the [ledger](upstream.md#requests) marks both verified. Tram
+offers nothing yet for the four things both maintainers built.
+[What was run](../trials/quiet/observations.md#public-tram-a-few-hours-later).
 
 **Two blind reviews corrected this page.** The first version said an
 edit arrived in under two seconds. Timed to land at the worst moment it
@@ -148,8 +149,17 @@ takes 2.07 s. It said 48 crossed pairs. The program had not checked
 that they crossed, and some had not. It said no hosted check had run.
 One runs now on every pull request, with the old app as a control that
 must fail. The reviews found nothing lost and nothing leaked in Board's
-code. They found nine small defects in it, which wait for the next
-pull request. [Every point and its answer](../trials/quiet/reviews/README.md).
+code. They found nine small defects in it. [Every point and its answer](../trials/quiet/reviews/README.md).
+
+**The nine defects were answered in pull request 3**, after the pin
+move and apart from it. A relay now notices within about a minute when
+the signal numbers start again, as after a restore. That costs one
+more statement a minute on a process with a tab, so the 30 relay reads
+above are now 30 and one look back. A closed tab no longer leaves a
+server error in the log. Returning to the tab and the page's own Unpin
+read the version once where they read it twice. Every other number on
+this page came out the same on the new pin with the fixes.
+[What changed and how it was shown](../trials/quiet/reviews/README.md#what-was-done-about-the-app-code).
 
 Board `c32db1f`, from `3d5b09c` · Tram `48de5321250d` · Fizzy `64df0b6fdd34`
 

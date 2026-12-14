@@ -36,8 +36,9 @@ maintainer a feature that needs such a save and see what they write.
   the first rows to run the whole course.
 * Two blind reviewers read the third trial on 14 December 2026. Their
   [reports and the Lead's answers](trials/quiet/reviews/README.md) are
-  with the trial. They found defects in the measuring program, which
-  are fixed, and nine small ones in Board's code, which are not yet.
+  with the trial. They found defects in the measuring program and nine
+  small ones in Board's code. All are fixed, the code ones on the
+  branch `pin/tram-head`.
 * Known limits of the quiet list: a change made by SQL with no request
   shows at the one-minute check. A crash between a change and its
   signal waits for that check too. Nobody ran several processes on
@@ -54,20 +55,20 @@ reading this on `main`, both are done and the branch is history. If
 you find it open, read its last commit to see which job it reached,
 finish the other and merge it [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
 
-1. **Board's pin moved to Tram `7ecde694adb9`. Done in the branch's
-   first commit.** Regeneration, two renamed names in
+1. **Board's pin moved to Tram `7ecde694adb9`. Done at `2c4ef8b`.** Regeneration, two renamed names in
    `board/app/models/pin_signals.go` and one setting in the statement
    counter. [What was run there](trials/quiet/observations.md#board-on-the-new-pin)
    is recorded: both faults are gone, nothing else moved.
    [`crossed_test.go`](trials/quiet/crossed_test.go) now expects no
    failure through Tram's connections and keeps a control that must
    fail.
-2. **Answer the code reviewer's nine points in Board. Not done yet.**
-   They are listed with the Lead's answer to each in [the review folder](trials/quiet/reviews/README.md#the-app-code).
-   The reviewer's [four tests](trials/quiet/reviews/code-tests/) prove
-   the points and belong in Board's own tests once they pass. Repeat
-   [the quiet run](trials/quiet/README.md#run-it) and the older replays
-   afterwards, then get a blind review of the whole branch.
+2. **The code reviewer's nine points are answered in Board. Done at
+   `477507a`.** [What was done and how each was shown](trials/quiet/reviews/README.md#what-was-done-about-the-app-code).
+   The reviewer's four tests are in Board's own tests. The quiet run
+   and the older replays passed afterwards.
+
+**Left to do on the branch:** a blind review of all of it, the Lead's
+answer to every point, and the merge.
 
 Nothing irreplaceable lives outside the repository.
 
