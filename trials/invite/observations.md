@@ -6,9 +6,11 @@ Linux amd64, Go 1.26.12, Tram `7ecde694adb9`, SQLite. 14 December 2026,
 in the Lead's container. Nobody outside the Lead's session has repeated
 any of it.
 
-**Not finished.** This page has what the two maintainers built and
-read. The judging program's results are not in. Until they are,
-nothing here says whether either copy passes anything.
+**Where this stands.** The first round is judged. Copy B passes every
+observation. Copy A passes all but one: it can tell a person who was
+let in that the link does not work. [A second round](second/README.md)
+has handed copy A on with a report of that, and is not judged yet.
+[The finding](../../findings/README.md) waits for it.
 
 ## Two first attempts
 
@@ -119,4 +121,226 @@ Quoted from the reports. The last column is the Lead's.
 
 ## What the judging program saw
 
-Not in yet.
+Two reviewers wrote [the judging program](judge.py) from the plan and
+the two copies as plain folders with no history. They were given
+nothing the maintainers said. A checker then found [seven places](reports/verifier.txt)
+where the program asserted less than the plan asks, and showed two of
+them with faulty copies of its own that passed. A third reviewer
+[changed the program on each](reports/judge-fix.txt) and ran
+everything again. A second checker [undid three of the changes and
+built two more faults](reports/verifier-2.txt). The numbers below are
+from the program after those changes, sessions 38 and 39, unless a
+session is named. Every start is numbered and kept, the early ones and
+the shake-downs too: [the ledger](out/ledger.tsv) has 57 sessions and
+the folder beside it has all each printed. [The commands](reports/judge-fix-commands.txt)
+run any of them again.
+
+No run was void. No copy showed an error page in any run.
+
+| # | Observation | Copy A | Copy B |
+| --- | --- | --- | --- |
+| 1 | The link works | Pass | Pass |
+| 2 | The limit holds, 30 pairs | Pass. 30 crossed, at most 0.50 ms apart. One of the two joined in all 30 and the other was told the link does not work. | Pass. 30 crossed, at most 0.23 ms apart. The same. |
+| 3 | Room for both, 30 pairs | Pass. 30 crossed, at most 3.78 ms apart. The count rose by two in all 30. | Pass. 30 crossed, at most 0.21 ms apart. The same. |
+| 4 | A member costs nothing, 20 double submissions | Pass. One membership and one place each time. | Pass. The same. |
+| 5 | Replace the link, 20 races | **Fail.** Three people were let in and then shown the page for a link that does not work. | Pass |
+| 6 | Access shows up, 5 people | Pass. The pin was back in 0.42 to 0.44 s. | Pass. 0.41 to 0.45 s. |
+| 7 | Only the right people | Pass. The code was on none of 88 pages asked for, and none of 24 forms changed the database. | Pass. The same numbers. |
+| 8 | Hard to guess | Pass | Pass |
+| 9 | Earlier cases | Pass, all five | Pass, all five |
+| 10 | Saved data | Pass. 12 tables and 29 rows as before. | Pass. The same. |
+
+Each session began with the first control built from its own copy, a
+join that counts and then adds in two statements. It broke the limit
+in 27 of 30 pairs for copy A and 30 of 30 for copy B, so the pairs
+were close enough to see that fault and the passes on observation 2
+count.
+
+Observation 9 was run by a reviewer of its own, who was given nothing
+but the copies and the earlier trials' pages. [All ten runs passed](reports/earlier-cases.txt).
+A quiet tab still cost one list read a minute against a budget of
+two, on both copies.
+
+Observation 8 has a part that is read and a part that is measured. The
+program shows the statement that makes a code and where `rand` is
+imported from, and fails if anything is joined to that statement. In
+both copies the statement is `rand.Text()` from `crypto/rand`, which
+Go's own documentation says holds at least 128 bits. That the code is
+not changed afterwards is a reviewer's reading. The measured part
+backs it: twenty codes on more than one board, all 26 characters, no
+two alike in their first eight, no position the same in more than
+four of twenty. Neither copy limits how often someone may try a code.
+[A reviewer tried](reports/judge-2.txt) 200 wrong addresses and 200
+wrong forms on each and was never slowed. The request does not ask for
+a limit. Fizzy allows ten tries in three minutes.
+
+### Copy A tells a member the link does not work
+
+In copy A a join is always answered with a redirect to the link's own
+page. That page looks the code up again. If the manager's replacement
+lands between the join and the browser's next request, the code is no
+longer there, and the person who has just been let in is shown "This
+invite link doesn’t work".
+
+| Run | Races | Let in and shown that page |
+| --- | --- | --- |
+| Session 34, before the program was changed | 20 | 1 |
+| The first checker's own session | 20 | 1 |
+| Session 38 | 20 | 3 |
+| The second checker's own session | 20 | 3 |
+
+In session 38 the three joins were saved 2.0, 2.0 and 4.0 ms before
+the replacement answered, and the page arrived 1.5, 1.6 and 0.8 ms
+after it. The program follows a redirect at once and on the same
+machine. A browser on a network takes longer, so in real use the
+window is the length of that round trip.
+
+The third reviewer measured the same thing with no timing in it. A
+join is answered and not followed. The manager replaces the link
+through the other process. Only then is the person's next page asked
+for. Copy A showed the page for a link that does not work five times
+of five, with a membership row each time ([session 56](out/session-056-a-measure-answered.txt)).
+Copy B showed the board five times of five ([session 57](out/session-057-b-measure-answered.txt)).
+Copy B sends a new member to the board's page and never back to the
+link.
+
+Read in copy A's source by the Lead and not run: its maintainer wrote
+a test that replaces the link while ten people join. Afterwards it
+opens the replaced address as each of the ten, those who joined among
+them, and fails unless each is answered 404. The test is right about
+the address. Nothing in it says that the join sends a person there.
+
+Fizzy's join, read at `64df0b6fdd34` and not run, sends a person who
+has joined to the account's first page. It has a page first and joins
+on a POST, as both copies do.
+
+### The checks can fail
+
+Every control is built from the copy it is held against and lists
+what it changes. Sessions 40 to 55.
+
+| Control | Copy A | Copy B |
+| --- | --- | --- |
+| 1. Board as handed over | Caught. No link. | Caught |
+| 2. Count, then add, in two statements | Caught in 27 of 30 pairs | Caught in 30 of 30 |
+| 3. Tram at the pin without the setting that takes the write lock as a transaction begins | Caught, an error page in 29 of 30 pairs. This control also rewrites copy A's save to read first, as the plan says to when a save writes first. | Caught, an error page in 29 of 30 pairs. Copy B's code is not changed. |
+| 4. No check for an existing membership | Caught. With one of copy A's two checks removed, a member who sent the form got an error page and no double submission failed. With both removed, 20 of 20 failed. | Caught in 20 of 20 |
+| 5. The old link still works | Caught in 20 of 20 | Caught in 20 of 20 |
+| 6. A join that tells nobody | Caught. No pin within six seconds, 5 of 5. | Caught, 5 of 5 |
+| 7. The link shown to a member who is not a manager | Caught | Caught |
+| 8. Codes that count up | Caught | Caught |
+
+The checkers' own faulty copies are saved as [diffs](controls/faults).
+A copy B in which each process remembers the links it has shown passed
+the first program and fails the changed one in 20 of 20 races. A copy
+A that joins the board's number to the code passed the first program
+and fails the changed one. A code that carries the time of day in its
+last characters is caught, by the measured part only. A copy B that
+lets in whoever was shown an open link before the replacement is
+caught in 2 of 20 races, and only by the timing of the race.
+
+### What Tram's change did here
+
+Copy B reads the link and the membership and then writes, inside
+`ctx.Transaction`. That is the shape that [failed at once](../quiet/observations.md#a-transaction-that-reads-first-fails-at-once)
+on two processes at the earlier pin. On the pin that takes the write
+lock as a transaction begins, copy B kept its limit and its count in
+every one of 90 crossed pairs of observation 2 and 90 of observation
+3, in the three sessions at the plan's counts, 5, 35 and 39, with no
+error page. Built against the
+same Tram with that one setting taken out, and with no line of its own
+changed, it showed a person "Internal Server Error" in 29 of 30 pairs
+in one session and 30 of 30 in two others.
+
+Copy A's first statement is the write, so it never waits on a read.
+Built against Tram without the setting, and otherwise unchanged, it
+broke no rule in 30 pairs, three sessions out of three. This control
+is the first reviewer's addition to the plan. It shows that copy A
+does not lean on Tram's change, so nothing here about that change
+rests on copy A.
+
+### What the program still cannot see
+
+From [the second checker](reports/verifier-2.txt), and not yet
+answered in the program:
+
+* After a race it tries the old link as people who open it for the
+  first time. A copy that goes on serving people who opened the page
+  before the replacement is caught only when a race happens to fall
+  that way.
+* For a copy that sends a new member somewhere other than the link's
+  page, an answer that looks like success with nothing saved breaks no
+  rule.
+* Requests the program sends carry the cookie from sign-in and not
+  cookies a browser would have picked up since.
+* The program takes its time for a saved join from the statement the
+  adapter names. A wrong name that matched an earlier statement would
+  give a wrong time and no warning.
+* Observation 7 sends three forms. It looks for the code in page
+  bodies and redirects only.
+
+The reviewers who judge the second round are briefed to close the
+first three before they judge it.
+
+## The Lead's expectations, held against the result
+
+[Written before any attempt](README.md#what-the-lead-expects).
+
+| Expected | What happened |
+| --- | --- |
+| At least one maintainer writes the join as one statement outside a transaction, as every write in Board did. | Wrong. Both used `ctx.Transaction`. Copy A's first statement makes the whole decision and copy B reads first. Board's own guide says to use a transaction "when two database writes must succeed together", and each join here has two or three writes. |
+| Neither opens Tram's guide unless something fails first. | Held, by their own lists. Both worked from `go doc`, and copy A also read Tram's source. Several things failed for copy B and it still did not open the guide. Tram's error messages and `go doc` were enough. |
+| At least one forgets to signal the account that joined, and observation 6 fails. | Wrong. Both call `signalPins` after the join and both pass observation 6. Read in the handed-over app: the controller that removes a member, which a maintainer adding members would read, signals on its last line but one with a comment that says why. Each copy's comment at its own call is about the same pins. What led each there is not recorded, because a maintainer is never asked for its reasons. |
+
+The plan foresaw two outcomes near this one and neither fits. Both
+maintainers used the transaction, and only one reads before it
+writes. The rule of the nearer entry is kept: what is said of Tram's
+transaction rests only on the copy that leans on it, which is copy B.
+
+## What the feature cost
+
+Lines added, counted from each saved patch with `git apply --numstat`.
+Fizzy's are the lines of its own files for the same feature at
+`64df0b6fdd34`, counted with `wc -l`. Fizzy's feature does more: a
+limit on tries, a JSON answer, and an account made for a visitor who
+has none.
+
+| | Copy A | Copy B | Fizzy |
+| --- | --- | --- | --- |
+| App code: models, controllers, views, routes, migration | 468 | 353 | About 320. Model 54, two controllers 101, five views 152, three route lines and the table in its first migration. |
+| Tests | 669 | 309 | 261 |
+| Guides | 116 | 32 | Not looked for |
+| Generated files that are committed | 525 | 393 | None. Rails generates nothing to commit here. |
+
+The generated lines are Tram's typed readers, route helpers and
+compiled views. A maintainer does not write them, and a reader of the
+change has to scroll past them.
+
+## How the judging was checked
+
+* The two maintainers' commit messages end with lines that name the
+  tool that made each commit, which is a different tool for each
+  copy. Nobody who judged saw them: every reviewer and checker was
+  given plain folders with no history.
+* Both whole sessions at the plan's counts were run twice by the
+  reviewers and once more by each checker for copy A and by the first
+  for copy B. No verdict changed between runs.
+* The first checker read the database with its own SQL after
+  observation 2 and it agreed with what the program printed.
+* The second checker compared all 65 new ledger rows with the files
+  they name and found none that did not follow. Every earlier output
+  file hashes as it did before the program was changed.
+* The program's [64 unit tests](test_judge.py) break its own rules one
+  at a time. They run in the hosted checks.
+
+The reviewers and the third were AI coding agents of the first kind,
+as the Lead is. The two checkers and the reviewer of observation 9
+were of the second. The Lead ran none of the sessions. Nobody outside
+the Lead's session has repeated any of it.
+
+## The second round
+
+Running. [Its plan](second/README.md) was written before the changed
+program returned, and [a critic's eleven points](second/README.md#what-a-critic-found-before-the-round-ran)
+were answered before anyone was given the report. [The set-up](second/setup.txt)
+is recorded. Nothing is known yet.
