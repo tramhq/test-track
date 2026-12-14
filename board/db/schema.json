@@ -1,0 +1,89 @@
+{
+  "boards": [
+    {
+      "name": "id",
+      "type": "integer",
+      "nullable": false,
+      "primary_key": true
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "nullable": false
+    }
+  ],
+  "cards": [
+    {
+      "name": "id",
+      "type": "integer",
+      "nullable": false,
+      "primary_key": true
+    },
+    {
+      "name": "board_id",
+      "type": "integer",
+      "nullable": false,
+      "references": "boards"
+    },
+    {
+      "name": "title",
+      "type": "text",
+      "nullable": false
+    },
+    {
+      "name": "body",
+      "type": "text",
+      "nullable": false
+    }
+  ],
+  "memberships": [
+    {
+      "name": "id",
+      "type": "integer",
+      "nullable": false,
+      "primary_key": true
+    },
+    {
+      "name": "account_id",
+      "type": "text",
+      "nullable": false
+    },
+    {
+      "name": "board_id",
+      "type": "integer",
+      "nullable": false,
+      "references": "boards"
+    },
+    {
+      "name": "manager",
+      "type": "boolean",
+      "nullable": false,
+      "default": "false"
+    },
+    {
+      "name": "display_name",
+      "type": "text",
+      "nullable": false,
+      "default": "''"
+    }
+  ],
+  "pins": [
+    {
+      "name": "id",
+      "type": "integer",
+      "nullable": false,
+      "primary_key": true
+    },
+    {
+      "name": "account_id",
+      "type": "text",
+      "nullable": false
+    },
+    {
+      "name": "card_id",
+      "type": "integer",
+      "nullable": false,
+      "references": "cards"
+    }
+  ]
+}

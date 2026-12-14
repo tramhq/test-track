@@ -4,13 +4,27 @@
 
 Test Track is the independent application team for [Tram](https://github.com/tramhq/tram). We take a task from a real Rails application, build it through Tram’s public interface and give the next change to someone who missed the design discussion. We keep the app and its history so future decisions have consequences.
 
-[Vision](VISION.md) · [Current assignment](NEXT.md) · [How to report a result](findings/README.md) · [Lead instructions](AGENTS.md)
+[Vision](VISION.md) · [Current assignment](NEXT.md) · [How to report a result](findings/README.md) · [Lead instructions](AGENTS.md) · [Decision log](LOG.md) · [Baselines](BASELINES.md)
 
 ## First trial — who can still see a pinned card?
 
 Mira and Jules pin the same card. Lee moves it to a board only Jules and Lee can open. Mira should lose the card, Jules should keep it, and Lee should still have no pins. Now Jules loses access too.
 
-This small change in access tests a larger question. How easily can a team keep access rules correct as a feature evolves? The [Fizzy comparison](trials/pins/README.md) defines the observation, its public sources and the failure cases.
+**[First finding](findings/001-personal-pins.md)** — Both applications passed all nine fresh lists. Moving the card back exposed four different outcomes in Fizzy. Using Back exposed a stale page in Board.
+
+* [Try Board with two accounts](board/PINS.md) using Go and SQLite.
+* [Replay the three-person comparison](trials/pins/README.md) in Board or in the pinned Rails app.
+* [Inspect the observations and repeat an upgrade](trials/pins/observations.md).
+
+## Second trial — a title changes while My pins is open
+
+A new maintainer inherited Board with the original pins and a [one-sentence request](trials/titles/request.md). Lee changes a title twice while an update waits. Jules loses access before it arrives. What reached each browser?
+
+**[Second finding](findings/002-delayed-titles.md)** — A broken sender produced two correct lists. Checking the responses caught the extra title. A separate trial showed that even a 64-byte change notice could cost over 2 MiB of Go heap per read.
+
+* [Try a rename or recover a competing edit](board/PINS.md#try-a-title-change).
+* [Delay the responses, run a queued job or roll back a live tab](trials/titles/README.md#run-board).
+* [Compare the Rails messages, query costs and Tram upgrade](trials/titles/observations.md).
 
 ## Run the two starting checks
 
@@ -28,4 +42,4 @@ On Linux or WSL2 with Bash, a current Go 1.26 or 1.27 toolchain and network acce
 
 The script creates a disposable app, verifies its dependency, checks generated files, runs the app tests and removes the temporary copy. Go may download modules. It ignores workspace overrides and database URLs. No Tram checkout is needed.
 
-The first check tests the evaluator. The second tests installation. **Neither answers the pins question.** [NEXT.md](NEXT.md) tracks the first real run.
+The first check tests the evaluator. The second tests installation. Use the browser replays for [board moves](trials/pins/README.md#run-board) and [delayed titles](trials/titles/README.md#run-board). Keep the existing `board/` directory and its migrations.

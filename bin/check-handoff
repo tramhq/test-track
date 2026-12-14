@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""Fail when a fresh Lead could not recover Test Track from the repository alone.
+
+Usage: bin/check-handoff [repository root]
+
+Exit 0 when every check passes, 1 for a broken handoff and 2 when the
+checkout cannot answer, for example a shallow clone without the cited history.
+"""
+
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+REQUIRED = ["VISION.md", "AGENTS.md", "NEXT.md", "LOG.md", "BASELINES.md",
+            "findings/README.md", "findings/upstream.md"]
+NEXT_SECTIONS = ["State", "In flight", "Next step", "Open questions", "Waiting on Drew"]
+MODULE = "github.com/tramhq/tram"
+
+LINK = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)\)")
+HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+HEX = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{7,64}(?![0-9A-Za-z])")
+ENTRY = re.compile(r"^## (\d{4}-\d{2}-\d{2}) · \S")
+
+
+class Inconclusive(Exception):
+    pass
+
+
+def git(root, *args):
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+
+def documents(root):
+    listed = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md")
+    if listed.returncode != 0:
+        raise Inconclusive("not a Git checkout: " + listed.stderr.strip())
+    return sorted(name for name in listed.stdout.split("\0") if name and (root / name).is_file())
+
+
+def prose(text):
+    """Yield (line number, line) outside fenced code blocks."""
+    fenced = False
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+            continue
+        if not fenced:
+            yield number, line
+
+
+def slug(heading):
+    """Approximate GitHub's heading anchors closely enough for our own pages."""
+    heading = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)
+    heading = re.sub(r"[`*_]", "", heading).strip().lower()
+    heading = re.sub(r"[^\w\- ]", "", heading)
+    return heading.replace(" ", "-")
+
+
+def anchors(text):
+    seen, found = {}, set()
+    for _, line in prose(text):
+        match = HEADING.match(line)
+        if not match:
+            continue
+        base = slug(match.group(2))
+        count = seen.get(base, 0)
+        seen[base] = count + 1
+        found.add(base if count == 0 else f"{base}-{count}")
+    return found
+
+
+def check_required(root):
+    return [f"{name}: missing. A fresh Lead reads it on arrival." for name in REQUIRED
+            if not (root / name).is_file()]
+
+
+def check_next(root):
+    page = root / "NEXT.md"
+    if not page.is_file():
+        return []
+    headings = {m.group(2) for _, line in prose(page.read_text(encoding="utf-8"))
+                if (m := HEADING.match(line)) and m.group(1) == "##"}
+    return [f"NEXT.md: add a '## {name}' section, even if it says there is nothing."
+            for name in NEXT_SECTIONS if name not in headings]
+
+
+def check_links(root, names):
+    problems, pages = [], {}
+    def page_anchors(path):
+        if path not in pages:
+            pages[path] = anchors(path.read_text(encoding="utf-8"))
+        return pages[path]
+    for name in names:
+        source = root / name
+        for number, line in prose(source.read_text(encoding="utf-8")):
+            for target in LINK.findall(line):
+                if re.match(r"[a-z][a-z0-9+.-]*:", target):
+                    continue
+                path, _, fragment = target.partition("#")
+                destination = (source.parent / path).resolve() if path else source
+                where = f"{name}:{number}"
+                if not destination.exists():
+                    problems.append(f"{where}: link to {target} leads nowhere.")
+                elif root.resolve() not in [destination, *destination.parents]:
+                    problems.append(f"{where}: link to {target} leaves the repository.")
+                elif fragment and destination.suffix == ".md" and fragment not in page_anchors(destination):
+                    problems.append(f"{where}: no heading #{fragment} in {destination.relative_to(root.resolve())}.")
+    return problems
+
+
+def external_revisions(root):
+    """Revisions of other projects are registered once, in BASELINES.md."""
+    page = root / "BASELINES.md"
+    if not page.is_file():
+        return set()
+    registered, inside = set(), False
+    for _, line in prose(page.read_text(encoding="utf-8")):
+        match = HEADING.match(line)
+        if match:
+            inside = match.group(2) == "External revisions"
+        elif inside:
+            registered.update(HEX.findall(line))
+    return registered
+
+
+def check_commits(root, names):
+    problems, registered, cited = [], external_revisions(root), {}
+    for name in names:
+        # Look inside code blocks too. The recipes there depend on these commits.
+        for number, line in enumerate((root / name).read_text(encoding="utf-8").splitlines(), 1):
+            for token in HEX.findall(line):
+                if re.search(r"[a-f]", token) and re.search(r"[0-9]", token):
+                    cited.setdefault(token, f"{name}:{number}")
+    shallow = git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == "true"
+    local, outside = set(), set()
+    for token, where in sorted(cited.items()):
+        resolved = git(root, "rev-parse", "-q", "--verify", token + "^{commit}")
+        if resolved.returncode == 0:
+            local.add(resolved.stdout.strip())
+            if git(root, "merge-base", "--is-ancestor", token, "HEAD").returncode != 0:
+                problems.append(f"{where}: commit {token} is not in this branch's history. "
+                                "Integrate the branch that holds it. Never squash or rebase cited work.")
+        elif any(token.startswith(known[:12]) or known.startswith(token) for known in registered):
+            outside.add(token[:12])
+        elif shallow:
+            raise Inconclusive(f"{where}: cannot resolve {token} in a shallow clone. "
+                               "Fetch the full history, then run this again.")
+        else:
+            problems.append(f"{where}: {token} is neither a commit here nor listed under "
+                            "'External revisions' in BASELINES.md.")
+    return problems, len(local), len(outside)
+
+
+def check_pin(root):
+    script, module, page = root / "bin/try-tram", root / "board/go.mod", root / "BASELINES.md"
+    if not (script.is_file() and module.is_file() and page.is_file()):
+        return [], None
+    starter = re.search(r"^revision=([0-9a-f]{40})$", script.read_text(encoding="utf-8"), re.M)
+    board = re.search(rf"^require {re.escape(MODULE)} v\S*-([0-9a-f]{{12}})$|^\s+{re.escape(MODULE)} v\S*-([0-9a-f]{{12}})$",
+                      module.read_text(encoding="utf-8"), re.M)
+    recorded = re.search(r"^\|\s*Tram pin\s*\|[^|]*?([0-9a-f]{12})", page.read_text(encoding="utf-8"), re.M)
+    found = {
+        "bin/try-tram": starter.group(1)[:12] if starter else None,
+        "board/go.mod": (board.group(1) or board.group(2)) if board else None,
+        "BASELINES.md 'Tram pin' row": recorded.group(1) if recorded else None,
+    }
+    if None in found.values() or len(set(found.values())) != 1:
+        return ["Tram pin disagrees or is missing: " +
+                ", ".join(f"{place} has {value}" for place, value in found.items()) + "."], None
+    return [], found["board/go.mod"]
+
+
+def check_log(root):
+    page = root / "LOG.md"
+    if not page.is_file():
+        return []
+    dates = [(number, m.group(1)) for number, line in prose(page.read_text(encoding="utf-8"))
+             if (m := ENTRY.match(line))]
+    if not dates:
+        return ["LOG.md: no dated entry. Start each one with '## YYYY-MM-DD · what happened'."]
+    return [f"LOG.md:{number}: entry dated {date} follows a later one. Append, oldest first."
+            for (_, earlier), (number, date) in zip(dates, dates[1:]) if date < earlier]
+
+
+def check(root):
+    root = Path(root)
+    names = documents(root)
+    problems = check_required(root) + check_next(root) + check_links(root, names) + check_log(root)
+    commit_problems, local, external = check_commits(root, names)
+    pin_problems, pin = check_pin(root)
+    summary = (f"{len(names)} pages, {local} cited commits in history, "
+               f"{external} registered outside revisions, Tram pin {pin}")
+    return problems + commit_problems + pin_problems, summary
+
+
+def main(arguments):
+    if len(arguments) > 1:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    root = Path(arguments[0]) if arguments else Path(__file__).resolve().parents[1]
+    try:
+        problems, summary = check(root)
+    except Inconclusive as reason:
+        print(f"INCONCLUSIVE {reason}", file=sys.stderr)
+        return 2
+    for problem in problems:
+        print(problem)
+    if problems:
+        print(f"FAIL {len(problems)} handoff problems. A fresh Lead would be misled.")
+        return 1
+    print(f"PASS {summary}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

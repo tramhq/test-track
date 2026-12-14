@@ -1,0 +1,85 @@
+{{ view WatchPins(version string) }}
+<small id="pins-status" role="status"></small>
+<script data-pins-version="{{ version }}" data-check="{{ routes.PinVersionsPath() }}">
+  (() => {
+    const list = document.getElementById("card-list")
+    const status = document.getElementById("pins-status")
+    const current = document.currentScript.dataset
+    let checking = false
+    let stopped = false
+    let timer = setTimeout(check, 3000)
+
+    async function read(url) {
+      const response = await fetch(url, {
+        cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15000)
+      })
+      if (stopped) throw new Error("Left the page")
+      if (response.status === 401 || response.type === "opaqueredirect") {
+        document.querySelector("main").textContent = "Refreshing…"
+        location.reload()
+      }
+      if (url === current.check && response.status === 404) {
+        // Confirm the older, manual page. A missing check route on its
+        // own must not send the current app into a reload loop.
+        const html = await read(location.pathname)
+        const page = new DOMParser().parseFromString(html, "text/html")
+        if (page.querySelector("nav .account") && !page.querySelector("[data-pins-version]")) {
+          location.reload()
+        }
+      }
+      if (!response.ok) throw new Error("Could not refresh pins")
+      return response.text()
+    }
+
+    async function refresh() {
+      const html = await read(location.pathname)
+      const page = new DOMParser().parseFromString(html, "text/html")
+      const next = page.getElementById("card-list")
+      const version = page.querySelector("[data-pins-version]")?.dataset.pinsVersion
+      if (!next || !version) throw new Error("Missing pins")
+
+      // A slow list request can outlive a second edit or a board move.
+      // Confirm the actual page we received before replacing anything.
+      if (await read(current.check) !== version || stopped || document.hidden) return
+      const active = list.contains(document.activeElement) ? document.activeElement : null
+      const bounds = active?.getBoundingClientRect()
+      const account = page.querySelector("nav .account").textContent
+      document.querySelector("nav .account").textContent = account
+      list.replaceChildren(...next.childNodes)
+      current.pinsVersion = version
+      if (active) {
+        const target = document.getElementById(active.id) || list
+        target.focus({preventScroll: true})
+        // A longer title can push the focused button below the window.
+        // Leave the scroll position alone if the reader already moved away.
+        if (target !== list && bounds.bottom > 0 && bounds.top < innerHeight) {
+          target.scrollIntoView({block: "nearest", inline: "nearest"})
+        }
+      }
+    }
+
+    async function check() {
+      if (stopped || checking || document.hidden) return
+      clearTimeout(timer)
+      checking = true
+      try {
+        const version = await read(current.check)
+        if (!stopped && !document.hidden && version !== current.pinsVersion) await refresh()
+        status.textContent = ""
+      } catch {
+        status.textContent = "Couldn’t refresh your pins. Retrying…"
+      } finally {
+        checking = false
+        if (!stopped) timer = setTimeout(check, 3000)
+      }
+    }
+
+    document.addEventListener("visibilitychange", check)
+    addEventListener("online", check)
+    // A canceled form submission leaves the same page open.
+    addEventListener("pagehide", () => {
+      stopped = true
+      clearTimeout(timer)
+    })
+  })()
+</script>

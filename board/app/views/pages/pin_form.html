@@ -1,0 +1,10 @@
+{{ view PinForm(card models.CardSummary, token string) }}
+<form class="pin" method="post" action="{{ routes.PersonalPinsPath() }}">
+  <input type="hidden" name="_csrf" value="{{ token }}">
+  <input type="hidden" name="card_id" value="{{ card.ID }}">
+  {{ if card.Pinned }}
+    <button id="unpin-{{ card.ID }}" name="pinned" value="false" aria-label="Unpin {{ card.Title }}">Unpin</button>
+  {{ else }}
+    <button name="pinned" value="true" aria-label="Pin {{ card.Title }}">Pin</button>
+  {{ end }}
+</form>

@@ -1,0 +1,59 @@
+# Baselines
+
+What we compare against. Each row gives a result, the conditions, the
+command and the last time someone saw it hold. Write the row and its
+budget before measuring. Record a repeat by adding to **Last verified**.
+Keep misses. The detail stays with each trial's observations.
+
+## Pins
+
+| Pin | Revision | Declared in |
+| --- | --- | --- |
+| Tram pin | `48de5321250d`, resolved as `v0.0.0-20261213164257-48de5321250d` | [bin/try-tram](bin/try-tram) and [board/go.mod](board/go.mod) |
+| Fizzy reference | `64df0b6fdd34` | [trials/pins/replay-fizzy](trials/pins/replay-fizzy) |
+| Board | `3d5b09c`. The app code last changed at `509c8fb`. | [board/](board/) |
+
+Moving the Tram pin is a decision for [the log](LOG.md). Try a newer
+Tram in a disposable copy first. [The handoff check](AGENTS.md#keep-it-recoverable)
+fails when the three places that name the pin disagree.
+
+## Results we rely on
+
+The first runs used Linux amd64, Go 1.26.12 and 1.27.5, Python 3.12.14,
+Playwright 1.62.0 and full Chromium 156.0.8078.79. The inheriting Lead
+repeated them on 13 December 2026 from a clean checkout at `cb6ad51`
+with Go 1.26.12, Python 3.13.18, Playwright 1.62.0 and Chrome for
+Testing 158.0.8127.88. **Repeated** below means that second run.
+
+| Result | Baseline | Repeat it | Last verified |
+| --- | --- | --- | --- |
+| Evaluator controls | Five checker tests pass offline. | `python3 -m unittest discover -s trials/pins -v` | Repeated. |
+| Fresh app from the pin | Starter generates, verifies its pin and passes its tests. | `./bin/try-tram` | Repeated in 38 s. |
+| Board on SQLite | Module verification, generation check, app tests, vet and race detector pass. | [Board checks](trials/titles/README.md#run-board) | Repeated on Go 1.26.12. Go 1.27.5 and PostgreSQL 17.12 were first-run only. |
+| Nine fresh pin lists | All match live and across restarts. Two faulty copies are rejected. | `trials/pins/replay.py` | Repeated. |
+| Back after access changes | Eight real restores refresh with scripts. The same eight are stale without scripts. | `trials/pins/history.py`, then `--no-javascript` | Repeated on Chrome 158. Firefox and WebKit were first-run only. |
+| Delayed titles | Ten cases pass. A sender that froze its recipients is rejected. A late confirmation can show the earlier title briefly. | `python -m trials.titles.replay` | Repeated on Chrome 158, brief display seen. Other engines first-run only. |
+| A waiting job reads at execution | One reader left when the job runs. | `go -C board test -count=1 ../trials/titles/queue_test.go` | Repeated. |
+| Heap per 32-pin list read with 64 KiB bodies | `62b229a` median 2,111,973 B. `43655a2` 11,296 B against a 65,536 B budget. | [Allocation recipe](trials/titles/observations.md#cost-of-an-unchanged-list) | Repeated. 2,111,990, 2,111,951 and 2,111,916 B, then 11,296 B three times. |
+| A quiet visible tab | 19 requests to `/pin-version` in 60 s, no list download, three runs. An edit through a second process arrives. By source each check is one session lookup and one list query. No profiler ran. | `python -m trials.titles.idle` | Repeated. 19, 19 and 19. One unchanged check preceded the changed one each time. |
+| Binary rollback with an open tab | New tab follows the rename, old server's unpin is seen, both writes survive restart. | [Rollback recipe](trials/titles/README.md#repeat-the-rollback) | Repeated. |
+| Tram source upgrades in a disposable copy | `4c2061f34de3` and `fc37cfcda2e2` changed module files only. `46ec0ae78252` needed the two-column menu read from `2206469` and rewrote the schema dump. `35023b1de938` passed after that. | [Upgrade recipe](trials/titles/observations.md#rollback-has-two-parts) | Extended to `8851fe55dd89`. Migration, generation, app tests, job test and vet passed with no edit. Browser cases were not run on that build. |
+| Fizzy under four cleanup schedules | Nine lists match. Moving the card back leaves both pins, one or neither. | `trials/pins/replay-fizzy /path/to/fizzy` | First-run only. Needs Ruby 4.0.10. The inheriting Lead's machine had 3.3.6. |
+| Fizzy title messages | One edit sends two replacements per reader, one after a prior watch, three after two waiting edits. | Same command | First-run only. |
+| Saved data from the first app | Three pins, four cards, three boards and five memberships survive the second migration and an older reader. | [Saved-state recipe](trials/pins/observations.md#repeat-the-saved-state-check) | First-run only. Manual. |
+
+## External revisions
+
+Every revision of another project that our pages cite. The handoff
+check rejects a hash that is neither a commit here nor on this list.
+
+| Project | Revision | Why we cite it |
+| --- | --- | --- |
+| [Tram](https://github.com/tramhq/tram) | `48de5321250d36b72c17d9c306bd8b9286251962` | The pin |
+| Tram | `4c2061f34de3d37be3bb857ad0738302d5f9730c` | Upgrade tried from `5a639c1` |
+| Tram | `fc37cfcda2e2d58eebe235513a260b1ab79bdbde` | Upgrade tried from `8ed3f3c` |
+| Tram | `46ec0ae782523ee2c692a02406829f187d874391` | Upgrade that renamed a generated reader |
+| Tram | `35023b1de938c6636b8f5ca13e0ccdaf684c0bdc` | Upgrade repeated later the same day |
+| Tram | `8851fe55dd8914d69ce0b699757a9b8822379d12` | Public `main` when the Lead changed. Upgrade repeated. |
+| [Fizzy](https://github.com/basecamp/fizzy) | `64df0b6fdd348923989161c127be383ab020779c` | Rails reference |
+| Rails | `439aad5ac9b0` | Locked by Fizzy at that revision |

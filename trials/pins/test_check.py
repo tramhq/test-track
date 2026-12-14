@@ -6,6 +6,11 @@ import sys
 import unittest
 from pathlib import Path
 
+if __package__:
+    from .replay import contains_detail
+else:
+    from replay import contains_detail
+
 HERE = Path(__file__).resolve().parent
 
 
@@ -25,6 +30,14 @@ def check(text):
 
 
 class PinsChecker(unittest.TestCase):
+    def test_fixture_names_in_a_response(self):
+        script = "<script>const signal = AbortSignal.timeout(15000)</script>"
+        self.assertFalse(contains_detail(script, "Signal"))
+        for extra in ('<i hidden>Notes for Signal</i>', 'title="Sign&#97;l"', '["Signal"]'):
+            with self.subTest(extra=extra):
+                self.assertTrue(contains_detail(script + extra, "Signal"))
+        self.assertTrue(contains_detail('href="/cards/2"', "/cards/2"))
+
     def test_public_fixture_matches_the_three_observations(self):
         case = json.loads((HERE / "scenario.json").read_text(encoding="utf-8"))
         self.assertEqual([s["observe"] for s in case["steps"]], list(example()))

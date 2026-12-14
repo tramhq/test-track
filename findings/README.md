@@ -14,10 +14,28 @@ Keep one short Markdown file per decision here. Start with what a team should do
 
 Link a repeatable check or include the short reproduction. Keep measurements with their workload and environment. Update the finding with a dated verification against the new published version, preserving the original result.
 
+## Challenge a passing result
+
+In the [pins trial](001-personal-pins.md), two users could see the right lists
+and still lose saved work. Before building, name two implementations that
+could both pass. Pick one more user action that would distinguish them.
+Report it separately if the request leaves the outcome open. When a view
+can outlive a request, compare what a fresh response says with what the
+person actually sees. Record which questions came up only after the run.
+
+In [delayed titles](002-delayed-titles.md), two correct pages concealed
+a difference in the messages sent. Hold one step at a time. Delay the
+notice, the rendered list and the last confirmation separately. Record
+what had already left the server at each change. Inspect both readers'
+responses before drawing a conclusion from the final screen. Repeat
+with an ordinary user action underway, such as tabbing to a button.
+
 ## When a finding belongs upstream
 
 First isolate whether the problem belongs to the app, its documentation, an optional integration or the framework. For a temporary bridge, name the point at which it can safely be removed. For a recurring problem, describe what would prevent it.
 
 Check for an existing discussion. Prepare the smallest example using Tram’s [adoption blocker template](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/.github/ISSUE_TEMPLATE/adoption_blocker.md). Describe the developer’s task, the first failure, the desired outcome and any lasting or transitional constraints. Share only material cleared for public use. Route security concerns through [private reporting](https://github.com/tramhq/tram/blob/48de5321250d36b72c17d9c306bd8b9286251962/SECURITY.md).
+
+Track each request and its outcome in [For Tram](upstream.md). Sending one needs Drew’s yes.
 
 An upstream merge changes what we can test. Close the local blocker after the original application passes on the new pinned dependency without the workaround.

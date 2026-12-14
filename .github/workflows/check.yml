@@ -19,6 +19,19 @@ jobs:
           persist-credentials: false
       - run: python3 -m unittest discover -s trials/pins -v
       - run: bash -n bin/try-tram
+      - run: bash -n trials/pins/replay-fizzy
+
+  handoff:
+    name: A fresh Lead can recover the project
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # Findings cite commits. A shallow checkout cannot verify them.
+      - run: python3 -m unittest discover -s bin -v
+      - run: python3 bin/check-handoff
 
   consumer:
     name: Fresh app from pinned public Tram
@@ -33,3 +46,46 @@ jobs:
           go-version: '1.27.x'
           cache: false
       - run: ./bin/try-tram
+
+  board:
+    name: Board, personal pins and delayed titles
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOWORK: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: board/go.sum
+      - name: Verify the submitted generated files before regenerating
+        working-directory: board
+        run: |
+          go mod verify
+          go tool tram generate --check
+          go tool tram test
+          go tool tram generate --check
+          go vet ./...
+          go test -count=1 -v ../trials/titles/queue_test.go
+          git diff --exit-code -- .
+      - name: Exercise the app and both faulty copies in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/python" -m pip install playwright==1.62.0
+          CHROME="$(command -v google-chrome)"
+          export CHROME
+          "$RUNNER_TEMP/browser/bin/python" trials/pins/replay.py
+      - name: Hold title updates and compare both open lists with fresh reads
+        run: |
+          CHROME="$(command -v google-chrome)"
+          export CHROME
+          "$RUNNER_TEMP/browser/bin/python" -m trials.titles.replay
+      - name: Check browser history on a manual run
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          CHROME="$(command -v google-chrome)"
+          export CHROME
+          "$RUNNER_TEMP/browser/bin/python" trials/pins/history.py

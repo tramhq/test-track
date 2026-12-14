@@ -1,0 +1,171 @@
+# Lead's log
+
+Append-only, oldest first. Add one dated entry for each decision, handoff
+or correction. Say what was decided, why, what was rejected and what
+would reopen it. [NEXT.md](NEXT.md) holds the current state. This file
+holds how we got there. Fix an earlier entry by adding a new one.
+
+## 2026-12-13 · A new Lead inherits from the repository alone
+
+**Who.** A fresh Lead session. The previous Lead's session was lost and
+none of its conversation was available. Everything here came from this
+repository, PR #1 and public Tram.
+
+**What the repository showed.**
+
+* `main` at `9c0b02c` held only the starting setup. Its handoff still
+  described the first session with an open verdict. All research was on
+  `trial/personal-pins` at `3cee869`, 34 commits ahead, as open PR #1.
+  Its three hosted checks passed on that head. GitHub recorded no review,
+  no comment and no issue.
+* A default clone of this repository fetched `main` alone. Read without
+  outside help, that handoff says to start the pins trial from nothing.
+  Drew's pointer to PR #1 prevented a rerun of finished work. This is
+  the first inheritance failure of Test Track itself.
+* The branch handoff names one open question, the quiet list, with a
+  runnable start and reviewer budgets.
+* Nothing recorded what the Lead may publish or merge, why earlier
+  choices were made, which questions were set aside or whether either
+  recommendation for Tram's guide had reached Tram. The first handoff
+  listed four later directions. The second handoff dropped them.
+* Tram moved 16 merges past our pin within the same day. The pin is
+  `48de5321250d`. Public `main` was `8851fe55dd89` when read.
+
+**Read in Tram's source, not yet run.** Tram's decision D66 says private
+streams and delivery across processes need separate evidence. At the pin,
+`Context.Broadcast` signals subscribers held in one router's memory and
+is a method on a request's context. Fizzy sends its pin updates from a
+job. Whether a Tram job or a second process can reach an open page is
+what the quiet trial can measure.
+
+**Decided.** Verify `3cee869` from a clean checkout before integrating
+it. Then make `main` carry the real state, add the conventions a fresh
+Lead needs and a check that fails when they rot. Resume with the quiet
+list. It is the right next question. It is where Tram's own log asks for
+outside evidence.
+
+**Would reopen this.** A verification failure at `3cee869` that the
+hosted checks missed.
+
+## 2026-12-13 · History before this log, reconstructed
+
+Nobody wrote these down as decisions. The inheriting Lead read them out
+of commits and findings. Treat each as the record's best account, not
+as the earlier Lead's reasoning.
+
+| Decision | Reason the record gives | Where |
+| --- | --- | --- |
+| Start with Fizzy's personal pins after a board move. | A small change in access tests whether a team can keep rules correct as a feature evolves. | `3262e30` |
+| Keep one app, Board, with its migrations and history. | The vision asks for one substantial application so later changes have consequences. | `57d16c7` |
+| Pin public Tram `48de5321250d` and try newer revisions only in disposable copies. | A comparison needs a fixed dependency. Five upgrades were tried and none moved the pin. | [Baselines](BASELINES.md#pins) |
+| Record the retention question before the first build. | Two apps could show the same nine lists and keep different pins. | `e697411` |
+| Hide a pin while access is gone and keep the row. | It costs one row and no cleanup job. Fizzy's two cleanup jobs gave four outcomes by timing alone. | [Finding 001](findings/001-personal-pins.md) |
+| Clear and refresh a page that Back restores. | Chromium restored a stale private page without a request. | `5a639c1` |
+| Send a notice with no title and read the list again under the current login. | A sender that chose its recipients early leaked a title to a removed reader while both screens looked right. | [Finding 002](findings/002-delayed-titles.md) |
+| Check for changes every three seconds instead of using Tram's stream. | The maintainer read Tram's stream contract as public snapshots on one router. A personal list has per-session forms. | [Titles observations](trials/titles/observations.md#what-changed-hands) |
+| Work on idle reads before asking for delivery across processes. | The edit arrived in all three two-process runs. The quiet minute cost 19 list reads. | `74e9caa`, `9c35622` |
+| Ask Tram for two guide examples and no API. | Ordinary app code passed both trials. | [For Tram](findings/upstream.md#requests) |
+
+**Not in the record.** Who the maintainers and reviewers were, their
+own reports, whether Drew reviewed PR #1 and whether anything was sent
+to Tram.
+
+## 2026-12-13 · The inherited results hold on a second machine
+
+**Done.** From a clean checkout at `cb6ad51` the inheriting Lead repeated
+every check the machine could run. [Baselines](BASELINES.md#results-we-rely-on)
+lists each one. All held on Go 1.26.12 and Chrome for Testing 158, two
+major versions past the first runs. Board also took the documented
+upgrade to Tram `8851fe55dd89` with no edit.
+
+**Not repeated.** The Rails runs need Ruby 4.0.10. Firefox, WebKit,
+Go 1.27.5 and PostgreSQL 17.12 were not installed. Those rows stay
+first-run only.
+
+**What slowed the inheritor.** A clone with one branch. A stale handoff
+on the default branch. A prose count of four evaluator controls where
+five now run. Reviewers named in findings with nothing to say who they
+were. None of it was in the code. All of it was in how the work was
+left.
+
+**This is a self-check.** The Lead who repeated these results is the
+Lead who will build on them. A second machine and newer tools count
+for something. A second mind did not look.
+
+## 2026-12-13 · Conventions for surviving a lost session
+
+**Decided.** `main` is the handoff and always names unfinished work.
+[NEXT.md](NEXT.md) has five fixed sections. This log records why.
+[BASELINES.md](BASELINES.md) holds pins, numbers and every outside
+revision we cite. [findings/upstream.md](findings/upstream.md) tracks
+what we ask of Tram. [bin/check-handoff](bin/check-handoff) fails in
+hosted checks when a page, link, cited commit or pin goes wrong.
+[AGENTS.md](AGENTS.md#arriving-with-no-memory) tells a newcomer what to
+run first and records the Lead's brief in Drew's words.
+
+**Why a check.** The pull request asked whoever integrated it to keep
+the individual commits. A squash would have broken 24 cited revisions
+and every `git archive` recipe without any test noticing. A request in
+prose is a wish. Now a stranded commit fails the build.
+
+**Rejected.** A decision log as large as Tram's. It has 2,218 lines and
+a new Lead needs the last few decisions first. GitHub issues as the
+backlog. They are missing from a clone and a session may lack the
+credentials to read them, as happened with Tram's tracker today. Notes
+kept outside the repository. The next Lead may be a different kind of
+session with no access to them.
+
+**Would reopen this.** A fresh Lead who still starts in the wrong place.
+Try it. Hand a new session this repository with no prompt beyond
+"continue" and record its first wrong turn.
+
+## 2026-12-13 · The quiet trial counts at the database and uses two maintainers
+
+**Decided.** Keep the inherited question and its two budgets. Add eight
+more observations in [the plan](trials/quiet/README.md). Count SQL
+statements in each process with a measuring build kept outside Board.
+Run eight tabs and no tabs beside one tab. Try a write that is not a
+request. Give the same handoff to two maintainers separately and tell
+neither about the second process.
+
+**Why.** The inherited run counted browser requests and inferred the
+reads from source. A design that pushes over a socket would score zero
+on that count whatever its server did. Fizzy's source shows a third cost
+model. Rails pays a small read per process ten times a second and
+nothing per tab. Board pays per tab. One tab cannot tell those apart.
+
+**Why two maintainers.** Both earlier trials rest on one maintainer's
+first choice. If two fresh maintainers choose differently, the first
+confusing step belongs to the maintainer more than to Tram.
+
+**Rejected.** Telling the maintainer about two processes at the start.
+The trial exists to learn whether Tram's documented path leads there
+unprompted. Running Fizzy's cable for comparison. This machine lacks
+Ruby 4.0.10, so that side stays a source reading and is labeled as one.
+
+**Would reopen this.** A measuring build that cannot reproduce 19 list
+reads on the old app.
+
+## 2026-12-13 · Integration waits for Drew, and a brief that stopped two maintainers
+
+**Integration.** All four hosted checks passed at `48535b6`. The Lead
+called for a merge commit of pull request 1. The session's permission
+system refused the merge. The Lead did not try another route to the same
+end. [NEXT.md](NEXT.md#waiting-on-drew) asks Drew. Until he answers, the
+rule that `main` is the handoff is an intention. The open pull request
+is the only signpost a newcomer gets.
+
+**The brief.** The first handoff asked each maintainer to keep a running
+journal of what they tried and why. The model's safeguards read that as
+a request for its internal reasoning and stopped both agents at their
+first message. Neither had touched its copy. The second brief asks for
+the change and a factual summary. That covers the files, the commands,
+the observed output, each document consulted outside the app in order
+and what stayed unverified.
+
+**What this costs the method.** We learn what a maintainer did and
+which document they opened first. We no longer get their account of why.
+Read first attempts from the commits they leave.
+
+**Would reopen this.** Drew declining the merge. Then the default branch
+needs a pointer some other way and the Lead should ask him how.

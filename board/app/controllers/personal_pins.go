@@ -1,0 +1,69 @@
+package controllers
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"net/http"
+
+	"example.com/board/app/models"
+	"example.com/board/routes"
+	"github.com/tramhq/tram/app"
+	"github.com/tramhq/tram/auth"
+)
+
+type PersonalPinsController struct{}
+
+// Only signal changes to this browser's visible list. Bind the version to the
+// session so signing in again refreshes the page's forms even for identical pins.
+func pinsVersion(cards []models.CardSummary, token string) string {
+	mac := hmac.New(sha256.New, []byte(token))
+	for _, card := range cards {
+		fmt.Fprintf(mac, "%d %d %q %q\n", card.ID, card.BoardID, card.BoardName, card.Title)
+	}
+	return hex.EncodeToString(mac.Sum(nil))
+}
+
+// Keep the change check on a separate path. Earlier Board builds ignore
+// a query on /pins and send an entire HTML page instead of a version.
+type PinVersionsController struct{}
+
+func (*PinVersionsController) Index(ctx *app.Context) error {
+	session, err := auth.Require(ctx)
+	if err != nil {
+		return err
+	}
+	cards, err := models.ListCards(ctx, session.ID, true)
+	if err != nil {
+		return err
+	}
+	return ctx.TextStatus(http.StatusOK, pinsVersion(cards, session.FormToken))
+}
+
+func (*PersonalPinsController) Index(ctx *app.Context) error {
+	return listCards(ctx, true)
+}
+
+func (*PersonalPinsController) Create(ctx *app.Context) error {
+	session, err := auth.Require(ctx)
+	if err != nil {
+		return err
+	}
+	form, err := ctx.Form()
+	if err != nil {
+		return err
+	}
+	cardID, err := ctx.FormInt64(form, "card_id", false)
+	if err != nil {
+		return err
+	}
+	pinned, err := ctx.FormBool(form, "pinned", false)
+	if err != nil {
+		return err
+	}
+	if err := models.SetPinned(ctx, session.ID, cardID, pinned); err != nil {
+		return err
+	}
+	return ctx.Redirect(routes.PersonalPinsPath())
+}

@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Use a clean, disposable copy. Rails tests recreate the test database.
+set -euo pipefail
+trial=$(cd -- "$(dirname -- "$0")" && pwd -P)
+root=$(cd "$trial/../.." && pwd -P)
+revision=64df0b6fdd348923989161c127be383ab020779c
+if [[ $# != 1 ]]; then
+    echo "Usage: trials/pins/replay-fizzy PATH_TO_FIZZY_CHECKOUT" >&2
+    exit 2
+fi
+git -C "$1" cat-file -e "$revision^{commit}"
+mkdir -p "$root/.local"
+export PINS_OUTPUT
+PINS_OUTPUT=$(mktemp -d "$root/.local/fizzy.XXXXXXXX")
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+git -C "$1" archive "$revision" | tar -xf - -C "$work"
+cd "$work"
+# Rails also accepts URL overrides named for each connection in database.sqlite.yml.
+unset DATABASE_URL PRIMARY_DATABASE_URL CABLE_DATABASE_URL SCHEMA
+unset BUNDLE_GEMFILE BUNDLE_WITHOUT RAILS_MASTER_KEY
+export RAILS_ENV=test DATABASE_ADAPTER=sqlite SAAS=false PARALLEL_WORKERS=1 CI_PROGRESS_BAR=0
+export BUNDLE_FROZEN=true BUNDLE_PATH="${BUNDLE_PATH:-$root/.local/fizzy-gems}"
+printf 'Fizzy %s, %s\n' "$revision" "$(ruby -v)"
+bundle check || bundle install
+bin/rails db:prepare
+bin/rails test test/controllers/my/pins_controller_test.rb test/controllers/cards/pins_controller_test.rb test/models/card/pinnable_test.rb
+bundle exec ruby -Itest "$trial/fizzy_test.rb"
+bundle exec ruby -Itest "$trial/../titles/fizzy_test.rb"
+for trace in "$PINS_OUTPUT"/card-{early,late}-membership-{early,late}.json; do
+    python3 "$trial/check.py" "$trace"
+    printf '%s after return\n' "$(basename "$trace" .json)"
+    python3 -c 'import json,sys; print(json.load(open(sys.argv[1])))' "${trace%.json}-returned.json"
+done
+printf 'Fizzy captures in %s\n' "$PINS_OUTPUT"
