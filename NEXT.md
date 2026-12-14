@@ -145,7 +145,7 @@ new pin. [Next step](#next-step) has the first of the three.
 ## In flight
 
 **`plan/inheritance` holds a new question from Drew and a read of
-Tram that no second agent has checked.** On 14 December 2026 Drew
+Tram that a second agent has checked and nobody has run.** On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
@@ -155,8 +155,11 @@ steps under [Next step](#next-step) keep moving, so this comes beside
 them. The same branch holds [what three agents read](findings/upstream-tram-9c17d6c.json)
 in the 61 commits public Tram gained from the pin to `9c17d6c287c3`,
 for step 2. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
-says how. The agents who were to try to refute each claim were
-stopped before they returned, so treat every line of it as unchecked.
+says how. A fresh agent then tried to refute each claim of each
+reader against Tram's diff. Of 32 claims, 25 were confirmed and 7
+were called overstated, each with a correction in the same file. No
+commit was named as missed. Nothing in it has been run on Board, so
+it is a checked list of places to look when the pin moves.
 
 **Agents of the first kind cannot be started until 20 December
 2026.** The allowance for the week ran out on 14 December, in the

@@ -1,21 +1,28 @@
 The script that started the read of public Tram from the pin 7ecde69 to 9c17d6c, 14 December 2026 (UTC)
 Saved by the Lead, an AI coding agent. It was started from an empty folder.
-Where the script named a model for an agent of the second kind, the name
-is replaced here by <second kind>, in 2 places. An agent with no model
-named is of the first kind, as the Lead is. Nothing else is changed.
+Where the script named a model for an agent, the name is replaced here by
+<second kind>, in 4 places. Nothing else is changed.
 It was given the pin, Tram's public main, this repository's main (c53c960)
 and the 61 commits in three slices.
-The three readers returned, and upstream-tram-9c17d6c.json holds what they
-returned, slice by slice. The three agents who were to refute them were
-stopped by a usage limit before any returned. So no claim in that file has
-been checked by a second agent, and nothing in it has been run.
+
+It ran twice. The first time the three readers returned and the three
+agents who were to refute them, then of the first kind, were stopped by a
+usage limit before any returned. The script below is the second run's. It
+differs from the first in one thing: the refuters are of the second kind
+too, each a fresh agent that had not seen the reader's work being done.
+The readers' returns were kept from the first run and not made again.
+upstream-tram-9c17d6c.json holds, slice by slice, what each reader
+returned under "read" and what its refuter returned under "refuted".
+Of 32 claims the readers flagged, the refuters confirmed 25 and called 7
+overstated, each with a correction. They named no commit as missed.
+Nothing in the file has been run.
 
 export const meta = {
   name: 'tram-moves-since-the-pin',
   description: 'Readers go through public Tram commit by commit since the revision Board is pinned to and say what each changes for Board and for the requests Test Track has recorded; a second agent then tries to refute each claim',
   phases: [
     { title: 'Read', detail: 'three agents of the second kind each read a third of the commits, in order', model: '<second kind>' },
-    { title: 'Refute', detail: 'an agent of the first kind checks every flagged claim of one reader against the diff, and samples what the reader did not flag' },
+    { title: 'Refute', detail: 'a fresh agent of the second kind checks every flagged claim of one reader against the diff, and samples what the reader did not flag', model: '<second kind>' },
   ],
 }
 
@@ -129,7 +136,7 @@ const VERDICTS = {
 const results = await pipeline(
   slices,
   (commits, _, i) => agent(READ(i + 1, commits), { label: `read slice ${i + 1}`, phase: 'Read', model: '<second kind>', schema: ITEMS }),
-  (read, commits, i) => read && agent(REFUTE(i + 1, commits, read.items), { label: `refute slice ${i + 1}`, phase: 'Refute', schema: VERDICTS })
+  (read, commits, i) => read && agent(REFUTE(i + 1, commits, read.items), { label: `refute slice ${i + 1}`, phase: 'Refute', model: '<second kind>', schema: VERDICTS })
     .then(v => ({ slice: i + 1, commits, read, refuted: v }), e => ({ slice: i + 1, commits, read, error: String(e && e.message || e) })),
 )
 return results

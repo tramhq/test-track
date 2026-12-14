@@ -1502,3 +1502,29 @@ from the three branches and this entry.
 **Would reopen it.** Drew changing the order of the work. A plan
 review that shows the question cannot be answered on Board's history
 and needs a new app.
+
+## 2026-12-14 · The read of Tram since the pin was checked by a second agent
+
+**Decision.** The Lead started the check of the Tram read again with
+agents of the second kind, each one fresh. [The file](findings/upstream-tram-9c17d6c.json)
+now holds each reader's return and its refuter's verdicts side by
+side, and [the script](findings/upstream-tram-9c17d6c-workflow.txt)
+says what differed between the two runs.
+
+**Found.** Of 32 claims that a reader had flagged as changing
+something for Board or for a request in [the ledger](findings/upstream.md),
+the refuters confirmed 25 and called 7 overstated. None was called
+false. The seven, by Tram's commit: `a2bfedd` and `b8a3363` do not
+answer request U2, `b23c6f5` was tied to the wrong subject, `e034652`
+does allow the call the ledger's row asked for, `1b967cd` is not for
+Linux alone, `b42714a` bears on no open question here, and `e7a0d08`
+would not catch the rollback that row F4 records. The refuters named
+no commit that a reader should have flagged and did not.
+
+**Not shown.** Nothing was built or run. A reader and its refuter
+were both agents of the second kind, so one kind's blind spot could
+be in both. The refuters sampled the commits a reader did not flag.
+They did not read all of them.
+
+**Would reopen it.** A run on Board at the new pin that disagrees
+with a confirmed line.
