@@ -22,7 +22,7 @@ git fetch --unshallow origin 2>/dev/null || true
 python3 bin/check-handoff
 ```
 
-A default clone can hold `main` alone with one commit of history. The first two commands bring every branch and the commits our recipes cite. The third says whether the handoff is whole. It exits 2 when the checkout cannot answer. Then read in this order.
+A default clone can hold `main` alone with one commit of history. The first two commands bring every branch and the commits our recipes cite. The third says whether the handoff is whole. It exits 2 when the checkout cannot answer. It also fails when this checkout is set to commit with an address that reaches someone's inbox. [Set one that does not](#keep-it-recoverable) before the first commit. Then read in this order.
 
 | Question | Where it lives |
 | --- | --- |
@@ -45,9 +45,10 @@ Compare the handoff's **In flight** section with the open pull requests and the 
 * **Push at every step.** A result that exists only in a container or a conversation does not exist. Push the branch after each commit that someone would miss.
 * **Log decisions as you make them.** Add a dated entry to [LOG.md](LOG.md) for a decision, a correction, a rejected path or a change of Lead. Say what would reopen it.
 * **Say who checked.** For every build and review, record whether a person or an agent did it, which one, what they were given and the revision. Keep the reviewer's own report with the trial. Ask an agent for its changes, its commands, what it observed and what it left unverified. Do not ask an agent to keep a journal of its reasoning. A model's safeguards can stop that request before any work is done.
+* **Commit with an address that reaches no inbox.** This history is public and is never rewritten, so an address in a commit stays. Set the address in the checkout itself before the first commit: `git config user.email` and then a no-reply address. GitHub gives each account one, shaped `ID+name@users.noreply.github.com`. If commits of yours are already here, `git log --format='%an <%ae>' | sort -u` shows yours. A tool that commits for an agent may bring a no-reply address of its own. Do not lean on a machine's global setting or on a privacy setting of the account. Either can change for a reason that has nothing to do with this repository. A clone does not carry the setting, so every new checkout sets it again.
 * **Register what you cite.** A new revision of Tram, Fizzy or another project goes under [External revisions](BASELINES.md#external-revisions). A new measurement goes in [BASELINES.md](BASELINES.md) with its command. Quote enough of a hash to hold a letter and a digit. The check reads nothing else as a commit, so a short hash of digits alone goes unchecked.
 
-[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files, a log out of date order and a finding [the front page](#the-front-page) does not link. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
+[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files, a log out of date order and a finding [the front page](#the-front-page) does not link. It fails on a commit whose author, committer or trailer carries an address that is not a no-reply one, and on a checkout set to commit with such an address. The addresses that pass are listed at the top of the program. It names the commit or the setting and never prints the address, because a hosted check's output is public. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
 
 ## How a change reaches main
 
@@ -56,6 +57,19 @@ Compare the handoff's **In flight** section with the open pull requests and the 
 3. Give a blind reviewer the pull request and a clean clone. Blind means a fresh agent or a person who has not seen the Lead's conversation, the builders' explanations or the conclusion the Lead hopes for. Ask for defects with evidence: a file and line, or a command and its output. Ask what was left unchecked.
 4. Post the reviewer's report on the pull request, labelled with who or what wrote it. Answer every point there with a fix or a reason.
 5. Merge with a merge commit once the hosted checks pass on the final commit. A reviewer's report is advice. The Lead decides and says why in the pull request.
+6. Make that merge commit in a checkout and push it. GitHub then shows the pull request as merged. Its merge button writes the commit on GitHub's side, under the account's name and with an address that GitHub takes from the account, and nothing in this repository sets that.
+
+```sh
+git switch main
+git merge --ff-only origin/main
+git merge --no-ff origin/<branch> -m "Merge pull request #<number> from tramhq/<branch>"
+git fetch origin refs/pull/<number>/merge
+git rev-parse 'HEAD^{tree}' 'FETCH_HEAD^{tree}'
+python3 bin/check-handoff
+git push origin main
+```
+
+The hosted checks on a pull request run on a merge that GitHub makes for the purpose, and the fetch brings it. The two lines `git rev-parse` prints are the same when the merge in the checkout holds exactly the files those checks ran on. If they differ, a branch moved. Fetch and start again. Never force the push.
 
 The Lead may use other agents freely for building, measuring and reviewing. Each one starts from the repository and a written brief, so the brief and the report belong with the trial.
 

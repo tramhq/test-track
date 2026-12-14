@@ -1448,3 +1448,68 @@ corrected as these were, with an entry here.
 
 **Would reopen it.** A sentence about a result shown false: a count,
 a verdict, or what a copy did.
+
+## 2026-12-14 · Commit addresses: only ones that reach no inbox, set in the checkout and checked
+
+**Asked.** Drew asked that commits here carry a no-reply address and
+that this not rest on a setting outside the repository. The message
+is not quoted, because it speaks of Drew's own accounts.
+
+**Found.** The Lead read every commit on every branch it holds, 139
+of them, which is also all of `main`. Each author and committer
+address is one of three kinds: the no-reply address GitHub gives an
+account, GitHub's own on the seven merges it made, and the no-reply
+address the Lead's tool commits with. The 95 addresses in trailers
+are of those kinds too. A search of the tracked files for anything
+shaped like an address found invented ones, module versions and
+those kinds, and nothing else. So nothing had leaked. But nothing
+held it either. The Lead's checkout had no address of its own and
+took one from the machine's global setting, which happened to be a
+no-reply one. The seven merges were made on GitHub's side and carry
+whatever address the account gave then.
+
+**Decided.**
+
+1. A checkout sets its own address before the first commit. The
+   Lead's now does, and refuses to guess one.
+   [The rule](AGENTS.md#keep-it-recoverable) says how.
+2. `bin/check-handoff` fails on a commit whose author, committer or
+   trailer carries any other kind of address, and on a checkout set
+   to commit with one. It names the commit or the setting and never
+   prints the address. Sixteen new tests break it one way at a time.
+   The Lead then broke the check six ways by hand. Five failed tests.
+   The sixth, accepting an address that only begins like a no-reply
+   one, failed none, so the test for look-alikes was changed to go
+   through real commits, and then it failed one.
+3. A merge commit is made in a checkout and pushed.
+   [Step 6](AGENTS.md#how-a-change-reaches-main) has the commands.
+   Pull request 7 was merged that way at `c53c960`. Before the push
+   the Lead compared its tree with the tree of the merge GitHub had
+   made for the hosted checks, and they were the same. GitHub showed
+   the pull request as merged and the commit as verified, and removed
+   the branch.
+
+**Not shown.** What GitHub's settings do on its side is from the
+Lead's memory of GitHub's documentation, which this session could
+not open. Seen here: the seven merges and the merge GitHub made for
+pull request 7's checks carry the account's no-reply address. Not
+seen: a merge button writing any other address. The hosted check on
+a pull request reads that GitHub-made merge as well, since it is the
+commit checked out, so a change on GitHub's side should fail there
+before anything reaches `main`. That has been seen passing and never
+failing.
+
+**Limits.** The check reads a commit only once it exists. A commit
+made elsewhere with another address is caught at its pull request,
+and by then its branch is public. It reads the author, the committer
+and the trailers. It does not read the text of a message, a name or
+a tag, and there are no tags. A checkout with no address set at all
+passes, as the hosted checks' own does, and Git may then make one up
+from the machine's name. The setting lives in a checkout and no
+clone carries it, so the Lead cannot set it for anyone else.
+
+**Would reopen it.** A tool that commits with a no-reply address the
+check does not list. Add it at the top of the program, with an entry
+here. A commit with another address found on a public branch. That
+is Drew's to decide, since removing it means rewriting history. Drew
+wanting merges made on GitHub's side again.

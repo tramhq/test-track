@@ -7,6 +7,7 @@ Exit 0 when every check passes, 1 for a broken handoff and 2 when the
 checkout cannot answer, for example a shallow clone without the cited history.
 """
 
+import os
 import re
 import subprocess
 import sys
@@ -22,6 +23,12 @@ HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 HEX = re.compile(r"(?<![0-9A-Za-z])[0-9a-f]{7,64}(?![0-9A-Za-z])")
 ENTRY = re.compile(r"^## (\d{4}-\d{2}-\d{2}) · \S")
 FINDING = re.compile(r"^findings/\d+-[^/]+\.md$")
+
+# Addresses that reach no person's inbox: the one GitHub gives each account,
+# GitHub's own on a commit made on its side, and the one an agent's tool commits with.
+NO_REPLY = re.compile(r"[^@\s<>]+@users\.noreply\.github\.com|noreply@github\.com|noreply@anthropic\.com",
+                      re.I)
+ADDRESS = re.compile(r"[^\s<>()\",;:]+@[^\s<>()\",;:]+")
 
 
 class Inconclusive(Exception):
@@ -193,16 +200,74 @@ def check_front_page(root, names):
             for name in names if FINDING.match(name) and name not in linked]
 
 
-def check(root):
+def check_addresses(root):
+    """History here is public and is never rewritten. An address in a commit stays.
+
+    A problem names the commit and the place. It never prints the address,
+    because this output is public too when a hosted check prints it.
+    """
+    listed = git(root, "log", "--format=%H%x1f%ae%x1f%ce%x1f%(trailers:only,unfold)%x1e", "HEAD")
+    if listed.returncode != 0:
+        return [], 0  # No commit yet, so no address either.
+    problems, count = [], 0
+    for record in listed.stdout.split("\x1e"):
+        fields = record.strip("\n").split("\x1f")
+        if len(fields) != 4:
+            continue
+        commit, author, committer, trailers = fields
+        count += 1
+        places = [("author", author), ("committer", committer)]
+        places += [("trailer", address) for address in ADDRESS.findall(trailers)]
+        wrong = [place for place in ("author", "committer", "trailer")
+                 if any(where == place and not NO_REPLY.fullmatch(address) for where, address in places)]
+        if wrong:
+            problems.append(f"commit {commit[:12]}: the address of its {' and '.join(wrong)} is not a no-reply one. "
+                            "If the commit is not pushed, make it again with one. If it is, stop and tell Drew. "
+                            "AGENTS.md says which addresses pass.")
+    if str(count) != git(root, "rev-list", "--count", "HEAD").stdout.strip():
+        raise Inconclusive(f"read the addresses of {count} commits, which is not every commit in this history.")
+    return problems, count
+
+
+def check_identity(root, environ):
+    """Say so before the next commit made in this checkout would publish an address."""
+    def setting(key):
+        found = git(root, "config", "--show-origin", "--get", key)
+        origin, _, value = found.stdout.strip().partition("\t")
+        return (value.strip(), f"{key} in {origin}") if found.returncode == 0 and value.strip() else None
+
+    def variable(name):
+        value = environ.get(name, "").strip()
+        return (value, f"{name} in the environment") if value else None
+
+    # Git takes the first of these that is set, for each of the two names on a commit.
+    shared = setting("user.email") or variable("EMAIL")
+    roles = {"author": variable("GIT_AUTHOR_EMAIL") or setting("author.email") or shared,
+             "committer": variable("GIT_COMMITTER_EMAIL") or setting("committer.email") or shared}
+    sources = {}
+    for role, found in roles.items():
+        if found and not NO_REPLY.fullmatch(found[0]):
+            sources.setdefault(found[1], []).append(role)
+    return [f"this checkout would commit with an address that is not a no-reply one, as {' and '.join(names)}: "
+            f"{source}. Set one here before committing: git config user.email "
+            "<ID+name@users.noreply.github.com>. AGENTS.md says which addresses pass."
+            for source, names in sources.items()]
+
+
+def check(root, environ=None):
     root = Path(root)
+    environ = os.environ if environ is None else environ
     names = documents(root)
     problems = (check_required(root) + check_next(root) + check_links(root, names) + check_log(root)
                 + check_front_page(root, names))
     commit_problems, local, external = check_commits(root, names)
     pin_problems, pin = check_pin(root)
+    address_problems, commits = check_addresses(root)
     summary = (f"{len(names)} pages, {local} cited commits in history, "
-               f"{external} registered outside revisions, Tram pin {pin}")
-    return problems + commit_problems + pin_problems, summary
+               f"{external} registered outside revisions, Tram pin {pin}, "
+               f"{commits} commits with no-reply addresses only")
+    return (problems + commit_problems + pin_problems + address_problems
+            + check_identity(root, environ)), summary
 
 
 def main(arguments):

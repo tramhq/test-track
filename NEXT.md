@@ -144,15 +144,25 @@ new pin. [Next step](#next-step) has the first of the three.
 
 ## In flight
 
-**Nothing is running.** The branch `trial/invite` holds the whole
-invitation trial and goes to `main` through a pull request with a
-blind review. If you arrive and that branch is on the remote and not
-merged, read its pull request: the review's report and the Lead's
-answers are in comments there and under `trials/invite/reviews` once
-they exist. Pull request 7 is that one, and [the page on its
-review](trials/invite/reviews/pr7/README.md) says where the answers
-stand. Everything the trial's agents worked in was outside this
-repository. [One page](trials/invite/rebuild.md) makes it again.
+**`handoff/addresses` holds a rule about commit addresses and the
+check for it, and goes to `main` through a pull request with a blind
+review.** Drew asked on 14 December 2026 that commits here carry a
+no-reply address and that this not rest on a setting outside the
+repository. [The rule](AGENTS.md#keep-it-recoverable) and [how a
+merge is now made](AGENTS.md#how-a-change-reaches-main) are in the
+working rules, and [the log](LOG.md) has what was found. If you
+arrive and that branch is on the remote and not merged, read its pull
+request. If it is merged, nothing of it is left to do. **Either way,
+set the address in your own checkout before you commit.** A clone
+does not carry the setting.
+
+**`trial/invite` merged as pull request 7 on 14 December 2026**, at
+`c53c960`, a merge commit made in a checkout. It holds the whole
+invitation trial. The review's reports and the Lead's answers are in
+comments on the pull request and on [the page on its review](trials/invite/reviews/pr7/README.md).
+Everything the trial's agents worked in was outside this repository.
+[One page](trials/invite/rebuild.md) makes it again. GitHub removed
+the branch from the remote when the merge was pushed.
 
 **`board/invite` is the next branch and may have begun.** [Next step](#next-step)
 says what it is for and how it starts. If that branch is on the
