@@ -210,20 +210,20 @@ class Handoff(unittest.TestCase):
 
     def test_commit_whose_author_address_reaches_an_inbox(self):
         self.git("commit", "-q", "--allow-empty", "-m", "by hand", f"--author=Mara <{INBOX}>")
-        self.assert_one("its author line holds an address that is not a no-reply one")
+        self.assert_one("in its author line.")
 
     def test_commit_whose_committer_address_reaches_an_inbox(self):
         self.git("-c", f"user.email={INBOX}", "commit", "-q", "--allow-empty", "-m", "by hand",
                  f"--author=Test <{QUIET}>")
-        self.assert_one("its committer line holds an address that is not a no-reply one")
+        self.assert_one("in its committer line.")
 
     def test_commit_made_on_a_machine_set_to_an_inbox_address(self):
         self.by_hand("-c", f"user.email={INBOX}")
-        self.assert_one("its author line and committer line holds an address")
+        self.assert_one("in its author line and committer line.")
 
     def test_author_whose_name_is_an_address(self):
         self.git("commit", "-q", "--allow-empty", "-m", "by hand", f"--author={INBOX} <{QUIET}>")
-        self.assert_one("its author line holds an address")
+        self.assert_one("in its author line.")
 
     def test_author_with_an_invented_address(self):
         """An invented address may be mentioned in a message. Nobody commits as one, or under one."""
@@ -231,23 +231,23 @@ class Handoff(unittest.TestCase):
         self.git("commit", "-q", "--allow-empty", "-m", "by hand", f"--author={INVENTED} <{QUIET}>")
         found = self.problems()
         self.assertEqual(len(found), 2, found)
-        self.assertTrue(all("its author line holds an address" in problem for problem in found), found)
+        self.assertTrue(all("in its author line." in problem for problem in found), found)
 
     def test_author_at_a_machine_with_a_one_word_name(self):
         self.git("commit", "-q", "--allow-empty", "-m", "by hand", "--author=Root <root@vm>")
-        self.assert_one("its author line holds an address")
+        self.assert_one("in its author line.")
 
     def test_trailer_that_names_someone_by_an_inbox_address(self):
         self.by_hand(message=f"With help\n\nCo-Authored-By: Mara <{INBOX}>")
-        self.assert_one("its message holds an address that is not a no-reply one")
+        self.assert_one("in its message.")
 
     def test_trailer_address_without_brackets(self):
         self.by_hand(message=f"With help\n\nReviewed-by: {INBOX}")
-        self.assert_one("its message holds an address")
+        self.assert_one("in its message.")
 
     def test_second_trailer_beside_a_good_one(self):
         self.by_hand(message=f"With help\n\nCo-Authored-By: Tool <{QUIET}>\nCo-Authored-By: Mara <{INBOX}>")
-        self.assert_one("its message holds an address")
+        self.assert_one("in its message.")
 
     def test_line_written_as_a_trailer_that_git_does_not_read_as_one(self):
         self.by_hand(message=f"With help\n\nMara found the fault.\nCo-Authored-By: Mara <{INBOX}>")
@@ -257,11 +257,11 @@ class Handoff(unittest.TestCase):
 
     def test_address_in_the_text_of_a_message(self):
         self.by_hand(message=f"Fix the form\n\nReported by {INBOX}, who saw it first.")
-        self.assert_one("its message holds an address")
+        self.assert_one("in its message.")
 
     def test_address_with_its_name_in_quotes(self):
         self.by_hand(message='With help\n\nCo-Authored-By: Mara <"mara"@mail.internal>')
-        self.assert_one("its message holds an address")
+        self.assert_one("in its message.")
 
     def test_punctuation_around_an_address_does_not_hide_it(self):
         around = (f"Write to {INBOX}!", f"Ask her ({INBOX}).", f"Contact: mailto:{INBOX}",
@@ -301,7 +301,7 @@ class Handoff(unittest.TestCase):
             self.git("commit", "-q", "--allow-empty", "-m", "by hand", f"--author=Mara <{address}>")
         found = self.problems()
         self.assertEqual(len(found), len(alike), found)
-        self.assertTrue(all("its author line holds" in problem for problem in found), found)
+        self.assertTrue(all("in its author line." in problem for problem in found), found)
 
     def test_letter_that_only_looks_like_one_of_ours(self):
         """Python lowers the Kelvin sign to k. No listed address has a k today, so list one here."""
@@ -325,7 +325,7 @@ class Handoff(unittest.TestCase):
         wrong = self.by_hand("-c", f"user.email={INBOX}")
         self.by_hand()
         self.by_hand()
-        self.assert_one(f"commit {wrong[:12]}:")
+        self.assert_one(f"commit {wrong[:12]} holds an address")
 
     def test_commit_on_a_merged_side_branch(self):
         self.git("switch", "-q", "-c", "side")
@@ -333,14 +333,14 @@ class Handoff(unittest.TestCase):
         self.git("switch", "-q", "main")
         self.by_hand()
         self.git("merge", "-q", "--no-ff", "side", "-m", "Merge side")
-        self.assert_one(f"commit {wrong[:12]}:")
+        self.assert_one(f"commit {wrong[:12]} holds an address")
 
     def test_mailmap_does_not_hide_a_commit(self):
         self.by_hand("-c", f"user.email={INBOX}")
         self.write(".mailmap", f"Test <{QUIET}> <{INBOX}>\n")
         self.commit("map the address away")
         self.assertEqual(self.git("log", "--format=%aE").count(INBOX), 0)
-        self.assert_one("its author line and committer line holds")
+        self.assert_one("in its author line and committer line.")
 
     def test_replaced_commit_is_read_as_it_was_stored(self):
         wrong = self.by_hand("-c", f"user.email={INBOX}")
@@ -349,7 +349,7 @@ class Handoff(unittest.TestCase):
         self.git("reset", "-q", "--hard", wrong)
         self.git("replace", wrong, clean)
         self.assertEqual(self.git("log", "-1", "--format=%ae"), QUIET)
-        self.assert_one(f"commit {wrong[:12]}:")
+        self.assert_one(f"commit {wrong[:12]} holds an address")
 
     def test_graft_does_not_hide_a_commit(self):
         wrong = self.by_hand("-c", f"user.email={INBOX}")
@@ -357,7 +357,7 @@ class Handoff(unittest.TestCase):
         (self.root / ".git/info").mkdir(exist_ok=True)
         (self.root / ".git/info/grafts").write_text(f"{newest} {self.first}\n")
         self.assertNotIn(wrong, self.git("rev-list", "HEAD"))
-        self.assert_one(f"commit {wrong[:12]}:")
+        self.assert_one(f"commit {wrong[:12]} holds an address")
 
     def test_setting_that_is_not_text_does_not_stop_the_check(self):
         with open(self.root / ".git/config", "ab") as settings:
@@ -380,18 +380,18 @@ class Handoff(unittest.TestCase):
         self.assertEqual(self.problems(), [])
         self.raw_commit(b"tree TREE\nparent PARENT\nauthor T <" + QUIET.encode() + b"> 1700000000 +0000\n"
                         b"committer T <" + QUIET.encode() + b"> 1700000000 +0000\n\nCaf\xe9 " + INBOX.encode() + b"\n")
-        self.assert_one("its message holds")
+        self.assert_one("in its message.")
 
     def test_header_written_by_hand(self):
         self.raw_commit(b"tree TREE\nparent PARENT\nauthor T <" + QUIET.encode() + b"> 1700000000 +0000\n"
                         b"committer T <" + QUIET.encode() + b"> 1700000000 +0000\nx-reply-to " + INBOX.encode()
                         + b"\n\nBy hand\n")
-        self.assert_one("its other headers holds")
+        self.assert_one("in its other headers.")
 
     def test_second_address_on_the_author_line(self):
         self.raw_commit(b"tree TREE\nparent PARENT\nauthor T <" + QUIET.encode() + b"> <" + INBOX.encode()
                         + b"> 1700000000 +0000\ncommitter T <" + QUIET.encode() + b"> 1700000000 +0000\n\nBy hand\n")
-        self.assert_one("its author line holds")
+        self.assert_one("in its author line.")
 
     def test_history_cut_short_cannot_answer(self):
         self.by_hand("-c", f"user.email={INBOX}")
@@ -415,7 +415,7 @@ class Handoff(unittest.TestCase):
         wrong = self.by_hand(message=f"Fix the form\n\nReported by {INBOX}.")
         self.write(check_handoff.ACCEPTED, f"# read by hand\n{wrong[:11]}  too short to count\n")
         self.commit("accept it badly")
-        self.assert_one(f"commit {wrong[:12]}:")
+        self.assert_one(f"commit {wrong[:12]} holds an address")
         self.write(check_handoff.ACCEPTED, f"# read by hand\n{wrong[:12]}  Drew, 14 December 2026: a list, not a person\n")
         self.commit("accept it")
         problems, summary = check_handoff.check(self.root)
@@ -427,7 +427,8 @@ class Handoff(unittest.TestCase):
         with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "pull_request"}):
             self.assert_one(f"commit {wrong[:12]} is the merge GitHub made for this check")
         with mock.patch.dict(os.environ, {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push"}):
-            self.assert_one(f"commit {wrong[:12]}: its author line and committer line holds")
+            self.assert_one(f"commit {wrong[:12]} holds an address that is not a no-reply one, in its "
+                            "author line and committer line.")
 
     def test_a_problem_never_prints_the_address(self):
         self.by_hand("-c", f"user.email={INBOX}", message=f"With help\n\nCo-Authored-By: Mara <{INBOX}>")
@@ -443,11 +444,11 @@ class Handoff(unittest.TestCase):
 
     def test_checkout_with_no_address_of_its_own(self):
         self.git("config", "--unset", "user.email")
-        self.assert_one("this checkout has no address of its own. Nothing sets one")
+        self.assert_one("this checkout has no address of its own. No setting gives it one")
 
     def test_checkout_pinned_to_nothing(self):
         self.git("config", "user.email", "")
-        self.assert_one("this checkout has no address of its own")
+        self.assert_one("this checkout has no address of its own. The one in the local settings is empty.")
 
     def test_checkout_that_leans_on_the_machine(self):
         machine = tempfile.NamedTemporaryFile("w", suffix=".gitconfig")

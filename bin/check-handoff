@@ -325,14 +325,14 @@ def check_addresses(root):
         if any(name.startswith(prefix) for prefix in read_by_hand):
             waived += 1
         elif name == hosted_merge:
-            problems.append(f"commit {name[:12]} is the merge GitHub made for this check, and its "
-                            f"{' and '.join(wrong)} holds an address that is not a no-reply one. GitHub took it "
+            problems.append(f"commit {name[:12]} is the merge GitHub made for this check, and it holds an "
+                            f"address that is not a no-reply one, in its {' and '.join(wrong)}. GitHub took it "
                             "from the account behind the pull request. No clone holds this commit. Stop, tell "
                             "Drew and do not merge with GitHub's button.")
         else:
-            problems.append(f"commit {name[:12]}: its {' and '.join(wrong)} holds an address that is not a "
-                            "no-reply one. If the commit is not pushed, make it again without it. If it is "
-                            "pushed, stop. AGENTS.md says who may accept it and where that is written.")
+            problems.append(f"commit {name[:12]} holds an address that is not a no-reply one, in its "
+                            f"{' and '.join(wrong)}. If the commit is not pushed, make it again without it. If "
+                            "it is pushed, stop. AGENTS.md says who may accept it and where that is written.")
     return problems, count, waived
 
 
@@ -367,12 +367,16 @@ def check_identity(root):
 
     problems, pinned = [], setting("user.email")
     if not pinned or pinned[0] not in ("local", "worktree") or not pinned[1]:
-        outside = f"It would take one from the {pinned[0]} settings" if pinned and pinned[1] else \
-            "Nothing sets one, and Git may make one up from the machine's name"
-        problems.append("this checkout has no address of its own. " + outside + ", which can change without "
-                        "anything here changing. Pin a no-reply address before committing: git config "
-                        "user.email <ID+name@users.noreply.github.com>. AGENTS.md has a line that pins the "
-                        "one a tool already brings.")
+        if not pinned:
+            why = "No setting gives it one, and what Git does then depends on the machine."
+        elif not pinned[1]:
+            why = f"The one in the {pinned[0]} settings is empty."
+        else:
+            why = (f"It would take one from the {pinned[0]} settings, which can change without anything "
+                   "here changing.")
+        problems.append(f"this checkout has no address of its own. {why} Pin a no-reply address before "
+                        "committing: git config user.email <ID+name@users.noreply.github.com>. AGENTS.md "
+                        "has a line that pins the one a tool already brings.")
     sources = {}
     for role in ("author", "committer"):
         line = would_write(role)
