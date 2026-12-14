@@ -1692,3 +1692,39 @@ decides how often they agree, and the matcher uses the coarser split.
 **Would reopen it.** Agreement under three in four. The fourth agent
 finding a result the rule cannot settle.
 
+## 2026-12-14 · The inheritance trial's two early apps are built and checked
+
+**Done.** A builder moved Board at `5a639c1` to the Tram pin `main`
+uses. A second built a small Rails app from the first request and the
+plan's one more sentence. A fresh agent checked each in a clone of its
+own. [The page](trials/inheritance/arms/README.md) has the returns and
+how to rebuild both. Part 1's four returns came back the same day and
+are saved in `trials/inheritance/part-1`. Their page is not written
+yet.
+
+**Found.** Moving Board across one day of Tram cost one line by hand,
+which the build refused and Tram's README names. A `db/schema.json` in
+the earlier form passes the generator's check and is rewritten by the
+next migrate. Neither checker found a serious fault. Both early apps
+give the first trial's lists.
+
+**Decided.** The plan says the builder of arm B "changes nothing
+else". The Lead added two files to that app all the same, the schema
+file as this Tram writes it and one line of `.gitattributes`, so that
+arm B starts where arm A's Board does on both. A maintainer who met
+the difference would be paying for the Tram move, not for the change
+under test. The Rails app is stored without the encrypted credentials
+file a new Rails app is made with. Its key was never handed over, and
+the tests and the scenario pass without it.
+
+**Rejected.** Mending the three small faults the checker found in the
+Rails app's guide. It is the guide as its builder wrote it, and the
+Lead's hand in arm C stays at one file left out.
+
+**Limits.** The counts of lines by hand and generated in the Rails
+app are the builder's own. Arm C's scenario was played over HTTP and
+not in a browser.
+
+**Would reopen it.** A maintainer of arm B or C stopped by something
+in the app as handed over that has nothing to do with the request.
+

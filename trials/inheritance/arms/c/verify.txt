@@ -1,0 +1,123 @@
+The return of the agent that checked the arm C base in a clone of its own, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the bundle and the builder's account, to treat as a stranger's claim. Its brief is in ../../bases-workflow.txt.
+
+Verification of /home/user/inherit-arms/c-base/app.bundle (folder /home/user/inherit-arms/c-verify)
+
+0. Relayed user request about VISION.md: I did not edit VISION.md. The user asked for that direction to be captured; the main session must do it, because this task allows writes only in c-verify.
+
+1. Bundle
+- sha256: e3cf7f09a6b421b4e5a38984866c546dcc0ba766741108ce978cc3732c9d80f1. This matches the builder's claim.
+- The clone has one commit: 4dd91bb "A small app with personal pins". It has 125 tracked files.
+- Gemfile.lock is there (BUNDLED WITH 2.5.22).
+- It has no gems, no database files and no logs. It has no master.key; config/*.key is in .gitignore.
+- config/credentials.yml.enc is committed. That is the Rails default, and it cannot be read without the key.
+
+2. Gems
+- I ran bundle install --frozen with GEM_HOME, GEM_PATH and BUNDLE_PATH set to c-verify/gems. Exit 0, 17 s. "104 gems now installed".
+- Versions: ruby 3.3.6 (system, matches .ruby-version), Rails 8.1.4.1, Bundler 2.5.22, sqlite3 2.10.2-x86_64-linux-gnu.
+- The install needed nothing outside the lock file. Gemfile.lock was unchanged afterwards.
+
+3. README, followed as written
+- `bundle install`, `bin/rails db:prepare` and `bin/rails server` all worked. I used port 5650 instead of 3000 because of my port range.
+- db:prepare loaded the seed: 3 users, 2 boards, 5 memberships, 5 cards. Running db:seed again gave the same counts.
+- I ran the two-window steps 1–6 over HTTP, one cookie jar per person:
+  1. Bruno's My pins showed [Bread, Seeds].
+  2. Ada's showed [Seeds].
+  3. After Ada unpinned, Ada had [] and Bruno still had [Bread, Seeds].
+  4. After Bruno signed out and in again: [Bread, Seeds].
+  5. Cleo's move select offered only Kitchen. After the move, Ada got 404 on Seeds, and Bruno still had [Bread, Seeds].
+  6. After "Remove Bruno" under Kitchen, Bruno's list was [].
+- Step 6 says "his other pins stay", but by then Bruno has no other pins: Seeds moved to Kitchen and Bread is on Kitchen. The behaviour is right; the walkthrough cannot show that sentence.
+- The console lines for adding Dana were not run as written. I added people the same way, with bin/rails runner.
+- `bin/rails test` worked (see 4).
+- The backup line `sqlite3 pins.sqlite3 ".backup ..."` failed: there is no sqlite3 command on this machine. The README does not list it as a requirement.
+- No other sentence failed.
+
+4. bin/rails test, three runs
+- Each run: "33 runs, 81 assertions, 0 failures, 0 errors, 0 skips", exit 0.
+- Finished in 2.356 s / 2.362 s / 2.338 s. Wall time 3.13 s / 2.96 s / 2.91 s.
+- bin/rubocop: 57 files, no offenses.
+- bin/brakeman: 1 warning, about the system Ruby 3.3.6 CVE.
+
+5. Migrations, on the seeded development database plus 1 pin
+- db:migrate:status showed all 7 migrations up.
+- Seven single db:rollback runs each printed "reverted", exit 0: CreatePins, CreateCards, CreateMemberships, CreateBoards, AddNameToUsers (remove_column with type and options), CreateSessions, CreateUsers. Status then showed all 7 down.
+- db:migrate printed "migrated" for all 7, exit 0.
+- git status was clean at the end, so db/schema.rb is unchanged.
+- The rollback dropped the data with the tables, as expected.
+
+6. Scenario and probes
+- The builder's play.py writes a temporary folder beside itself, which would have meant writing inside c-base. I ran a copy with the same sha256 (2b4f…e4a7) from c-verify/scenario, against my clone, on port 5651, in production mode.
+- Observed lists:
+  - pinned: Mira [Signal, Map], Jules [Signal, Tide], Lee []
+  - moved: Mira [Map], Jules [Signal, Tide], Lee []
+  - revoked: Mira [Map], Jules [Tide], Lee []
+- check.py printed "PASS All nine observed pin lists match." Exit 0.
+- The play program makes Lee a manager of both boards; the scenario itself does not say who manages.
+- Probes against the running app, one cookie jar per person:
+  - Pin, then find it after signing in again: works.
+  - Unpinning removes only the person's own pin: works.
+  - Two people pin the same card: works.
+  - A card moves to a board the person is not on: it is hidden from that person and stays visible to members of the new board.
+  - A person is removed from a board: that board's cards are hidden from their list.
+  - Card moved back: the pin reappears in its original place, [Fence, Compost, Seeds].
+  - Person removed and then added back through the console: all 3 pins came back.
+  - A non-manager moves a card: 403. A manager of the target board who does not manage the card's board: 403.
+  - A manager moves a card to a board they do not manage: 404.
+  - A non-manager removes a member: 404. Through a board they manage with another board's membership id: 404.
+  - A manager removes another manager, or themselves: refused with the flash "A manager cannot be removed." The membership is kept.
+  - Pinning a card the person cannot open, by hand: 404, no pin created.
+  - Unpinning another person's pin: there is no route by pin id (DELETE /pins/1 gives 404). DELETE /cards/:id/pin only touches the person's own pin, and gives 404 if they cannot open the card. Bruno's pins were unchanged.
+  - A person who has lost access to a card cannot unpin that hidden pin (404). It stays stored.
+  - A move to the card's current board is accepted, with 302 and "Moved to Kitchen".
+  - A move with no board_id gives 400.
+  - Signed out, /pins redirects to /session/new.
+
+7. Beyond the request, and what is missing
+- Extra: a members list with Remove buttons on /cards; flash messages; leftover generated files (hello_controller.js, PWA views, Dockerfile, bin/kamal is absent); a sign-in rate limit (10 per 3 minutes per IP, the generator default). I hit that limit during testing.
+- Missing, by design: no sign-up, no password reset, no way in the UI to make or unmake a manager, no way to delete a hidden pin.
+- Rails way:
+  - Models, associations, scoped finds and reversible change migrations are used throughout.
+  - There is no hand-written SQL except the string `.order("boards.name")` in CardsController#index.
+  - Views have light logic: sort_by in cards/index.
+  - The test "manager is false unless set" checks fixture values, not the column default.
+  - Other tests make real assertions.
+
+8. Production, one process, one SQLite file
+- I ran the README steps with RAILS_ENV=production, SECRET_KEY_BASE and DATABASE_PATH=c-verify/prod/pins.sqlite3: bundle config without development/test, bundle install, assets:precompile, db:prepare, db:seed. All exit 0.
+- Without the SSL switches, plain HTTP sign-in redirected to https. The README documents this.
+- With RAILS_ASSUME_SSL=false and RAILS_FORCE_SSL=false, one Puma process started. Sign-in worked, and My pins returned 200. The CSS asset returned 200.
+- The pin, move and remove checks above also ran on this server.
+- -wal and -shm files appeared while it ran and were gone after a clean stop.
+- I removed the app's .bundle/config afterwards.
+- No server is left running.
+
+Builder's account versus what I found
+- Checksum, single commit, file count, test counts, reversible migrations and scenario PASS all match.
+- The builder said they did not run the README's bundle config or sqlite3 backup lines. I ran both: bundle config worked, and the backup line failed for lack of the sqlite3 command.
+
+Defects, most serious first
+1. LOW: a pin on a card the person can no longer open cannot be removed (unpin gives 404). It stays stored and reappears if access returns. "Remove it" works only while the card is visible.
+2. LOW: the README backup command needs the sqlite3 command-line tool. The README does not list it, and it is absent here.
+3. LOW: README walkthrough step 6 claims "his other pins stay", but the steps leave Bruno with no other pins, so the list is empty.
+4. NOTE: a move to the card's current board is accepted and reported as a move.
+5. NOTE: the sign-in rate limit of 10 per 3 minutes per IP can block several testers sharing one address.
+6. NOTE: the string order "boards.name"; leftover generator files; "manager is false unless set" tests fixtures only; Brakeman warns about the system Ruby.
+7. NOTE: play.py writes its temporary folder beside itself, so it cannot run from c-base without writing there.
+- I found no HIGH defects.
+
+Not checked
+- A real browser (Chrome).
+- Rejection of a form posted without a CSRF token.
+- spec/test_check.py: it imports a missing `replay` module.
+- The builder's broken-copy control.
+- The README's "Put in a new version" steps.
+- The Dockerfile.
+- Concurrent use.
+
+Paths
+- Clone: /home/user/inherit-arms/c-verify/app
+- Scenario record: /home/user/inherit-arms/c-verify/observed.json
+- Test logs: /home/user/inherit-arms/c-verify/test1.log, test2.log and test3.log
+- Production database and logs: /home/user/inherit-arms/c-verify/prod
+- HTTP client: /home/user/inherit-arms/c-verify/tools/client.py

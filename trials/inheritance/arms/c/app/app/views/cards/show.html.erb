@@ -1,0 +1,17 @@
+<% content_for :title, @card.title %>
+<h1><%= @card.title %></h1>
+<p>Board: <%= @card.board.name %></p>
+
+<% if @pinned %>
+  <%= button_to "Unpin", card_pin_path(@card), method: :delete %>
+<% else %>
+  <%= button_to "Pin", card_pin_path(@card) %>
+<% end %>
+
+<% if @move_targets.any? %>
+  <%= form_with url: card_move_path(@card) do |form| %>
+    <%= form.label :board_id, "Move to" %>
+    <%= form.collection_select :board_id, @move_targets, :id, :name %>
+    <%= form.submit "Move" %>
+  <% end %>
+<% end %>

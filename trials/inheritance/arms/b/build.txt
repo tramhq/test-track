@@ -1,0 +1,86 @@
+The return of the agent that moved Board at the early commit to the current Tram pin, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. Its brief is in ../../bases-workflow.txt.
+
+1. Changes (app/ commit 2 against commit 1: 9 files, +74 -44)
+
+go.mod and go.sum
+- go.mod line 7: github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d -> v0.0.0-20261214014847-7ecde694adb9. This is the version today's board/go.mod has.
+- go.sum: the 2 tram lines were replaced (h1 and go.mod hashes for the new version). go mod tidy changed no other line.
+
+Generated files: 6 files, +70 -40.
+- Changed: app/models/{board,card,membership,pin}_gen.go and internal/router/router_gen.go.
+- New: internal/router/internal/controllers/aliases_gen.go.
+- db/schema.json did not change.
+
+Hand-written code: 1 hunk.
+- app/models/board_access.go line 69, in MoveDestinations:
+  -	return db.Collect(rows, scanBoard)
+  +	return db.Collect(rows, readBoardProjection)
+- What forced it: go build ./... and go vet ./... both gave `app/models/board_access.go:69:26: undefined: scanBoard`. The regenerated board_gen.go renamed scanBoard to readBoardProjection and boardColumns to boardProjection.
+
+Guides: no change.
+- README.md and PINS.md name no Tram version.
+- Every command they name still exists in the new tram --help: routes, generate, generate --check, db:status, db:migrate, test, dev. I did not check the subcommands generate scaffold, generate auth and generate migration.
+
+2. Faults or surprises, left alone
+- No .gitattributes line for the new generated file. Tram's README (module cache, README.md lines 153-160) suggests adding `internal/router/internal/controllers/aliases_gen.go text eol=lf` to .gitattributes. No build, check or test asked for it, so app/.gitattributes is unchanged.
+- The task's replay instructions do not match commit 5a639c1:
+  - trials/pins/README.md has no "Run Board" section.
+  - replay.py and history.py have no BOARD_APP variable. Both hard-code BOARD = <repo root>/board.
+  - So I copied app/ (without .git) to b-base/board for the runs, checked with diff -r that it was identical, and deleted it afterwards.
+- Port workaround: replay.py's server() binds 127.0.0.1:0, which gives a random port outside 5500-5549. I did not edit replay.py or history.py. Instead I ran both through a wrapper, b-base/run/replay_run.py. It imports the trial modules unchanged and rebinds replay.server so its default address is 127.0.0.1:5501.
+- Nothing else noticed in app code.
+
+3. What the move cost
+- Steps where the newer Tram stopped me: 1, the build and vet error above.
+- What I read to get past it: Tram README.md lines 167-177, "Upgrade generated models" ("replace scanDraft and draftColumns with readDraftProjection and draftProjection"). The same file's lines 153-160 cover the router aliases file.
+- Tries: 1. The first edit built.
+
+4. Commands
+Shell setup for all of these: GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome; DATABASE_URL, SOURCE_DATABASE_URL and TRAM_TEST_POSTGRES_URL unset.
+- go tool tram generate --check: no output. Exit 0.
+- go vet ./...: no output. Exit 0.
+- gofmt -l .: no output. Exit 0.
+- go tool tram test: exit 0. Last lines:
+  ok example.com/board/app/controllers 1.043s
+  ok example.com/board/apptest 0.282s
+  All other packages show "[no test files]", including internal/router/internal/controllers.
+- Replay (5a639c1's replay.py, through the wrapper, playwright 1.62.0, Chrome 158.0.8127.88): exit 0. Last lines:
+  live.json PASS All nine observed pin lists match. Review the capture separately.
+  live return, sign-in, direct reads and personal unpin passed
+  restart.json PASS All nine observed pin lists match. Review the capture separately.
+  restart return, sign-in, direct reads and personal unpin passed
+  Expected rejection: FAIL moved for Mira expected ['Map'], got ['Map', 'Signal']
+  hidden.json PASS All nine observed pin lists match. Review the capture separately.
+  Expected rejection: hidden Signal in three responses despite matching titles
+- History (5a639c1's history.py, through the same wrapper): exit 0. Last lines:
+  Mira /pins restored and refreshed
+  Mira /cards/2 restored and refreshed
+  Mira /cards restored and refreshed
+  Jules /pins restored and refreshed
+  Jules /cards/2 restored and refreshed
+  Jules /cards restored and refreshed
+  Jules /boards restored and refreshed
+- Afterwards nothing was listening on 5500-5549. Only defunct chrome zombie entries were left; no live server.
+
+5. Not done or not verified
+- The replay used a port wrapper, not the scripts' own random port.
+- The Fizzy comparison (replay-fizzy) and check.py on its own were not run.
+- go mod tidy was run once before and once after generate. Nothing beyond go.mod and go.sum was reviewed for deploy or rollback.
+- I did not run PostgreSQL tests: TRAM_TEST_POSTGRES_URL was unset.
+- The relayed user request asks for a direction to be recorded in VISION.md. That is not part of this step, and I made no VISION.md change. It is left for the main session.
+- Nothing was pushed.
+
+6. Paths and checksums
+- app/: /home/user/inherit-arms/b-base/app
+  - commit 2f841b6: "Board at the early commit, unchanged"
+  - commit fe25cd9: "Move to the current Tram version"
+- handover/: /home/user/inherit-arms/b-base/handover. One commit, ba6c632efbddf8d0c80c92bcb9ac6fc00d4ad7b4, "Board with personal pins". Its tree is identical to app/ HEAD.
+- base.patch: /home/user/inherit-arms/b-base/base.patch, sha256 8dcb713ce4f4c1f414ecc4eb081d623228431da32df4bd65b5e33360a2af4bc3
+- Other files:
+  - Replay logs: /home/user/inherit-arms/b-base/run/replay.log and /home/user/inherit-arms/b-base/run/history.log
+  - Wrapper: /home/user/inherit-arms/b-base/run/replay_run.py
+  - Captures: /home/user/inherit-arms/b-base/.local/tram.ngaw9qni
+  - Repository clone: /home/user/inherit-arms/b-base/repo
+  - Trial files: /home/user/inherit-arms/b-base/trials/pins
+  - Python environment: /home/user/inherit-arms/b-base/venv

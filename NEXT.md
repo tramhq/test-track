@@ -145,8 +145,8 @@ new pin. [Next step](#next-step) has the first of the three.
 ## In flight
 
 **`trial/inheritance` holds the run for Drew's question on what
-inheriting a feature costs. Part 1 is running and nothing has
-returned.** On 14 December 2026 Drew
+inheriting a feature costs. Part 1 has come back and the two early
+apps are stored. No maintainer has started.** On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
@@ -164,20 +164,20 @@ one more change to personal pins, an order of one's own, made three
 times by two maintainers each: in Board as it is, in Board when pins
 were its only feature, and in a small Rails app. Each copy is judged
 after the change, through an upgrade and after a rollback.
-**Part 1 was started on 14 December 2026:** two readers who do not
-see each other list the mechanisms, a third matches the lists against
-the source, and one more agent applies the plan's rule for the
-recommendation to made-up results, because nobody has read the third
-version afresh. [The script](trials/inheritance/part-1-workflow.txt)
-has all four briefs. If you arrive and `trials/inheritance/machinery.md`
-does not exist, Part 1 did not come back: start the script again from
-an empty folder. **The two base apps of Part 2 were started the same day:** a builder
-moves Board at `5a639c1` to the current pin, another builds the Rails
-app from the first request, and a fresh agent checks each.
-[That script](trials/inheritance/bases-workflow.txt) has the four
-briefs. The agents work in `/home/user/inherit-arms`, outside this
-repository, and nothing of theirs is here until the folder
-`trials/inheritance/arms` exists. The judging program is written
+**Part 1 came back on 14 December 2026.** Two readers who did not
+see each other listed the mechanisms, a third matched the lists
+against the source, and one more agent applied the plan's rule for
+the recommendation to made-up results. Their four returns are in
+[trials/inheritance/part-1](trials/inheritance/part-1/match.txt) as
+returned, and [the script](trials/inheritance/part-1-workflow.txt) has
+the briefs. If you arrive and `trials/inheritance/machinery.md` does
+not exist, the Lead's page on them is still to write: the matcher's
+return has the table, and the rule tester's return says where the
+plan's rule has holes. **The two early apps of Part 2 are built,
+checked and stored.** [Their page](trials/inheritance/arms/README.md)
+says how each was made, what a second agent saw, and the two places
+where the Lead departed from the plan's wording.
+The judging program is written
 before any maintainer starts. Drew asked that the three steps under
 [Next step](#next-step) keep moving, so this comes beside them.
 

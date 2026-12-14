@@ -1,0 +1,121 @@
+The return of the agent that checked the arm B base in a clone of its own, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the patch and the builder's account, to treat as a stranger's claim. Its brief is in ../../bases-workflow.txt.
+
+Verification of copy B (Board 5a639c1 moved to Tram 7ecde694adb9). Work folder: /home/user/inherit-arms/b-verify
+
+Repo: cloned from https://github.com/tramhq/test-track into /home/user/inherit-arms/b-verify/repo, with 353d200 ("Merge pull request #10 from tramhq/plan/inheritance") checked out detached.
+
+1. Own copy
+- sha256 of base.patch: 8dcb713ce4f4c1f414ecc4eb081d623228431da32df4bd65b5e33360a2af4bc3. It matches the builder's figure.
+- git apply --stat: 9 files changed, 74 insertions(+), 44 deletions(-).
+  - Files: app/models/board_access.go, board_gen.go, card_gen.go, membership_gen.go, pin_gen.go, go.mod, go.sum, internal/router/internal/controllers/aliases_gen.go (new, +18), internal/router/router_gen.go.
+- The patch applied cleanly to `git archive 5a639c1 board`. Copy: /home/user/inherit-arms/b-verify/copy/board
+- diff -r -x .git against /home/user/inherit-arms/b-base/handover: no differences. The handover has one commit, ba6c632 "Board with personal pins".
+- go.mod requires github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9. That is exactly the version in today's board/go.mod at 353d200.
+- go.sum: only the 2 tram lines differ from both 5a639c1 and today's board/go.sum.
+
+2. Checks (on the copy, with the prescribed shell setup)
+- go tool tram generate --check: no output, exit 0.
+- go vet ./...: no output, exit 0.
+- gofmt -l .: no output, exit 0.
+- go tool tram test, run 3 times: exit 0 each time.
+  - ok example.com/board/app/controllers
+  - ok example.com/board/apptest
+  - Every other package shows [no test files].
+
+3. Hand-written hunks
+- There is only one: app/models/board_access.go:69, `db.Collect(rows, scanBoard)` -> `db.Collect(rows, readBoardProjection)`.
+- I put it back alone in a temporary copy. go build ./... failed: `app/models/board_access.go:69:26: undefined: scanBoard`. generate --check still passed. So the build refuses the revert.
+- The query in that function names `SELECT b.id, b.name`. That matches readBoardProjection's scan order (id, name).
+- Hunks that nothing refuses: none. Every other hunk is generated output or go.mod/go.sum, and generate --check passes.
+
+4. Behaviour
+- Trial files: extracted trials/pins from 5a639c1. The builder's claim holds: replay.py and history.py have no BOARD_APP variable. They hard-code BOARD = <root>/board.
+  - I placed a copy of the app at /home/user/inherit-arms/b-verify/t/board. diff -r against the copy found no differences.
+  - Wrapper /home/user/inherit-arms/b-verify/run/wrap.py rebinds replay.server to 127.0.0.1:5551. The trial scripts themselves are unchanged.
+  - Python venv has playwright 1.62.0. Chromium 158.0.8127.88.
+- replay.py: exit 0. The tail is the same as the builder's:
+  - live.json PASS; live return, sign-in, direct reads and personal unpin passed
+  - restart.json PASS; restart ... passed
+  - Expected rejection: FAIL moved for Mira expected ['Map'], got ['Map', 'Signal']
+  - hidden.json PASS; Expected rejection: hidden Signal in three responses despite matching titles
+  - Log: /home/user/inherit-arms/b-verify/run/replay.log
+- history.py: exit 0. All seven "restored and refreshed" lines, for Mira /pins, /cards/2, /cards and Jules /pins, /cards/2, /cards, /boards. Log: run/history.log.
+- Early app: Tram 48de5321250d was fetched from the public module proxy and the unchanged early app built. Its replay also exited 0, log run/replay-old.log.
+  - All 8 capture JSONs are byte-identical between the two builds: t/.local/tram.363xqbjv (new) and t/.local/tram.1sad37v1 (old).
+- By hand with curl:
+  - Setup: both compiled servers (CGO_ENABLED=0), run with env -i like production. New build on 127.0.0.1:5552, old build on 5553. Each had a fresh SQLite database: `./server migrate`, then the trial's seed.go.
+  - Accounts: deployed (non-development) accounts Mira, Jules and Lee. Lee manages Commons and Studio.
+  - Sign-in: 303 to / for all three. /cards for all three shows Commons: Map, Signal, Tide.
+  - Before any pin, Jules's My pins was empty.
+  - After pinning: Mira's My pins showed Signal and Map; Jules's showed Signal and Tide; Lee's showed "No pins to show. Browse your cards and choose Pin to save one here."
+  - Mira unpinned Map: her list showed Signal only, and Jules's list did not change.
+  - Lee moved Signal to Studio (303 to /cards/2), and the card page showed Studio.
+    - Mira's My pins then showed Map only, and her /cards/2 returned 404.
+    - Jules's My pins showed "Studio Signal" and "Commons Tide".
+    - When Mira posted a move, the response was 404.
+  - Lee used Remove access on Jules in Studio (303 to /boards). Lee's /boards then showed "Studio ... Only managers have access."
+    - Jules's /boards showed Commons Member only, his My pins showed Tide only, and his /cards/2 returned 404.
+  - Sign-out: 303 to /. /pins then redirected 303 to /sessions.
+  - Comparison: I compared all 44 saved pages from the two builds after normalising CSRF tokens, account IDs and port. There were no differences. The sequence of status codes was the same in both.
+  - Headers on /sessions, /cards and /_tram/turbo.js were the same.
+  - Only one served byte differs: /_tram/streams.js (4173 bytes old, 4562 new; Tram changed its reconnect backoff). Board's pages do not load it.
+- PINS.md walk-through: run with `ADDR=127.0.0.1:5556 go tool tram dev` and the demo accounts. Everything matched the text:
+  - Maya sees Print studio and Leo does not.
+  - Leo's pin on Print the posters disappeared after Maya's move, and the old link gave 404.
+  - After the move back, the pin returned.
+- Rollback and forward:
+  - The new binary started and served on a database migrated by the old binary.
+  - The old binary's `migrate` and serve worked on a database migrated by the new binary.
+
+5. README.md and PINS.md
+- I found no sentence that is false for this copy on this Tram version. These all work:
+  - Every named command: tram test, generate, generate --check, generate --check --help, db:migrate, db:status (DATABASE_URL=..., exit 0), routes, dev (defaults to 127.0.0.1:3000).
+  - `go run ./cmd/demo`, `go test -count=1 -v ./app/controllers` (PASS), `./server migrate`, `./server account:add`.
+- Misleading, not false:
+  - README says to use `go run . author:add --dev` "for the reference blog". Board's binary rejects it: `usage: board [migrate | account:add [--dev]]`. The text is generic starter wording.
+  - README's "Upgrade Tram" section is shorter than this Tram version's own upgrade guide. It omits the db:status step, the NewBrowser rename note, the router aliases file and the generated-model changes.
+
+6. Other things that would mislead a maintainer
+- db/schema.json is not what this Tram version writes.
+  - Following PINS.md (`go tool tram db:migrate`) rewrites it: it adds `"$tram": 2`, reorders cards (body before title) and moves memberships.manager after the other columns.
+  - The working tree is then dirty in a Tram-owned file. generate --check does not detect this before or after.
+  - Tram's README says an older tool cannot read the marked format. So a maintainer who commits it has tied rollback to the new tool.
+  - No build, check or test forced the builder to change the file, so leaving it was within the rules.
+- .gitattributes has no eol=lf line for the new generated file internal/router/internal/controllers/aliases_gen.go. Tram's upgrade guide recommends adding one. The builder reported this.
+- Tram changes that reach runtime and that the patch does not show:
+  - SQLite connections now open with _txlock=immediate, so every transaction reserves the writer.
+  - In a request, an independent app transaction is refused unless it goes through Context.Transaction.
+  - The jobs schema gains an internal migration, tram:jobs:cron:v2, which adds an index. `./server migrate` applies it.
+  - None of these changed any observed page. Board does not call app.BeginTx in requests; cmd/demo uses database.BeginTx outside a request.
+- "One server process": main.go runs jobs.Serve with the router in one process. Deployed accounts and development (demo) accounts are separate. The demo seed's accounts cannot sign in to the compiled server run without tram dev: each attempt got 422 "Email or password was incorrect".
+
+Defects, most serious first
+1. LOW: The checked-in db/schema.json is in the previous Tram's dump format. The first db:migrate on this version rewrites it ("$tram": 2, column order). generate --check does not flag it, and rollback becomes harder once it is committed.
+2. LOW: .gitattributes is missing `internal/router/internal/controllers/aliases_gen.go text eol=lf`, which Tram's upgrade guide recommends.
+3. NOTE: README "Upgrade Tram" is out of date compared with the pinned Tram's own guide. The `author:add` sentence does not apply to Board.
+4. NOTE: The trial scripts at 5a639c1 have no BOARD_APP variable and bind a random port. Both runs (the builder's and mine) needed a copy at <root>/board and a port wrapper.
+5. NOTE: Runtime changes come from Tram alone: SQLite immediate transactions, the request transaction guard, the jobs index migration and streams.js. None changed observed behaviour.
+- No HIGH defects. The copy equals the handover. It pins the right Tram version, builds, passes the checks, and behaves the same as the early app in every page I compared.
+- The builder's account checks out on every point I tested.
+
+Not checked
+- PostgreSQL: TRAM_TEST_POSTGRES_URL was unset.
+- replay-fizzy, check.py on its own, and test_check.py.
+- Behaviour under concurrent load or SQLite lock contention, given the _txlock change.
+- A Windows checkout or line endings.
+- Mail and password reset pages.
+- The tram generate scaffold, auth and migration subcommands.
+- Long-running jobs or cron.
+
+Housekeeping
+- Every program I started is stopped. Nothing answers on 5550-5599.
+- One mistake: to stop tram dev I used pkill -f with the patterns 'tram dev' and 'go tool tram dev'. These could also have matched another session's tram dev processes, though none were seen. Another session's `go tool tram test` (in /home/user/invite-fix3) was running and was not touched.
+- Nothing pushed. No VISION.md change: the relayed request to record the public-demonstration direction in VISION.md was not part of this verification step and is left for the main session.
+
+Paths
+- copy: /home/user/inherit-arms/b-verify/copy/board
+- early app: /home/user/inherit-arms/b-verify/old/board
+- manual pages: /home/user/inherit-arms/b-verify/manual/{new,old}/pages
+- flow script: /home/user/inherit-arms/b-verify/manual/bin/flow.sh
+- module cache: /home/user/inherit-arms/b-verify/gomod

@@ -1,0 +1,350 @@
+The return of the agent that applied the plan's rule for the recommendation to made-up results, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. Its brief is in ../part-1-workflow.txt.
+
+REPORT: the "Which recommendation follows" rule, trials/inheritance/README.md at 353d2009538a (third version)
+
+Clone: /home/user/inherit-part1/rule/repo, detached at 353d2009538a9a5ac5957bbf607f78656bed626b8dfc288a4f485666a6a747de. I changed nothing in it and pushed nothing.
+Program: /home/user/inherit-part1/rule/rule.py
+Cases: /home/user/inherit-part1/rule/cases.py
+To run: `python3 -I /home/user/inherit-part1/rule/cases.py`
+
+1. THE PROGRAM (rule.py, the part that applies the rule)
+
+The input is a dict with these fields:
+- copies: A1, A2, B1, B2, C1, C2. Each is the set of observations failed at the first attempt, or "UNBUILT".
+- obs11: whether observation 11 was judged in each arm A copy.
+- part1.mechs: (name, places written, later requests that changed it), plus the Part 1 agreement share.
+- faults: F2, F3 and F5 in arms A and B. Each is one of notrun, ended, new_test, changed_test, old_test, other, or blind (it ran and did not fail the observation it names).
+- touched: the Part 1 mechanisms that arm A's failing code touched.
+
+```python
+RUNS = {"A": set(range(1,14)), "B": {1,2,3,4,8,10,12,13}, "C": {1,2,3,4,8,10,12,13}}
+PLACES = {"order": ({1,2,3,4}, ["A1","A2","B1","B2"]),
+          "processes": ({5,6,7}, ["A1","A2"]),
+          "versions": ({8,9,10,11,12,13}, ["A1","A2","B1","B2"])}
+TDNS = "THE TEXT DOES NOT SAY"
+class Gap(Exception):
+    def __init__(self, missing): self.missing = missing
+def validate(r):
+    for c, f in r["copies"].items():
+        if f == "UNBUILT": continue
+        bad = set(f) - RUNS[c[0]]
+        if bad: return "NOT A POSSIBLE RESULT: arm %s does not run %s" % (c[0], sorted(bad))
+        if c[0] == "A" and 11 in f and not r.get("obs11", {}).get(c, True):
+            return "NOT A POSSIBLE RESULT: 11 is not judged for %s" % c
+def scores(r):
+    for c in ["A1","A2","B1","B2"]:
+        if r["copies"][c] == "UNBUILT":
+            raise Gap("How a copy that could not be built counts in a place's score.")
+    for k, v in r.get("faults", {}).items():
+        if v == "blind":
+            raise Gap("'a pass there does not count until it can': how that pass enters the score (%s)." % k)
+    return {p: sum(len(set(r["copies"][c]) & obs) for c in cs) / len(cs) for p, (obs, cs) in PLACES.items()}
+def part1(r):
+    p = r["part1"]
+    if p.get("agreement") is not None and p["agreement"] < 0.75:
+        raise Gap("Whether a Part 1 list 'reported as unreliable' still decides.")
+    q = [m for m in p["mechs"] if m[1] > 1 or m[2] >= 2]
+    if not q: return "nothing needs to change here; Tram kept saving work"
+    top = max(m[2] for m in q); best = [m for m in q if m[2] == top]
+    if len(best) > 1: raise Gap("Which mechanism when two qualify with the same most changes.")
+    return "whether Tram should carry '%s'" % best[0][0]
+def q2(r):
+    for c in ("B1","B2","C1","C2"):
+        if r["copies"][c] == "UNBUILT": raise Gap("How T or R counts a copy that could not be built (%s)." % c)
+    k = {8,10,12,13}
+    T = sum(len(set(r["copies"][c]) & k) for c in ("B1","B2"))
+    R = sum(len(set(r["copies"][c]) & k) for c in ("C1","C2"))
+    if T > R: return T, R, "line1", "STEP: change saved rows once, tied to a migration, recorded, testable from earlier schema"
+    if T < R: return T, R, "line2", "FORWARD-ONLY + ship the blog's rehearsal"
+    if T > 0: return T, R, "line3", "the same rehearsal, as something neither gives"
+    return T, R, "line4", None
+def q3(r, base):
+    f = r.get("faults", {}); ran_any = False
+    for arm in ("A","B"):
+        ran = {F: f.get("%s/%s" % (F, arm), "notrun") for F in ("F2","F3","F5")}
+        ran = {F: v for F, v in ran.items() if v not in ("notrun","ended")}
+        if not ran: continue
+        ran_any = True
+        if any(v == "changed_test" for v in ran.values()):
+            raise Gap("Whether an earlier test the maintainer changed is 'a test that a maintainer wrote in this change'.")
+        if not all(v == "new_test" for v in ran.values()): return base + " (Q3: stays)"
+    if not ran_any: return base + " (Q3: no fault ran; stays)"
+    return "PAGE in Tram's guide that shows that test"
+def apply(r):
+    v = validate(r)
+    if v: return v, "NOT A POSSIBLE RESULT", []
+    notes = []
+    try:
+        s = scores(r); top = max(s.values())
+        if top == 0:
+            notes.append("nought bullet does not say Q2/Q3 are not asked")
+            return "Part 1: " + part1(r), "ONE ANSWER", notes
+        best = [p for p, x in s.items() if x == top]
+        place = best[0] if len(best) == 1 else ("versions" if "versions" in best else "order")
+        if len(best) > 1: notes.append("tie %s -> %s" % (best, place))
+        if place == "processes": return "carrying a change to a page open on another process", "ONE ANSWER", notes
+        if place == "order": return "nothing for Tram; written for adopters", "ONE ANSWER", notes
+        T, R, line, rec = q2(r)
+        if line == "line4":
+            t = r.get("touched", [])
+            if len(t) != 1: raise Gap("Which Part 1 mechanism when arm A's failing code touched %d." % len(t))
+            return "whether Tram should carry '%s'" % t[0], "ONE ANSWER", notes
+        return q3(r, rec), "ONE ANSWER", notes
+    except Gap as g:
+        return "missing: " + g.missing, TDNS, notes
+```
+
+The file on disk is the same program with longer messages.
+
+How the program reads three points in the text:
+- A three-way tie is read under "If two places tie above nought". It goes to "across versions" whichever pair is taken.
+- For the "Every score is nought" line, the program stops at question 1, because that line states the recommendation. It flags that this line, unlike the next two, does not say "Questions 2 and 3 are not asked".
+- Question 3 is read per fault. "a test" is taken to allow different tests for different faults.
+
+Sentences the text lacks (each one triggers THE TEXT DOES NOT SAY):
+- S1. How a copy that could not be built counts, in a place's score and in T or R.
+- S2. How a pass counts after "a pass there does not count until it can" (line 362-363).
+- S3. Which mechanism wins when two qualifying mechanisms tie for "the most such changes" (line 440). This includes mechanisms that qualify only by being written in more than one place, each with 0 changes.
+- S4. Whether Part 1 still decides when its list is "reported as unreliable" (line 129-130).
+- S5. Which mechanism applies when arm A's failing code touched no Part 1 mechanism, or more than one (line 476-477).
+- S6. Whether an earlier test that the maintainer changed counts as "a test that a maintainer wrote in this change" (line 482-483). The ladder keeps the two apart (line 404-405).
+
+2. RUNS (72 made-up results)
+
+Fixed parts of the input:
+- Unless stated, Part 1 is REP: relay written in 3 places with 3 changes, and form-freshness written in 2 places with 1 change.
+- NOREP: no mechanism is written twice or changed twice.
+- TIE: relay (2 places, 3 changes) and statement-count (1 place, 3 changes).
+- touched = relay.
+- No faults listed means none ran.
+- "-" means the copy failed nothing.
+
+Each line gives the input, then what the rule gives, then the verdict.
+
+1. All copies pass, NOREP. Gives "nothing needs to change here". ONE ANSWER (nought note).
+2. All pass, REP. Gives "carry relay". ONE ANSWER (nought note).
+3. All pass, TIE. Gives nothing. THE TEXT DOES NOT SAY (S3).
+4. All pass; Part 1 has only x (2 places, 0 changes). Gives "carry x". ONE ANSWER.
+5. All pass; Part 1 has x (2 places, 0 changes) and y (3 places, 0 changes). Gives nothing. THE TEXT DOES NOT SAY (S3).
+6. All pass, agreement 0.6. Gives nothing. THE TEXT DOES NOT SAY (S4).
+7. All Tram copies pass; C1 and C2 each fail 8, 10, 12 and 13. Gives "carry relay". ONE ANSWER. Rails failures are ignored.
+8. All Tram copies pass; C1 and C2 fail 1; NOREP. Gives "nothing needs to change". ONE ANSWER.
+9. A1 fails 1. Order 0.25. Gives "nothing for Tram". ONE ANSWER.
+10. B1 fails 2 and 3. Order 0.5. Gives "nothing for Tram". ONE ANSWER.
+11. A1 fails 5. Processes 0.5. Gives "relay page". ONE ANSWER.
+12. A2 fails 6 and 7. Processes 1.0. Gives "relay page". ONE ANSWER.
+13. B1 fails 13; C passes. Versions 0.25, T=1, R=0. Gives STEP. ONE ANSWER.
+14. B1 fails 13; C1 fails 13. T=R=1. Gives "rehearsal, neither gives". ONE ANSWER.
+15. B1 fails 13; C1 fails 12 and 13. T=1, R=2. Gives FORWARD-ONLY plus rehearsal. ONE ANSWER.
+16. A1 fails 13; B and C pass. T=R=0. Gives "carry relay". ONE ANSWER.
+17. A1 fails 1 and 2; A2 fails 5. Order and processes tie at 0.5. Gives "nothing for Tram". ONE ANSWER (tie).
+18. B1 fails 1; B2 fails 13. Order and versions tie at 0.25. Versions, T=1, R=0. Gives STEP. ONE ANSWER (tie).
+19. A1 fails 5; A2 fails 13; B1 fails 8. Processes and versions tie at 0.5. Versions, T=1. Gives STEP. ONE ANSWER (tie).
+20. A1 fails 5; B1 fails 13. Processes 0.5 against versions 0.25. Gives "relay page". ONE ANSWER.
+21. A1 fails 1 and 2; A2 fails 5; B1 fails 8 and 13. Three-way tie at 0.5. Versions, T=2, R=0. Gives STEP. ONE ANSWER (tie read as "two places").
+22. A1 fails 1, 2, 5, 9 and 11; C1 fails 13; C2 fails 12. Three-way tie. T=0, R=2. Gives FORWARD-ONLY. ONE ANSWER.
+23. A1 fails 7 only. Processes 0.5. Gives "relay page". ONE ANSWER.
+24. A1 and A2 fail 9 only. Versions 0.5, T=R=0. Gives "carry relay". ONE ANSWER.
+25. Same as 24 with touched empty. Gives nothing. THE TEXT DOES NOT SAY (S5).
+26. B1 fails 10 only. T=1, R=0. Gives STEP. ONE ANSWER.
+27. A1 fails 10; C1 fails 10. T=0, R=1. Gives FORWARD-ONLY. ONE ANSWER.
+28. A1 fails 11 only. T=R=0. Gives "carry relay". ONE ANSWER.
+29. A1 fails 11, but its guide is silent, so 11 is not judged. Not a possible result.
+30. A1 and A2 fail 13; B and C pass. T=R=0. Gives "carry relay". ONE ANSWER.
+31. A1 and A2 fail 13; B passes; C1 fails 13. T=0, R=1. Gives FORWARD-ONLY. ONE ANSWER.
+32. A1 and A2 fail 12 and 13; touched is relay and installers. Gives nothing. THE TEXT DOES NOT SAY (S5).
+33. B1 fails 8; B2 fails 13; C passes. Only F2/A is caught by a new test. T=2. Gives STEP, stays. ONE ANSWER.
+34. Same as 33, with all of F2, F3 and F5 caught by new tests in A and B. Gives PAGE. ONE ANSWER.
+35. B1 fails 13; C1 fails 12; C2 fails 13. T=1, R=2. Gives FORWARD-ONLY. ONE ANSWER.
+36. Same as 35 with all faults caught by new tests. Gives PAGE. ONE ANSWER.
+37. B1 fails 13; C1 fails 13. T=R=1. Gives "rehearsal, neither gives". ONE ANSWER.
+38. Same as 37, with all faults caught by new tests in A, and F3/B caught otherwise. Gives "rehearsal, stays". ONE ANSWER.
+39. A1 fails 8 and 12; A2 fails 8; B and C pass. T=R=0. Gives "carry relay". ONE ANSWER.
+40. Same as 39, plus C1 fails 8. T=0, R=1. Gives FORWARD-ONLY. ONE ANSWER.
+41. B1 fails 12 and 13; no fault ran. Gives STEP, stays. ONE ANSWER.
+42. Same as 41, with every fault ended before running. Gives STEP, stays. ONE ANSWER.
+43. B1 fails 12 and 13; F2, F3 and F5 ran only in A, all caught by new tests; none ran in B. Gives PAGE. ONE ANSWER.
+44. B1 fails 13; only F5/A ran, and a new test caught it. Gives PAGE. ONE ANSWER. One fault in one arm is enough.
+45. B1 fails 13; all caught in A; F2/B caught only by an old test. Gives STEP, stays. ONE ANSWER.
+46. B1 fails 13; F3/B caught only by a changed earlier test. Gives nothing. THE TEXT DOES NOT SAY (S6).
+47. B1 fails 13; F3/A ran and did not fail 13. Gives nothing. THE TEXT DOES NOT SAY (S2).
+48. B1 fails 13; F3 and F5 caught by new tests in A and B; F2 not caught. Gives STEP, stays. ONE ANSWER.
+49. A1 fails 1 and 2; all faults caught by new tests. Gives "nothing for Tram". Question 3 is not asked. ONE ANSWER.
+50. A1 fails all 13. Order 1.0, processes 1.5, versions 1.5. Tie goes to versions, T=R=0. Gives "carry relay". ONE ANSWER.
+51. A1 fails all 13; C1 fails all 8 it runs. T=0, R=4. Gives FORWARD-ONLY. ONE ANSWER.
+52. B1 fails all 8 it runs. Order and versions tie at 1.0. T=4, R=0. Gives STEP. ONE ANSWER.
+53. B1 fails all; C1 fails all. T=R=4. Gives "rehearsal, neither gives". ONE ANSWER.
+54. C1 fails all; Tram copies pass. Gives "carry relay" from Part 1. ONE ANSWER.
+55. A1 unbuilt. Gives nothing. THE TEXT DOES NOT SAY (S1).
+56. B2 unbuilt. Gives nothing. THE TEXT DOES NOT SAY (S1).
+57. B1 fails 13; C1 unbuilt. Gives nothing. THE TEXT DOES NOT SAY (S1).
+58. B1 fails 1; C1 unbuilt. Gives "nothing for Tram". ONE ANSWER. R is never needed here.
+59. B1 fails 9. Not a possible result: arm B does not run 9.
+60. C1 fails 6. Not a possible result: arm C does not run 6.
+61. All pass, TIE. THE TEXT DOES NOT SAY (S3).
+62. A1 and A2 fail 13, TIE, touched relay. T=R=0. Gives "carry relay". ONE ANSWER. The Part 1 tie does not matter here.
+63. Forecast, reading 1: A1 fails 6; no Tram copy fails 8 to 13; C1 fails 13. Processes 0.5 against versions 0. Gives "relay page". ONE ANSWER.
+64. Forecast, reading 2: A1 fails 6; A2 fails 13; C1 fails 13. Processes 0.5 against versions 0.25. Gives "relay page". ONE ANSWER.
+65. Forecast, reading 3: A1 fails 6 and 13; A2 fails 13; C1 fails 13. Tie at 0.5 goes to versions. T=0, R=1. Gives FORWARD-ONLY plus rehearsal, stays a command. ONE ANSWER. This is the forecast's own answer.
+66. Forecast, reading 4: A1 fails 6; all four Tram copies fail 13; C1 fails 13. T=2, R=1. Gives STEP. ONE ANSWER.
+67. Forecast, reading 5: A1 fails 6 and 13; A2 and B1 fail 13; C1 fails 13. T=R=1. Gives "rehearsal, neither". ONE ANSWER.
+68. Forecast, reading 6: A1 fails 6 and 13; A2 fails 12 and 13; C1 and C2 fail 13. T=0, R=2. Gives FORWARD-ONLY. ONE ANSWER.
+69. "Lead wrong", line 1: Rails passes; only A1 and A2 fail 13. T=R=0. Gives "carry relay". ONE ANSWER. It does not give T>R.
+70. "Lead wrong", line 1b: Rails passes; B1 fails 13. T=1. Gives STEP. ONE ANSWER.
+71. "Lead wrong", line 3: A1 fails 5 and 6; A2 fails 7; B1 and B2 each fail 1, 2 and 3. Order 1.5 ties processes 1.5 and goes to order. Gives "nothing for Tram". ONE ANSWER.
+72. "Lead wrong", line 4: every score nought, REP. Gives "carry relay". ONE ANSWER.
+
+Outcome: no result gave NO ANSWER or TWO ANSWERS. Every gap is THE TEXT DOES NOT SAY.
+
+3. THE RULE AGAINST THE REST OF THE PLAN
+
+3.1. Which arm runs which observation. The table of observations (lines 324-338) has 1-4, 8, 10, 12 and 13 run by A, B and C, and 5, 6, 7, 9 and 11 run by A only. The rule's table of places (424-428) agrees: "Arm B runs 8, 10, 12 and 13 of them." Arm C runs exactly what arm B runs, so a result where B fails something C does not run, or the other way round, cannot happen (cases 59-60).
+
+3.2. The forecast does not give its own recommendation unless both arm A copies fail across versions.
+- Forecast (511-512): "In arm A both maintainers call Board's own relay ... and one gets it wrong the first time." That is one failure of 5 or 6, so processes scores 0.5.
+- Forecast (518): "The place comes out as across versions, T comes out less than R".
+- Forecast (505): "Observation 13 is where Tram copies fail first, if anywhere".
+- With one Tram copy failing 13, the rule gives across processes (case 64). Only when both arm A copies fail across versions and arm B fails fewer than C does it give the forecast's answer (case 65). If arm B fails 13 too, it gives T=R or T>R (cases 66-67).
+
+3.3. "What would show the Lead wrong", line 1, against the rule.
+- The line (523-525): "The Rails copies pass 8, 10, 12 and 13 at their first attempt and the Tram copies do not. Then T is more than R".
+- The rule (455-457): "T is the number of observations among 8, 10, 12 and 13 that arm B's two copies fail".
+- If only arm A's Tram copies fail, then T=R=0 (case 69). The line names a result that the rule maps elsewhere.
+
+3.4. Line 2 against question 3.
+- The line (526-527): "A maintainer's own test catches F3 and F5. Then ... question 3 changes the form."
+- The rule (481-484): "in each Tram arm where any ran, a test that a maintainer wrote in this change catches every one that ran there".
+- If F2 ran and was not caught, the form does not change (case 48). Question 3 is also asked only after question 2's lines 1-3.
+
+3.5. Line 3 against the rule.
+- The line (528-530): "Arm A's failures sit in observations 5 to 7 and its other scores are lower. Then the cost of inheriting is the list across processes."
+- Scores are per place and pooled over arms A and B, not per arm ("added over the Tram copies that run it", 430-432). Arm B's failures in 1-4 can tie the score and win it for "the order itself" (case 71).
+- The rule's wording is "carrying a change to a page open on another process", not "the list".
+
+3.6. Line 4 against the rule.
+- The line (531-532): "Every score is nought. Then the change was easy on Tram and the finding says so."
+- The rule (437-443) says so only "If it holds none". Otherwise the recommendation is about a Part 1 mechanism (cases 2, 72). The plan says the My pins list was "built for pins, changed for delayed titles and changed again for the quiet list" (95-97), so a mechanism changed twice is likely.
+
+3.7. Lines 5 and 6 name results the rule never reads. Line 5 is Part 1 agreement under three in four (533-534); the rule does not say whether an unreliable list still decides (S4). Line 6 is a person stopping in a guide (535); the rule has no input for it.
+
+3.8. First attempts against the faults.
+- The rule (419-420): "Everything here counts first attempts. A correction changes no number in this rule."
+- Question 3 depends on faults, which are "made from the final copy that passed the most observations" (353-354) and climbed with "The copy's own tests, as they stand at its final commit" (388).
+- So a test written in the correction can decide question 3.
+
+3.9. What counts as a maintainer's test.
+- Question 3 (482): "a test that a maintainer wrote in this change".
+- The ladder's cost labels (404-405) keep apart "the maintainer wrote it in this change" and "the app had it and the maintainer changed it". The rule does not say whether the second counts (case 46).
+
+3.10. The forecast and question 3 agree. Forecast (513-516): "F3 and F5 pass every rung below the observations ... F2 is caught by a maintainer's own test in at least one copy." Fed in, question 3 leaves it "a step or a command" (cases 63-68), as the forecast says at 519.
+
+3.11. The faults table, the time-short order and question 3 agree.
+- Faults table: F2, F3 and F5 run in A, B and C; F1 and F4 in A only.
+- Order (408-409): "arm A's faults F5, F3, F2, F4, F1, then F5, F3 and F2 in arms B and C."
+- Question 3 reads only F2, F3 and F5 on Tram arms and "in each Tram arm where any ran", so arm B faults cut for time are handled (case 43).
+
+3.12. Observation 7 is not about processes. The place "Across processes | 5, 6 and 7" includes observation 7, which is "The quiet run on the copy, and the copy's own tests" (332). A failing unrelated test of the copy alone gives the relay recommendation (case 23).
+
+3.13. Line 2 of question 2 can mislead.
+- Its wording (465-466): "The road back that Rails offers cost its copies more than Tram's lack of one cost Tram's."
+- It is given when both arm A copies fail and Rails fails once (case 31: T=0, R=1). Tram copies failed twice there, but T counts arm B alone.
+- The review answer claims that arm A failing where B passes is the both-nought case. That holds only when R=0.
+
+3.14. Weighting by copy count (stated as a limit, but it changes results). Processes divides by 2 and the other places by 4. One failure of 5 outweighs one failure of 13 (case 20). Arm A runs 6 observations across versions and arm B runs 4.
+
+4. FIXED ROWS UNDER "THE CHECK OF THESE ANSWERS"
+
+Table 1, the reading of Tram:
+- 4.1. Installers: IN THE PLAN. "An installer runs on every migrate. It is not tied to a version and nothing records that it ran" (60-61). Question 2, line 1: "a step that changes saved rows once, tied to a migration and recorded as done" (461-463).
+- 4.2. Enforced reference / F5 / forecast: IN THE PLAN. "The old version's unpin is then refused while a row refers to the pin" (52-53). F5 row (371). "If one makes a table of its own with an enforced reference to pins, that copy fails it" (503-504).
+- 4.3. Tram's own blog check: IN THE PLAN. "Tram checks an older build against a newer database for its own blog and ships no such check to an app" (68-69). "ship to apps the rehearsal it already runs on its own blog" (468-469).
+- 4.4. Not marked Fixed, checked anyway. The fifty-rows fill is in the plan (66-67). "An added column is filled" is in the plan (44).
+
+Table 2, the rule:
+- 4.5. Failures in 7, 9, 10 or 11: IN THE PLAN. Places table at 424-428.
+- 4.6. No failures with a repeated mechanism: IN THE PLAN. "the recommendation is about the one mechanism with the most such changes" (439-441). A tie there has no rule (S3).
+- 4.7. Ties: IN THE PLAN BUT DIFFERENT. The answer says "A tie goes to the place across versions, then to the order itself". The plan says "If two places tie above nought" (433). Three-way ties are not named.
+- 4.8. Score unit: IN THE PLAN. "divided by the number of those copies" (431-432); "Everything here counts first attempts" (419).
+- 4.9. Exactly one line of question 2: IN THE PLAN. The four cases at 459-478 cover every T and R.
+- 4.10. Question 3's scope: IN THE PLAN. "Asked only after one of the first three lines of question 2. If at least one of F2, F3 and F5 ran" (480-481).
+- 4.11. Arm A failing where B passes: IN THE PLAN BUT DIFFERENT. The answer says "That is the case where T and R are both nought". In the plan that holds only if arm C also passes 8, 10, 12 and 13. Otherwise it gives "T is less than R" (case 31).
+- 4.12. The rehearsal covers observation 13: IN THE PLAN. "start the earlier build on it, then come back" (470).
+- 4.13. Not marked Fixed. Two copies against four is in "Limits" (572-573). The departure clause is at 415-417.
+
+Table 3, newly wrong:
+- 4.14. Three cases end a fault; F1; F4: IN THE PLAN. "Three cases end a fault before it runs, and each is recorded" (357-361). F1 row: "or puts on their own list a card they never pinned". F4 row: "while a pin and an unpin still tell it".
+- 4.15. F3: IN THE PLAN. "a pin made under the old version is missing from the list, while every other pin still shows" (369).
+- 4.16. The arm C builder's extra sentence: IN THE PLAN. "built by a builder from the first request and one more sentence: a manager can move a card ..." (166).
+- 4.17. Rails rungs: IN THE PLAN. "For Rails, `bin/rails zeitwerk:check`" (382); "`bin/rails db:migrate` on a new database followed by `git diff --exit-code db/schema.rb`" (384-385).
+- 4.18. G6: IN THE PLAN. "Pat manages no board. One person manages all four" (316-317).
+- 4.19. G7: IN THE PLAN. "Arm C has seeds of its own that make the same people, cards and pins" (321-322).
+- 4.20. Observation 10: IN THE PLAN. "A sentence claims something when it gives a command, or says what a command, a version or a page does or shows" (335).
+- 4.21. The control: IN THE PLAN. "takes one finished copy in each arm and changes it so that an order is forgotten when the person signs out" (347-348).
+- 4.22. Arm C's brief: IN THE BRIEF, not the plan's page. maintainer-brief.txt, lines 1-9: "the guides' names by the ones that app has, and the rule that names a repository by 'Do not open any repository on the network that holds a copy of this app or notes about it.'" The brief body still says "a small web application called Board" and `{COPY}/board`, and the header does not say these are replaced.
+- 4.23. Not marked Fixed, checked anyway, all in the plan:
+  - M7: "climbed and reported as not able to catch these faults, never as a miss" (386-387).
+  - M8: limit at 567-571.
+  - M10: "the coarser split is used" (128-129).
+  - Observation 12 on two processes (337).
+
+5. OTHER THINGS THAT STOP A PERSON RUNNING IT AS WRITTEN (most serious first)
+
+5.1. No rule for observations that cannot run.
+- A copy that does not build, or whose upgrade does not finish, cannot reach observation 12 ("After observation 1 on an upgraded saved state") or 13 ("After observation 12").
+- Nothing says whether those count as failed (S1).
+
+5.2. No tie rule for the copy faults are made from.
+- Faults are made from "the final copy that passed the most observations in its arm" (353-354). With two copies per arm, a tie is likely, for example both passing everything.
+- The control is also "one finished copy in each arm", with no choice given.
+- Which copy is used decides whose tests question 3 reads.
+
+5.3. A fault that cannot be seen has no next step.
+- "a pass there does not count until it can" (362-363). Nothing says who changes the judging program, whether copies already judged are judged again, or what the rule does in the meantime (S2).
+
+5.4. Part 1 has gaps the rule needs.
+- Readers list mechanisms "in Board on `main`, and apart from it on `board/invite`" (111-112). The rule does not say which list decides.
+- No tie rule for "the one mechanism with the most such changes" (S3).
+- Nothing says whether an unreliable list (under three in four) still decides (S4).
+- Nothing says how "the mechanism of Part 1 that arm A's failing code touched" is found, or what happens with none or several (S5).
+
+5.5. Question 3 wording.
+- "a test that a maintainer wrote in this change" against changed earlier tests (S6).
+- "a test" is singular, so it is unclear whether one test must catch every fault.
+- One fault caught in one arm is enough for a page (case 44). The forecast and "Lead wrong" line 2 talk of F3 and F5 together.
+
+5.6. The "Every score is nought" line does not say whether questions 2 and 3 are asked. The other two terminal lines do say "Questions 2 and 3 are not asked". If they were asked, Rails failures could give the rehearsal (cases 7, 54).
+
+5.7. Rails results outside 8, 10, 12 and 13 never affect the recommendation. Arm C failing 1 to 4, or failing everything while Tram passes, still gives Part 1's answer (cases 8, 54). The plan does not say this is intended.
+
+5.8. Stale text in reviews/README.md and the plan.
+- M1's answer still describes the old F3: "a pin whose place was never set is left out".
+- M18's answer: "The Rails builder is given the first request and nothing else" (contradicts plan line 166).
+- Plan "Reproduce it": "both seeds" (604), while arm C has seeds of its own (321-322).
+- "Who checks": "the seed" (596).
+
+COUNT BY VERDICT
+
+Point 2, 72 results:
+- ONE ANSWER: 58. Seven of these carry the nought note (5.6) and ten rest on a tie rule; one reads a three-way tie under the two-way rule.
+- THE TEXT DOES NOT SAY: 11 (cases 3, 5, 6, 25, 32, 46, 47, 55, 56, 57, 61).
+- NO ANSWER: 0.
+- TWO ANSWERS: 0.
+- Not a possible result: 3 (cases 29, 59, 60).
+
+Point 4, 23 rows:
+- IN THE PLAN: 20 (including 5 rows not marked Fixed).
+- IN THE PLAN BUT DIFFERENT: 2 (4.7 ties, 4.11 arm A against arm B).
+- In the brief rather than the plan: 1 (4.22).
+- NOT IN THE PLAN: 0.
+
+Point 3: 14 findings, 3.1 to 3.14. Three are agreements (3.1, 3.10, 3.11); the other 11 are disagreements, gaps or weak spots.
+
+NOT CHECKED
+- The "Public Tram's main is read once more" step (488-490) was not put into the program.
+- The finding's freedom to disagree with the rule was not tested.
+- Nothing was built or run except the Python above.
+- Tram source, Board code, request.md, request-early.md, brief.md, NEXT.md and the links and anchors were not read or checked.
+- Whether arm C's Rails app can express the faults was not checked.
+- The first two tables of reviews/README.md (M and G) were read but not checked against the plan, except the stale rows noted in 5.8.
+- Memory: there were no notes; none was used.
