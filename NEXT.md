@@ -343,11 +343,18 @@ entry.
     has no harness?** Board has one from the quiet trial and every
     maintainer since has leaned on it. [Row I5](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run)
     says what would test it.
-11. **Does Board answer a member at a replaced address?** Copy B
-    tells a member at a replaced address that the link does not work,
-    and copies C and D do not, as [Reviewer only](#reviewer-only) says. Whether Board takes that as it
-    is, or a maintainer is given the manager's report on copy B, is
-    open.
+11. **Does Board answer a member at a replaced address?** Answered on
+    14 December 2026. Board took copy B's link, and
+    [decision 12 of its code review](trials/invite/reviews/code/README.md#what-the-lead-decided)
+    keeps the page for a link that does not work and adds where a
+    member finds the board. [The review of pull request 11](trials/invite/reviews/pr11/README.md)
+    then made that page's words true for a person who used the link
+    and was removed.
+12. **Should a manager be able to switch a link off?** A board has
+    one link and Replace always leaves one that works for at least
+    one person. The request did not ask for more, so nothing was
+    built, and Board's guide says so. It becomes work when a user
+    asks, or when a trial needs a link that is off.
 
 ## Waiting on Drew
 
