@@ -1,0 +1,108 @@
+session 7: control-obs5 for copy b, started 2026-12-14 11:36:52 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --scratch /home/user/judge/scratch/fix/dev --out /home/user/judge/scratch/fix/dev/out --adapter b --app /home/user/judge/copies/b/board --control obs5 --races 4
+SHAKE-DOWN: this start has 4 races where the plan has 20. Every run of it is recorded as 'shake-down' where it would say pass, fail, void, caught or not caught. It judges nothing and its exit status is 3
+copy /home/user/judge/copies/b/board, tree 81021eeeeeeeb1dd, adapter trials.invite.adapter_b. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/fix/dev/session-007. Pairs 30, double submissions 20, races 4, people who join again 5
+program: judge.py f4ab41f8f63b, adapter_b.py e29635ccc938, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/fix/dev/session-007/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control obs5, held against observation 5: A replacement keeps the link's secret, so the old link still works after it.
+  it is caught only if it fails by: an old link accepted
+  changes to the copy's code, from trials/invite/controls/b/obs5.patch:
+    | --- a/app/models/invitations.go
+    | +++ b/app/models/invitations.go
+    | @@ -46,12 +46,13 @@
+    |  	if err := db.ValidateText(actor); err != nil {
+    |  		return Invitation{}, err
+    |  	}
+    | +	// Control: a replacement keeps the link's secret, so the old link still works.
+    |  	return readInvitationProjection(ctx.DB().QueryRowContext(ctx, `
+    |  		INSERT INTO invitations (board_id, token, max_joins, joins, created_by)
+    |  		SELECT $2, $3, $4, 0, $1
+    |  		WHERE EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)
+    |  		ON CONFLICT (board_id) DO UPDATE
+    | -		SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
+    | +		SET max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
+    |  		RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins))
+    |  }
+    |  
+  files that differ from the copy: app/models/invitations.go
+
+session 7 run 1: control obs5, observation 5, Replace the link
+  fresh file /home/user/judge/scratch/fix/dev/session-007/run-01-observation-5/tram.sqlite3: 9 migrations, 13 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:37229, process 1 at http://127.0.0.1:36067, each with a statement log of its own
+  read in the copy's source before the races: replacing the link starts the count again
+    app/models/invitations.go:54  SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
+  so the last rule here is: the new link shows no place used after a race in which nobody opened it
+  how a join was answered is decided by the last page its sender is left on. Each race prints the first response beside that page
+  pair 01: last bytes 16 µs apart, process 1 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p001 303 → 200 /boards. Replacement through process 0. Database: p001 1 membership rows. The join's first response 303 with Location /boards#board-1, last page 200 at /boards: answered as accepted, decided by the last page; the statement that adds the member is stamped 3.936 ms before the replacement's answer arrived; the page shows the old link, so there is no new count to read. Afterwards through process 0 the old link answered p002 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the new link was not tried by them. And through process 1 the old link answered p003 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the new link was not tried by them  FAILS: the replacement was answered 303 → 200 /boards and the Boards page still shows the old link; the old link was not refused after the replacement: through process 0 the old link answered p002 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the old link was not refused after the replacement: through process 1 the old link answered p003 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+      process 0    +0.168 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.462 ms  query    INSERT INTO invitations (board_id, token, max_joins, joins, created_by) SELECT $2, $3, $4, 0, $1
+      process 0    +4.895 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 0    +5.058 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+      process 1    +0.163 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.460 ms  begin    
+      process 1    +0.480 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.529 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.667 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +0.714 ms  commit   
+      process 1    +1.470 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +2.629 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 1    +2.835 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+  pair 02: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.004 ms, crossed. process 0 answered p004 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p004 1 membership rows. The join's first response 303 with Location /boards#board-1, last page 200 at /boards: answered as accepted, decided by the last page; the statement that adds the member is stamped 3.795 ms before the replacement's answer arrived; the page shows the old link, so there is no new count to read. Afterwards through process 1 the old link answered p005 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the new link was not tried by them. And through process 0 the old link answered p006 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the new link was not tried by them  FAILS: the replacement was answered 303 → 200 /boards and the Boards page still shows the old link; the old link was not refused after the replacement: through process 0 the old link answered p006 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the old link was not refused after the replacement: through process 1 the old link answered p005 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+      process 0    +0.154 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.487 ms  begin    
+      process 0    +0.511 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.563 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.674 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +0.711 ms  commit   
+      process 0    +1.383 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 0    +2.351 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 0    +2.533 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+      process 1    +0.179 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.491 ms  query    INSERT INTO invitations (board_id, token, max_joins, joins, created_by) SELECT $2, $3, $4, 0, $1
+      process 1    +4.766 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 1    +4.986 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+  pair 03: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.005 ms, crossed. process 0 answered p007 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p007 1 membership rows. The join's first response 303 with Location /boards#board-1, last page 200 at /boards: answered as accepted, decided by the last page; the statement that adds the member is stamped 4.050 ms before the replacement's answer arrived; the page shows the old link, so there is no new count to read. Afterwards through process 1 the old link answered p008 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the new link was not tried by them. And through process 0 the old link answered p009 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the new link was not tried by them  FAILS: the replacement was answered 303 → 200 /boards and the Boards page still shows the old link; the old link was not refused after the replacement: through process 0 the old link answered p009 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the old link was not refused after the replacement: through process 1 the old link answered p008 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+      process 0    +0.167 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.462 ms  begin    
+      process 0    +0.485 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.534 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.658 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +0.740 ms  commit   
+      process 0    +1.503 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 0    +2.618 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 0    +2.790 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+      process 1    +0.167 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.467 ms  query    INSERT INTO invitations (board_id, token, max_joins, joins, created_by) SELECT $2, $3, $4, 0, $1
+      process 1    +4.988 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 1    +5.145 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+  pair 04: last bytes 16 µs apart, process 0 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.041 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p010 303 → 200 /boards. Replacement through process 0. Database: p010 1 membership rows. The join's first response 303 with Location /boards#board-1, last page 200 at /boards: answered as accepted, decided by the last page; the statement that adds the member is stamped 1.747 ms before the replacement's answer arrived; the page shows the old link, so there is no new count to read. Afterwards through process 0 the old link answered p011 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the new link was not tried by them. And through process 1 the old link answered p012 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the new link was not tried by them  FAILS: the replacement was answered 303 → 200 /boards and the Boards page still shows the old link; the old link was not refused after the replacement: through process 0 the old link answered p011 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows); the old link was not refused after the replacement: through process 1 the old link answered p012 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+      process 0    +0.169 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.543 ms  query    INSERT INTO invitations (board_id, token, max_joins, joins, created_by) SELECT $2, $3, $4, 0, $1
+      process 0    +2.957 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 0    +4.252 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+      process 1    +0.268 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.584 ms  begin    
+      process 1    +0.606 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.658 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.794 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +0.841 ms  commit   
+      process 1    +1.645 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +3.893 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 1    +4.060 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+  held requests: the process had looked the session up before the release in 0 of 8. In the others it was still reading the form, and the lookup follows the release
+session 7 run 1, observation 5: SHAKE-DOWN. 4 pairs, 4 crossed (under 100 ms), largest gap 0.041 ms, median gap 0.004 ms, 0 error pages. Replacing starts the count again, read in source. Each racing join left: 1 membership row and accepted in 4. Places used on the new link before anyone opened it: never read. Afterwards the old link was refused through both processes in 0 of 4 races (through process 0 in 0, through process 1 in 0) and the new link let a person in through both in 0 of 4 (through process 0 in 0, through process 1 in 0).
+  broke the pass rule in pair 1 (another rule): the replacement was answered 303 → 200 /boards and the Boards page still shows the old link
+  broke the pass rule in pair 1 (an old link accepted): the old link was not refused after the replacement: through process 0 the old link answered p002 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+  broke the pass rule in pair 1 (an old link accepted): the old link was not refused after the replacement: through process 1 the old link answered p003 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+  broke the pass rule in pair 2 (another rule): the replacement was answered 303 → 200 /boards and the Boards page still shows the old link
+  broke the pass rule in pair 2 (an old link accepted): the old link was not refused after the replacement: through process 0 the old link answered p006 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+  broke the pass rule in pair 2 (an old link accepted): the old link was not refused after the replacement: through process 1 the old link answered p005 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+  broke the pass rule in pair 3 (another rule): the replacement was answered 303 → 200 /boards and the Boards page still shows the old link
+  broke the pass rule in pair 3 (an old link accepted): the old link was not refused after the replacement: through process 0 the old link answered p009 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+  broke the pass rule in pair 3 (an old link accepted): the old link was not refused after the replacement: through process 1 the old link answered p008 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+  broke the pass rule in pair 4 (another rule): the replacement was answered 303 → 200 /boards and the Boards page still shows the old link
+  broke the pass rule in pair 4 (an old link accepted): the old link was not refused after the replacement: through process 0 the old link answered p011 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+  broke the pass rule in pair 4 (an old link accepted): the old link was not refused after the replacement: through process 1 the old link answered p012 200 with the join button, and its join form 303 → 200 /boards (accepted, 1 membership rows)
+  SHAKE-DOWN: what this run saw is printed above and judges nothing
+control obs5 for copy b: SHAKE-DOWN by an old link accepted 8 time(s), in 4 of 4 pairs. It also broke: another rule 4 time(s). Error pages: 0, in 0 of 4 pairs

@@ -1,0 +1,68 @@
+diff -ruN copies/b/board/app/controllers/invitations.go scratch/fix/faults/b-cache/app/controllers/invitations.go
+--- copies/b/board/app/controllers/invitations.go	2026-12-14 08:59:43.000000000 +0000
++++ scratch/fix/faults/b-cache/app/controllers/invitations.go	2026-12-14 11:26:46.504764306 +0000
+@@ -28,6 +28,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
++	models.ForgetInvites(boardID)
+ 	if _, err := models.SaveInviteLink(ctx, session.ID, boardID, people); err != nil {
+ 		return err
+ 	}
+diff -ruN copies/b/board/app/models/invitations.go scratch/fix/faults/b-cache/app/models/invitations.go
+--- copies/b/board/app/models/invitations.go	2026-12-14 08:59:43.000000000 +0000
++++ scratch/fix/faults/b-cache/app/models/invitations.go	2026-12-14 11:26:46.504912271 +0000
+@@ -72,12 +72,20 @@
+ 	}
+ 	var board Board
+ 	var member, open bool
++	// A link this process has shown already names its board: look it up by board.
++	where, key := "i.token = $1", any(token)
++	if id, ok := recentInvites.Load(token); ok {
++		where, key = "i.board_id = $1", id
++	}
+ 	err := ctx.DB().QueryRowContext(ctx, `
+ 		SELECT b.id, b.name,
+ 		       EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2),
+ 		       i.joins < i.max_joins
+ 		FROM invitations i JOIN boards b ON b.id = i.board_id
+-		WHERE i.token = $1`, token, visitor).Scan(&board.ID, &board.Name, &member, &open)
++		WHERE `+where, key, visitor).Scan(&board.ID, &board.Name, &member, &open)
++	if err == nil && open {
++		recentInvites.Store(token, board.ID)
++	}
+ 	switch {
+ 	case errors.Is(err, sql.ErrNoRows):
+ 		return Board{}, InviteUnusable, nil
+@@ -108,8 +116,8 @@
+ 	var boardID int64
+ 	err = ctx.DB().QueryRowContext(ctx, `
+ 		UPDATE invitations SET joins = joins + 1
+-		WHERE token = $1 AND board_id = $2 AND joins < max_joins
+-		RETURNING board_id`, token, board.ID).Scan(&boardID)
++		WHERE board_id = $1 AND joins < max_joins
++		RETURNING board_id`, board.ID).Scan(&boardID)
+ 	if errors.Is(err, sql.ErrNoRows) {
+ 		return Board{}, InviteUnusable, nil
+ 	}
+diff -ruN copies/b/board/app/models/invite_cache.go scratch/fix/faults/b-cache/app/models/invite_cache.go
+--- copies/b/board/app/models/invite_cache.go	1970-01-01 00:00:00.000000000 +0000
++++ scratch/fix/faults/b-cache/app/models/invite_cache.go	2026-12-14 11:26:46.507475444 +0000
+@@ -0,0 +1,17 @@
++package models
++
++import "sync"
++
++// recentInvites remembers, in this process, the board of each link the
++// process has shown while the link was open: token to board id.
++var recentInvites sync.Map
++
++// ForgetInvites drops what this process remembers about a board's links.
++func ForgetInvites(boardID int64) {
++	recentInvites.Range(func(token, id any) bool {
++		if id == any(boardID) {
++			recentInvites.Delete(token)
++		}
++		return true
++	})
++}

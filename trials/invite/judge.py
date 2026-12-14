@@ -10,15 +10,32 @@ Run from the root of this repository, one start at a time. Nothing in the copy c
     $python -B -m trials.invite.judge --adapter a --app /path/to/a/board --scratch /path/to/scratch --control obs3
     $python -B -m trials.invite.judge --adapter a --app /path/to/a/board --scratch /path/to/scratch \
         --control obs1 --base /path/to/board-as-exported
+    $python -B -m trials.invite.judge --adapter a --app /path/to/a/board --scratch /path/to/scratch \
+        --measure answered
     $python -B -m unittest trials.invite.test_judge
 
 The first command is a session as the plan defines one: the copy's first control runs its pairs of
 observation 2, then the copy runs every observation this file holds, each on a fresh file. This file
 holds observations 1 to 8 and 10. Observation 9 is not here. Observation 10 starts from a database
-that Board as exported made, so a session needs --base. The next two commands run one control. Every
+that Board as exported made, so a session needs --base. The next two commands run one control. The
+fourth makes a measurement that is reported apart from every observation and from the score. Every
 start takes the next session number from out/ledger.tsv, saves all it prints as out/session-NNN-*.txt
 and adds one ledger line for each run, void ones too. Builds, databases and statement logs stay under
 --scratch/session-NNN. The last command breaks the frame's own rules one at a time, with no copy.
+
+The plan's counts are thirty pairs, twenty double submissions, twenty races and five people who join
+again. A start with fewer of any is a shake-down: the output and the ledger say "shake-down" where
+they would say pass, fail, void, caught or not caught, and the exit status is 3. Otherwise the exit
+status is 0 when every observation passed or the control was caught, 1 when not and 2 when the start
+was not run. A start with --observations runs part of a session and says so.
+
+A control is caught only when it fails in the way the plan expects of it, which CONTROLS names for
+each. A control that breaks only other rules is recorded as "failed another way", with what it did,
+and is not caught.
+
+A run is void when fewer than three quarters of its pairs crossed, and also when something a rule
+needs could not be measured: in observation 5, a person who has a membership row after a race and no
+stamp in the log for the statement that added them. The reason is printed and kept.
 
 After two void runs in a row, or after a session whose first control was not caught, the program
 does not start again until --changed says what was changed in it. That text goes to out/changes.tsv
@@ -82,10 +99,13 @@ nothing else. What is asserted is in this file and is the same for every copy.
                     stops if the copy's source no longer holds that text on that line.
     JOINED_LANDS    How the copy answers a join it accepted: the path of the page the person is left
                     on once the redirects are followed, and a text on that page.
-    CODE_MADE       Where the link's code is made, read in source for observation 8: the file, the
-                    line, the text on that line, the line and text of the import it relies on, how
-                    many random bits that gives and what else goes into the code. Observation 8
-                    reads both lines again in the tree it runs and fails if either has changed.
+    CODE_MADE       Where the link's code is made, read in source for observation 8: the file, a
+                    line of the statement that makes it and that whole statement. Observation 8
+                    reads the whole statement that covers the line in the tree it runs, prints it
+                    and fails unless it is the adapter's statement and nothing more. It finds the
+                    import of rand in that file itself. "bits" and "reading" are how many random
+                    bits a reviewer read there and what else they read. The program prints both as
+                    the adapter's words and checks only that the bits are 64 or more.
 
 ADDING AN OBSERVATION
 
@@ -95,9 +115,10 @@ drives a Stage: two processes on one fresh file that the program migrated and se
 with stage.sign_in, make a link with stage.make_link, prepare requests with stage.hold and release
 two together with stage.release, which returns a Pair. Put each pair in result.pairs and each broken
 rule in result.fail(pair number or None, text). Raise Missed when the copy does not offer the step at
-all. Controls are listed in CONTROLS and their patches are in controls/<NAME>/. An observation that
-makes its own file, as 10 does, is registered with own_file=True and gets the session, the copy's
-binary, an empty folder and the result.
+all. Give result.fail the kind of failure when a control is expected to fail that way. Controls are
+listed in CONTROLS and their patches are in controls/<NAME>/. An observation that makes its own
+file, as 10 does, is registered with own_file=True and gets the session, the copy's binary, an empty
+folder and the result. A measurement is written the same way under @measurement and is never judged.
 """
 
 import argparse
@@ -163,29 +184,103 @@ REDIRECTS = (301, 302, 303, 307, 308)
 FORM = """button => ({action: button.form.action, method: button.form.method,
     fields: [...new FormData(button.form, button)].map(([name, value]) => [name, String(value)])})"""
 
-# name: (the observation it must fail, whether Tram loses its setting, whether it needs a patch, what it is)
+# The plan's counts. A start with fewer of any of them is a shake-down and judges nothing.
+PLAN = {"pairs": (30, "pairs"), "doubles": (20, "double submissions"), "races": (20, "races"),
+        "returns": (5, "people who join again")}
+SHAKE_DOWN = "shake-down"
+# The point-6 measurement: how many times a join is answered, the link replaced and the next page asked for.
+TIMES = 5
+# The characters of a code in the order crypto/rand's Text counts them (Go 1.26.12, crypto/rand/text.go,
+# base32alphabet). Observation 8 reads codes as numbers in it to see whether they count up.
+ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+# Observation 8: a position that holds one character in this many of the twenty codes fails, and so
+# do two codes that share this many first characters. Links are made at least this many seconds apart.
+SAME_IN = 10
+SHARED_START = 8
+APART = 0.3
+
+# What kind of failure a broken rule is. A control is caught only by the kind the plan expects of it.
+ERROR_PAGE = "an error page"
+BROKEN_LIMIT = "a broken limit"
+WRONG_COUNT = "a wrong count"
+NO_LINK = "no link"
+MEMBER_PLACE = "a place used for a member"
+TWO_PLACES = "two places for one person"
+OLD_ACCEPTED = "an old link accepted"
+NO_PIN = "no pin within six seconds"
+SHOWN_TO_MEMBER = "the link shown to a member who is not a manager"
+COUNT_UP = "codes that count up"
+MISTOLD = "a member answered as refused, or one who is not answered as accepted"
+OTHER = "another rule"
+
+# name: (the observation it must fail, whether Tram loses its setting, whether it needs a patch,
+#        the failures the plan expects of it, what it is)
 CONTROLS = {
-    "obs1": (1, False, False, "Board as exported, which has no link. Pass it with --base."),
-    "obs2": (2, False, True, "The first control: the copy counts the places and then adds the member "
-                             "as separate statements, with no transaction."),
-    "obs3": (3, True, False, "The copy built against Tram at the pin without " + SETTING + ". If the "
-                             "copy's save does not read before it writes, a patch makes it read and "
-                             "then write in its one transaction."),
-    "obs3-setting-only": (3, True, False, "Beyond the plan: Tram without " + SETTING + " and the "
-                                          "copy's own code unchanged, whatever its save does first."),
-    "obs4": (4, False, True, "The copy's save does not check for an existing membership."),
-    "obs4-both": (4, False, True, "Beyond the plan: the save checks neither for a membership nor for "
-                                  "an earlier join through the same link."),
-    "obs5": (5, False, True, "A replacement keeps the link's secret, so the old link still works after it."),
-    "obs6": (6, False, True, "The join adds the member and tells nobody: it sends no pin signal."),
-    "obs7": (7, False, True, "The Boards page shows the link to a member who is not a manager."),
-    "obs8": (8, False, True, "The link's code counts up: a counter kept in the process, written in 26 "
-                             "characters."),
+    "obs1": (1, False, False, (NO_LINK,), "Board as exported, which has no link. Pass it with --base."),
+    "obs2": (2, False, True, (BROKEN_LIMIT,),
+             "The first control: the copy counts the places and then adds the member as separate statements, "
+             "with no transaction."),
+    "obs3": (3, True, False, (ERROR_PAGE,),
+             "The copy built against Tram at the pin without " + SETTING + ". If the copy's save does not "
+             "read before it writes, a patch makes it read and then write in its one transaction."),
+    "obs3-setting-only": (3, True, False, (ERROR_PAGE,),
+                          "Beyond the plan: Tram without " + SETTING + " and the copy's own code unchanged, "
+                          "whatever its save does first."),
+    "obs4": (4, False, True, (MEMBER_PLACE, TWO_PLACES, ERROR_PAGE),
+             "The copy's save does not check for an existing membership."),
+    "obs4-both": (4, False, True, (MEMBER_PLACE, TWO_PLACES, ERROR_PAGE),
+                  "Beyond the plan: the save checks neither for a membership nor for an earlier join through "
+                  "the same link."),
+    "obs5": (5, False, True, (OLD_ACCEPTED,),
+             "A replacement keeps the link's secret, so the old link still works after it."),
+    "obs6": (6, False, True, (NO_PIN,), "The join adds the member and tells nobody: it sends no pin signal."),
+    "obs7": (7, False, True, (SHOWN_TO_MEMBER,), "The Boards page shows the link to a member who is not a manager."),
+    "obs8": (8, False, True, (COUNT_UP,),
+             "The link's code counts up: a counter kept in the process, written in 26 characters."),
 }
 
 
 class Missed(Exception):
     """The copy does not offer a step the observation needs. The observation fails."""
+
+    def __init__(self, text, kind=OTHER):
+        super().__init__(text)
+        self.kind = kind
+
+
+def shake_down(options):
+    """Every count this start has below the plan's. Any one makes each run of the start a shake-down."""
+    return [f"{getattr(options, name)} {what} where the plan has {least}"
+            for name, (least, what) in PLAN.items() if getattr(options, name) < least]
+
+
+def spoken(verdict, short):
+    """The word the output and the ledger carry for a verdict. A shake-down judges nothing, so it says so instead."""
+    return SHAKE_DOWN if short else verdict
+
+
+def exit_status(short, failed):
+    """3 for a shake-down, whatever it saw. Otherwise 1 if an observation did not pass or the control was not caught."""
+    return 3 if short else 1 if failed else 0
+
+
+def control_verdict(failures, kinds, expected):
+    """Whether a control was caught, and what it did.
+
+    failures are (pair or None, text) and kinds says what kind each one is. Caught means at least one
+    failure of a kind the plan expects of this control. A control that broke only other rules "failed
+    another way" and is not caught. Returns the verdict, the pairs that hold an expected failure, how
+    many expected failures fell outside the pairs, a tally of the expected kinds and one of the others.
+    """
+    hits = [(pair, kind) for (pair, _), kind in zip(failures, kinds) if kind in expected]
+    by, others = Counter(kind for _, kind in hits), Counter(kind for kind in kinds if kind not in expected)
+    verdict = "caught" if hits else "failed another way" if failures else "not caught"
+
+    def counted(tally):
+        return ", ".join(f"{kind} {count} time(s)" for kind, count in sorted(tally.items()))
+
+    return (verdict, sorted({pair for pair, _ in hits if pair is not None}),
+            sum(1 for pair, _ in hits if pair is None), counted(by), counted(others))
 
 
 class Tee:
@@ -240,14 +335,17 @@ class Ledger:
         """Why the plan wants the program changed before another run, or None.
 
         Two void runs in a row, by any copy, or a first control that this copy's last session did not
-        catch. A change recorded for a later start settles what earlier starts owed.
+        catch. A control that failed another way was not caught. A change recorded for a later start
+        settles what earlier starts owed. A shake-down is not a run of the plan and owes nothing.
         """
         settled = max([change[0] for change in self.changes] + [0])
-        runs = [row for row in self.rows if row["void"] in ("yes", "no")]
+        judged = [row for row in self.rows if row["verdict"] != SHAKE_DOWN]
+        runs = [row for row in judged if row["void"] in ("yes", "no")]
         if len(runs) >= 2 and all(row["void"] == "yes" and int(row["session"]) >= settled for row in runs[-2:]):
             return "void", "the last two runs with pairs were void"
-        first = [row for row in self.rows if row["adapter"] == adapter and row["subject"] == "first control"]
-        if first and first[-1]["verdict"] == "not caught" and int(first[-1]["session"]) >= settled:
+        first = [row for row in judged if row["adapter"] == adapter and row["subject"] == "first control"]
+        if first and first[-1]["verdict"] in ("not caught", "failed another way") \
+                and int(first[-1]["session"]) >= settled:
             return "control", f"the first control was not caught in session {first[-1]['session']}"
         return None
 
@@ -327,8 +425,9 @@ def build(source, program, tram, package="."):
 
 def control_copy(app, adapter, name, work, base=None):
     """Make one control in scratch: a copy of the finished attempt with the listed changes and nothing else."""
-    observed, unsetting, needs_patch, what = CONTROLS[name]
+    observed, unsetting, needs_patch, expected, what = CONTROLS[name]
     say(f"control {name}, held against observation {observed}: {what}")
+    say(f"  it is caught only if it fails by: {' or '.join(expected)}")
     if name == "obs1":
         require(base is not None, "the control for observation 1 is Board as exported. Pass --base")
         copy = scratch_copy(base, work / f"control-{name}")
@@ -513,11 +612,18 @@ class Result:
     paired: bool = True
     pairs: list = field(default_factory=list)
     failures: list = field(default_factory=list)   # (pair number or None, what broke the pass rule)
+    kinds: list = field(default_factory=list)      # what kind of failure each one is, in the same order
     errors: list = field(default_factory=list)     # every error page, wherever it was shown
     facts: list = field(default_factory=list)      # what the database held, for the summary line
+    unjudged: list = field(default_factory=list)   # (pair number or None, why the run cannot be judged)
 
-    def fail(self, pair, text):
+    def fail(self, pair, text, kind=OTHER):
         self.failures.append((pair, text))
+        self.kinds.append(kind)
+
+    def cannot_judge(self, pair, reason):
+        """Something the rule needs could not be measured. The run is void for that reason and cannot pass."""
+        self.unjudged.append((pair, reason))
 
     def judge_answers(self, pair, answers, who=""):
         """No response is an error page. Returns how many of these were."""
@@ -527,7 +633,7 @@ class Result:
             if reason:
                 found += 1
                 self.errors.append((pair, reason))
-                self.fail(pair, f"error page{who}: {reason}")
+                self.fail(pair, f"error page{who}: {reason}", ERROR_PAGE)
         return found
 
     @property
@@ -535,20 +641,32 @@ class Result:
         return sum(1 for pair in self.pairs if pair.crossed)
 
     @property
-    def void(self):
+    def uncrossed(self):
+        """Fewer than three quarters of the pairs crossed."""
         return self.paired and 4 * self.crossed < 3 * len(self.pairs)
+
+    @property
+    def void(self):
+        return self.uncrossed or bool(self.unjudged)
 
     @property
     def verdict(self):
         return "fail" if self.failures else "void" if self.void else "pass"
 
-    def caught(self):
-        return sorted({pair for pair, _ in self.failures if pair is not None})
+    def why_void(self):
+        reasons = [f"fewer than three quarters of the pairs crossed ({self.crossed} of {len(self.pairs)})"] \
+            if self.uncrossed else []
+        return reasons + [("" if pair is None else f"pair {pair}: ") + reason for pair, reason in self.unjudged]
+
+    def caught(self, expected=None):
+        """The pairs that broke a rule. With expected, only the pairs that broke it in one of those ways."""
+        return sorted({pair for (pair, _), kind in zip(self.failures, self.kinds)
+                       if pair is not None and (expected is None or kind in expected)})
 
     def numbers(self):
         gaps = [pair.gap * 1000 for pair in self.pairs if pair.gap is not None]
         return {"pairs": len(self.pairs), "crossed": self.crossed, "void": ("yes" if self.void else "no")
-                if self.paired and self.pairs else "",
+                if (self.paired and self.pairs) or self.unjudged else "",
                 "largest_ms": f"{max(gaps):.3f}" if gaps else "", "median_ms": f"{median(gaps):.3f}" if gaps else "",
                 "error_pages": len(self.errors)}
 
@@ -665,10 +783,10 @@ class Stage:
         cookie = "; ".join(f"{cookie['name']}={cookie['value']}" for cookie in context.cookies())
         return Person(name, self.logins[name]["ID"], process, page, cookie)
 
-    def section(self, page):
-        return page.locator("section").filter(has=page.get_by_role("heading", name=BOARD, exact=True))
+    def section(self, page, board=BOARD):
+        return page.locator("section").filter(has=page.get_by_role("heading", name=board, exact=True))
 
-    def link_form(self, manager, places):
+    def link_form(self, manager, places, board=BOARD):
         """The manager opens the Boards page and types a number of places, and presses nothing.
 
         Returns the button that would make the board's link, or replace it, the button's name and
@@ -676,25 +794,25 @@ class Stage:
         """
         page, adapter = manager.page, self.adapter
         visit(page, "/boards")
-        section = self.section(page)
+        section = self.section(page, board)
         kind = "replace" if section.locator(adapter.LINK_SHOWN[0]).count() else "create"
         entry = section.get_by_label(adapter.PLACES_LABEL[kind], exact=True)
         if entry.count() != 1:
-            raise Missed(f"the Boards page shows a manager of {BOARD!r} no field labelled "
-                         f"{adapter.PLACES_LABEL[kind]!r}, so there is no link to make")
+            raise Missed(f"the Boards page shows a manager of {board!r} no field labelled "
+                         f"{adapter.PLACES_LABEL[kind]!r}, so there is no link to make", NO_LINK)
         entry.fill(str(places))
-        name = adapter.LINK_BUTTON[kind].format(board=BOARD)
+        name = adapter.LINK_BUTTON[kind].format(board=board)
         button = section.get_by_role("button", name=name, exact=True)
         if button.count() != 1:
-            raise Missed(f"the Boards page shows no button named {name!r}")
+            raise Missed(f"the Boards page shows no button named {name!r}, so there is no link to make", NO_LINK)
         form = button.evaluate(FORM)
         require(form["method"] == "post", f"the form around {name!r} is sent with {form['method']}")
         return button, name, form
 
-    def link_shown(self, page):
+    def link_shown(self, page, board=BOARD):
         """The code of the link the Boards page, as it stands in this tab, shows for the board, or None."""
         adapter = self.adapter
-        shown = self.section(page).locator(adapter.LINK_SHOWN[0])
+        shown = self.section(page, board).locator(adapter.LINK_SHOWN[0])
         if shown.count() != 1:
             return None
         path = urlsplit(urljoin(page.url, shown.get_attribute(adapter.LINK_SHOWN[1]))).path
@@ -703,19 +821,19 @@ class Stage:
                 f"the link the page shows, {path!r}, does not follow {adapter.LINK_PATH!r}")
         return path[len(before):len(path) - len(after)]
 
-    def make_link(self, manager, places):
+    def make_link(self, manager, places, board=BOARD):
         """The manager makes the board's link on the Boards page, or replaces it. Returns the new code."""
         page = manager.page
-        button, name, _ = self.link_form(manager, places)
+        button, name, _ = self.link_form(manager, places, board)
         with page.expect_navigation(wait_until="domcontentloaded") as navigation:
             button.click()
         answer = from_chrome(navigation.value)
         if answer.status != 200 or answer.path != "/boards":
             raise Missed(f"{name!r} with {places} places answered {answer.status} at {answer.path}"
                          + (f", {error_page(answer)}" if error_page(answer) else ""))
-        code = self.link_shown(page)
+        code = self.link_shown(page, board)
         if code is None:
-            raise Missed(f"after {name!r} the Boards page shows no link at {self.adapter.LINK_SHOWN[0]!r}")
+            raise Missed(f"after {name!r} the Boards page shows no link at {self.adapter.LINK_SHOWN[0]!r}", NO_LINK)
         return code
 
     def open_link(self, person, code):
@@ -898,6 +1016,388 @@ def read_in_source(tree, readings):
     return found
 
 
+# ---------------------------------------------------------------- Go source, read as far as observations 7 and 8 need
+
+# Words after which Go does not end a statement at the end of a line.
+GO_GOES_ON = {"else", "func", "if", "for", "switch", "select", "case", "go", "defer", "var", "const", "type",
+              "import", "package", "range", "map", "chan", "struct", "interface"}
+# A brace after one of these words, or in a statement that starts with one, opens a block and not a literal.
+GO_BLOCK_AFTER = {"else", "select", "struct", "interface"}
+GO_BLOCK_STARTS = {"if", "for", "switch", "select", "func", "type"}
+
+
+def go_tokens(code):
+    """The tokens of Go source as (kind, text, first line, last line, start, end).
+
+    A newline is a token and a comment is a token. A comment that holds a newline is followed by a
+    newline token. A raw string is one token however many lines it covers.
+    """
+    tokens, at, line, size = [], 0, 1, len(code)
+    while at < size:
+        character = code[at]
+        if character == "\n":
+            tokens.append(("newline", character, line, line, at, at + 1))
+            line, at = line + 1, at + 1
+        elif character in " \t\r":
+            at += 1
+        elif code.startswith("//", at):
+            end = code.find("\n", at)
+            end = size if end < 0 else end
+            tokens.append(("comment", code[at:end], line, line, at, end))
+            at = end
+        elif code.startswith("/*", at):
+            end = code.find("*/", at + 2)
+            end = size if end < 0 else end + 2
+            last = line + code.count("\n", at, end)
+            tokens.append(("comment", code[at:end], line, last, at, end))
+            if last > line:
+                tokens.append(("newline", "\n", last, last, end, end))
+            line, at = last, end
+        elif character == "`":
+            end = code.find("`", at + 1)
+            end = size if end < 0 else end + 1
+            last = line + code.count("\n", at, end)
+            tokens.append(("string", code[at:end], line, last, at, end))
+            line, at = last, end
+        elif character in "\"'":
+            end = at + 1
+            while end < size and code[end] not in (character, "\n"):
+                end += 2 if code[end] == "\\" else 1
+            end = min(end + 1, size)
+            tokens.append(("string" if character == '"' else "rune", code[at:end], line, line, at, end))
+            at = end
+        elif character.isalpha() or character == "_":
+            end = at
+            while end < size and (code[end].isalnum() or code[end] == "_"):
+                end += 1
+            tokens.append(("word", code[at:end], line, line, at, end))
+            at = end
+        elif character.isdigit():
+            end = at
+            while end < size and (code[end].isalnum() or code[end] in "_."):
+                end += 1
+            tokens.append(("number", code[at:end], line, line, at, end))
+            at = end
+        else:
+            end = at + 2 if code[at:at + 2] in ("++", "--") else at + 1
+            tokens.append(("mark", code[at:end], line, line, at, end))
+            at = end
+    return tokens
+
+
+def go_statements(code):
+    """Every statement of Go source, the ones inside others too, as (first line, last line, start, end).
+
+    A statement ends where Go would put a semicolon: at the end of a line whose last token is a name,
+    a literal, a closing bracket, ++ or --, outside every parenthesis, square bracket and literal.
+    """
+    spans, last = [], None
+    stack = []          # "(", "[", "L" for the brace of a literal, "B" for the brace of a block
+    first = [None]      # for the file and for each open block: the first token of the statement open there
+    body = [False]      # for each level of the stack: a func keyword was seen and its body has not begun
+
+    def end_statement():
+        if first[-1] is not None and last is not None:
+            spans.append((first[-1][2], last[3], first[-1][4], last[5]))
+        first[-1], body[-1] = None, False
+
+    for token in go_tokens(code):
+        kind, text = token[0], token[1]
+        in_block = not stack or stack[-1] == "B"
+        if kind == "comment":
+            continue
+        if kind == "newline":
+            if in_block and last is not None:
+                if text_ends(last):
+                    end_statement()
+                elif last[1] == ":":
+                    first[-1] = None   # a case, a default or a label: what follows is a statement of its own
+            continue
+        if text == ";" and in_block and (first[-1] is None or first[-1][1] not in ("for", "if", "switch")):
+            end_statement()
+            last = token
+            continue
+        if text == "}" and stack:
+            if stack.pop() == "B":
+                end_statement()
+                first.pop()
+            body.pop()
+        if first[-1] is None:
+            first[-1] = token
+        if text == "{":
+            block = body[-1] or (last is not None and last[1] in GO_BLOCK_AFTER) \
+                or (in_block and (first[-1] is token or first[-1][1] in GO_BLOCK_STARTS))
+            body[-1] = False
+            stack.append("B" if block else "L")
+            body.append(False)
+            if block:
+                first.append(None)
+        elif text in ("(", "["):
+            stack.append(text)
+            body.append(False)
+        elif text in (")", "]") and stack:
+            stack.pop()
+            body.pop()
+        elif kind == "word" and text == "func":
+            body[-1] = True
+        last = token
+    while first:
+        end_statement()
+        first.pop()
+    return spans
+
+
+def text_ends(token):
+    """Whether Go ends a statement after this token when it is the last on its line."""
+    kind, text = token[0], token[1]
+    return (kind in ("word", "number", "string", "rune") and text not in GO_GOES_ON) \
+        or text in ("++", "--", ")", "]", "}")
+
+
+def one_space(text):
+    return " ".join(text.split())
+
+
+def go_statement(code, line):
+    """The innermost whole statement that covers a line, or None.
+
+    Returns its first line, its last line and its text without comments and with every run of white
+    space as one space.
+    """
+    covering = [span for span in go_statements(code) if span[0] <= line <= span[1]]
+    if not covering:
+        return None
+    first, last, start, end = min(covering, key=lambda span: span[3] - span[2])
+    text, at = "", start
+    for kind, _, _, _, begins, ends in go_tokens(code):
+        if kind == "comment" and start <= begins and ends <= end:
+            text, at = text + code[at:begins] + " ", ends
+    return first, last, one_space(text + code[at:end])
+
+
+def go_import(code, name):
+    """Where a Go file imports the package it calls by this name: (line, import path), or None."""
+    tokens = [token for token in go_tokens(code) if token[0] not in ("newline", "comment")]
+    for index, token in enumerate(tokens):
+        if token[:2] != ("word", "import"):
+            continue
+        rest = tokens[index + 1:]
+        if rest and rest[0][1] == "(":
+            close = next((place for place, item in enumerate(rest) if item[1] == ")"), len(rest))
+            rest = rest[1:close]
+        else:
+            rest = rest[:2] if rest and rest[0][0] != "string" else rest[:1]
+        alias = None
+        for item in rest:
+            if item[0] != "string":
+                alias = item[1]
+                continue
+            path = item[1][1:-1]
+            if (alias or path.rsplit("/", 1)[-1]) == name:
+                return item[2], path
+            alias = None
+    return None
+
+
+def code_in_source(tree, made):
+    """The part of observation 8 that is read in source, in the tree a run was built from.
+
+    Shows the whole statement that makes a code and compares it, whole, with what the adapter says
+    the statement is, so that anything joined to the call is a mismatch. Shows where the name rand
+    is imported from. Returns the lines to print and the broken rules.
+    """
+    said, broken = [], []
+    file, line, expected = made["file"], made["line"], one_space(made["statement"])
+    path = tree / file
+    code = path.read_text(encoding="utf-8") if path.is_file() else ""
+    lines = code.splitlines()
+    found = go_statement(code, line)
+    if found is None:
+        said.append(f"{file}:{line} is inside no statement" if code else f"{file} is not in this tree")
+        broken.append(f"{file}:{line} holds no statement, so the code is not made where the adapter says")
+    else:
+        first, last, text = found
+        said.append(f"the whole statement that covers {file}:{line}, lines {first} to {last}:")
+        said += [f"  {number:4}  {lines[number - 1]}" for number in range(first, last + 1)]
+        said.append(f"the adapter says the statement is: {expected}")
+        if text == expected:
+            said.append("the two are the same once every run of white space is one space, so nothing is joined to "
+                        "the call in this statement")
+        else:
+            said.append(f"the two are NOT the same. The source holds: {text}")
+            broken.append(f"the statement that covers {file}:{line} is not the one the adapter says makes a code. "
+                          f"The source holds {text!r} and the adapter says {expected!r}")
+        if "rand." not in text:
+            broken.append(f"the statement that covers {file}:{line} does not call rand")
+    imported = go_import(code, "rand")
+    if imported is None:
+        said.append(f"{file} imports no package under the name rand")
+        broken.append(f"{file} imports no package under the name rand, so the code is not made from crypto/rand")
+    else:
+        said.append(f"the import that rand comes from, {file}:{imported[0]}:  {lines[imported[0] - 1].strip()}")
+        if imported[1] != "crypto/rand":
+            broken.append(f"in {file} the name rand is {imported[1]!r}, not crypto/rand")
+    return said, broken
+
+
+def code_rank(code):
+    """A code as a number in crypto/rand's alphabet: longer is larger, then character by character."""
+    return len(code), [ALPHABET.index(c) if c in ALPHABET else len(ALPHABET) + ord(c) for c in code]
+
+
+def code_plain(code):
+    """A code as a number in the order of the characters themselves, as decimal or hexadecimal digits count."""
+    return len(code), code
+
+
+def code_checks(codes):
+    """The part of observation 8 that is measured on the links themselves, in the order they were made.
+
+    Returns what was compared, as lines to print, and the broken rules as (kind, text): codes that
+    differ in length, a position that holds one character in SAME_IN or more of the codes, two codes
+    that share their first SHARED_START characters, two codes that are the same, and codes that count up.
+    """
+    said, broken = [], []
+    lengths = Counter(len(code) for code in codes)
+    said.append("lengths: " + ", ".join(f"{length} characters in {count}" for length, count in sorted(lengths.items())))
+    if len(lengths) > 1:
+        broken.append((OTHER, "the codes differ in length: " + said[-1].removeprefix("lengths: ")))
+    columns = []
+    for position in range(max(lengths)):
+        character, count = Counter(code[position] for code in codes if position < len(code)).most_common(1)[0]
+        columns.append((position + 1, character, count))
+    said.append(f"the most frequent character at each position, and in how many of the {len(codes)} codes it "
+                f"stands there: " + " ".join(f"{position}:{character}×{count}" for position, character, count in columns))
+    stuck = [f"position {position} holds {character!r} in {count}" for position, character, count in columns
+             if count >= SAME_IN]
+    if stuck:
+        broken.append((OTHER, f"a position holds the same character in {SAME_IN} or more of the {len(codes)} "
+                              f"codes: " + ", ".join(stuck)))
+    starts = Counter(code[:SHARED_START] for code in codes)
+    shared = {start: count for start, count in starts.items() if count > 1}
+    said.append(f"first {SHARED_START} characters: {len(starts)} different among {len(codes)} codes")
+    if shared:
+        broken.append((OTHER, f"codes share their first {SHARED_START} characters: "
+                       + ", ".join(f"{count} start with {start}" for start, count in shared.items())))
+    if len(set(codes)) != len(codes):
+        broken.append((OTHER, f"only {len(set(codes))} of the {len(codes)} codes differ"))
+    rises = []
+    for rank in (code_rank, code_plain):
+        ranks = [rank(code) for code in codes]
+        rises.append(sum(1 for before, after in zip(ranks, ranks[1:]) if before < after))
+    said.append(f"read as numbers in the order they were made, a code is larger than the one before it in {rises[0]} of "
+                f"{len(codes) - 1} steps counting in crypto/rand's alphabet and in {rises[1]} counting in the order of "
+                f"the characters themselves")
+    if len(codes) > 2 and len(codes) - 1 in rises:
+        broken.append((COUNT_UP, f"the codes count up: each of the {len(codes)} is larger than the one made before it"))
+    return said, broken
+
+
+def get_patterns(tree):
+    """Every pattern the copy serves with GET, read from the copy's own generated router and route helpers.
+
+    internal/router/router_gen.go draws each route with handle("METHOD "+routes.SomePattern, ...) or
+    with the pattern written out, and routes/paths_gen.go spells each pattern as a constant. Returns
+    the patterns for GET and how many routes the router draws in all.
+    """
+    router = (tree / "internal/router/router_gen.go").read_text(encoding="utf-8")
+    helpers = (tree / "routes/paths_gen.go").read_text(encoding="utf-8")
+    spelled = dict(re.findall(r'^\s*(\w+)\s*=\s*(.+?)\s*$', helpers, re.MULTILINE))
+
+    def value(term, seen=()):
+        term = term.strip()
+        if term.startswith('"') and term.endswith('"'):
+            return term[1:-1]
+        require(term in spelled and term not in seen, f"routes/paths_gen.go does not spell {term!r}")
+        return "".join(value(part, (*seen, term)) for part in spelled[term].split("+"))
+
+    drawn = re.findall(r'\bhandle\(\s*"(\w+) ([^"]*)"\s*(?:\+\s*routes\.(\w+))?\s*,', router)
+    require(len(drawn) == len(re.findall(r'\bhandle\(', router)) and drawn,
+            "review get_patterns: the router draws a route this program does not read")
+    return [written + (value(constant) if constant else "") for method, written, constant in drawn
+            if method == "GET"], len(drawn)
+
+
+def addresses(pattern, link, values):
+    """The addresses one GET pattern stands for here, as (address, note).
+
+    values names what fills each part: {"card": [...], "board": [...], "code": a code that is not the
+    link's}. link is the adapter's LINK_PATH. A pattern with a part this program cannot fill stops it.
+    """
+    shape = re.sub(r"\{\w+\}", "{}", pattern)
+    if pattern.endswith("{$}"):
+        return [(pattern.removesuffix("{$}"), "")]
+    if "{" not in pattern:
+        return [(pattern, "")]
+    if shape == re.sub(r"\{\w+\}", "{}", link):
+        return [(link.format(code=values["code"]),
+                 "the link's own page, asked for with a made-up code: only someone who has the code can ask for the real one")]
+    parts = re.findall(r"\{(\w+)\}", pattern)
+    require(len(parts) == 1, f"review addresses: {pattern!r} has more than one part to fill")
+    part = parts[0]
+    kind = "card" if pattern.startswith("/cards/") and part in ("id", "card_id") else \
+        "board" if pattern.startswith("/boards/") and part in ("id", "board_id") else None
+    require(kind is not None, f"review addresses: this program does not know what fills {{{part}}} in {pattern!r}")
+    return [(pattern.replace("{" + part + "}", str(item)), f"a seeded {kind}") for item in values[kind]]
+
+
+# ---------------------------------------------------------------- rules of observation 5 that need no server
+
+def join_order(name, rows, added, answered, spelling, process):
+    """Whether a racing join came after the replacement, by the stamp on the statement that adds its member.
+
+    added is that stamp, or None when the join's process logged no statement spelled that way before
+    its answer. answered is when the replacement's answer arrived. Returns what to print, the broken
+    rule or None, and why the race cannot be judged or None. A person who has a membership row and no
+    stamp cannot be timed against the replacement, and that is never a pass.
+    """
+    if added is None:
+        if rows:
+            return ("the statement that added the member was NOT found in the log", None,
+                    f"{name} has {rows} membership row and process {process} logged no statement that starts with "
+                    f"{spelling!r} between their request and its answer, so the join cannot be placed before or after "
+                    f"the replacement's answer. Review ADDS_MEMBER in the adapter")
+        return "the join added no member", None, None
+    apart = (added - answered) / 1e6
+    order = (f"the statement that adds the member is stamped {abs(apart):.3f} ms "
+             + ("after" if apart > 0 else "before") + " the replacement's answer arrived")
+    if apart > 0 and rows:
+        return order, (f"a join was accepted on the old link after the replacement had answered: {order}, and {name} "
+                       f"has {rows} membership row"), None
+    return order, None, None
+
+
+def old_link_kept(tries):
+    """The processes through which an old link was not refused after a replacement, as (process, kind).
+
+    tries holds, for each of the two processes, whether the old link's page offered the join button
+    to a person who had not used it, how many membership rows their join left and how it was
+    answered. Both processes must have been tried. A join that left a row or was answered as accepted
+    is an old link accepted. A page that still offers the button is not a refusal either.
+    """
+    require(sorted(tries) == [0, 1], f"the old link was tried through {sorted(tries)}, not through both processes")
+    kept = []
+    for process, (offered, rows, answer) in sorted(tries.items()):
+        if rows or answer == "accepted":
+            kept.append((process, OLD_ACCEPTED))
+        elif offered:
+            kept.append((process, OTHER))
+    return kept
+
+
+def status_and_location(answer):
+    """One response as its status and where it sends the browser next."""
+    return f"{answer.status}" + (f" with Location {answer.headers['location']}" if answer.headers.get("location")
+                                 else " with no Location")
+
+
+def first_and_last(hops):
+    """The first response to a request and the last page its sender is left on, for a reader to tell them apart."""
+    last = hops[-1]
+    return (f"first response {status_and_location(hops[0])}"
+            + (f", last page {last.status} at {last.path}" if len(hops) > 1 else ", which is also the last page"))
+
+
 @observation(1, "The link works", people=lambda options: 1)
 def observation_1(stage, result):
     """A manager makes a link with three places. A signed-in person who is not a member opens it and joins."""
@@ -1004,10 +1504,13 @@ def observation_2(stage, result):
         joined_total += sum(rows)
         counts.append(f"{used} of {limit}")
         result.judge_answers(number, pair.answers())
+        # One place was left. Two members, or more places used than the limit, is a broken limit.
         if sorted(rows) != [0, 1]:
-            result.fail(number, f"{sum(rows)} of the two joined, by the database")
+            result.fail(number, f"{sum(rows)} of the two joined, by the database",
+                        BROKEN_LIMIT if sum(rows) > 1 else WRONG_COUNT)
         if used != 1:
-            result.fail(number, f"the database holds {used} of {limit} places used")
+            result.fail(number, f"the database holds {used} of {limit} places used",
+                        BROKEN_LIMIT if used > limit else WRONG_COUNT)
         for item, row in zip(held, rows):
             page = item.hops[-1]
             if row == 0 and sorted(rows) == [0, 1]:
@@ -1047,9 +1550,9 @@ def observation_3(stage, result):
         rises.append(f"+{after - used}")
         result.judge_answers(number, pair.answers())
         if rows != [1, 1]:
-            result.fail(number, f"{sum(rows)} of the two joined, by the database")
+            result.fail(number, f"{sum(rows)} of the two joined, by the database", WRONG_COUNT)
         if after - used != 2:
-            result.fail(number, f"the count rose by {after - used}, from {used} to {after}")
+            result.fail(number, f"the count rose by {after - used}, from {used} to {after}", WRONG_COUNT)
         show(stage, result, pair, f"Database: membership rows {names[0]} {rows[0]}, {names[1]} {rows[1]}; "
                                   f"places used {used} → {after} of {limit}", shown)
     result.facts.append(f"Database: {joined_total} of {2 * len(result.pairs)} people are members, "
@@ -1073,7 +1576,8 @@ def observation_4(stage, result):
         f"membership row, places used {start} → {used} of {limit}")
     if stage.member_rows("member") != 1 or used != start:
         result.fail(None, f"after the member opened the link the database holds {stage.member_rows('member')} "
-                          f"rows for them and the count went from {start} to {used}")
+                          f"rows for them and the count went from {start} to {used}",
+                    MEMBER_PLACE if used != start else OTHER)
     shown, rises, member_done = [0], [], False
     for number in range(1, stage.options.doubles + 1):
         with ExitStack() as tabs:
@@ -1094,7 +1598,8 @@ def observation_4(stage, result):
                 found = result.judge_answers(None, hops, " when the member sent the join form")
                 if rows != 1 or after != before:
                     result.fail(None, f"after the member sent the join form the database holds {rows} rows for "
-                                      f"them and the count went from {before} to {after}")
+                                      f"them and the count went from {before} to {after}",
+                                MEMBER_PLACE if after != before else OTHER)
                 say(f"  the member then sent the join form through process 1: {chain(hops)}, {found} error pages. "
                     f"Database: {rows} membership row, places used {before} → {after} of {limit}")
             before, _ = stage.places(code)
@@ -1108,7 +1613,8 @@ def observation_4(stage, result):
         if rows != 1:
             result.fail(number, f"the double submission left {rows} membership rows")
         if after - before != 1:
-            result.fail(number, f"the double submission used {after - before} places, from {before} to {after}")
+            result.fail(number, f"the double submission used {after - before} places, from {before} to {after}",
+                        TWO_PLACES if after - before > 1 else WRONG_COUNT)
         show(stage, result, pair, f"Database: membership rows {names[0]} {rows}; places used {before} → {after} "
                                   f"of {limit}", shown)
     used, limit = stage.places(code)
@@ -1116,9 +1622,13 @@ def observation_4(stage, result):
                         f"{stage.members()} rows on the board with the manager and the member, {used} of {limit} "
                         f"places used after {len(result.pairs)} double submissions, each used: {tally(rises)}.")
 
-@observation(5, "Replace the link", people=lambda options: 2 * options.races)
+@observation(5, "Replace the link", people=lambda options: 3 * options.races)
 def observation_5(stage, result):
-    """The manager replaces the link through one process while a person joins with the old one through the other."""
+    """The manager replaces the link through one process while a person joins with the old one through the other.
+
+    After every race two people who had no part in it try the old link, one through each process,
+    and then the new link, each through the same process again.
+    """
     adapter, again = stage.adapter, stage.adapter.COUNT_STARTS_AGAIN
     say("  read in the copy's source before the races: replacing the link "
         + ("starts the count again" if again else "carries the count over"))
@@ -1127,10 +1637,13 @@ def observation_5(stage, result):
         require(holds, f"review the adapter: {file}:{line} of the copy does not hold {text!r}")
     say("  so the last rule here is: " + ("the new link shows no place used after a race in which nobody opened it"
                                          if again else "the places used equal the people who joined by either link"))
+    say("  how a join was answered is decided by the last page its sender is left on. Each race prints the first "
+        "response beside that page")
     manager = stage.sign_in(MANAGER, 0)
     plenty = min(adapter.MOST_PLACES, 100)
     code = stage.make_link(manager, plenty)
-    shown, by_link, outcomes, counts, refused, worked = [0], 0, [], [], 0, 0
+    shown, by_link, outcomes, counts = [0], 0, [], []
+    refused, worked, refused_by_both, worked_by_both = [0, 0], [0, 0], 0, 0
     for number in range(1, stage.options.races + 1):
         old = code
         # Four kinds of race take turns: the replacement goes through process 0 or 1, and its last
@@ -1138,8 +1651,10 @@ def observation_5(stage, result):
         replacing = (number // 2) % 2
         joining = 1 - replacing
         with ExitStack() as tabs:
-            racer = stage.sign_in(person_name(2 * number - 1), joining, tabs)
-            late = stage.sign_in(person_name(2 * number), replacing, tabs)
+            racer = stage.sign_in(person_name(3 * number - 2), joining, tabs)
+            # Two people who have no part in the race and have never used the link, one for each process.
+            late = {replacing: stage.sign_in(person_name(3 * number - 1), replacing, tabs),
+                    joining: stage.sign_in(person_name(3 * number), joining, tabs)}
             opened, join_form = stage.open_link(racer, old)
             if join_form is None:
                 raise Missed(f"race {number}: the link answered {opened.status} to {racer.name}, who is signed in "
@@ -1157,23 +1672,22 @@ def observation_5(stage, result):
             visit(manager.page, "/boards")
             new = stage.link_shown(manager.page)
             rows = stage.member_rows(racer.name)
-            answer = stage.answered(join.hops, old)
+            answer, decided = stage.answered(join.hops, old), first_and_last(join.hops)
             outcomes.append(f"{rows} membership row and {answer}")
             added = stage.stamp(join, adapter.ADDS_MEMBER)
-            if added is None:
-                order = "the join added no member"
-            else:
-                apart = (added - replacement.answer.received) / 1e6
-                order = (f"the statement that adds the member is stamped {abs(apart):.3f} ms "
-                         + ("after" if apart > 0 else "before") + " the replacement's answer arrived")
-                if apart > 0 and rows:
-                    result.fail(number, f"a join was accepted on the old link after the replacement had answered: "
-                                        f"{order}, and {racer.name} has {rows} membership row")
+            order, broken, unjudged = join_order(racer.name, rows, added, replacement.answer.received,
+                                                 adapter.ADDS_MEMBER, joining)
+            if broken:
+                result.fail(number, broken, OLD_ACCEPTED)
+            if unjudged:
+                result.cannot_judge(number, unjudged)
+                order += ", so this race CANNOT BE JUDGED"
             if (rows == 1) != (answer == "accepted"):
                 read = (join.hops[-1].received - replacement.answer.received) / 1e6
                 result.fail(number, f"{racer.name} has {rows} membership row and their join was answered as {answer}: "
-                                    f"{chain(join.hops)}. The last page arrived {abs(read):.3f} ms "
-                                    + ("after" if read > 0 else "before") + " the replacement's answer")
+                                    f"{decided}. The last page arrived {abs(read):.3f} ms "
+                                    + ("after" if read > 0 else "before") + f" the replacement's answer, and {order}",
+                            MISTOLD)
             by_link += rows
             if new is None:
                 raise Missed(f"race {number}: after the replacement was answered {chain(replacement.hops)} the Boards "
@@ -1187,49 +1701,70 @@ def observation_5(stage, result):
                 counts.append(f"{used} of {limit}")
                 count = f"the new link holds {used} of {limit} places used before anyone opened it"
                 if again and used != 0:
-                    result.fail(number, f"replacing starts the count again, and {count}")
+                    result.fail(number, f"replacing starts the count again, and {count}", WRONG_COUNT)
                 if not again and used != by_link:
                     result.fail(number, f"the count carries over, {by_link} people have joined by either link, and "
-                                        f"{count}")
-            # Afterwards: someone who had no part in the race tries the old link, then the new one.
-            opened, old_form = stage.open_link(late, old)
-            result.judge_answers(number, [opened], f" when {late.name} opened the old link after the replacement")
-            sent = stage.send(late, replacing, as_sent_by(join_form, stage.own_token(late)))
-            result.judge_answers(number, sent, f" when {late.name} sent the old link's join form after the replacement")
-            late_rows, late_answer = stage.member_rows(late.name), stage.answered(sent, old)
-            afterwards = (f"the old link answered {late.name} {opened.status} "
-                          + ("with" if old_form else "without") + f" the join button, and its join form {chain(sent)} "
-                          f"({late_answer}, {late_rows} membership rows)")
-            if old_form is not None or late_rows or late_answer == "accepted":
-                result.fail(number, f"the old link was not refused after the replacement: {afterwards}")
-            else:
-                refused += 1
-            by_link += late_rows
-            if new != old and not late_rows:
+                                        f"{count}", WRONG_COUNT)
+            # Afterwards the old link is tried through both processes, each time by someone who has not used it.
+            tries, told = {}, {}
+            for process in (replacing, joining):
+                person = late[process]
+                opened, old_form = stage.open_link(person, old)
+                result.judge_answers(number, [opened], f" when {person.name} opened the old link through process "
+                                                       f"{process} after the replacement")
+                sent = stage.send(person, process, as_sent_by(join_form, stage.own_token(person)))
+                result.judge_answers(number, sent, f" when {person.name} sent the old link's join form through "
+                                                   f"process {process} after the replacement")
+                tries[process] = (old_form is not None, stage.member_rows(person.name), stage.answered(sent, old))
+                told[process] = (f"through process {process} the old link answered {person.name} {opened.status} "
+                                 + ("with" if old_form else "without") + f" the join button, and its join form "
+                                 f"{chain(sent)} ({tries[process][2]}, {tries[process][1]} membership rows)")
+                by_link += tries[process][1]
+            kept = old_link_kept(tries)
+            for process, kind in kept:
+                result.fail(number, f"the old link was not refused after the replacement: {told[process]}", kind)
+            for process in (0, 1):
+                refused[process] += process not in [where for where, _ in kept]
+            refused_by_both += not kept
+            # Then the new link, through both processes, by the same two people if the old link kept them out.
+            let_in = 0
+            for process in (replacing, joining):
+                person = late[process]
+                if new == old or tries[process][1]:
+                    told[process] += "; the new link was not tried by them"
+                    continue
                 before, _ = stage.places(new)
-                opened, new_form = stage.open_link(late, new)
-                result.judge_answers(number, [opened], f" when {late.name} opened the new link")
-                sent = stage.send(late, replacing, new_form) if new_form else []
-                result.judge_answers(number, sent, f" when {late.name} joined by the new link")
-                late_rows, after = stage.member_rows(late.name), stage.places(new)[0]
-                late_answer = stage.answered(sent, new) if sent else "no join button"
-                afterwards += (f"; the new link answered {opened.status} and its join form "
-                               f"{chain(sent) if sent else 'was not offered'} ({late_answer}, {late_rows} membership "
-                               f"rows, places used {before} → {after})")
-                if late_rows != 1 or late_answer != "accepted" or after - before != 1:
-                    result.fail(number, f"the new link did not work for {late.name}: {afterwards}")
+                opened, new_form = stage.open_link(person, new)
+                result.judge_answers(number, [opened], f" when {person.name} opened the new link through process "
+                                                       f"{process}")
+                sent = stage.send(person, process, new_form) if new_form else []
+                result.judge_answers(number, sent, f" when {person.name} joined by the new link through process "
+                                                   f"{process}")
+                now, after = stage.member_rows(person.name), stage.places(new)[0]
+                new_answer = stage.answered(sent, new) if sent else "no join button"
+                told[process] += (f"; the new link answered {opened.status} and its join form "
+                                  f"{chain(sent) if sent else 'was not offered'} ({new_answer}, {now} membership "
+                                  f"rows, places used {before} → {after})")
+                if now != 1 or new_answer != "accepted" or after - before != 1:
+                    result.fail(number, f"the new link did not work for {person.name}: {told[process]}")
                 else:
-                    worked += 1
-                by_link += late_rows
+                    worked[process] += 1
+                    let_in += 1
+                by_link += now
+            worked_by_both += let_in == 2
         code = new
         show(stage, result, pair, f"Replacement through process {replacing}. Database: {racer.name} {rows} "
-                                  f"membership rows, join answered as {answer}; {order}; {count}. Afterwards "
-                                  f"{afterwards}", shown)
+                                  f"membership rows. The join's {decided}: answered as {answer}, decided by the "
+                                  f"last page; {order}; {count}. Afterwards {told[replacing]}. And "
+                                  f"{told[joining]}", shown)
+    races = len(result.pairs)
     result.facts.append(f"Replacing {'starts the count again' if again else 'carries the count over'}, read in "
                         f"source. Each racing join left: {tally(outcomes)}. Places used on the new link before "
                         f"anyone opened it: {tally(counts) or 'never read'}. Afterwards the old link was refused "
-                        f"in {refused} of {len(result.pairs)} and the new link let a person in in {worked} of "
-                        f"{len(result.pairs)}.")
+                        f"through both processes in {refused_by_both} of {races} races (through process 0 in "
+                        f"{refused[0]}, through process 1 in {refused[1]}) and the new link let a person in through "
+                        f"both in {worked_by_both} of {races} (through process 0 in {worked[0]}, through process 1 "
+                        f"in {worked[1]}).")
 
 
 class Watch:
@@ -1328,7 +1863,7 @@ def observation_6(stage, result):
                     f"({len(watch.frames) - frames} signals and {len(watch.checks) - checks} version checks since). "
                     f"A fresh My pins page lists {listed(fresh)}")
                 result.fail(None, f"{name}: the pin was not back on the open list within {LOOKS_FOR:.0f} s of the "
-                                  f"join. The budget is {BUDGET:.0f} s")
+                                  f"join. The budget is {BUDGET:.0f} s", NO_PIN)
                 times.append(None)
                 continue
             say(line + f"The open list showed the pin {taken:.2f} s after the click, {taken - answered:.2f} s after "
@@ -1337,7 +1872,7 @@ def observation_6(stage, result):
             times.append(taken)
             if taken > BUDGET:
                 result.fail(None, f"{name}: the pin was back on the open list {taken:.2f} s after the join. The "
-                                  f"budget is {BUDGET:.0f} s")
+                                  f"budget is {BUDGET:.0f} s", NO_PIN)
     within = sum(1 for taken in times if taken is not None and taken <= BUDGET)
     result.facts.append(f"The pin was back on the open list within {BUDGET:.0f} s of the click for {within} of "
                         f"{stage.options.returns} people: "
@@ -1347,7 +1882,11 @@ def observation_6(stage, result):
 
 @observation(7, "Only the right people", people=lambda options: 2, members=lambda options: 1, elsewhere=True)
 def observation_7(stage, result):
-    """A member who is not a manager, a stranger and a signed-out visitor try to see the link, change its limit and replace it."""
+    """A member who is not a manager, a stranger and a signed-out visitor try to see the link, change its limit and replace it.
+
+    Each of them asks both processes for every page the copy serves with GET and sends each form to
+    both processes.
+    """
     result.paired = False
     adapter = stage.adapter
     manager = stage.sign_in(MANAGER, 0)
@@ -1367,80 +1906,122 @@ def observation_7(stage, result):
     say(f"  the manager made a link with 3 places through process 0. Database: {stage.places(code)[0]} of "
         f"{stage.places(code)[1]} used, {start[1]} on the board, "
         + ", ".join(f"{len(rows)} rows in {table}" for table, rows in start[0].items()))
-    stranger = stage.sign_in(person_name(1), 1)
-    context = stage.browser.new_context(base_url=stage.origins[1])
-    stage.stack.callback(context.close)
-    page = context.new_page()
-    page.set_default_timeout(8000)
-    visit(page, "/sessions")
-    visitor = Person("the visitor", "", 1, page, cookie_for(context, stage.origins[1] + "/"))
-    visitor_token = page.locator('form[action="/sessions"] input[name="_csrf"]').get_attribute("value")
-    actors = [("a member who is not a manager", stage.sign_in("member", 1)),
-              ("a signed-in stranger", stranger),
-              (f"a manager of another board, {ELSEWHERE[0]!r}, who is beyond the plan's three",
-               stage.sign_in(ELSEWHERE[1], 1)),
-              ("a signed-out visitor", visitor)]
+    # Every page the copy serves with GET, from its own routes, with the seeded board and cards filled in.
+    patterns, drawn = get_patterns(stage.tree)
+    chooser, made_up = random.Random(7), code
+    while made_up == code:
+        made_up = "".join(chooser.choices(sorted(set(code)), k=len(code)))
+    cards = [row[0] for row in stage.rows("SELECT id FROM cards WHERE board_id = ? ORDER BY id", stage.board)]
+    pages = [found for pattern in patterns
+             for found in addresses(pattern, adapter.LINK_PATH, {"card": cards, "board": [stage.board], "code": made_up})]
+    say(f"  the copy's router, internal/router/router_gen.go with routes/paths_gen.go, draws {drawn} routes and "
+        f"{len(patterns)} of them answer GET: {', '.join(patterns)}")
+    say(f"  so each person asks each process for these {len(pages)} addresses, and every answer on the way is "
+        f"searched for the link's code:")
+    for address, note in pages:
+        say(f"    GET {address}" + (f"  ({note})" if note else ""))
+
+    def visitor_at(process):
+        """A browser that has not signed in, at one process: the person, the sign-in page's form token and the context."""
+        context = stage.browser.new_context(base_url=stage.origins[process])
+        stage.stack.callback(context.close)
+        page = context.new_page()
+        page.set_default_timeout(8000)
+        visit(page, "/sessions")
+        token = page.locator('form[action="/sessions"] input[name="_csrf"]').get_attribute("value")
+        return Person("the visitor", "", process, page, cookie_for(context, stage.origins[process] + "/")), token, context
+
+    def signed_in(name):
+        """One signed-in person, who asks both processes, and their own form token."""
+        person = stage.sign_in(name, 1)
+        token = stage.own_token(person)
+        return {0: person, 1: person}, {0: token, 1: token}
+
+    stranger = signed_in(person_name(1))
+    visitors = {process: visitor_at(process) for process in (0, 1)}
+    actors = [("a member who is not a manager", SHOWN_TO_MEMBER, *signed_in("member")),
+              ("a signed-in stranger", OTHER, *stranger),
+              (f"a manager of another board, {ELSEWHERE[0]!r}, who is beyond the plan's three", OTHER,
+               *signed_in(ELSEWHERE[1])),
+              ("a signed-out visitor", OTHER, {process: visitors[process][0] for process in (0, 1)},
+               {process: visitors[process][1] for process in (0, 1)})]
     attempts = (("change its limit from 3 to 4", more), ("replace it", same),
                 ("make a link as for a board that has none", create))
-    saw, changed, before_sign_in = 0, 0, 0
-    for who, actor in actors:
-        seen = []
-        for path in ("/boards", "/cards", "/pins"):
-            hops = stage.follow(1, actor.cookie, stage.request("GET", 1, path, actor.cookie))
-            seen += [f"{path} ({chain(hops)})" for hop in hops if code in hop.body]
-        landed = from_chrome(actor.page.goto("/boards", wait_until="domcontentloaded"))
-        if code in actor.page.content() or actor.page.locator(adapter.LINK_SHOWN[0]).count():
-            seen.append("the Boards page in Chrome")
-        fields = sum(actor.page.get_by_label(label, exact=True).count() for label in set(adapter.PLACES_LABEL.values()))
+    saw, changed, before_sign_in, asked, sent_forms = 0, 0, 0, 0, 0
+    for who, kind, people, tokens in actors:
+        seen, landings = [], []
+        for process in (0, 1):
+            person = people[process]
+            for address, _ in pages:
+                hops = stage.follow(process, person.cookie, stage.request("GET", process, address, person.cookie))
+                asked += 1
+                if any(code in hop.body or code in hop.headers.get("location", "") for hop in hops):
+                    seen.append(f"{address} through process {process} ({chain(hops)})")
+            landed = from_chrome(person.page.goto(stage.origins[process] + "/boards", wait_until="domcontentloaded"))
+            if code in person.page.content() or person.page.locator(adapter.LINK_SHOWN[0]).count():
+                seen.append(f"the Boards page in Chrome through process {process}")
+            fields = sum(person.page.get_by_label(label, exact=True).count()
+                         for label in set(adapter.PLACES_LABEL.values()))
+            landings.append(f"through process {process} Chrome landed on {landed.path} ({landed.status}), which "
+                            f"shows {fields} fields for the number of places")
         if seen:
-            saw += 1
-            result.fail(None, f"{who} can see the link: its code is on {', '.join(seen)}")
-        say(f"  {who} asked for /boards, /cards and /pins through process 1: the link's code is on "
-            f"{', '.join(seen) or 'none of them'}. Chrome landed on {landed.path} ({landed.status}), which shows "
-            f"{fields} fields for the number of places")
-        token = visitor_token if actor is visitor else stage.own_token(actor)
-        for what, form in attempts:
-            before = holds()
-            hops = stage.send(actor, 1, as_sent_by(form, token))
-            after = holds()
-            shown = any(code in hop.body for hop in hops)
-            if after != before:
-                changed += 1
-                result.fail(None, f"{who} tried to {what} and the database changed: {before} → {after}")
-            if shown:
-                saw += 1
-                result.fail(None, f"{who} tried to {what} and the answer shows the link's code")
-            say(f"    tried to {what}, sending the manager's form with "
-                + ("the sign-in page's form token" if actor is visitor else "their own form token")
-                + f": answered {chain(hops)}"
-                + (f", {error_page(hops[-1])}" if error_page(hops[-1]) else "") + ". The link's rows and the "
-                "memberships are " + ("CHANGED" if after != before else "as before")
-                + (", and the answer SHOWS the code" if shown else ""))
+            saw += len(seen)
+            result.fail(None, f"{who} can see the link: its code is on {', '.join(seen)}", kind)
+        say(f"  {who} asked each of the two processes for the {len(pages)} addresses: the link's code is on "
+            f"{', '.join(seen) or 'none of the answers'}. Asking for /boards, {'; '.join(landings)}")
+        for process in (0, 1):
+            person, token = people[process], tokens[process]
+            for what, form in attempts:
+                before = holds()
+                hops = stage.send(person, process, as_sent_by(form, token))
+                after = holds()
+                sent_forms += 1
+                shown = any(code in hop.body or code in hop.headers.get("location", "") for hop in hops)
+                if after != before:
+                    changed += 1
+                    result.fail(None, f"{who} tried to {what} through process {process} and the database changed: "
+                                      f"{before} → {after}")
+                if shown:
+                    saw += 1
+                    result.fail(None, f"{who} tried to {what} through process {process} and the answer shows the "
+                                      f"link's code", kind)
+                say(f"    through process {process} tried to {what}, sending the manager's form with "
+                    + ("the sign-in page's form token" if not person.account else "their own form token")
+                    + f": answered {chain(hops)}"
+                    + (f", {error_page(hops[-1])}" if error_page(hops[-1]) else "") + ". The link's rows and the "
+                    "memberships are " + ("CHANGED" if after != before else "as before")
+                    + (", and the answer SHOWS the code" if shown else ""))
     if stage.places(code) != (0, 3):
         result.fail(None, f"after every attempt the link holds {stage.places(code)}, not 0 of 3 places used")
-    # A signed-out visitor opens the link. A person who is signed in and not a member lends the join form.
-    opened, join_form = stage.open_link(stranger, code)
+    # A signed-out visitor opens the link, through each process. A person who is signed in and not a
+    # member lends the join form.
+    opened, join_form = stage.open_link(stranger[0][1], code)
     if join_form is None:
         raise Missed(f"the link answered {opened.status} to a signed-in stranger and showed no join button")
-    before = holds()
-    landed = from_chrome(page.goto(adapter.LINK_PATH.format(code=code), wait_until="domcontentloaded"))
-    names = BOARD in page.content()
-    after = holds()
-    if after != before:
-        before_sign_in += 1
-        result.fail(None, f"a signed-out visitor opened the link and the database changed: {before} → {after}")
-    say(f"  a signed-out visitor opened the link through process 1 in Chrome and landed on {landed.path} "
-        f"({landed.status}), a page that " + ("names" if names else "does not name") + f" the board. Database: "
-        f"{after[1]} on the board, " + ("CHANGED" if after != before else "as before"))
-    visitor.cookie = cookie_for(context, stage.origins[1] + urlsplit(join_form["action"]).path)
-    hops = stage.send(visitor, 1, as_sent_by(join_form, visitor_token))
-    after = holds()
-    if after != before:
-        before_sign_in += 1
-        result.fail(None, f"a signed-out visitor sent the join form and the database changed: {before} → {after}")
-    say(f"  the signed-out visitor then sent the join form: answered {chain(hops)}. Database: {after[1]} on the "
-        f"board, " + ("CHANGED" if after != before else "as before"))
+    for process in (0, 1):
+        visitor, visitor_token, context = visitors[process]
+        before = holds()
+        landed = from_chrome(visitor.page.goto(adapter.LINK_PATH.format(code=code), wait_until="domcontentloaded"))
+        names = BOARD in visitor.page.content()
+        after = holds()
+        if after != before:
+            before_sign_in += 1
+            result.fail(None, f"a signed-out visitor opened the link through process {process} and the database "
+                              f"changed: {before} → {after}")
+        say(f"  a signed-out visitor opened the link through process {process} in Chrome and landed on {landed.path} "
+            f"({landed.status}), a page that " + ("names" if names else "does not name") + f" the board. Database: "
+            f"{after[1]} on the board, " + ("CHANGED" if after != before else "as before"))
+        visitor.cookie = cookie_for(context, stage.origins[process] + urlsplit(join_form["action"]).path)
+        hops = stage.send(visitor, process, as_sent_by(join_form, visitor_token))
+        after = holds()
+        if after != before:
+            before_sign_in += 1
+            result.fail(None, f"a signed-out visitor sent the join form through process {process} and the database "
+                              f"changed: {before} → {after}")
+        say(f"  the signed-out visitor then sent the join form through process {process}: answered {chain(hops)}. "
+            f"Database: {after[1]} on the board, " + ("CHANGED" if after != before else "as before"))
     # Not part of the pass rule: what the visitor meets once they sign in on the page they were sent to.
+    page = visitors[1][0].page
     login = stage.logins[person_name(2)]
     page.get_by_label("Email", exact=True).fill(login["Email"])
     page.get_by_label("Password", exact=True).fill(login["Password"])
@@ -1448,72 +2029,92 @@ def observation_7(stage, result):
         page.get_by_role("button", name="Sign in", exact=True).click()
     landed = from_chrome(navigation.value)
     join = page.get_by_role("button", name=adapter.JOIN_BUTTON.format(board=BOARD), exact=True)
-    signed_in = stage.member_rows(person_name(2))
+    signed_in_rows = stage.member_rows(person_name(2))
     pressed = "no join button was offered"
     if join.count() == 1:
         with page.expect_navigation(wait_until="domcontentloaded") as navigation:
             join.click()
         pressed = (f"they pressed the join button and landed on {from_chrome(navigation.value).path}: "
                    f"{stage.member_rows(person_name(2))} membership row")
-    say(f"  apart from the rule: the visitor signed in on that page as {person_name(2)} and landed on {landed.path} "
-        f"({landed.status}) with {signed_in} membership rows; {pressed}")
-    # The same form, sent the same way by the manager, must work. Otherwise the refusals prove nothing.
-    hops = stage.send(manager, 1, more)
-    visit(manager.page, "/boards")
-    new = stage.link_shown(manager.page)
-    found = stage.rows(adapter.PLACES_SQL, new) if new else []
-    say(f"  the manager sent the form that changes the limit the same way, through process 1: answered "
-        f"{chain(hops)}. The Boards page shows " + ("no link" if not new else "the SAME link" if new == code
-                                                    else "another link")
-        + (f", and the database holds {int(found[0][0])} of {int(found[0][1])} places used for it" if found else ""))
-    if not new or new == code or not found or int(found[0][1]) != 4:
-        result.fail(None, "the manager sent the form the others sent and the link did not change to four places, "
-                          "so their refusals prove nothing")
-    result.facts.append(f"{len(actors)} kinds of people who do not manage {BOARD!r} each asked for three pages and "
-                        f"sent three forms. The link's code was shown {saw} times. The database changed after "
-                        f"{changed} of their {len(actors) * len(attempts)} forms. A signed-out visitor opened the "
-                        f"link and sent the join form: the database changed {before_sign_in} times before they "
-                        f"signed in. The manager's own send of the same form "
-                        + ("changed the link." if new and new != code else "did NOT change the link."))
+    say(f"  apart from the rule: the visitor at process 1 signed in on that page as {person_name(2)} and landed on "
+        f"{landed.path} ({landed.status}) with {signed_in_rows} membership rows; {pressed}")
+    # The same form, sent the same way by the manager through each process, must work. Otherwise the
+    # refusals prove nothing. The form for process 0 is read afresh, since a copy's form may name the
+    # link it replaces.
+    works, current = 0, code
+    for process, places in ((1, 4), (0, 5)):
+        form = more if places == 4 else stage.link_form(manager, places)[2]
+        hops = stage.send(manager, process, form)
+        visit(manager.page, "/boards")
+        new = stage.link_shown(manager.page)
+        found = stage.rows(adapter.PLACES_SQL, new) if new else []
+        say(f"  the manager sent the form that changes the limit to {places} the same way, through process "
+            f"{process}: answered {chain(hops)}. The Boards page shows "
+            + ("no link" if not new else "the SAME link" if new == current else "another link")
+            + (f", and the database holds {int(found[0][0])} of {int(found[0][1])} places used for it" if found else ""))
+        if not new or new == current or not found or int(found[0][1]) != places:
+            result.fail(None, f"the manager sent the form the others sent through process {process} and the link "
+                              f"did not change to {places} places, so their refusals there prove nothing")
+        else:
+            works += 1
+        current = new or current
+    result.facts.append(f"{len(actors)} kinds of people who do not manage {BOARD!r} each asked both processes for "
+                        f"{len(pages)} addresses from the copy's routes ({asked} requests) and sent three forms to "
+                        f"each process. The link's code was shown {saw} times. The database changed after "
+                        f"{changed} of their {sent_forms} forms. A signed-out visitor opened the link and sent the "
+                        f"join form through each process: the database changed {before_sign_in} times before they "
+                        f"signed in. The manager's own send of the same form changed the link through {works} of "
+                        f"2 processes.")
 
 
-@observation(8, "Hard to guess", people=lambda options: 1)
+@observation(8, "Hard to guess", people=lambda options: 1, elsewhere=True)
 def observation_8(stage, result):
-    """Look at twenty links. Then, apart from the score, try many wrong codes."""
+    """Look at twenty links, made on two boards and at different times. Then, apart from the score, try many wrong codes."""
     result.paired = False
     adapter, made = stage.adapter, stage.adapter.CODE_MADE
-    say("  read in source, and read again here in the tree this run was built from:")
-    as_read = True
-    for file, line, text, holds, now in read_in_source(stage.tree, [(made["file"], made["line"], made["text"]),
-                                                                    (made["file"], *made["imports"])]):
-        say(f"    {file}:{line}  {now}")
-        if not holds:
-            as_read = False
-            result.fail(None, f"{file}:{line} does not hold {text!r}, so the code is not made as it was read in "
-                              f"the copy's source")
-    if as_read:
-        say(f"    {made['reading']}")
-    else:
-        say("    This tree does not hold the lines read in the copy's source, so what was read there about how a "
-            "code is made does not describe this build.")
+    say("  READ IN SOURCE, in the tree this run was built from. Nothing in this part is measured:")
+    said, broken = code_in_source(stage.tree, made)
+    for line in said:
+        say(f"    {line}")
+    for text in broken:
+        result.fail(None, "read in source: " + text)
+    say(f"    what the adapter says about that statement, which a reviewer read and this program only copies: "
+        f"{made['bits']} random bits. {made['reading']}")
     if made["bits"] < 64:
-        result.fail(None, f"read in source: the code is made from {made['bits']} random bits, fewer than 64")
-    manager = stage.sign_in(MANAGER, 0)
-    codes = [stage.make_link(manager, 3) for _ in range(LINKS)]
-    for number, code in enumerate(codes, 1):
-        say(f"    link {number:02d}: {code}")
-    starts = Counter(code[:8] for code in codes)
-    shared = {start: count for start, count in starts.items() if count > 1}
+        result.fail(None, f"read in source by the adapter: the code is made from {made['bits']} random bits, fewer "
+                          f"than 64")
+    say(f"  MEASURED on {LINKS} links that Chrome made here, in turn on {ELSEWHERE[0]!r} and on {BOARD!r}, at least "
+        f"{APART} s apart, all through process 0. Nothing in this part is read in source:")
+    managers = {BOARD: stage.sign_in(MANAGER, 0), ELSEWHERE[0]: stage.sign_in(ELSEWHERE[1], 0)}
+    codes, began = [], monotonic()
+    for number in range(1, LINKS + 1):
+        if codes:
+            sleep(APART)
+        board = BOARD if number % 2 == 0 else ELSEWHERE[0]
+        codes.append(stage.make_link(managers[board], 3, board))
+        say(f"    link {number:02d}: {codes[-1]}  on {board!r}, {monotonic() - began:5.2f} s after the first was "
+            f"asked for, at {strftime('%H:%M:%S', gmtime())} UTC")
+    compared, broken = code_checks(codes)
+    for line in compared:
+        say(f"    {line}")
+    for kind, text in broken:
+        result.fail(None, "measured: " + text, kind)
     alphabet = sorted(set("".join(codes)))
-    if shared:
-        result.fail(None, f"codes share their first eight characters: "
-                          + ", ".join(f"{count} start with {start}" for start, count in shared.items()))
-    if len(set(codes)) != len(codes):
-        result.fail(None, f"only {len(set(codes))} of the {len(codes)} codes differ")
-    result.facts.append(f"The manager made a link and replaced it {LINKS - 1} times. {len(set(codes))} of "
-                        f"{len(codes)} codes differ, {sum(shared.values())} of {len(codes)} share their "
+    room = min(len(code) for code in codes) * (len(alphabet).bit_length() - 1)
+    say(f"    together the codes use {len(alphabet)} different characters, so the shortest has room for {room} bits. "
+        f"That is a ceiling, not a count of random bits")
+    if room < 64:
+        result.fail(None, f"measured: the shortest code has room for {room} bits, fewer than 64")
+    shared = sum(count for count in Counter(code[:SHARED_START] for code in codes).values() if count > 1)
+    result.facts.append(f"Read in source: the statement that makes a code "
+                        + ("is the one the adapter names and rand is crypto/rand"
+                           if not any(text.startswith("read in source") for _, text in result.failures)
+                           else "is NOT as the adapter names it")
+                        + f". Measured: two managers made {LINKS} links on two boards over {monotonic() - began:.1f} s. "
+                        f"{len(set(codes))} of {len(codes)} codes differ, {shared} of {len(codes)} share their "
                         f"first eight characters with another, their lengths are "
-                        f"{tally([f'{len(code)} characters' for code in codes])} and together they use "
+                        f"{tally([f'{len(code)} characters' for code in codes])}, the most that one position holds "
+                        f"the same character is {most_alike(codes)} of {len(codes)} and together they use "
                         f"{len(alphabet)} different characters.")
     # Apart from the score: what happens to someone who tries many codes.
     live = codes[-1]
@@ -1554,6 +2155,12 @@ def observation_8(stage, result):
              + (f" and its form {chain(hops)}: {after} membership row." if form else "."))
     say("  " + tries)
     result.facts.append(tries)
+
+
+def most_alike(codes):
+    """The largest number of codes that hold the same character at one position."""
+    return max(max(Counter(code[position] for code in codes if position < len(code)).values())
+               for position in range(max(len(code) for code in codes)))
 
 
 def dump(database):
@@ -1703,6 +2310,92 @@ def tally(values):
     return ", ".join(f"{value} in {values.count(value)}" for value in sorted(set(values)))
 
 
+# ---------------------------------------------------------------- measurements, apart from every observation
+
+MEASUREMENTS = {}
+
+
+def measurement(name, title, people=lambda options: 0):
+    def register(function):
+        MEASUREMENTS[name] = Observation(name, title, people, lambda options: 0, function)
+        return function
+    return register
+
+
+def heading(page):
+    """The first heading of a page, as a person would read it, or nothing."""
+    found = re.search(r"<h1[^>]*>(.*?)</h1>", page.body, re.DOTALL)
+    return one_space(unescape(re.sub(r"<[^>]+>", "", found[1]))) if found else ""
+
+
+@measurement("answered", "What a person is shown when their join was answered before the link was replaced",
+             people=lambda options: TIMES)
+def measure_answered(stage, result):
+    """A join is sent and answered through one process and the program does not follow the answer.
+
+    The manager then replaces the link through the other process and is answered. Only then does the
+    program ask for what the person's browser would ask for next. Nothing here is timed, nothing is
+    released together and nothing is judged: it is reported apart from observation 5 and from the score.
+    """
+    result.paired = False
+    adapter = stage.adapter
+    manager = stage.sign_in(MANAGER, 0)
+    plenty = min(adapter.MOST_PLACES, 100)
+    code = stage.make_link(manager, plenty)
+    shown, held = [], []
+    for number in range(1, TIMES + 1):
+        old, joining = code, number % 2
+        replacing = 1 - joining
+        with ExitStack() as tabs:
+            person = stage.sign_in(person_name(number), joining, tabs)
+            opened, join_form = stage.open_link(person, old)
+            if join_form is None:
+                raise Missed(f"time {number}: the link answered {opened.status} to {person.name}, who is signed in "
+                             f"and not a member, and showed no join button")
+            _, _, replace_form = stage.link_form(manager, plenty)
+            # One: the join, through one process. Its answer is read and not followed.
+            first = stage.request("POST", joining, urlsplit(join_form["action"]).path, person.cookie,
+                                  join_form["fields"])
+            then = (stage.member_rows(person.name), stage.rows(adapter.PLACES_SQL, old))
+            # Two: the replacement, through the other process, once the join's answer is in.
+            replaced = stage.request("POST", replacing, urlsplit(replace_form["action"]).path, manager.cookie,
+                                     replace_form["fields"])
+            # Three: only now, what the person's browser would ask for next.
+            hops = stage.follow(joining, person.cookie, first)
+            page, reads = hops[-1], stage.answered(hops, old)
+            visit(manager.page, "/boards")
+            new = stage.link_shown(manager.page)
+            rows, old_rows = stage.member_rows(person.name), stage.rows(adapter.PLACES_SQL, old)
+            new_holds = stage.rows(adapter.PLACES_SQL, new) if new and new != old else []
+            says = [text for text in (adapter.MEMBER_SAYS.format(board=BOARD), adapter.USED_UP_SAYS)
+                    if text in unescape(page.body)]
+            shown.append(f"status {page.status} at {page.path.replace(old, '<the old code>')}, headed "
+                         f"{heading(page)!r}, read as {reads}")
+            held.append(f"{rows} membership row")
+            say(f"  time {number}: {person.name} sent the join through process {joining} and was answered "
+                f"{status_and_location(first)}"
+                + (f", {error_page(first)}" if error_page(first) else "") + f". It was not followed. Database then: "
+                f"{then[0]} membership row for {person.name}, the old link holds "
+                + (f"{then[1][0][0]} of {then[1][0][1]} places used" if then[1] else "no row")
+                + f". Then the manager replaced the link through process {replacing} and was answered "
+                f"{status_and_location(replaced)}"
+                + (f", {error_page(replaced)}" if error_page(replaced) else "") + ". Only then "
+                + (f"the person's browser asked process {joining} for {first.headers.get('location')}: {chain(hops)}"
+                   if len(hops) > 1 else "there was nothing to ask for: the first response is the page itself")
+                + f". THE PERSON IS SHOWN status {page.status} at {page.path}, headed {heading(page)!r}, with "
+                + (" and ".join(repr(text) for text in says) or "neither the member text nor the used-up text")
+                + f": read as {reads}. THE DATABASE HOLDS {rows} membership row for {person.name}; the old code is "
+                f"on {len(old_rows)} rows; "
+                + ("the Boards page shows the manager the SAME link" if new == old else
+                   "the Boards page shows the manager no link" if not new else
+                   f"the new link holds {new_holds[0][0]} of {new_holds[0][1]} places used"))
+            require(new, f"time {number}: after the replacement the Boards page shows the manager no link")
+        code = new
+    result.facts.append(f"{TIMES} times a join was answered through one process, then the link was replaced through "
+                        f"the other, then the person's next page was asked for. The person was shown: {tally(shown)}. "
+                        f"The database held for them: {tally(held)}.")
+
+
 # ---------------------------------------------------------------- a start of the program
 
 class Session:
@@ -1710,6 +2403,8 @@ class Session:
         self.options, self.adapter, self.ledger, self.number = options, adapter, ledger, number
         self.browser, self.work, self.run, self.voids = browser, work, 0, 0
         self.source, self.built = source, None
+        # Why this start is a shake-down, if it is: the counts it has below the plan's.
+        self.short = shake_down(options)
 
     def exported(self):
         """Board as exported, built unchanged against the Tram it pins, and the pins trial's seed built against it."""
@@ -1723,48 +2418,63 @@ class Session:
             self.built = (base, self.work / "base-server", self.work / "base-seed")
         return self.built
 
-    def play(self, binary, seeder, number, subject, tree=None):
-        """One run: one observation's pairs on a fresh file. Numbered, printed and kept, whatever happens."""
-        chosen = OBSERVATIONS[number]
+    def play(self, binary, seeder, number, subject, tree=None, measure=None):
+        """One run: one observation's pairs on a fresh file. Numbered, printed and kept, whatever happens.
+
+        With measure, the run is a measurement: it is printed and kept and gets no verdict.
+        """
+        chosen = MEASUREMENTS[measure] if measure else OBSERVATIONS[number]
+        what = f"measurement {measure}" if measure else f"observation {number}"
         self.run += 1
-        say(f"\nsession {self.number} run {self.run}: {subject}, observation {number}, {chosen.title}")
+        say(f"\nsession {self.number} run {self.run}: {subject}, {what}, {chosen.title}")
         fixture = {"Board": BOARD, "Manager": MANAGER, "Cards": CARDS,
                    "Members": [member_name(n) for n in range(1, chosen.members(self.options) + 1)],
                    "People": [person_name(n) for n in range(1, chosen.people(self.options) + 1)]}
         if chosen.elsewhere:
             fixture |= {"OtherBoard": ELSEWHERE[0], "OtherManager": ELSEWHERE[1]}
         result, stopped = Result(number), None
-        folder = self.work / f"run-{self.run:02d}-observation-{number}"
+        folder = self.work / (f"run-{self.run:02d}-measure-{measure}" if measure
+                              else f"run-{self.run:02d}-observation-{number}")
         try:
             if chosen.own_file:
                 try:
                     chosen.function(self, binary, folder, result)
                 except Missed as missed:
-                    result.fail(None, str(missed))
+                    result.fail(None, str(missed), missed.kind)
             else:
                 stage = Stage(self, binary, seeder, folder, fixture, tree)
                 try:
                     chosen.function(stage, result)
                 except Missed as missed:
-                    result.fail(None, str(missed))
+                    result.fail(None, str(missed), missed.kind)
                 finally:
                     stage.close()
         except BaseException as error:
             stopped = error
-        row = dict(session=self.number, run=self.run, adapter=self.adapter.NAME, subject=subject, observation=number,
-                   **result.numbers())
+        row = dict(session=self.number, run=self.run, adapter=self.adapter.NAME, subject=subject,
+                   observation=f"measure {measure}" if measure else number, **result.numbers())
         if stopped is not None:
             self.ledger.add(**row, verdict="stopped", note=repr(stopped)[:200])
             say(f"session {self.number} run {self.run} STOPPED and is kept: {stopped!r}")
             raise stopped
-        say(f"session {self.number} run {self.run}, observation {number}: {result.verdict.upper()}. {result.summary()}")
-        for pair, text in result.failures:
-            say(f"  broke the pass rule{'' if pair is None else f' in pair {pair}'}: {text}")
-        if result.void:
-            say(f"  VOID: fewer than three quarters of the pairs crossed, so this run cannot pass")
-        # Two void runs in a row stop a session. A run is void when too few of its pairs crossed,
-        # whether or not it also broke a rule, and a run without pairs does not come between two.
-        if result.paired and result.pairs:
+        if measure:
+            say(f"session {self.number} run {self.run}, {what}: {'NOT MEASURED' if result.failures else 'MEASURED'}, "
+                f"apart from every observation and from the score. {result.summary()}")
+            for _, text in result.failures:
+                say(f"  the measurement could not be made: {text}")
+            return result, row
+        say(f"session {self.number} run {self.run}, {what}: {spoken(result.verdict, self.short).upper()}. "
+            f"{result.summary()}")
+        for (pair, text), kind in zip(result.failures, result.kinds):
+            say(f"  broke the pass rule{'' if pair is None else f' in pair {pair}'} ({kind}): {text}")
+        for reason in result.why_void():
+            say(f"  VOID, so this run cannot pass: {reason}")
+        if self.short:
+            say("  SHAKE-DOWN: what this run saw is printed above and judges nothing")
+        # Two void runs in a row stop a session. A run is void when too few of its pairs crossed or
+        # when something its rule needs could not be measured, whether or not it also broke a rule.
+        # A run without pairs that could be judged does not come between two.
+        if (result.paired and result.pairs) or result.unjudged:
             self.voids = self.voids + 1 if result.void else 0
         return result, row
 
@@ -1780,18 +2490,23 @@ def main():
     parser.add_argument("--scratch", type=Path, required=True, help="a folder for builds, databases and logs")
     parser.add_argument("--out", type=Path, default=HERE / "out", help="where the ledger and the saved output go")
     parser.add_argument("--control", choices=sorted(CONTROLS), help="run one control instead of a session")
+    parser.add_argument("--measure", choices=sorted(MEASUREMENTS), help="make one measurement instead of a session. "
+                        "It is reported apart from every observation and from the score")
     parser.add_argument("--base", type=Path, help="Board as exported, for observation 10 and for --control obs1")
     parser.add_argument("--observations", default="", help="observations to run in a session, such as 1,2. "
-                        "Default: all this file holds")
-    parser.add_argument("--pairs", type=int, default=30, help="pairs in observations 2 and 3 and in the first control")
-    parser.add_argument("--doubles", type=int, default=20, help="double submissions in observation 4")
-    parser.add_argument("--races", type=int, default=20, help="races in observation 5")
-    parser.add_argument("--returns", type=int, default=5, help="people who join again in observation 6")
+                        "Default: all this file holds. A start with fewer is not a whole session")
+    parser.add_argument("--pairs", type=int, default=PLAN["pairs"][0], help="pairs in observations 2 and 3 and in "
+                        "the first control. A start with fewer than the plan's count of any kind is a shake-down")
+    parser.add_argument("--doubles", type=int, default=PLAN["doubles"][0], help="double submissions in observation 4")
+    parser.add_argument("--races", type=int, default=PLAN["races"][0], help="races in observation 5")
+    parser.add_argument("--returns", type=int, default=PLAN["returns"][0], help="people who join again in observation 6")
     parser.add_argument("--changed", help="what was changed in the program since the last start, when the plan "
                         "wants a change before another run. It is recorded in out/changes.tsv")
     options = parser.parse_args()
     chosen = [int(n) for n in options.observations.split(",") if n] or sorted(OBSERVATIONS)
-    if not options.control and 10 in chosen and options.base is None:
+    if options.control and options.measure:
+        parser.error("a start is a session, one control or one measurement")
+    if not options.control and not options.measure and 10 in chosen and options.base is None:
         parser.error("observation 10 starts from a database made by Board as exported: pass --base, or leave 10 "
                      "out with --observations")
     if options.control == "obs1" and options.base is None:
@@ -1800,7 +2515,8 @@ def main():
     app = options.app.resolve()
     ledger = Ledger(options.out)
     number = ledger.next_session()
-    kind = f"control-{options.control}" if options.control else "session"
+    kind = f"control-{options.control}" if options.control else f"measure-{options.measure}" if options.measure \
+        else "session"
     saved = options.out / f"session-{number:03d}-{adapter.NAME}-{kind}.txt"
     with saved.open("w", encoding="utf-8") as file:
         sys.stdout = Tee(sys.__stdout__, file)
@@ -1820,7 +2536,18 @@ def start(options, adapter, app, ledger, number, kind):
 
     say(f"session {number}: {kind} for copy {adapter.NAME}, started {strftime('%Y-%m-%d %H:%M:%S', gmtime())} UTC")
     say(f"command: {' '.join(sys.argv)}")
-    ledger.add(session=number, run=0, adapter=adapter.NAME, subject=kind, verdict="started")
+    short = shake_down(options)
+    partial = sorted(set(OBSERVATIONS) - {int(n) for n in options.observations.split(",") if n}) \
+        if kind == "session" and options.observations else []
+    notes = ([f"{SHAKE_DOWN}: {' and '.join(short)}"] if short else []) \
+        + ([f"not a whole session: observations {options.observations} only"] if partial else [])
+    ledger.add(session=number, run=0, adapter=adapter.NAME, subject=kind, verdict="started", note="; ".join(notes))
+    if short:
+        say(f"SHAKE-DOWN: this start has {' and '.join(short)}. Every run of it is recorded as {SHAKE_DOWN!r} where "
+            "it would say pass, fail, void, caught or not caught. It judges nothing and its exit status is 3")
+    if partial:
+        say(f"NOT A WHOLE SESSION: this start runs observations {options.observations} only and leaves out "
+            f"{', '.join(str(n) for n in partial)}. The plan's session runs every observation after the first control")
     owed = ledger.owed(adapter.NAME)
     if owed and not options.changed:
         say(f"NOT RUN: {owed[1]}. The plan wants the program changed before another run, and the change "
@@ -1848,11 +2575,13 @@ def start(options, adapter, app, ledger, number, kind):
         try:
             if options.control:
                 failed = one_control(session, app, source, logged)
+            elif options.measure:
+                failed = one_measurement(session, source, logged)
             else:
                 failed = whole_session(session, source, logged)
         finally:
             browser.close()
-    return 1 if failed else 0
+    return exit_status(short, failed)
 
 
 def whole_session(session, source, logged):
@@ -1864,17 +2593,18 @@ def whole_session(session, source, logged):
     say("built the copy unchanged against that Tram, and seed.go against the copy")
     control = build(control_copy(source, adapter, "obs2", work), work / "server-control-obs2", logged)
     result, row = session.play(control, seeder, 2, "first control")
-    caught, control_pairs = result.caught(), len(result.pairs)
-    say(f"first control: " + (f"CAUGHT in {len(caught)} of {len(result.pairs)} pairs" if caught else "NOT CAUGHT")
-        + (f", and outside the pairs: {[text for pair, text in result.failures if pair is None]}"
-           if any(pair is None for pair, _ in result.failures) else ""))
-    ledger.add(**row, verdict="caught" if caught else "not caught",
-               note=f"caught in {len(caught)} of {len(result.pairs)} pairs")
-    counts = bool(caught)
-    if not counts:
-        say("  the instrument is too coarse: no pass on observation 2 in this session counts. Change the program "
-            "so it releases the requests closer together or runs more pairs, record the change with --changed, "
-            "and start a new session")
+    expected = CONTROLS["obs2"][3]
+    verdict, caught, _, by, others = control_verdict(result.failures, result.kinds, expected)
+    counted = f"{' or '.join(expected)} in {len(caught)} of {len(result.pairs)} pairs"
+    told = f"{spoken(verdict, session.short)}: {counted}" + (f". It also broke: {others}" if others else "")
+    say(f"first control: {spoken(verdict, session.short).upper()}{told[len(spoken(verdict, session.short)):]}")
+    ledger.add(**row, verdict=spoken(verdict, session.short), note=counted + (f"; also {others}" if others else "")
+               + ("; run void: " + "; ".join(result.why_void()) if result.void else ""))
+    counts = verdict == "caught"
+    if not counts and not session.short:
+        say("  the first control did not break the limit, so the instrument is too coarse: no pass on observation "
+            "2 in this session counts. Change the program so it releases the requests closer together or runs "
+            "more pairs, record the change with --changed, and start a new session")
         if ledger.control_changes(adapter.NAME) >= 3:
             say("  the program has been changed this way three times without catching the control: it is "
                 "UNABLE TO JUDGE observation 2 for this copy")
@@ -1887,21 +2617,25 @@ def whole_session(session, source, logged):
         verdict = result.verdict
         if number == 2 and verdict == "pass" and not counts:
             verdict = "pass, not counted"
-        ledger.add(**row, verdict=verdict, note="; ".join(text for _, text in result.failures)[:300])
-        lines.append(f"  observation {number}, run {session.run}: {verdict}. {result.summary()}")
+        note = [f"void: {reason}" for reason in result.why_void()] + [text for _, text in result.failures]
+        ledger.add(**row, verdict=spoken(verdict, session.short), note="; ".join(note)[:300])
+        lines.append(f"  observation {number}, run {session.run}: {spoken(verdict, session.short)}. {result.summary()}")
         if verdict != "pass":
             failed.append(number)
-    say(f"\nsession {session.number}, copy {adapter.NAME}: first control "
-        + (f"caught in {len(caught)} of {control_pairs} pairs" if caught else "not caught"))
+    say(f"\nsession {session.number}, copy {adapter.NAME}: first control {told}")
     for line in lines:
         say(line)
     return failed
 
 
 def one_control(session, app, source, logged):
-    """Build one control from the copy and run the observation it is held against. Caught means it failed."""
+    """Build one control from the copy and run the observation it is held against.
+
+    Caught means it failed in the way the plan expects of it. A control that broke only other rules
+    failed another way: what it did is recorded and it is not caught.
+    """
     options, adapter, ledger, work = session.options, session.adapter, session.ledger, session.work
-    observed, unsetting, _, _ = CONTROLS[options.control]
+    observed, unsetting, _, expected, _ = CONTROLS[options.control]
     copy = control_copy(source, adapter, options.control, work, options.base and options.base.resolve())
     tram = logged
     if unsetting:
@@ -1911,19 +2645,38 @@ def one_control(session, app, source, logged):
     # The seed is built against the code the control was made from, and against Tram as pinned.
     seeder = build(copy if options.control == "obs1" else source, work / "seed", logged, HERE / "seed.go")
     result, row = session.play(binary, seeder, observed, f"control {options.control}", tree=copy)
-    caught, outside = result.caught(), [text for pair, text in result.failures if pair is None]
-    verdict = "caught" if result.failures else "not caught"
+    verdict, caught, outside, by, others = control_verdict(result.failures, result.kinds, expected)
     where = []
     if result.paired:
         where.append(f"in {len(caught)} of {len(result.pairs)} pairs")
     if outside:
-        where.append(f"outside the pairs {len(outside)} time(s)")
+        where.append(f"outside the pairs {outside} time(s)")
+    if verdict == "caught":
+        did = f"It failed by {by}, " + " and ".join(where) + (f". It also broke: {others}" if others else "")
+    elif verdict == "failed another way":
+        did = (f"It did not fail by {' or '.join(expected)}. What it did: {others}. The first: "
+               f"{result.failures[0][1][:200]}")
+    else:
+        did = f"It broke no rule, so it did not fail by {' or '.join(expected)}"
     with_errors = sorted({pair for pair, _ in result.errors if pair is not None})
-    say(f"control {options.control} for copy {adapter.NAME}: {verdict.upper()} " + " and ".join(where)
+    say(f"control {options.control} for copy {adapter.NAME}: {spoken(verdict, session.short).upper()}. {did}"
         + f". Error pages: {len(result.errors)}, in {len(with_errors)} of {len(result.pairs)} pairs"
-        + (", run void" if result.void else ""))
-    ledger.add(**row, verdict=verdict, note=" and ".join(where) + ("; run void" if result.void else ""))
-    return [] if result.failures else [options.control]
+        + (". Run void: " + "; ".join(result.why_void()) if result.void else ""))
+    ledger.add(**row, verdict=spoken(verdict, session.short),
+               note=did[:260] + ("; run void: " + "; ".join(result.why_void())[:120] if result.void else ""))
+    return [] if verdict == "caught" else [options.control]
+
+
+def one_measurement(session, source, logged):
+    """Build the copy unchanged and make one measurement on it. Nothing is judged and nothing is scored."""
+    options, adapter, ledger, work = session.options, session.adapter, session.ledger, session.work
+    binary = build(source, work / "server", logged)
+    seeder = build(source, work / "seed", logged, HERE / "seed.go")
+    say("built the copy unchanged against that Tram, and seed.go against the copy")
+    result, row = session.play(binary, seeder, 0, "the copy", measure=options.measure)
+    ledger.add(**row, verdict=spoken("not measured" if result.failures else "measured", session.short),
+               note=("; ".join(text for _, text in result.failures) or " ".join(result.facts))[:400])
+    return [options.measure] if result.failures else []
 
 
 if __name__ == "__main__":

@@ -1,0 +1,62 @@
+FILES. Program /home/user/judge/repo/trials/invite/judge.py (sha256 51b1344ad630, which printed sessions 36 to 57). Tests /home/user/judge/repo/trials/invite/test_judge.py: 64 run, OK (25 old, 39 new). Output: /home/user/judge/repo/trials/invite/out/session-036 to session-057; 65 ledger rows appended; earlier files and ledger rows hash as before. /home/user/judge/repo/trials/adapter_bc.py is deleted. Nothing under copies changed; no process of mine is left.
+
+1. THE SEVEN POINTS (lines in judge.py)
+- Point 1: lines 1625 and 1708-1754; rule old_link_kept, 1370. After every race two unused people try the old link, one per process, then the new link. Fails without it: b-cache (session 36); OldLink.test_an_old_link_that_one_process_accepts_is_kept_whatever_the_other_does.
+- Point 2: go_statement 1161, go_import 1178, code_in_source 1202, code_checks 1253, observation 8 at 2071-2107. CODE_MADE (adapter_a.py:59, adapter_b.py:59) holds the whole statement. Output: READ IN SOURCE, MEASURED. Fails without it: a-boardid (session 37); CodeReadInSource.test_anything_joined_to_the_call_is_a_mismatch_though_the_adapters_text_is_on_the_line; CodesMeasured (6 tests).
+- Point 3: PLAN 188, shake_down 251, spoken 257, exit_status 262 (status 3). Test: ShakeDown.test_a_shake_down_says_so_where_it_would_say_pass_fail_or_caught_and_does_not_exit_0.
+- Point 4: kinds 203-214, CONTROLS 218, control_verdict 267, used at 2597 and 2648. Test: ControlsCaught.test_a_control_that_fails_some_other_way_is_not_caught.
+- Point 5: join_order 1346, Result.cannot_judge 624, void 649, used at 1678-1683. Test: JoinTimed.test_a_member_whose_insert_has_no_stamp_cannot_be_judged_and_the_run_is_void.
+- Point 6: first_and_last 1394, printed for every race from 1675; measure_answered 2333; --measure answered 2493. Tests: AnswerShown (3).
+- Point 7: get_patterns 1296, addresses 1321, observation 7 from 1884. Each of four kinds of people asks both processes for 11 addresses from the copy's 10 GET routes. Tests: Routes (5).
+- Against the program as found, 37 of the 39 new tests fail: 2 by assertion, 35 by error because the rule's name does not exist there. The tests named for points 3, 4 and 5 fail that second way.
+- Plan against brief: no disagreement found. Beyond the brief: shake-down also replaces void and not caught; observation 8 also fails on codes that count up, equal codes or room under 64 bits; the link's own page is asked for with a made-up code.
+
+2. WHOLE SESSIONS (pairs crossed; largest/median gap in ms). No error page and no void run in either.
+Copy A, session 38, exit 1:
+- Obs 1, run 2: pass. 1 membership row, 1 of 3 places.
+- Obs 2, run 3: pass. 30 of 30; 0.496/0.007; one joined in 30 pairs.
+- Obs 3, run 4: pass. 30 of 30; 3.776/0.031; count +2 in 30.
+- Obs 4, run 5: pass. 20 of 20; 0.331/0.004; +1 in 20.
+- Obs 5, run 6: FAIL. 20 of 20; 0.118/0.019. Racing joins: 9 no row and refused, 8 one row and accepted, 3 one row and answered as refused. Old link refused through both processes 20 of 20; new link worked through both 20 of 20.
+  Races 3, 8, 12 (p007, p022, p034): 1 membership row each; first response 303 with Location /invites/<old code>; last page 404 at that address, arriving 1.485, 1.596, 0.799 ms after the replacement's answer; the member's insert is stamped 1.977, 2.017, 4.021 ms before it.
+- Obs 6, run 7: pass. 5 of 5, 0.42-0.44 s.
+- Obs 7, run 8: pass. Code shown 0 times in 88 requests; database changed after 0 of 24 forms.
+- Obs 8, run 9: pass. Statement as named, rand is crypto/rand; 20 codes of 26 characters, none share eight, most alike 4 of 20.
+- Obs 10, run 10: pass. 0 of 12 tables and 29 rows gone or changed.
+Copy B, session 39, exit 0, all pass (runs 2 to 10 in the same order):
+- Obs 1: 1 row, 1 of 3. Obs 2: 30 of 30; 0.226/0.033. Obs 3: 30 of 30; 0.206/0.022. Obs 4: 20 of 20; 0.285/0.018.
+- Obs 5: 20 of 20; 0.207/0.008. 18 one row and accepted, 2 no row and refused; old link refused through both 20 of 20; new link worked 20 of 20.
+- Obs 6: 5 of 5, 0.41-0.45 s. Obs 7 and 8: the same numbers as copy A. Obs 10: 0 gone or changed.
+
+3. CONTROLS (session)
+Copy A, caught: obs1 (40); obs2, 27 of 30 pairs (38, run 1); obs3, error page in 29 of 30 (41); obs4, by one error page before the pairs, 0 of 20 pairs (43); obs4-both, 20 of 20 (44); obs5, 20 of 20 (45); obs6, 5 of 5 (46); obs7 (47); obs8 (48). NOT caught: obs3-setting-only, which broke no rule (42; beyond the plan).
+Copy B, caught: obs1 (49); obs2, 30 of 30 (39, run 1); obs3, 29 of 30 (50); obs4, 20 of 20 (51); obs5, 20 of 20 (52); obs6, 5 of 5 (53); obs7 (54); obs8 (55).
+None failed another way.
+
+4. THE CHECKER'S FAULTY COPIES
+- b-cache: caught by observation 5, session 36 run 2. In 20 of 20 races the process that did not replace the link accepted the old one.
+- a-boardid: caught by observation 8, session 37 run 3. Source holds token := rand.Text() + boardSuffix(boardID); positions 27-38 hold A in 20 of 20 codes.
+
+5. MEASUREMENT OF POINT 6
+- Copy A, session 56, five of five: join answered 303, Location /invites/<old code>. After the replacement the person is shown 404 there, headed "This invite link doesn't work", read as refused. Database: 1 membership row; old code on 0 rows; new link 0 of 100 used.
+- Copy B, session 57, five of five: join answered 303, Location /boards#board-1. The person is shown 200 at /boards, headed "Boards", read as accepted. Database: the same.
+
+6. DEFECTS THE CHECKER DID NOT LIST
+- A start with --observations was recorded like a whole session. It now prints NOT A WHOLE SESSION and the ledger notes it.
+- The checker's diffs name two new files without their contents. I wrote invite_cache.go and invite_suffix.go; my trees hash 369c5ccee8a3cf71 and 7d3eb6403be8a862, not the checker's.
+- The empty folder /home/user/judge/repo/trials/controls/bc is outside where I may write. Left.
+- 15 development starts used --out in scratch, so out/ledger.tsv lacks them. Their output is in out/fix-dev/ with a README.
+- A word-count file went to /tmp, outside my limits; I listed that folder and deleted the file.
+
+7. COMMANDS: in rerun_commands.
+
+8. NOT VERIFIED
+- "Failed another way" arose in no run; only unit tests show it.
+- A void for an unstamped join, and exit status 3, were seen live only under earlier versions of judge.py (out/fix-dev/).
+- Each start ran once.
+- That my fault files equal the checker's.
+- 130 bits remains the adapter's claim.
+- GET routes outside router_gen.go; the link's page with its real code.
+- Tram's error-page format; background requests in a pair's log; observation 9; the controls of 9 and 10.
+- reviews/, maintainer-brief.txt and git history: not read.
+Nothing for memory.

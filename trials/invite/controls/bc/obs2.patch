@@ -1,0 +1,29 @@
+--- a/app/controllers/invitations.go	2026-12-14 10:54:57.496085992 +0000
++++ b/app/controllers/invitations.go	2026-12-14 11:00:03.183368987 +0000
+@@ -90,13 +90,8 @@
+ 		return ctx.TextStatus(http.StatusBadRequest, "Submit one invite link.")
+ 	}
+ 	token := form.Get("token")
+-	var board models.Board
+-	var status models.InviteStatus
+-	err = ctx.Transaction(func(tx *app.Tx) error {
+-		var err error
+-		board, status, err = models.JoinWithInvite(tx, session.ID, session.Email, token)
+-		return err
+-	})
++	// Control: no transaction. Each statement of the join is saved by itself.
++	board, status, err := models.JoinWithInvite(ctx, session.ID, session.Email, token)
+ 	if err != nil {
+ 		return err
+ 	}
+--- a/app/models/invitations.go	2026-12-14 10:54:57.495951821 +0000
++++ b/app/models/invitations.go	2026-12-14 11:00:03.183454402 +0000
+@@ -116,7 +116,7 @@
+ 	var boardID int64
+ 	err = ctx.DB().QueryRowContext(ctx, `
+ 		UPDATE invitations SET joins = joins + 1
+-		WHERE board_id = $1 AND joins < max_joins
++		WHERE board_id = $1
+ 		RETURNING board_id`, board.ID).Scan(&boardID)
+ 	if errors.Is(err, sql.ErrNoRows) {
+ 		return Board{}, InviteUnusable, nil

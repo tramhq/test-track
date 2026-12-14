@@ -1,0 +1,30 @@
+diff -ruN copies/a/board/app/models/invite_suffix.go scratch/fix/faults/a-boardid/app/models/invite_suffix.go
+--- copies/a/board/app/models/invite_suffix.go	1970-01-01 00:00:00.000000000 +0000
++++ scratch/fix/faults/a-boardid/app/models/invite_suffix.go	2026-12-14 11:26:46.508603521 +0000
+@@ -0,0 +1,14 @@
++package models
++
++import (
++	"encoding/base32"
++	"encoding/binary"
++)
++
++// boardSuffix writes a board's id in thirteen characters of the alphabet a
++// link's secret uses.
++func boardSuffix(boardID int64) string {
++	var raw [8]byte
++	binary.BigEndian.PutUint64(raw[:], uint64(boardID))
++	return base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(raw[:])
++}
+diff -ruN copies/a/board/app/models/invites.go scratch/fix/faults/a-boardid/app/models/invites.go
+--- copies/a/board/app/models/invites.go	2026-12-14 09:20:41.000000000 +0000
++++ scratch/fix/faults/a-boardid/app/models/invites.go	2026-12-14 11:26:46.506325655 +0000
+@@ -71,7 +71,7 @@
+ 		return "", err
+ 	}
+ 	const manages = `EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)`
+-	token := rand.Text()
++	token := rand.Text() + boardSuffix(boardID)
+ 	var id int64
+ 	var err error
+ 	if replaces == "" {

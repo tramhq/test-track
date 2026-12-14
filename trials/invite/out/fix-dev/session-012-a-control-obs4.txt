@@ -1,0 +1,46 @@
+session 12: control-obs4 for copy a, started 2026-12-14 11:38:18 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --scratch /home/user/judge/scratch/fix/dev --out /home/user/judge/scratch/fix/dev/out --adapter a --app /home/user/judge/copies/a/board --control obs4 --doubles 2
+SHAKE-DOWN: this start has 2 double submissions where the plan has 20. Every run of it is recorded as 'shake-down' where it would say pass, fail, void, caught or not caught. It judges nothing and its exit status is 3
+copy /home/user/judge/copies/a/board, tree 47b8950463e7562f, adapter trials.invite.adapter_a. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/fix/dev/session-012. Pairs 30, double submissions 2, races 20, people who join again 5
+program: judge.py e5483d86cabd, adapter_a.py f2b180c3f935, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/fix/dev/session-012/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control obs4, held against observation 4: The copy's save does not check for an existing membership.
+  it is caught only if it fails by: a place used for a member or two places for one person or an error page
+  changes to the copy's code, from trials/invite/controls/a/obs4.patch:
+    | --- a/app/models/invites.go
+    | +++ b/app/models/invites.go
+    | @@ -152,7 +152,6 @@
+    |  	err := tx.DB().QueryRowContext(tx, `
+    |  		UPDATE invites SET joined = joined + 1
+    |  		WHERE token = $1 AND joined < seats
+    | -		  AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = invites.board_id AND m.account_id = $2)
+    |  		  AND NOT EXISTS (SELECT 1 FROM invite_joins j WHERE j.invite_id = invites.id AND j.account_id = $2)
+    |  		RETURNING id, board_id`, token, accountID).Scan(&invite.ID, &invite.BoardID)
+    |  	if errors.Is(err, sql.ErrNoRows) {
+  files that differ from the copy: app/models/invites.go
+
+session 12 run 1: control obs4, observation 4, A member costs nothing
+  fresh file /home/user/judge/scratch/fix/dev/session-012/run-01-observation-4/tram.sqlite3: 9 migrations, 4 accounts, 2 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:40881, process 1 at http://127.0.0.1:43229, each with a statement log of its own
+  the member opened the link through process 0: status 200, the page says 'You’re on Night market' and does not offer the join button. Database: 1 membership row, places used 0 → 0 of 100
+  the member then sent the join form through process 1: 500, 1 error pages. Database: 1 membership row, places used 0 → 0 of 100
+  pair 01: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.049 ms, crossed. process 0 answered p001 303 → 200 /invites/7M4K3L7VOCWURAY7MPTOKO7NWF; process 1 answered p001 303 → 200 /invites/7M4K3L7VOCWURAY7MPTOKO7NWF. Database: membership rows p001 1; places used 0 → 1 of 100
+      process 0    +0.215 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.548 ms  begin    
+      process 0    +1.766 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +1.884 ms  commit   
+      process 1    +0.166 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.499 ms  begin    
+      process 1    +0.538 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +0.679 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +0.711 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +0.772 ms  commit   
+      process 1    +1.690 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.036 ms, crossed. process 0 answered p002 303 → 200 /invites/7M4K3L7VOCWURAY7MPTOKO7NWF; process 1 answered p002 303 → 200 /invites/7M4K3L7VOCWURAY7MPTOKO7NWF. Database: membership rows p002 1; places used 1 → 2 of 100
+  held requests: the process had looked the session up before the release in 0 of 4. In the others it was still reading the form, and the lookup follows the release
+  process 1 wrote 1 time(s): controller error on "POST /joins": HTTP 500
+session 12 run 1, observation 4: SHAKE-DOWN. 2 pairs, 2 crossed (under 100 ms), largest gap 0.049 ms, median gap 0.043 ms, 1 error pages. Database: the member has 1 membership row, 4 rows on the board with the manager and the member, 2 of 100 places used after 2 double submissions, each used: +1 in 2.
+  broke the pass rule (an error page): error page when the member sent the join form: status 500 'Internal Server Error'
+  SHAKE-DOWN: what this run saw is printed above and judges nothing
+control obs4 for copy a: SHAKE-DOWN. It failed by an error page 1 time(s), in 0 of 2 pairs and outside the pairs 1 time(s). Error pages: 1, in 0 of 2 pairs

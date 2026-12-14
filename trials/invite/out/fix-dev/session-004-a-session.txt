@@ -1,0 +1,157 @@
+session 4: session for copy a, started 2026-12-14 11:36:15 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --scratch /home/user/judge/scratch/fix/dev --out /home/user/judge/scratch/fix/dev/out --adapter a --app /home/user/judge/scratch/fix/faults/a-boardid --observations 1,8 --pairs 3
+SHAKE-DOWN: this start has 3 pairs where the plan has 30. Every run of it is recorded as 'shake-down' where it would say pass, fail, void, caught or not caught. It judges nothing and its exit status is 3
+NOT A WHOLE SESSION: this start runs observations 1,8 only and leaves out 2, 3, 4, 5, 6, 7, 10. The plan's session runs every observation after the first control
+copy /home/user/judge/scratch/fix/faults/a-boardid, tree 7d3eb6403be8a862, adapter trials.invite.adapter_a. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/fix/dev/session-004. Pairs 3, double submissions 20, races 20, people who join again 5
+program: judge.py f4ab41f8f63b, adapter_a.py f2b180c3f935, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/fix/dev/session-004/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+built the copy unchanged against that Tram, and seed.go against the copy
+control obs2, held against observation 2: The first control: the copy counts the places and then adds the member as separate statements, with no transaction.
+  it is caught only if it fails by: a broken limit
+  changes to the copy's code, from trials/invite/controls/a/obs2.patch:
+    | --- a/app/controllers/invites.go
+    | +++ b/app/controllers/invites.go
+    | @@ -107,12 +107,8 @@
+    |  	if !models.ValidInviteToken(token) {
+    |  		return inviteClosed(ctx, session)
+    |  	}
+    | -	joined := false
+    | -	err = ctx.Transaction(func(tx *app.Tx) error {
+    | -		var err error
+    | -		joined, err = models.JoinBoard(tx, token, session.ID, session.Email)
+    | -		return err
+    | -	})
+    | +	// Control: no transaction. Each statement of the join is saved by itself.
+    | +	joined, err := models.JoinBoard(ctx, token, session.ID, session.Email)
+    |  	if err != nil {
+    |  		return err
+    |  	}
+    | --- a/app/models/invites.go
+    | +++ b/app/models/invites.go
+    | @@ -144,23 +144,27 @@
+    |  // while joined is below seats, and no other save can run between its check
+    |  // and its count. Reading the count first and saving afterwards would let
+    |  // two server processes both see the last free place.
+    | -func JoinBoard(tx *app.Tx, token, accountID, displayName string) (bool, error) {
+    | +func JoinBoard(tx db.Context, token, accountID, displayName string) (bool, error) {
+    |  	if err := db.ValidateText(token, accountID, displayName); err != nil {
+    |  		return false, err
+    |  	}
+    |  	var invite Invite
+    | +	// Control: count the places in one statement and save in the next ones.
+    |  	err := tx.DB().QueryRowContext(tx, `
+    | -		UPDATE invites SET joined = joined + 1
+    | +		SELECT id, board_id FROM invites
+    |  		WHERE token = $1 AND joined < seats
+    |  		  AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = invites.board_id AND m.account_id = $2)
+    | -		  AND NOT EXISTS (SELECT 1 FROM invite_joins j WHERE j.invite_id = invites.id AND j.account_id = $2)
+    | -		RETURNING id, board_id`, token, accountID).Scan(&invite.ID, &invite.BoardID)
+    | +		  AND NOT EXISTS (SELECT 1 FROM invite_joins j WHERE j.invite_id = invites.id AND j.account_id = $2)`,
+    | +		token, accountID).Scan(&invite.ID, &invite.BoardID)
+    |  	if errors.Is(err, sql.ErrNoRows) {
+    |  		return false, nil
+    |  	}
+    |  	if err != nil {
+    |  		return false, err
+    |  	}
+    | +	if _, err := tx.DB().ExecContext(tx, `UPDATE invites SET joined = joined + 1 WHERE id = $1`, invite.ID); err != nil {
+    | +		return false, err
+    | +	}
+    |  	// A failure below rolls the count back with the rest.
+    |  	if _, err := tx.DB().ExecContext(tx,
+    |  		`INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)`, invite.ID, accountID); err != nil {
+  files that differ from the copy: app/controllers/invites.go, app/models/invites.go
+
+session 4 run 1: first control, observation 2, The limit holds
+  fresh file /home/user/judge/scratch/fix/dev/session-004/run-01-observation-2/tram.sqlite3: 9 migrations, 7 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:40435, process 1 at http://127.0.0.1:43897, each with a statement log of its own
+  pair 01: last bytes 17 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.013 ms, crossed. process 0 answered p001 303 → 200 /invites/M56HGUSFAJDDFHMBTYOEQ7N3EHAAAAAAAAAAAAC; process 1 answered p002 303 → 200 /invites/M56HGUSFAJDDFHMBTYOEQ7N3EHAAAAAAAAAAAAC. Database: membership rows p001 1, p002 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.186 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.505 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 0    +0.574 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 0    +4.355 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +4.761 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +5.446 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.161 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.492 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 1    +0.568 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 1    +1.380 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +2.021 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +2.684 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 16 µs apart, process 0 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.017 ms, crossed. process 0 answered p003 303 → 200 /invites/CWBCNBHESPF7XRQQVACMEEWZP2AAAAAAAAAAAAC; process 1 answered p004 303 → 200 /invites/CWBCNBHESPF7XRQQVACMEEWZP2AAAAAAAAAAAAC. Database: membership rows p003 1, p004 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.218 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.570 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 0    +0.674 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 0    +4.535 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +5.013 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +5.688 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.212 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.586 ms  query    SELECT id, board_id FROM invites WHERE token = $1 AND joined < seats AND NOT EXISTS (SELECT 1 FR
+      process 1    +0.655 ms  exec     UPDATE invites SET joined = joined + 1 WHERE id = $1
+      process 1    +1.591 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +2.327 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +2.964 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 03: last bytes 18 µs apart, process 1 first. process 0 timed by query 'SELECT id, board_id FROM invites WHERE token', process 1 timed by query 'SELECT id, board_id FROM invites WHERE token', gap 0.198 ms, crossed. process 0 answered p005 303 → 404 /invites/HOZPVAZ7QYN64C6VQ6A2RF5T77AAAAAAAAAAAAC; process 1 answered p006 303 → 200 /invites/HOZPVAZ7QYN64C6VQ6A2RF5T77AAAAAAAAAAAAC. Database: membership rows p005 0, p006 1; 1 of 1 places used
+  held requests: the process had looked the session up before the release in 0 of 6. In the others it was still reading the form, and the lookup follows the release
+session 4 run 1, observation 2: SHAKE-DOWN. 3 pairs, 3 crossed (under 100 ms), largest gap 0.198 ms, median gap 0.017 ms, 0 error pages. Database: 5 of 6 people are members, places used after each pair: 1 of 1 in 1, 2 of 1 in 2. The one who did not join was shown: status 404 with the used-up text in 1.
+  broke the pass rule in pair 1 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 1 (a broken limit): the database holds 2 of 1 places used
+  broke the pass rule in pair 2 (a broken limit): 2 of the two joined, by the database
+  broke the pass rule in pair 2 (a broken limit): the database holds 2 of 1 places used
+  SHAKE-DOWN: what this run saw is printed above and judges nothing
+first control: SHAKE-DOWN: a broken limit in 2 of 3 pairs
+
+session 4 run 2: the copy, observation 1, The link works
+  fresh file /home/user/judge/scratch/fix/dev/session-004/run-02-observation-1/tram.sqlite3: 9 migrations, 2 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:45173, process 1 at http://127.0.0.1:40171, each with a statement log of its own
+  the manager made a link through process 0. The database holds 0 used of 3 places
+  the person opened the link through process 1 (200), pressed the button and landed on /invites/HVASBHPO25RZAM3XJ7Y3UVWQHXAAAAAAAAAAAAC (200)
+session 4 run 2, observation 1: SHAKE-DOWN. 0 error pages. The person opened 2 of 2 cards of 'Night market'. Database: 1 membership row for them, 1 of 3 places used.
+  SHAKE-DOWN: what this run saw is printed above and judges nothing
+
+session 4 run 3: the copy, observation 8, Hard to guess
+  fresh file /home/user/judge/scratch/fix/dev/session-004/run-03-observation-8/tram.sqlite3: 9 migrations, 3 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:42605, process 1 at http://127.0.0.1:45769, each with a statement log of its own
+  READ IN SOURCE, in the tree this run was built from. Nothing in this part is measured:
+    the whole statement that covers app/models/invites.go:74, lines 74 to 74:
+        74  	token := rand.Text() + boardSuffix(boardID)
+    the adapter says the statement is: token := rand.Text()
+    the two are NOT the same. The source holds: token := rand.Text() + boardSuffix(boardID)
+    the import that rand comes from, app/models/invites.go:4:  "crypto/rand"
+    what the adapter says about that statement, which a reviewer read and this program only copies: 130 random bits. The code is the 26 characters of one call to crypto/rand's Text: 130 random bits. No id, time or counter is joined to it before it is saved.
+  MEASURED on 20 links that Chrome made here, in turn on 'Print studio' and on 'Night market', at least 0.3 s apart, all through process 0. Nothing in this part is read in source:
+    link 01: BERYSAKVSU57YDUHDTXZJCKCDEAAAAAAAAAAAAE  on 'Print studio',  0.14 s after the first was asked for, at 11:36:23 UTC
+    link 02: QKK7DMM732U4Y5YEEDTPEWNPKGAAAAAAAAAAAAC  on 'Night market',  0.59 s after the first was asked for, at 11:36:24 UTC
+    link 03: N5OQQOFZMOSN5C4FP4F3WKHIRQAAAAAAAAAAAAE  on 'Print studio',  1.04 s after the first was asked for, at 11:36:24 UTC
+    link 04: K4PZDHBIYJ7TVLW2D574PZIVCVAAAAAAAAAAAAC  on 'Night market',  1.50 s after the first was asked for, at 11:36:25 UTC
+    link 05: BMHSB4OP54DYRS4G4F43NPATMLAAAAAAAAAAAAE  on 'Print studio',  1.94 s after the first was asked for, at 11:36:25 UTC
+    link 06: BLSFZGTXZUGRZPWE6YP6TKFKWRAAAAAAAAAAAAC  on 'Night market',  2.40 s after the first was asked for, at 11:36:25 UTC
+    link 07: 6C5D2TUUQWCR4PDNHMGDTLDEY3AAAAAAAAAAAAE  on 'Print studio',  2.84 s after the first was asked for, at 11:36:26 UTC
+    link 08: WNJDW2JV7JC2WFI26HN7IAWZ65AAAAAAAAAAAAC  on 'Night market',  3.30 s after the first was asked for, at 11:36:26 UTC
+    link 09: OEXGGYTL7ATEQ3ITNCW6BQCXZ5AAAAAAAAAAAAE  on 'Print studio',  3.76 s after the first was asked for, at 11:36:27 UTC
+    link 10: IN7FOKOK2FALPGXJYBXXJKM3C6AAAAAAAAAAAAC  on 'Night market',  4.21 s after the first was asked for, at 11:36:27 UTC
+    link 11: 3RYCZ4YBO7UXWAS4AQBN4KDX66AAAAAAAAAAAAE  on 'Print studio',  4.68 s after the first was asked for, at 11:36:28 UTC
+    link 12: G224RLENHEMGDHGMEWTPYMOIY2AAAAAAAAAAAAC  on 'Night market',  5.15 s after the first was asked for, at 11:36:28 UTC
+    link 13: Y75MNVVRLRZA6ZUTT5UD4VIJ5TAAAAAAAAAAAAE  on 'Print studio',  5.63 s after the first was asked for, at 11:36:29 UTC
+    link 14: JL5Z2ABESXXEI3QWOSL6KY3YUYAAAAAAAAAAAAC  on 'Night market',  6.09 s after the first was asked for, at 11:36:29 UTC
+    link 15: LFQYAPRSRA6TD7SVER3JIQYZXNAAAAAAAAAAAAE  on 'Print studio',  6.57 s after the first was asked for, at 11:36:30 UTC
+    link 16: HXJ2NEBZ6R6L2CAM4ZKGZSWAV3AAAAAAAAAAAAC  on 'Night market',  7.05 s after the first was asked for, at 11:36:30 UTC
+    link 17: VTILVEAEX7LN55WTBQ6PQBRBF7AAAAAAAAAAAAE  on 'Print studio',  7.52 s after the first was asked for, at 11:36:31 UTC
+    link 18: I2YIE3JSUJAVN6ANW34FXHDTXPAAAAAAAAAAAAC  on 'Night market',  7.98 s after the first was asked for, at 11:36:31 UTC
+    link 19: MIVW6HNG7BZGBZW7U7BZFWGMXNAAAAAAAAAAAAE  on 'Print studio',  8.43 s after the first was asked for, at 11:36:32 UTC
+    link 20: BCKGGLI4XH5TRM2QRXV2IXPGJRAAAAAAAAAAAAC  on 'Night market',  8.88 s after the first was asked for, at 11:36:32 UTC
+    lengths: 39 characters in 20
+    the most frequent character at each position, and in how many of the 20 codes it stands there: 1:B×4 2:E×2 3:5×3 4:Y×2 5:D×2 6:A×2 7:B×3 8:V×2 9:7×3 10:J×3 11:5×2 12:T×3 13:Y×2 14:5×2 15:W×4 16:T×3 17:E×3 18:5×2 19:X×2 20:P×3 21:I×3 22:K×4 23:D×3 24:I×2 25:X×3 26:R×2 27:A×20 28:A×20 29:A×20 30:A×20 31:A×20 32:A×20 33:A×20 34:A×20 35:A×20 36:A×20 37:A×20 38:A×20 39:E×10
+    first 8 characters: 20 different among 20 codes
+    read as numbers in the order they were made, a code is larger than the one before it in 7 of 19 steps counting in crypto/rand's alphabet and in 7 counting in the order of the characters themselves
+    together the codes use 32 different characters, so the shortest has room for 195 bits. That is a ceiling, not a count of random bits
+  Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.10 s were answered 404 in 200; 200 join forms with wrong codes in 0.22 s were answered 303 then 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 650 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /invites/BCKGGLI4XH5TRM2QRXV2IXPGJRAAAAAAAAAAAAC: 1 membership row.
+session 4 run 3, observation 8: SHAKE-DOWN. 0 error pages. Read in source: the statement that makes a code is NOT as the adapter names it. Measured: two managers made 20 links on two boards over 8.9 s. 20 of 20 codes differ, 0 of 20 share their first eight characters with another, their lengths are 39 characters in 20, the most that one position holds the same character is 20 of 20 and together they use 32 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.10 s were answered 404 in 200; 200 join forms with wrong codes in 0.22 s were answered 303 then 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 650 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /invites/BCKGGLI4XH5TRM2QRXV2IXPGJRAAAAAAAAAAAAC: 1 membership row.
+  broke the pass rule (another rule): read in source: the statement that covers app/models/invites.go:74 is not the one the adapter says makes a code. The source holds 'token := rand.Text() + boardSuffix(boardID)' and the adapter says 'token := rand.Text()'
+  broke the pass rule (another rule): measured: a position holds the same character in 10 or more of the 20 codes: position 27 holds 'A' in 20, position 28 holds 'A' in 20, position 29 holds 'A' in 20, position 30 holds 'A' in 20, position 31 holds 'A' in 20, position 32 holds 'A' in 20, position 33 holds 'A' in 20, position 34 holds 'A' in 20, position 35 holds 'A' in 20, position 36 holds 'A' in 20, position 37 holds 'A' in 20, position 38 holds 'A' in 20, position 39 holds 'E' in 10
+  SHAKE-DOWN: what this run saw is printed above and judges nothing
+
+session 4, copy a: first control shake-down: a broken limit in 2 of 3 pairs
+  observation 1, run 2: shake-down. 0 error pages. The person opened 2 of 2 cards of 'Night market'. Database: 1 membership row for them, 1 of 3 places used.
+  observation 8, run 3: shake-down. 0 error pages. Read in source: the statement that makes a code is NOT as the adapter names it. Measured: two managers made 20 links on two boards over 8.9 s. 20 of 20 codes differ, 0 of 20 share their first eight characters with another, their lengths are 39 characters in 20, the most that one position holds the same character is 20 of 20 and together they use 32 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.10 s were answered 404 in 200; 200 join forms with wrong codes in 0.22 s were answered 303 then 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 650 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /invites/BCKGGLI4XH5TRM2QRXV2IXPGJRAAAAAAAAAAAAC: 1 membership row.

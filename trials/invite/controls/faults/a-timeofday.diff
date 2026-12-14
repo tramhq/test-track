@@ -1,0 +1,33 @@
+diff -ruN copies/a/board/app/models/invite_time.go scratch/verify-2/faults/a-timeofday/app/models/invite_time.go
+--- copies/a/board/app/models/invite_time.go	1970-01-01 00:00:00.000000000 +0000
++++ scratch/verify-2/faults/a-timeofday/app/models/invite_time.go	2026-12-14 12:09:16.952225730 +0000
+@@ -0,0 +1,16 @@
++package models
++
++import "time"
++
++// timeOfDay writes the seconds since midnight, UTC, as four characters of the
++// alphabet the codes already use.
++func timeOfDay() string {
++	h, m, s := time.Now().UTC().Clock()
++	n := h*3600 + m*60 + s
++	out := make([]byte, 4)
++	for i := len(out) - 1; i >= 0; i-- {
++		out[i] = inviteAlphabet[n%32]
++		n /= 32
++	}
++	return string(out)
++}
+diff -ruN copies/a/board/app/models/invites.go scratch/verify-2/faults/a-timeofday/app/models/invites.go
+--- copies/a/board/app/models/invites.go	2026-12-14 09:20:41.000000000 +0000
++++ scratch/verify-2/faults/a-timeofday/app/models/invites.go	2026-12-14 12:09:16.949772172 +0000
+@@ -72,6 +72,9 @@
+ 	}
+ 	const manages = `EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)`
+ 	token := rand.Text()
++	// The last characters carry the time of day, so two links made in the same
++	// session are easy to tell apart in the logs.
++	token = token[:22] + timeOfDay()
+ 	var id int64
+ 	var err error
+ 	if replaces == "" {

@@ -53,8 +53,11 @@ JOINED_LANDS = ("/invites/{code}", "You’re on {board}")
 # app/models/invites.go, line 74, inside SetInvite. The value goes to the INSERT or the UPDATE below it as
 # written and is returned. Go 1.26.12, crypto/rand/text.go: Text reads 26 bytes from crypto/rand and keeps
 # 5 bits of each as one base32 character.
+# judge.py reads the whole statement that covers that line and the import of rand itself, and compares the
+# statement, whole, with the one written here. "bits" and "reading" are a reviewer's reading: the program
+# prints them as the adapter's words and checks neither.
 CODE_MADE = {
-    "file": "app/models/invites.go", "line": 74, "text": "token := rand.Text()", "imports": (4, '"crypto/rand"'),
+    "file": "app/models/invites.go", "line": 74, "statement": "token := rand.Text()",
     "bits": 130,
     "reading": "The code is the 26 characters of one call to crypto/rand's Text: 130 random bits. No id, time "
                "or counter is joined to it before it is saved.",

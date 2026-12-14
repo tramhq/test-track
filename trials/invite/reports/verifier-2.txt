@@ -1,0 +1,41 @@
+1. THE SEVEN POINTS (judge.py, sha256 51b1344ad630…, the same file that printed sessions 36 to 57)
+- Point 1, old link tried through one process only: **partly gone.** After every race, observation 5 now tries the old link through both processes (lines 1708-1728), and `old_link_kept` (1370-1385) requires both tries. What still gets through: the people who try the old link afterwards open it for the first time after the replacement. So a copy that keeps the old link working for someone who opened its page *before* the replacement is caught only by the race-timing and count rules, and only in the races that happen to fall that way (my fault 2). Also, held requests and `send` carry the cookie captured at sign-in (lines 534, 783, 877), not the cookies the browser picked up later. A cookie-based acceptance would therefore not be seen at all. I read that in source and did not run it.
+- Point 2, observation 8 read from the adapter: **partly gone.** `code_in_source` (1202-1240) compares the whole statement with the adapter's (line 1223) and finds the `rand` import itself (1178). What still gets through the source part: a separate later statement that rewrites the code. Fault 1 passed the source check, and the program printed "nothing is joined to the call". Only the measured rule caught it. The 130 bits is still the adapter's claim (2081-2085).
+- Point 3, smaller counts passed as full: **gone.** See `PLAN`/`shake_down`/`spoken`/`exit_status` (188, 251-264) and their use at 2466, 2599, 2621, 2662 and 2677. A start with `--observations` exits 0 like a whole session; only the ledger note and the printed line mark it.
+- Point 4, a control caught on any failure: **gone as written** (`CONTROLS` 218-240, `control_verdict` 267-283). What still gets through: an expected kind counts wherever it occurs. Copy A's obs4 control (session 43) was caught by one error page in a step the code itself labels "Beyond the plan's words" (1586-1588), with 0 of 20 double submissions failing.
+- Point 5, an observation-5 rule skipped silently: **gone.** In `join_order` (1346-1367), a member with no stamp makes the race unjudgeable, and the run is void (`void` 649, used at 1682-1684). What still gets through: an `ADDS_MEMBER` spelling that matches some other, earlier statement in the window would give a wrong stamp, not a void.
+- Point 6, "accepted" read from a later page: **partly gone.** The first response and the last page are both printed (1394, 1675), and the measurement is apart (2331-2396). What still gets through: `answered` (888-897) still decides by the last page, and for both copies that page reads membership state. Copy A answers 303 to the same address whether the join was accepted or refused, so its observation-5 FAIL rests entirely on that later page. In copy B, a non-member sent to /boards reads as "neither", so an answer that looks like success with nothing saved breaks no rule there.
+- Point 7, observation 7 looks in few places: **gone for GET routes.** `get_patterns`/`addresses` (1296-1341) feed observation 7 (1909-1971), which asks both processes. Neither copy draws a route outside `router_gen.go`. What still gets through: only three forms are POSTed, codes are searched only in the body and the Location header, and the link's own page is asked for only with a made-up code.
+
+2. UNIT TESTS
+- 64 run, OK.
+- Undoing point 1 (one process, no `require`): only `OldLink.test_trying_one_process_alone_stops_the_program` failed. My rebuild of the checker's b-cache fault then passed observation 5 (exit 0, out/verify-2/undo-1/session-001-bc-session.txt). The fixed program fails it: old link accepted, out/verify-2/session-001-bc-session.txt.
+- Undoing point 2 (substring test): `CodeReadInSource.test_anything_joined_to_the_call_is_a_mismatch…` failed.
+- Undoing point 5 (no void when there is no stamp): two JoinTimed tests failed, 1 FAIL and 1 ERROR.
+
+3. LEDGER
+- None. All 65 new rows (sessions 36-57) match their session files in verdict, observation, pairs, crossed, gaps and error pages, and both partial starts are noted.
+- The ledger begins with exactly the 123 lines of ledger-first.tsv.
+- All 60 other files in out-first.sha256 match. Only out/ledger.tsv differs, and only by being appended to.
+
+4. RERUN, COPY A (out/verify-2/session-004-a-session.txt, exit 1)
+- Same verdicts as saved session 38: first control caught (23 of 30 against 27); observations 1, 2, 3, 4, 6, 7, 8 and 10 pass; observation 5 FAILS on the same rule.
+- Racing joins: 10 refused, 7 accepted, 3 with one row and answered as refused (saved: 9, 8 and 3). The three were races 3, 17 and 18 (saved: 3, 8 and 12).
+- Mechanism each time: 303 to /invites/<old code>, then 404 "doesn't work". The insert was stamped 1.91-1.96 ms before the replacement's answer, and the last page arrived 1.76-2.01 ms after it.
+- Old link refused through both processes 20 of 20; new link worked 20 of 20. Pin times 0.40-0.45 s.
+
+5. MY FAULTY COPIES (trees in /home/user/judge/scratch/verify-2/faults/)
+- a-timeofday: copy A, adding `token = token[:22] + timeOfDay()` after line 74 (4 base32 characters of seconds since midnight). **Caught** by observation 8, measured part only: positions 23-25 hold one character in 19-20 of 20 codes. The source part passed. Session file out/verify-2/session-002-a-session.txt.
+- b-promised: copy B, where a process remembers who was shown an open link, and that person can still join after a replacement (count and member taken by board). **Caught** by observation 5 in 2 of 20 races: insert stamped 0.50 and 1.21 ms after the replacement answered, and the new link held 1 place used. All 20 racers joined. The tries after each race did not catch it. Session file out/verify-2/session-003-b-session.txt.
+
+6. NOT VERIFIED
+- Controls were not rerun, and copy B's whole session was not rerun. Each of my starts ran once.
+- I did not read scratch/fix. The b-cache rebuild uses my own invite_cache.go, and the reviewer's "37 of 39 tests fail without the fix" is unchecked.
+- Undoing points 2 and 5 was tested by unit tests only, with no faulty copy run.
+- The cookie gap in point 1 was read in source only.
+- Exit statuses of the saved sessions; observation 9; Tram's error-page format.
+- reviews/ and maintainer-brief.txt were not read.
+
+All my processes are stopped. Nothing under copies changed. Under the repo I wrote only out/verify-2/. Undo copies of judge.py are in /home/user/judge/scratch/verify-2/undo-{1,2,5}.
+
+Nothing for memory.

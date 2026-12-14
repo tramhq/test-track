@@ -52,9 +52,20 @@ JOINED_LANDS = ("/boards", "<h2>{board}</h2>")
 # app/models/invitations.go, line 55, inside SaveInviteLink: the call is an argument of the one statement
 # that saves the link. Go 1.26.12, crypto/rand/text.go: Text reads 26 bytes from crypto/rand and keeps
 # 5 bits of each as one base32 character.
+# judge.py reads the whole statement that covers that line and the import of rand itself, and compares the
+# statement, whole, with the one written here: lines 49 to 55, with every run of white space as one space.
+# "bits" and "reading" are a reviewer's reading: the program prints them as the adapter's words and checks
+# neither.
 CODE_MADE = {
-    "file": "app/models/invitations.go", "line": 55, "text": "actor, boardID, rand.Text(), maxJoins))",
-    "imports": (4, '"crypto/rand"'), "bits": 130,
+    "file": "app/models/invitations.go", "line": 55,
+    "statement": """return readInvitationProjection(ctx.DB().QueryRowContext(ctx, `
+        INSERT INTO invitations (board_id, token, max_joins, joins, created_by)
+        SELECT $2, $3, $4, 0, $1
+        WHERE EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)
+        ON CONFLICT (board_id) DO UPDATE
+        SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
+        RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins))""",
+    "bits": 130,
     "reading": "The code is the 26 characters of one call to crypto/rand's Text: 130 random bits. No id, time "
                "or counter is joined to it before it is saved.",
 }
