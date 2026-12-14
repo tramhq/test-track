@@ -1,0 +1,1459 @@
+diff --git a/PINS.md b/PINS.md
+index a70f38e..23f03f0 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -192,10 +192,41 @@ market** and refresh as Leo. The pin should return.
+ 
+ As Maya open **Boards**. Under **Night market**, use **Remove access**
+ for Leo. Refresh as Leo to check his other board is still available.
+-There is no invitation screen, so do this last. The second migration
++To let him back in, use an invite link as below. The second migration
+ leaves earlier memberships intact and grants no manager roles. Keep an
+ older demo for its saved data and use a fresh copy to try management.
+ 
++## Invite people with a link
++
++Board has no sign-up screen. Whoever runs it adds each person's account
++with `account:add`. A manager then lets them into a board with a link.
++
++1. As a manager open **Boards**. Under the board, enter how many people
++   can join and choose **Create invite link**. Copy the address in
++   **Invite link** and send it.
++2. The person opens it. If they are signed out, Board asks them to sign
++   in and then returns to the link. The page names the board. They choose
++   **Join**, become an ordinary member and land on **Boards**. Opening
++   the link alone changes nothing.
++3. The manager's **Boards** page counts the joins, for example `1 of 3
++   joined`, and lists each newcomer with **Remove access**. Once the
++   number is reached the link shows "This invite link doesn't work" and
++   lets nobody else in.
++4. If the link gets out, choose **Replace link** with a new number. The
++   old address stops working at once and the count starts again. Any
++   manager of the board can do this.
++
++A member who opens the link again, or an existing member, uses no place.
++Each board has one link. The count is checked inside the same write as
++the new membership, which holds with two server processes on one SQLite
++file. A removed member who still has a working link can use it to come
++back, so replace the link after removing someone.
++
++The link is stored in the `invitations` table, added by migration
++`20261214090000`. Stop the servers, back up `tram.sqlite3` and run
++`./board migrate` before starting this build. A build from before the
++links still serves a migrated database but refuses to run `migrate` on it.
++
+ Run `go test -count=1 -v ./app/controllers` for isolated tests including
+ stale forms, permission changes, shared pins and the signals each account
+ receives over a real WebSocket. They run two routers on one database file
+diff --git a/app/controllers/invitations.go b/app/controllers/invitations.go
+new file mode 100644
+index 0000000..e3dfc6c
+--- /dev/null
++++ b/app/controllers/invitations.go
+@@ -0,0 +1,131 @@
++package controllers
++
++import (
++	"errors"
++	"net/http"
++	"strconv"
++
++	"example.com/board/app/models"
++	"example.com/board/app/views/pages"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/app"
++	"github.com/tramhq/tram/auth"
++)
++
++// A manager makes or replaces a board's invite link on the Boards page.
++type InviteLinksController struct{}
++
++func (*InviteLinksController) Create(ctx *app.Context, boardID int64) error {
++	session, err := auth.Require(ctx)
++	if err != nil {
++		return err
++	}
++	form, err := ctx.Form()
++	if err != nil {
++		return err
++	}
++	people, err := ctx.FormInt64(form, "people", false)
++	if err != nil {
++		return err
++	}
++	if _, err := models.SaveInviteLink(ctx, session.ID, boardID, people); err != nil {
++		return err
++	}
++	return ctx.Redirect(routes.BoardsPath() + "#board-" + formatID(boardID))
++}
++
++// joinCookie carries a link through sign-in for a visitor who opened it
++// signed out. Only the sign-in form receives it.
++func joinCookie(ctx *app.Context, token string, maxAge int) *http.Cookie {
++	return &http.Cookie{
++		Name: "board_join", Value: token, Path: routes.SessionsPath(),
++		MaxAge: maxAge, HttpOnly: true, Secure: !ctx.LoopbackHTTP(), SameSite: http.SameSiteLaxMode,
++	}
++}
++
++// InvitesController shows the page an invite link opens.
++type InvitesController struct{}
++
++func (*InvitesController) Show(ctx *app.Context, token string) error {
++	session, err := auth.Require(ctx)
++	if errors.Is(err, app.Unauthorized) {
++		// Come back here after signing in.
++		if models.InviteTokenLooksValid(token) {
++			ctx.SetCookie(joinCookie(ctx, token, 3600))
++		}
++		return ctx.Redirect(routes.SessionsPath())
++	}
++	if err != nil {
++		return err
++	}
++	board, status, err := models.InviteForVisitor(ctx, session.ID, token)
++	if err != nil {
++		return err
++	}
++	return invitePage(ctx, http.StatusOK, board, status, token, session)
++}
++
++func invitePage(ctx *app.Context, okStatus int, board models.Board, status models.InviteStatus, token string, session auth.Session) error {
++	code := okStatus
++	if status == models.InviteUnusable {
++		code = http.StatusNotFound
++	}
++	return ctx.HTMLStatus(code, pages.Invite(board, status == models.InviteOpen, status == models.InviteMember, token, session.Email, session.FormToken))
++}
++
++// JoinsController adds the signed-in visitor to the board behind a link.
++type JoinsController struct{}
++
++func (*JoinsController) Create(ctx *app.Context) error {
++	session, err := auth.Require(ctx)
++	if err != nil {
++		return err
++	}
++	form, err := ctx.Form()
++	if err != nil {
++		return err
++	}
++	if len(form["token"]) != 1 || ctx.File("token") != nil {
++		return ctx.TextStatus(http.StatusBadRequest, "Submit one invite link.")
++	}
++	token := form.Get("token")
++	var board models.Board
++	var status models.InviteStatus
++	err = ctx.Transaction(func(tx *app.Tx) error {
++		var err error
++		board, status, err = models.JoinWithInvite(tx, session.ID, session.Email, token)
++		return err
++	})
++	if err != nil {
++		return err
++	}
++	if status != models.InviteOpen {
++		// The link was replaced or filled up, or the visitor joined in
++		// another tab. Say which instead of failing silently.
++		return invitePage(ctx, http.StatusOK, board, status, token, session)
++	}
++	// Pins this account kept from an earlier membership show again.
++	signalPins(ctx, session.ID)
++	return ctx.Redirect(routes.BoardsPath() + "#board-" + formatID(board.ID))
++}
++
++func formatID(id int64) string { return strconv.FormatInt(id, 10) }
++
++// afterSignIn sends a visitor who opened an invite link signed out back to
++// it, once. Anyone else goes to the start page.
++func afterSignIn(ctx *app.Context) string {
++	token := ctx.Cookie("board_join")
++	if token == "" {
++		return "/"
++	}
++	ctx.SetCookie(joinCookie(ctx, "", -1))
++	if !models.InviteTokenLooksValid(token) {
++		return "/"
++	}
++	return routes.InvitePath(token)
++}
++
++// joiningAfterSignIn says whether the sign-in form should mention a link.
++func joiningAfterSignIn(ctx *app.Context) bool {
++	return models.InviteTokenLooksValid(ctx.Cookie("board_join"))
++}
+diff --git a/app/controllers/invitations_race_test.go b/app/controllers/invitations_race_test.go
+new file mode 100644
+index 0000000..d960dff
+--- /dev/null
++++ b/app/controllers/invitations_race_test.go
+@@ -0,0 +1,91 @@
++package controllers_test
++
++import (
++	"crypto/rand"
++	"fmt"
++	"net/http"
++	"net/url"
++	"strconv"
++	"sync"
++	"testing"
++
++	"example.com/board/routes"
++	"github.com/tramhq/tram/auth"
++)
++
++// Board runs as two server processes on one SQLite file. People who open
++// the link at the same moment, through either process, must not get past
++// the number the manager chose.
++func TestInviteLimitHoldsAcrossServerProcesses(t *testing.T) {
++	a, maya, _ := newLiveApp(t)
++	const places, visitors = 3, 10
++	maya.post(routes.BoardsPath(), routes.BoardInviteLinksPath(a.Market.ID), url.Values{"people": {strconv.Itoa(places)}})
++	invite, err := a.Market.Invitations().Last(a)
++	if err != nil {
++		t.Fatal(err)
++	}
++	type ready struct {
++		p    *person
++		form url.Values
++	}
++	var crowd []ready
++	for i := range visitors {
++		secret := rand.Text()
++		account, err := auth.Create(a, fmt.Sprintf("visitor%d@example.test", i), secret, false)
++		if err != nil {
++			t.Fatal(err)
++		}
++		p := &person{t: t, app: a, url: a.url, account: account, secret: secret}
++		if i%2 == 1 {
++			p = p.through(a.other)
++		}
++		p.newBrowser().signIn(p)
++		form := url.Values{"token": {invite.Token}, "_csrf": {p.token(routes.InvitePath(invite.Token))}}
++		crowd = append(crowd, ready{p, form})
++	}
++	before, _ := a.Market.Memberships().All(a)
++
++	start := make(chan struct{})
++	statuses := make([]int, visitors)
++	errs := make([]error, visitors)
++	var wg sync.WaitGroup
++	for i, r := range crowd {
++		wg.Go(func() {
++			<-start
++			response, err := r.p.browser.PostForm(r.p.url+routes.JoinsPath(), r.form)
++			if err != nil {
++				errs[i] = err
++				return
++			}
++			response.Body.Close()
++			statuses[i] = response.StatusCode
++		})
++	}
++	close(start)
++	wg.Wait()
++
++	joined, refused := 0, 0
++	for i, status := range statuses {
++		switch {
++		case errs[i] != nil:
++			t.Errorf("visitor %d: %v", i, errs[i])
++		case status == http.StatusSeeOther:
++			joined++
++		case status == http.StatusNotFound:
++			refused++
++		default:
++			t.Errorf("visitor %d: HTTP %d", i, status)
++		}
++	}
++	after, err := a.Market.Memberships().All(a)
++	if err != nil {
++		t.Fatal(err)
++	}
++	invite, err = a.Market.Invitations().Last(a)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if joined != places || refused != visitors-places || len(after)-len(before) != places || invite.Joins != places {
++		t.Fatalf("%d joined, %d refused, %d new members, %d counted; want %d places", joined, refused, len(after)-len(before), invite.Joins, places)
++	}
++}
+diff --git a/app/controllers/invitations_test.go b/app/controllers/invitations_test.go
+new file mode 100644
+index 0000000..2a6e9f6
+--- /dev/null
++++ b/app/controllers/invitations_test.go
+@@ -0,0 +1,211 @@
++package controllers_test
++
++import (
++	"net/http"
++	"strconv"
++	"testing"
++
++	"example.com/board/app/models"
++	"example.com/board/apptest"
++	"example.com/board/routes"
++	tramtest "github.com/tramhq/tram/apptest"
++	"github.com/tramhq/tram/apptest/authtest"
++)
++
++func peopleForm(n int) apptest.Form {
++	return apptest.Form{"people": strconv.Itoa(n)}
++}
++
++// inviteToken reads the board's current link as a manager would copy it.
++func inviteToken(t *testing.T, g team, board models.Board) string {
++	t.Helper()
++	invite, err := board.Invitations().Last(g.maya)
++	if err != nil {
++		t.Fatal(err)
++	}
++	g.maya.Get(routes.BoardsPath()).AssertContains(`value="` + routes.InvitePath(invite.Token) + `"`)
++	return invite.Token
++}
++
++// newcomer signs a fresh browser in with one of the fixture accounts.
++func newcomer(g team, name string) *apptest.Session {
++	browser := g.maya.NewBrowser()
++	return browser.As(browser.LoginAccount(name))
++}
++
++func join(s *apptest.Session, token string) tramtest.Response {
++	return s.Post(routes.JoinsPath(), apptest.Form{"token": token})
++}
++
++func joinCount(t *testing.T, g team, board models.Board) (joins, members int) {
++	t.Helper()
++	invite, err := board.Invitations().Last(g.maya)
++	if err != nil {
++		t.Fatal(err)
++	}
++	all, err := board.Memberships().All(g.maya)
++	if err != nil {
++		t.Fatal(err)
++	}
++	return int(invite.Joins), len(all)
++}
++
++func TestManagerInvitesPeopleWithALink(t *testing.T) {
++	g := newTeam(t)
++	boards := routes.BoardsPath()
++	create := routes.BoardInviteLinksPath(g.Market.ID)
++	landing := boards + "#board-" + strconv.FormatInt(g.Market.ID, 10)
++
++	// Only a manager of the board sees and uses the form.
++	page := g.maya.Get(boards)
++	page.AssertContains(`action="` + create + `"`)
++	page.AssertContains("Create invite link")
++	g.leo.Get(boards).AssertNotContains("Invite link for")
++	g.leo.Post(create, peopleForm(3)).AssertStatus(http.StatusNotFound)
++	g.leo.Post(routes.BoardInviteLinksPath(g.Studio.ID), peopleForm(3)).AssertStatus(http.StatusNotFound)
++
++	g.maya.Post(create, peopleForm(2)).AssertRedirect(landing)
++	token := inviteToken(t, g, g.Market)
++	link := routes.InvitePath(token)
++	g.maya.Get(boards).AssertContains("0 of 2 joined")
++	g.maya.Get(boards).AssertContains("Replace link")
++
++	// The first newcomer opens the link, then confirms.
++	ana := newcomer(g, "third")
++	ana.Get(routes.CardPath(g.Poster.ID)).AssertStatus(http.StatusNotFound)
++	open := ana.Get(link)
++	open.AssertContains("Join " + g.Market.Name)
++	open.AssertContains(`action="` + routes.JoinsPath() + `"`)
++	if j, m := joinCount(t, g, g.Market); j != 0 || m != 2 {
++		t.Fatalf("opening the link changed the board: %d joins, %d members", j, m)
++	}
++	join(ana, token).AssertRedirect(landing)
++	ana.Get(boards).AssertContains(g.Market.Name)
++	ana.Get(boards).AssertNotContains(g.Studio.Name)
++	ana.Get(routes.CardPath(g.Poster.ID)).AssertContains(g.Poster.Title)
++	ana.Get(routes.CardPath(g.Map.ID)).AssertStatus(http.StatusNotFound)
++	// A newcomer is an ordinary member, listed for the manager to remove.
++	ana.Get(routes.CardPath(g.Poster.ID)).AssertNotContains("Rename card")
++	g.maya.Get(boards).AssertContains("third@example.test")
++	g.maya.Get(boards).AssertContains("1 of 2 joined")
++
++	// Joining twice, or as an existing member, uses no place.
++	join(ana, token).AssertContains("You’re on " + g.Market.Name)
++	g.leo.Get(link).AssertContains("You’re on " + g.Market.Name)
++	join(g.leo, token).AssertContains("You’re on " + g.Market.Name)
++	g.maya.Get(link).AssertContains("You’re on " + g.Market.Name)
++	if j, m := joinCount(t, g, g.Market); j != 1 || m != 3 {
++		t.Fatalf("after one join: %d joins, %d members", j, m)
++	}
++
++	// The second place goes, then the link stops.
++	ben := newcomer(g, "fourth")
++	join(ben, token).AssertRedirect(landing)
++	cleo := newcomer(g, "fifth")
++	closed := cleo.Get(link).AssertStatus(http.StatusNotFound)
++	closed.AssertContains("This invite link doesn’t work")
++	closed.AssertNotContains(g.Market.Name)
++	join(cleo, token).AssertStatus(http.StatusNotFound)
++	cleo.Get(routes.CardPath(g.Poster.ID)).AssertStatus(http.StatusNotFound)
++	g.maya.Get(boards).AssertContains("2 of 2 joined. This link no longer lets anyone in.")
++	if j, m := joinCount(t, g, g.Market); j != 2 || m != 4 {
++		t.Fatalf("after the limit: %d joins, %d members", j, m)
++	}
++
++	// Replacing the link stops the old one and starts a new count.
++	g.maya.Post(create, peopleForm(1)).AssertRedirect(landing)
++	fresh := inviteToken(t, g, g.Market)
++	if fresh == token {
++		t.Fatal("the replaced link kept its token")
++	}
++	g.maya.Get(boards).AssertContains("0 of 1 joined")
++	cleo.Get(link).AssertStatus(http.StatusNotFound)
++	join(cleo, token).AssertStatus(http.StatusNotFound)
++	join(cleo, fresh).AssertRedirect(landing)
++	cleo.Get(routes.CardPath(g.Poster.ID)).AssertContains(g.Poster.Title)
++
++	// Each board keeps its own link.
++	g.maya.Post(routes.BoardInviteLinksPath(g.Site.ID), peopleForm(5)).AssertRedirect(boards + "#board-" + strconv.FormatInt(g.Site.ID, 10))
++	if site := inviteToken(t, g, g.Site); site == fresh {
++		t.Fatal("two boards share a link")
++	}
++	g.maya.Get(routes.InvitePath(fresh)).AssertContains("You’re on " + g.Market.Name)
++}
++
++func TestInviteLinkFormIsChecked(t *testing.T) {
++	g := newTeam(t)
++	create := routes.BoardInviteLinksPath(g.Market.ID)
++	for _, people := range []string{"0", "-1", "101"} {
++		g.maya.Post(create, apptest.Form{"people": people}).AssertStatus(http.StatusUnprocessableEntity)
++	}
++	for _, form := range []apptest.Form{{}, {"people": ""}, {"people": "2.5"}, {"people": "two"}, {"people": []string{"1", "2"}}} {
++		g.maya.Post(create, form).AssertStatus(http.StatusBadRequest)
++	}
++	g.maya.Post(create, apptest.Form{"people": "1", "_csrf": "invalid"}).AssertStatus(http.StatusForbidden)
++	g.maya.Post(routes.BoardInviteLinksPath(999), peopleForm(1)).AssertStatus(http.StatusNotFound)
++	if all, err := g.Market.Invitations().All(g.maya); err != nil || len(all) != 0 {
++		t.Fatalf("%d links after rejected forms, err %v", len(all), err)
++	}
++	if _, err := g.Market.Invitations().Create(g.maya, models.InvitationParams{Token: "CHOSEN", MaxJoins: 9}); err == nil {
++		t.Error("a link was created with a chosen token")
++	}
++
++	g.maya.Post(create, peopleForm(1)).AssertRedirect(routes.BoardsPath() + "#board-" + strconv.FormatInt(g.Market.ID, 10))
++	token := inviteToken(t, g, g.Market)
++	ana := newcomer(g, "third")
++	for _, bad := range []string{"", "nope", token[:25], token + "A", "abcdefghijklmnopqrstuvwxyz"} {
++		join(ana, bad).AssertStatus(http.StatusNotFound)
++	}
++	ana.Post(routes.JoinsPath(), apptest.Form{"token": []string{token, token}}).AssertStatus(http.StatusBadRequest)
++	ana.Post(routes.JoinsPath(), apptest.Form{}).AssertStatus(http.StatusBadRequest)
++	ana.Post(routes.JoinsPath(), apptest.Form{"token": token, "_csrf": "invalid"}).AssertStatus(http.StatusForbidden)
++	ana.Get(routes.InvitePath("nope")).AssertStatus(http.StatusNotFound)
++	if j, m := joinCount(t, g, g.Market); j != 0 || m != 2 {
++		t.Fatalf("rejected joins changed the board: %d joins, %d members", j, m)
++	}
++}
++
++func TestSignedOutVisitorReturnsToTheLinkAfterSignIn(t *testing.T) {
++	g := newTeam(t)
++	g.maya.Post(routes.BoardInviteLinksPath(g.Market.ID), peopleForm(1)).AssertStatus(http.StatusSeeOther)
++	token := inviteToken(t, g, g.Market)
++	link := routes.InvitePath(token)
++
++	visitor := g.maya.NewBrowser()
++	visitor.Get(link).AssertRedirect(routes.SessionsPath())
++	join(visitor, token).AssertStatus(http.StatusUnauthorized)
++	visitor.Get(routes.SessionsPath()).AssertContains("Sign in to open your invite link")
++	authtest.SignIn(visitor.Session, visitor.LoginAccount("third"), routes.SessionsPath()).AssertRedirect(link)
++	visitor.Get(link).AssertContains("Join " + g.Market.Name)
++	// The return happens once. The next sign-in goes to the start page.
++	visitor.Get(routes.SessionsPath()).AssertNotContains("invite link")
++	authtest.SignIn(visitor.Session, visitor.LoginAccount("third"), routes.SessionsPath()).AssertRedirect("/")
++	join(visitor, token).AssertRedirect(routes.BoardsPath() + "#board-" + strconv.FormatInt(g.Market.ID, 10))
++
++	// A signed-out visit to a broken link sets nothing to return to.
++	other := g.maya.NewBrowser()
++	other.Get(routes.InvitePath("nope")).AssertRedirect(routes.SessionsPath())
++	other.Get(routes.SessionsPath()).AssertNotContains("invite link")
++	authtest.SignIn(other.Session, other.LoginAccount("fourth"), routes.SessionsPath()).AssertRedirect("/")
++}
++
++// A removed member keeps pins they made. Rejoining through a link shows
++// them again, and their open My pins page hears about it.
++func TestRejoiningThroughALinkRestoresPins(t *testing.T) {
++	g := newTeam(t)
++	pins := routes.PersonalPinsPath()
++	g.leo.Post(pins, pinForm(g.Poster, true)).AssertRedirect(pins)
++	g.maya.Post(routes.BoardRemovalsPath(g.Market.ID), apptest.Form{"member": g.second.ID}).AssertRedirect(routes.BoardsPath())
++	g.leo.Get(pins).AssertNotContains(g.Poster.Title)
++	g.maya.Post(routes.BoardInviteLinksPath(g.Market.ID), peopleForm(1)).AssertStatus(http.StatusSeeOther)
++	last, err := models.LastPinSignal(g.maya)
++	if err != nil {
++		t.Fatal(err)
++	}
++	join(g.leo, inviteToken(t, g, g.Market)).AssertStatus(http.StatusSeeOther)
++	g.leo.Get(pins).AssertContains(g.Poster.Title)
++	saved, err := models.PinSignalsAfter(g.maya, last)
++	if err != nil || len(saved) != 1 || saved[0].AccountID != g.second.ID {
++		t.Fatalf("%d signals after rejoining, err %v", len(saved), err)
++	}
++}
+diff --git a/app/controllers/sessions.go b/app/controllers/sessions.go
+index 6a75701..880e533 100644
+--- a/app/controllers/sessions.go
++++ b/app/controllers/sessions.go
+@@ -35,7 +35,7 @@ func (c *SessionsController) Create(ctx *app.Context, params SessionParams) erro
+ 	}
+ 	// A My pins tab left open here switches to the new session's list and forms.
+ 	signalPins(ctx, previous.ID)
+-	return ctx.Redirect("/")
++	return ctx.Redirect(afterSignIn(ctx))
+ }
+ 
+ func (c *SessionsController) form(ctx *app.Context, status int, messages ...string) error {
+@@ -52,5 +52,5 @@ func (c *SessionsController) form(ctx *app.Context, status int, messages ...stri
+ 	if changed {
+ 		ctx.SetCookie(notice)
+ 	}
+-	return ctx.HTMLStatus(status, sessions.Index(token, session.Email, session.FormToken, changed, messages...))
++	return ctx.HTMLStatus(status, sessions.Index(token, session.Email, session.FormToken, changed, joiningAfterSignIn(ctx), messages...))
+ }
+diff --git a/app/models/board_access.go b/app/models/board_access.go
+index ffecf04..16479b7 100644
+--- a/app/models/board_access.go
++++ b/app/models/board_access.go
+@@ -9,6 +9,9 @@ type BoardAccess struct {
+ 	Board
+ 	Manager bool
+ 	Members []Member
++	// The board's invite link, shown only to managers. Invite.Token is
++	// empty when the board has none.
++	Invite Invitation
+ }
+ 
+ type Member struct {
+@@ -17,10 +20,12 @@ type Member struct {
+ 
+ func MyBoards(ctx db.Context, accountID string) ([]BoardAccess, error) {
+ 	rows, err := ctx.DB().QueryContext(ctx, `
+-		SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, '')
++		SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''),
++		       COALESCE(invite.token, ''), COALESCE(invite.joins, 0), COALESCE(invite.max_joins, 0)
+ 		FROM boards b
+ 		JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $1
+ 		LEFT JOIN memberships peer ON mine.manager AND peer.board_id = b.id AND NOT peer.manager
++		LEFT JOIN invitations invite ON mine.manager AND invite.board_id = b.id
+ 		ORDER BY b.name, b.id, peer.display_name, peer.id`, accountID)
+ 	if err != nil {
+ 		return nil, err
+@@ -30,7 +35,8 @@ func MyBoards(ctx db.Context, accountID string) ([]BoardAccess, error) {
+ 	for rows.Next() {
+ 		var board BoardAccess
+ 		var member Member
+-		if err := rows.Scan(&board.ID, &board.Name, &board.Manager, &member.AccountID, &member.DisplayName); err != nil {
++		if err := rows.Scan(&board.ID, &board.Name, &board.Manager, &member.AccountID, &member.DisplayName,
++			&board.Invite.Token, &board.Invite.Joins, &board.Invite.MaxJoins); err != nil {
+ 			return nil, err
+ 		}
+ 		if len(boards) == 0 || boards[len(boards)-1].ID != board.ID {
+diff --git a/app/models/invitation_gen.go b/app/models/invitation_gen.go
+new file mode 100644
+index 0000000..302c054
+--- /dev/null
++++ b/app/models/invitation_gen.go
+@@ -0,0 +1,63 @@
++// Code generated by Tram. DO NOT EDIT.
++
++package models
++
++import "github.com/tramhq/tram/db"
++
++type Invitation struct {
++	_         struct{} // Use named fields. Migrations can change their order.
++	ID        int64
++	BoardID   int64
++	CreatedBy string
++	Joins     int64
++	MaxJoins  int64
++	Token     string
++}
++
++type InvitationQuery struct {
++	boardID int64
++}
++
++func (p Board) Invitations() InvitationQuery { return InvitationQuery{boardID: p.ID} }
++
++type InvitationParams struct {
++	_         struct{} // Use named fields. Migrations can change their order.
++	CreatedBy string
++	Joins     int64
++	MaxJoins  int64
++	Token     string
++}
++
++// Use invitationProjection with readInvitationProjection. SELECT * can return a different column order.
++const invitationProjection = `"id", "board_id", "created_by", "joins", "max_joins", "token"`
++
++func readInvitationProjection(row db.Scanner) (Invitation, error) {
++	var i Invitation
++	err := row.Scan(&i.ID, &i.BoardID, &i.CreatedBy, &i.Joins, &i.MaxJoins, &i.Token)
++	return i, err
++}
++
++func (q InvitationQuery) Create(ctx db.Context, params InvitationParams) (Invitation, error) {
++	if err := params.Validate(); err != nil {
++		return Invitation{}, err
++	}
++	if err := db.ValidateText(params.CreatedBy, params.Token); err != nil {
++		return Invitation{}, err
++	}
++	return readInvitationProjection(ctx.DB().QueryRowContext(ctx,
++		`INSERT INTO "invitations" ("board_id", "created_by", "joins", "max_joins", "token") VALUES ($1, $2, $3, $4, $5) RETURNING `+invitationProjection, q.boardID, params.CreatedBy, params.Joins, params.MaxJoins, params.Token))
++}
++
++func (q InvitationQuery) Last(ctx db.Context) (Invitation, error) {
++	return readInvitationProjection(ctx.DB().QueryRowContext(ctx,
++		`SELECT `+invitationProjection+` FROM "invitations" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
++}
++
++func (q InvitationQuery) All(ctx db.Context) ([]Invitation, error) {
++	rows, err := ctx.DB().QueryContext(ctx,
++		`SELECT `+invitationProjection+` FROM "invitations" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
++	if err != nil {
++		return nil, err
++	}
++	return db.Collect(rows, readInvitationProjection)
++}
+diff --git a/app/models/invitations.go b/app/models/invitations.go
+new file mode 100644
+index 0000000..d1d953e
+--- /dev/null
++++ b/app/models/invitations.go
+@@ -0,0 +1,125 @@
++package models
++
++import (
++	"crypto/rand"
++	"database/sql"
++	"errors"
++
++	"github.com/tramhq/tram/db"
++)
++
++// An invite link lets anyone who opens it while signed in join a board as
++// an ordinary member, until the number of joins the manager chose is used
++// up. Each board has one link at most. Replacing it changes the token, so
++// the old link stops working at once, and starts counting again.
++
++// MaxInviteJoins is the largest number of people one link can let in.
++const MaxInviteJoins int64 = 100
++
++// Links are made and replaced only through SaveInviteLink, which checks
++// that the actor manages the board and picks the token itself.
++func (InvitationParams) Validate() error {
++	return db.Invalid("Make invite links with SaveInviteLink.")
++}
++
++// InviteTokenLooksValid rejects a token that rand.Text could not have made,
++// before it reaches the database.
++func InviteTokenLooksValid(token string) bool {
++	if len(token) != 26 {
++		return false
++	}
++	for _, c := range token {
++		if !('A' <= c && c <= 'Z' || '2' <= c && c <= '7') {
++			return false
++		}
++	}
++	return true
++}
++
++// SaveInviteLink makes the board's link, or replaces it with a new token
++// and a new limit. Only a manager of the board can. Anyone else gets
++// sql.ErrNoRows.
++func SaveInviteLink(ctx db.Context, actor string, boardID, maxJoins int64) (Invitation, error) {
++	if maxJoins < 1 || maxJoins > MaxInviteJoins {
++		return Invitation{}, db.Invalid("Choose between 1 and 100 people.")
++	}
++	if err := db.ValidateText(actor); err != nil {
++		return Invitation{}, err
++	}
++	return readInvitationProjection(ctx.DB().QueryRowContext(ctx, `
++		INSERT INTO invitations (board_id, token, max_joins, joins, created_by)
++		SELECT $2, $3, $4, 0, $1
++		WHERE EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)
++		ON CONFLICT (board_id) DO UPDATE
++		SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
++		RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins))
++}
++
++// InviteStatus says what a signed-in visitor can do with a link.
++type InviteStatus int
++
++const (
++	InviteUnusable InviteStatus = iota // unknown, replaced or used up
++	InviteMember                       // the visitor is already on the board
++	InviteOpen                         // the visitor can join
++)
++
++// InviteForVisitor reads the board behind a link for this visitor. It
++// reveals the board's name only for a link that still works or to a member.
++func InviteForVisitor(ctx db.Context, visitor, token string) (Board, InviteStatus, error) {
++	if !InviteTokenLooksValid(token) {
++		return Board{}, InviteUnusable, nil
++	}
++	var board Board
++	var member, open bool
++	err := ctx.DB().QueryRowContext(ctx, `
++		SELECT b.id, b.name,
++		       EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2),
++		       i.joins < i.max_joins
++		FROM invitations i JOIN boards b ON b.id = i.board_id
++		WHERE i.token = $1`, token, visitor).Scan(&board.ID, &board.Name, &member, &open)
++	switch {
++	case errors.Is(err, sql.ErrNoRows):
++		return Board{}, InviteUnusable, nil
++	case err != nil:
++		return Board{}, InviteUnusable, err
++	case member:
++		return board, InviteMember, nil
++	case open:
++		return board, InviteOpen, nil
++	}
++	return Board{}, InviteUnusable, nil
++}
++
++// JoinWithInvite adds the visitor to the link's board as an ordinary
++// member and counts the join. Run it in a transaction that reserves the
++// writer, so two visitors racing for the last place, even through two
++// server processes, cannot both get in. A visitor who is already a member
++// uses no place. It returns the board and whether the visitor joined now.
++func JoinWithInvite(ctx db.Context, visitor, displayName, token string) (Board, InviteStatus, error) {
++	if err := db.ValidateText(visitor, displayName); err != nil {
++		return Board{}, InviteUnusable, err
++	}
++	board, status, err := InviteForVisitor(ctx, visitor, token)
++	if err != nil || status != InviteOpen {
++		return board, status, err
++	}
++	// Recheck the limit and the token in the write itself.
++	var boardID int64
++	err = ctx.DB().QueryRowContext(ctx, `
++		UPDATE invitations SET joins = joins + 1
++		WHERE token = $1 AND board_id = $2 AND joins < max_joins
++		RETURNING board_id`, token, board.ID).Scan(&boardID)
++	if errors.Is(err, sql.ErrNoRows) {
++		return Board{}, InviteUnusable, nil
++	}
++	if err != nil {
++		return Board{}, InviteUnusable, err
++	}
++	if _, err := ctx.DB().ExecContext(ctx, `
++		INSERT INTO memberships (account_id, board_id, display_name, manager)
++		VALUES ($1, $2, $3, false)`, visitor, board.ID, displayName); err != nil {
++		return Board{}, InviteUnusable, err
++	}
++	return board, InviteOpen, nil
++}
+diff --git a/app/views/pages/boards.html b/app/views/pages/boards.html
+index 43d0ffd..58532c5 100644
+--- a/app/views/pages/boards.html
++++ b/app/views/pages/boards.html
+@@ -6,7 +6,7 @@
+   <p>You don’t belong to any boards yet.</p>
+ {{ end }}
+ {{ for _, board := range boards }}
+-  <section>
++  <section id="board-{{ board.ID }}">
+     <h2>{{ board.Name }}</h2>
+     {{ if board.Manager }}
+       <span class="board-name">You manage this board</span>
+@@ -25,8 +25,16 @@
+           {{ end }}
+         </ul>
+       {{ end }}
++      {{ render InviteLinkForm(board, token) }}
+     {{ else }}
+       <span class="board-name">Member</span>
+     {{ end }}
+   </section>
+ {{ end }}
++<script>
++  // Show the whole address, ready to copy, instead of the path alone.
++  for (const field of document.querySelectorAll("[data-invite-link]")) {
++    field.value = new URL(field.defaultValue, location.href).href
++    field.addEventListener("focus", () => field.select())
++  }
++</script>
+diff --git a/app/views/pages/boards_gen.go b/app/views/pages/boards_gen.go
+index b504906..122cb1c 100644
+--- a/app/views/pages/boards_gen.go
++++ b/app/views/pages/boards_gen.go
+@@ -24,6 +24,8 @@ func Boards(boards []models.BoardAccess, email string, token string) view.HTML {
+ //line boards.html:8
+ 	for _, board := range boards {
+ 		var data1 view.Data
++//line boards.html:9
++		data1.Text(view.Text(board.ID))
+ //line boards.html:10
+ 		data1.Text(view.Text(board.Name))
+ 		add3 := data1.Group()
+@@ -59,6 +61,8 @@ func Boards(boards []models.BoardAccess, email string, token string) view.HTML {
+ 				}
+ 				add5(data3)
+ 			}
++//line boards.html:28
++			data2.Include(InviteLinkForm(board, token))
+ 			add3(data2)
+ 			data1.Group() // empty else branch
+ 		} else {
+@@ -78,9 +82,9 @@ var templateBoards = view.MustParse("boards.html", `{{index . 0}}
+   <p>You don’t belong to any boards yet.</p>
+ {{end}}
+ {{range index . 2}}
+-  <section>
+-    <h2>{{index . 0}}</h2>
+-    {{range index . 1}}
++  <section id="board-{{index . 0}}">
++    <h2>{{index . 1}}</h2>
++    {{range index . 2}}
+       <span class="board-name">You manage this board</span>
+       {{range index . 0}}
+         <p>Only managers have access.</p>
+@@ -97,9 +101,17 @@ var templateBoards = view.MustParse("boards.html", `{{index . 0}}
+           {{end}}
+         </ul>
+       {{end}}
+-    {{end}}{{range index . 2}}
++      {{index . 2}}
++    {{end}}{{range index . 3}}
+       <span class="board-name">Member</span>
+     {{end}}
+   </section>
+ {{end}}
++<script>
++  // Show the whole address, ready to copy, instead of the path alone.
++  for (const field of document.querySelectorAll("[data-invite-link]")) {
++    field.value = new URL(field.defaultValue, location.href).href
++    field.addEventListener("focus", () => field.select())
++  }
++</script>
+ `)
+diff --git a/app/views/pages/invite.html b/app/views/pages/invite.html
+new file mode 100644
+index 0000000..3e852d3
+--- /dev/null
++++ b/app/views/pages/invite.html
+@@ -0,0 +1,21 @@
++{{ view Invite(board models.Board, open bool, member bool, link string, email string, token string) }}
++{{ layout layouts.Page("Join a board") }}
++{{ render Navigation(email) }}
++{{ if open }}
++  <h1>Join {{ board.Name }}</h1>
++  <form method="post" action="{{ routes.JoinsPath() }}">
++    <input type="hidden" name="_csrf" value="{{ token }}">
++    <input type="hidden" name="token" value="{{ link }}">
++    <p>You’re signed in as {{ email }}. Join to see this board’s cards.</p>
++    <button>Join {{ board.Name }}</button>
++  </form>
++{{ else }}
++{{ if member }}
++  <h1>You’re on {{ board.Name }}</h1>
++  <p>You can already open its cards.</p>
++  <p><a href="{{ routes.CardsPath() }}">All cards</a></p>
++{{ else }}
++  <h1>This invite link doesn’t work</h1>
++  <p>It may have been replaced, or everyone it was meant for has joined. Ask the board’s manager for a new link.</p>
++{{ end }}
++{{ end }}
+diff --git a/app/views/pages/invite_gen.go b/app/views/pages/invite_gen.go
+new file mode 100644
+index 0000000..4c50086
+--- /dev/null
++++ b/app/views/pages/invite_gen.go
+@@ -0,0 +1,78 @@
++// Code generated by Tram. DO NOT EDIT.
++
++package pages
++
++import (
++	"example.com/board/app/models"
++	"example.com/board/app/views/layouts"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/view"
++)
++
++//line invite.html:1
++func Invite(board models.Board, open bool, member bool, link string, email string, token string) view.HTML {
++	var data0 view.Data
++//line invite.html:3
++	data0.Include(Navigation(email))
++	add1 := data0.Group()
++//line invite.html:4
++	if open {
++		var data1 view.Data
++//line invite.html:5
++		data1.Text(view.Text(board.Name))
++//line invite.html:6
++		data1.Text(view.Text(routes.JoinsPath()))
++//line invite.html:7
++		data1.Text(view.Text(token))
++//line invite.html:8
++		data1.Text(view.Text(link))
++//line invite.html:9
++		data1.Text(view.Text(email))
++//line invite.html:10
++		data1.Text(view.Text(board.Name))
++		add1(data1)
++		data0.Group() // empty else branch
++	} else {
++		add2 := data0.Group()
++		var data1 view.Data
++		add3 := data1.Group()
++//line invite.html:13
++		if member {
++			var data2 view.Data
++//line invite.html:14
++			data2.Text(view.Text(board.Name))
++//line invite.html:16
++			data2.Text(view.Text(routes.CardsPath()))
++			add3(data2)
++			data1.Group() // empty else branch
++		} else {
++			add4 := data1.Group()
++			var data2 view.Data
++			add4(data2)
++		}
++		add2(data1)
++	}
++//line invite.html:2
++	return layouts.Page("Join a board", templateInvite.Render(data0))
++}
++
++var templateInvite = view.MustParse("invite.html", `{{index . 0}}
++{{range index . 1}}
++  <h1>Join {{index . 0}}</h1>
++  <form method="post" action="{{index . 1}}">
++    <input type="hidden" name="_csrf" value="{{index . 2}}">
++    <input type="hidden" name="token" value="{{index . 3}}">
++    <p>You’re signed in as {{index . 4}}. Join to see this board’s cards.</p>
++    <button>Join {{index . 5}}</button>
++  </form>
++{{end}}{{range index . 2}}
++{{range index . 0}}
++  <h1>You’re on {{index . 0}}</h1>
++  <p>You can already open its cards.</p>
++  <p><a href="{{index . 1}}">All cards</a></p>
++{{end}}{{range index . 1}}
++  <h1>This invite link doesn’t work</h1>
++  <p>It may have been replaced, or everyone it was meant for has joined. Ask the board’s manager for a new link.</p>
++{{end}}
++{{end}}
++`)
+diff --git a/app/views/pages/invite_link_form.html b/app/views/pages/invite_link_form.html
+new file mode 100644
+index 0000000..429524a
+--- /dev/null
++++ b/app/views/pages/invite_link_form.html
+@@ -0,0 +1,23 @@
++{{ view InviteLinkForm(board models.BoardAccess, token string) }}
++<form method="post" action="{{ routes.BoardInviteLinksPath(board.ID) }}" autocomplete="off" aria-label="Invite link for {{ board.Name }}">
++  {{ if board.Invite.Token != "" }}
++    <label>Invite link
++      <input type="text" readonly value="{{ routes.InvitePath(board.Invite.Token) }}" data-invite-link>
++    </label>
++    {{ if board.Invite.Joins < board.Invite.MaxJoins }}
++      <p>{{ board.Invite.Joins }} of {{ board.Invite.MaxJoins }} joined. Anyone signed in who opens <a href="{{ routes.InvitePath(board.Invite.Token) }}">this link</a> can join as a member.</p>
++    {{ else }}
++      <p role="status">{{ board.Invite.Joins }} of {{ board.Invite.MaxJoins }} joined. This link no longer lets anyone in.</p>
++    {{ end }}
++  {{ end }}
++  <input type="hidden" name="_csrf" value="{{ token }}">
++  <label>How many people can join with {{ if board.Invite.Token != "" }}a new{{ else }}the{{ end }} link?
++    <input type="number" name="people" min="1" max="{{ models.MaxInviteJoins }}" step="1" value="1" required>
++  </label>
++  {{ if board.Invite.Token != "" }}
++    <button>Replace link</button>
++    <small>The current link stops working at once. Send the new one to the people still to join.</small>
++  {{ else }}
++    <button>Create invite link</button>
++  {{ end }}
++</form>
+diff --git a/app/views/pages/invite_link_form_gen.go b/app/views/pages/invite_link_form_gen.go
+new file mode 100644
+index 0000000..4db51d8
+--- /dev/null
++++ b/app/views/pages/invite_link_form_gen.go
+@@ -0,0 +1,98 @@
++// Code generated by Tram. DO NOT EDIT.
++
++package pages
++
++import (
++	"example.com/board/app/models"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/view"
++)
++
++//line invite_link_form.html:1
++func InviteLinkForm(board models.BoardAccess, token string) view.HTML {
++	var data0 view.Data
++//line invite_link_form.html:2
++	data0.Text(view.Text(routes.BoardInviteLinksPath(board.ID)))
++//line invite_link_form.html:2
++	data0.Text(view.Text(board.Name))
++	add1 := data0.Group()
++//line invite_link_form.html:3
++	if board.Invite.Token != "" {
++		var data1 view.Data
++//line invite_link_form.html:5
++		data1.Text(view.Text(routes.InvitePath(board.Invite.Token)))
++		add2 := data1.Group()
++//line invite_link_form.html:7
++		if board.Invite.Joins < board.Invite.MaxJoins {
++			var data2 view.Data
++//line invite_link_form.html:8
++			data2.Text(view.Text(board.Invite.Joins))
++//line invite_link_form.html:8
++			data2.Text(view.Text(board.Invite.MaxJoins))
++//line invite_link_form.html:8
++			data2.Text(view.Text(routes.InvitePath(board.Invite.Token)))
++			add2(data2)
++			data1.Group() // empty else branch
++		} else {
++			add3 := data1.Group()
++			var data2 view.Data
++//line invite_link_form.html:10
++			data2.Text(view.Text(board.Invite.Joins))
++//line invite_link_form.html:10
++			data2.Text(view.Text(board.Invite.MaxJoins))
++			add3(data2)
++		}
++		add1(data1)
++	}
++//line invite_link_form.html:13
++	data0.Text(view.Text(token))
++	add4 := data0.Group()
++//line invite_link_form.html:14
++	if board.Invite.Token != "" {
++		var data1 view.Data
++		add4(data1)
++		data0.Group() // empty else branch
++	} else {
++		add5 := data0.Group()
++		var data1 view.Data
++		add5(data1)
++	}
++//line invite_link_form.html:15
++	data0.Text(view.Text(models.MaxInviteJoins))
++	add6 := data0.Group()
++//line invite_link_form.html:17
++	if board.Invite.Token != "" {
++		var data1 view.Data
++		add6(data1)
++		data0.Group() // empty else branch
++	} else {
++		add7 := data0.Group()
++		var data1 view.Data
++		add7(data1)
++	}
++	return templateInviteLinkForm.Render(data0)
++}
++
++var templateInviteLinkForm = view.MustParse("invite_link_form.html", `<form method="post" action="{{index . 0}}" autocomplete="off" aria-label="Invite link for {{index . 1}}">
++  {{range index . 2}}
++    <label>Invite link
++      <input type="text" readonly value="{{index . 0}}" data-invite-link>
++    </label>
++    {{range index . 1}}
++      <p>{{index . 0}} of {{index . 1}} joined. Anyone signed in who opens <a href="{{index . 2}}">this link</a> can join as a member.</p>
++    {{end}}{{range index . 2}}
++      <p role="status">{{index . 0}} of {{index . 1}} joined. This link no longer lets anyone in.</p>
++    {{end}}
++  {{end}}
++  <input type="hidden" name="_csrf" value="{{index . 3}}">
++  <label>How many people can join with {{range index . 4}}a new{{end}}{{range index . 5}}the{{end}} link?
++    <input type="number" name="people" min="1" max="{{index . 6}}" step="1" value="1" required>
++  </label>
++  {{range index . 7}}
++    <button>Replace link</button>
++    <small>The current link stops working at once. Send the new one to the people still to join.</small>
++  {{end}}{{range index . 8}}
++    <button>Create invite link</button>
++  {{end}}
++</form>
++`)
+diff --git a/app/views/sessions/index.html b/app/views/sessions/index.html
+index 28f56bf..b73f2fa 100644
+--- a/app/views/sessions/index.html
++++ b/app/views/sessions/index.html
+@@ -1,4 +1,4 @@
+-{{ view Index(loginToken string, email string, signOutToken string, passwordChanged bool, messages ...string) }}
++{{ view Index(loginToken string, email string, signOutToken string, passwordChanged bool, joining bool, messages ...string) }}
+ {{ layout layouts.Page("Sign in") }}
+ <form class="account-form" method="post" action="{{ routes.SessionsPath() }}" aria-labelledby="sign-in">
+   <h1 id="sign-in">Sign in</h1>
+@@ -8,6 +8,9 @@
+   {{ if passwordChanged }}
+     <p role="status">Password changed. Sign in with your new password.</p>
+   {{ end }}
++  {{ if joining }}
++    <p role="status">Sign in to open your invite link. You’ll go straight back to it.</p>
++  {{ end }}
+   {{ for _, message := range messages }}
+     <div role="alert">{{ message }}</div>
+   {{ end }}
+diff --git a/app/views/sessions/index_gen.go b/app/views/sessions/index_gen.go
+index 0d7ae41..459aa04 100644
+--- a/app/views/sessions/index_gen.go
++++ b/app/views/sessions/index_gen.go
+@@ -9,7 +9,7 @@ import (
+ )
+ 
+ //line index.html:1
+-func Index(loginToken string, email string, signOutToken string, passwordChanged bool, messages ...string) view.HTML {
++func Index(loginToken string, email string, signOutToken string, passwordChanged bool, joining bool, messages ...string) view.HTML {
+ 	var data0 view.Data
+ //line index.html:3
+ 	data0.Text(view.Text(routes.SessionsPath()))
+@@ -29,25 +29,31 @@ func Index(loginToken string, email string, signOutToken string, passwordChanged
+ 	}
+ 	add3 := data0.Group()
+ //line index.html:11
+-	for _, message := range messages {
++	if joining {
+ 		var data1 view.Data
+-//line index.html:12
+-		data1.Text(view.Text(message))
+ 		add3(data1)
+ 	}
++	add4 := data0.Group()
+ //line index.html:14
++	for _, message := range messages {
++		var data1 view.Data
++//line index.html:15
++		data1.Text(view.Text(message))
++		add4(data1)
++	}
++//line index.html:17
+ 	data0.Text(view.Text(loginToken))
+-//line index.html:19
+-	data0.Text(view.Text(routes.PasswordsPath()))
+-	add4 := data0.Group()
+ //line index.html:22
++	data0.Text(view.Text(routes.PasswordsPath()))
++	add5 := data0.Group()
++//line index.html:25
+ 	if email != "" {
+ 		var data1 view.Data
+-//line index.html:23
++//line index.html:26
+ 		data1.Text(view.Text(routes.SignOutsPath()))
+-//line index.html:24
++//line index.html:27
+ 		data1.Text(view.Text(signOutToken))
+-		add4(data1)
++		add5(data1)
+ 	}
+ //line index.html:2
+ 	return layouts.Page("Sign in", templateIndex.Render(data0))
+@@ -62,17 +68,20 @@ var templateIndex = view.MustParse("index.html", `<form class="account-form" met
+     <p role="status">Password changed. Sign in with your new password.</p>
+   {{end}}
+   {{range index . 3}}
++    <p role="status">Sign in to open your invite link. You’ll go straight back to it.</p>
++  {{end}}
++  {{range index . 4}}
+     <div role="alert">{{index . 0}}</div>
+   {{end}}
+-  <input type="hidden" name="_csrf" value="{{index . 4}}">
++  <input type="hidden" name="_csrf" value="{{index . 5}}">
+   <label>Email<input type="email" name="email" maxlength="254" autocomplete="username" required></label>
+   <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+   <div class="actions">
+     <button>Sign in</button>
+-    <a href="{{index . 5}}">Forgot password?</a>
++    <a href="{{index . 6}}">Forgot password?</a>
+   </div>
+ </form>
+-{{range index . 6}}
++{{range index . 7}}
+   <form class="account-form" method="post" action="{{index . 0}}">
+     <input type="hidden" name="_csrf" value="{{index . 1}}">
+     <button>Sign out</button>
+diff --git a/apptest/app_gen.go b/apptest/app_gen.go
+index 038a9db..5d1ad18 100644
+--- a/apptest/app_gen.go
++++ b/apptest/app_gen.go
+@@ -25,6 +25,7 @@ type Fixtures struct {
+ 	session     *apptest.Session
+ 	boards      *apptest.FixtureSet[models.Board, models.BoardParams]
+ 	cards       *apptest.FixtureSet[models.Card, models.CardParams]
++	invitations *apptest.FixtureSet[models.Invitation, models.InvitationParams]
+ 	memberships *apptest.FixtureSet[models.Membership, models.MembershipParams]
+ 	pin_signals *apptest.FixtureSet[models.PinSignal, models.PinSignalParams]
+ 	pins        *apptest.FixtureSet[models.Pin, models.PinParams]
+@@ -38,6 +39,7 @@ func New(t *testing.T) *Session {
+ 		session:     s,
+ 		boards:      apptest.NewFixtureSet[models.Board, models.BoardParams](s),
+ 		cards:       apptest.NewFixtureSet[models.Card, models.CardParams](s),
++		invitations: apptest.NewFixtureSet[models.Invitation, models.InvitationParams](s),
+ 		memberships: apptest.NewFixtureSet[models.Membership, models.MembershipParams](s),
+ 		pin_signals: apptest.NewFixtureSet[models.PinSignal, models.PinSignalParams](s),
+ 		pins:        apptest.NewFixtureSet[models.Pin, models.PinParams](s),
+diff --git a/apptest/auth.go b/apptest/auth.go
+index 5e8d870..0a32976 100644
+--- a/apptest/auth.go
++++ b/apptest/auth.go
+@@ -10,8 +10,11 @@ import (
+ func (s *Session) LoginAccount(name string) auth.Account {
+ 	s.fixtures.t.Helper()
+ 	emails := map[string]string{
+-		"first": "first@example.test",
+-		"other": "other@example.test",
++		"first":  "first@example.test",
++		"other":  "other@example.test",
++		"third":  "third@example.test",
++		"fourth": "fourth@example.test",
++		"fifth":  "fifth@example.test",
+ 	}
+ 	email, ok := emails[name]
+ 	if !ok {
+diff --git a/config/routes.go b/config/routes.go
+index e947ebe..f512b26 100644
+--- a/config/routes.go
++++ b/config/routes.go
+@@ -9,6 +9,9 @@ var Routes = route.Map{
+ 	{Name: "moves", Under: "cards", Only: route.Create, Form: true},
+ 	{Name: "boards", Only: route.Index},
+ 	{Name: "removals", Under: "boards", Only: route.Create, Form: true},
++	{Name: "invite_links", Under: "boards", Segment: "invite-link", Only: route.Create, Form: true},
++	{Name: "invites", Only: route.Show, Path: "/join/{token}"},
++	{Name: "joins", Only: route.Create, Form: true},
+ 	{Name: "personal_pins", Segment: "pins", Only: route.Index | route.Create, Form: true},
+ 	{Name: "pin_versions", Segment: "pin-version", Only: route.Index},
+ 	{Name: "sessions", Only: route.Index | route.Create, Form: true, Permit: []string{"email", "password"}},
+diff --git a/db/migrate/20261214090000_invitations.go b/db/migrate/20261214090000_invitations.go
+new file mode 100644
+index 0000000..8549f95
+--- /dev/null
++++ b/db/migrate/20261214090000_invitations.go
+@@ -0,0 +1,27 @@
++package migrate
++
++import "github.com/tramhq/tram/db"
++
++func init() {
++	db.Migration("20261214090000", func(m *db.Migrator) error {
++		// A manager's invite link. Each board has at most one live link.
++		// Replacing it gives the row a new token, so the old link stops
++		// working, and starts counting joins again.
++		if err := m.CreateTable("invitations", func(t *db.Table) {
++			t.References("board").Null(false).ForeignKey(true)
++			// The secret part of the link.
++			t.String("token").Null(false)
++			// How many people may join with this token, and how many have.
++			t.Integer("max_joins").Null(false)
++			t.Integer("joins").Null(false)
++			// The manager who made or last replaced the link.
++			t.String("created_by").Null(false)
++		}); err != nil {
++			return err
++		}
++		if err := m.AddUniqueIndex("invitations", "board_id"); err != nil {
++			return err
++		}
++		return m.AddUniqueIndex("invitations", "token")
++	})
++}
+diff --git a/db/schema.json b/db/schema.json
+index c47888a..6833576 100644
+--- a/db/schema.json
++++ b/db/schema.json
+@@ -37,6 +37,40 @@
+       "nullable": false
+     }
+   ],
++  "invitations": [
++    {
++      "name": "id",
++      "type": "integer",
++      "nullable": false,
++      "primary_key": true
++    },
++    {
++      "name": "board_id",
++      "type": "integer",
++      "nullable": false,
++      "references": "boards"
++    },
++    {
++      "name": "created_by",
++      "type": "text",
++      "nullable": false
++    },
++    {
++      "name": "joins",
++      "type": "integer",
++      "nullable": false
++    },
++    {
++      "name": "max_joins",
++      "type": "integer",
++      "nullable": false
++    },
++    {
++      "name": "token",
++      "type": "text",
++      "nullable": false
++    }
++  ],
+   "memberships": [
+     {
+       "name": "id",
+diff --git a/internal/router/internal/controllers/aliases_gen.go b/internal/router/internal/controllers/aliases_gen.go
+index 02af0bd..78bb7b8 100644
+--- a/internal/router/internal/controllers/aliases_gen.go
++++ b/internal/router/internal/controllers/aliases_gen.go
+@@ -9,6 +9,9 @@ type RenamesController = appcontrollers.RenamesController
+ type MovesController = appcontrollers.MovesController
+ type BoardsController = appcontrollers.BoardsController
+ type RemovalsController = appcontrollers.RemovalsController
++type InviteLinksController = appcontrollers.InviteLinksController
++type InvitesController = appcontrollers.InvitesController
++type JoinsController = appcontrollers.JoinsController
+ type PersonalPinsController = appcontrollers.PersonalPinsController
+ type PinVersionsController = appcontrollers.PinVersionsController
+ type SessionsController = appcontrollers.SessionsController
+diff --git a/internal/router/router_gen.go b/internal/router/router_gen.go
+index fb3b6e8..73bb900 100644
+--- a/internal/router/router_gen.go
++++ b/internal/router/router_gen.go
+@@ -26,6 +26,9 @@ func draw(handle func(string, func(*app.Context) error)) {
+ 	drawCardMoves(handle)
+ 	drawBoards(handle)
+ 	drawBoardRemovals(handle)
++	drawBoardInviteLinks(handle)
++	drawInvite(handle)
++	drawJoins(handle)
+ 	drawPersonalPins(handle)
+ 	drawPinVersions(handle)
+ 	drawSessions(handle)
+@@ -96,6 +99,44 @@ func drawBoardRemovals(handle func(string, func(*app.Context) error)) {
+ 	})
+ }
+ 
++func drawBoardInviteLinks(handle func(string, func(*app.Context) error)) {
++	invite_links := new(controllers.InviteLinksController)
++	handle("POST "+routes.BoardInviteLinksPattern, func(ctx *app.Context) error {
++		boardID, err := ctx.ID("board_id")
++		if err != nil {
++			return err
++		}
++		_, err = ctx.Form()
++		if err != nil {
++			return err
++		}
++		return invite_links.Create(ctx, boardID)
++	})
++}
++
++func drawInvite(handle func(string, func(*app.Context) error)) {
++	invites := new(controllers.InvitesController)
++	showInvite := func(ctx *app.Context) error {
++		arg1, err := ctx.Segment("token", false)
++		if err != nil {
++			return err
++		}
++		return invites.Show(ctx, arg1)
++	}
++	handle("GET "+routes.InvitePattern, showInvite)
++}
++
++func drawJoins(handle func(string, func(*app.Context) error)) {
++	joins := new(controllers.JoinsController)
++	handle("POST "+routes.JoinsPattern, func(ctx *app.Context) error {
++		_, err := ctx.Form()
++		if err != nil {
++			return err
++		}
++		return joins.Create(ctx)
++	})
++}
++
+ func drawPersonalPins(handle func(string, func(*app.Context) error)) {
+ 	personal_pins := new(controllers.PersonalPinsController)
+ 	handle("GET "+routes.PersonalPinsPattern, personal_pins.Index)
+diff --git a/routes/paths_gen.go b/routes/paths_gen.go
+index 904160b..4d937ca 100644
+--- a/routes/paths_gen.go
++++ b/routes/paths_gen.go
+@@ -2,24 +2,33 @@
+ 
+ package routes
+ 
+-import "strconv"
++import (
++	"net/url"
++	"strconv"
++
++	"github.com/tramhq/tram/route"
++)
+ 
+ const (
+-	CardsPattern          = "/cards"
+-	CardPattern           = CardsPattern + "/{id}"
+-	renamesSuffix         = "/renames"
+-	CardRenamesPattern    = CardsPattern + "/{card_id}" + renamesSuffix
+-	movesSuffix           = "/moves"
+-	CardMovesPattern      = CardsPattern + "/{card_id}" + movesSuffix
+-	BoardsPattern         = "/boards"
+-	removalsSuffix        = "/removals"
+-	BoardRemovalsPattern  = BoardsPattern + "/{board_id}" + removalsSuffix
+-	PersonalPinsPattern   = "/pins"
+-	PinVersionsPattern    = "/pin-version"
+-	SessionsPattern       = "/sessions"
+-	PasswordsPattern      = "/passwords"
+-	PasswordResetsPattern = "/password_resets"
+-	SignOutsPattern       = "/sign_outs"
++	CardsPattern            = "/cards"
++	CardPattern             = CardsPattern + "/{id}"
++	renamesSuffix           = "/renames"
++	CardRenamesPattern      = CardsPattern + "/{card_id}" + renamesSuffix
++	movesSuffix             = "/moves"
++	CardMovesPattern        = CardsPattern + "/{card_id}" + movesSuffix
++	BoardsPattern           = "/boards"
++	removalsSuffix          = "/removals"
++	BoardRemovalsPattern    = BoardsPattern + "/{board_id}" + removalsSuffix
++	invite_linksSuffix      = "/invite-link"
++	BoardInviteLinksPattern = BoardsPattern + "/{board_id}" + invite_linksSuffix
++	InvitePattern           = "/join/{token}"
++	JoinsPattern            = "/joins"
++	PersonalPinsPattern     = "/pins"
++	PinVersionsPattern      = "/pin-version"
++	SessionsPattern         = "/sessions"
++	PasswordsPattern        = "/passwords"
++	PasswordResetsPattern   = "/password_resets"
++	SignOutsPattern         = "/sign_outs"
+ )
+ 
+ func CardsPath() string { return CardsPattern }
+@@ -36,6 +45,19 @@ func BoardRemovalsPath(boardID int64) string {
+ 	return BoardsPattern + "/" + strconv.FormatInt(boardID, 10) + removalsSuffix
+ }
+ 
++func BoardInviteLinksPath(boardID int64) string {
++	return BoardsPattern + "/" + strconv.FormatInt(boardID, 10) + invite_linksSuffix
++}
++
++func InvitePath(token string) string {
++	if !route.ValidSegment(token, false) {
++		return ""
++	}
++	return "/join/" + url.PathEscape(token)
++}
++
++func JoinsPath() string { return JoinsPattern }
++
+ func PersonalPinsPath() string { return PersonalPinsPattern }
+ 
+ func PinVersionsPath() string { return PinVersionsPattern }

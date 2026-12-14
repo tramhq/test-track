@@ -1,0 +1,57 @@
+1. Final commit: b0e78aa51639f928de127357de8d09cf98b6325a. History is e9ee89a, then 18a3a6a (the feature), then b0e78aa (docs and wording). The working tree is clean.
+
+2. Steps on screen
+- **Manager:** open **Boards**. Under the managed board, enter "How many people can join with the link?" (1–100) and click **Create invite link**. A read-only **Invite link** field shows the full address, plus "0 of N joined". The newcomers appear in the member list with **Remove access**. When the number is reached the page says "N of N joined. This link no longer lets anyone in." **Replace link** takes a new number: the old address returns 404 at once and the count starts again from 0. Any manager of the board can do this. Non-managers see no form, and a POST from them returns 404.
+- **Invited person** (account already added with `account:add`):
+  - Opening `/join/<token>` while signed in shows "Join Night market" with a **Join Night market** button. Opening the link alone changes nothing.
+  - Clicking the button makes them an ordinary member and sends them to **Boards**.
+  - If they are signed out, they are sent to sign-in, which shows "Sign in to open your invite link…". After signing in they go back to the link once (a cookie that only the sign-in path receives).
+  - Someone who is already a member sees "You’re on Night market" and uses no place.
+  - A link that was replaced, is used up or is unknown shows "This invite link doesn’t work" (404) and does not name the board.
+
+3. Files added or changed (not counting generated files)
+- `config/routes.go`
+- `db/migrate/20261214090000_invitations.go` (new table `invitations`, unique on board and on token)
+- `app/models/invitations.go`, `app/models/board_access.go`
+- `app/controllers/invitations.go`, `app/controllers/sessions.go`
+- `app/views/pages/invite.html`, `invite_link_form.html`, `boards.html`
+- `app/views/sessions/index.html`
+- `apptest/auth.go` (three more fixture accounts)
+- `app/controllers/invitations_test.go`, `invitations_race_test.go`
+- `PINS.md`
+
+The join reads and then writes inside `ctx.Transaction`, which takes the SQLite writer lock first. The UPDATE also re-checks `joins < max_joins` itself.
+
+4. Checks
+- `go tool tram generate --check`: printed nothing, exit 0 (before starting and at the end).
+- `go tool tram test` and `go test -count=1 ./...`: `ok example.com/board/app/controllers ~30s`, `ok example.com/board/apptest`.
+- `go test -count=3 -run AcrossServerProcesses -v`: PASS ×3. This test sends 10 people at a 3-place link through two routers sharing one SQLite file.
+- Same test with the transaction and the limit check removed on purpose: FAIL, e.g. "9 joined, 1 refused, 9 new members, 9 counted; want 3 places". I then restored the code.
+- `go test -race -run 'Invite|SignedOut|Rejoin'`: ok.
+- `go vet ./...` and `gofmt -l`: no output.
+- Live trial with built binaries in `/home/user/desk-b/trial` (since deleted):
+  - Ran the old build's `migrate` and the demo seed, added accounts with `account:add`, then ran the new build's `migrate`, twice: exit 0 both times.
+  - Old build's `migrate` afterwards: "this build lacks an applied migration…", exit 1 (as documented).
+  - Ran two servers on 4200 and 4201 and used curl to run the whole flow across both: create, signed-out return, joins, refusal at the limit (404), replace, old token 404, join with the new link. The server logs showed no errors. Both servers were stopped afterwards.
+
+5. Reading outside the app folder: no file read directly. I used `go doc` (module cache) for, in order: tram/route, tram/app.Context and its methods, app.Tx, db.Open, auth.Session, auth.Require, db.Migrator, db.Table, db.Column, auth.AddAccount, apptest/authtest, apptest.Session, apptest.Response. The first thing outside the app folder was `go doc github.com/tramhq/tram/route`. I opened no network addresses, so nothing came from outside the machine. I wrote two backup copies to my session scratchpad under /tmp and then deleted them.
+
+6. Errors met
+- "joins: Segment cannot be combined with Path or HTMLAliases": dropped Segment.
+- "Path requires a standalone Show": split the route into `invites` (Show) and `joins` (Create).
+- "invitations has a table, remove Form or choose a different form name": renamed the route to `invite_links` with segment `invite-link`.
+- "expected operand, found 'else'": the template language has no `else if`, so I nested the ifs.
+- "int does not satisfy string | int64": made `MaxInviteJoins` an int64.
+- Test build errors "undefined: apptest.Response" and "cannot use visitor … as *apptest.Session": used Tram's apptest under an alias, and `.Session`.
+- "response contains unexpected text": the page script contains "invite", so I made the assertion more specific.
+- Curl sign-in returned 422: demo accounts are development-only. I used `account:add` accounts and made one a manager with a direct SQL insert.
+- Curl POST returned 403: the CSRF token came from a page that had no form. I took it from the invite page instead.
+
+7. Not checked or unfinished
+- No real browser was used, so the script that turns the path into a full address, the focus/select behaviour and how the pages look are untested.
+- The final wording "N of N joined. This link no longer lets anyone in." was checked by the tests, not on the live servers.
+- PostgreSQL was not tried.
+- Tokens are stored in plain text so managers can copy them again later.
+- A removed member who still has a working link can rejoin. This is documented, with advice to replace the link.
+- A link never expires by time, and there is no way to turn it off without replacing it.
+- The sign-in return cookie lasts one hour.
