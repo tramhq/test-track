@@ -854,14 +854,19 @@ that the page stays that way. That agent wrote this entry.
 **Seen.** The README had a section per trial. Each was written for a
 reader who already knew Board, Fizzy and the people in the scenario,
 and a fourth was on its way. Nothing on the page said what Test Track
-is, what a trial is, who does the work or what each folder holds.
+is, what a trial is or what each folder holds.
 
 **Decided.** [README.md](README.md) now says those things, gives each
-finding one row in a table and keeps the commands to try it. It says
-that Tram and Test Track have the same maintainer and what independent
-means here. [AGENTS.md](AGENTS.md#the-front-page) says how to keep the
-page. [The handoff check](bin/check-handoff) fails when a numbered
-finding has no link from it.
+finding one row in a table and keeps the commands to try it.
+[AGENTS.md](AGENTS.md#the-front-page) says how to keep the page.
+[The handoff check](bin/check-handoff) fails when a numbered finding
+has no link from it.
+
+**Corrected by Drew the same day.** The first draft kept the old
+opening question about fifteen years and added a note on who does the
+work and what independent means. Drew asked for a page that reads as
+professional documentation, with neither. Both are gone, and the rule
+is in AGENTS.md.
 
 **Rejected.** A line limit on the page, because any number would be
 arbitrary and easy to raise. A table generated from the findings,

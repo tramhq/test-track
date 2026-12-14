@@ -66,6 +66,7 @@ The Lead may use other agents freely for building, measuring and reviewing. Each
 * **One row per finding.** When a finding lands, add a row to [the table](README.md#findings). Give the question as a user would ask it and what we learned. Do not add a section for the trial. The cast, the counts and the commands stay in the finding and its trial.
 * **Explain a name before using it.** The page says once what Board, a trial, a maintainer and a finding are. A row uses those words and plain ones. If it needs a new name, say what the name means.
 * **Leave out what the next trial changes.** Totals, the current pin and work in flight belong in [NEXT.md](NEXT.md).
+* **Write it plainly.** Say what was done and what was learned. No rhetorical questions, slogans or scene-setting. Leave out who or what does the work and how the project is run. This page and each finding's limits hold that.
 
 ## Who decides what
 
