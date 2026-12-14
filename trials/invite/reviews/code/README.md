@@ -83,6 +83,18 @@ Decided on 14 December 2026, before the fixes were built.
     answers a link with a bare 404, and there is no command that takes
     the migration back.
 
+## The first build stopped half way
+
+The agent that was building these decisions was stopped by a usage
+limit on 14 December 2026, after about a quarter of an hour of work
+and before it returned anything. [The script that started it](fix-workflow.txt)
+has its brief. What it had changed under `board/` by then is saved as
+[fix-partial.patch](fix-partial.patch), against `9d05eb5`: 17 files,
+with a migration for who has used a link. Nobody has run or read that
+patch. It is kept so the work is not lost, and a second builder may
+start from it or from nothing. Until a build returns and is reviewed,
+every row below stays "Not yet".
+
 ## Each point
 
 The numbers and weights are the reviewers'. R is [read.txt](read.txt)
