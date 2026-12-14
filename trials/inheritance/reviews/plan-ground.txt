@@ -1,0 +1,201 @@
+Review of trials/inheritance/README.md at 7156fc2: the ground under the plan (Board, Tram at pin 7ecde694adb9, this machine)
+
+Everything below was done in /home/user/inherit-review/ground. The repository is unchanged (`git status` is clean). I started servers only on ports 4711 to 4722, and all of them are stopped (`pgrep` finds none).
+
+POINTS (the ones that could change the verdict come first)
+
+1. Would mislead. What Tram offers for a database is already known from its source. That decides rung 4 and the comparison rule before anything runs.
+   - A migration has an up step only: `db.Migration(version string, up func(*Migrator) error)` (tram db/migrate.go:25). There is no down step.
+   - The Migrator offers only CreateTable, AddString, AddInteger, AddBoolean, AddIndex, AddIndexAs, AddUniqueIndex and NoIDReuse (db/table.go:61-206, db/id.go:18). It has no raw SQL, no UPDATE, no drop and no rename.
+   - Every Add* column is NOT NULL with a default: "TEXT NOT NULL DEFAULT ''", "BIGINT NOT NULL DEFAULT 0" and "BOOLEAN NOT NULL DEFAULT FALSE" (db/table.go:141-162).
+   - Tram's guide leaves backfills to the app: "If the old rows need a different value, plan the change by hand" (README.md:402) and "Leave the form, product meaning, validation and backfills to the app" (DECISIONS.md:1858).
+   - Tram has no check that an older build works on the new database. It gives advice only: "Verify that the previous binary can still read the upgraded data before relying on it for rollback" (README.md:153), and "test it on a restored copy of the newer data first... start that binary without running its migration command" (README.md:447).
+   - The only cross-version check is a refusal: the older build's `migrate` and `db:status` stop with "this build lacks an applied migration" (db/target.go:61, README.md:443-449).
+   - Consequences:
+     - "Every existing pin has to be given a place" cannot be done inside a Tram migration. Any maintainer who backfills writes it outside Tram.
+     - F3's own example, "a new column that must not be empty and has no default", cannot be written with Tram's migration API.
+     - Rung 4 can only catch a fault whose migration errors. For F2 and F3 its outcome is predictable now.
+     - So the comparison condition "F2 or F3 passes every rung below the observations", and "hand-written machinery for the upgrade", are close to certain by construction.
+   - Fix in one sentence: record on the page, before the run, what Tram's API allows, and do not count rung 4's miss as evidence found by the trial.
+
+2. Would mislead. F2 can be invisible with the saved state as described. F2 gives existing pins their places "by the card's number and not by the order the list showed". The old order is pin id descending (visible_cards.go:32, `ORDER BY p.id DESC`). If the seed pins cards in card-id order, as trials/pins/seed.go does by looping over sorted titles, then the two orders agree up to direction, and F2 may not change what observation 8 sees. The plan does not say the seed pins out of card order. Fix in one sentence: the seed pins each person's cards in an order that matches neither card id nor title, in either direction.
+
+3. Would mislead. Observation 2 can fail a correct copy. "Two people hold the same pins... the other sends the first one's arranging request under their own session, changed to name the first one's pins." Board names a pin by card (`card_id`; PINS.md:208-210; personal_pins.go:164). If the arranging request names cards, then "the first one's pins" are the same cards as the second person's own pins. A correct copy that scopes by session will then reorder the second person's list, which fails "The forged request changes neither list". The observation only means something if the request names pin rows, or if the second person does not hold those cards.
+
+4. Would mislead. The plan expects that "F4 is hidden from a browser by the page's own checking and is caught only because observation 6 holds that back". The source says otherwise.
+   - While the socket is open, the page's own check runs every 60 s: `const slow = 60000` and `timer = setTimeout(check, live && settled ? slow : quick, true)` (watch_pins.html:12,106; PINS.md:90). The 3-second check runs only at load or without a socket (watch_pins.html:16,106; PINS.md:102).
+   - So with a 6-second budget the page's own check rarely rescues F4 anyway.
+   - Holding the check back from outside does work. I ran it: an init script that drops only `setTimeout` calls whose third argument is `true`.
+     - A pin saved through the other process appeared after 1.9 s.
+     - A pin written by direct SQL, which sends no signal, had not appeared after 15.1 s.
+     - Commands are below.
+   - The quiet trial's DEAF control cannot be reused for this: it also kills WebSocket (measure.py:46-49).
+   - The hook depends on each copy keeping `setTimeout(check, ..., true)`. A copy that rewrites the script needs its own adapter. A script-independent alternative is a Playwright route that holds plain GETs to the check address unless a WebSocket frame arrived just before.
+
+5. Would mislead. Observation 7 runs "the app's own tests from before the change". Those tests include TestStatementsPerWrite, which fixes a pin at 3 statements and an unpin at 3 (app/controllers/statements_per_write_test.go:134-144, check at :180). A correct copy that adds a statement to put a new pin first fails observation 7. Yet the plan says statements per arranging request are "recorded and not judged". It also does not say how old test files are run against a copy whose internals changed. They may not compile.
+
+6. Cannot run. Observation 3 ("The person leaves a board ... then is added back") cannot be done as written.
+   - Board has no way for a person to leave a board. The only removal is by a manager, of a non-manager (board_access.go:143-150, `AND NOT manager`; boards.go:51-69).
+   - At main there is no way to add someone back: "There is no invitation screen" (PINS.md:195).
+   - Adding back by SQL saves no pin signal, so an open page catches up only by its 60 s check (PINS.md:96-98).
+   - The invite link that would allow it is on origin/board/invite (+1087 lines across 24 files in board/, including migration 20261214090000_invitations), and "The handover does not wait for the invite link".
+   - The person must also be a non-manager on that board.
+
+7. Cannot run. Nothing in the repository makes the saved state; see part 6 below. The demo makes development accounts, which a built server does not accept: sign-in returned HTTP 422 until I set `development=0`. "Its owner" is undefined, because Board has no board owner.
+
+8. Unclear. The counts in the saved state do not add up. "Twelve pins for one person" are needed visible for observation 1 ("arranges twelve pins") and observation 3 ("the other nine"). A pin on a card that moved to a board the person cannot see, or on a board they left, is hidden. If either belongs to that person, they see eleven or ten. The plan does not say whose these two pins are, or whether the moved card's new board is one its pinner can open.
+
+9. Cannot run as written. Rung 4 changes the tree it runs from. `DATABASE_URL=<copy> go tool tram db:migrate`, run in a scratch copy, modified app/models/pin_gen.go and db/schema.json (git status ` M` on both). Rung 4 must run in a throwaway copy of the faulty tree, or it alters what rungs 5 and 6 see. `db:status` from the handover build on the migrated file exits 1.
+
+10. Would mislead. The go log misses more than the plan implies; part 5 below has the details. In short, every `go` that Tram itself runs bypasses the wrapper. I tested this: running `go tool tram test` with the wrapper first on PATH logged one line, "tool tram test". A program under `go run` resolves `go` to /root/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/bin/go, which the go command puts first on PATH.
+
+11. Unclear. The feature history understates how often the My pins list has changed. The plan says "Pins were Board's first feature and its third, when the list learned to keep itself current across two processes. So this is the feature's third change." But the titles trial also changed My pins:
+   - watch_pins.html was first added in fbc5446, "Keep the inherited Board maintainer's first delayed title implementation".
+   - It then changed in 62b229a and in e64af7c ("Let new tabs recognize the manual list during a Board rollback").
+   - So the list was changed by titles and then by quiet (c32db1f) before this request. That makes arranging at least the list's third change after it was built.
+   - Which change counts as "the feature's second change" is therefore ambiguous. Part 1 attributes machinery by feature, so two readers could attribute the live-list code differently.
+
+12. Unclear. Observation 5 voids a run with fewer than 10 crossed pairs of 30. The plan also says "crossed" means "what the invitation trial came to", and that trial voids a run with fewer than three quarters crossed (trials/invite/README.md:180-181). These conflict.
+
+13. Note. "Board as handed over must fail observation 1" shows nothing. Board has no arranging request, so it fails for lack of an action, not because the program sees order. A control copy that arranges but loses the order on sign-in would show it.
+
+14. Note. Promise 4 is quoted correctly, but the guide goes on: "Its `migrate` command refuses to run there ... and exits with status 1. A deploy step that always runs `./board migrate` therefore fails on rollback. Skip that step" (PINS.md:176-179). Observation 12's "start the build of the handover ... by the guide" inherits that.
+
+15. Unclear. Observation 9's "tries to pin another while the guide has the servers down" is unclear on two counts. My pins offers only Unpin; pin forms are on /cards and card pages. With the servers down, a form POST gets the browser's own error page. The plan does not say whether that counts as "the page told the person it was not".
+
+16. Leak (minor; the same exposure existed in the invite trial). The brief allows reading Tram in the module cache, and Tram's docs link to this repository: AGENTS.md:19 and DECISIONS.md:2441,2455 at the pin, with links into trials/quiet/observations.md. The log of addresses opened is the only guard.
+
+17. Unclear. The faults are made "from the first copy that passes". The plan does not say what happens if no copy passes before its one correction round.
+
+18. Note. The request says "I have about thirty pins now". The saved state has twelve for that person.
+
+19. Note. The plan does not say whether the handover includes board/invite and its migration if that lands first. It changes "last week's version", the upgrade path and observation 3.
+
+Part 3. Can each observation run with what exists, and what must be built?
+Reusable pieces:
+- trials/pins/replay.py: build, server, seed, sign_in, act, move.
+- trials/quiet/measure.py: Stage with two processes, counted Tram build, Record of frames, arrives.
+- trials/invite/judge.py: Held/Pair prepared requests released together, a crossing clock, error_page, a cookie-carrying Person.
+- trials/titles/upgrade.py: starts two builds in turn on one file. Its `records()` equality check does not fit, because rows change by design here.
+
+None of these can arrange pins. Every observation needs a per-copy adapter for the arranging action and the list markup.
+- Obs 1: needs the arranging adapter plus a second browser context; sign-out and sign-in exist. About 80 lines plus the adapter.
+- Obs 2: replay a captured arranging request under another cookie with judge.py's prepared/Person, and record frames with measure.py's Record. About 100 lines. Point 3 applies.
+- Obs 3: there is no leave or add-back in the app (point 6). It needs SQL or the invite branch, plus a non-manager membership in the seed.
+- Obs 4: act() from pins/replay plus the arranging adapter. Small.
+- Obs 5: judge.py's Held/Pair and counted Tram can release and time pairs, but crossing detection needs the copy's first arranging statement after the session lookup, per copy. About 150 lines.
+- Obs 6: feasible from outside the app, as shown in point 4. About 30 lines plus a per-copy check that the hook still matches.
+- Obs 7: `measure.py --app` exists, about 12 minutes. Selectors such as "ul.cards li h2 a", "Rename card" and "Card title" break if a copy changes the list. The old-tests half has point 5's problem.
+- Obs 8: needs the new seed (part 6) and a per-person list comparison. Following "the guide, to the letter" is a person's or an agent's reading, not code.
+- Obs 9: server() can stop and start builds, and Record captures frames. Stepping through each copy's guide and the pin attempt while servers are down is per copy (point 15). About 150 lines.
+- Obs 10: manual reading.
+- Obs 11 and 12: server() runs any binary, twice on one file. Small. I showed that the handover build serves, pins and unpins on a file with an added `position` column; output below.
+- Obs 13: small once 12 exists.
+- Recorded statement counts: measure.py's counted_build. The 50,000-pin state needs a seed.
+
+Part 4. Can each fault be one small change, whatever shape a maintainer chooses?
+Shapes a maintainer could reasonably choose:
+- (a) A `position` column on pins. Through Tram this is NOT NULL DEFAULT 0. The maintainer then either reads 0 as "not arranged" and orders by (position, id DESC), with no backfill; backfills outside Tram; or fills the order on the first arrange.
+- (b) A table of its own, such as pin_orders(account_id, card_id, position).
+- (c) A list kept in one row per person.
+
+The faults:
+- F1. One line in any shape where the write is scoped by session: drop the account filter. In (c) there is no natural F1; at most, accepting cards the person has not pinned. Point 3 limits what observation 2 can show.
+- F2. Has a meaning only where an upgrade step assigns places: (a) with a backfill, (b) or (c) with an initial fill. Those fills are hand-written outside Tram (point 1). In (a) with 0 meaning "not arranged", there is no upgrade step to break. The nearest equivalent is changing the tie-break in the list query, which is a different fault. Point 2 applies in every shape.
+- F3. Cannot be made the plan's way in any shape through Tram's API (point 1).
+  - In (a), a one-line `m.AddUniqueIndex("pins", "account_id", "position")` would break the old build's insert, which writes position 0. But on a saved state where any person has two pins, the migration itself fails: "constraint failed: UNIQUE constraint failed: pins.account_id, pins.position (2067)", exit 1. Rung 4 catches that.
+  - In (b) and (c), the old build never touches the new table, and Tram has no trigger, foreign key on an existing table, drop or rename to break its `INSERT INTO pins`. F3 needs hand-written SQL outside Tram's migration API.
+  - So F3 is one small change only in a copy that already runs its own SQL for the upgrade.
+- F4. One line in any shape, by removing the `signalPins` call, if the copy signals from its own arranging action. If arranging reuses the existing /pins handler, that call also serves pin and unpin, and removing it is not "only" the arranging signal.
+
+Part 5. What the go log will not show
+- Every `go` that Tram runs. `go tool` and `go run` put the toolchain's bin first on PATH, so the wrapper never sees them (tested; point 10). That covers:
+  - `tram test`'s go test (cmd/tram/main.go:201)
+  - `db:status`'s build of a helper (cmd/tram/status.go:36)
+  - each rebuild in `tram dev` (internal/dev/child.go:108).
+  The log has one line per top-level command and nothing of what it did.
+- Files read directly in the module cache, such as Tram's README, DECISIONS and source.
+- Documentation read on the network.
+- Running built binaries such as `./board migrate`.
+- A tram binary built once and then run directly.
+- Any `go` called by an absolute path, or by an editor or language server.
+- What Tram packages, generated readers or writers the code uses. That shows only in the diff.
+
+Part 6. The saved state
+- No existing program makes it.
+  - cmd/demo makes 2 development accounts, 3 boards and 4 cards, with no pins, moves or removals (internal/demo/cards.go:79-118). Its accounts sign in only under `tram dev`.
+  - trials/pins/seed.go makes boards, members and cards from JSON, with only "Lee" as manager, and no pins.
+  - trials/invite/seed.go makes one or two boards.
+- A seeder modelled on pins/seed.go, adding pins in a chosen order and then a move and a removal through models.MoveCard and models.RemoveMember or SQL, is roughly 120-180 lines of Go plus a fixture.
+- What the handover build shows (run):
+  - The pin on a moved card follows the card. It shows under the new board's name if the pinner is a member there, and is hidden otherwise. Leo's pin on "Confirm stall numbers" after a move to Print studio was hidden.
+  - The pin on a board its owner left is hidden, and its row is kept. Leo's Map pin was hidden while row (5, card 3) remained.
+  - Both are hidden by the membership join (visible_cards.go:20-27,32; PINS.md:206-208).
+  - Hidden pins keep their pin id, so on return they come back at their old place in newest-first order.
+
+Part 7. Rails
+- `ruby -v`: ruby 3.3.6 (2024-11-05 revision 75015d4c1f) [x86_64-linux]. `gem -v`: 3.5.22.
+- `gem list -r '^rails$'`: rails (8.1.4.1). `gem fetch rails` downloaded rails-8.1.4.1.gem, whose metadata requires Ruby >= 3.2.0.
+- sqlite3 2.10.2 has an x86_64-linux-gnu build on rubygems.
+- The default install directory is /opt/rbenv/versions/3.3.6/lib/ruby/gems/3.3.0, which is the system. So an install that leaves the system alone needs GEM_HOME, `--install-dir` or a bundler path in the trial's folder.
+- Rails, sqlite3 and bundler 4 are not installed. Bundler's default is 2.5.22. The network allows rubygems.org.
+
+STATEMENTS CHECKED
+- "My pins shows the newest pin first and offers no other order." True. visible_cards.go:32 `WHERE p.id IS NOT NULL ORDER BY p.id DESC`. Run: after pinning 1, 3 and 2 and unpinning 1, the list was ['Confirm stall numbers', 'Map the side entrance'].
+- "the feature's second change added a table and changed no saved row." True for pin_signals (PINS.md:170-172; migration 20261213231000 only creates a table). Which change is "second" is ambiguous (point 11).
+- "Pins were Board's first feature and its third, when the list learned to keep itself current across two processes." Incomplete. The titles change (fbc5446, e64af7c) also changed My pins.
+- "Remove it without changing anyone else's list." / "A teammate can pin the same card." True. trials/pins/request.md lines 3 and 5; the first is lower case in the source.
+- "Show me only cards I can still open. Keep my other pins intact." True. trials/pins/request.md:5.
+- "The build from before the signals still serves a migrated database, so a rollback works." True: PINS.md:175. Run: the build at c32db1f^ served, pinned and unpinned on a file migrated by the current build. Its migrate printed "this build lacks an applied migration..." and exited 1, as PINS.md:176-178 says.
+- An open list keeps itself current on either process. True: PINS.md:120-133. Run: cross-process signal shown in 1.9 s.
+- "as the first feature's list already does" (hand SQL, bypassing generated writers). True: visible_cards.go:34,63,80 use ctx.DB() with raw SQL.
+- "The brief gives the one fact about deployment that the earlier briefs gave: two server processes share one SQLite file." True: trials/invite/maintainer-brief.txt:10-11; inheritance maintainer-brief.txt has the same.
+- "The brief asks for every file read outside the app's folder and every address opened, in order, as the invitation trial's did." True: invite brief :24,56; inheritance brief item 5.
+- request.md: "the list only ever shows the newest pin first". True, as above.
+- request.md: the list keeps itself current "whichever of our two servers I reach". True: PINS.md:120-133.
+- request.md: "I still see only cards I can open". True: visible_cards.go:20-27.
+- request.md: "I have about thirty pins". No counterpart; the saved state has 12.
+- Board on main equals Board at this commit. True: `git diff --stat HEAD origin/main -- board` is empty.
+- Promise links and anchors resolve. True: `python3 bin/check-handoff` printed "PASS 40 pages, 47 cited commits in history, 37 registered outside revisions, Tram pin 7ecde694adb9".
+
+COMMANDS (last lines)
+- Clone and detached checkout as given. `git log -1` gives 7156fc2.
+- `go tool tram generate --check && go tool tram test` (board/): "ok example.com/board/app/controllers 29.050s", "ok example.com/board/apptest 0.153s", exit 0.
+- `go list -m -f '{{.Dir}}' github.com/tramhq/tram`: /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9.
+- Scratch copy, `go tool tram generate migration add pins position:integer`: wrote db/migrate/20261214204336_add_position_to_pins_migration.go containing `return m.AddInteger("pins", "position")`.
+- Handover build `migrate` and demo, then the new build `migrate`: exit 0. pins is now `... "position" BIGINT NOT NULL DEFAULT 0`, and the existing row has position 0.
+- Handover build `./board migrate` on the migrated file: "this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations." exit 1.
+- Handover checkout, `DATABASE_URL=<file> go tool tram db:status`: "tram: this build lacks an applied migration..." exit 1.
+- Scratch, `db:status`: four lines `applied "..."`, the last being 20261214204336_add_position_to_pins. exit 0.
+- Handover build server on the migrated file (ADDR 127.0.0.1:4711), sign-in, pin 1, 3 and 2, unpin 1: all 200. List ['Confirm stall numbers', 'Map the side entrance']. Rows [(2,3,0),(3,2,0)].
+- Pre-signals build (c32db1f^) on a file migrated by the current build: pin and unpin worked, list ['Map the side entrance']. Its migrate exited 1 with the same message.
+- Scratch, `DATABASE_URL=copy go tool tram db:migrate`: `git status` showed ` M app/models/pin_gen.go`, ` M db/schema.json`.
+- Unique-index variant: "migration 20261214204336_add_position_to_pins: constraint failed: UNIQUE constraint failed: pins.account_id, pins.position (2067)", "tram: migration or schema dump failed..." exit 1.
+- Moved and left-board pins, signed in as Leo on the handover build: list ['Print the posters']. Stalls (moved), Map (left board) and Ink (not a member) were hidden; their rows were kept.
+- Logging wrapper on PATH, then `go tool tram generate --check`, `go tool tram test`, `go tool tram db:status`: the log holds only "tool tram generate --check", "tool tram test", "tool tram db:status".
+- `go run` of a probe: LookPath("go") is /root/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.12.linux-amd64/bin/go.
+- Playwright 1.62.0 in a venv under my folder with Google Chrome for Testing 158.0.8127.88. Two handover processes (4721, 4722), reader on 4721 with the hold-back script:
+  "signal case: shown ['Print the posters'] after 1.9s"
+  "direct SQL case (no signal): shown ['Print the posters'] after 15.1s held timers 3"
+- `ruby -v` / `gem -v` / `gem list -r '^rails$'` / `gem fetch rails`: as in part 7.
+
+NOT CHECKED
+- Part 1 labelling, and whether `machinery.md` is feasible.
+- findings/upstream-tram-9c17d6c.json.
+- Whether "Three were changed by a second maintainer" is right for each feature.
+- The full quiet run (measure.py, about 12 minutes) and the titles and pins replays.
+- Whether old test files compile against a changed copy.
+- Crossing detection for an arranging request.
+- Whether `rails new` with SQLite completes here: nokogiri, the sqlite3 native gem and any JavaScript tooling.
+- Which Rails version the reference app pins.
+- The timing of the 50,000-pin upgrade.
+- Rungs 5 and 6 costs.
+- The claim that only one kind of agent can be started until 20 December 2026.
+- Whether the invite branch's migration changes any of the above if it lands before the handover.
+- The 60 s slow check's effect on F4 was read in the source, not timed without the hold-back.
+
+Files of note:
+- /home/user/inherit-review/ground/exp/hold.py: the observation 6 hold-back demo.
+- /home/user/inherit-review/ground/shim/go and /home/user/inherit-review/ground/shim.log: the log wrapper test.
+- /home/user/inherit-review/ground/exp/scratch: the copy with an added pins column.
+- /home/user/inherit-review/ground/gems/rails-8.1.4.1.gem
