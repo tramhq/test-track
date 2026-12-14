@@ -1528,3 +1528,20 @@ They did not read all of them.
 
 **Would reopen it.** A run on Board at the new pin that disagrees
 with a confirmed line.
+
+## 2026-12-14 · One pushed commit on plan/inheritance fails the check
+
+**Correction.** The commit on `plan/inheritance` that saved the
+second agents' check of the Tram read cites seven of Tram's commits
+in the log entry above, and none of them was registered. The check
+failed on it and the Lead pushed it all the same, because the command
+piped the check's output into another program and the shell then
+reported that program's success. The next commit registers the seven
+under [External revisions](BASELINES.md#external-revisions) and the
+check passes again.
+
+**Decision.** The Lead runs the check as a command of its own before
+a commit, never at the head of a pipe.
+
+**Would reopen it.** Nothing. The failing commit stays in the
+branch's history, as every commit does.

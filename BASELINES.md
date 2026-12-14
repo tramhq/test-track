@@ -76,6 +76,13 @@ check rejects a hash that is neither a commit here nor on this list.
 | Tram | `51b2e6a145e726df4af32e7afb06df2e536b4eae` | Merge that tells a cancelled request from a controller failure in the server log. Answers request U10. Read, not run. |
 | Tram | `eadf53f8e1ceac38a086d5c379bd75b877752ee0` | Merge that queues a job for one record. Bears on I3. Read, not run. |
 | Tram | `eac4f7b90da018ef1120c525a67a92f1485694d1` | Public `main` when the Lead looked a fourth time on 14 December 2026, 75 commits after the pin. Its decision D164 links U10's test. Read, not run. |
-| Tram | `9c17d6c287c3a678082311da640486ad6b70396c` | Public `main` when three agents read it commit by commit on 14 December 2026, 119 commits after the pin. Read, not checked by a second agent, not run. |
+| Tram | `9c17d6c287c3a678082311da640486ad6b70396c` | Public `main` when three agents read it commit by commit on 14 December 2026, 119 commits after the pin. Read by three agents, each checked by a fresh one. Not run. |
+| Tram | `a2bfeddbdb6fbec1adf133c80ac18f202fac198d` | Tram's "Keep a saved search current across two open tabs". A reader said it answers request U2 and the refuter said it does not. Read on 14 December 2026, not run. |
+| Tram | `b8a3363b1f8358caa68f11190dbe65dd610e57c0` | Tram's "Refresh saved results when a reader returns to the tab". The same correction as the row above. Read on 14 December 2026, not run. |
+| Tram | `b23c6f58ec6365e12004c2ad3eba4899c99e5e4b` | Tram's "Stop before running a Tram app command from the wrong folder". Tied by a reader to the wrong subject. Read on 14 December 2026, not run. |
+| Tram | `e0346528d746174c4d6265096694f56999f929f0` | Tram's "Queue a job for one record in the transaction that changed it". The refuter found it does allow the call the ledger's row asked for. Read on 14 December 2026, not run. |
+| Tram | `1b967cd08564f8ef4784b1ac2fde6771ac444037` | Tram's "Spend less CPU between saves with directory notifications in tram dev". Not for Linux alone, as a reader had said. Read on 14 December 2026, not run. |
+| Tram | `b42714ae1fa9a31cdc36e7fe1df28c59ad85e417` | Tram's "Stop before a pending migration when the recorded count changes". Bears on no open question here, by the refuter's reading. Read on 14 December 2026, not run. |
+| Tram | `e7a0d0827f6c7997bfca400b63ae41f54dd8a622` | Tram's "Catch a model left behind after a partial restore". Would not catch the rollback that row F4 of the ledger records. Read on 14 December 2026, not run. |
 | [Fizzy](https://github.com/basecamp/fizzy) | `64df0b6fdd348923989161c127be383ab020779c` | Rails reference |
 | Rails | `439aad5ac9b0` | Locked by Fizzy at that revision |
