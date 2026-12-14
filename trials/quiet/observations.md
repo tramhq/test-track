@@ -561,6 +561,63 @@ One line stayed unexplained. `controller error on "GET /pin-version":
 HTTP 500` appeared once in a control run on the newer Tram and not in
 four repeats.
 
+## Board on the new pin
+
+Board's pin moved to Tram `7ecde694adb9` on 14 December 2026, on the
+branch `pin/tram-head`. The move is [`pin.patch`](tram-head/pin.patch)
+and the one setting of [`optional-not-forced.patch`](tram-head/optional-not-forced.patch)
+that keeps Board's statement counter opening SQLite as Tram does. No
+app behavior was changed in that commit, so a changed number below
+belongs to Tram. The Lead ran each check on the branch.
+
+| Check | Old pin | New pin |
+| --- | --- | --- |
+| [`crossed_test.go`](crossed_test.go), a read then a write through Tram's connections, pairs of 20 in which a save failed | 20 | 0 and 0 |
+| The same through connections opened the earlier way, the control | 20 | 20 and 20 |
+| `flap.py --app board --after 0.3`, sockets in 20 s | 37 | 7 and 7 |
+| `flap.py --app board --after 0`, every socket refused | 7 | 6 |
+| A quiet minute, one tab, three runs | 1 list read, 1 session lookup, 30 relay reads | the same |
+| Eight tabs | 8, 8 and 30 | the same |
+| Nine edits through the other process | 9 of 9, slowest 1.97 s | 9 of 9, slowest 1.97 s |
+| Signed out through the other process | list gone in 1.92 s | 1.87 s |
+| `crossed`, eight pairs of saves | 8 crossed, slowest reader 1.94 s | 8 crossed, at most 38 ms apart, slowest 1.96 s |
+| `phase`, 18 saves aimed just after a relay read | 18 shown, slowest 2.07 s | 18 shown, slowest 2.07 s |
+| Board's own checks: module verification, generation check, app tests, vet, the waiting-job test | pass | pass |
+
+Both faults of the third finding are gone on Board's own pin. Requests
+U3 and U4 in [the ledger](../../findings/upstream.md#requests) are
+verified. Nothing Board measures got slower or cost more statements.
+Board has no transaction that reads before it writes, so the lock
+change had nothing of Board's to wait on. [The probes](#public-tram-a-few-hours-later)
+show what it costs an app that has one.
+
+**The test was turned around.** It used to pass while Tram's own
+connections failed. It now expects them not to, and keeps one shape
+that opens the file as the earlier Tram did. That shape must fail in
+every pair. Without it the test would pass just as well if it stopped
+crossing the two saves.
+
+**The rename was one rename.** The handoff written before this move
+called it the second upgrade to rename a generated name under
+hand-written code. That was wrong. Tram renamed its generated row
+readers once, on 13 December 2026. Board met that rename first in a
+[disposable upgrade](../titles/observations.md#rollback-has-two-parts),
+at `scanBoard`. It met it again here because a maintainer, working on
+the old pin after the rename was already public, wrote a new query
+with the old names `pin_signalColumns` and `scanPinSignal`. Nothing on
+the old pin could have told them. Tram's guide at the new pin names
+the new pair, `readPinSignalProjection` and `pin_signalProjection`
+here, as what a hand-written query should call. The old pair was in no
+guide. So this stays [friction F3](../../findings/upstream.md#friction-with-no-request-yet)
+and is not a request.
+
+**One error line, seen again.** `controller error on "GET /pin-version":
+HTTP 500` was printed once in the full run on the branch, as it was
+once in the agent's control run on the same Tram. No budget was missed
+either time and nobody has recorded the line on the old pin. Six
+shorter runs of a copy that logs the error did not show it. That copy
+is still being run.
+
 ## What each agent was given and what it reported
 
 Every builder and reviewer in this trial was an AI coding agent started

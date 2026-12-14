@@ -5,10 +5,11 @@ package models
 import "github.com/tramhq/tram/db"
 
 type Card struct {
+	_       struct{} // Use named fields. Migrations can change their order.
 	ID      int64
 	BoardID int64
-	Title   string
 	Body    string
+	Title   string
 }
 
 type CardQuery struct {
@@ -18,15 +19,17 @@ type CardQuery struct {
 func (p Board) Cards() CardQuery { return CardQuery{boardID: p.ID} }
 
 type CardParams struct {
-	Title string
+	_     struct{} // Use named fields. Migrations can change their order.
 	Body  string
+	Title string
 }
 
-const cardColumns = `"id", "board_id", "title", "body"`
+// Use cardProjection with readCardProjection. SELECT * can return a different column order.
+const cardProjection = `"id", "board_id", "body", "title"`
 
-func scanCard(row db.Scanner) (Card, error) {
+func readCardProjection(row db.Scanner) (Card, error) {
 	var c Card
-	err := row.Scan(&c.ID, &c.BoardID, &c.Title, &c.Body)
+	err := row.Scan(&c.ID, &c.BoardID, &c.Body, &c.Title)
 	return c, err
 }
 
@@ -34,23 +37,23 @@ func (q CardQuery) Create(ctx db.Context, params CardParams) (Card, error) {
 	if err := params.Validate(); err != nil {
 		return Card{}, err
 	}
-	if err := db.ValidateText(params.Title, params.Body); err != nil {
+	if err := db.ValidateText(params.Body, params.Title); err != nil {
 		return Card{}, err
 	}
-	return scanCard(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "cards" ("board_id", "title", "body") VALUES ($1, $2, $3) RETURNING `+cardColumns, q.boardID, params.Title, params.Body))
+	return readCardProjection(ctx.DB().QueryRowContext(ctx,
+		`INSERT INTO "cards" ("board_id", "body", "title") VALUES ($1, $2, $3) RETURNING `+cardProjection, q.boardID, params.Body, params.Title))
 }
 
 func (q CardQuery) Last(ctx db.Context) (Card, error) {
-	return scanCard(ctx.DB().QueryRowContext(ctx,
-		`SELECT `+cardColumns+` FROM "cards" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
+	return readCardProjection(ctx.DB().QueryRowContext(ctx,
+		`SELECT `+cardProjection+` FROM "cards" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
 }
 
 func (q CardQuery) All(ctx db.Context) ([]Card, error) {
 	rows, err := ctx.DB().QueryContext(ctx,
-		`SELECT `+cardColumns+` FROM "cards" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
+		`SELECT `+cardProjection+` FROM "cards" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
 	if err != nil {
 		return nil, err
 	}
-	return db.Collect(rows, scanCard)
+	return db.Collect(rows, readCardProjection)
 }

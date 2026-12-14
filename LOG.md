@@ -396,3 +396,46 @@ brief now says what else is running, and timing runs take turns.
 
 **Would reopen it.** A run on Board's new pin that shows either fault
 again. A reviewer who finds that the instrument fixes hide a failure.
+
+## 2026-12-14 · Board's pin moves to the Tram that answered
+
+**Decided.** Board's pin moves from Tram `48de5321250d` to
+`7ecde694adb9`, on the branch `pin/tram-head`, in a commit that changes
+nothing else about the app. That Tram holds both changes made in
+answer to the third finding. An agent and a blind reviewer had each
+run it in disposable copies first, as [the baselines](BASELINES.md#pins)
+ask. The next trial asks what a maintainer writes when a save must
+read first. On the old pin it could only find the fault again.
+
+**Rejected.** Staying on the old pin until Tram tags a release. Tram
+has no tags, and Board would then test a Tram nobody will adopt.
+Moving to the newest public commit instead. Nobody has run it.
+
+**Verified.** Requests U3 and U4, on Board's own pin and with our own
+reproductions. [The numbers](trials/quiet/observations.md#board-on-the-new-pin)
+for everything else came out the same. `crossed_test.go` was turned
+around. It expects no failure through Tram's connections and keeps a
+control that opens SQLite the earlier way and must fail in every pair.
+
+**Corrected.** The handoff on `main` says this move met the second
+upgrade to rename a generated name under hand-written code, and that
+a second case makes friction F3 a request. The Lead wrote that without
+dating the two renames. Tram's history shows one rename, made on
+13 December 2026. Board met it twice, the second time under code a
+maintainer wrote on the old pin with the old names. Tram's guide at
+the new pin names the new pair as what a hand-written query should
+call. One rename met twice is not a second case. F3 stays friction and
+no request U10 exists.
+
+**Not explained yet.** `controller error on "GET /pin-version": HTTP
+500` appeared once more, in the Lead's full quiet run on the branch.
+An agent had seen it once on the same Tram. Nobody has recorded it on
+the old pin. Nothing the run measures failed. A copy of Board that
+logs the error is being run until it shows. The likeliest cause, read
+in Board's code and not shown: a tab that leaves while its socket is
+still opening cancels the relay's first read. That would be the code
+reviewer's third point and not Tram's.
+
+**Would reopen it.** A Tram on which either of the first two shapes of
+`crossed_test.go` fails, or the control stops failing. The logging
+copy showing that the error line comes from Tram.

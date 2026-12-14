@@ -5,6 +5,7 @@ package models
 import "github.com/tramhq/tram/db"
 
 type PinSignal struct {
+	_         struct{} // Use named fields. Migrations can change their order.
 	ID        int64
 	AccountID string
 	Seq       int64
@@ -16,14 +17,16 @@ type PinSignalQuery struct{}
 func PinSignals() PinSignalQuery { return PinSignalQuery{} }
 
 type PinSignalParams struct {
+	_         struct{} // Use named fields. Migrations can change their order.
 	AccountID string
 	Seq       int64
 	Server    string
 }
 
-const pin_signalColumns = `"id", "account_id", "seq", "server"`
+// Use pin_signalProjection with readPinSignalProjection. SELECT * can return a different column order.
+const pin_signalProjection = `"id", "account_id", "seq", "server"`
 
-func scanPinSignal(row db.Scanner) (PinSignal, error) {
+func readPinSignalProjection(row db.Scanner) (PinSignal, error) {
 	var p PinSignal
 	err := row.Scan(&p.ID, &p.AccountID, &p.Seq, &p.Server)
 	return p, err
@@ -36,22 +39,22 @@ func (PinSignalQuery) Create(ctx db.Context, params PinSignalParams) (PinSignal,
 	if err := db.ValidateText(params.AccountID, params.Server); err != nil {
 		return PinSignal{}, err
 	}
-	return scanPinSignal(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "pin_signals" ("account_id", "seq", "server") VALUES ($1, $2, $3) RETURNING `+pin_signalColumns, params.AccountID, params.Seq, params.Server))
+	return readPinSignalProjection(ctx.DB().QueryRowContext(ctx,
+		`INSERT INTO "pin_signals" ("account_id", "seq", "server") VALUES ($1, $2, $3) RETURNING `+pin_signalProjection, params.AccountID, params.Seq, params.Server))
 }
 
 func (PinSignalQuery) Find(ctx db.Context, id int64) (PinSignal, error) {
-	return scanPinSignal(ctx.DB().QueryRowContext(ctx, `SELECT `+pin_signalColumns+` FROM "pin_signals" WHERE id = $1`, id))
+	return readPinSignalProjection(ctx.DB().QueryRowContext(ctx, `SELECT `+pin_signalProjection+` FROM "pin_signals" WHERE id = $1`, id))
 }
 
 func (PinSignalQuery) Last(ctx db.Context) (PinSignal, error) {
-	return scanPinSignal(ctx.DB().QueryRowContext(ctx, `SELECT `+pin_signalColumns+` FROM "pin_signals" ORDER BY id DESC LIMIT 1`))
+	return readPinSignalProjection(ctx.DB().QueryRowContext(ctx, `SELECT `+pin_signalProjection+` FROM "pin_signals" ORDER BY id DESC LIMIT 1`))
 }
 
 func (PinSignalQuery) All(ctx db.Context) ([]PinSignal, error) {
-	rows, err := ctx.DB().QueryContext(ctx, `SELECT `+pin_signalColumns+` FROM "pin_signals" ORDER BY id DESC`)
+	rows, err := ctx.DB().QueryContext(ctx, `SELECT `+pin_signalProjection+` FROM "pin_signals" ORDER BY id DESC`)
 	if err != nil {
 		return nil, err
 	}
-	return db.Collect(rows, scanPinSignal)
+	return db.Collect(rows, readPinSignalProjection)
 }

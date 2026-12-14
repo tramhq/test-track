@@ -70,9 +70,9 @@ func LastPinSignal(ctx db.Context) (int64, error) {
 // PinSignalsAfter lists the signals saved after that number, oldest first.
 func PinSignalsAfter(ctx db.Context, seq int64) ([]PinSignal, error) {
 	rows, err := ctx.DB().QueryContext(ctx,
-		`SELECT `+pin_signalColumns+` FROM pin_signals WHERE seq > $1 ORDER BY seq`, seq)
+		`SELECT `+pin_signalProjection+` FROM pin_signals WHERE seq > $1 ORDER BY seq`, seq)
 	if err != nil {
 		return nil, err
 	}
-	return db.Collect(rows, scanPinSignal)
+	return db.Collect(rows, readPinSignalProjection)
 }

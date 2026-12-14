@@ -14,7 +14,7 @@ import (
 
 // db.Open adds these to a SQLite filename and keeps one connection.
 // Keep both the same here, or the counts describe another database setup.
-const settings = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
+const settings = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
 
 // Open works like db.Open for a SQLite file and calls each with the text
 // of every statement before it runs. Transactions begin and end uncounted.

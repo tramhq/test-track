@@ -5,11 +5,12 @@ package models
 import "github.com/tramhq/tram/db"
 
 type Membership struct {
+	_           struct{} // Use named fields. Migrations can change their order.
 	ID          int64
 	AccountID   string
 	BoardID     int64
-	Manager     bool
 	DisplayName string
+	Manager     bool
 }
 
 type MembershipQuery struct {
@@ -19,16 +20,18 @@ type MembershipQuery struct {
 func (p Board) Memberships() MembershipQuery { return MembershipQuery{boardID: p.ID} }
 
 type MembershipParams struct {
+	_           struct{} // Use named fields. Migrations can change their order.
 	AccountID   string
-	Manager     bool
 	DisplayName string
+	Manager     bool
 }
 
-const membershipColumns = `"id", "account_id", "board_id", "manager", "display_name"`
+// Use membershipProjection with readMembershipProjection. SELECT * can return a different column order.
+const membershipProjection = `"id", "account_id", "board_id", "display_name", "manager"`
 
-func scanMembership(row db.Scanner) (Membership, error) {
+func readMembershipProjection(row db.Scanner) (Membership, error) {
 	var m Membership
-	err := row.Scan(&m.ID, &m.AccountID, &m.BoardID, &m.Manager, &m.DisplayName)
+	err := row.Scan(&m.ID, &m.AccountID, &m.BoardID, &m.DisplayName, &m.Manager)
 	return m, err
 }
 
@@ -39,20 +42,20 @@ func (q MembershipQuery) Create(ctx db.Context, params MembershipParams) (Member
 	if err := db.ValidateText(params.AccountID, params.DisplayName); err != nil {
 		return Membership{}, err
 	}
-	return scanMembership(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "memberships" ("account_id", "board_id", "manager", "display_name") VALUES ($1, $2, $3, $4) RETURNING `+membershipColumns, params.AccountID, q.boardID, params.Manager, params.DisplayName))
+	return readMembershipProjection(ctx.DB().QueryRowContext(ctx,
+		`INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, $3, $4) RETURNING `+membershipProjection, params.AccountID, q.boardID, params.DisplayName, params.Manager))
 }
 
 func (q MembershipQuery) Last(ctx db.Context) (Membership, error) {
-	return scanMembership(ctx.DB().QueryRowContext(ctx,
-		`SELECT `+membershipColumns+` FROM "memberships" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
+	return readMembershipProjection(ctx.DB().QueryRowContext(ctx,
+		`SELECT `+membershipProjection+` FROM "memberships" WHERE "board_id" = $1 ORDER BY id DESC LIMIT 1`, q.boardID))
 }
 
 func (q MembershipQuery) All(ctx db.Context) ([]Membership, error) {
 	rows, err := ctx.DB().QueryContext(ctx,
-		`SELECT `+membershipColumns+` FROM "memberships" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
+		`SELECT `+membershipProjection+` FROM "memberships" WHERE "board_id" = $1 ORDER BY id`, q.boardID)
 	if err != nil {
 		return nil, err
 	}
-	return db.Collect(rows, scanMembership)
+	return db.Collect(rows, readMembershipProjection)
 }

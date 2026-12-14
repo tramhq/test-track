@@ -151,7 +151,9 @@ Each later one says when it came.
   time an app's slow check.
 * [`crossed_test.go`](crossed_test.go) is not part of the plan. It
   [records a fault](observations.md#a-transaction-that-reads-first-fails-at-once)
-  in how the pinned Tram opens SQLite.
+  in how Tram `48de5321250d` opened SQLite. Since Board's pin moved it
+  expects no failure through Tram's connections, and it still opens
+  the file the earlier way to prove it can see the fault.
 
 Two [blind reviews](reviews/README.md) on 14 December 2026 found
 defects in the program. These changes answer them. Each was proved on

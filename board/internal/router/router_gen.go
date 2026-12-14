@@ -5,7 +5,7 @@ package router
 import (
 	"net/http"
 
-	"example.com/board/app/controllers"
+	"example.com/board/internal/router/internal/controllers"
 	"example.com/board/routes"
 	"github.com/tramhq/tram/app"
 	"github.com/tramhq/tram/db"
