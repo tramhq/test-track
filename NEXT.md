@@ -42,16 +42,25 @@ such a save and see what they write.
   PostgreSQL, a balancer, HTTPS or a third process.
 * The Lead, both maintainers and both reviewers were AI coding agents
   of one kind. No person has repeated a run.
+* **The vision gained a question on 14 December 2026**, from Drew:
+  [how far can one binary and a database take us?](VISION.md#how-far-can-one-binary-and-a-database-take-us)
+  [benchmarks/](benchmarks/README.md) holds the method and a proposed
+  first trial. Nothing there has run. The pin move and the invitation
+  trial stay first. The open questions below on the slow read, on
+  PostgreSQL and on several copies are where it lands.
 
 ## In flight
 
-**Pull request 2 carries this handoff to `main`.** It is the branch
-`trial/quiet-list`. If you are reading this on `main`, it has merged
-and the branch is history. If you find it open, the two reviewers'
-reports and the Lead's answers are on it. Finish what is unanswered and
-merge it [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
+**Pull request 2 merged on 14 December 2026.** Two branches are in
+flight. `vision/benchmarks` is pull request 4 and brought this
+paragraph, the vision's new section and [the comparisons page](benchmarks/README.md).
+If you are reading this on `main`, it has merged. `pin/tram-head` is
+pull request 3. It carries a newer copy of this page. If the two
+disagree, that branch is right about the pin move and this one about
+the vision. Whichever merges second takes a merge from `main` and
+settles both by hand.
 
-**Next branch: `pin/tram-head`.** It does two jobs in two commits, so
+**The branch `pin/tram-head`.** It does two jobs in two commits, so
 that a changed number can be traced to one of them.
 
 1. **Move Board's pin to Tram `7ecde694adb9`.** A disposable copy
@@ -73,9 +82,8 @@ that a changed number can be traced to one of them.
    The reviewer's [four tests](trials/quiet/reviews/code-tests/) prove
    the points and belong in Board's own tests once they pass.
 
-The branch is not on the remote until this pull request has merged. If
-you find no such branch, start it from `main`. Nothing irreplaceable
-lives outside the repository.
+The branch is on the remote. Nothing irreplaceable lives outside the
+repository.
 
 ## Next step
 
@@ -160,9 +168,10 @@ entry.
 3. **What does one slow read do to everyone else on SQLite?** Tram
    keeps SQLite's rollback journal. The Rails that the reference app
    locks turns on write-ahead logging, read in its source and not run.
-   In one exploratory run on Tram `7ecde694adb9`, a read held open for
-   six seconds in one process made a save in the other fail after five
-   with an error page. That run is not in the repository. Tram's guide
+   In [probes](trials/quiet/observations.md#public-tram-a-few-hours-later)
+   on two small Tram apps at `7ecde694adb9`, a read held open for six
+   seconds in one process made a save in the other fail after five
+   with an error page. Tram's guide
    tells an adopter to back up a running database with `VACUUM INTO`,
    which is a long read. Tram's decision log asks for a full
    application comparison before it changes the journal mode. A trial
@@ -171,15 +180,18 @@ entry.
    SQLite. Both maintainers said the relay's numbering could skip a
    signal there. The app tests passed on PostgreSQL 16 and 17 with one
    process. Nobody ran two.
-5. **What can an adopter pin?** Every upgrade so far moved between
+5. **Does the relay hold with three processes, a balancer and HTTPS?**
+   Each process was reached on its own port. [Compare one copy with
+   several](benchmarks/README.md#start-with-my-pins) after the PostgreSQL
+   check above. How much more work can they finish at the same standard
+   of service? What does Board have to own?
+6. **What can an adopter pin?** Every upgrade so far moved between
    untagged Tram commits made hours apart, and two of them renamed
    generated names that hand-written code used. Repeat the saved-state
    upgrade when Tram publishes a release candidate.
-6. **Does Board run on MySQL?** Tram now says MySQL is first class for
+7. **Does Board run on MySQL?** Tram now says MySQL is first class for
    new and inherited applications. The reference app ships a MySQL
    configuration. Board has never run on it.
-7. **Does the relay hold with three processes, a balancer and HTTPS?**
-   Each process was reached on its own port.
 8. **Can pins move from Fizzy to Board and back?** The vision asks for a
    reversible handoff from Rails with accepted writes intact. Needs a
    machine with Ruby 4.0.10.
