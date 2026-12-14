@@ -939,3 +939,83 @@ That waits for the fixed program to say the failure stands.
 the reviewers' word and their saved output.
 
 **Would reopen it.** The second checker showing a fix incomplete.
+
+## 2026-12-14 · The fixed program, and a second round that runs
+
+**Seen.** A fresh reviewer mended the seven places and ran both copies
+again. Copy B passed every observation, in session 39. Copy A failed
+observation 5 in session 38: in three races of twenty a person was
+saved as a member and then shown "This invite link doesn’t work". The
+reviewer's measurement takes the timing out. It answers a join through
+one process, replaces the link through the other, and only then asks
+for the person's next page. Copy A showed the closed page five times
+of five, in session 56. Copy B showed the boards five times of five,
+in session 57. [All of it is on the observations page](trials/invite/observations.md).
+
+**Seen of the program.** A second checker called four of the seven
+mended and [three only partly](trials/invite/reports/verifier-2.txt):
+the old link's late tries, the reading of the code's source in
+observation 8, and what counts as an answer. Its own two faulty copies
+were both caught, one of them only in the races that fell one way.
+
+**Decided.** [The second round](trials/invite/second/README.md) runs.
+Its condition was written before the fixed program returned: the
+measurement on copy A shows a member the closed page. It does. Copy A
+goes, with [a report in a manager's words](trials/invite/second/report.md),
+to two maintainers who have not seen it, one of each kind. A critic
+read the round's plan first and [its eleven points are answered
+there](trials/invite/second/README.md#what-a-critic-found-before-the-round-ran).
+
+**Decided.** Two of the three go to the next reviewer, who must close
+them before the new copies are judged: the late tries, with the
+cookies a browser holds, and what counts as an answer. [That
+brief](trials/invite/second/briefs/judge-a1.txt) was committed before
+either new copy existed. The third stays open. Observation 8 reads the
+source for a statement that changes the code after it is made and can
+miss one. Its measured half caught the checker's faulty copy.
+
+**Decided against.** Holding the maintainers until the program is
+mended a third time. What they are handed is copy A and the report.
+Neither depends on the program.
+
+**Not checked.** The measurement by anyone but the reviewer who wrote
+it and the second checker who ran it again.
+
+**Would reopen it.** The next reviewer or checker showing that the
+measurement reads a page wrongly.
+
+## 2026-12-14 · Tram moved a fourth time and answered U10
+
+**Seen.** While the second round's maintainers worked, the Lead
+fetched public Tram. It was `eac4f7b90da0`, 75 commits after Board's
+pin and 21 after the last look. An agent [read the 21 for the
+Lead](findings/upstream-tram-eac4f7b.txt) and ran nothing. Decision
+D164 begins "Confirmed for the router", links the test this
+repository keeps for U10 at `main`, and changes the server log: a
+request whose visitor left now logs `request canceled on` where it
+logged `controller error on`. Decision D165 adds a job for one record,
+queued inside the transaction that changed it. Decisions D166 and D167
+measure page reads behind a waiting write on SQLite with one
+connection.
+
+**Decided.** U10 is marked answered and not verified. I3 and I4 each
+say what Tram's head now holds. Nobody sent U10. It is the third row
+Tram answered from this public record.
+
+**Seen by the way.** The agent's reading disagreed with one line of
+the invitation trial's observations. The first maintainer of copy A
+reported that `go tool tram db:migrate --help` exited 2. The Lead ran
+it on copy A and it exited 0. The row now says both. The agent also
+pointed at `UseFormToken` in Tram's test support. It is in the pin,
+and neither first maintainer found it when a test needed a form token
+from a page with no form.
+
+**Not decided.** When the pin moves. It is still a branch of its own
+after the invitation trial.
+
+**Not checked.** Anything on Board. The Lead checked the quoted log
+texts, the job's two functions and the helper against Tram's source,
+and no more.
+
+**Would reopen it.** Board on a newer pin still logging a closed tab
+as `controller error on` once `ended` is taken out.

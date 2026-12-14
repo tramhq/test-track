@@ -66,6 +66,21 @@ such a save and see what they write.
   wrapper generated again, and Tram rewrote the inside of its stream
   code, so the quiet run has to be seen again before the pin moves.
   That is a branch of its own after the invitation trial.
+* **Tram moved a fourth time and answered U10.** Its public `main`
+  was `eac4f7b90da0` at midday on 14 December 2026, 75 commits after
+  the pin. Read and not run. Decision D164 links the test Test Track
+  wrote for U10 and gives a request its visitor abandoned a log line
+  of its own, `request canceled on`. The response is still a 500.
+  Decision D165 lets an app queue a job for one record inside the
+  transaction that changed it, which is what I3 was waiting to ask a
+  maintainer for. Decisions D166 and D167 set a waiting write against
+  page reads on SQLite with one connection, on Tram's own blog.
+  [The backup trial](trials/backup/README.md) asks that of Board.
+  Nobody sent anything. [The ledger](findings/upstream.md#requests)
+  has each row and [what was read](findings/upstream-tram-eac4f7b.txt)
+  is saved. A pin move now has three things to see again on Board:
+  the quiet run, the closes of U10 with Board's own `ended` taken
+  out, and any log alert that matches the old text.
 * Two blind reviewers read the third trial on 14 December 2026. Their
   [reports and the Lead's answers](trials/quiet/reviews/README.md) are
   with the trial. They found defects in the measuring program and nine

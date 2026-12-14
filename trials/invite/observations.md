@@ -114,9 +114,9 @@ Quoted from the reports. The last column is the Lead's.
 | B | `Path requires a standalone Show` | Split one route into a `Show` and a `Create`. | No |
 | B | `expected operand, found 'else'` in a view | Nested two `if`s. The view language has no `else if`. | No |
 | B | `int does not satisfy string \| int64` | Made the number an `int64`. | No |
-| A and B | A needed a CSRF token for a POST and looked for it on a page that has no form. A's test failed with `missing hidden _csrf input`. B's `curl` got 403. | Each took the token from a page that has a form. | No. Two maintainers in one trial. |
+| A and B | A needed a CSRF token for a POST and looked for it on a page that has no form. A's test failed with `missing hidden _csrf input`. B's `curl` got 403. Read by the Lead afterwards, at the pin: Tram's `apptest` has `UseFormToken`, which makes a test's later posts carry the token without a page to take it from. `go doc` shows it and one page of Tram's `openwiki` folder names it. The message that failed does not. Neither copy calls it. Copy A's tests call `FormToken()` on a page 18 times and copy B's 13. | Each took the token from a page that has a form. | No. Two maintainers in one trial. |
 | A and B | The handed-over build's `migrate` on a file the new build had migrated: `this build lacks an applied migration`. | Nothing. Both wrote it in the guide. | Yes. One maintainer of the quiet trial reported it, as [F8](../../findings/upstream.md#friction-with-no-request-yet). |
-| A | `go tool tram db:migrate --help` exited 2 after printing its help. | Ran the command without the flag. | No |
+| A | Its report says `go tool tram db:migrate --help` exited 2 after printing its help. The Lead ran that command on copy A on 14 December 2026 and it printed the help and exited 0. `go tool tram help db:migrate` prints the usage line and exits 2. Not repeated as reported. | Ran the command without the flag. | No |
 | A | The new build on a file not yet migrated logged `controller error on "GET /boards": HTTP 500`. | No change. Its guide says to migrate first. | Expected |
 
 ## What the judging program saw
