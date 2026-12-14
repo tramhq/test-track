@@ -2486,3 +2486,45 @@ arms A and B a maintainer saw the Lead's own commands. The decision
 of that entry stands for the reason it gives: no report lists a read
 of another copy, of this repository, or of another copy's brief or
 log.
+
+## 2026-12-14 · The judging program's author gets trees and a brief, in two stages
+
+**Done before it starts.** [A script](trials/inheritance/kit/make-judge-folder.sh)
+made the author's folder on the Lead's machine, at
+`/home/user/inherit-judge`: this branch without its log, its handoff
+page, the reports, the logs of commands, the saved attempts and Part
+1; the three apps as handed over; the six finished copies as plain
+trees with no Git history, so no commit message of a maintainer's is
+there; and arm C's gems. [The brief](trials/inheritance/judge-brief.txt)
+is a file in that folder, byte for byte the one saved here.
+
+**Decided: two stages, one author.** Stage 1 is the saved state, the
+program for observations 1, 2, 3, 4, 8, 12 and 13, an adapter for each
+copy and the control. Stage 2 is the browser observations, the quiet
+run, observation 10 and what the plan records without judging. The
+same agent gets both, the second as a message, so one author writes
+the whole program as the plan says. The Lead starts it itself and not
+through a saved script, for the reason the set-up gives for the
+maintainers.
+
+**Decided: the program keeps what each server process writes.** By
+observation and by process, recorded and never judged. Drew's second
+question, on what the next operator can find out, uses it after the
+first attempts are judged. Pull request 13 holds that question's page
+and is not merged as this is written. No observation, pass or fault
+of this trial changes.
+
+**Decided: the Lead runs the judging of record.** The author shows
+its program runs and reports what it printed. The control and the
+judged runs are then run by the Lead on a quiet machine, one copy at
+a time, and those are the results the rule reads.
+
+**Limit.** The author works on the machine that holds the
+maintainers' folders and this checkout. The brief forbids it both and
+asks for every file it reads outside its folder. Nothing stops it but
+the brief.
+
+**Would reopen it.** A file in the author's list that is a report, a
+log of commands, a maintainer's folder or this repository. Then the
+program is written again by a fresh author in a place that does not
+hold them.
