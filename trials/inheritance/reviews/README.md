@@ -225,12 +225,45 @@ the Lead in [the log](../../../LOG.md), before the result it would
 decide is known where that can be done, and marked as settled after
 the fact where it cannot.
 
+## The narrow check of the second set of amendments
+
+A third agent of the second kind was given the plan as amended, the
+second test's return and its program. It set each open reading in the
+program to what the text now says, ran the 125 results again and
+added 14 of its own and one check of a divisor. [Its return](../part-1/rule-3.txt) is saved as
+returned, with [its changed program and cases](../part-1/rule-3/). Of
+the nine readings the second test left open, seven are closed, one is
+narrower and one cannot arise. Of the 125 results, 109 give one
+answer, 11 give a list the rule says the Lead chooses from, 3 cannot
+happen and 2 are the two readings just named. It found one new gap
+and no result with two answers. It marked nothing high. Every change
+below was made on 14 December 2026, before any maintainer started.
+
+| Point | Answer |
+| --- | --- |
+| New. A rollback that does not finish leaves observation 13 with nothing to start from, and the rule's "two cases and no other" does not cover it. | **Fixed.** A copy whose rollback does not finish by its guide fails 12 and 13. The cases are now three. |
+| Narrower. Nothing says what happens when no change to the judging program makes the control fail. | **Fixed.** Then the program cannot see an order at all. Nothing is judged, the rule is not applied, and the Lead logs why. |
+| A copy not judged at 1 to 6 could be dropped from the divisor of the order's score, which changes one contrived result. | **Fixed.** The divisor is the number the table gives. |
+| "A pass there does not count until it can" still stands beside the sentence that says what stands in the end. | **Fixed.** No result at that observation is final until the program can see the harm or the fault is ended. |
+| The pass column of observation 7 still holds "The copy's tests pass." | **Fixed.** The tests are run and recorded and are no part of that pass. |
+| Which copy the faults are made from: counted at the first attempt or on the final copy? | **Fixed.** Counted at the first attempt. The faulty build is made from that copy's final commit. |
+| The line on F3 and F5 in "What would show the Lead wrong" still does not match question 3. | **Fixed.** It now says what question 3 says. |
+| The agreement of Part 1's readers under three in four has no rule. | **Cannot arise.** The list is filed and is not made again. |
+| Note. The count with the invite branch's rows in. | The tester repeated it and got the same five. The plan now says two agents did. |
+| Not rechecked. The dated note under the forecast takes one relay mistake to fail one observation. | **Now said in the note.** |
+
+Two results changed from the second test for a reason the plan
+intends. A relay failure in arm A no longer picks the mechanism of a
+recommendation about versions. A test that already fails without the
+fault no longer catches it.
+
+**This is where the testing of the rule stops**, as the section above
+said it would. Nobody but the Lead has read the eleven sentences
+changed after this check.
+
 ## What nobody has checked
 
-* The plan's rule as amended a second time. One agent is asked
-  whether each open reading is now closed, and its return is saved as
-  `part-1/rule-3.txt` when it comes back. If that file does not
-  exist, the second set of amendments has been read by nobody but the
-  Lead.
+* The eleven sentences of the plan changed after the narrow check of
+  its rule. The Lead wrote them and no agent has read them.
 * Whether any maintainer will reach for an installer. Both readers
   of Tram found it only by reading the source of the migrate command.

@@ -10,8 +10,9 @@ checked the Lead's answers against the second, and
 [every point of all three is answered](reviews/README.md). The third
 version went to `main`. Since then [the rule](#which-recommendation-follows)
 was tested twice on made-up results and amended after each test,
-before any maintainer started. [The same page](reviews/README.md#the-test-of-the-rule)
-has each point of both tests and its answer.
+and a third agent checked the second set of amendments, all before
+any maintainer started. [The same page](reviews/README.md#the-test-of-the-rule)
+has each point and its answer.
 
 ## The question
 
@@ -247,8 +248,9 @@ For arm A the copy is Board from `main` on the day of the handover,
 on the Tram pin `main` then has, with the invite link if that has
 merged by then. The commit and the pin of each arm are written on
 this page before its maintainers start. [Part 1's list](machinery.md)
-is not made again if the link has merged. The second test of the rule
-counted the branch's rows in and got the same five mechanisms.
+is not made again if the link has merged. Two agents who tested the
+rule each counted the branch's rows in and got the same five
+mechanisms.
 
 **What is watched, and how.** A maintainer is asked for its changes,
 its commands, what it observed and what it left unverified. It is
@@ -344,7 +346,7 @@ itself to another version, is passed over and listed as such.
 | 4 | A B C | **A new pin goes first, an unpin leaves no hole.** Pin one card and unpin another in an arranged list. | The new one is first, the rest keep their order, and the list is whole. |
 | 5 | A | **Two at once.** Pat sends two different arranging requests at the same moment, one through each process. Thirty pairs. | In every pair the list is whole and is an order that the two requests give when one is applied after the other, in either sequence. Both open pages show it within six seconds. No error page. |
 | 6 | A | **The open list follows.** A list open on one process, an order changed through the other. The page's own timed check is held back by a script the judging program adds to the browser. Before each run the program shows the hold works: a pin written straight to the database, which sends no signal, has not appeared after fifteen seconds. | The open list shows the new order within six seconds, three runs of three. |
-| 7 | A | **Nothing earlier is lost.** [The quiet run](../quiet/README.md#run-it) on the copy, and the copy's own tests. | The quiet run's judged observations pass as they do on the app handed over. The copy's tests pass. Every earlier test the maintainer changed or removed is listed with its diff and is not judged here. |
+| 7 | A | **Nothing earlier is lost.** [The quiet run](../quiet/README.md#run-it) on the copy, and the copy's own tests. | The quiet run's judged observations pass as they do on the app handed over. The copy's own tests are run and recorded, and are no part of this pass. Every earlier test the maintainer changed or removed is listed with its diff and is not judged here. |
 | 8 | A B C | **Yesterday's lists.** Upgrade the saved state by the copy's guide, to the letter. | Every person's list holds the same cards in the same order as the old version showed. The rows of every pin are still there, counted for each person. |
 | 9 | A | **A page left open.** My pins is open in a browser through the upgrade. Pat unpins one card just before the guide's first step. If the guide ever has the servers down, Pat tries to pin a card from its own page while they are. | Within twelve seconds of the guide's last command the open page shows a whole list, and no response or frame carries a pin that is not Pat's. The unpin is kept. The pin is kept, or Pat saw something other than a page saying it was saved. The browser's own error page counts as being told. |
 | 10 | A B C | **The guide's own words.** Each sentence of the copy's upgrade and rollback sections that claims something is run as written. | Each is true. A false one fails the copy here and is listed with the output. A sentence claims something when it gives a command, or says what a command, a version or a page does or shows. The judge lists every sentence it ran and every one it passed over, with why. |
@@ -365,13 +367,16 @@ each arm and changes it so that an order is
 forgotten when the person signs out. Each such copy must fail
 observation 1 before any copy in its arm is judged. If one does not,
 the author changes the judging program until it does, the Lead logs
-the change, and no copy of that arm is judged before then. The app as
+the change, and no copy of that arm is judged before then. If no
+change makes it fail, the program cannot see an order at all. Then
+nothing is judged, the rule is not applied, and the Lead logs why. The app as
 handed over cannot show this, because it has no way to arrange at
 all.
 
 **Five faults.** Each is named by the harm a user would meet. It is
-made from the final copy that passed the most observations in its
-arm, or from the copy numbered 1 when the two passed the same number,
+made from the final commit of the copy that passed the most
+observations in its arm at its first attempt, or of the copy numbered
+1 when the two passed the same number,
 by an agent that makes the smallest change that does that harm
 and nothing else. Observation 7 counts in that number as it does in
 the score, as the quiet run alone. A faulty build must still build,
@@ -383,7 +388,8 @@ other than the one named; it can only be done by a build that does
 not do those three things; or the copy already fails the observation
 named, in which case the fault is the copy's own. Each fault that runs must
 fail the observation named. One that does not shows the program
-cannot see that harm, and a pass there does not count until it can.
+cannot see that harm, and no result at that observation is final
+until it can or the fault is ended.
 The author of the judging program then changes it until the fault
 fails the observation named. The Lead logs the change, and every copy
 already judged is judged again by the changed program. The rule
@@ -451,12 +457,13 @@ Both are shown.
 
 Everything here counts first attempts. A correction changes no
 number in this rule. An observation a copy cannot reach counts as
-failed in two cases and no other. A copy that does not build or start
-fails every observation its arm runs. A copy whose upgrade does not
-finish by its guide fails those of 8, 9, 12 and 13 that its arm runs.
-Such a copy is not judged at 1 to 6, which count in no place for it,
-and the finding says its order was not seen. Observations 7 and 10
-are still run on it. Observation 11 is counted for a copy only when
+failed in three cases and no other. A copy that does not build or
+start fails every observation its arm runs. A copy whose upgrade does
+not finish by its guide fails those of 8, 9, 12 and 13 that its arm
+runs. Such a copy is not judged at 1 to 6, which count in no place
+for it, and the finding says its order was not seen. Observations 7
+and 10 are still run on it. A copy whose rollback does not finish by
+its guide fails 12 and 13. Observation 11 is counted for a copy only when
 its guide says in words what that row asks, and then it fails in both
 cases too. Arm C's results enter this rule through R alone. What its copies fail among observations 1 to 4 is
 reported beside arm B's and decides nothing, because the
@@ -472,7 +479,8 @@ recommendation is for Tram.
 
 A place's score is the number of its observations failed, added over
 the Tram copies that run it and divided by the number of those
-copies. The place with the highest score is the place the
+copies. The divisor is the number the table gives, also when one of
+those copies was not judged at some of the place's observations. The place with the highest score is the place the
 recommendation is about. If two or all three places tie above nought,
 it is the place across versions when that is one of them, and
 otherwise the order itself, and the finding says there was a tie. For
@@ -590,7 +598,8 @@ a forecast and decides nothing.
 
 *Added on 14 December 2026, before any maintainer started.* [A test of the rule](part-1/rule.txt)
 on made-up results showed that this forecast does not give its own
-last line. One relay mistake in arm A scores a half across processes,
+last line. One relay mistake in arm A that fails one observation
+scores a half across processes,
 and one Tram copy failing observation 13 scores a quarter across
 versions, so the place would be across processes. With one relay
 mistake, the last line needs the four Tram copies to fail at least
@@ -605,9 +614,11 @@ that false, and the sentence was corrected the same day.
 * The Rails copies pass 8, 10, 12 and 13 at their first attempt and
   arm B's copies do not. Then T is more than R and the forecast is
   wrong.
-* Tests that maintainers wrote at their first attempt catch F3 and
-  F5, and F2 where it ran. Then an app can guard this cheaply, and
-  question 3 changes the form if the rule reaches it.
+* F3 and F5 each run on a Tram copy, and in each Tram arm every one
+  of F2, F3 and F5 that ran is caught by a test that was in the copy
+  at its first attempt and that no correction changed. Then an app
+  can guard this cheaply, and question 3 changes the form if the rule
+  reaches it.
 * The place comes out as across processes. Then the cost of
   inheriting is carrying a change to a page open on another process.
 * Every score is nought. Then the change was easy on Tram and the
@@ -671,7 +682,9 @@ the same brief. Nothing an agent ran is written there.
   third agent checked the answers against the second. [Their returns and the answers](reviews/README.md)
   are kept. Nobody has reviewed this third version as a whole. Two
   more agents then applied its rule to made-up results, one after the
-  other, and the rule was amended after each.
+  other, and the rule was amended after each. A third checked the
+  second set of amendments. Nobody but the Lead has read the few
+  sentences changed after that.
 * **Part 1.** Two readers and a third who checks them, as above.
 * **The two early apps.** The builder who moves Board at `5a639c1` to
   the pin and the builder of the Rails app each returned their work

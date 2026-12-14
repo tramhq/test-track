@@ -1906,3 +1906,28 @@ that count.
 
 **Would reopen it.** The narrow check finding a reading still open
 that changes the recommendation.
+
+## 2026-12-14 · The narrow check of the rule is back, and its testing is closed
+
+**Found.** A third agent set each reading the second test left open
+to what the plan now says and ran the 125 results again. Seven of the
+nine readings are closed. No result has two answers. It marked
+nothing as serious. [Its return](trials/inheritance/part-1/rule-3.txt)
+is saved with its program.
+
+**Decided.** [Each point is answered](trials/inheritance/reviews/README.md#the-narrow-check-of-the-second-set-of-amendments).
+A copy whose rollback does not finish fails observations 12 and 13.
+If no change to the judging program makes the control fail, nothing
+is judged and the rule is not applied. Which copy the faults are made
+from is counted at the first attempt.
+
+**Decided: the maintainers start when pull request 11 has merged.**
+There is no fourth test, as the entry above said.
+
+**Limits.** Nobody but the Lead has read the eleven sentences changed
+after this check. By the Lead's mistake the agent was started from
+the Lead's own checkout of this branch and not from an empty folder.
+It was not a blind reviewer, and its return lists what it read.
+
+**Would reopen it.** A gap met during the run. It is settled here,
+before the result it would decide is known where that can be done.

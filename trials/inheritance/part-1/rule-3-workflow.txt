@@ -1,0 +1,57 @@
+The script that started the narrow check of the plan's amended rule, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was given the commit f570865. By the Lead's mistake it was started from the Lead's own checkout of this branch and not from an empty folder. Its brief told it to work only in a folder of its own, and its return lists what it read, all of it in its own clone.
+Where the script named a model for an agent, the name is replaced here by <second kind>. Nothing else is changed.
+
+export const meta = {
+  name: 'inheritance-rule-narrow-check',
+  description: 'One fresh agent checks whether each reading the second test of the inheritance plan\'s rule found open is now closed by the amended text, by fixing the second tester\'s program to the text and running every case again',
+  phases: [
+    { title: 'Check', detail: 'read the amended rule, fix each open reading in the saved program to what the text now says, run all cases again, report what is still open', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const DIR = '/home/user/inherit-part1/rule3'
+
+const BRIEF = `You are checking one thing in the public repository https://github.com/tramhq/test-track: whether a written rule now gives exactly one result for every input. You change nothing in the repository and push nothing.
+
+Work only inside ${DIR}. Start like this:
+
+  rm -rf ${DIR} && mkdir -p ${DIR} && cd ${DIR}
+  git clone https://github.com/tramhq/test-track repo && cd repo
+  git checkout -q --detach ${COMMIT}
+  git remote set-url --push origin DISABLED-no-push
+  mkdir -p ${DIR}/work && cp trials/inheritance/part-1/rule-2/*.py ${DIR}/work/
+
+Background. trials/inheritance/README.md is the plan of a trial. Its section "Which recommendation follows" is a rule that turns the trial's results into one recommendation. The rule was written as a program and fed made-up results twice. The second test is saved as trials/inheritance/part-1/rule-2.txt, with its program (rule2.py), its cases (cases.py) and its output in trials/inheritance/part-1/rule-2/. That program tries every reading the text left open and reports where readings disagree. The plan's author then amended the plan. The amendments and the reason for each are the table under the heading "The second test of the rule" in trials/inheritance/reviews/README.md.
+
+Read, in this order: trials/inheritance/part-1/rule-2.txt; the table under "The second test of the rule" in trials/inheritance/reviews/README.md; then trials/inheritance/README.md from the heading "Reviewer only: decide what a pass means" to the end of "What would show the Lead wrong"; then ${DIR}/work/rule2.py and cases.py. You may read anything else in the clone. Read nothing outside ${DIR}.
+
+What to do.
+
+1. For each reading the second tester's program left open (its labels N1, obs11, N2, corr, N4, N7, N5, N3 and S4, listed in rule-2.txt under "Readings the program tries"), say whether the plan's text at this commit now fixes exactly one reading. Quote the sentence that fixes it, with its line number in trials/inheritance/README.md. If the text still allows two readings, or is silent, say so and say which made-up result shows it.
+
+2. In ${DIR}/work, change the copy of rule2.py so that each reading is fixed to what the text now says, and so that it follows every other amended sentence of the rule (for example: which observations a copy fails when its upgrade does not finish and which are then not judged; when observation 11 is counted; which observations the fourth line of question 2 reads; that both line-counting readers must name a mechanism; that a test changed in a correction does not count; that a test failing without the fault catches nothing; that a move of Tram's pin is not a request). Where you cannot tell from the text how to change the program, do not guess: report it under point 1 as still open. Then run all 125 cases of cases.py again. Report every case whose verdict is anything other than: one answer; a list the rule itself says the Lead chooses from; or a result that cannot happen. For each case whose recommendation differs from what rule-2.txt reported under the reading the text has now fixed, say what changed it.
+
+3. Add at most 15 cases of your own aimed only at the amended sentences, and report them the same way. Aim at the edges: an upgrade that does not finish in arm A, in arm B and in arm C, with and without a guide that allows two versions side by side; a copy that does not build together with one whose upgrade does not finish; a fault ended because no build can be made to fail its observation; the two readers naming different mechanisms; a test changed only in a correction.
+
+4. List every sentence of trials/inheritance/README.md that an amended sentence now contradicts, or that an amendment made false, with both line numbers. Only contradictions that could change a result or mislead the person running the trial. Do not list style, and do not list what the plan chooses not to read.
+
+Rules.
+* You are not asked whether the rule is wise. Do not propose a different design. Report only what the text gives.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in the public repository as you wrote it, so name no AI product, model or vendor in it. Say "an AI coding agent". Do not guess anyone's pronouns.
+* Use python3 -I to run the programs. Install nothing. Use no network after the clone.
+* Write no file outside ${DIR}.
+
+Return plain text with these parts, in this order, and nothing before the first:
+1. EACH OPEN READING: one line per label: CLOSED, STILL OPEN or NEWLY CONTRADICTED, the sentence quoted with its line number, and for anything not CLOSED the smallest made-up result that shows it.
+2. THE 125 CASES AGAIN: counts by verdict, then each case that is not one of the three accepted verdicts, then each case whose recommendation changed and why.
+3. NEW CASES: input, what the rule gives, verdict.
+4. CONTRADICTIONS: as asked in point 4.
+5. DEFECTS, MOST SERIOUS FIRST: each marked HIGH if it changes a recommendation on a result that could plausibly happen, LOW otherwise.
+6. NOT CHECKED: what you did not do or could not verify.
+7. The paths of your changed program and its output.`
+
+phase('Check')
+const out = await agent(BRIEF, { label: 'rule narrow check', phase: 'Check', model: '<second kind>' })
+return { rule3: out }

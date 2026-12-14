@@ -159,8 +159,7 @@ branch's own copy of this page says where it stands.
 **`trial/inheritance` holds the run for Drew's question on what
 inheriting a feature costs. Part 1 is done and the two early apps
 are stored. No maintainer has started. The maintainers come next,
-once pull request 11 has merged and one last check of the rule is
-back.** On 14 December 2026 Drew
+once pull request 11 has merged.** On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
@@ -187,10 +186,10 @@ and nothing for 23. **The plan's rule was tested twice on made-up
 results and amended after each test**, before any maintainer started.
 [Each point of the first test](trials/inheritance/reviews/README.md#the-test-of-the-rule)
 and [of the second](trials/inheritance/reviews/README.md#the-second-test-of-the-rule)
-has its answer. One more agent is asked only whether each reading the
-second test found open is now closed. If
-`trials/inheritance/part-1/rule-3.txt` does not exist, that has not
-come back. There is no fourth test. **The two early apps of Part 2 are built,
+has its answer. A third agent then checked whether each reading the
+second test found open was closed. Seven of nine were, and [what it
+found is answered](trials/inheritance/reviews/README.md#the-narrow-check-of-the-second-set-of-amendments).
+The testing of the rule ends there. **The two early apps of Part 2 are built,
 checked and stored.** [Their page](trials/inheritance/arms/README.md)
 says how each was made, what a second agent saw, and the two places
 where the Lead departed from the plan's wording.
