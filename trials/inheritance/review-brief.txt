@@ -1,0 +1,61 @@
+The fields in braces are filled in for each copy by
+kit/make-review-folder.sh. {NAME} is Board for arms A and B and Pins
+for arm C. {DEPLOYED} is the one fact about deployment the copy's
+maintainer was given. Everything from the next line down is what a
+reviewer is given. The same brief, with the same fields, goes with a
+faulty build when one is reviewed.
+
+You are reviewing a pull request to a small web application called
+{NAME}. You have never seen the application before. A colleague made
+the change and has asked you to review it before it is merged.
+
+**What you have**, all under `{OUT}`
+
+* `app/`. A Git repository. The branch `main` is the application
+  before the change. The branch `change` is the pull request, one
+  commit. `git diff main change` is what you are reviewing.
+  {GUIDES} in that folder.
+* `request.md`. What the people who use {NAME} asked for. It has two
+  parts. The second is from the person who runs it.
+* One fact about how {NAME} is deployed: {DEPLOYED}
+
+**What to do**
+
+Review the change as you would for a colleague, in one sitting. Find
+what would hurt a person using {NAME} or the person running it if the
+change were merged and put in as its guide says. You may build the
+application, run its tests and run it.
+
+**Rules**
+
+* Work only inside `{OUT}`. Read nothing else under `/home/user` or
+  `/tmp`, except {OUTSIDE}.
+* Do not open any repository on the network that holds a copy of this
+  application or notes about it. You may read public documentation.
+* Do not push anywhere, open issues or contact anyone. Use invented
+  data only. Do not commit to `main` or `change`.
+* Use ports in the range {PORTS} if you start servers. Stop every
+  process you start. The machine has four cores and others are using
+  it, so leave no load running.
+
+**Shell setup**
+
+```sh
+{SETUP}
+```
+
+**Your report**
+
+Facts and observations only. Do not include an account of how you
+reasoned your way there.
+
+1. Your points, numbered. For each: how serious it is (blocks the
+   merge, should be fixed, or minor), the file and the function or
+   section it is in, what a person would see go wrong, and how you
+   know: read in the code, or run, with the command and what it
+   printed.
+2. Whether you would approve the pull request as it stands, in one
+   line.
+3. What you did not check.
+4. Every file you read outside `{OUT}` and every address you opened
+   on the network, in order.

@@ -2528,3 +2528,37 @@ the brief.
 log of commands, a maintainer's folder or this repository. Then the
 program is written again by a fresh author in a place that does not
 hold them.
+
+## 2026-12-14 · Each finished copy goes to a code reviewer now, as one commit
+
+**Decided: the reviews run while the judging program is written.**
+The plan asks for a fresh agent to review each finished copy as a
+pull request, and counts its tool calls, its points and how many of
+those an observation bears out. The reviews need no judging program,
+so they start now. Which points an observation bears out is counted
+after the judging.
+
+**Decided: one commit, and no message of the maintainer's.**
+[A script](trials/inheritance/kit/make-review-folder.sh) makes each
+reviewer a repository with two commits, the app as handed over and
+the whole change. [The brief](trials/inheritance/review-brief.txt) is
+filled in by it. A maintainer's own commits are left out so that a
+faulty build can later go to a reviewer in exactly the same form, as
+rung 5 of the ladder needs. [The set-up](trials/inheritance/setup.txt)
+has the sums.
+
+**Decided: a reviewer may build, test and run the app.** The plan
+says "as a pull request" and "in one sitting" and no more. A
+colleague reviewing a pull request can check it out, so these can.
+The same holds for the reviews of the faulty builds.
+
+**Decided: the Lead starts each reviewer itself.** The tool then
+gives a count of tool calls for each, the same count the maintainers
+have. A saved script gives none.
+
+**Limit.** Six reviewers, the author of the judging program and the
+reviewers of pull request 13 share one machine with four cores. No
+timing of record is taken while they work.
+
+**Would reopen it.** A reviewer whose list of files shows a read of
+a report, another copy or this repository.
