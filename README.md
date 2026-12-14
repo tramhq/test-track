@@ -4,67 +4,59 @@
   <img id="test-track" width="100%" alt="Test Track — Independent trials for Tram." src=".github/assets/test-track-light.svg">
 </picture>
 
-**Can a team choose Tram today and still be glad it did fifteen years from now?**
+**Test Track builds a real application on [Tram](https://github.com/tramhq/tram) and publishes what it finds.**
 
-Test Track is the independent application team for [Tram](https://github.com/tramhq/tram). We take a task from a real Rails application, build it through Tram’s public interface and give the next change to someone who missed the design discussion. We keep the app and its history so future decisions have consequences.
+It uses Tram the way an adopter would, with a pinned public revision and the published documentation. Each trial takes a feature from a public Rails application, builds it with Tram and records what worked, what did not and what Tram could change.
 
-[Vision](VISION.md) · [Current assignment](NEXT.md) · [How to report a result](findings/README.md) · [Lead instructions](AGENTS.md) · [Decision log](LOG.md) · [Baselines](BASELINES.md) · [Comparisons](benchmarks/README.md)
+[Findings](#findings) · [How a trial works](#how-a-trial-works) · [What is here](#what-is-here) · [Try it](#try-it) · [Vision](VISION.md) · [Current work](NEXT.md)
 
-## First trial — who can still see a pinned card?
+## How a trial works
 
-Mira and Jules pin the same card. Lee moves it to a board only Jules and Lee can open. Mira should lose the card, Jules should keep it, and Lee should still have no pins. Now Jules loses access too.
+1. Take a feature from a public Rails application, so far [Fizzy](https://github.com/basecamp/fizzy), and write down what would count as a failure.
+2. Build it in Board, a small application for cards and boards that lives in this repository. Board’s records and migrations carry over between trials, so each change has to work with what is already there.
+3. Give the next change to a maintainer who has only the app, its guide and a short request.
+4. Have a reviewer who has not seen the builder’s reasoning look for a counterexample. A deliberately wrong version must fail the checks.
+5. Write up a finding that says what a team should do differently, how to reproduce it and what is still unverified.
 
-**[First finding](findings/001-personal-pins.md)** — Both applications passed all nine fresh lists. Moving the card back exposed four different outcomes in Fizzy. Using Back exposed a stale page in Board.
+## Findings
 
-* [Try Board with two accounts](board/PINS.md) using Go and SQLite.
-* [Replay the three-person comparison](trials/pins/README.md) in Board or in the pinned Rails app.
-* [Inspect the observations and repeat an upgrade](trials/pins/observations.md).
+| | Question | What we learned |
+| --- | --- | --- |
+| 1 | [Who can still see a pinned card after it moves to a private board?](findings/001-personal-pins.md) | Board and the Rails application both showed the correct lists. They differed when the card moved back. Board restored both users’ pins. The Rails result depended on the timing of two cleanup jobs. |
+| 2 | [What reaches a browser when a title changes while an update is delayed?](findings/002-delayed-titles.md) | A deliberately broken version sent an old title to a reader who had lost access, and both final screens still looked correct. Inspecting the responses caught it. Board now sends a notice with no content, and each page reads its list again under its own login. |
+| 3 | [Can an open list stop polling and stay current across two server processes?](findings/003-quiet-list.md) | Two separate implementations both worked on one process and failed on two. Both then used the same relay through the database. The trial also found two faults in Tram, both since fixed. |
+| 4 | [Does an invite link keep its limit when two people join at the same moment?](findings/004-invite-link.md) | Two separate implementations both kept the limit on two server processes. One reads the link and then writes inside a transaction. That pattern used to end in an error page on Tram, and after a change in Tram it did not. The other could tell a person it had just let in that the link does not work. Two maintainers who were given that version and a user’s report both stopped it for every link replaced from then on. |
 
-## Second trial — a title changes while My pins is open
+Requests for Tram that come out of a finding are tracked in [findings/upstream.md](findings/upstream.md) with their evidence and status.
 
-A new maintainer inherited Board with the original pins and a [one-sentence request](trials/titles/request.md). Lee changes a title twice while an update waits. Jules loses access before it arrives. What reached each browser?
+## What is here
 
-**[Second finding](findings/002-delayed-titles.md)** — A broken sender produced two correct lists. Checking the responses caught the extra title. A separate trial showed that even a 64-byte change notice could cost over 2 MiB of Go heap per read.
+| Path | What it holds |
+| --- | --- |
+| [board/](board/) | Board, the application. It uses Go, SQLite and the pinned Tram. |
+| [trials/](trials/) | One folder per trial with the request, the plan, the scripts and the raw results |
+| [findings/](findings/README.md) | One page per decision, and how to write one |
+| [benchmarks/](benchmarks/README.md) | How we compare Tram with an alternative, and one copy of the app with several |
+| [BASELINES.md](BASELINES.md) | The revisions and numbers we compare against |
+| [NEXT.md](NEXT.md) | What is true now and what comes next |
+| [LOG.md](LOG.md) | Why each decision was made and what was rejected |
+| [VISION.md](VISION.md) | Why Test Track exists and what counts as success |
+| [AGENTS.md](AGENTS.md) | Working conventions for this repository |
 
-* [Try a rename or recover a competing edit](board/PINS.md#try-a-title-change).
-* [Delay the responses, run a queued job or roll back a live tab](trials/titles/README.md#run-board).
-* [Compare the Rails messages, query costs and Tram upgrade](trials/titles/observations.md).
+## Try it
 
-## Third trial — leave My pins open and stay quiet
+You need Linux or WSL2 with Go 1.26 or 1.27.
 
-Board runs as two server processes on one database. An open My pins page asked for the whole list 19 times a minute with nothing changing. Two new maintainers each got the app and a [short request](trials/quiet/request.md). Could the page go quiet and still show a teammate's edit made through the other process?
+**Run Board.** [Its guide](board/PINS.md) starts the app with invented accounts and walks through each trial’s feature in two browser windows.
 
-**[Third finding](findings/003-quiet-list.md)** — Both first versions looked finished on one process and failed on two. Both then built the same relay through the database. Board keeps one. Two faults in Tram turned up on the way, each with a small reproduction. Tram changed both within hours, working from this public record.
-
-* [Read how an open list stays current](board/PINS.md) and what it costs.
-* [Count the database work of a quiet tab on two processes](trials/quiet/README.md#run-it).
-* [Inspect both rounds, the saved attempts and the two faults](trials/quiet/observations.md).
-* [See what three blind reviewers found wrong](trials/quiet/reviews/README.md) and what was done about each point.
-
-## Fourth trial — invite people with a link
-
-A manager wants a link that lets a set number of people join a board and can be replaced if it gets out. Two maintainers each got Board and [her request](trials/invite/request.md). The join has to read before it writes, which on two processes is where Tram used to fail at once. Then two more maintainers got one of the results and a complaint in the manager's words.
-
-**[Fourth finding](findings/004-invite-link.md)** — The copy that reads first kept its limit in 240 crossed pairs on the Tram that changed, and showed an error page in 29 or 30 of 30 without that change. The other copy passed every count and could still tell a person it had just let in that the link does not work. Both inheriting maintainers answered the complaint and left a test that fails on the code they were handed.
-
-* [Inspect both rounds, the four saved copies and every session's output](trials/invite/observations.md).
-* [See how the judging program was wrong twice](trials/invite/observations.md#what-the-program-still-cannot-see) and what still gets past it.
-* [Build the folders again](trials/invite/rebuild.md) from what is saved here.
-
-## Run the two starting checks
-
-From the repository root, check the evaluator offline with Python 3.10 or newer.
-
-```sh
-python3 -m unittest discover -s trials/pins -v
-```
-
-On Linux or WSL2 with Bash, a current Go 1.26 or 1.27 toolchain and network access, try a clean install of the pinned Tram revision.
+**Check that the pinned Tram installs cleanly.** From the repository root, this builds a disposable app, runs its tests and removes it. Go may download modules. No Tram checkout is needed.
 
 ```sh
 ./bin/try-tram
 ```
 
-The script creates a disposable app, verifies its dependency, checks generated files, runs the app tests and removes the temporary copy. Go may download modules. It ignores workspace overrides and database URLs. No Tram checkout is needed.
+**Replay a trial.** Each trial has its own setup and commands for [pins](trials/pins/README.md#run-board), [titles](trials/titles/README.md#run-board), [the quiet list](trials/quiet/README.md#run-it) and [the invite link](trials/invite/rebuild.md).
 
-The first check tests the evaluator. The second tests installation. Use the browser replays for [board moves](trials/pins/README.md#run-board) and [delayed titles](trials/titles/README.md#run-board). Keep the existing `board/` directory and its migrations.
+## License and security
+
+Test Track is available under the [MIT License](LICENSE). [Report security issues privately](SECURITY.md).
