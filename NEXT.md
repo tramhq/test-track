@@ -25,19 +25,24 @@ new pin. [Next step](#next-step) has the first of the three.
   in Board.** Four copies of Board exist only as patches under
   `trials/invite`. Copy A and copy B are two maintainers' first
   attempts. Copies C and D are copy A after two more maintainers
-  answered a report. Copy B passes every observation and is the only
-  one whose save leans on Tram's change. Copy A can tell a person it
-  has let in that the link does not work. Copies C and D answer that
-  with a table of replaced codes and pass everything, R1 to R4 of the
-  second round. [What was observed](trials/invite/observations.md),
+  changed it to answer a report. Copy B passes every observation and
+  is the only one whose join leans on Tram's change. Built without it,
+  copy B still kept its limit, in 90 pairs of 90 with one place left,
+  and showed one of the two an error page in 87 of them. Copy A can
+  tell a person it has let in that the link does not work. Copies C
+  and D answer that with a table of replaced codes and pass R1 to R4
+  of the second round, measured on a link replaced after their change.
+  Copy C's pass of R1 rests on [the Lead's reading of one sentence](trials/invite/observations.md#what-the-reviewers-found)
+  that copy C shows. [What was observed](trials/invite/observations.md),
   with every session's output and the judging program. [One page](trials/invite/rebuild.md)
   builds the folders again.
-* **The ledger for Tram gained two requests and four smaller rows.**
+* **The ledger for Tram gained one request and five smaller rows.**
   [U11](findings/upstream.md#requests): a route with a form cannot
-  have its table's name, and two builders tried that name first.
-  [U12](findings/upstream.md#requests): a refused form does not say
-  it was refused for its token. U4 is now seen from a feature a
-  maintainer wrote unprompted. F9 to F11 and I5 are in the same page.
+  have its table's name, and two builders met that. U4 is now seen
+  from a feature a maintainer wrote unprompted. Four rows of friction,
+  F9 to F12, and one row read in source, I5, are in the same page. A
+  second request, U12, was drafted and withdrawn after the review of
+  pull request 7, because three things it rested on were false.
   Nothing was sent.
 * Board's code is as `672d8da` left it. `477507a` answered a code
   review's nine points, and `672d8da` answered the four code points
@@ -202,6 +207,7 @@ checked on 14 December 2026.
   set -eu
   export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
   unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+  git fetch origin
   git switch -c board/invite origin/main
   git apply --directory=board trials/invite/attempts/b-first.patch
   cd board
@@ -209,6 +215,11 @@ checked on 14 December 2026.
   go tool tram test
 )
 ```
+
+Commit the applied patch on `board/invite`. Copy B's two commits are
+saved only as one diff, and [its maintainer's report](trials/invite/reports/b-first.txt)
+names them only as the feature and its docs and wording, so their
+messages are not saved.
 
 Then, before it merges: a blind reviewer reads the app code, which no
 reviewer has done. The trial's reviewers judged what the copy does
@@ -237,10 +248,12 @@ Decide these before reading copy B's code.
   than its caller may see, a path that skips the signal to an open My
   pins list, a migration that cannot be rolled back.
 * A person already on the board who presses Join on a page of a
-  replaced link is told by copy B that the link does not work,
+  replaced link is told by copy B that the link does not work, as by
+  copy A. Copies C and D tell them they are on the board. Each was
   [recorded apart](trials/invite/observations.md#what-the-reviewers-found)
-  in the trial and judged by no rule. Read in copy B's source and not
-  run: a member who opens a replaced address again is told the same.
+  in the trial, 5 times of 5, and judged by no rule. Read in copy B's
+  source and not run: a member who opens a replaced address again is
+  told the same.
   Decide whether Board keeps that or takes the second round's answer,
   and say which in the guide.
 * Neither copy limits how often someone may try a code. The request
@@ -264,8 +277,9 @@ entry.
 
 1. **The save that reads first is answered** for SQLite and two
    processes, by [finding 004](findings/004-invite-link.md). Tram's
-   change was enough for a feature a maintainer wrote unprompted, and
-   `go doc` led them to it without the guide. What is left: nobody
+   change was enough for a feature a maintainer wrote unprompted. Its
+   maintainer reports reading Tram only through `go doc`. No record
+   of what it opened is saved. What is left: nobody
    ran it on PostgreSQL, and the one who waits was only timed in
    pairs, never under many writers at once.
 2. **What does one slow read do to everyone else on SQLite?** Tram
@@ -308,7 +322,7 @@ entry.
    machine with Ruby 4.0.10.
 8. **Would a person inherit as these agents did?** Every maintainer so
    far whose kind is recorded was an AI coding agent. Two of them have
-   now answered a user's report on code another agent wrote. Try one
+   now changed code another agent wrote to answer a user's report. Try one
    handoff to a person.
 9. **Which pins should survive a round trip?** A product choice for
    Board, parked. It gives Tram nothing to change.
@@ -316,10 +330,15 @@ entry.
     has no harness?** Board has one from the quiet trial and every
     maintainer since has leaned on it. [Row I5](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run)
     says what would test it.
+11. **Does Board answer a member at a replaced address?** Copy B
+    tells a member at a replaced address that the link does not work,
+    and copies C and D do not, as [Reviewer only](#reviewer-only) says. Whether Board takes that as it
+    is, or a maintainer is given the manager's report on copy B, is
+    open.
 
 ## Waiting on Drew
 
-* **Send requests to Tram?** [U1, U2, U5 to U9, U11 and U12](findings/upstream.md#requests)
+* **Send requests to Tram?** [U1, U2, U5 to U9 and U11](findings/upstream.md#requests)
   are drafted and unsent. Tram answered U10 unasked, as it had U3 and
   U4. The Lead may not contact the Tram team. The
   Tram team reads this public record and acted on U3 and U4 without

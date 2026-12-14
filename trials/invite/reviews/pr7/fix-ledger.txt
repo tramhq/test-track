@@ -1,0 +1,115 @@
+I edited only findings/upstream.md. No headings changed. python3 bin/check-handoff passes. One part of the F12 row could not be written as briefed, because copy C's report does not support it (see F12 below).
+
+ENTRIES
+
+3.8 with 1.2 and D4 (row U4). FIXED. findings/upstream.md:20.
+- Old: "On two processes it kept its limit and its count in 240 crossed pairs and showed no error page. Built without the setting, and otherwise unchanged, it showed an error page in 29 or 30 pairs of 30, three sessions of three."
+- New: "On two processes it showed no error page in 240 crossed pairs. The limit was at stake in the 120 that had one place left, and it kept it there. Its count was right in all 240. Its write checks the places again as it writes, so what Tram's change protects there is the join and not the limit. Built without the setting, and otherwise unchanged, it showed an error page in 29 or 30 pairs of 30 where there was room for both, three sessions of three. After the review of pull request 7 a reviewer, not the Lead, ran the same control beyond the plan with one place left, in three sessions of 30 crossed pairs. The limit held in all 90 and exactly one of the two joined each time. The one who did not join was shown "Internal Server Error" (HTTP 500) in 87 of the 90 and was told the link is used up (HTTP 404) in the other 3."
+- Evidence:
+  - trials/invite/out/ledger.tsv rows 5, 35, 39, 60: observation 2 and observation 3 each 30/30 with 0 error pages.
+  - ledger rows 10, 32, 50: 30, 30, 29.
+  - ledger rows 94, 95, 96: 30, 29, 28 caught.
+  - ledger.tsv has 303 lines.
+  - session-094/095/096-b-control-obs2-setting-only.txt line 111: "30 of 60 people are members, places used after each pair: 1 of 1 in 30". The 500 counts are 30, 29 and 28. The 404 "used-up" counts are 0, 1 and 2. That gives 87 and 3.
+  - "Internal Server Error" appears 60, 58 and 56 times in those files.
+  - trials/invite/attempts/b-first.patch:742 "WHERE token = $1 AND board_id = $2 AND joins < max_joins".
+  - trials/invite/reports/b-first.txt:23.
+  - trials/invite/reviews/pr7/control.txt.
+- All D4 facts check out.
+- 3.8's other note: "each lost little time" in U11 is gone (see 3.1). "the cost each time was small" in U12 is gone (see 3.2).
+
+3.1 and numbers.txt "tried that name first" (row U11). FIXED. findings/upstream.md:27.
+- Old: "A route with a form cannot have the name of a table, and that is the name two builders tried first." / "Each builder wanted a form with fields of their own choosing at the address that carries the table's name." / "The other renamed the route `invite_links`, and the address with it." / "The message says what to do and each lost little time."
+- New: "A route with a form cannot have the name of a table." / "In the pins trial it was the first error the generator gave." / "The other renamed the route `invite_links`, with the segment `invite-link`." / "The message says what to do. Neither report says how long it took."
+- Evidence:
+  - trials/pins/observations.md:117-118 "The first generator error was `pins has a table...`".
+  - trials/invite/reports/b-first.txt:42.
+  - board/config/routes.go:12.
+  - Tram internal/generate/router.go:159.
+- Not verified: "Read at Tram eac4f7b90da0 ... message is unchanged". That revision is not in the module cache, and I left the sentence as it was.
+
+3.2 and D3 (row U12). FIXED. findings/upstream.md:28.
+- The old text of the whole row is removed. It began "Say that a refused form was refused for its token." It contained "None of the four found it." and "One copy's tests fetch a page for the token 20 times and the other's 13." Its last column was "Drafted 14 December 2026. Never sent. Each maintainer got past it by taking the token from a page with a form, so the cost each time was small."
+- New row, word for word: "**Withdrawn 14 December 2026, before it was sent.** It asked Tram to name the form token in the development log when a form is refused for it, and to name `UseFormToken` in the message a test gets when a page has no token. Three things it rested on were false. Board's signed-in test sessions already send the token: Board's `apptest.As` calls Tram's `authtest.SignIn`, which calls `UseFormToken`, and Tram's guide says of `s.As` that it supplies the form token for later posts. The counts it gave as the trial's, 20 and 13, were not: Board as handed over already fetched a page for the token 13 times in its tests, copy A's maintainer added 7 and copy B's none. Three of the four refusals were in scripts outside the tests, where test support does not apply. The blind review of pull request 7 found all three. What is left is row F12. [The review's page](../trials/invite/reviews/pr7/README.md) and the saved return keep what it said."
+- Evidence column: a link to the review is added.
+- Status column: "Withdrawn 14 December 2026, never sent. Its grounds were false. What is left is F12."
+- Evidence:
+  - board/apptest/auth.go:26.
+  - Tram apptest/authtest/account.go:34-48.
+  - Tram README.md:780.
+  - `grep FormToken()` in board/app/controllers/*_test.go gives 13.
+  - a-first.patch adds 7 test calls (lines 480, 531, 573, 628 ×3, 703). b-first.patch adds 0.
+- Not verified: the review's README does not itself contain the old text. The saved return report.txt quotes parts of it, and the full old row is in git history.
+
+Paragraph "U11 and U12 came out of" (D3). FIXED. findings/upstream.md:59-61.
+- Old: "U11 and U12 came out of [the invitation trial](004-invite-link.md). Both are about what a message or the guide says and neither stopped anyone for long."
+- New: "U11 came out of [the invitation trial](004-invite-link.md). It is about what a message or the guide says. U12 came out of it too and was withdrawn before it was sent."
+- No other sentence on the page counts the requests.
+
+D3 (new row F12). FIXED, with one departure. findings/upstream.md:83.
+- New row: "All four maintainers of the invitation trial sent a form without a valid token. Copy A's was in a test, which stopped at `missing hidden _csrf input`, and its report says "Those pages have no form". The other three were in curl scripts, where test support does not apply, and each got `HTTP 403`. Copy B's script took the token "from a page that had no form" and copy D's "an empty form token from a page that had none". Copy C's says only that the script "lacked the session's form token". Three of the four had looked for the token on a page with no form. Read at the pin and not run: the 403's body is the one word `Forbidden`, the same as for a refusal by the app's own rules, and Tram logs nothing for it (`app/http.go`, `auth/session.go`). Tram's guide gives the behaviour: a signed-in write with a missing or invalid token gets 403. It came out of request U12, withdrawn."
+- Workaround column: "Copies A, B and D took the token from a page with a form, by their reports. Copy C's report says only "fixed"."
+- Source column: [First round] and [second round], as in F9.
+- Departure from the brief: the brief says "each took the token from a page with a form". Copy C's report does not say that (second/reports/c.txt:49 "my script lacked the session's form token; fixed"), so I did not write it.
+- Evidence:
+  - reports/a-first.txt:56.
+  - reports/b-first.txt:48.
+  - second/reports/c.txt:49.
+  - second/reports/d.txt:43.
+  - Tram app/http.go:50-52 and 303-304: Forbidden goes to http.Error with no log, while the default case logs.
+  - Tram auth/session.go:61-63.
+  - Tram README.md:525.
+  - Tram apptest/session.go:192.
+
+3.5 and numbers.txt F8 "two called it expected" DOES NOT HOLD (row F8). FIXED. findings/upstream.md:79.
+- Old: "All four maintainers of the invitation trial then reported the same message, and each read it rightly: none changed anything and two called it expected."
+- New: "All four maintainers of the invitation trial then reported the same message, and none changed anything for it. Copy A's report says "Documented", copy B's "as documented" and copy C's "expected; documented". Copy D's gives the message and no word on it."
+- Evidence: a-first.txt:60, b-first.txt:34, c.txt:51, d.txt:30, Tram README.md:443-445.
+
+3.3 (row F9). FIXED. findings/upstream.md:80.
+- Old: "serves, and answers `HTTP 500` on every page that needs the new table. The log says `controller error` and, for one maintainer, `no such table`."
+- New: "serves, and answers `HTTP 500` on the pages that need the new table that each report names. Read at the pin and not run: Tram logs `controller error on` the route and `HTTP 500`, with no text of the error. One maintainer's report also quotes `no such table: replaced_invites` and does not say where it was read."
+- I also changed "every page" because of numbers.txt's note that each report names only one or two pages.
+- Evidence: Tram app/http.go:316-317, c.txt:48, a-first.txt:59, c.txt:19, d.txt:25.
+
+3.4 (row F10). FIXED. findings/upstream.md:81.
+- Old: "The page says "Email or password was incorrect." Both maintainers of the second round wanted the compiled build on two processes, to see a reported fault. One searched Tram's `auth` source for what makes an account a development account." / Workaround "...One maintainer then wrote the manager's membership into the database by hand." / Source: invitation observations, second round only.
+- New: "Three maintainers of the invitation trial met it, each running the compiled build on two processes, and one of them in the first round. Copy B's report says "Curl sign-in returned 422: demo accounts are development-only." Copy D's says the sign-in "gave "Email or password was incorrect." (HTTP 422)". Copy C's quotes no refused sign-in: it says its maintainer searched Tram's `auth` source for what makes an account a development account and added accounts with `account:add`."
+- New workaround: "Add accounts with `account:add`. The maintainers of copies B and D then wrote the manager's membership into the database by hand. That is a gap in Board, which has no command for it, and not in Tram."
+- Source column: first round and second round links.
+- Evidence:
+  - b-first.txt:35 and 47.
+  - d.txt:23 and 42.
+  - c.txt:14, 20 and 36.
+  - board/main.go:30-35: the only commands are migrate and account:add.
+  - Tram auth/session.go:30.
+  - Tram internal/serve/serve.go:20.
+  - Tram README.md:1149.
+- Not verified: copy C's report shows no failed sign-in. "Met it" for C rests on the Lead's count of three.
+
+3.6 (row F11). FIXED. findings/upstream.md:82.
+- Added: "Writing tests, the same maintainer met three more: `undefined: apptest.Response` and `cannot use visitor … as *apptest.Session`, where Board's package and Tram's share the name `apptest`, and `response contains unexpected text`."
+- Evidence: b-first.txt:45-46, board/apptest/auth.go.
+
+3.7 (row I5). NOT CHANGED. Nothing in it is false.
+- The vision sentence was checked read-only in a Tram clone at /home/user/tramhq/tram: `git show ef08e5aa4c76:VISION.md` line 22 says "a team should be able to run more copies of that same binary against a shared database".
+- Harness: board/app/controllers/pin_signals_test.go:180 newLiveApp. Its body opens a per-server connection with sqlcount.Open, a cookie jar per person, and hiddenToken/token for the form token.
+
+3.9. NOT CHANGED. I found no false sentence in rows U2, U5, U6, U8, U9, U10, I3 or I4 in what I read. I did not check them at f43e7fb85be7 or eac4f7b90da0.
+
+numbers.txt U11 "Read at Tram eac4f7b90da0 ... message is unchanged" CANNOT BE CHECKED. NOT CHANGED. That revision is not in the module cache.
+
+numbers.txt U12 entries ("None of the four found it" DOES NOT HOLD; "20 times and the other's 13" DOES NOT HOLD; "Each found the token on a page with a form" CANNOT BE CHECKED for C). All are answered by the U12 and F12 rows above.
+
+LINKS TO CHANGED ANCHORS IN OTHER FILES
+None. No heading changed.
+
+FALSE OR DOUBTFUL IN MY FILE, NOT ON MY LIST (not fixed)
+- findings/upstream.md:67-68, the friction intro: "None has justified a change. Promote one when a second independent case appears." F8, F9, F10 and now F12 each have three or more cases and are not promoted.
+- F8 "none changed anything for it" is kept from the old row. Copy A's and B's "Documented"/"as documented" may mean they wrote it into PINS.md.
+
+IN OTHER FILES (seen, not touched)
+- NEXT.md:38 and NEXT.md:322 still list U12 as a request that could be sent.
+
+FINAL LINE OF python3 bin/check-handoff
+PASS 37 pages, 45 cited commits in history, 21 registered outside revisions, Tram pin 7ecde694adb9

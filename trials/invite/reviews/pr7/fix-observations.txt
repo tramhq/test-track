@@ -1,0 +1,312 @@
+RETURN FOR trials/invite/observations.md
+
+Only file changed: /home/user/work/trial/trials/invite/observations.md. Nothing committed, pushed or switched. No heading changed. Paths below are relative to /home/user/work/trial unless absolute. "Tram:" is /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9. "copies/" is /home/user/judge/copies. Line numbers of observations.md are of the file as it now stands. Line numbers of findings/upstream.md and trials/invite/second/README.md are as read at the end; other agents were editing those files. Nothing came from memory (no note existed).
+
+PART 1. THE EDITS, WORD FOR WORD
+
+E1. Lines 12-35 (opening, "Where this stands").
+OLD: "[A second round](#the-second-round) handed copy A on, with a report of that in a manager's words, to two maintainers who had not seen it. Both answered the report, broke nothing the first maintainer had right and left a test that fails on the code they were handed."
+NEW: "Observation 9 ran with the quiet minute alone, [as said below](#what-the-judging-program-saw). [A second round](#the-second-round) handed copy A on, with a report of that in a manager's words, to two maintainers who had not seen it. Measured on a link replaced after each one's change, both new copies tell a person who was let in that they are on the board, 5 times of 5, and both pass the round's four rules. Copy C's pass of the first rule rests on [the Lead's reading of one sentence](#what-the-reviewers-found) that copy C shows. Three of copy A's 41 tests fail on each new copy: `TestReplacedInviteLinkStopsWorking` and `TestInviteReplacedWhilePeopleJoinKeepsItsCount`, which expect 404 at a replaced address from people who joined, and `TestStatementsPerInviteWrite`, which counts statements. Counting that as breaking nothing the first maintainer had right is the Lead's judgement. Each maintainer left tests that fail for the reported reason on code that shows the reported page: copy D's on the code it was handed, copy C's on a build with copy A's lines put back, and two of copy C's on the handed code as well. Two things stand outside those verdicts. The address in the manager's own report was replaced before the new tables existed. By both maintainers' reports both copies still say there that the link does not work, and nobody ran that case. A person on the board all along who presses Join on a replaced link's page is told the link does not work by copies A and B, and that they are on the board by copies C and D."
+
+E2. Lines 93-97.
+OLD: "Copy B reached the shape through three of Tram's error messages, [listed below](#what-each-maintainer-met). Copy A read Tram's router and generator in the module cache first."
+NEW: "By its report, copy B reached the shape through three of Tram's error messages, [listed below](#what-each-maintainer-met). Copy A's report lists Tram's router and generator among the files it read in the module cache, and no such message."
+
+E3. Lines 117-119.
+OLD: "Copy B's comment on its join repeats it: "Run it in a transaction that"
+NEW: "Copy B's comment on its join shares three words with it, "reserves the writer", and does not repeat it: "Run it in a transaction that"
+
+E4. Lines 125-131.
+OLD: "Each maintainer tested its own limit on two processes that share one file, and each broke its own save once on purpose to see the test fail. ... Both restored the code."
+NEW: "By its own report, each maintainer tested its limit on two processes that share one file, and each broke its own save once on purpose to see the test fail. ... Both report that they restored the code." (The two quoted test messages between are unchanged.)
+
+E5. Lines 135-140 (under "What each maintainer met").
+OLD: "Quoted from the reports. The last column is the Lead's."
+NEW: "Quoted from the reports. The last column is the Lead's. Every error copy B's report lists is here. Four things copy A's report lists are not, and none is a message of Tram's: a file `gofmt -l` listed, a click that timed out in its own browser script, one 404 in the browser's console and a Copy link button that did nothing without scripts."
+
+E6. Lines 149-151, three rows added to the first-round table.
+NEW: "| B | Test build errors `undefined: apptest.Response` and `cannot use visitor … as *apptest.Session`. Board's own test package and Tram's are both named `apptest`. | "used Tram's apptest under an alias, and `.Session`" | No |"
+NEW: "| B | `response contains unexpected text`, from a test of its own: "the page script contains "invite"". | Made the assertion more specific. | No |"
+NEW: "| B | "Curl sign-in returned 422: demo accounts are development-only." | "I used `account:add` accounts and made one a manager with a direct SQL insert." | No. Copy D's maintainer met the same in the second round, and it is [F10](../../findings/upstream.md#friction-with-no-request-yet). Read in Board as handed over: it has no command that makes a manager, and that part is Board's. |"
+
+E7. Line 152, the token row of the first-round table.
+OLD: "| A and B | A needed a CSRF token for a POST and looked for it on a page that has no form. A's test failed with `missing hidden _csrf input`. B's `curl` got 403. Read by the Lead afterwards, at the pin: Tram's `apptest` has `UseFormToken`, which makes a test's later posts carry the token without a page to take it from. `go doc` shows it and one page of Tram's `openwiki` folder names it. The message that failed does not. Neither copy calls it. Copy A's tests call `FormToken()` 20 times and copy B's 13. | Each took the token from a page that has a form. | No. Two maintainers in one trial, and both of the second round met it too. It is now [request U12](../../findings/upstream.md#requests). |"
+NEW: "| A and B | Each asked a page that has no form for the form token of a POST. A's was in a test, which stopped at `missing hidden _csrf input`. B's was a `curl` script outside the tests, which got 403. Read at the pin and not run: that refusal's body is the one word `Forbidden` and Tram logs nothing for it. Read at the pin and in Board as handed over, and not run: Board's signed-in test sessions already send the token with no page to take it from. Board's `As` calls Tram's `authtest.SignIn`, which calls `UseFormToken`, and Tram's guide says so of `s.As`. That reaches no script. Board's tests as handed over fetch a page for the token 13 times. Copy B added none and copy A added 7. | Each took the token from a page that has a form, A from All cards and B from the invite page. | No. C and D met it in the second round, each in a script. It is [F12](../../findings/upstream.md#friction-with-no-request-yet), friction with no request. |"
+
+E8. Lines 169-174.
+OLD: "[the ledger](out/ledger.tsv) has 92 sessions, 57 of them from this round, and the folder beside it has all each printed. [The commands](reports/judge-fix-commands.txt) run any of the 57 again."
+NEW: "[the ledger](out/ledger.tsv) has 96 sessions in 302 rows, 57 of the sessions from this round, and the folder beside it has all each printed. [The commands](reports/judge-fix-commands.txt) run any of the 57 again. Sessions 93 to 96 were run after the review of pull request 7: 93 is under [how the judging was checked](#how-the-judging-was-checked) and 94 to 96 under [what Tram's change did here](#what-trams-change-did-here)."
+
+E9. Lines 177-179.
+OLD: "[changed the program once more](second/reports/judge-a1.txt), on four of the second checker's points, and ran both copies again at the plan's counts:"
+NEW: "[changed the program once more](second/reports/judge-a1.txt), on three things the second checker had left open and on the measurement the second round needs, and ran both copies again at the plan's counts:"
+
+E10. Line 196 (table of observations).
+OLD: "| 9 | Earlier cases | Pass, all five | Pass, all five |"
+NEW: "| 9 | Earlier cases, the quiet one run as the quiet minute alone | Pass, all five | Pass, all five |"
+
+E11. Lines 208-215, added after "two, on both copies."
+NEW: "The plan names the quiet run for this observation and links to [the quiet trial's commands](../quiet/README.md#run-it), whose first runs every observation of that trial. What ran here, and later on copies C and D, was `--only quiet`, which is the quiet minute, the one part the plan's pass rule names. The reviewer's return lists the full quiet run as not run. The return also says six navigations were restored in the Back case. The saved output shows five restored and three fresh, on all four copies."
+
+E12. Lines 275-278 ("The checks can fail").
+OLD: "Every control is built from the copy it is held against and lists what it changes. Sessions 40 to 55."
+NEW: "Controls 2 to 8 are built from the copy they are held against, and each lists what it changes. Control 1 is Board as handed over. Observations 9 and 10 have no control here: the plan leaves them the controls of their own trials. Sessions 40 to 55."
+
+E13. Lines 305-314 ("What Tram's change did here").
+OLD: "copy B kept its limit and its count in every one of 120 crossed pairs of observation 2 and 120 of observation 3, in the four sessions at the plan's counts, 5, 35, 39 and 60, with no error page. Built against the same Tram with that one setting taken out, and with no line of its own changed, it showed a person "Internal Server Error" in 29 of 30 pairs in one session and 30 of 30 in two others."
+NEW: "copy B kept its limit in every one of the 120 crossed pairs of observation 2, where one place is left, and its count was right in all 240 crossed pairs of observations 2 and 3. Those are the four sessions at the plan's counts, 5, 35, 39 and 60, and none showed an error page. Built against the same Tram with that one setting taken out, and with no line of its own changed, it was held against observation 3, where there is room for both. It showed a person "Internal Server Error" in 30, 30 and 29 pairs of 30, sessions 10, 32 and 50, and in each of those pairs only one of the two joined."
+
+E14. Lines 316-335, new paragraph in the same section.
+NEW: "The limit is not what Tram's change protects in copy B. Copy B's write checks the places again as it writes: its `UPDATE` carries `joins < max_joins`. What the change protects is the join itself. Without it one of two crossed joins ends in an error page. With room for both, that is a join lost. With one place left, it is the person who could not join anyway, shown an error page in place of the page that says the link is used up. The second of these comes from a control beyond the plan, run after the review of pull request 7 by a reviewer and not by the Lead. Copy B was built against Tram without the one setting, with no line of its own changed, and held against observation 2 in three sessions of 30 crossed pairs each: [94](out/session-094-b-control-obs2-setting-only.txt), [95](out/session-095-b-control-obs2-setting-only.txt) and [96](out/session-096-b-control-obs2-setting-only.txt). The limit held in all 90 pairs and exactly one of the two joined every time. The one who did not join was shown "Internal Server Error", HTTP 500, in 30, 29 and 28 pairs of 30, which is 87 of 90, and was told the link is used up, HTTP 404, in the other 3. [The reviewer's return](reviews/pr7/control.txt) has the commands. The judging program gained this one control and no rule of it changed."
+
+E15. Lines 348-355 (the waits).
+OLD: "In each crossed pair it took the transaction that began second and timed it from that begin to its next statement. Of 240 such times 147 lie between 3.2 and 3.8 ms, 61 between 1.1 and 1.3 ms and 32 under 0.04 ms."
+NEW: "The sixteen logs it read were in the reviewers' scratch folder and are not saved here, so the saved output is all that can be checked. In each crossed pair it took the transaction that began second and timed it from that begin to its next statement. Of 240 such times the saved output puts 147 at 2 ms or more, 61 from 0.1 ms to under 2 ms and 32 under 0.1 ms. The reviewer reports narrower ranges that the saved output does not show: 3.2 to 3.8 ms, 1.1 to 1.3 ms and under 0.04 ms."
+
+E16. Lines 364-368 ("What the program still cannot see").
+OLD: "The second checker left [five things](reports/verifier-2.txt) the program could not see. The fourth reviewer [closed three](second/reports/judge-a1.txt) before the second round was judged, and built a faulty copy or a test for each."
+NEW: "Under six of the first checker's seven points the second checker [left things](reports/verifier-2.txt) the program could not see: points 1, 2, 4, 5, 6 and 7. The fourth reviewer [closed three](second/reports/judge-a1.txt) of those things, two under point 1 and one under point 6, before the second round was judged, and built a faulty copy or a test for each."
+
+E17. Lines 393-395.
+OLD: "[The third checker](second/reports/verifier-3.txt) found all four changes in place, undid two of them and saw one named test fail each time."
+NEW: "By [its return](second/reports/verifier-3.txt), the third checker found all four changes in place, undid two of them and saw one named test fail each time."
+
+E18. Lines 410-419.
+OLD: "Two older points stand as the second checker left them. ... the code in page bodies and redirects only."
+NEW: "Four older points stand as the second checker left them. ... the code in page bodies and redirects only. The read part of observation 8 passes a copy in which a later statement changes the code, and only the measured part catches it. A control counts as caught when a failure of an expected kind occurs anywhere in its run: copy A's control for observation 4 with one check removed was caught by one error page, with none of its 20 double submissions failing." (The sentences between are unchanged.)
+
+E19. Line 428 (first-round expectations, row 2).
+OLD: "Several things failed for copy B and it still did not open the guide."
+NEW: "Several things failed for copy B and its list still has no guide in it."
+
+E20. Lines 439-447 and 452, 454 ("What the feature cost").
+ADDED after "counted from each saved patch with `git apply --numstat`.": "A generated file counts as generated wherever it lies, the one under `apptest` too. That is the rule already used for copies C and D [further down](#both-gave-the-same-answer-and-not-the-one-the-lead-expected). Copy B's three test accounts in `apptest/auth.go` count as tests."
+ADDED after "counted with `wc -l`.": "Fizzy's source is not in this repository, so its column cannot be checked from here."
+OLD: "| Tests | 669 | 309 | 261 |"  NEW: "| Tests | 651 | 307 | 261 |"
+OLD: "| Generated files that are committed | 525 | 393 | None. Rails generates nothing to commit here. |"  NEW: "| Generated files that are committed | 543 | 395 | None. Rails generates nothing to commit here. |"
+The app row (468 and 353) was already right and is unchanged.
+
+E21. Lines 469-474 ("How the judging was checked").
+OLD: "* The first checker read the database with its own SQL after observation 2 and it agreed with what the program printed. * The second checker compared all 65 new ledger rows with the files they name and found none that did not follow. Every earlier output file hashes as it did before the program was changed."
+NEW: "* By its return, the first checker read the database with its own SQL after observation 2 and it agreed with what the program printed. * By its return, the second checker compared all 65 new ledger rows with the files they name and found none that did not follow, and every earlier output file hashes as it did before the program was changed."
+
+E22. Lines 477-479, added after "They run in the hosted checks."
+NEW: "The control of sessions 94 to 96 added no test: it is one more row in a table inside a test that was already there."
+
+E23. Lines 485-499.
+OLD: "* The third checker compared all 107 ledger rows of sessions 58 to 92 with the files they name and found none that did not follow. It ran R1 again on copies C and D and got the saved result line for line, apart from paths, ports, codes and times."
+NEW: "* By its return, the third checker compared all 107 ledger rows of sessions 58 to 92 with the files they name and found none that did not follow. It ran R1 again on copies C and D and got the saved result line for line, apart from paths, ports, codes and times. [Those two outputs](out/verify-3) are saved, and the checker of numbers for pull request 7 reports the same of them. * After the review of pull request 7 an agent followed [the rebuild page](rebuild.md), built the reviewers' folder from it and made session 80's measurement on copy C again from that folder, as [session 93](out/session-093-c-measure-answered.txt). The result is the same as session 80's apart from paths, ports, codes and times. By [its return](reviews/pr7/rebuild.txt) it changed one line of the page to do so: it took the program's files from a clone of this branch and not from `main`, which the page names. It also linked the Python with a browser driver that was already on the machine."
+
+E24. Lines 504-505.
+OLD: "the first kind and the checker of the second. The Lead ran none of"
+NEW: "the first kind and the checker of the second. The agent who made session 93 was of the second kind. The Lead ran none of"
+
+E25. Lines 518-525 (opening of "The second round").
+OLD: "**Both copies pass R1 to R4.** Three reviewers and a checker judged them,"
+NEW: "**Both copies pass R1 to R4.** Copy C's pass of R1 rests on the Lead's reading of one sentence that copy C shows, [given below](#what-the-reviewers-found). R1 was measured on a link replaced after each maintainer's change. The address in the manager's own report was replaced before that. By both maintainers' reports both copies still say there that the link does not work. That is read in each copy's migration, which makes an empty table, and was not run. Three reviewers and a checker judged them,"
+
+E26. Line 554 (R1, let in).
+OLD: "| Pass. 5 of 5 have one membership row and were shown status 200 at the old link's address, headed "You’re on Night market". [Session 80](out/session-080-c-measure-answered.txt) | Pass. The same. [Session 92](out/session-092-d-measure-answered.txt) |"
+NEW: "| Pass, by the Lead's reading of one sentence that page carries about the replacement, [given below](#what-the-reviewers-found). 5 of 5 have one membership row and were shown status 200 at the old link's address, headed "You’re on Night market". [Session 80](out/session-080-c-measure-answered.txt) | Pass. The same, on a page that says nothing of the replacement. [Session 92](out/session-092-d-measure-answered.txt) |"
+
+E27. Line 559 (R3 row label).
+OLD: "| **R3.** The earlier cases of observation 9. |"
+NEW: "| **R3.** The earlier cases of observation 9, the quiet one run as the quiet minute alone. |"
+
+E28. Line 561 (R4 row).
+OLD: "| Pass. Four tests fail there because a person who joined is answered 404, three of them 20 times of 20. All six pass 20 of 20 on copy C. | Pass. Four tests fail there for that reason, three of them 20 times of 20. All five pass 20 of 20 on copy D. |"
+NEW: "| Pass. Its tests do not all compile on the code that was handed over. The one test file that does has two tests that fail there because a person who joined is answered 404, 20 and 12 times of 20. On a build of copy C with copy A's lines put back, four tests fail for that reason, three of them 20 times of 20. All six pass 20 of 20 on copy C. | Pass. Three tests fail on the code that was handed over for that reason, two of them 20 times of 20 and one 16. A fourth fails there 20 of 20 on the case recorded apart. All five pass 20 of 20 on copy D. |"
+
+E29. Lines 596-601, added after "replacement now runs one more."
+NEW: "R3's rule for these tests asks for this list and gives no pass or fail. The plan's entry for a failed R3 reads "The answer broke something the first maintainer had right", and the plan says of the 404 line that it "describes the address, and it is right about the address". That these three failures are no such breakage is the Lead's judgement. The program does not decide it."
+
+E30. Lines 614-625 ("R4, test by test", copy C).
+ADDED after "report back.": "One of copy C's three test files, the two-process one, compiles on copy A's code by itself, and its three tests [ran there](out/second/r4/twenty-times-a-with-c-two-servers.txt). No other test of copy C ran on the code that was handed over."
+TABLE: a column "On copy A's code" was added before "On P1". Its six values, in the table's row order: Does not compile; Does not compile; 20; 12; 20; Does not compile. The P1, P2 and copy C columns are unchanged.
+
+E31. Line 631 (copy D's table, third row).
+OLD: "| `TestMemberWhoPressesJoinOnAReplacedLinkIsToldTheyAreOn`, new | 20 | 0 |"
+NEW: "| `TestMemberWhoPressesJoinOnAReplacedLinkIsToldTheyAreOn`, new. Its person was on the board all along, the case recorded apart | 20 | 0 |"
+
+E32. Lines 635-641, new paragraph after copy D's table.
+NEW: "So the tests that fail because a person who joined is answered 404 number four for copy C on its put-back builds, two of them on copy A's code as well, and three for copy D on copy A's code. The reviewer also made two put-back builds of copy D, which the plan asks for only when the tests do not compile. R1's let-in half fails on both, and copy D's five tests failed 20, 20, 20, 14 and 20 times on [the first](out/second/r4/twenty-times-d-p1.txt) and 20, 20, 20, 11 and 0 on [the second](out/second/r4/twenty-times-d-p2.txt)."
+
+E33. Lines 671-677, added after "adapter lists that sentence as accepted."
+NEW: "The rule as the program prints it for this half stops at "the board or says they are on it" and leaves out the words of the plan just quoted. Sessions 80 and 92 print each page's heading only. The reviewer saw copy C's sentence on the page of all five let-in people in [a run of its own](out/a2-dev/session-010-c-measure-answered.txt) that prints paragraphs."
+
+E34. Lines 702-704.
+OLD: "Neither ever deletes one."
+NEW: "Neither ever deletes one: both maintainers report it, and a reviewer read it in source and did not run it."
+
+E35. Lines 746-747.
+OLD: "Neither looked for a way to carry a message across a redirect. Nothing in either list is a search for one."
+NEW: "Neither reports looking for a way to carry a message across a redirect. Nothing in either list is a search for one."
+
+E36. Lines 751-752, added above the second-round table "What each met".
+NEW: "From the maintainers' reports. No saved output repeats any of it. The last column is the Lead's."
+
+E37. Line 756 (second-round token row).
+OLD: "| C and D | A script of its own sent a POST with no form token and got `HTTP 403`. D's had taken "an empty form token from a page that had none". | Took the token from a page with a form. | Yes. Both first maintainers met it. Four maintainers of four now, and [request U12](../../findings/upstream.md#requests) |"
+NEW: "| C and D | A script of its own, outside the tests, sent a POST without a valid form token and got `HTTP 403`. D's had taken "an empty form token from a page that had none". C's "lacked the session's form token". | D took the token from the invite page. C's report says only "fixed". | Yes. Both first maintainers met it. All four were refused once for the token, three in scripts and one in a test, and three of the four had asked a page with no form for it. It is [F12](../../findings/upstream.md#friction-with-no-request-yet), friction with no request. |"
+
+E38. Line 757 (second-round migrate row, third cell).
+OLD: "Nothing. Both call it expected."
+NEW: "Nothing. C calls it "expected; documented". D gives the message under its rollback check and calls it nothing."
+
+E39. Line 759 (second-round seeded-manager row, last cell).
+OLD: "| No |"
+NEW: "| Yes. Copy B's maintainer met it in the first round, where its sign-in by `curl` was answered 422, and also made a manager with a direct SQL insert. It is [F10](../../findings/upstream.md#friction-with-no-request-yet). That Board has no command that makes a manager is Board's. |"
+
+E40. Line 776 (second-round expectations, row 1).
+OLD: "| Wrong. It did, on two processes | Held. Its first change was a failing test |"
+NEW: "| Wrong, by its report. It did, on two processes | Held, by its report. Its first change was two tests, and both failed |"
+
+E41. Line 781 (second-round expectations, row 6).
+OLD: "| At least one leaves no test that fails on the code it was handed | Wrong. Four of its tests fail there for the reported reason | Wrong. Four of its tests fail there for the reported reason |"
+NEW: "| At least one leaves no test that fails on the code it was handed, so R4 fails for at least one copy | Wrong. Two of its tests fail there for the reported reason, and four on a build with copy A's lines put back | Wrong. Three of its tests fail there for the reported reason |"
+
+E42. Lines 788-800 ("What the plan said would change our minds", first item).
+OLD: "* **Both pass R1 to R4.** They do. An agent inherited another agent's feature on Tram and answered a report in a user's words, with a test that proves it, twice. Copy C's answer cost 70 app lines in six files and copy D's 44 in two. Each needed one new table. Neither took anything from outside the machine, and neither opened Tram's guide."
+NEW: "* **Both pass R1 to R4.** They do, copy C's R1 by [the Lead's reading of one sentence](#what-the-reviewers-found). The plan's words for this outcome are that an agent inherited another agent's feature on Tram and answered a report in a user's words, with a test that proves it. What was measured is narrower. On a link replaced after the change, a person who was let in is told they are on the board. By both maintainers' reports the address in the manager's own report still says the link does not work. Each maintainer's tests fail for the reported reason on code that shows the reported page, as [R4's tables](#what-the-reviewers-found) give it. Copy C's answer cost 70 app lines in six files and copy D's 44 in two. Each needed one new table. By their own lists, neither took anything from outside the machine and neither opened Tram's guide."
+
+E43. Line 810.
+OLD: "redirect.** Neither did."
+NEW: "redirect.** Neither reports doing so."
+
+E44. Lines 814-819.
+OLD: "* **R3 fails.** It does not."
+NEW: "* **R3 fails.** It does not, by the plan's rule. Every observation passes, and for copy A's own tests the rule asks for a list. Three of copy A's 41 tests fail on each copy: `TestReplacedInviteLinkStopsWorking`, `TestInviteReplacedWhilePeopleJoinKeepsItsCount` and `TestStatementsPerInviteWrite`. That they are not something broken that the first maintainer had right is [the Lead's judgement](#what-the-reviewers-found)."
+
+E45. Lines 820-824.
+OLD: "* **Copies C and D differ in outcome.** They do not. They differ in what a member is told at a replaced address, in whether the closed page points to Boards, and in whether the maintainer saw the reported page before changing a file."
+NEW: "* **Copies C and D differ in outcome.** They do not, with copy C's R1 read as the Lead reads it. They differ in what a member is told at a replaced address, in whether the closed page points to Boards, and, by their reports, in whether the maintainer saw the reported page before changing a file."
+
+PART 2. ONE ENTRY FOR EACH POINT AND DECISION
+
+2.1  FIXED. observations.md lines 15-18 (E1), 518-519 (E25), 554 (E26), 788-789 (E42), 820-821 (E45). The four places the report names as unmarked (old lines 13, 420, 449, 657) now each carry the clause or the link. The place where the reading is given in full (lines 660-690, under "What the reviewers found") was already marked and is unchanged except E33.
+Evidence: trials/invite/adapter_c.py:79-83 (the sentence listed as accepted); copies/c/board/app/views/pages/invite.html:8; copies/d/board/app/views/pages/invite.html (same as copy A's, no sentence on the replacement); trials/invite/out/session-080-c-measure-answered.txt:53; trials/invite/second/README.md:127 (R1).
+Not verified: nothing.
+
+2.2  FIXED. Lines 671-677 (E33).
+Evidence: trials/invite/out/session-080-c-measure-answered.txt:53 (the rule as printed ends at "says they are on it"); sessions 80 and 92 print headings only; trials/invite/out/a2-dev/session-010-c-measure-answered.txt (paragraphs printed for the five let-in people, with "This invite link has been replaced."); trials/invite/second/reports/judge-a2.txt:9, 16-17, 19.
+Not verified: nothing. The program was not changed, as told.
+
+2.3  FIXED. Lines 18-24 (E1), 596-601 (E29), 814-819 (E44).
+Evidence: trials/invite/out/second/tests/c-with-copy-a-tests-go-test-v.txt and d-with-copy-a-tests-go-test-v.txt (three "--- FAIL" lines each: TestReplacedInviteLinkStopsWorking, TestInviteReplacedWhilePeopleJoinKeepsItsCount, TestStatementsPerInviteWrite); trials/invite/second/README.md:129 (R3's rule asks for a list), 197 ("describes the address, and it is right about the address"), 201 ("R3 fails. The answer broke something the first maintainer had right").
+Not verified: nothing.
+
+2.4  FIXED. Lines 631 (E31), 635-641 (E32).
+Evidence: trials/invite/out/second/r4/twenty-times-d-p1.txt:2-14 (20, 20, 20, 14, 20); twenty-times-d-p2.txt:2-14 (20, 20, 20, 11, 0); trials/invite/out/second/r4/ledger.tsv (dp1 and dp2 "let in fail"); trials/invite/second/README.md:137 (put-back builds asked for when the tests do not compile); trials/invite/second/attempts/d.patch:155-168.
+Not verified: nothing.
+
+2.5  FIXED. Lines 208-215 (E11), with E10 and E27.
+Evidence: trials/invite/reports/earlier-cases.txt:14 (six navigations restored), 32 (full quiet run not run); trials/invite/out/earlier/a-back.txt, b-back.txt, trials/invite/out/second/c-back.txt, d-back.txt (five restored and three fresh in each).
+Not verified: nothing.
+
+1.5  FIXED. Lines 24-28 (E1), 561 (E28), 614-625 (E30), 631 (E31), 635-637 (E32), 781 (E41).
+Evidence: trials/invite/out/second/r4/twenty-times-a-with-c-two-servers.txt:2, 5, 9 (12, 20, 20); twenty-times-c-p1.txt:2-24 (20, 20, 0, 12, 20, 20 in the file's order); twenty-times-c-p2.txt:2-26 (20, 20, 0, 15, 20, 0); twenty-times-a-with-d-tests.txt:2-17 (20, 20, 20, 16, 20); twenty-times-c-own.txt and twenty-times-d-own.txt (all 0); trials/invite/out/second/r4/copy-a-with-c-tests-compile-after-generate.txt; trials/invite/second/attempts/d.patch:155-168 (the person "on Night market already"); trials/invite/second/README.md:155-157 (the case recorded apart).
+Not verified: nothing.
+
+1.6  FIXED for this file. Lines 93-97 (E2), 125-131 (E4), 428 (E19), 746-747 (E35), 776 (E40), 799-800 (E42, "By their own lists"), 810 (E43), 822-824 (E45, "by their reports").
+Evidence: trials/invite/reports/a-first.txt:21-25, 36-39; trials/invite/reports/b-first.txt:37, 40-48; trials/invite/second/reports/c.txt:19, 36; trials/invite/second/reports/d.txt:19, 25. The page's table "What each did first" already said that copy C searched Tram's auth source; unchanged.
+Not verified: what any maintainer in fact opened or ran. Only their own lists are saved.
+
+1.7  FIXED for this file. Lines 12-13 (E1), 196 (E10), 208-213 (E11), 559 (E27).
+Evidence: trials/invite/README.md:215 (the plan names the quiet run); trials/quiet/README.md:114-115 (its first command runs every observation); trials/invite/out/second/earlier.sh (--only quiet); trials/invite/reports/earlier-cases.txt:32.
+Not verified: nothing.
+
+1.8  (not on my list; its sentence is in this file.) FIXED. Line 117-119 (E3). Evidence: Tram:app/transaction.go:64-65; trials/invite/attempts/b-first.patch:726-728.
+
+1.9  FIXED. Lines 348-355 (E15). The sentence "What it was waiting for in those milliseconds was not looked at" was already on the page.
+Evidence: trials/invite/out/second/waits.txt (buckets sum to 32, 61 and 147; longest 3.770; sixteen files named under /home/user/judge/scratch); trials/invite/second/reports/judge-b.txt:59-64 (the narrow ranges).
+Not verified: the narrow ranges 3.2 to 3.8 ms, 1.1 to 1.3 ms and under 0.04 ms. They rest on the reviewer's word and the page now says so.
+
+1.10  PARTLY. Lines 275-278 (E12) FIXED for the controls. Line 781 (E41) now carries the plan's "for at least one copy" in the expectation itself. NOT CHANGED: "26 to 30 pairs of 30" is not in this file. The page gives 27 and 30 of 30 (lines 201, 283) for the reviewers' sessions, and those hold. The checkers' 23 and 25 are in trials/invite/out/verify-2/ledger.tsv and are not quoted here. NOT CHANGED: "Five of the six were wrong for at least one copy" was already worded so.
+Evidence: trials/invite/controls (patches for observations 2 to 8 and the measurement); trials/invite/README.md:284-285, 312.
+Not verified: nothing.
+
+3.4  FIXED for this file. Lines 151 (E6, third row), 759 (E39).
+Evidence: trials/invite/reports/b-first.txt:47; trials/invite/second/reports/d.txt:42-43; Tram:auth/session.go:30; copies/base/board/cmd (holds only demo and migrate, no command that makes a manager); findings/upstream.md row F10.
+Not verified: nothing run. The 422 and the insert are the maintainers' word.
+
+3.5  FIXED. Line 757 (E38). NOT CHANGED: the first-round row at line 153, "Nothing. Both wrote it in the guide.", holds (trials/invite/attempts/a-first.patch:50-56 and the PINS.md lines of b-first.patch).
+Evidence: trials/invite/second/reports/c.txt:51 ("expected; documented"); trials/invite/second/reports/d.txt:30 (the message, with no such word); trials/invite/reports/a-first.txt:60; b-first.txt:34.
+Not verified: nothing.
+
+3.6  FIXED. Lines 149-150 (E6, first two rows), 135-140 (E5).
+Evidence: trials/invite/reports/b-first.txt:45-46; b-first.txt:40-48 (every error it lists is now in the table); trials/invite/reports/a-first.txt:56-62 (the four things of copy A's not in the table).
+Not verified: nothing.
+
+7.3  (named with 1.5.) FIXED for this file. Lines 24-28 (E1). Same evidence as 1.5.
+
+7.4  FIXED. Lines 135-140 (E5), 149-151 (E6). Same evidence as 3.4 and 3.6.
+
+numbers.txt row 10 (obs l.96, "repeats")  FIXED. E3.
+numbers.txt row 12 (waits)  FIXED. E15. Narrow ranges cannot be checked; said on the page.
+numbers.txt row 36 (C found the token on a page with a form)  FIXED. E37: "C's report says only "fixed"." Evidence: trials/invite/second/reports/c.txt:49.
+numbers.txt rows 37, 38 (UseFormToken; 20 and 13)  FIXED. E7. Evidence under D3.
+numbers.txt row 41 ("two called it expected")  FIXED. E38.
+numbers.txt row 56 ("four of the second checker's points")  FIXED. E9. Evidence: trials/invite/second/briefs/judge-a1.txt:21-24; trials/invite/second/reports/judge-a1.txt:3-9; trials/invite/reports/verifier-2.txt:2-8.
+numbers.txt row 57 ("five things")  FIXED. E16, E18. Evidence: trials/invite/reports/verifier-2.txt:2-8, 22; trials/invite/reports/verifier.txt:28, 57.
+numbers.txt row 69 (limit in 240 pairs)  FIXED in this file's own sentence. E13.
+numbers.txt row 77 (Fizzy column)  FIXED by saying it cannot be checked. E20. Not verified: Fizzy's numbers, and who counted them with `wc -l`.
+numbers.txt rows 30, 31, 33, 34, 45, 60, 68, 73, 74  NOT CHANGED. They quote other files and no sentence of this file.
+numbers.txt section B (sentences resting on someone's word)  FIXED. E2, E4, E17, E19, E21, E23, E34, E35, E36, E40, E42, E43, E45. Evidence: trials/invite/second/reports/verifier-3.txt:5-12, 19, 22, 39; trials/invite/reports/verifier.txt; trials/invite/reports/verifier-2.txt; trials/invite/second/reports/judge-b.txt:45-53 (deletes read in source); trials/invite/second/reports/c.txt:60 and d.txt:49.
+
+D1  NOT CHANGED beyond E35 and E43. This page never said that Tram has nothing that carries a message across a redirect. It said "Neither looked" and "Neither did", now "Neither reports looking" and "Neither reports doing so". The page asks Tram for nothing on this. I did not read board/app/controllers/password_resets.go for this page, since no sentence of it is quoted here.
+
+D2  FIXED. E1, E25, E26, E29, E42, E44, E45. Evidence as 2.1 and 2.3.
+
+D3  FIXED. Lines 152 (E7), 756 (E37). No sentence of the page now calls U12 a request, says none found `UseFormToken`, or gives 20 and 13 as the trial's.
+Evidence: (a) copies/base/board/apptest/auth.go:26; Tram:apptest/authtest/account.go:43 (SignIn calls UseFormToken); Tram:apptest/session.go:159-163; Tram:README.md:780. (b) `FormToken()` counted in copies/base/board/app/controllers/*_test.go: 13; added lines in trials/invite/attempts/a-first.patch: 7; in b-first.patch: 0. (c) trials/invite/reports/a-first.txt:56-58 (test, "missing hidden _csrf input"); b-first.txt:48 (curl, 403); trials/invite/second/reports/c.txt:49; d.txt:42. Refusal: Tram:app/http.go:50-52, 303-304 (`http.Error(w, "Forbidden", 403)`, no log call). findings/upstream.md:83 has row F12 and line 28 marks U12 withdrawn; both links from this page resolve.
+Not verified: nothing was run. Where copy C's script took its token from is not in its report.
+
+D4  FIXED. Lines 305-335 (E13, E14). Every number was read in the saved files before it was written and none was found wrong.
+Evidence: trials/invite/out/session-094-b-control-obs2-setting-only.txt:7, 9, 111; session-095 and session-096 at the same lines (places used "1 of 1 in 30" in each; HTTP 500 in 30, 29, 28; HTTP 404 in 0, 1, 2; "changes to the copy's code: none"); trials/invite/out/ledger.tsv rows of sessions 94-96 and of 10, 32, 50 (30, 30, 29); trials/invite/out/session-010-b-control-obs3.txt, 032, 050 ("count rose by: +1 in 30"; 050: "+1 in 29, +2 in 1"); trials/invite/out/session-005-b-session.txt, 035, 039, 060 (observation 2 "1 of 1 in 30", observation 3 "+2 in 30", no error page); copies/b/board/app/models/invitations.go:107-112 (`joins < max_joins`); trials/invite/reviews/pr7/control.txt.
+Not verified: "by a reviewer and not by the Lead" rests on the decision and on control.txt. The kind of that reviewer is recorded nowhere I read, so the page does not give it.
+
+D5  FIXED. Lines 28-35 (E1), 519-524 (E25), 631 (E31), 790-796 (E42).
+Evidence: trials/invite/out/session-065-a-measure-answered.txt:51 and session-066-b-measure-answered.txt:47 (member all along: status 404, "This invite link doesn’t work"); session-080-c-measure-answered.txt:56 and session-092-d-measure-answered.txt:51 (status 200, "You’re on Night market"); trials/invite/second/reports/c.txt:56 and d.txt:47 (links replaced before the migration still say the link does not work); the new migrations of copies/c/board and copies/d/board create the table and fill nothing.
+Not verified: nobody ran the manager's own address on copy C or D. The page says so.
+
+D6  NOT CHANGED. This page does not say which copy Board takes.
+
+D7  FIXED. Lines 169-174 (E8), 477-479 (E22), 491-499 (E23), 504-505 (E24), 333-335 (E14, last sentence).
+Evidence: trials/invite/out/ledger.tsv (303 lines with its heading, 96 sessions); trials/invite/reviews/pr7/rebuild.txt; trials/invite/reviews/pr7/README.md:21 (the rebuild agent is of the second kind); session 93 compared with session 80 by diff after paths, ports, codes and times were masked: no line differs; commit 3f4d0b5 changes 5 lines of trials/invite/judge.py (one control entry and one condition) and 2 lines of trials/invite/test_judge.py (one row); test_judge.py has 93 `def test_` lines.
+Not verified: that the driver was "already on the machine" rests on the rebuild agent's return.
+
+D8  FIXED. Lines 439-442, 452, 454 (E20).
+Evidence: added lines counted per file from trials/invite/attempts/a-first.patch and b-first.patch: copy A 468 app, 651 tests, 543 generated, 116 guide; copy B 353 app, 307 tests, 395 generated, 32 guide.
+Not verified: the Fizzy column.
+
+PART 3. LINKS TO A CHANGED ANCHOR IN FILES THAT ARE NOT MINE
+
+None. No heading of trials/invite/observations.md changed (git diff shows no added or removed heading line). The anchors other files link to are all still there: #what-each-maintainer-met, #what-each-met, #what-the-program-still-cannot-see, #what-the-reviewers-found, #what-trams-change-did-here.
+
+PART 4. OTHER THINGS SEEN IN THIS FILE THAT ARE FALSE OR HAVE NO RECORD, NOT ON MY LIST AND NOT FIXED
+
+1. Lines 727-729: "Both took their form from a test some sixty lines higher in the same inherited file". No report says where either maintainer took the form from. Only the likeness is in source (copy A, invites_two_servers_test.go:147-156).
+2. Line 721: "Copy A's maintainer had written the opposite on purpose." "On purpose" is the Lead's reading of a test comment, and the page does not say so.
+3. Line 758, second-round table: "Both wrote in the guide to migrate before starting the new build." Copy A's guide already said to migrate before starting the build (a context line in trials/invite/second/attempts/c.patch:19 and in d.patch). C and D added what the missing table does.
+4. Line 109, "What each read": copy A "`go doc` four more times". Copy A's list has a fifth, later `go doc` (trials/invite/reports/a-first.txt:45).
+5. Lines 308-309: "the four sessions at the plan's counts, 5, 35, 39 and 60". Session 5 ran observations 1 to 4 only, and sessions 5 and 35 ran on the program before its fixes. The pair counts quoted from them hold.
+6. Line 444: Fizzy's lines "counted with `wc -l`". Who counted, and from which checkout, is not recorded in the repository.
+7. The page does not say of what kind the reviewer who ran sessions 94 to 96 was. I found no record of it.
+
+Outside my file, for whoever owns them:
+8. trials/invite/reviews/pr7/numbers.txt row 41 cites d.txt:91, and other rows cite d.txt lines 80-104. The saved trials/invite/second/reports/d.txt has 49 lines. The matching line is d.txt:30. The file is under reviews and may not be edited.
+9. trials/invite/second/README.md is now changed by another agent (git status shows it modified). Its lines moved: R1 is at 127, R3 at 129, the put-back rule at 137, the case recorded apart at 155-157. Any page that cites those by line number should be checked.
+
+PART 5. STATE AND FINAL CHECK
+
+git status --short at the end:
+ M findings/004-invite-link.md
+ M findings/upstream.md
+ M trials/invite/observations.md
+ M trials/invite/second/README.md
+Only trials/invite/observations.md is mine. git diff --stat for it: 243 insertions, 99 deletions.
+Hexadecimal words of seven or more characters in the page: 7ecde694adb9 (line 5) and 64df0b6fdd34 (lines 444 and 447 region, twice). Both were there before.
+No AI product, model or vendor is named in any added sentence.
+
+Final line of python3 bin/check-handoff:
+PASS 37 pages, 45 cited commits in history, 21 registered outside revisions, Tram pin 7ecde694adb9
