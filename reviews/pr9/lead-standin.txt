@@ -2,14 +2,14 @@ What the Lead saw when it ran reviews/pr9/lead-standin.sh, 14 December 2026 (UTC
 The Lead is an AI coding agent. It wrote the script and ran it, so this is a self-check.
 The merges named below were made in a work folder against a stand-in. None is on GitHub.
 
-The stand-in starts with main at c53c960 and the branch at 3b1f4ad.
+The stand-in starts with main at c53c960 and the branch at 9b17197.
 A. Nothing moved and every check succeeded.
   exit 0, last line run: + git merge --ff-only origin/main
-  remote main: 0545cd9, parents c53c960 3b1f4ad, merges named for pull request 9: 1
-   The Lead's checkout: ## main...origin/main, at 0545cd9.
+  remote main: a58fe2a, parents c53c960 9b17197, merges named for pull request 9: 1
+   The Lead's checkout: ## main...origin/main, at a58fe2a.
 F. The block once more in the same checkout.
-  exit 1, last line run: + git merge-base --is-ancestor origin/main 3b1f4add1553e696a191607809d6a7efdf27e49880fde62
-  remote main: 0545cd9, parents c53c960 3b1f4ad, merges named for pull request 9: 1
+  exit 1, last line run: + git merge-base --is-ancestor origin/main 9b17197c189d0276166dd46071e9f67e8d6b15389af9652
+  remote main: a58fe2a, parents c53c960 9b17197, merges named for pull request 9: 1
 D. One check still running.
   exit 1, last line run: + test  success = success
   remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
@@ -24,19 +24,19 @@ I. The checkout has pinned no address.
   it said: this checkout has no address of its own
   remote main: c53c960, parents 7a99d78 14ee811, merges named for pull request 9: 0
 B. main moved after the branch last took it in.
-  exit 1, last line run: + git merge-base --is-ancestor origin/main 3b1f4add1553e696a191607809d6a7efdf27e49880fde62
-  remote main: af6d1ad, parents c53c960, merges named for pull request 9: 0
+  exit 1, last line run: + git merge-base --is-ancestor origin/main 9b17197c189d0276166dd46071e9f67e8d6b15389af9652
+  remote main: 1d9aad0, parents c53c960, merges named for pull request 9: 0
    Then main is merged into the branch and pushed, and the block is run again.
   exit 0, last line run: + git merge --ff-only origin/main
-  remote main: 0988daa, parents af6d1ad 36d605b, merges named for pull request 9: 1
+  remote main: 7e3b06f, parents 1d9aad0 2a98675, merges named for pull request 9: 1
 G. The Lead's own main holds two commits that were never pushed.
   exit 128, last line run: + git merge --ff-only origin/main
-  remote main: 42773d8, parents c53c960 3b1f4ad, merges named for pull request 9: 1
+  remote main: ce87955, parents c53c960 9b17197, merges named for pull request 9: 1
    Of those two commits, on the remote: 0.
-   The Lead's checkout: ## main...origin/main [ahead 2, behind 6].
+   The Lead's checkout: ## main...origin/main [ahead 2, behind 8].
 H. main moves between the block's fetch and its push.
   exit 1, last line run: + git push origin HEAD:main
-  remote main: fed5cb3, parents c53c960, merges named for pull request 9: 0
+  remote main: ada488f, parents c53c960, merges named for pull request 9: 0
 J. The same block joined to a command with &&, and one check still running.
   exit 0, last line run: + git merge --ff-only origin/main
-  remote main: 08fab06, parents c53c960 3b1f4ad, merges named for pull request 9: 1
+  remote main: 2ad3722, parents c53c960 9b17197, merges named for pull request 9: 1

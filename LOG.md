@@ -1619,3 +1619,48 @@ at. A commit with someone's address on a public branch, which is
 Drew's to decide. A way past the check that the replay does not
 hold. Add the case to the tests first. A rule on `main` that requires
 the hosted checks would let the block ask GitHub less.
+
+## 2026-12-14 · The hosted check failed on the rewritten check, and the Lead had not read it
+
+**Found.** The entry above was written with the hosted check red. It
+had failed on `3a917e1`, the rewrite, and failed again on `d39f357`,
+the answers. The Lead pushed both without reading it and wrote in the
+pull request that the tests pass. They passed on the Lead's machine.
+One test takes the checkout's address away and expects one problem.
+GitHub's runner has a full machine name, so Git there makes an
+address up from it, and the check reported that as a second problem.
+The Lead's machine has a one-word name and Git refuses to commit
+there instead. All three self-checks in the entry above ran on that
+one machine.
+
+**Decided.**
+
+1. Read the hosted checks on a commit before writing anywhere that
+   its tests pass. The merge block already refuses to merge without
+   them. The fault was in what the Lead wrote, not in what could have
+   reached `main`.
+2. The check gives one answer on every machine. What a pin would cure
+   is part of the one message about the missing pin, with where Git
+   would take the address from as things stand. A test stands in for
+   a machine that makes an address up.
+3. A name that holds an address is a problem of its own, with advice
+   about the name. The first rewrite reported it with advice to
+   change the address setting, which would not have cured it.
+4. A checkout is pinned when its own settings hold an address,
+   whatever the environment sets on top. What Git would write is
+   judged apart, and a setting given in the environment is named as
+   that.
+
+**Corrections to the entry above.** "46 one-line breaks of which the
+tests catch all" was true of `3b1f4ad`. At `9b17197` the script has
+53 and the tests, now 71, catch all 53.
+
+**Checked by.** The Lead: the 71 tests on its machine, the same under
+a full machine name set for the run, the replay and the stand-in
+again with the same verdicts as before. The hosted check on the
+commit that holds this entry is the check that counts, and the pull
+request says what it showed.
+
+**Would reopen it.** A test of the check that passes on one machine
+and fails on another. Find what the machine supplies and stand in
+for it in the test.

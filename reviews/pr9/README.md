@@ -71,7 +71,7 @@ outside that folder.
 | Script | Output | What it shows |
 | --- | --- | --- |
 | [lead-replay.sh](lead-replay.sh) | [lead-replay.txt](lead-replay.txt) | 49 of the reviewers' cases run against the second version, with what the first version did beside each |
-| [lead-breaks.py](lead-breaks.py) | [lead-breaks.txt](lead-breaks.txt) | 46 one-line breaks of the second version's address checks. The tests catch all 46 |
+| [lead-breaks.py](lead-breaks.py) | [lead-breaks.txt](lead-breaks.txt) | 53 one-line breaks of the second version's address checks. The tests catch all 53 |
 | [lead-standin.sh](lead-standin.sh) | [lead-standin.txt](lead-standin.txt) | The merge block from the working rules, taken from the page as written, in ten situations against a stand-in for GitHub |
 
 The break script's first run was against 45 breaks and 8 survived.
@@ -79,6 +79,32 @@ Each of the 8 got a test, or the line it broke was removed. The
 stand-in caught a fault in the Lead's own second draft of the merge
 block: joined to the next command with `&&`, it pushed with a check
 still running. Case J keeps that on record.
+
+## What the hosted check found
+
+The hosted check failed on the second version, at `3a917e1` and again
+at `d39f357`, and the Lead read it only the second time. One test
+takes the checkout's address away and expects one problem.
+GitHub's runner has a full machine name, so Git there makes an
+address up from it, and the check reported that as a second problem.
+The Lead's machine has a one-word name. Git refuses to commit there,
+so the test passed. Every self-check above ran on that machine.
+
+`9b17197` gives one answer on both. What a pin would cure is part of
+the one message about the missing pin, which says where Git would
+take the address from as things stand. A test stands in for a machine
+that makes an address up, and the 71 tests also pass on this machine
+under a full name. Reading the messages for it showed two more
+faults, both fixed there:
+
+* A name that holds an address was reported with advice to change
+  the address setting. It is now a problem of its own and names where
+  the name comes from. This is defeat 4 below, which the first
+  rewrite closed with the wrong advice.
+* A setting given in the environment for every Git command comes
+  before the checkout's own, and the advice ignored that. A checkout
+  is now pinned when its own settings hold an address, whatever else
+  is set, and what Git would write is judged apart.
 
 ## The reviewer's points
 
@@ -127,7 +153,7 @@ with nothing wrong.
 | --- | --- |
 | 1 and 2, bytes in a message that end a record early | Closed. A commit is read whole, at the length Git gives for it, so no byte in it can end it. Replay C4 and C3. |
 | 3, a letter that only looks like one of ours | Closed, in the setting and in a commit. The kinds are compared as plain lower-case ASCII, and an address with any other letter is none of them. Replay 21. Test `test_letter_that_only_looks_like_one_of_ours`. |
-| 4, a name that is an address | Closed. The author and committer lines are read whole, and so is what Git says it would write. Replay 13 and 14. |
+| 4, a name that is an address | Closed. The author and committer lines are read whole. For the checkout, the name Git would write is judged apart from the address, with advice of its own. Replay 13 and 14. |
 | 5, a name part in quotes | Closed. Replay T13 and T14. |
 | 6, a hook that adds an address to the next commit | Open, and it stays open. A hook is a program the checkout runs. A check made before the commit cannot know what it will add. The commit fails the check once it exists, and the rule says to run the check after committing and before each push. Replay I19. |
 | 7, no address set and a machine with a full name | Closed by the pin. A checkout with no address of its own fails whatever the machine is called. Replay I22. |
