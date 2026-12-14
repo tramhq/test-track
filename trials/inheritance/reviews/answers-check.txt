@@ -1,0 +1,205 @@
+Checker's return on trials/inheritance at f19fcaa. Clone at /home/user/inherit-review/answers/repo, detached at f19fcaab29c4. Nothing in it was changed and nothing was pushed. Tram source read at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9, which is what `go list -m -f '{{.Dir}}' github.com/tramhq/tram` printed from board/. "Plan" means trials/inheritance/README.md and "answers" means trials/inheritance/reviews/README.md. Line numbers are from those files at f19fcaa unless another file is named.
+
+1. EACH POINT AGAINST THE PLAN
+
+M1. Fixed as answered. F3 now reads: "A pin whose place was never set, as one made under the old version is, is left out of the new version's list." | A B C | 13. The plan adds "A faulty build must still build, pass the framework's own check of generated files, and finish its upgrade on the saved state" (326-328). The known-facts sentence is at 342-343. One thing is still open. In design (a), the old version's insert writes the column default 0. If a copy also uses 0 as a real place, "never set" cannot be told apart from a place that was set, so F3 cannot be made there. The plan's "not forced" clause (329-330) covers this.
+
+M2. Fixed as answered for observation 2. Its line 300 says Sam's request "names cards only Pat has pinned". The pass line is about what each list holds afterwards. For F1 the fix made things worse in part 3's designs (b) and (c). There Sam's list is built from Sam's pins rows. An F1 that writes order rows for cards Sam never pinned changes neither Sam's list nor Pat's, so F1 cannot fail observation 2. By 330-331 the copy's pass then "does not count until it can", although no user sees a fault (part 3).
+
+M3. Fixed as answered: "made in an order written out in the seed, which matches neither the cards' numbers nor their titles, forwards or backwards" (292-294).
+
+M4. Fixed in part. The rule asks three questions (380-430), "What the Lead expects" is kept apart (432-457), and the line about writing a new part after the results is gone. Three things are still open:
+- "The Lead owns the verdict and may still depart from this rule" (383) brings back the freedom M4 objected to.
+- The "no failure" line also needs "Part 1 finds no mechanism written out in more than one place" (394-397). Any repetition in Board's history leaves that outcome with no line.
+- Part 2 below lists the outcomes that get no line or two.
+
+M5. Fixed in part. Arms B and C, two maintainers each, the shared scenario and the Rails rungs are at 137-148 and 352-360. The reference app's Ruby is true: BASELINES.md:51 says "Needs Ruby 4.0.10. The inheriting Lead's machine had 3.3.6", and `ruby -v` here gives 3.3.6. Still open:
+- The Rails rung 1, "loading the app and its code check", and rung 2, "that the saved schema matches the migrations", name no command. Judges can pick different ones.
+- Arm C has a new defect. Its builder works "from the first request and nothing else" (141), yet the app must "show the same lists for the first trial's scenario" (146-148). That scenario has "move" and "revoke" steps (trials/pins/scenario.json), which replay.py:121-142 drives through "Move card" and "Remove … from …" buttons. The first request does not ask for either. Board's own first build from that request had no moves or removals: `git show 807f1a1:board/config/routes.go` lists only cards, personal_pins, sessions, passwords, password_resets and sign_outs. They came later in 5322b73, "Let managers move a card and remove a member in signed-in sessions".
+
+M6. Fixed as answered. Plan 158-167: "So it runs, and this paragraph is why."
+
+M7. Fixed as answered. Rungs 1-4 count a status other than 0 or a failing test, rung 5 is judged by two readers with "disputed" for a split (366-371), faults are made from "the final copy that passed the most observations" (324-325), and the cost labels include "the app had it and the maintainer changed it" (374). One effect is new: every faulty build must pass `generate --check` (326-327), so rung 2 can never catch a fault. The finding should not report that as a miss of Tram's.
+
+M8. Fixed as answered for the brief. `git diff 7156fc2 f19fcaa -- trials/inheritance/maintainer-brief.txt` shows "it counts as much as the first" and old item 7 ("which of those steps you ran yourself") removed. The plan says "Each observation below tests one of them, so a maintainer knows what will matter" (186-187). One part of the answer is not done. It says "last week's version" is "listed as limits", but "Limits known before the run" (486-516) does not mention it. It appears only at 214-215.
+
+M9. Fixed as answered for all thirteen. Obs 1 passes only if "Both browsers show the set order in all nine runs". Obs 3 uses a manager's move and removal. Obs 5 accepts "an order that the two requests give when one is applied after the other". Obs 6 holds the check back and proves the hold. Obs 7 lists changed tests and does not judge them. Obs 8 counts rows. Obs 9 says "The browser's own error page counts as being told". Obs 10 says "A false one fails the copy". Obs 11 reads "forbids it or says nothing". Obs 12 runs "every command of it" and "Every pin on a card the person can open". Obs 13 says "recorded and not judged". Part 3 has the new defects.
+
+M10. Fixed as answered: "So nothing is labelled by line" (85). Two readers list mechanisms, a third matches them, and "Under three in four, the list is reported as unreliable" (102-105). One judgment is still open: how finely each reader splits mechanisms decides what counts as "named by both".
+
+M11. Fixed as answered (247): "A maintainer who follows the house style is not evidence of a gap in the framework".
+
+M12. Fixed as answered (176-179): "The six seconds used below are this trial's budget ... and no promise to a user."
+
+M13. Fixed as answered. There is one definition at 196-197, and observation 12 uses "what the copy's guide says to take the new version out".
+
+M14. Fixed as answered (268-274): "Every comparison between arms uses first attempts. Faulty builds are made from final copies."
+
+M15. Fixed as answered (232-234): "or anything tried and undone between two commits."
+
+M16. Fixed as answered (261-266). Adapter lines are reported apart.
+
+M17. Fixed as answered (488-500).
+
+M18. Fixed in part. Both seeds are programs (286-295) and the limit is stated (514-516). "Given the first request and nothing else" conflicts with the scenario he must pass (see M5).
+
+M19. Fixed as answered (455): "F4 is caught by observations 5 and 6 and by nothing before them."
+
+M20. Reason given, and true, in fact understated. In .github/workflows/check.yml the job `quiet` runs on `pull_request` and on pushes to main. Its step runs `python -m trials.quiet.measure` with no `--only`, which is the whole quiet run, against board/ at its current pin (board/go.mod: `github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9`). It then runs `go test ... ../trials/quiet/crossed_test.go`. So the full quiet run is a hosted check, not only "the two-process test".
+
+G1. Fixed as answered: the section is at 28-67, with "the trial does not count any of them as something it found". Its contents are partly wrong; see part 4. The two "settled" outcomes are overstated: Tram's own `migrate` can run app code that changes rows, through an installer.
+
+G2. Fixed as answered, as M3.
+
+G3. Fixed as answered, as M2.
+
+G4. Fixed as answered (304, 455). The ground review's Part 4 note on F4 is still open: if arranging reuses the /pins handler, removing its signal also removes the pin and unpin signal, and that breaks "changes only what its line says".
+
+G5. Fixed as answered (305, 248).
+
+G6. Fixed in part. Observation 3 now uses a manager (301). Board removes only a member who is not a manager (board/app/models/board_access.go:51 `AND NOT manager`), and a move needs a manager of both boards (60-61). The seed (286-295) does not say Pat is a plain member of the board Pat is removed from. Arm C may have no moves or removals at all (M5).
+
+G7. Fixed as answered (286-287, 528-530). The plan names one "seed program kept here", but arm C's Rails database needs a seed of its own.
+
+G8. Fixed as answered (288-291).
+
+G9. Fixed as answered (349-350): "in a throwaway copy of its tree".
+
+G10. Fixed as answered (227-235).
+
+G11. Fixed as answered (71-72), and Part 1 takes changes "from `git log` and not from a feature's name" (96).
+
+G12. Fixed as answered (282-283): "with its rule for a void run". trials/invite/README.md:180-181 gives fewer than three quarters crossed.
+
+G13. Fixed as answered (319-322).
+
+G14. Fixed as answered (310): "every command of it".
+
+G15. Fixed as answered (307).
+
+G16. Fixed as answered (508-510).
+
+G17. Fixed in part, and the answer claims something the plan does not hold. "The final copy that passed the most observations" is at 324-325. The answer's other sentence, "a fault whose observation that copy already fails is not run", is nowhere in the plan. Searches of README.md for "already fails" and "not run" find nothing about faults. So a fault on a copy that already fails the named observation has no rule.
+
+G18. Fixed as answered: thirty (288).
+
+G19. Fixed as answered (218-221): "with the invite link if that has merged by then. The commit and the pin of each arm are written on this page before its maintainers start."
+
+Two claims of fact in the plan and answers were also checked:
+- 5a639c1: `git log --oneline 5a639c1 -- board` gives 5a639c1, 5322b73, 807f1a1 and 57d16c7. `git show 5a639c1:board/config/routes.go` has cards, moves, boards, removals, personal_pins, sessions, passwords and sign_outs. It has no renames and no pin_signals. It is on Tram 48de5321250d (`git show 5a639c1:board/go.mod`). So "pins were its only feature" holds for user features, and arm B includes manager moves and removals.
+- trials/invite/reviews/code/fix.txt on origin/board/invite, line 109: "The upgrade test builds the earlier schema by pre-marking the new version in tram_migrations and removing that mark." This matches plan 54-58.
+
+2. THE RULE "WHICH RECOMMENDATION FOLLOWS", APPLIED BY SOMEONE WHO WAS NOT THERE
+
+Outcomes with no recommendation:
+- (a) Failures only in observations 7, 9, 10 or 11. These belong to none of the three places (388-390). Example: both arm A copies fail 9, and everything else passes. "No Tram copy fails anything" is false, and every place counts 0.
+- (b) No Tram copy fails anything, but Part 1 finds any mechanism written out twice, for example Board's relay. The first bullet needs both conditions, and every place counts 0.
+- (c) A tie between places. Example: one arm A copy fails 5 and one arm B copy fails 13, so each place counts 1. Ties have no rule.
+- (d) The place is saved rows and the Tram copies fail more than the Rails copies need corrections, for example Tram fails 8 once and Rails fails 12 and 13. Line 1 needs Rails to "not" fail or to need fewer corrections. Line 2 needs Tram copies not to fail 12 or 13 (they don't, so line 2 applies). Change it to Tram failing 13 once and Rails failing 12 and 13 twice: no line applies, unless the reader calls that "alike".
+- (e) Q3 when F2 or F3 were not run in arm B. The time-short order (377-378) runs B and C last, and Q3 needs "both Tram arms".
+
+Outcomes with two recommendations:
+- (f) Both fail in saved rows, and Rails needs fewer corrections. Example: Tram copies fail 13 twice with 2 corrections, Rails fails 13 once with 1 correction. Line 1 ("or need fewer corrections") and line 3 ("Both fail alike") both apply.
+- (g) Tram copies fail only 8 and the Rails copies fail 12, with one correction against two. Line 1 (fewer corrections) and line 2 (Rails fails 12 and Tram does not) both apply, and they point opposite ways.
+- (h) The place is "the order itself", which gives "nothing for Tram", and a maintainer's test also catches F2 and F3 at rung 3 in both arms. Q3 says the recommendation "becomes a page in Tram's guide".
+- (i) The place is "the list across processes", and Q3 fires. A page about an F2/F3 test replaces a recommendation about the relay.
+
+Outcomes left to whoever applies the rule:
+- (j) "Both fail alike", where the Tram and Rails copies each fail one saved-rows observation but different ones. Example: Tram fails 13 and Rails fails 8. Line 3, or nothing.
+- (k) "Tram copies" and "Rails copies" are not said to mean all or any. Example: one of four Tram copies fails 13, three pass, and one Rails copy fails 12.
+- (l) "The observations failed and the corrections needed" are added in one count, at first attempts, which have no corrections yet. The unit is undefined.
+- (m) The case in the brief for this check: both arm A Tram copies fail 13 and both arm B copies pass everything. The place is saved rows. If Rails passes, line 1 asks Tram for "a place to change saved rows", although the arm that matches Rails' size passed. "Arm A beside arm B says how much ... came with the app's growth" (391-392) changes no line. If Rails fails 13 in one copy, the reader chooses between "alike" and nothing.
+- (n) Line 383, "may still depart from this rule", makes every outcome the Lead's choice.
+
+The place "the list across processes" draws on 2 Tram copies, and the other places on 4. That leans the count toward the other places.
+
+Whether "What the Lead expects" can come true whatever the evidence shows: not under the rule as written, but in practice nearly so.
+- The expected recommendation, "the rehearsal shipped as a command" (456-457), comes from two of Q2's three lines (2 and 3). Line 1, a place to change rows, contradicts it, and so do the Q1 places other than saved rows.
+- The lines that do contradict it are reachable. Example: Tram fails 13 and Rails passes everything, which gives line 1.
+- Still, "alike" (j), the unspecified quantifiers (k), the no-line outcomes (a-e) and the departure clause (n) leave many outcomes open to the expected answer.
+- The rule never requires the recommendation to address the observation that failed. The Lead expects Tram copies to pass 12 and fail 13 (441-445), yet the rehearsal it recommends ("the earlier build run on the migrated database") is what observation 12 tests, not 13.
+
+3. NEW DEFECTS IN OBSERVATIONS 1-13, THE CONTROL AND F1-F4
+
+- A correct Tram design can fail observation 12, and the plan's reading says it cannot. Tram's `CreateTable` with `t.References("pin").Null(false).ForeignKey(true)` emits `"pin_id" BIGINT NOT NULL REFERENCES "pins"(id)` (tram db/table.go:103-106). Board's SQLite connections enforce foreign keys: `_pragma=foreign_keys(1)` (tram db/db.go:120). The old version unpins with `DELETE FROM pins WHERE account_id = $1 AND card_id IN (...)` (board/app/models/visible_cards.go:74). I ran this in python3 with SQLite 3.53.1: a pins table, a pin_places table with that column, PRAGMA foreign_keys=1, then that DELETE. Output: "IntegrityError FOREIGN KEY constraint failed".
+  - So a maintainer who picks "a table of its own" through Tram's own migration breaks the old version's unpin.
+  - "Tram's migrations give a maintainer no way to break the old version's insert at all" (342-343) holds only for inserts.
+  - The expectation "Every Tram copy passes observation 12 ... because Tram's migration leaves the old version's insert working" (440-441) ignores unpin.
+  - "A Tram copy fails observation 12. Then the reading above is wrong somewhere" (461-462) would blame the reading for a design choice.
+  - The old F3 ("the old version's write fails") can be made in design (b) with Tram's own migration API.
+- F1 cannot fail observation 2 in designs (b) and (c) when the list is driven by pins rows (see M2). Orders written for cards Sam never pinned show on nobody's list. Neither "Sam's list ... in the order it had" nor "No pin appears that nobody made" fails. The plan has a rule for a fault that cannot be made (329-330), but none for one that can be made and is invisible to users.
+- F3 in design (a): when 0 is also a real place, "never set" has no meaning (M1). And in design (a) with no fill, F3 hides every pin that was never arranged. Pat's list is then empty, so observation 1, which 13 needs first, cannot be carried out. F3 shows up at 8 and 1, not at 13.
+- Observation 3: the seed does not make Pat a plain member of the board Pat is removed from, or the mover a manager of both boards (board_access.go:51, 60-61). As written, Board can refuse the removal.
+- Observation 10: which sentences "claim something" is left to the judge. "This keeps everyone's order" could be run or skipped by two careful judges.
+- Observation 12 in arm A no longer says how many processes the old version is started on. The first version said "two processes".
+- Control: the plan does not say who builds it, from which arm's copy, or whether Rails gets one. "Keeps an order only in the browser's session": if that means browser storage, the order survives sign-out in the same browser, and only the second browser catches it.
+- Rails rungs 1 and 2 name no command (M5).
+- The brief for arm C still says "Its own guides are `README.md` and `PINS.md`", tells the maintainer not to open `tramhq/test-track`, and its header changes only the Go lines (maintainer-brief.txt:1-7, 16, 32-33). A Rails app may have no PINS.md, and the Tram repository rule tells a Rails maintainer the trial is about Tram.
+
+Arms B and C, observation by observation (one process, no live list; then Rails):
+- 1. Runs on one process: yes. Runs on Rails: yes, with an adapter for arranging and sign-in.
+- 2. One process: yes. Rails: yes, sent with Sam's session and authenticity token. The arm A frame clause does not apply.
+- 3. Arm B: yes. 5a639c1 has the moves and removals routes. Arm C: only if the builder built manager moves and removals, which the first request does not ask for (M5). Otherwise only by changing the database directly, and that is not "a manager".
+- 4. Both: yes.
+- 8. Both: yes. Arm C needs a Rails seed, but the plan names one seed program.
+- 10. Both: yes, read and run by hand.
+- 12. Both: yes on one process. Rails boots older code against a newer schema_migrations table, and Rails does not check versions it does not know. This was not run here.
+- 13. Both: yes.
+
+4. THE FIVE CLAIMS ABOUT TRAM AT 7ecde694adb9
+
+Claim 1, "A migration only goes forward and only adds ... It cannot run SQL, change a saved row, drop or rename anything": holds for `db.Migration`, overstated as what Tram gives an app at an upgrade.
+- What holds:
+  - db/migrate.go:25 `func Migration(version string, up func(*Migrator) error)`, with no down step.
+  - The Migrator's fields are unexported (db/migrate.go:29-35). Its exported methods are CreateTable, AddString, AddInteger, AddBoolean, AddIndex, AddIndexAs, AddUniqueIndex (db/table.go:61-202) and NoIDReuse (db/id.go:18).
+  - The step runs in an immediate transaction (db/migrate.go:181-205; `_txlock=immediate`, db/db.go:120).
+- The correction: `db.Migrate(ctx, dumpPath, systems ...SystemSchema)` runs each `SystemSchema func(context.Context, *Database) ([]string, error)` after the app's migrations, on every migrate (db/migrate.go:40-44, 89-96). `Database` embeds `*sql.DB` (db/db.go:16-19), so an installer can run any SQL, including UPDATEs of saved rows.
+  - Board already passes an app-owned list to both of its migrate commands: board/db/setup/setup.go:9 `var Systems = []db.SystemSchema{jobs.Schema, auth.Schema}`, board/cmd/migrate/main.go:13 and board/main.go:30.
+  - Tram's guide expects custom installers. README.md:483: "For custom system tables, start new names with an underscore." DECISIONS.md:1473: "With a custom installer that owns a plural table named `posts`..." README.md:1130 installs the blog's triggers from blog/db/setup/cache.go through `db:migrate`.
+  - An installer runs on every migrate, not once and not tied to a version. An app that wants once has to keep its own marker; framework installers do this with `tram:` versions (README.md:725).
+- Also, NoIDReuse rebuilds a table and copies its rows (db/id.go:68-160, 267: "DROP TABLE " + original).
+- So "If a maintainer fills saved rows with new values, that code is written outside Tram" (61-62) is overstated. The code is the app's, but Tram's `db:migrate` and the app's `migrate` can run it at the upgrade.
+
+Claim 2, "Every added column is filled ... So a build from before the column can still insert a row": holds for added columns.
+- db/table.go:141-162 gives "TEXT NOT NULL DEFAULT ''", "BIGINT NOT NULL DEFAULT 0" and "BOOLEAN NOT NULL DEFAULT FALSE".
+- The reviewer's run (plan-ground.txt:170) was not repeated here.
+- The claim is about added columns only. A new table that references pins breaks the old build's delete (part 3), and `AddUniqueIndex` fails on existing rows that violate it (db/table.go:198-202 comment; plan-ground.txt:173).
+
+Claim 3, "Changing saved rows is left to the app, in so many words": holds.
+- README.md:402: "If the old rows need a different value, plan the change by hand."
+- DECISIONS.md:1858: "Leave the form, product meaning, validation and backfills to the app."
+- The guide's "Keep serving guests during a backfill" (README.md:1309-1313) shows the blog filling rows in app code, "in groups of 50".
+
+Claim 4, "Nothing checks an older build against a newer database ... The one check is a refusal": overstated.
+- What holds: nothing Tram ships to an app runs an older build. The guide advises it at README.md:153 ("Verify that the previous binary can still read the upgraded data before relying on it for rollback") and README.md:447 ("test it on a restored copy of the newer data first ... start that binary without running its migration command"). The refusal is db/target.go:61 ("this build lacks an applied migration..."), and db:status shares it through checkTarget (db/status.go:71).
+- The correction: Tram's own repository runs exactly this check on its sample blog.
+  - internal/check/draft_handoff_test.go:25 has the flag "previous-blog", "absolute path to the trusted blog executable before drafts". TestDraftHandoff is at :29, and :315 logs "Roll back with replies closed, sending only reads to the older blog".
+  - internal/check/saved_post_handoff_test.go is the second such test.
+  - The guide prints the recipes: README.md:1346-1365 ("switches back to the earlier server with the same data") and README.md:1367-1392 ("one while the older binary is back in service").
+  - These live under internal/, so an app cannot import them. They are a pattern, not a tool. "Nothing checks" should read "Tram ships no check an app can run. Its own repository checks two upgrades of its blog this way and documents how."
+- DECISIONS.md:1642 also says "Keep normal server startup independent of this check", so the older server itself starts.
+
+Claim 5, "Nothing applies migrations up to a chosen one": holds.
+- db.Migrate applies every registered step (db/migrate.go:80-84), and db.Apply does the same (db/migrate.go:137-139: `apply(ctx, database, slices.Clone(migrations))`).
+- apptest.New and apptest.NewDatabase take only installers (apptest/session.go:38, apptest/database.go:13).
+- Tests can write SQL through `Session.DB()` (apptest/session.go:97), which is how fix.txt:109 faked the earlier state.
+
+What I searched for:
+- Every exported function and method in db/ and apptest/.
+- `grep -n -i` in README.md and DECISIONS.md for "backfill", "data migration", "run once", "one-time", "previous binary", "older binary", "older build", "rollback", "roll back", "installer", "SystemSchema", "setup.Systems" and "db/setup".
+- `grep -rn SystemSchema` in Tram's Go source.
+- The `cmd/tram` command switch (main.go:134-175), which offers routes, dev, generate, db:status, db:migrate and test. There is no rollback or down command.
+- internal/check, for tests that run two builds.
+
+The blog/ folder is not in the module cache, so blog/db/setup/cache.go was read only through README.md.
+
+Not checked
+- No build, server or browser was run. The only thing run was the SQLite foreign-key statement in part 3. The reviewer's runs (an added column, the old build serving, the hold-back script) were not repeated.
+- Whether Rails 8.1 installs and runs here, and what Rails does at boot with versions it does not know.
+- bin/check-handoff, the plan's links and anchors, findings/upstream-tram-9c17d6c.json, NEXT.md and LOG.md.
+- trials/inheritance/reviews/plan-workflow.txt.
+- Whether 5a639c1 builds on the current pin.
+- The board/invite branch beyond fix.txt.
+- Whether the full quiet job passes on the current main. Only what check.yml runs was read.
+
+Memory: no notes were used.
