@@ -83,12 +83,24 @@ answer to every point, and the merge.
 The branch is on the remote. Nothing irreplaceable lives outside the
 repository.
 
+**The branch `plan/next-trials`** holds the plans for the next two
+trials, written before either exists: [invite people with a link](trials/invite/README.md)
+and [back up Board while people work](trials/backup/README.md). It is
+built on `pin/tram-head` and becomes a pull request with its own blind
+review once that branch is on `main`. If you are reading this on
+`main`, the plans are agreed and no trial has started unless the state
+above says so. The remote also has `trial/invite-plan`. That is the
+same branch under its first name, one commit behind, and holds nothing
+else. The Lead's session could not delete it.
+
 ## Next step
 
-After `pin/tram-head` is on `main`, write the plan and its budgets in
-`trials/invite/README.md` and get it onto `main` before any maintainer
-starts. Then export the app as it stands. Run from the root using Go
-1.26 or 1.27. Keep the Git history here.
+**Run the invitation trial.** [Its plan](trials/invite/README.md) says
+what a pass means, what the Lead expects and who checks. It must be on
+`main` before any maintainer starts. Give each maintainer
+[the brief](trials/invite/maintainer-brief.txt) and nothing more. Then
+export the app as it stands. Run from the root using Go 1.26 or 1.27.
+Keep the Git history here.
 
 ```sh
 (
@@ -111,6 +123,7 @@ Give me a link I can send them. Whoever opens it while signed in joins
 the board. It should stop working once the number of people I chose
 have joined. If it gets out, I need to be able to replace it."
 
+The same words are in [the trial's folder](trials/invite/request.md).
 It replaces the request this page carried before, a limit of three
 pins. [The log](LOG.md) says why. Board's guide says it has no
 invitation screen. The reference app has this feature as a join code
@@ -173,6 +186,8 @@ entry.
    which is a long read. Tram's decision log asks for a full
    application comparison before it changes the journal mode. A trial
    that backs up Board while people save would be that comparison.
+   [Its plan](trials/backup/README.md) is written and it runs after
+   the invitation trial.
 3. **Does PostgreSQL change any verdict?** Every browser trial ran on
    SQLite. Both maintainers said the relay's numbering could skip a
    signal there. The app tests passed on PostgreSQL 16 and 17 with one

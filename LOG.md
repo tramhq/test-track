@@ -576,3 +576,34 @@ numbers and wording, with several copies as question 4. This log keeps
 the vision's two entries first because they reached `main` first. The
 entries are in the order they reached `main`, not the order they were
 written.
+
+## 2026-12-14 · Two plans written before their trials
+
+**Decided.** The next two trials each have a plan in the repository
+before anyone builds or measures: [an invitation link](trials/invite/README.md)
+and [a backup while people work](trials/backup/README.md). Each states
+what a pass means, what the Lead expects to see, what would change our
+minds and how each check is shown able to fail. One pull request
+carries both and one blind reviewer reads both.
+
+**Decided.** The two maintainers of the invitation trial are AI coding
+agents of two kinds, one for each copy. Every maintainer so far was of
+one kind, so two that agreed could have agreed for that reason.
+
+**Decided.** The backup trial is the first step toward the vision's
+question of how far one binary and a database go. It needs one machine
+and nothing from Drew. Tram's decision log asks for a full application
+comparison before it changes SQLite's journal mode, and Tram's guide
+recommends a long read for every backup. No trial here had measured
+either.
+
+**Rejected.** Starting with one copy against several behind a
+balancer. It needs PostgreSQL with two processes first, which nobody
+has run, and separate machines or a service need Drew's yes.
+
+**Rejected.** Writing the plans after the first attempts, when the
+cases are easier to choose. The quiet trial added an observation after
+reading both designs and had to say so.
+
+**Would reopen it.** A blind review that finds an observation two
+people could score differently, or a brief that gives a case away.
