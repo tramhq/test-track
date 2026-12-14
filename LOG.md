@@ -1728,3 +1728,39 @@ not in a browser.
 **Would reopen it.** A maintainer of arm B or C stopped by something
 in the app as handed over that has nothing to do with the request.
 
+## 2026-12-14 · Part 1 of the inheritance trial, and the plan's rule amended before any maintainer starts
+
+**Found.** Two readers listed what Board's team maintains beyond the
+product's own rules, and a third matched them: [53 mechanisms](trials/inheritance/machinery.md),
+42 on `main` in about 2,200 lines. The readers named the same 49.
+Tram at the pin offers two of the 42 whole, part of 17 and nothing
+for 23. Two thirds of the lines came with the third request, the list
+that stays current across two processes, and the three largest rows
+are test machinery for it. Nothing was run. It is a reading.
+
+**Found too.** An agent wrote the plan's rule for the recommendation
+as a program and fed it 72 made-up results. 11 stopped at a sentence
+the plan lacked, and three lines under "What would show the Lead
+wrong" named results the rule reads differently. The forecast does
+not give its own last line unless both of arm A's copies fail across
+versions.
+
+**Decided.** [Every point has an answer](trials/inheritance/reviews/README.md#the-test-of-the-rule),
+and the plan is changed where it was silent. An observation a copy
+cannot reach counts as failed. A test counts for the third question
+only if it was there at the first attempt. Observation 7 is scored on
+the quiet run alone. On a tie among Part 1's mechanisms the rule
+names them all and the Lead chooses in its own paragraph.
+
+**Rejected.** A tie-break by lines or by places among Part 1's
+mechanisms. The list was in when the tie rule was written and five
+mechanisms tie, so any tie-break would be the Lead choosing an answer
+and calling it a rule. Rewriting the forecast to agree with the rule.
+
+**Limits.** The amended rule is the Lead's text. One more agent is
+asked to test it. No part of Part 2 has run, so no result was known
+when the rule changed, except Part 1's list.
+
+**Would reopen it.** The second test finding a result with two
+answers or none.
+

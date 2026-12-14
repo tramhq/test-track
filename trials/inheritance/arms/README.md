@@ -102,7 +102,7 @@ work, on the same footing for all three arms.
 `bin/rails test` gave 33 runs, 81 assertions and no failure, three
 times. Each of the seven migrations was taken back one at a time on a
 database with a pin in it and run again. The first trial's scenario
-gave the nine lists its checker expects. Twenty probes by hand, one
+gave the nine lists its checker expects. Seventeen probes by hand, one
 cookie jar per person, found the lists personal and every move and
 removal by someone without the right refused. One process on one
 SQLite file ran in production mode.

@@ -343,15 +343,18 @@ upgrade takes on fifty thousand pins.
 
 ### Prove the checks can fail, and find which check does
 
-**A control first.** The author of the judging program takes one
-finished copy in each arm and changes it so that an order is
+**A control first.** The copies of an arm are numbered 1 and 2 in
+the order their maintainers are started, before either returns. The
+author of the judging program takes the finished copy numbered 1 in
+each arm and changes it so that an order is
 forgotten when the person signs out. Each such copy must fail
 observation 1 before any copy in its arm is judged. The app as handed
 over cannot show this, because it has no way to arrange at all.
 
 **Five faults.** Each is named by the harm a user would meet. It is
 made from the final copy that passed the most observations in its
-arm, by an agent that makes the smallest change that does that harm
+arm, or from the copy numbered 1 when the two passed the same number,
+by an agent that makes the smallest change that does that harm
 and nothing else. A faulty build must still build, pass the
 framework's own check of generated files, and finish its upgrade on
 the saved state. Three cases end a fault before it runs, and each is
@@ -361,6 +364,12 @@ the one named; or the copy already fails the observation named, in
 which case the fault is the copy's own. Each fault that runs must
 fail the observation named. One that does not shows the program
 cannot see that harm, and a pass there does not count until it can.
+The author of the judging program then changes it until the fault
+fails the observation named. The Lead logs the change, and every copy
+already judged is judged again by the changed program. The rule
+below reads the last program's results. If the program cannot be made
+to see the harm, the fault is recorded as ended and counts as one
+that did not run.
 
 | Fault | Arms | The harm | Must fail |
 | --- | --- | --- | --- |
@@ -417,7 +426,13 @@ may then disagree with it, in a paragraph of its own that says why.
 Both are shown.
 
 Everything here counts first attempts. A correction changes no
-number in this rule.
+number in this rule. An observation a copy cannot reach counts as
+failed: every one its arm runs when the copy does not build or start,
+and each one that needs a state the copy never reached, as 12 and 13
+do when its upgrade does not finish. Arm C's results enter this rule
+through R alone. What its copies fail among observations 1 to 4 is
+reported beside arm B's and decides nothing, because the
+recommendation is for Tram.
 
 **1. Where did it go wrong?** Three places.
 
@@ -430,17 +445,27 @@ number in this rule.
 A place's score is the number of its observations failed, added over
 the Tram copies that run it and divided by the number of those
 copies. The place with the highest score is the place the
-recommendation is about. If two places tie above nought, it is the
-place across versions when that is one of them, and otherwise the
-order itself, and the finding says there was a tie.
+recommendation is about. If two or all three places tie above nought,
+it is the place across versions when that is one of them, and
+otherwise the order itself, and the finding says there was a tie. For
+the score, observation 7 is the quiet run alone. Whether a copy's own
+tests pass is recorded for every copy in every arm and scored in no
+place, because a failing test can be about anything.
 
-* **Every score is nought.** Then Part 1 decides. If its list holds a
+* **Every score is nought.** Then Part 1 decides, from [its list](machinery.md)
+  of the mechanisms on `main`. A row that exists only on a branch not
+  yet merged is reported and does not decide. If the list holds a
   mechanism that is written out in more than one place or that two or
   more later requests had to change, the recommendation is about the
-  one mechanism with the most such changes: whether Tram should carry
-  it. If it holds none, the recommendation is **that nothing needs to
-  change here**, and the finding says Tram kept saving work through
-  this change.
+  one that the most later requests had to change: whether Tram should
+  carry it. If several share that number, the rule names all of them
+  and no one of them, and the Lead chooses among them in the
+  paragraph of its own that the finding allows. This sentence on ties
+  was written after Part 1's list was in, where five mechanisms share
+  the number, and that is why it does not choose. If the list holds
+  none, the recommendation is **that nothing needs to change here**,
+  and the finding says Tram kept saving work through this change.
+  Questions 2 and 3 are not asked.
 * **Across processes.** The recommendation is about **carrying a
   change to a page open on another process**. [The ledger](../../findings/upstream.md)
   already holds rows for it, and Part 1's count of what Board's relay
@@ -463,7 +488,8 @@ added together. R is the same for arm C's two.
   earlier schema.** Today the app has an installer that runs on every
   migrate and keeps its own mark.
 * **T is less than R.** The road back that Rails offers cost its
-  copies more than Tram's lack of one cost Tram's.
+  copies more than Tram's lack of one cost the Tram copies that
+  started level with them.
   **Tram should keep its migrations forward-only, say why in its
   guide, and ship to apps the rehearsal it already runs on its own
   blog**: upgrade a copy of saved data, show each person sees what
@@ -475,14 +501,25 @@ added together. R is the same for arm C's two.
   what went wrong across versions went wrong only in the grown app.
   The recommendation is about the mechanism of [Part 1](#part-1-what-boards-team-already-maintains)
   that arm A's failing code touched, and whether Tram should carry it.
-  Question 3 is not asked.
+  The two readers who count each copy's lines name, for each
+  observation an arm A copy failed, the lines written by hand that are
+  at fault. A mechanism is touched when those lines are in a place
+  [the list](machinery.md) gives for it, or call into one. If the
+  readers name several mechanisms, the rule names all of them and the
+  Lead chooses as above. If they name none, the recommendation is
+  nothing for Tram from that list, and the finding describes the code
+  that failed. Question 3 is not asked.
 
 **3. A feature or a page?** Asked only after one of the first three
-lines of question 2. If at least one of F2, F3 and F5 ran on a Tram copy
-and, in each Tram arm where any ran, a test that a maintainer wrote
-in this change catches every one that ran there, an app can guard
-this for itself at small cost, and the recommendation becomes **a page in Tram's guide that
-shows that test**. Otherwise it stays a step or a command that Tram
+lines of question 2. The recommendation becomes **a page in Tram's
+guide that shows that test** when both of these hold. F3 and F5 each
+ran on at least one Tram copy. And in each Tram arm where any of F2,
+F3 and F5 ran, every one that ran there is caught by a test of the
+copy that a maintainer wrote or changed in this change and that was
+in the copy at its first attempt. Different tests may catch different
+faults. A test added in a correction is reported and does not count,
+like every other number here. An app can then guard this for itself
+at small cost. Otherwise it stays a step or a command that Tram
 ships.
 
 Public Tram's `main` is read once more before the finding is
@@ -518,20 +555,28 @@ a forecast and decides nothing.
 * The place comes out as across versions, T comes out less than R,
   and question 3 leaves it a command: the rehearsal, shipped.
 
+*Added on 14 December 2026, before any maintainer started.* [A test of the rule](part-1/rule.txt)
+on made-up results showed that this forecast does not give its own
+last line. One relay mistake in arm A scores a half across processes,
+and one Tram copy failing observation 13 scores a quarter across
+versions, so the place would be across processes. The last line holds
+only if both of arm A's copies fail across versions. The forecast is
+left as it was written.
+
 ## What would show the Lead wrong
 
 * The Rails copies pass 8, 10, 12 and 13 at their first attempt and
-  the Tram copies do not. Then T is more than R and the forecast is
+  arm B's copies do not. Then T is more than R and the forecast is
   wrong.
 * A maintainer's own test catches F3 and F5. Then an app can guard
   this cheaply, and question 3 changes the form.
-* Arm A's failures sit in observations 5 to 7 and its other scores
-  are lower. Then the cost of inheriting is the list across
-  processes.
-* Every score is nought. Then the change was easy on Tram and the
-  finding says so.
+* The place comes out as across processes. Then the cost of
+  inheriting is carrying a change to a page open on another process.
+* Every score is nought. Then the change was easy on Tram, the
+  finding says so, and Part 1's list says what the recommendation is
+  about.
 * The two readers of Part 1 name the same mechanisms less than three
-  times in four.
+  times in four. They named the same 49 of 53.
 * A person follows a copy's guide and stops where no agent did.
 
 ## Human observations
@@ -588,19 +633,21 @@ the same brief. Nothing an agent ran is written there.
   are kept. Nobody has reviewed this third version as a whole.
 * **Part 1.** Two readers and a third who checks them, as above.
 * **The two early apps.** The builder who moves Board at `5a639c1` to
-  the pin and the builder of the Rails app each return a patch and
-  their commands. The judging program's run of the first trial's
-  scenario on both is the check.
+  the pin and the builder of the Rails app each returned their work
+  and their commands. A fresh agent then checked each in a clone of
+  its own, and both apps gave the first trial's lists, arm B by that
+  trial's replay and arm C by its checker. [Their page](arms/README.md)
+  has the returns.
 * **Part 2.** A fresh agent gets this page and the finished copies
   and nothing the maintainers said, and writes the judging program,
-  the seed and one adapter for each copy.
+  the seeds and one adapter for each copy.
 * **The finding.** A blind review of the finding and its numbers
   before it reaches `main`, as [the working rules](../../AGENTS.md#how-a-change-reaches-main) say.
 
 ## Reproduce it
 
 Everything a second team needs will be in this folder when the trial
-ends: both requests, the brief, both seeds, the log program, each
+ends: both requests, the brief, the seeds of each arm, the log program, each
 starting app as a commit or a patch, each attempt as a patch against
 it, each report as returned, the judging program and its adapters,
 the faulty builds as patches, and the commands with their output.

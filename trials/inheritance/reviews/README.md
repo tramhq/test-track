@@ -134,16 +134,46 @@ The plan's third version carries what follows.
 | The control: who builds it, from which copy, whether Rails gets one, and what "session" means. | Fixed. The judge's author makes one in each arm from a finished copy, and the order is forgotten when the person signs out. |
 | The brief for arm C named Board's guides and forbade opening this repository, which tells a Rails maintainer what the trial is about. | Fixed in the brief's header: arm C's copy names its own guides and forbids any repository that holds a copy of the app. |
 
+## The test of the rule
+
+While Part 1 ran, one more agent of the second kind was given the
+plan's third version and asked to write the rule for the
+recommendation as a program, feed it made-up results and report where
+the text gives no answer, two answers or an answer the rest of the
+plan contradicts. It ran 72 results. 58 gave one answer, 3 were
+results that cannot happen, and 11 stopped at a sentence the text
+lacks. None gave two answers. [Its return](../part-1/rule.txt) is
+saved as returned. Every change below was made on 14 December 2026,
+before any maintainer started and before the judging program was
+written.
+
+| Point | Answer |
+| --- | --- |
+| S1 and 5.1. Nothing says how a copy that does not build, or an observation it cannot reach, counts. | **Fixed.** It counts as failed, in the scores and in T and R. |
+| S2 and 5.3. A fault the judging program cannot see has no next step. | **Fixed.** The program is changed until it sees the fault, the change is logged, and every copy already judged is judged again. A harm the program cannot be made to see ends the fault. |
+| S3 and 5.4. No rule for a tie on the mechanism "with the most such changes", and no word on which list decides. | **Fixed, without choosing.** The list on `main` decides. "Such changes" are later requests that had to change the mechanism. On a tie the rule names every tied mechanism and the Lead chooses in its own paragraph. Part 1's list was already in when this was written and five mechanisms tie, so a tie-break written now would be a choice dressed as a rule. |
+| S4. Nothing says whether an unreliable Part 1 list still decides. | **Did not arise.** The readers named the same 49 of 53. |
+| S5. "The mechanism that arm A's failing code touched" has no method, and no answer for none or several. | **Fixed.** The two readers who count lines name the lines at fault. Several mechanisms are all named and the Lead chooses. None gives nothing for Tram from that list. |
+| S6, 3.9 and 5.5. Does an earlier test the maintainer changed count for question 3? Must one test catch every fault? Is one caught fault enough? | **Fixed.** A test written or changed in this change counts. Different tests may catch different faults. F3 and F5 must both have run on a Tram copy before the answer can become a page. |
+| 3.8. Question 3 reads tests at the final commit, and everything else counts first attempts. | **Fixed.** A test counts only if it was in the copy at its first attempt. |
+| 3.2. The forecast does not give its own last line. | **Recorded, not rewritten.** A dated paragraph under the forecast says so. A forecast is not mended after the fact. |
+| 3.3, 3.5 and 3.6. Three lines of "What would show the Lead wrong" name results the rule maps elsewhere. | **Fixed.** Each now names the result as the rule reads it. |
+| 3.12. Observation 7 holds the copy's own tests, which need not be about processes. | **Fixed.** For the score it is the quiet run alone. The copy's own tests are recorded for every arm and scored nowhere. |
+| 3.13. The words of question 2's second line overstate what T counts. | **Fixed.** They now say "the Tram copies that started level with them". |
+| 3.14. One failure across processes outweighs one across versions, because two copies run the first and four the second. | **Stays, as the limit it already was.** The first point above shows what it does to the forecast. |
+| 5.2. No rule for which copy faults and the control are made from when two tie. | **Fixed.** The copy numbered 1, and the numbering is set when the maintainers are started. |
+| 5.6. The line for "every score is nought" does not say whether questions 2 and 3 are asked. | **Fixed.** They are not. |
+| 5.7. What the Rails copies fail outside 8, 10, 12 and 13 never reaches the recommendation. | **Meant, and now said.** The recommendation is for Tram. Those results are reported beside arm B's. |
+| 4.7. The tie rule names two places and three can tie. | **Fixed.** |
+| 4.11. An answer above says arm A failing where arm B passes is the case where T and R are both nought. | **Corrected here.** That holds only when arm C's copies pass 8, 10, 12 and 13 too. Otherwise T is less than R. |
+| 4.22. The brief's header does not say that the app's name and folder are replaced for arm C. | **Fixed** in [the brief](../maintainer-brief.txt). |
+| 5.8. Stale sentences. | **Corrected here and in the plan.** The answer to M1 above describes F3 as the second version had it, and [the plan's table](../README.md#prove-the-checks-can-fail-and-find-which-check-does) has it as it is. The answer to M18 says the Rails builder is given the first request and nothing else. It was given one more sentence, as the later row for M5 and M18 says. The plan's "both seeds" and "the seed" now say that each arm has its own. |
+
 ## What nobody has checked
 
-* The plan's third version as a whole. Each change above answers a
-  point of the check, and nobody has read the result afresh. One more
-  agent applies the rule for the recommendation to made-up results
-  while Part 1 runs, since Part 1 builds nothing and waits on no part
-  of the rule.
-* Whether a new Rails app installs and runs on this machine. The
-  ground reviewer showed only that the network allows the gems.
-* Whether Board at `5a639c1` builds on the current pin with small
-  changes. A builder finds out, and the plan's arm B depends on it.
+* The plan's rule as amended. A fresh agent is asked to run the same
+  test on it, and its return is saved as `part-1/rule-2.txt` when it
+  comes back. If that file does not exist, the amended rule has been
+  read by nobody but the Lead.
 * Whether any maintainer will reach for an installer. Both readers
   of Tram found it only by reading the source of the migrate command.

@@ -145,8 +145,9 @@ new pin. [Next step](#next-step) has the first of the three.
 ## In flight
 
 **`trial/inheritance` holds the run for Drew's question on what
-inheriting a feature costs. Part 1 has come back and the two early
-apps are stored. No maintainer has started.** On 14 December 2026 Drew
+inheriting a feature costs. Part 1 is done and the two early apps
+are stored. No maintainer has started. The judging program comes
+next.** On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
@@ -164,16 +165,17 @@ one more change to personal pins, an order of one's own, made three
 times by two maintainers each: in Board as it is, in Board when pins
 were its only feature, and in a small Rails app. Each copy is judged
 after the change, through an upgrade and after a rollback.
-**Part 1 came back on 14 December 2026.** Two readers who did not
-see each other listed the mechanisms, a third matched the lists
-against the source, and one more agent applied the plan's rule for
-the recommendation to made-up results. Their four returns are in
-[trials/inheritance/part-1](trials/inheritance/part-1/match.txt) as
-returned, and [the script](trials/inheritance/part-1-workflow.txt) has
-the briefs. If you arrive and `trials/inheritance/machinery.md` does
-not exist, the Lead's page on them is still to write: the matcher's
-return has the table, and the rule tester's return says where the
-plan's rule has holes. **The two early apps of Part 2 are built,
+**Part 1 is written up.** Two readers who did not see each other
+listed the mechanisms Board's team maintains and a third matched the
+lists against the source. [The page](trials/inheritance/machinery.md)
+has the 53 that stood, 42 of them on `main`, and the readers named
+the same 49. Tram at the pin offers two of the 42 whole, part of 17
+and nothing for 23. **The plan's rule was tested on made-up results
+and amended the same day**, before any maintainer started:
+[each point and its answer](trials/inheritance/reviews/README.md#the-test-of-the-rule).
+A fresh agent is asked to test the amended rule once more. If
+`trials/inheritance/part-1/rule-2.txt` does not exist, that has not
+come back. **The two early apps of Part 2 are built,
 checked and stored.** [Their page](trials/inheritance/arms/README.md)
 says how each was made, what a second agent saw, and the two places
 where the Lead departed from the plan's wording.
