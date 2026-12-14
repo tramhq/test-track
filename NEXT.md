@@ -93,12 +93,21 @@ answer to every point, and the merge.
 The branch is on the remote. Nothing irreplaceable lives outside the
 repository.
 
+**The branch `plan/next-trials`** holds drafts of the plans for the
+next two trials: an invitation link, and a backup of Board while
+people work. It is built on this branch. A blind reviewer read both
+plans on 14 December 2026. It becomes a pull request once this branch
+is on `main`. No trial has started. The remote also has
+`trial/invite-plan`, the same branch under its first name and behind
+it. It holds nothing else. The Lead's session could not delete it.
+
 ## Next step
 
-After `pin/tram-head` is on `main`, write the plan and its budgets in
-`trials/invite/README.md` and get it onto `main` before any maintainer
-starts. Then export the app as it stands. Run from the root using Go
-1.26 or 1.27. Keep the Git history here.
+After `pin/tram-head` is on `main`, get the plans on `plan/next-trials`
+onto `main` through their own pull request before any maintainer
+starts. The invitation plan is `trials/invite/README.md` there. Then
+export the app as it stands. Run from the root using Go 1.26 or 1.27.
+Keep the Git history here.
 
 ```sh
 (
