@@ -28,6 +28,14 @@ Compare the same work in Tram and a credible alternative. Show where each saves 
 
 Start with one copy. How much more can a team serve by running more copies of the same binary? What has to change in the app or the deployment? Find the first limit, test what removes it and ask whether Tram could spare every application that work. Keep [repeatable comparisons](benchmarks/README.md) here alongside the application and its history.
 
+## A demonstration people can visit
+
+As [Board](board/README.md) matures, we would love it to become a publicly accessible, interactive demonstration of what building a substantial Rails application in Tram looks like. Someone familiar with [Fizzy](trials/pins/README.md#public-reference) should eventually be able to recognize the application, experience it firsthand, inspect the implementation and explore reproducible comparisons of productivity, performance, operational complexity and cost.
+
+The demonstration should honestly represent the research, including where Tram falls short. Preserve the independence of the investigations and let meaningful application requirements drive development.
+
+This is a future publication opportunity. There is no requirement to achieve feature parity, operate a commercial service, deploy anything or prioritize presentation work today. [The Lead](AGENTS.md) revisits it when it believes Board and the accumulated evidence warrant a compelling public demonstration.
+
 ## Independent judgment
 
 Use a pinned, publicly obtainable Tram dependency. Begin with the ordinary documentation. Record when source inspection or outside help becomes necessary. Identify any local framework experiment separately and rerun with a public version before marking a problem resolved.

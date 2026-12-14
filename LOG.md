@@ -1660,6 +1660,93 @@ Tram is two agents' and no person's.
 gives no answer or two. Drew saying the Rails arm is more than the
 question needs.
 
+## 2026-12-14 · Drew added a public demonstration to the vision, for later
+
+**Decision.** [The vision](VISION.md#a-demonstration-people-can-visit)
+gains a section on Board becoming a demonstration people can visit.
+Nothing is built or deployed for it now, and no work in flight
+changes.
+
+**What Drew wrote**, on 14 December 2026, while three pull requests
+and the inheritance trial were in flight:
+
+> As Board matures, I'd love for it to become a publicly accessible, interactive demonstration of what building a substantial Rails application in Tram looks like. Someone familiar with Fizzy should eventually be able to recognize the application, experience it firsthand, inspect the implementation and explore reproducible comparisons of productivity, performance, operational complexity and cost.
+>
+> The demonstration should honestly represent the research, including where Tram falls short. Preserve the independence of your investigations and let meaningful application requirements drive development.
+>
+> This is a future publication opportunity. There is no requirement to achieve feature parity, operate a commercial service, deploy anything or prioritize presentation work today.
+
+Drew asked that it be captured in the vision at the next convenient
+moment, that existing work go on uninterrupted, and that the Lead
+revisit it when it believes Board and the accumulated evidence
+warrant a compelling public demonstration.
+
+**What changed.** The vision's new section is those three paragraphs
+in the vision's voice, with the last sentence saying who revisits it
+and when. [The handoff](NEXT.md#later-a-public-demonstration) says
+what the Lead takes it to change now, which is one rule for choosing
+Board's features, and what the Lead will look for before coming back
+to it.
+
+**Rejected.** Starting any of it. Drew ruled that out. Adding it to
+the numbered open questions: nothing about it is open until the Lead
+judges the time has come, and a section of its own is easier to find.
+
+**Limits.** The three signs for coming back are the Lead's and
+untested. "Recognizable to someone who knows Fizzy" has to stay
+within what the reference's licence allows, and nobody has read that
+licence for this purpose yet.
+
+**Would reopen it.** Drew correcting the reading. A trial that needs
+Board deployed where people can reach it. The three signs being met.
+
+## 2026-12-14 · The review of the vision change, and what it corrected
+
+**Decision.** The vision's new section goes back to Drew's own words
+in three places, the handoff's section is rewritten, and the entry
+above is corrected here.
+
+**What the review found.** [A blind reviewer](reviews/pr12/review.txt)
+held the section against what Drew wrote and found no change of
+substance and nothing that licenses work Drew did not ask for. It
+found that the Lead had made Drew's words firmer than they were, and
+two facts wrong.
+
+* The entry above says Drew ruled out starting any of it. **That is
+  wrong.** Drew wrote that there is no requirement to. Starting
+  nothing now is the Lead's choice, and the handoff now says so.
+* The vision had turned "I'd love for it to become" into an order,
+  dropped "prioritize" from the sentence on presentation work, and
+  dropped "when you believe" from the last one. Each is restored.
+* The handoff called the inheritance trial the first comparison with
+  another framework and said it was being run. Finding 001 compared
+  Board with Fizzy on 13 December, and the trial's comparison is
+  planned and has not run.
+* The handoff described the titles feature as a delayed save. It is a
+  pinned list that takes a card's new title when the update arrives
+  late.
+* The signs for coming back were a list of features, which the vision
+  gives no standing. They are now three things a visitor or a record
+  can show.
+* What will need Drew was not what the working rules list. It is now.
+* The entry above says three pull requests and the inheritance trial
+  were in flight. Pull requests 9, 10 and 11 were open when Drew
+  wrote, and 10 was the inheritance plan, so that counted it twice.
+  It also leaves out that the handoff's list of work in flight was
+  edited. This change adds this branch to that list, brings the
+  paragraph on the inheritance plan up to date, and names the two
+  open pull requests.
+
+**Rejected.** Adding a sentence to the vision that squares "recognize
+the application" with its line on a product clone. The vision is
+Drew's, and the section already says no parity is required. The
+handoff carries the Lead's reading of how the two fit.
+
+**Limits.** Drew has not seen the wording of the section. One
+reviewer read it, of the one kind that can be started this week.
+
+**Would reopen it.** Drew correcting a word of it.
+
 ## 2026-12-14 · Commit addresses: only ones that reach no inbox, set in the checkout and checked
 
 **Asked.** Drew asked that commits here carry a no-reply address and
