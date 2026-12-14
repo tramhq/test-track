@@ -1,0 +1,85 @@
+The script that started the blind review of the plan for the inheritance trial, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent, the name is replaced here by
+<second kind>, in 4 places. Nothing else is changed. It was given the
+commit 7156fc2 of the branch plan/inheritance.
+Two reviewers, each in a clone of its own made from the remote. Neither
+was given anything the Lead said outside the repository.
+
+export const meta = {
+  name: 'inheritance-plan-review',
+  description: 'Two blind reviewers read the plan for the trial on the cost of inheriting a feature before anything runs: one holds it against the brief it answers and looks for verdicts the evidence could not support, one checks what it says about Board and Tram against the code and says which observations cannot be run as written',
+  phases: [
+    { title: 'Method', detail: 'an agent of the second kind holds the plan against the brief, sentence by sentence, and looks for leaks in what the maintainers are given', model: '<second kind>' },
+    { title: 'Ground', detail: 'an agent of the second kind checks each claim about Board and Tram in the code and tries each observation for whether it can be run', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+
+const SETUP = (name) => `Work only inside /home/user/inherit-review/${name}. Make that folder, then:
+
+  git clone -q https://github.com/tramhq/test-track /home/user/inherit-review/${name}/repo
+  cd /home/user/inherit-review/${name}/repo
+  git remote set-url --push origin DISABLED-no-push
+  git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+  git checkout -q --detach ${COMMIT}
+
+The plan is trials/inheritance/README.md at that commit. Beside it are trials/inheritance/brief.md (the question the plan answers, from the project's owner, Drew), trials/inheritance/request.md (what the maintainers in the trial will be given as the users' request) and trials/inheritance/maintainer-brief.txt (the rest of what they will be given). AGENTS.md at the top says how this project works. Nothing in the plan has run. You are reviewing it before anything does.`
+
+const RULES = `Rules.
+* You are a reviewer. Change nothing in the repository, push nothing, write nothing to github.com, contact nobody.
+* Report defects with evidence: a file and line, a quoted sentence, or a command and its output. Say what you left unchecked. Do not rewrite the plan. Where a fix is one sentence, you may give it.
+* Number your points. Put the ones that could change the trial's verdict first. Mark each as "would mislead" (the trial could reach a wrong or unsupported conclusion), "cannot run" (a step cannot be done as written), "leak" (a maintainer would learn something the plan means to keep from them), "unclear" (two careful people would do different things) or "note".
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in a public repository as you wrote it, so name no AI product, model or vendor in it. Say "an AI coding agent".
+* Another reviewer is reading the same plan in another folder. Leave every folder but your own alone.`
+
+const METHOD = `You are reviewing a plan for an experiment in the public repository https://github.com/tramhq/test-track. The project tests a Go web framework named Tram by building and changing one small app, Board, and publishing what that costs. The plan was written by the project's Lead to answer a question from the project's owner.
+
+${SETUP('method')}
+
+Your part is the method. Read brief.md first and hold the plan against it.
+
+1. Go through brief.md sentence by sentence. For each thing it asks, say where the plan does it, does part of it, or does not do it. Quote the plan's words.
+2. For each observation in the table under "Reviewer only: decide what a pass means", say whether two careful people would judge the same result the same way, and what result the words leave undecided.
+3. For each of the four faults and each rung of the ladder, say whether "the first rung that catches it" can be decided from what the plan says will be recorded. Name any way a rung could be said to catch or to miss a fault by the choice of whoever judges.
+4. Read request.md and maintainer-brief.txt as a maintainer would. List everything in them that tells a maintainer how the work will be tested, points at a fault to avoid, or suggests a way to build it. The owner's brief says to tell the maintainers the user requirements and to keep the review cases and any preferred solution out of their brief.
+5. The plan labels hand-written code as rule, wiring, machinery or generated, with two readers and a third. Take three real pieces of Board's code (board/app/models/visible_cards.go, board/app/controllers/pin_relay.go, board/app/controllers/cards.go) and say, for a few functions in each, whether the definitions give one answer. Name the definitions that do not.
+6. Read "What the Lead expects", "What would change our minds" and the rule that starts the comparison. Say where the plan could end in the Lead's expected recommendation whatever the evidence shows, and where a result that should change the recommendation has no line that says so.
+7. Say what the counts (corrections, reviewer effort, what the next maintainer inherits) will not be able to show, given two maintainers and one change.
+8. Anything else that would mislead a reader of the finding this plan leads to.
+
+${RULES}
+
+Return plain text: your numbered points, then "Against the brief" (the table of part 1 as lines), then "Not checked".`
+
+const GROUND = `You are reviewing a plan for an experiment in the public repository https://github.com/tramhq/test-track. The project tests a Go web framework named Tram by building and changing one small app, Board (in board/), and publishing what that costs. The plan was written by the project's Lead. It hands Board to maintainers who must change it, then judges their copies with a list of observations.
+
+${SETUP('ground')}
+
+Your part is the ground under the plan: what it says about Board and about Tram, and whether each step can be done on this machine. To build and run Board:
+
+  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome
+  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+  cd board && go tool tram generate --check && go tool tram test
+
+Board's guides are board/README.md and board/PINS.md. Tram's source at the pinned commit is where \`go list -m -f '{{.Dir}}' github.com/tramhq/tram\` prints, from board/. Use ports 4700 to 4799 if you start servers, and stop every process you start.
+
+1. List every statement the plan and request.md make about what Board does today or what its guide says, and check each in the code or by running it. For example: that My pins shows the newest pin first, what the guide promises about a rollback, what the earlier requests said. Quote the plan, then the file and line or the output.
+2. The plan's rung 4 is "What Tram offers for a database at the pin: db:migrate and db:status on a copy of the saved state". Read Tram's source and guide at the pin and say what Tram offers an app for: undoing a migration, running an older build on a newer database, checking saved rows after a migration, running two versions of an app on one database. Give the file and line. Then try it: build Board, migrate a database, add a migration of your own in a scratch copy that adds a column to pins, and run the unchanged build's server and its migrate command on the migrated file. Say what each prints.
+3. For each observation 1 to 13, say whether it can be run as written with what the repository already has (trials/quiet/measure.py and its harness, trials/titles/upgrade.py, trials/invite/judge.py, board/apptest) or what would have to be built, and roughly how large that is. In particular: observation 6 says the page's own checking every few seconds is held back so only a signal can bring a change. Read board/app/views/pages/watch_pins.html and say whether that can be done from outside the app, and how. Observation 9 has a page open while servers are stopped. Observation 12 starts the old build on the new database with two processes.
+4. For each fault F1 to F4, say whether it can be made as one small change to a copy that passes, whatever shape a maintainer gives the feature. Name the shapes a maintainer could reasonably choose for an order (a column on pins, a table of its own, a list kept in one row) and say for each whether F2 and F3 still mean something.
+5. The plan wraps the go command with a program that logs each call. Say what a maintainer's use of Tram would not show up in that log.
+6. The saved state: five people, forty cards on four boards, twelve pins, one pin on a card that moved, one on a board its owner left. Say whether board/cmd and the existing seed programs can make it, and what the build of the handover shows for each of those pins.
+7. The plan's comparison would use Rails with Ruby as installed here. Run \`ruby -v\` and \`gem -v\`, and say whether a current Rails release can be installed from rubygems.org on this machine without changing the system. Do not install it. \`gem fetch rails\` into your folder or \`gem list -r '^rails$'\` is enough to show the network allows it.
+8. Anything else in the plan that cannot be done as written.
+
+${RULES}
+
+Return plain text: your numbered points, then "Statements checked" (part 1 as lines: the plan's words, true or false, the evidence), then "Commands" with what you ran and the last lines, then "Not checked".`
+
+const [method, ground] = await parallel([
+  () => agent(METHOD, { label: 'review the method', phase: 'Method', model: '<second kind>' }),
+  () => agent(GROUND, { label: 'check the ground', phase: 'Ground', model: '<second kind>' }),
+])
+return { method, ground }
