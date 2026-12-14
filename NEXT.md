@@ -38,20 +38,19 @@ Nothing is running. Nothing lives only in a container. Both maintainers
 finished, and every version they built is saved as a patch under
 `trials/quiet/attempts/`.
 
-**None of this is on `main` yet.** Two branches wait, one on the other.
+**`main` holds the first handoff, not this one.** Pull request 1 was
+merged at `06a02b0` on 14 December 2026, with Drew's approval and a
+merge commit. The merge deleted its branch, `trial/personal-pins`.
+Every commit of it is in `main`.
 
-1. `trial/personal-pins` is pull request 1, with all four hosted checks
-   passing. It holds the first handoff. The Lead tried to integrate it
-   on 13 December 2026 and the session's permission system refused.
-   Drew has to approve that merge. Use a merge commit.
-2. `trial/quiet-list` is stacked on it. It holds the quiet trial, this
-   page, finding 003 and Board `c32db1f`. It has no pull request, so no
-   hosted check has run on it. [Baselines](BASELINES.md#results-we-rely-on)
-   lists what was run by hand. The Lead may not open a pull request
-   without being asked.
+`trial/quiet-list` is ahead of `main` and merges into it cleanly. It
+holds the quiet trial, this page, finding 003 and Board `c32db1f`. It
+has no pull request, so no hosted check has run on it.
+[Baselines](BASELINES.md#results-we-rely-on) lists what was run by
+hand. The Lead may not open a pull request without being asked.
 
-Until both land, `main` describes a first session that already
-happened. Read this branch.
+Until this branch lands, the `NEXT.md` on `main` still says pull
+request 1 is waiting. That is out of date. Read this branch.
 
 ## Next step
 
@@ -140,10 +139,9 @@ entry.
 
 ## Waiting on Drew
 
-* **Integrate pull request 1 into `main`?** The Lead may not do it
-  alone in this session. Everything else assumes it will happen.
-* **Bring `trial/quiet-list` to `main` too?** It needs a pull request
-  to get hosted checks. The Lead opens none without being asked.
+* **Bring `trial/quiet-list` to `main`?** It needs a pull request to
+  get hosted checks. The Lead opens none without being asked. Until
+  then `main` describes a state that has passed.
 * **Send requests to Tram?** [U1 to U9](findings/upstream.md#requests)
   are drafted and unsent. The Lead may not contact the Tram team. U3
   and U4 are faults with a reproduction. U7 concerns what a signed-out

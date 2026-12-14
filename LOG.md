@@ -292,3 +292,22 @@ into or a corner nobody visits. [NEXT.md](NEXT.md) has the outline.
 **Would reopen the adoption.** A newer Tram that lets Board pass the
 quiet run without the relay. A lost signal in any run. A PostgreSQL run
 that skips one.
+
+## 2026-12-14 · Pull request 1 is on main
+
+Drew approved the merge the session had refused twice. Pull request 1
+went into `main` at `06a02b0` with a merge commit, so its history is
+kept. The merge deleted the branch `trial/personal-pins`. All four
+hosted checks passed on `main` afterwards.
+
+**Decided.** Merge `main` into `trial/quiet-list` and keep working
+there. The branch already held every commit, so only history changed.
+A rebase was rejected. It would have renamed commits that the findings
+cite.
+
+**Left as it is.** The `NEXT.md` on `main` still says pull request 1
+is waiting. The Lead did not push a correction straight to `main`.
+Nobody asked for that, and a change to the default branch should pass
+the hosted checks first. It is put right when this branch lands, which
+needs a pull request and Drew's word.
+
