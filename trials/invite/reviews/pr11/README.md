@@ -162,7 +162,8 @@ log what is wrong.
 ## What has been built
 
 Status on 14 December 2026: decisions 1 to 8 are built and checked.
-Two tests and four sentences from the check are still being added.
+The two tests and four guide corrections that came out of the check are
+built too. Nobody but the Lead has checked that last small build.
 Decision 9 was the Lead's own and is in the handoff and the ledger.
 
 An AI coding agent of the second kind built decisions 1 to 8 from this
@@ -200,5 +201,44 @@ fault.
 | 5. The 409 sentence says "the link shown here" when a hand-made form names a link on a board that has none, and none is shown. | **Stays.** Only a form made by hand reaches it. |
 | 6. Line numbers in the builder's return count from a comment. | Nothing to do. |
 
+**The last small build.** A third agent of the second kind built the
+answers to points 1 to 4 on top of the checked patch.
+[Its return](more.txt) and [the script with its brief](more-workflow.txt)
+are saved. The Lead applied its patch unchanged.
+
+| Point | What was built |
+| --- | --- |
+| 1, the 0 for other boards' forms | `TestConflictKeepsTheNumberSentAtThatBoardsFormOnly`. After a 409 for one board, that board's field holds the number sent and the other two boards' fields hold their own. |
+| 1, only a to z become capitals | `TestCodeWithLettersThatLookLikeSOrIDoesNotWork`. A code with a long s or a dotless i in place of S or I gets the 404, on opening and on joining, and nobody joins. |
+| 1, the branch no test reaches | One sentence in the guide's paragraph on what the tests do not see. |
+| 2, the database between the two migrations | The guide now says it comes from a build of this branch from before the second migration, or from a migrate that stopped between the two. It names no commit. |
+| 3, the built program with no boards | The guide now says a fresh database has no boards and Board has no page that makes one, and what to start from instead. |
+| 4, the second press | The guide now says the 409 comes when the same form is sent again, and gives two ways that happens. It claims nothing about a double click. |
+
+**What the Lead ran on the last small build.** From `board/` with the
+patch applied: `go tool tram generate --check`, `go vet ./...` and
+`gofmt -l .` printed nothing, and `go tool tram test` passed in all
+three packages. Then, in two throwaway copies of `board/`:
+
+- The 0 in `app/views/pages/boards.html` changed to the number sent,
+  and the views generated again. The first new test failed, with "the
+  field of Site visit does not start at 2" and the same for Print
+  studio.
+- `InviteTokenInCapitals` changed to `strings.ToUpper`. The second new
+  test failed with "want HTTP 404, got 200".
+  `TestCodeInLowerCaseWorks` still passed.
+
+The Lead read the four guide sentences against the code and did not
+run them. Board's routes hold no route that makes a board. Tram's guide
+in `board/README.md` says development accounts and deployed accounts
+are separate, which is why an account added to the built program sees
+none of the demo boards.
+
+**What point 3 leaves open.** Nobody can start the built program on a
+fresh database and reach a board without writing SQL by hand. No user
+asked for a page that makes a board, so none is built here. A public
+demonstration of Board would need one.
+
 **Not run by anyone.** PostgreSQL in any form. A browser other than
-headless Chrome. A migrate interrupted between the two versions.
+headless Chrome. A migrate interrupted between the two versions. The
+same page sent from a second tab, in a browser.

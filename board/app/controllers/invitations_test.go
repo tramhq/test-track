@@ -565,6 +565,34 @@ func TestPressingCreateTwiceKeepsTheFirstLink(t *testing.T) {
 	}
 }
 
+// Decision 1c of the review of the checked patch. Only the form that was
+// sent keeps the number sent. Every other board's form starts at its own
+// places still open, so a 409 for one board does not offer its number for
+// another board's link.
+func TestConflictKeepsTheNumberSentAtThatBoardsFormOnly(t *testing.T) {
+	g := newTeam(t)
+	// Site has a link for 3 that one person used, so 2 places are open.
+	// Studio has no link, so its form starts at 1.
+	g.maya.Post(routes.BoardInviteLinksPath(g.Site.ID), inviteForm(t, g.maya, g.Site, 3)).AssertRedirect(landingOn(g.Site))
+	join(newcomer(g, "third"), inviteToken(t, g, g.Site)).AssertRedirect(landingOn(g.Site))
+
+	save := routes.BoardInviteLinksPath(g.Market.ID)
+	form := inviteForm(t, g.maya, g.Market, 2)
+	g.maya.Post(save, form).AssertRedirect(landingOn(g.Market))
+	form["people"] = "7"
+	answer := g.maya.Post(save, form).AssertStatus(http.StatusConflict)
+
+	field := func(people string) string { return `name="people" min="1" max="100" step="1" value="` + people + `"` }
+	for _, want := range []struct {
+		board  models.Board
+		people string
+	}{{g.Market, "7"}, {g.Site, "2"}, {g.Studio, "1"}} {
+		if !strings.Contains(inviteFormHTML(t, boardSection(t, answer, want.board), want.board), field(want.people)) {
+			t.Errorf("after a 409 for %s the field of %s does not start at %s", g.Market.Name, want.board.Name, want.people)
+		}
+	}
+}
+
 // Decision 5, break m02b of the code review: a manager of any one board
 // could make or replace the link of another board, and no test noticed.
 func TestManagerOfOneBoardCannotChangeAnotherBoardsLink(t *testing.T) {
@@ -972,6 +1000,38 @@ func TestCodeInLowerCaseWorks(t *testing.T) {
 	late.Post(routes.JoinsPath(), apptest.Form{"token": lower}).AssertRedirect(sessions)
 	late.Get(sessions).AssertContains("Sign in to open your invite link")
 	authtest.SignIn(late.Session, late.LoginAccount("fifth"), sessions).AssertRedirect(routes.InvitePath(token))
+}
+
+// Decision 1d of the review of the checked patch. Only a to z are put into
+// capitals. strings.ToUpper also turns the long s (U+017F) into S and the
+// dotless i (U+0131) into I, so a code typed with one of them would open
+// a link. Codes are random, so this test gives the link one that holds
+// both S and I.
+func TestCodeWithLettersThatLookLikeSOrIDoesNotWork(t *testing.T) {
+	g := newTeam(t)
+	g.maya.Post(routes.BoardInviteLinksPath(g.Market.ID), inviteForm(t, g.maya, g.Market, 3)).AssertRedirect(landingOn(g.Market))
+	const token = "INVITESIGNINVITESIGNINVITE"
+	if _, err := g.maya.DB().ExecContext(g.maya, "UPDATE invitations SET token = $1 WHERE board_id = $2", token, g.Market.ID); err != nil {
+		t.Fatal(err)
+	}
+	ana := newcomer(g, "third")
+	ana.Get(routes.InvitePath(token)).AssertContains("Join " + g.Market.Name)
+
+	for _, code := range []string{
+		strings.Replace(token, "S", "ſ", 1),
+		strings.Replace(token, "I", "ı", 1),
+		strings.Replace(strings.ToLower(token), "s", "ſ", 1),
+		strings.Replace(strings.ToLower(token), "i", "ı", 1),
+	} {
+		if got := models.InviteTokenInCapitals(code); strings.Count(got, "ſ")+strings.Count(got, "ı") != 1 {
+			t.Errorf("InviteTokenInCapitals(%q) = %q, want the long s or dotless i left as it is", code, got)
+		}
+		assertLinkDoesNotWork(t, ana.Get(routes.InvitePath(code)), g.Market)
+		assertLinkDoesNotWork(t, join(ana, code), g.Market)
+	}
+	if j, _ := joinCount(t, g, g.Market); j != 0 {
+		t.Fatalf("a code with a long s or dotless i let %d people join", j)
+	}
 }
 
 // Decision 7 of the review of pull request 11, piece r4. The link field

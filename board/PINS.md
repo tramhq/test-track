@@ -149,6 +149,11 @@ env -i ADDR=127.0.0.1:3001 ./board
 env -i ADDR=127.0.0.1:3002 ./board
 ```
 
+A fresh database has no boards, and Board has no page that makes one, so
+the accounts you add see none. Start the built program on a copy of a
+`tram.sqlite3` whose boards have a manager who can sign in to it, or use
+the two `tram dev` commands above with the demo data.
+
 The process that saves a change still signals its own pages at once. Every
 other process with a **My pins** page connected reads the new rows every two
 seconds and signals its own pages. A rename, a move, a pin, a removal, a
@@ -284,8 +289,9 @@ loaded, and not at the refused number. The sentence gives the rule.
 
 Two managers of one board can have **Boards** open at once. If one makes
 or replaces the link, the other's **Create invite link** or **Replace
-link** saves nothing. The same happens to a second press of the button,
-or the form sent again, because the first press changed the link. The
+link** saves nothing. The same happens when the same form is sent again,
+because the first send changed the link. That can be a press after the
+first answer never arrived, or the same page sent from a second tab. The
 **Boards** page comes back with status 409, the link as it is now and
 this sentence at that board's form: "This board’s invite link had changed
 by the time this was sent. This press saved nothing. The link shown here
@@ -384,10 +390,11 @@ db:migrate` in development, then start them again. `go tool tram
 db:status` in this folder, with `DATABASE_URL` set to a copy of the file,
 lists the versions still pending.
 
-Only someone who ran `aca152e`, this branch's first commit of the link,
-can have a database with `20261214090000` and without `20261214190000`.
-That commit never reached `main`. A database from `main` gets both
-migrations in one run.
+A database with `20261214090000` and without `20261214190000` comes from
+a build of this branch from before the second migration existed, or from
+a migrate that stopped between the two. No build with the first alone
+reached `main`. A database from `main` gets both migrations in one run
+that finishes.
 
 A link that people joined through before `20261214190000` keeps working
 and keeps its count. Those people stay members, but the link does not
@@ -424,7 +431,9 @@ such as the error pages above. They do not open a browser. With the
 Boards page's script removed the field shows a path instead of the whole
 address, and what a browser does with the return cookie across sites is
 not tested. A code made from the clock instead of `crypto/rand` looks the
-same to a test.
+same to a test. On SQLite the read before a join always decides, so no
+test reaches the answer a join gives when the write step then finds the
+link full or gone.
 
 The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
 check the card's current board. Losing access hides a saved pin until access

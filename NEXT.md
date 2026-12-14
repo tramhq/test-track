@@ -154,17 +154,20 @@ review](trials/invite/reviews/pr7/README.md) says where the answers
 stand. Everything the trial's agents worked in was outside this
 repository. [One page](trials/invite/rebuild.md) makes it again.
 
-**`board/invite` holds the invite link in Board, built and not yet
-reviewed as a whole.** [Next step](#next-step) says what the branch is
+**`board/invite` holds the invite link in Board and is pull request
+11, reviewed twice.** [Next step](#next-step) says what the branch is
 for. It holds copy B's link, a code review of it by two agents, [the
 Lead's fourteen decisions on that review](trials/invite/reviews/code/README.md)
-and a build of all fourteen that passes Board's own checks. Still to
-do before it merges, in order: run [the quiet run](trials/quiet/README.md#run-it)
-and the older replays on it, one at a time on a quiet machine; open
-its pull request; have a blind reviewer read the new code and another
-run it on two processes, with a database the earlier build made;
-answer them; take `main` in. Read its commits, and its pull request if
-it has one, before you do anything to it.
+and a build of all fourteen. Three more agents then reviewed the pull
+request. [The Lead's nine decisions on their points](trials/invite/reviews/pr11/README.md)
+are built, and a second agent checked that build in a clone of its
+own. A last small build, two tests and four guide corrections, has
+been checked by the Lead alone. Still to do before it merges, in
+order: run [the quiet run](trials/quiet/README.md#run-it) and the
+older replays on the final code, one at a time on a quiet machine;
+take `main` in; read the hosted checks on the final commit; merge
+with the block in [the Lead's instructions](AGENTS.md). Read its
+commits and its pull request before you do anything to it.
 
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
 It held the plans for the next two trials, written before either
