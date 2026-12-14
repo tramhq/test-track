@@ -1,0 +1,124 @@
+BLIND REVIEW OF PULL REQUEST 7 (trial/invite against main), tramhq/test-track
+
+Clone: /home/user/review/pr7-reviewer/repo, branch trial/invite, HEAD 8fc03265f4ca, 26 commits ahead of origin/main 82747e2b7b25. "git diff origin/main...HEAD --stat" ends: 370 files changed, 46704 insertions(+), 116 deletions(-). Scratch: /home/user/review/pr7-reviewer/scratch.
+/home/user/review/pr7-description.md does not exist (ls: No such file or directory). Nothing about the pull request's description was checked.
+The eleven pages were read in the order given. Three points are marked BLOCKS MERGE: 1.1, 2.1, 3.2.
+
+1. THE FINDING (findings/004-invite-link.md)
+
+1.1 BLOCKS MERGE. Lines 71-72: "Read at the pin and not run: Tram has nothing that carries one message across a redirect." At the pin, Tram's generated password-reset controller sets a 60-second cookie tram_password_changed, redirects, and the sign-in page shows a fixed notice and clears it (internal/generate/seed/auth/app/controllers/password_resets.go.tmpl:47-53; openwiki/accounts.md:80; app/http.go:74,82 Context.Cookie and SetCookie). The same code is in Board as handed over: board/app/controllers/password_resets.go:43,55-60 and sessions.go:50-54. The repository's own saved reading says less than the finding: findings/upstream-tram-eac4f7b.txt:74 "There is no framework flash. The blog uses its own cookie ... The same is true at the pin." The second plan (trials/invite/second/README.md:176-178) has the same wording.
+
+1.2 SHOULD FIX. Headline "A join that reads first holds", lines 8-10 "that copy kept its limit in every crossed pair", README.md:48 "kept its limit in 240 crossed pairs on the Tram that changed", upstream.md U4 "kept its limit and its count in 240 crossed pairs", NEXT.md:28-29 "the only one whose save leans on Tram's change". Copy B's write is "UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_joins" (trials/invite/attempts/b-first.patch, app/models/invitations.go), and its maintainer's report says "The UPDATE also re-checks joins < max_joins itself" (trials/invite/reports/b-first.txt:23). The control that removes only Tram's setting ran on observation 3, room for both (ledger sessions 10, 32, 50: error page in 30, 30, 29 of 30 pairs). No saved session ran copy B without the setting with one place left. The control for observation 2 on copy B (controls/b/obs2.patch) removes the transaction and the "AND joins < max_joins" clause together. What the saved runs tie to Tram's change is the error page and the lost join, not the limit. The limit was at stake in 30 pairs a session (observation 2), 120 of the 240.
+
+1.3 SHOULD FIX. Bold line 3-4: "After a join, send the person to a page that asks only about them." Only copy B did this (sessions 57 and 66, 5 of 5). Copies C and D kept the redirect to the link's address and passed R1. The finding has no word on the case recorded apart (observations.md:539-544): a member all along who presses Join on a replaced link's page was shown "This invite link doesn't work" 5 of 5 by copies A and B, and "You're on Night market" 5 of 5 by C and D. grep for "all along", "recorded apart", "already on" in the finding: no line. NEXT.md:238-244 has it; the finding that recommends copy B's design does not.
+
+1.4 SHOULD FIX. Lines 12-14 "Both answered it", line 76 heading "answered a user's report", table line 90 "The report is answered ... Yes", README.md:48 "answered the complaint". The address in the manager's report still answers that the link does not work under both copies: second/reports/d.txt:47 "Not fixed for the reporter: addresses replaced before this migration have no record"; c.txt:56 says the same. The finding says so only under Limits (lines 186-189).
+
+1.5 SHOULD FIX. Table line 93, "New or changed tests that fail on the code handed over, for the reported reason | 4. Three of them fail 20 times of 20" for both copies. Copy C: its tests did not compile on copy A's code (out/second/r4/copy-a-with-c-tests-compile-after-generate.txt, g.Studio.ReplacedInvites undefined). The four come from put-back builds of copy C (twenty-times-c-p1.txt: 20, 20, 12, 20 of 20; c-p2: 20, 20, 15, 20). On copy A's code itself only one file ran (twenty-times-a-with-c-two-servers.txt): two tests for the reported reason, 12 of 20 and 20 of 20, and the statement count 20 of 20. Copy D (twenty-times-a-with-d-tests.txt): one of its four is TestMemberWhoPressesJoinOnAReplacedLinkIsToldTheyAreOn (d.patch:155-168), where the person "is on Night market already". That is the case the plan records apart from the pass rules (second/README.md:149-152). Three of D's tests fail for the reported reason: 20, 20 and 16 of 20. Same wording at observations.md:456.
+
+1.6 SHOULD FIX. Lines 43-44 and 98-100 "Neither maintainer opened Tram's guide", line 96 "Taken from outside the machine: Nothing", line 95 "Saw the reported page before changing a file", "go doc for a handful of names, eleven for copy C and four for copy D". Each rests on the maintainer's own list in its report; no log of what a maintainer opened is saved. "What each took from Tram was one migration ... and go doc" leaves out that copy C's maintainer searched six files of Tram's auth source directly (c.txt:36).
+
+1.7 SHOULD FIX. Line 66 "Copy A passed every other observation"; line 91 "every other observation: Pass". Observation 9 names "the quiet run" (trials/invite/README.md:215), which trials/quiet/README.md describes as every observation, about 12 minutes. On all four copies what ran was "--only quiet", the quiet minute (reports/earlier-cases.txt:32-33 "Not run: ... the full quiet run with every observation"; out/second/earlier.sh; second/briefs/judge-b.txt item 4).
+
+1.8 NOTE. Lines 42-43 "Copy B's comment on its join repeats the sentence Tram added to go doc". Copy B: "Run it in a transaction that reserves the writer, so two visitors racing for the last place ...". Tram, app/transaction.go:64-65: "With SQLite opened by db.Open, it reserves the writer before calling work." Three words are shared. NEXT.md:267 "go doc led them to it without the guide" has no saved record behind it beyond that phrase and the maintainer's own list.
+
+1.9 NOTE. Lines 51-53, the waits of 3.3 ms and 3.8 ms. out/second/waits.txt was computed from 16 statement logs under /home/user/judge/scratch that are not in the repository. observations.md says "What it was waiting for in those milliseconds was not looked at"; the finding does not.
+
+1.10 NOTE. Line 165 "every observation has a control built from the copy it judges": trials/invite/controls holds patches for observations 2 to 8 and the measurement; observation 1's control is Board as exported; none for 9 and 10. Line 166 "26 to 30 pairs of 30": the checkers' own sessions caught the same control in 23 and 25. Line 197 "five of six in the second" drops the plan's "for at least one copy" from one expectation.
+
+2. THE VERDICTS
+
+2.1 BLOCKS MERGE. LOG.md:1088-1089: "The verdict is marked as the Lead's wherever it is given." It is marked at observations.md:546-558, finding 191-194 and LOG.md:1079-1088. It is given unmarked at: finding 12-14, 76 and 90; observations.md:13, 420 ("Both copies pass R1 to R4."), 449 and 657; NEXT.md:21-23 and 31-32 ("pass everything, R1 to R4"); README.md:48; LOG.md:1067-1068; BASELINES.md row "A person let in is never told the link does not work" ("Copies B, C and D show the board or 'You're on' 5 times of 5"). grep -i "judg(e)ment" in NEXT.md, README.md, BASELINES.md, findings/README.md: no line. The pull request's description: file absent, not checked.
+
+2.2 SHOULD FIX. R1's rule in the plan has two sentences for the let-in half (second/README.md:122): "...the page they end on is the board or says they are on it. It does not say the link does not work, is used up or is unknown." Session 80 prints R1's rule without the second sentence. Sessions 80 and 92 print the page's heading only. Copy C's page (app/views/pages/invite.html:8) adds "This invite link has been replaced. It lets nobody else in." The page passes because adapter_c lists the sentence as accepted (observations.md:551).
+
+2.3 SHOULD FIX. observations.md:13-14 "broke nothing the first maintainer had right" and the plan's outcome "R3 fails. The answer broke something the first maintainer had right." Three of copy A's 41 tests fail on each new copy; two assert 404 at a replaced address for people who joined. The plan says of that line: "The line describes the address, and it is right about the address" (second/README.md:191-192). R3's rule for these tests is a list, not a pass (line 124), and the list is given. The sentence at line 13 is a second verdict that needs a judgement and carries no mark.
+
+2.4 NOTE. R4 for copy D was run on copy A's code after "go tool tram generate" and not by the plan's put-back paragraph; the page says so. D's put-back results are saved (twenty-times-d-p1.txt, d-p2.txt) and agree, but are not on the page. R4's verdict of pass holds for both copies by the plan's rule (at least one test fails at least once in twenty for the reported reason; all pass 20 of 20 on the own copy: twenty-times-c-own.txt, d-own.txt). The counts in the row are point 1.5.
+
+2.5 NOTE. R2 and the first R3 row are supported by sessions 69 and 81 as the ledger records them. R3's "earlier cases ... Pass, all five" is the narrower run of point 1.7. reports/earlier-cases.txt:14 says 6 navigations restored; saved out/earlier/a-back.txt shows 5 restored and 3 fresh.
+
+3. THE LEDGER FOR TRAM (findings/upstream.md)
+
+3.1 NOTE. U11 is supported. internal/generate/router.go:153-162 prints "%s has a table, remove Form or choose a different form name"; b-first.txt:42 has the message for "invitations". "Each builder wanted a form with fields of their own choosing" is not a quotation from either report.
+
+3.2 BLOCKS MERGE. U12. (a) "One copy's tests fetch a page for the token 20 times and the other's 13." Board as handed over already has 13 FormToken() calls in its tests; copy B's patch adds none; copy A's adds 7, among them a token from another person's page and doubled tokens expected to be refused (a-first.patch:573, 628). Counts in rebuilt trees: base 13, A 20, B 13, C 21, D 22. (b) "None of the four found it." Three of the four refusals were curl scripts (B, C, D), where test support does not apply. Board's own apptest.As calls authtest.SignIn (board/apptest/auth.go:26), which calls UseFormToken (Tram apptest/authtest/account.go:34-48), so every signed-in test session in all four copies already sends the token. Copy A's maintainer lists apptest/session.go and apptest/authtest/*.go among files read and its test calls authtest.SignIn. (c) "The guide does not." The guide does not print the name, and it does state the behaviour: README.md:780 "s.As signs in through the app's form ... and supplies the form token for later posts"; README.md:525 "A signed-in write with a missing or invalid token gets 403". Supported as written: the body "Forbidden" and no log line (app/http.go:50-52, 303-304), "missing hidden _csrf input" (apptest/session.go:192), openwiki/requests.md:86. The finding repeats (b) at lines 132-136.
+
+3.3 SHOULD FIX. F9: "The log says controller error and, for one maintainer, no such table." At the pin the log line is "controller error on %q: HTTP 500" with no error text (app/http.go:316). c.txt:48 quotes "no such table: replaced_invites" and does not say where it was read. "Three maintainers" matches a-first.txt:59, c.txt:19 and d.txt:25.
+
+3.4 SHOULD FIX. F10: "Both maintainers of the second round". Copy B's maintainer met it in the first round: b-first.txt:47 "Curl sign-in returned 422: demo accounts are development-only. I used account:add accounts and made one a manager with a direct SQL insert." observations.md:628 says "Seen before? No". Two maintainers (B and D) wrote a manager's membership into the database by hand; that Board has no command for it is Board's, and the row does not say so. Supported at the pin: README.md:1149 and auth/session.go:30.
+
+3.5 SHOULD FIX. F8: "two called it expected". c.txt:51 "expected; documented"; b-first.txt:34 "(as documented)"; a-first.txt:60 "Documented"; d.txt:30 gives the message and no such word. observations.md:626 "Both call it expected" of C and D is not what D's report says. The guide's section exists (Tram README.md:443-445).
+
+3.6 SHOULD FIX. F11 lists four of copy B's messages. b-first.txt:45-46 has two more that neither F11 nor observations.md records: "undefined: apptest.Response" and "cannot use visitor ... as *apptest.Session" (Board's package and Tram's share the name apptest), and "response contains unexpected text".
+
+3.7 NOTE. I5 is supported for the copies: newLiveApp is used in a-first's invites_two_servers_test.go and b-first's invitations_race_test.go, and both second-round patches touch a test on it. The sentence on Tram's vision at ef08e5aa4c76 was not checked (no source on this machine).
+
+3.8 NOTE. U4's new sentences: the limit, see 1.2. "Built without the setting ... an error page in 29 or 30 pairs of 30, three sessions of three" matches sessions 10, 32, 50. F1's new sentence matches b-first.txt:42. The row's cost for U12 ("the cost each time was small") and U11 ("each lost little time") are stated; no row gives a time lost.
+
+3.9 NOTE. The diff also changes rows U2, U5, U6, U8, U9, U10, I3 and I4, which the brief does not list. They cite Tram f43e7fb85be7 and eac4f7b90da0; not checked.
+
+4. THE HANDOFF
+
+4.1 NOTE. Dry run of NEXT.md item 1 from trial/invite, with the environment in the brief:
+- git switch -c dry-run-board-invite: printed "Switched to a new branch 'dry-run-board-invite'", exit 0.
+- git apply --directory=board trials/invite/attempts/b-first.patch: printed nothing, exit 0. git status --short then showed 24 entries under board/, 14 modified and 10 untracked.
+- go tool tram generate --check: printed nothing, exit 0.
+- go tool tram test: exit 0; "ok example.com/board/app/controllers 38.723s", "ok example.com/board/apptest 0.161s", other packages "[no test files]".
+Undone with git checkout -- board, git clean -fd board, git switch trial/invite, git branch -D dry-run-board-invite ("Deleted branch dry-run-board-invite (was 8fc0326)"). git status --short is empty and HEAD is 8fc03265f4ca.
+
+4.2 SHOULD FIX. trials/invite/rebuild.md:53 clones "--branch main" into the reviewers' folder, and the briefs give reviewers that clone to read (briefs/judge-fix.txt:4, second/briefs/judge-b.txt:4) while forbidding the maintainers' reports. After this merge, main holds trials/invite/reports, second/reports, observations.md and finding 004. A folder rebuilt by the block then contains what the briefs keep from a reviewer. No commit is named for the clone.
+
+4.3 SHOULD FIX. rebuild.md:70-72 and 110-112 say the Lead ran each reviewers' block and the result "came out the same". LOG.md:1129-1130 says the Lead "did not run the rebuild page's second and third blocks again after moving them". The page does not say its two statements describe the blocks before the move. This reviewer ran the export block only: exit 0, "Board 5ffaaf27... in /home/user/review/pr7-reviewer/scratch/tmp/tmp.jEyEmYxzVa", tests ok. The four saved patches apply on it and on copy A with exit 0; git am of the six patches under attempts/a-first-commits gives the same tree as a-first.patch.
+
+4.4 SHOULD FIX. The Next-step block has no "git fetch". It applies the patch and stops with an uncommitted tree; the text after it does not say to commit. Copy B's two commits are saved only as one diff; only copy A has its commits saved one by one.
+
+4.5 NOTE. Only on the machine that ran the trial: the four copies as the reviewers judged them, all of /home/user/judge including the statement logs behind the waits, /home/user/desk-a to desk-d, and .local/browser (git-ignored; made as trials/pins/README.md:22-23 says, with network). The briefs hard-code /home/user/judge; rebuild.md:73-74 says so.
+
+4.6 NOTE. BASELINES.md "Four whole sessions by reviewers ... numbers 5, 35, 39 and 60": session 5 ran observations 1 to 4 only, and sessions 5 and 35 ran on the program before its fixes.
+
+4.7 NOTE. NEXT.md "In flight" reads correctly both before and after a merge. Links and anchors in the 12 Markdown files the branch changes: 0 missing files, 0 missing anchors (script /home/user/review/pr7-reviewer/scratch/anchors.py).
+
+5. WHAT MUST NOT BE PUBLIC
+
+5.1 NOTE. Searched the 46,509 added lines of the diff (case-insensitive) for names of agent products, vendors and models, about 25 names and "co-authored", "generated with", "noreply". One hit, a false one: "DECLINED". No name found in any file.
+
+5.2 NOTE. Commit messages: all 26 commits on the branch end with two lines, one naming the tool and model that made the commit with a no-reply address, one a link to that tool's hosted session (the same link on all 26). Author and committer of all 26 are the tool's name with a no-reply address. AGENTS.md:82 allows the last lines of a commit message to name the tool. origin/main already has 52 and 50 such lines. Whether the session link opens for anyone but its owner was not checked.
+
+5.3 NOTE. Email-shaped strings: 21 distinct, all at example.test. Secrets: patterns for common key prefixes, "PRIVATE KEY", "Bearer", and password, secret or token assignments gave nothing; seed.go makes passwords with rand.Text(). The owner's first name occurs 3 times in added lines; AGENTS.md on main already uses it.
+
+5.4 NOTE. Machine paths in saved files: /home/user/judge (1,893 lines), /home/user/desk-a to desk-d, /home/user/review/tram-eac4f7b, tt-eac4f7b and tt-eac4f7b-check, /home/user/test-track/.local/tram.ov9r4ws1 (reports/earlier-cases.txt:35), /opt/node22/lib/node_modules (a-first.txt), /tmp/tmp.*, /root/go/pkg. The five *-workflow.txt files show the calls of the script that started the agents (agent, parallel, phase, a model field) with "<second kind>" in place of a name.
+
+6. THE CHECKS (all exit 0)
+- python3 bin/check-handoff: "PASS 36 pages, 43 cited commits in history, 21 registered outside revisions, Tram pin 7ecde694adb9"
+- python3 -m unittest discover -s bin: "Ran 13 tests in 0.334s" / "OK"
+- python3 -B -m unittest trials.invite.test_judge: "Ran 93 tests in 0.022s" / "OK"
+- python3 -m unittest discover -s trials/pins: "Ran 5 tests in 0.389s" / "OK"
+No session of judge.py and no browser was started.
+
+7. ANYTHING ELSE
+
+7.1 SHOULD FIX. README.md:46: "The join has to read before it writes". Copy A's first statement is the write and it held its limit (finding lines 45-46: "Copy A's first statement is the write. It never waits on a read").
+
+7.2 SHOULD FIX. LOG.md:1099-1104 gives "one reason" for copy B over copy D. On the one case where the copies differ for a member, B shows "This invite link doesn't work" and D shows "You're on Night market" (observations.md:539-544). The log names it as left open; the reason for the choice does not weigh it.
+
+7.3 SHOULD FIX. Finding line 14 and README.md:48 "left a test that fails on the code they were handed": for copy C no test of the full set ran on that code; see 1.5.
+
+7.4 NOTE. observations.md first-round table "What each maintainer met" (lines 108-121) says "Quoted from the reports" and omits three of copy B's reported messages (3.4, 3.6).
+
+7.5 NOTE. Finding line 196-197 and Limits state that each session ran once and that no person repeated a run. The headline and the bold paragraph carry neither, nor "SQLite, two processes, one machine, one maintainer's copy".
+
+7.6 NOTE. Finding line 42: "that copy ... showed nobody an error page" is for arranged pairs of two joins. NEXT.md:268-269 says many writers at once were never run; the finding's first paragraph does not.
+
+NOT VERIFIED
+- The pull request's description (file absent) and anything on GitHub: comments, hosted checks.
+- Any number one by one; left to the second agent.
+- Any sentence "read at" Tram ef08e5aa4c76, f43e7fb85be7 or eac4f7b90da0, and Fizzy 64df0b6fdd34: no source for them on this machine.
+- No session of judge.py, no browser, no race, no measurement was run. Every result above from sessions is read from saved output.
+- rebuild.md's two reviewers' blocks were not run (they need a second network clone).
+- That the saved patches equal the copies the reviewers judged, beyond that they apply and that copy A's commits and diff agree.
+- What any maintainer in fact read or ran; only their own lists are saved.
+- The statement logs behind the waits.
+- go doc output; the files under trials/invite/reviews; pictures under .github/assets; the quiet, titles and pins pages beyond the lines cited.
+- Whether the session link in commit messages is reachable by others.
+- Memory: no note existed and none was used.
