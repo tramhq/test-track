@@ -1,0 +1,119 @@
+Review of the merge block under step 6 of "How a change reaches main" in AGENTS.md at decf83cd5eb6, done by an AI coding agent
+
+How it was run: everything ran in /home/user/pr9/round2/merge. There is a bare stand-in remote (remote.git), whose main is the real origin/main c53c960 and whose handoff/addresses branch is decf83c. Clones of it are named c1 to c13, plus cs, ci, cj, cu and setup. Before every run, `git remote get-url --push origin` printed /home/user/pr9/round2/merge/remote.git. Nothing was pushed to github.com. The repo clone's push URL is DISABLED-no-push.
+
+A stand-in named gh, at /home/user/pr9/round2/merge/stub/bin/gh, was put first on PATH for every run. `command -v gh` printed that path. It answers `gh api <path> --jq <expr>` by running jq 1.7 with the block's own expression over a JSON file chosen with GH_STUB_ANSWER. Those files are saved real answers from `gh api repos/tramhq/test-track/commits/<sha>/check-runs` (decf83c, all success; 9b17197, one failure), or copies of them with one field changed. I confirmed that the real gh evaluates a null the same way: `gh api repos/tramhq/test-track --jq '[.mirror_url,"success"]|unique|join(" ")'` printed " success" with a leading space.
+
+The block was copied byte for byte from AGENTS.md into /home/user/pr9/round2/merge/block.template, and only the two names were filled in. Each clone pinned the invented address 4100001+standin@users.noreply.github.com, with user.useConfigOnly true and, locally, commit.gpgsign false and push.negotiate false. Address checking needs PR 9's bin/check-handoff, so wherever it mattered the PR branch came after PR 9.
+
+1. WRONG ON MAIN. A local ref named `origin/main` makes the block merge onto an old main, and the push still succeeds as a fast-forward. The ref can be a branch made by a typo (`git branch origin/main ...`) or a tag. Git resolves `refs/heads/origin/main` and `refs/tags/origin/main` before `refs/remotes/origin/main`. In the stand-in, main had moved on to 343ffb7, the merge of a PR #20. PR B was branched from 343ffb7. The checkout held `refs/heads/origin/main` at the old c53c960. Output:
+   `warning: refname 'origin/main' is ambiguous.` (three times), `test success = success`, then `343ffb7..e4baabc  HEAD -> main`, rc=0.
+   Remote main: `e4baabc parents=c53c960 568846a Merge pull request #21`. Its first parent is not the main it replaced. The first-parent history now goes e4baabc then c53c960 and skips the #20 merge. The files are right (the tree test passed). The parents are not old main plus the branch's last commit. A tag named origin/main resolves the same way: `git rev-parse origin/main` printed a warning, then c53c960a32ce.
+
+2. WRONG ON MAIN (address). The push can carry tags, and bin/check-handoff reads no tags. With `push.followTags true`, which is a common global setting, `git push origin HEAD:main` also pushes any annotated tag that points into the pushed history. The checkout had a tag review-mark on the branch's commit, made with `tagger Mara <mara@mail.internal>`. Output: `PASS 37 pages...`, then `c53c960..69fd3cf  HEAD -> main` and ` * [new tag]  review-mark -> review-mark`, rc=0. The remote now holds `refs/tags/review-mark tag <mara@mail.internal>`. The check reads only the commits under HEAD (history() in bin/check-handoff), so it cannot see this. This is also something on main's remote beyond one merge commit (point 1 of the task).
+
+3. WRONG ON MAIN (checks). The gate is `[.check_runs[].conclusion] | unique | join(" ")` = success. It passes whenever every check run that exists and appears on the first page succeeded. Results with real-shaped answers, one fresh clone each:
+   - real-9b17197 failure: rc=1, `test 'failure success' = success`, main unchanged
+   - in_progress: rc=1, `test ' success'`
+   - queued: rc=1, `test ' success'`
+   - cancelled, skipped, neutral, timed_out, action_required, stale: each rc=1, main unchanged
+   - no runs at all: rc=1, `test '' = success`
+   - one of the five jobs missing (4 runs, all success): rc=0, main MOVED
+   - total_count 35 with 30 successes on page 1 (the failure on page 2): rc=0, main MOVED. The block passes no --paginate. GitHub's default page size of 30 is stated from the API's documented behaviour, not observed.
+
+   So "never ran" goes through whenever the job has no check run on that commit. In this repository that happens if a PR edits or removes a job in .github/workflows/check.yml: the pull_request event runs the PR's own workflow file, and the block compares against no list of expected check names. I reasoned this and did not run it on GitHub. Commit statuses (the /status API) are not read at all. Today this repository has none: `/commits/<sha>/status` gave "pending 0" for decf83c, 9b17197 and 863b5b6.
+
+   Real API states found in history: I checked all 68 head commits that have Actions runs, and only conclusion "failure" ever occurs besides success (3a917e1, 863b5b6, 9b17197, d39f357). Cancelled, skipped, in_progress, queued, timed_out, neutral, action_required and stale were made by editing a real answer. Their API shapes were reasoned, not observed.
+
+4. FALSE: "The merge is made on no branch, so a stop leaves nothing to undo."
+   - Signing fails (local commit.gpgsign true, gpg.ssh.program /bin/false). The global config on many machines, this one included, sets commit.gpgsign=true. The merge stops with `fatal: failed to write commit object`, rc=128. MERGE_HEAD is present, there are 16 staged entries, and HEAD is detached at c53c960. Running the block again, as the page says, stops at once at `test -z 'M  AGENTS.md ...'`, rc=1, and `git status` says "All conflicts fixed but you are still merging." Nothing in the page mentions `git merge --abort`.
+   - Run from a subdirectory (board/): the merge is made, then `python3: can't open file '.../c11/board/bin/check-handoff'`, rc=2. The checkout is left with no branch at an unpushed merge daceeb9, and the branch it was on (my-work) is no longer checked out.
+   - A stop after the push leaves local main not updated (see 5).
+   - A rejected push leaves a detached, unpushed merge. In c12, with another PR pushed first, the result was "no branch at 6f51595".
+   - With no pinned address and useConfigOnly, the merge stops before it starts (`Committer identity unknown`, rc=128) and leaves the checkout clean but detached at c53c960. So that case does leave nothing to undo apart from the detached checkout.
+
+5. FALSE and WRONG ON MAIN: "Run the block again from its top", together with the merge-base bullet, merges the same pull request twice after any stop that comes after the push.
+   - Local main held one unpushed commit. The push succeeded (`c53c960..8389d2c HEAD -> main`), then `fatal: Not possible to fast-forward, aborting.`, rc=128.
+   - Running it again stops at `git merge-base --is-ancestor origin/main decf83c...`, rc=1.
+   - The bullet says to merge origin/main into the branch, push and start again. I did that: I merged main into handoff/addresses and pushed it, cleared the local note with `git reset --hard origin/main` so the first test passes, and ran the block, rc=0. Remote main:
+     `a30a877 parents=8389d2c 3a6808c Merge pull request #9`
+     `3a6808c Merge main into handoff/addresses`
+     `8389d2c parents=c53c960 decf83c Merge pull request #9`
+   - The same thing starts when two people run the block for the same PR at once. Both made the identical commit a9f0c1a. One got `! [remote rejected] HEAD -> main (failed to update ref)`, rc=1, although main was right. That person is left with the same misleading stop.
+   - The page does not say how to tell "main moved" from "this PR is already in main".
+
+6. LEFT TO UNDO (silently). A local ignored file gets overwritten. `.local/` is in .gitignore. A branch that tracks `.local/capture.txt` (added with `add -f`) was merged in a checkout that had its own ignored .local/capture.txt. The status before was empty (only `!! .local/` with --ignored). Result: rc=0, and the file now holds "from the branch". The local content is lost, and no message says so.
+
+7. NOTE: branch names reach the shell unquoted. `git check-ref-format --branch` accepts `x$(id)`, `a;b`, `a&b`, ``fix`id` ``, `a|b` and `a'b`. With branch `demo$(id>&2)` filled in, the trace shows `++ id`, then `uid=0(root) gid=0(root) groups=0(root)`, then `+ branch=demo`, and the run stops at rev-parse with rc=128. Whatever the name contains runs before anything else. Whether GitHub accepts such branch names was not checked.
+
+8. NOTE: the address check that runs is the merged tree's own bin/check-handoff, which is the PR's version.
+   - Overrides are caught before the push when PR 9's check is in the tree: GIT_COMMITTER_EMAIL, GIT_AUTHOR_EMAIL and GIT_CONFIG_COUNT/KEY/VALUE user.email (set to mara@mail.internal) each stopped at `python3 bin/check-handoff` with "holds an address ... in its committer line/author line" and FAIL, main unchanged.
+   - A branch named from-mara@mail.internal, after PR 9, stopped with "holds an address ... in its message", main unchanged.
+   - The same branch based on c53c960, whose check-handoff has no address check, was pushed: remote main `1d462da Merge pull request #23 from tramhq/from-mara@mail.internal`.
+   - So a PR that weakens bin/check-handoff or bin/addresses-accepted.txt weakens the block's own check too. EMAIL=mara@mail.internal had no effect while user.email was pinned (rc=0, pinned address used).
+
+9. NOTE: a branch already in main finishes with success and makes no merge. With branch=main: `Already up to date.`, `Everything up-to-date`, rc=0, main unchanged. The block's success does not show that a merge commit was made.
+
+10. Each sentence of the prose:
+    - Step 6, "Make that merge commit in a checkout and push it. GitHub then shows the pull request as merged." Not checked: nothing was pushed to GitHub.
+    - "The block stops at the first line that fails": TRUE when the block is run alone under sh, bash, dash -i and bash -i (see 11). It does not stop when joined with && or ||.
+    - "nothing leaves the checkout before its push": TRUE for commits (no push before `git push`). The gh call sends the head hash to GitHub, which is a read. With followTags, the push also sends tags (point 2).
+    - "It prints each line as it runs it, so the last line printed is the one that stopped it": FALSE as written. The commands' own output comes after the trace line. For example, after `+ python3 bin/check-handoff` come the FAIL lines, and after `+ git merge --ff-only` comes `fatal: Not possible to fast-forward`. Under dash the trace drops quoting (`+ test failure success = success`, `+ test -z `). The last line that starts with "+" is the one that stopped it.
+    - "The merge is made on no branch, so a stop leaves nothing to undo": FALSE (point 4).
+    - "Run the block again from its top": FALSE after a stop that comes after the push (point 5).
+    - "Never force the push": nothing to test. No run needed a force.
+    - "joined to another command with &&, a shell no longer stops it at a failing line": TRUE. With `) && echo joined-next` and a failing check, both bash and dash printed `+ test 'failure success' = success` and then pushed (`c53c960..046b708`, `c53c960..3f1d16c`), rc=0. `) || echo "block failed"` does the same under bash (pushed `c53c960..fbb2f33`, rc=0). The page names only &&. Piping into `| tee` keeps the stop but reports status 0 (`piped-status=0`, main unchanged).
+    - "merge-base stops it when main has moved since the branch last took it in": TRUE. It also stops when this PR is already merged (point 5), and the advice that follows is wrong for that case.
+    - "The first test after it asks GitHub whether every hosted check on the branch's last commit succeeded": FALSE (point 3). It reads only existing check runs, only the first page, and no statuses. The repository name is fixed as tramhq/test-track whatever origin is.
+    - "One still running stops the block": TRUE. in_progress and queued both give " success", rc=1. Real gh evaluates a null the same way.
+    - "With main inside the branch, the merge holds exactly the files of the branch's last commit ... The second test confirms it": TRUE in every run. It holds when the ambiguous-ref parent is wrong (point 1) and does not catch that case. "Which are the files those checks ran on" holds only as long as main is never rewound. That was reasoned, not run on GitHub.
+    - "The hosted checks run once more on main after the push": TRUE as configured. check.yml has `push: branches: [main]`, and the real run list has 11 "push main Test Track checks" runs.
+
+11. Shells. Only dash (/bin/sh), bash and `script` are installed. There is no zsh, ksh, busybox or fish.
+    - The success run under dash, bash --posix and bash: rc=0 each time, one merge on main, and the checkout ends on main.
+    - The traces differ only in quoting: dash prints `+ test -z ` and an unquoted gh expression, while bash prints `++` for command substitutions and quotes arguments.
+    - Pasted into an interactive shell (block piped into `script -qec "bash --norc --noprofile -i"` and `script -qec "dash -i"`): with the failure answer, both stopped at the test and main was unchanged. With the success answer, both pushed. In all four, the shell survived the stop: it printed "AFTER-BLOCK status=1 shell still running" or "status=0".
+    - fish and tcsh would not parse the block. That is reasoned only.
+
+12. NOTE: what reviews/pr9/lead-standin.sh does not cover. I read it after my runs.
+    - Its gh is `cat "$GH_SAYS"` of a fixed string. The block's endpoint, its jq expression, real API JSON and pagination are never tried.
+    - It tests only "running" and "none". Failure, cancelled, skipped, a partial set of runs, a second page and commit statuses are not tried.
+    - It runs only under sh, with GIT_CONFIG_GLOBAL=/dev/null. That hides global settings such as push.followTags and commit.gpgsign (points 2 and 4).
+    - It has no ambiguous origin/main ref (point 1) and no annotated tags.
+    - It does not test env or config address overrides, or a branch-name address in the merge message. Its case I sets the variables to a no-reply address.
+    - It does not test branch names with shell syntax, a signing failure that leaves a half-made merge, a run from a subdirectory, an overwritten ignored file, two people merging the same PR at once, or a branch already in main.
+    - Its case G records rc=128 after the push but does not then follow the page's "run again" and merge-base advice, which produces the double merge (point 5). It does not test `||` or interactive shells.
+
+Not checked
+- Anything on GitHub itself: whether a pushed merge marks the PR merged; what the real API returns for cancelled, skipped, timed_out, neutral, action_required, stale, queued or in_progress check runs (none in this repository's history, so I edited real answers); whether a PR that edits check.yml really produces fewer check runs; GitHub's page size and the >30 case; whether GitHub accepts branch names with `$()`, `;` or `@`.
+- How GitHub's merge button sets the address.
+- A clone whose origin is a fork. The block asks tramhq/test-track about checks but fetches from and pushes to origin. That is reasoned only.
+- status.showUntrackedFiles=no hiding untracked files from the first test.
+- Hook-driven changes (pre-merge-commit, prepare-commit-msg, pre-push).
+- zsh, ksh, busybox and fish: none is installed.
+- A checkout on another branch: every success run ended on main. I did not record that the user's own branch stayed as it was.
+
+Commands
+(B=/home/user/pr9/round2/merge. The helpers are in $B/lib.sh: fresh_remote, newclone, block and guard. guard prints `git remote get-url --push origin` and refuses unless it is a local directory.)
+- Setup: the five commands from the task into $B/repo. Then `git init --bare --object-format=sha256 $B/remote.git`, `git symbolic-ref HEAD refs/heads/main`, and `git -C $B/repo push $B/remote.git origin/main:refs/heads/main decf83c...:refs/heads/handoff/addresses`.
+- Real API reads:
+  - `gh api repos/tramhq/test-track/commits/<sha>/check-runs` for decf83c and 9b17197, saved to $B/stub/answers/; `.../status`
+  - `gh api --paginate 'repos/tramhq/test-track/actions/runs?per_page=100'`, with the head shas saved to $B/runs/real-run-shas.txt
+  - the gojq null test above
+- Stand-in gh ($B/stub/bin/gh): `exec jq -r "$expr" "$GH_STUB_ANSWER"`, with every call logged to $B/runs/gh-calls.log. The answer variants were made with jq edits of the real decf83c answer: in_progress.json, queued.json, cancelled.json, skipped.json, neutral.json, timed_out.json, action_required.json, stale.json, one_never_ran.json, none.json and page1_of_35.json.
+- Filled blocks: $B/runs/block-9.sh (9, handoff/addresses), block-21.sh, block-22.sh, block-23.sh, block-24.sh, block-25.sh, block-26.sh and block-27.sh. Each was run as `bash <block> > $B/runs/<case>.out 2>&1` in a fresh clone after guard.
+- Outputs, all in $B/runs/:
+  - base.out
+  - m-<answer>.out (the check matrix)
+  - ambig.out (point 1)
+  - tags.out (point 2)
+  - env-committer.out, env-author.out, env-cfgenv.out, env-emailvar.out, branchaddr.out (point 8)
+  - branchsubst.out (point 7)
+  - noident.out, noident2.out, sign.out, sign2.out, subdir.out (point 4)
+  - ahead.out, ahead2.out, ahead3.out, conc-a.out, conc-b.out, same-a.out, same-b.out (points 4 and 5)
+  - ignored.out (point 6)
+  - uptodate.out (point 9)
+  - shell-*.out, inter.out, joined-bash.out, joined-dash.out, or.out (points 10 and 11)
+- Changes: none to the repository or to any machine or global Git setting. Global settings were hidden only for single runs, with GIT_CONFIG_GLOBAL=/dev/null in that run's environment. One file I had written to the session scratchpad (the run sha list) was moved into $B/runs/.
+
+For memory: nothing new learned about the user. The snapshot held no notes.

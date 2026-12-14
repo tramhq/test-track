@@ -1,0 +1,197 @@
+The script that started the build of the third round's decisions on pull request 9 and its check, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder and given the commit ac7abb0.
+Where the script named a model for an agent, the name is replaced here by <second kind>. Nothing else is changed.
+
+export const meta = {
+  name: 'pr9-third-round-build',
+  description: 'Two agents build what the Lead decided on the last check of pull request 9, one the address check and one the merge block; a fresh agent then applies each patch in its own clone, runs everything and takes each fix out to see a test fail',
+  phases: [
+    { title: 'Build', detail: 'one agent builds decisions C1 to C9 on the address check, one builds B1 to B10 on the merge block; each hands back a patch', model: '<second kind>' },
+    { title: 'Verify', detail: 'a fresh agent per patch, in a clone of its own, with the decisions and the patch and nothing the builder said', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const ROOT = '/home/user/pr9/third'
+
+const START = (folder) => `Start like this, and work only inside ${ROOT}/${folder}:
+
+  mkdir -p ${ROOT}/${folder} && cd ${ROOT}/${folder}
+  git clone https://github.com/tramhq/test-track repo && cd repo
+  git checkout -q --detach ${COMMIT} && git switch -c build
+  git remote set-url --push origin DISABLED-no-push
+  git config user.name "Test Track builder" && git config user.email noreply@anthropic.com && git config user.useConfigOnly true && git config commit.gpgsign false
+  python3 bin/check-handoff | tail -1        # must end in PASS
+  python3 -m unittest discover -s bin 2>&1 | tail -3`
+
+const COMMON = `Rules.
+* Push nothing and write nothing to github.com. Reading public pages of the repository is fine.
+* Use invented people and addresses only. The stand-in for an address that could reach an inbox is mara@mail.internal, as the existing tests and scripts use it. Nothing the check prints may hold it. Do not write it in a commit message of your clone: the check reads those.
+* Write code and pages in the style already there: short functions, comments that say why, plain short sentences, no slogans.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in the public repository as you wrote it, so name no AI product, model or vendor in it. Say "an AI coding agent". Do not guess anyone's pronouns: write "the Lead", "Drew", "the reviewer", "they".
+* Other agents are working on the same machine in other folders. Leave every folder but your own alone, and stop only programs you started. If a run fails on a timeout, run it once more before you believe it, and say that you did.
+* Python's standard library and POSIX shell only. Install nothing.`
+
+const CHECK_BUILD = `You are changing a Python program in the public repository https://github.com/tramhq/test-track. The program is bin/check-handoff. Among other things it reads every commit of the history and fails when one holds an address that could reach someone's inbox, and it asks who the checkout would commit as. A reviewer read its last build and returned defects. The project's Lead has decided what to do about each. You build those decisions.
+
+${START('check')}
+
+Read these first: reviews/pr9/round-3.md (the decisions; the section "Where this stops" and the table "The address check" are yours), reviews/pr9/last-check.txt (the reviewer's return, with the exact inputs for every numbered item), bin/check-handoff, bin/test_check_handoff.py, reviews/pr9/lead-breaks.py, reviews/pr9/lead-replay.sh, and in AGENTS.md the one paragraph that starts "[bin/check-handoff](bin/check-handoff) enforces the parts a program can see".
+
+Build decisions C1, C2, C3, C5, C6, C7, C8 and C9 as that page states them. C4 gets no code.
+
+You may change these and no other file: bin/check-handoff; bin/test_check_handoff.py; reviews/pr9/lead-breaks.py; reviews/pr9/lead-replay.sh; and in AGENTS.md only the one paragraph named above. Do not touch LOG.md: the Lead has already written its correcting entry.
+
+What must hold when you are done.
+* C1: items 36 to 41 and 43 of last-check.txt fail the check. "https://user@host.tramhq.dev/path", "ssh://git@host.tramhq.dev/owner/repo.git" and "//mara@mail.internal" pass. Say in your return what a sign-in part with a colon in it ("https://user:word@host.tramhq.dev/") does before and after your change.
+* C2: items 30 to 35, 42 and 44 to 46 fail. "git@github.com:tramhq/test-track.git", "git@gitlab.com:org/repo" and "deploy@build.tramhq.dev:srv/app.git" pass. "scp notes.txt ana@backup.tramhq.dev:dir/notes.txt" now fails and "scp notes.txt ana@backup.example.test:dir/notes.txt" passes.
+* C3: items 47 and 48 fail, in a message, in an author name and in user.name. "pkg@1.2.10", "golang.org/x/tools@v0.21.0", "@scope/pkg@1.2.3" and "pkg@1.2.3-beta.1" pass.
+* C5: items 79, 80 and 81 print no address. For 81 run the program as another user as the reviewer did (setpriv or the like), and also make a test that needs no other user, for example by making reading fail inside the test. No input may end in a Python traceback: show that an error nobody foresaw prints one line through the masking, without the error's own words, and exits 2.
+* C6: a test for each of M28, M04, M16, M21, M22, M23, M01, M02, M03, M11 and M15 as last-check.txt describes them, or for what replaces the piece if you rewrote it. For the pieces C2 and C3 rewrite, tests that fail when the colon test, the end-in-.git test, the name-is-git test or the begins-with-a-digit test is taken out. For each new test: take the piece out, run the test, keep the last lines of the failure, put the piece back.
+* C7: both cases of item 29 give the default answer under LC_ALL=C PYTHONUTF8=0, each with a test that runs the program under that setting.
+* C8 and C9: the program's opening lines and the one paragraph of AGENTS.md say what the page decides, and nothing more than you saw the program do. Keep the paragraph one paragraph, in the page's voice, and not longer than it is now by more than about a third. It must still name every other thing the check fails on (the list in its second sentence), since that is true and tested. It names the three shapes that pass on purpose and GITHUB_ACTIONS, says that it also takes some things for addresses that are not and gives two or three examples, and replaces "never prints the address" and "It catches an accident and not a disguise" as C9 says.
+* Nothing in your change opens a way that was shut: run the whole existing test file, and every input of the earlier rounds that reviews/pr9/lead-replay.sh replays still ends as that script expects.
+* Every commit of this repository's real history still passes: \`python3 bin/check-handoff\` in your clone ends in PASS. If a commit that is already in the history fails after your change, stop, do not add it to bin/addresses-accepted.txt, and say which commit and which rule in your return.
+* reviews/pr9/lead-breaks.py gains an entry for each guard you add or rewrite, and \`python3 reviews/pr9/lead-breaks.py bin/check-handoff\` ends with no break that survived and no entry without a match.
+* reviews/pr9/lead-replay.sh gains a section for this round with one line per item of last-check.txt numbered 15, 16, 29 to 48 and 79 to 81, saying what the check at ${COMMIT.slice(0, 7)} did and what it does now. Run it as its first lines say, with a new empty work folder under ${ROOT}/check and absolute paths, and keep its whole output in ${ROOT}/check/replay.out. Count the outputs that held the address.
+* The tests pass in three settings. Run each and keep the last lines:
+    python3 -m unittest discover -s bin
+    LC_ALL=C PYTHONUTF8=0 python3 -m unittest discover -s bin
+    unshare --uts sh -c 'hostname box.example.test && python3 -m unittest discover -s bin'
+
+${COMMON}
+
+When done, commit in your clone and write the change as one patch:
+
+  cd ${ROOT}/check/repo && git diff --binary ${COMMIT} HEAD > ${ROOT}/check/check.patch && sha256sum ${ROOT}/check/check.patch
+
+Return plain text in these parts.
+1. "Built": one entry for each of C1 to C9. What the program now does, and the lines of bin/check-handoff that do it. Where you built something differently from the page, say what and why.
+2. "Tests": each test added or changed, the piece it guards, how you took the piece out, and the last lines of the failure.
+3. "Replay": for each numbered item, what the check does now, from replay.out.
+4. "The words": the new paragraph of AGENTS.md and the new opening lines of the program, each sentence with the test or command that shows it true.
+5. "Commands": what you ran at the end, the last lines and the exit codes, including the count the breaks script printed.
+6. "Not done or not verified".
+7. The patch's path and its sha256.`
+
+const BLOCK_BUILD = `You are changing one section of a page in the public repository https://github.com/tramhq/test-track, and a script that tests it. The page is AGENTS.md, the project's working rules. Step 6 under "How a change reaches main" holds a block of shell commands that merges a reviewed pull request by making the merge commit in a checkout and pushing it. A reviewer ran that block against a stand-in for the host and returned defects. The project's Lead has decided what to do about each. You build those decisions.
+
+${START('block')}
+
+Read these first: reviews/pr9/round-3.md (the decisions; the table "The merge block" and the paragraph under it are yours), reviews/pr9/last-block.txt (the reviewer's return, with what it ran for each point), the section "How a change reaches main" of AGENTS.md, reviews/pr9/lead-standin.sh and its saved output reviews/pr9/lead-standin-2.txt.
+
+Build decisions B1, B2, B4, B5, B6, B7, B9 and B10, and the words of B3, as that page states them.
+
+You may change these and nothing else: in AGENTS.md, the block under step 6 and everything beneath it down to and not including the line that starts "The Lead may use other agents freely"; reviews/pr9/lead-standin.sh; and a new file reviews/pr9/lead-standin-3.txt, which is that script's whole output after your change.
+
+What must hold.
+* It stays one block in parentheses under \`set -eux\` that a person pastes after filling in the number and the branch. It runs the same under sh, dash and bash. It asks the host with \`gh api\` only, since that is what the checkout has.
+* B1: with 101 runs reported and 100 read, the block stops before anything is merged, whatever the 100 say. With five reported and five read and all succeeded it goes on. One call for the check runs, as now. The stop must show in the trace why: the last line that starts with + or the value it tested says that runs are missing.
+* B2: with a file marked \`git update-index --assume-unchanged\`, the block stops before it fetches, whether or not the file is edited, and an edit in it is still there afterwards. A file marked skip-worktree does not stop it.
+* B4: after the push nothing runs but the closing message. The block goes back to where it started before the push and pushes the merge commit by its name. A failing post-checkout hook then stops it with the remote's main unmoved. A refused push leaves the checkout where it began, on its branch, with nothing staged.
+* B9: one more question to the host, for the pull request with that number. The block stops unless it is open, its base is main and its head is the branch typed. A wrong number, a closed pull request and one aimed at another branch each stop it before the fetch or before the merge, with the remote's main unmoved.
+* Everything the block did right before still holds: every case of reviews/pr9/lead-standin-2.txt ends as it did, except where a decision above changes what it should show. Say which changed.
+* The words under the block are rewritten to be true of the new block: B1 (reads check runs, not commit statuses; stops when it has not read them all), B2 (how to take the mark off: git update-index --no-assume-unchanged), B3 (a branch whose name holds a quote is renamed before it is merged), B5 (which stops leave the checkout on no branch, that git status shows it, and that only then is git checkout - run; a half-made merge is undone first with git merge --abort), B6 (one sentence after the line that brings local main up to date), B7 ("followed by"), B10 (the pull request's copy of the check runs on your machine, before the push, with whatever your shell can reach). Keep them short: this is a page of working rules, read by someone about to merge. One short paragraph and a list of at most eight items, each one to three sentences. Do not make the section longer than it is now by more than about a third.
+* reviews/pr9/lead-standin.sh keeps its cases and gains one for each of: 101 runs with the last one failed; a file marked assume-unchanged with an edit (the edit survives); a post-checkout hook that fails when the block goes back; a refused push (the checkout ends where it began); a wrong number; a closed pull request; a pull request aimed at another branch. Its stand-in for gh answers both questions from saved answers shaped like the host's real ones (for check runs: an object with total_count and check_runs, each run with name, status and conclusion; for a pull request: an object with number, state, base.ref, head.ref) and still runs the block's own jq expressions over them. It takes the block out of AGENTS.md itself, so that what it runs is what the page says. For each case it prints the exit status, the last line run, what the remote's main holds afterwards and how many merges of the pull request it has.
+* Run the script as its first lines say, in a new empty work folder under ${ROOT}/block with absolute paths, and save its whole output as reviews/pr9/lead-standin-3.txt. Nothing in that output may hold mara@mail.internal.
+* \`python3 bin/check-handoff\` in your clone ends in PASS after your change. It checks links and anchors of the page.
+
+${COMMON}
+
+When done, commit in your clone and write the change as one patch:
+
+  cd ${ROOT}/block/repo && git diff --binary ${COMMIT} HEAD > ${ROOT}/block/block.patch && sha256sum ${ROOT}/block/block.patch
+
+Return plain text in these parts.
+1. "The block": the block as it now stands, and each line that differs from the one at ${COMMIT.slice(0, 7)} with the decision it builds.
+2. "Points": one entry for each of B1 to B10. What was built and the case of the script that shows it, with that case's printed lines.
+3. "The words": each sentence under the block, and the case or the command that shows it true.
+4. "Commands": what you ran at the end, the last lines and the exit codes.
+5. "Not done or not verified".
+6. The patch's path and its sha256.`
+
+const VERIFY_START = (folder, patch) => `Start like this, and work only inside ${ROOT}/${folder}:
+
+  mkdir -p ${ROOT}/${folder} && cd ${ROOT}/${folder}
+  git clone https://github.com/tramhq/test-track repo && cd repo
+  git checkout -q --detach ${COMMIT}
+  git remote set-url --push origin DISABLED-no-push
+  git config user.name "Test Track reader" && git config user.email noreply@anthropic.com && git config user.useConfigOnly true && git config commit.gpgsign false
+  sha256sum ${patch}
+  git apply --stat ${patch} && git apply --index ${patch} && git commit -q -m "The patch under review"
+
+You may read ${patch} and nothing else outside your own folder. In particular do not read the other files beside the patch: they are the builder's scratch work, and your report is worth more without it.`
+
+const CHECK_VERIFY = `You are the second reader of a change to a Python program in the public repository https://github.com/tramhq/test-track. The program is bin/check-handoff. Among other things it reads every commit of the history and fails when one holds an address that could reach someone's inbox. A reviewer found defects in its last build, the project's Lead decided what to do about each, and a builder has handed back a patch. You have the decisions and the patch. You have not seen anything the builder said about it, and nobody has told you what the Lead hopes you find. Find what is wrong. If nothing is, say what you tried.
+
+${VERIFY_START('check-verify', ROOT + '/check/check.patch')}
+
+Read reviews/pr9/round-3.md (the section "Where this stops" and the table "The address check"), reviews/pr9/last-check.txt (the reviewer's return with every numbered input), and then the patch itself, every line.
+
+Do these and report what you saw.
+1. Does the patch change only bin/check-handoff, bin/test_check_handoff.py, reviews/pr9/lead-breaks.py, reviews/pr9/lead-replay.sh and one paragraph of AGENTS.md (the one that starts "[bin/check-handoff](bin/check-handoff) enforces")? List any other change.
+2. Run and keep the last lines and exit codes:
+     python3 bin/check-handoff
+     python3 -m unittest discover -s bin
+     LC_ALL=C PYTHONUTF8=0 python3 -m unittest discover -s bin
+     unshare --uts sh -c 'hostname box.example.test && python3 -m unittest discover -s bin'
+     python3 reviews/pr9/lead-breaks.py bin/check-handoff
+   and reviews/pr9/lead-replay.sh as its first lines say, in a new empty work folder under your own folder, with absolute paths.
+3. For each of C1, C2, C3, C5 and C7: rebuild the reviewer's inputs by hand in scratch repositories of your own (a local clone with dead remote URLs, GIT_CONFIG_GLOBAL=/dev/null), and say for each numbered item of last-check.txt (15, 16, 29 to 48, 79 to 81) what the check prints and its exit code. Then the inputs the decision says must still pass: "https://user@host.tramhq.dev/path", "ssh://git@host.tramhq.dev/owner/repo.git", "//mara@mail.internal", "git@github.com:tramhq/test-track.git", "git@gitlab.com:org/repo", "deploy@build.tramhq.dev:srv/app.git", "scp notes.txt ana@backup.example.test:dir/notes.txt", "pkg@1.2.10", "golang.org/x/tools@v0.21.0", "@scope/pkg@1.2.3", "pkg@1.2.3-beta.1".
+4. For each fix, take it out of a copy of the program (one piece at a time) and run the tests. Name the test that fails, or say that none does. Do the same for the eleven changes C6 names (M28, M04, M16, M21, M22, M23, M01, M02, M03, M11, M15) where the piece still exists.
+5. Try to get mara@mail.internal past the new check by accident: at least twenty messages, names or settings a person could plausibly type or paste without meaning to hide anything, different from the reviewer's. Then at least twenty things that are not a person's address and that a commit message here could plausibly hold, to find new false alarms; compare each with the program at ${COMMIT.slice(0, 7)}, which is \`git show ${COMMIT}:bin/check-handoff\`. Say which results are new with this patch and which were there before.
+6. Try to make the program print the address or end in a Python traceback: unreadable pages, odd file names, odd settings, a broken repository.
+7. Read the new paragraph of AGENTS.md and the program's opening lines sentence by sentence. For each sentence say TRUE AS SHOWN with the run that shows it, NOT SHOWN, or FALSE with the run that shows it.
+8. Mark each of C1 to C9 as BUILT AS DECIDED, BUILT DIFFERENTLY (say how), NOT BUILT, or THE PAGE CLAIMS MORE THAN THE BUILD DOES.
+
+Change nothing in the patch and fix nothing. Your job is the report.
+
+${COMMON}
+
+Return plain text: the patch's sha256 first, then parts 1 to 8 as numbered above, then "Defects to fix before the merge, most serious first" with HIGH, LOW or NOTE on each and the evidence for it, then "Not checked".`
+
+const BLOCK_VERIFY = `You are the second reader of a change to a block of shell commands in the public repository https://github.com/tramhq/test-track. The block is in AGENTS.md, step 6 under "How a change reaches main". It merges a reviewed pull request by making the merge commit in a checkout and pushing it. A reviewer found defects in its last build, the project's Lead decided what to do about each, and a builder has handed back a patch. You have the decisions and the patch. You have not seen anything the builder said about it, and nobody has told you what the Lead hopes you find. Find what is wrong. If nothing is, say what you tried.
+
+${VERIFY_START('block-verify', ROOT + '/block/block.patch')}
+
+Read reviews/pr9/round-3.md (the table "The merge block" and the paragraph under it), reviews/pr9/last-block.txt (the reviewer's return), and then the patch itself, every line. Do not trust reviews/pr9/lead-standin.sh to be a fair test: read it, and build a stand-in of your own as well.
+
+Do these and report what you saw.
+1. Does the patch change only the block under step 6 of AGENTS.md and the words beneath it (down to the line that starts "The Lead may use other agents freely"), reviews/pr9/lead-standin.sh and a new reviews/pr9/lead-standin-3.txt? List any other change.
+2. Run \`python3 bin/check-handoff\` and reviews/pr9/lead-standin.sh as its first lines say, in a new empty work folder under your own folder with absolute paths. Compare its output with the saved reviews/pr9/lead-standin-3.txt and say what differs besides commit names and counts of staged files.
+3. Build your own stand-in under your folder: a bare repository for the host (SHA-256, like this one), a stand-in gh that accepts only the calls the block makes and answers from files shaped like the host's real answers (check runs: total_count and check_runs with name, status, conclusion; a pull request: number, state, base.ref, head.ref), running the block's own jq expressions. Take the block out of AGENTS.md by program, not by retyping. Each case runs in a fresh copy with a guard that the clone's push URL is that copy. Run every block with GIT_CONFIG_GLOBAL=/dev/null.
+4. Run at least these, under dash and under bash, and for each give: exit status | last line that starts with + | did the stand-in's main move | what the checkout was left on.
+   a. all checks succeeded; b. one failed; c. one still running; d. no check runs;
+   e. a second run after the merge; f. main moved after the branch took it in; g. an uncommitted change;
+   h. run from a folder inside the checkout;
+   r. 101 runs reported, 100 read, all 100 succeeded; and the same with 5 reported and 4 read;
+   u. a file marked assume-unchanged with a local edit (is the edit there afterwards?), one marked assume-unchanged without an edit, one marked skip-worktree with an edit;
+   x. a post-checkout hook that always fails; a post-checkout hook that fails only on its second call;
+   m. a push refused because main moved between the fetch and the push; what the checkout is left on; a second run after merging main into the branch as the words say;
+   n. the block followed by && echo and by || echo with a failed check; the block piped into cat;
+   p. the pull request question: a wrong number (another open pull request's), a closed pull request, a merged one, one aimed at another branch, one whose head is another branch, a number that does not exist (gh fails);
+   q. a checkout that starts on no branch; one that starts on another branch than main;
+   s. a commit that cannot be signed (commit.gpgsign true, gpg.program /bin/false), then what the words say to do, then a second run;
+   t. push.followTags true with an annotated tag on the branch's commit; a local branch named origin/main at an old commit.
+5. For each of B1 to B10 mark BUILT AS DECIDED, BUILT DIFFERENTLY (say how), NOT BUILT, or THE PAGE CLAIMS MORE THAN THE BUILD DOES.
+6. Read every sentence under the block, and the line and sentence after it. For each say TRUE AS SHOWN with the run that shows it, NOT SHOWN, FALSE with the run that shows it, or "an instruction".
+7. Look for what the new block can do that the words do not warn of: work lost, a commit pushed that was not checked, main moved with a failing exit, a merge made with a wrong message.
+
+Change nothing in the patch and fix nothing. Your job is the report.
+
+${COMMON}
+
+Return plain text: the patch's sha256 first, then parts 1 to 7 as numbered above, then "Defects to fix before the merge, most serious first" with HIGH, LOW or NOTE on each and the evidence for it, then "Not checked".`
+
+const ITEMS = [
+  { key: 'check', build: CHECK_BUILD, verify: CHECK_VERIFY },
+  { key: 'block', build: BLOCK_BUILD, verify: BLOCK_VERIFY },
+]
+
+const out = await pipeline(
+  ITEMS,
+  (item) => agent(item.build, { label: `build:${item.key}`, phase: 'Build', model: '<second kind>' }),
+  (built, item) => agent(item.verify, { label: `verify:${item.key}`, phase: 'Verify', model: '<second kind>' })
+    .then((verified) => ({ key: item.key, built, verified }), (e) => ({ key: item.key, built, verified: null, error: String(e && e.message || e) })),
+)
+return out

@@ -1,0 +1,104 @@
+BLIND REVIEW OF PULL REQUEST 9 (tramhq/test-track) AT 4aa40add98939bf24c120ffd899187398cd084c48ebfc01ff553f7432e81f1a1
+Reviewer: an AI coding agent, given the task text and a clean clone only. Git 2.43.0, Python 3.13.18, Linux. The repository uses SHA-256 object names.
+Changes made: none to the repository. In my clone only, the push URL of origin was set to a dead value. Everything I wrote is under /home/user/pr9/reviewer. Nothing was pushed to github.com.
+Line numbers are at 4aa40ad. "Stand-in" means a bare repository on this machine with main (c53c960), handoff/addresses (4aa40ad) and refs/pull/9/merge. "Inbox address" means mara@example.test.
+
+PART 1. DEFECTS, MOST SERIOUS FIRST
+
+1. UNCLEAR, leads to a wrong action on main. AGENTS.md:72 says "If they differ, a branch moved. Fetch and start again." It does not say what to do with the merge commit already made on the local main.
+   a. Stand-in B, branch gained a commit after the Lead's last fetch. First pass, command 5 printed ed5e42f... and 0dd7561... (differ, as the page says). Then `git fetch origin` and the seven commands again: command 2 "Already up to date.", command 3 made a second merge, command 5 printed 0dd7561... twice, check-handoff PASS (144 commits), push accepted (c53c960..914048a). Remote main then held two commits with the subject "Merge pull request #9 from tramhq/handoff/addresses": 914048a (parents ecd9e2f f469dc1) on top of ecd9e2f (parents c53c960 4aa40ad). main is never rewritten, so that would stay.
+   b. Stand-in C, main gained a commit after the Lead's last fetch. First pass printed ed5e42f... and 4874120... (differ). After `git fetch origin`, command 2 gave "fatal: Not possible to fast-forward, aborting." (exit 128), command 3 "Already up to date.", command 5 the same two differing lines. A third pass was identical. The page names no command that puts the local main back at origin/main.
+   c. Stand-in H, same as C but the Lead fetched before starting: fast-forward, one merge, 4874120... twice, PASS, push accepted. The seven commands do not begin with a fetch.
+
+2. NOTE, the change's stated purpose is not what the program checks. Purpose: the address "should not rest on a setting outside the repository". bin/check-handoff:232-254 fails only on an address that is not on its list. It passes when the checkout has no address of its own and the machine's global file supplies a no-reply one, which is the state LOG.md:1466-1467 gives as the gap ("had no address of its own and took one from the machine's global setting").
+   Evidence in my clone: `git config --local --get user.email` exit 1; `git config --show-origin --get user.email` names file:/root/.gitconfig; `python3 bin/check-handoff` printed "PASS ... 141 commits with no-reply addresses only", exit 0. Probe P21 gives the same on a fixture. The rule at AGENTS.md:48 ("Set the address in the checkout itself", "Do not lean on a machine's global setting") is therefore neither enforced nor reported. LOG.md:1506 records the neighbouring case (nothing set at all passes) but not this one.
+
+3. NOTE, the seven lines have no stop between the comparison and the push. Stand-in F: branch moved, the seven lines pasted as one block. Output: ed5e42f... and 0dd7561... (differ), check-handoff PASS, "c53c960..cec61c6 main -> main". Remote main did not hold the branch head 3fcdec3. Command 6 does not compare the trees. `gh api repos/tramhq/test-track/rules/branches/main` lists two rules on main, deletion and non_fast_forward, and no required check.
+
+4. WRONG ANSWER, the fix the program prints does not work for four of the six sources it reads. bin/check-handoff:251-253 always ends "Set one here before committing: git config user.email <ID+name@users.noreply.github.com>". Probe P17: GIT_COMMITTER_EMAIL set to the inbox address, then the printed command run with a no-reply address: the same problem is printed again. Probe P18: author.email set to the inbox address, same result. Git takes GIT_AUTHOR_EMAIL, GIT_COMMITTER_EMAIL, author.email and committer.email before user.email (bin/check-handoff:244-246 has that order). The advice works for user.email and EMAIL (arrival runs a and b below).
+
+5. WRONG ANSWER, addresses in the last lines of a message that pass. AGENTS.md:51 and LOG.md:1476 say the check fails on a trailer that carries another address. No test covers these.
+   P02: trailer `Co-Authored-By: Mara <"mara"@example.test>`. Git prints it as a trailer. The checker: no problem. Cause: ADDRESS at bin/check-handoff:31 excludes the quote mark before the at sign.
+   P03: message ends "Mara found the fault." then, on the next line, `Co-Authored-By: Mara <mara@example.test>`. `git log --format='%(trailers:only,unfold)'` prints nothing. The checker: no problem.
+   P04: the Co-Authored-By line followed by a blank line and one closing sentence. Git prints no trailer. The checker: no problem.
+   LOG.md:1505 says the text of a message is not read, and a test asserts that for a sentence of prose. P03 and P04 are lines written as trailers. P25 (a Signed-off-by line after a prose line) is caught, because Git treats that key differently.
+
+6. WRONG ANSWER, a shallow checkout passes the address check. AGENTS.md:25 says the check "exits 2 when the checkout cannot answer". Probe P11: fixture with an inbox commit two below HEAD. Full history: problem reported. A `--depth 1` clone of it: "PASS ... 1 commits with no-reply addresses only". The guard at bin/check-handoff:227 compares `git log HEAD` with `git rev-list --count HEAD`, two walks of the same cut history, so it cannot see the cut. In this repository shallow clones do end in exit 2, but through another check: clones at depth 5, 15, 25, 35, 45, 46, 47 and 48 gave "INCONCLUSIVE ... cannot resolve <hash> in a shallow clone" from check_commits (at 46-48 the hash was 57d16c7, cited at LOG.md:59).
+
+7. WRONG ANSWER, false alarms that tell the reader to "stop and tell Drew". Each of these trailers gives "the address of its trailer is not a no-reply one": P05 `Updates: lodash@4.17.21`; P06 `Updates: actions/checkout@v7`; P07 `Reviewed-by: noreply@anthropic.com.` (a listed address with a full stop after it); P08 `See-also: https://social.example.test/@mara@other.example.test/123`. The second commit's test covers only a link of the form /@name/.
+
+8. NOTE, breaks that no test catches. I applied 38 changes to a copy of bin/check-handoff, one at a time, and ran bin/test_check_handoff.py. 23 failed at least one test. 15 failed none:
+   M02 the setting check accepts an address that only begins like a no-reply one (fullmatch to match at line 249). With it, user.email set to noreply@github.com.example.test passes.
+   M14 committer.email is not read. With it, committer.email set to the inbox address passes. No test sets committer.email.
+   M16, M17 author.email or committer.email put before the GIT_ variable. No test sets both.
+   M38 a commit with one inbox trailer and one no-reply trailer passes. No test has two trailers of different kinds.
+   M11 commits on a merged side branch are not read (--first-parent in both the log and the count). No test has a merge commit.
+   M10 the same with the guard kept: no test fails; on a history with a merge the guard would raise.
+   M12 %ae,%ce changed to %aE,%cE: a .mailmap entry then hides an inbox commit.
+   M09 the count guard removed. No test reaches it.
+   M13 a failing `git log` reported as a problem instead of "0 commits". No test has a repository with no commit.
+   M28, M29, M34 looser or tighter patterns (brackets and commas in ADDRESS, `only` dropped from the trailers format, unescaped dots in NO_REPLY).
+   M30 (`unfold` dropped) and M36 (blank variable) also failed no test; I found no input whose answer they change.
+   For M02, M11, M12, M14 and M38 I ran the unmodified program on the matching input (P14, P23, P24, P15, P01: problem reported) and the broken copy (no problem).
+   Confirmed from LOG.md:1480-1483: accepting a look-alike in the commit check (M01) now fails exactly one test, test_addresses_that_only_look_like_one_fail.
+
+9. FALSE, in part. AGENTS.md:72 "If they differ, a branch moved."
+   Stand-in G: no branch moved, the Lead's main held two unpushed commits. Command 5 printed 95fd159... and ed5e42f... (differ).
+   The reverse also does not hold, though the page does not claim it. Stand-in D: the branch gained an empty commit made with the inbox address after the Lead's last fetch. Command 5 printed ed5e42f... twice, check-handoff PASS, push accepted (c53c960..a2de14f). Remote main did not hold the branch head cea18c9. The checker run on that branch head failed on cea18c94c183. The fetched merge's second parent was cea18c9 while the Lead had merged 4aa40ad, so the parents showed what the trees did not.
+
+10. UNCLEAR. AGENTS.md:48 "If commits of yours are already here, `git log --format='%an <%ae>' | sort -u` shows yours." The command prints two lines here: one account's address of the shape ID+name@users.noreply.github.com, and the tool's noreply@anthropic.com. Nothing says which of the two a fresh Lead that is an agent should set, or whose account the first belongs to. LOG.md:1474 says the Lead's checkout "refuses to guess one"; no page says how (no match for useConfigOnly in the repository). On this machine, with nothing set, `git commit` exited 128 ("unable to auto-detect email address") and made nothing up.
+
+11. UNCLEAR. The messages at bin/check-handoff:226 and :253 say "AGENTS.md says which addresses pass." AGENTS.md:51 sends the reader on: "The addresses that pass are listed at the top of the program." AGENTS.md names one shape (:48) and "a no-reply address of its own" for a tool, not the list at bin/check-handoff:29.
+
+12. UNCLEAR. If the hosted check ever fails on GitHub's own test merge, the message names a commit that no clone holds. The hosted job for 4aa40ad checked out refs/remotes/pull/9/merge at 40d6e60 and read 142 commits (141 plus that merge). In a plain clone `git cat-file -t 40d6e6093cee` gives "fatal: Not a valid object name". The message would say "If the commit is not pushed, make it again with one. If it is, stop and tell Drew." LOG.md:1496-1499 explains the case; AGENTS.md does not.
+
+13. FALSE, in part. LOG.md:1479 "Seventeen new tests break it one way at a time." Seventeen are new (16 tests on main, 32 at 8746be5, 33 at 4aa40ad). Four of them break nothing and assert a pass: test_link_in_a_trailer_is_not_an_address, test_addresses_that_reach_no_inbox_pass, test_address_in_the_text_of_a_message_is_not_read, test_checkout_set_to_a_no_reply_address_passes.
+
+14. NOTE. The branch is not named on main. AGENTS.md:43 and :55 ask for it there before work starts. `git show origin/main:NEXT.md | grep -c handoff/addresses` prints 0. The branches main's In flight names are board/invite, plan/next-trials, pin/tram-head, trial/invite and trial/invite-plan.
+
+15. NOTE. The branch moved while I worked. `git ls-remote origin` showed refs/heads/handoff/addresses at 2a9d9553de24, one commit past 4aa40ad ("Save the script that started the review of pull request 9", one file, reviews/pr9/workflow.txt, 83 lines). GitHub had remade refs/pull/9/merge from 40d6e60 to 68965b8. I did not read that file. Everything here is about 4aa40ad.
+
+16. NOTE. AGENTS.md:105 keeps product names for agents out of pages and saved reports. No page at 4aa40ad matches "anthropic" or "claude". The vendor's domain is now in bin/check-handoff:29 and bin/test_check_handoff.py:226 and :232.
+
+17. NOTE, checked and found true (no defect).
+   The three arrival commands: ran in my clone, exit 0, "PASS 37 pages, 48 cited commits in history, 21 registered outside revisions, Tram pin 7ecde694adb9, 141 commits with no-reply addresses only". In a `--depth 1` clone of the stand-in they brought 139 commits and both branches and passed. The change breaks none of it. With a global file holding the inbox address the third command printed the setting problem and exit 1 (a); `git config user.email` with a no-reply address then gave PASS. With EMAIL set to the inbox address and nothing else: exit 1 (b). With nothing set anywhere: PASS (c), as LOG.md:1506 says.
+   Tests: 33 pass, also with EMAIL, GIT_AUTHOR_EMAIL, GIT_COMMITTER_EMAIL and a global file all set to the inbox address, and through `python3 -m unittest discover -s bin`.
+   Step 6: with <branch> and <number> filled in, each of the seven commands ran as written against the stand-in, exit 0. The stand-in's refs/pull/9/merge was GitHub's own merge for 4aa40ad (40d6e60, fetched by hash, read only). Command 5 printed ed5e42f09f4c... twice. check-handoff PASS with 142 commits. Push accepted. Moved branch with a file change (B) and moved main (C): the lines differed, as the page says. Fetch of a ref that does not exist (E): exit 128, FETCH_HEAD emptied, command 5 printed one tree and an error, so no stale comparison.
+   AGENTS.md:60 and NEXT.md:159-164, LOG.md:1486-1489: pull request 7 is merged=true, merged_at 2026-12-14T17:25:28Z, merge commit c53c960, which has two parents (7a99d78, 14ee811), is committed with the tool's no-reply address and not GitHub's, and is verified=true through the API. Its tree 074c68e equals the tree of the merge GitHub made for pull request 7's checks (f4d13e5, found in the hosted job's log and fetched by hash). refs/heads/trial/invite is gone and the repository has delete_branch_on_merge=true. Pull request 7 has 9 comments.
+   LOG.md:1458-1465: main has 139 commits, and every branch but this one is inside main. The 278 author and committer fields are 180 the tool's, 91 of the shape ID+name@users.noreply.github.com, 7 noreply@github.com. Those 7 are all two-parent commits with committer name GitHub and one author name; the API lists pull requests 1 to 6 and 8 as merged. Trailers on main hold 95 addresses, all the tool's. Tracked files hold invented addresses on reserved domains (301 tokens), versions and pins after an at sign, the listed kinds, and pattern fragments in the program; nothing else.
+   LOG.md:1494-1499: the three GitHub-made test merges I could fetch (f4d13e5, 40d6e60, 68965b8) have an account no-reply address as author and noreply@github.com as committer.
+   LOG.md:1505-1506: no tags, locally or on the remote. Hosted checks on 4aa40ad: five jobs, all success.
+   AGENTS.md:48: a fresh clone has no user.email of its own; the repository is public; `git config user.email <address>` writes file:.git/config.
+   AGENTS.md:51: "never prints the address" held in every probe but one contrived one (the setting kept in a file whose path contains the address; the path is printed).
+
+PART 2. NOT CHECKED
+
+Sentences I could not check, and why.
+* NEXT.md:148-150 and LOG.md:1452-1454, what Drew asked: the message is not in the repository.
+* LOG.md:1466-1468 and :1473-1474, the state of the Lead's own checkout before and after: it is on another machine.
+* LOG.md:1480-1481, "broke the check six ways by hand. Five failed tests": no record of which six. Only the sixth could be rerun.
+* AGENTS.md:48, "GitHub gives each account one" of that shape, and "Either can change for a reason that has nothing to do with this repository": the first is GitHub's documentation, which I did not open; I saw the shape only in this history. The second is about the future.
+* AGENTS.md:60 and LOG.md:1491-1496, what the merge button writes when an account's privacy setting is off: never seen here, and I made no write to GitHub.
+* AGENTS.md:51, "a hosted check's output is public": I read job logs with a token and did not try without one.
+* Whether noreply@github.com and noreply@anthropic.com reach no inbox: not something a command here can show.
+* AGENTS.md:60, "GitHub then shows the pull request as merged": seen once, for pull request 7. How GitHub behaves in cases B, C, D and F (when it remakes refs/pull/N/merge after main moves, whether it shows a pull request as merged when main lacks the branch head) is from the stand-in only.
+Other things left unchecked.
+* Commit 2a9d955 and its file. I counted address-shaped tokens in it without reading it: one, on a reserved domain.
+* Pull request 9's description and comments: not read, to stay blind.
+* The Go and browser jobs: not run here; results read from the API.
+* Other versions of Git and Python, and macOS or Windows.
+* Mutations beyond the 38 listed.
+* From my own recollection and not verified: commits made by GitHub's dependency bot carry a sign-off trailer with a GitHub support address that is not on the list, so such a pull request would fail this check. There is no configuration for that bot under .github.
+* Nothing in this report comes from stored memory; the memory index for this session was empty.
+
+PART 3. COMMANDS
+
+Setup, as given: git clone, git fetch origin '+refs/heads/*:refs/remotes/origin/*', git checkout 4aa40ad..., then `git remote set-url --push origin DISABLED-no-push`.
+Arrival: git fetch origin '+refs/heads/*:refs/remotes/origin/*'; git fetch --unshallow origin 2>/dev/null || true; python3 bin/check-handoff. Repeated in a `--depth 1` clone of the stand-in, and with GIT_CONFIG_GLOBAL pointing at /home/user/pr9/reviewer/inbox-user.gitconfig, with EMAIL=mara@example.test, and with GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1.
+Tests: python3 -B bin/test_check_handoff.py; python3 -B -m unittest discover -s bin; the same with EMAIL, GIT_AUTHOR_EMAIL, GIT_COMMITTER_EMAIL and GIT_CONFIG_GLOBAL set to the inbox address.
+Mutations: python3 -B /home/user/pr9/reviewer/mutate.py (38 one-line changes to a temporary copy of bin/, tests run on each).
+Probes of the unmodified program: python3 -B /home/user/pr9/reviewer/probe.py (P01 to P25) and /home/user/pr9/reviewer/probe2.py. With PROBE_BIN set to a broken copy for M02, M11, M12, M14, M38.
+Shallow: git clone --depth N file:///home/user/pr9/reviewer/work/sig for N in 1 5 15 25 35 45 46 47 48 49 50 55 60 100 130 138, then python3 -B bin/check-handoff in each.
+History counts: git rev-list --count origin/main; git rev-list --count origin/main origin/trial/invite-plan; git log --format='%ae%n%ce' origin/main piped to a classifier that prints kinds and counts only; git log --format='%H %ce %P' origin/main; git log --format='%H%x1f%(trailers:only,unfold)%x1e' with the program's ADDRESS pattern; git grep -I -o -h -E on the address shape over HEAD, printing only the part after the at sign; git tag -l; git log --format='%an <%ae>' | sort -u | wc -l; git cat-file commit c53c960; git show origin/main:NEXT.md | grep -c handoff/addresses; git show 8746be5:LOG.md | grep -n 'new tests'; grep -c 'def test_' on the test file at origin/main, 8746be5 and HEAD.
+GitHub, read only: git ls-remote origin; gh api 'repos/tramhq/test-track/pulls?state=all'; gh api repos/tramhq/test-track; gh api repos/tramhq/test-track/branches/main; gh api repos/tramhq/test-track/rules/branches/main; gh api repos/tramhq/test-track/pulls/7; gh api repos/tramhq/test-track/commits/c53c960.../check-runs and .../4aa40ad.../check-runs and .../14ee811.../check-runs; gh api repos/tramhq/test-track/actions/jobs/151863615876/logs and .../151848301199/logs; in the scratch clone /home/user/pr9/reviewer/work/gh, git fetch github <hash of 40d6e60>, <hash of f4d13e5>, refs/pull/9/merge and refs/heads/handoff/addresses; git rev-parse '<merge>^{tree}' 'c53c960^{tree}'.
+Step 6 on the stand-in: /home/user/pr9/reviewer/standin.sh builds the bare remote, the Lead's clone (user.email 0+tester@users.noreply.github.com) and a helper clone that plays GitHub. The seven commands run were: git switch main; git merge --ff-only origin/main; git merge --no-ff origin/handoff/addresses -m "Merge pull request #9 from tramhq/handoff/addresses"; git fetch origin refs/pull/9/merge; git rev-parse 'HEAD^{tree}' 'FETCH_HEAD^{tree}'; python3 bin/check-handoff; git push origin main. Case A was run by hand in /home/user/pr9/reviewer/standin. Cases B, C, D, E, F, G, H are /home/user/pr9/reviewer/scenario_b.sh, scenario_cdef.sh and scenario_h.sh, with their repositories under /home/user/pr9/reviewer/standin2.

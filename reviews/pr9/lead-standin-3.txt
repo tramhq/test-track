@@ -1,0 +1,186 @@
+What reviews/pr9/lead-standin.sh printed, 14 December 2026 (UTC).
+Every merge named below was made in a work folder against a stand-in. None is on GitHub.
+
+The stand-in starts with main at 353d200 and the branch at 87b8e14.
+The line after the block: git switch main && git merge --ff-only refs/remotes/origin/main
+A. Nothing moved and every check succeeded.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 7ed720d, parents 353d200 87b8e14, merges named for pull request 9: 1
+  it said: Pull request 9 is merged. Do not run this block for it again.
+   The Lead's checkout: ## main...origin/main [behind 21], at 353d200.
+   gh was asked: repos/tramhq/test-track/pulls/9 repos/tramhq/test-track/commits/<head>/check-runs?per_page=100
+   Then the line after the block.
+  exit 0
+   The Lead's checkout: ## main...origin/main, at 7ed720d.
+F. The block once more in the same checkout, after the merge.
+  exit 1, last line run: + test 0 -gt 0
+  remote main: 7ed720d, parents 353d200 87b8e14, merges named for pull request 9: 1
+T. The branch named is main itself.
+  exit 1, last line run: + test open main handoff/addresses = open main main
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+D. One check still running.
+  exit 1, last line run: + test null
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+  it said: null Fresh app from pinned public Tram
+D2. No check has run.
+  exit 1, last line run: + test  = success
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+K. One check failed.
+  exit 1, last line run: + test failure
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+  it said: failure A fresh Lead can recover the project
+L. One check never ran. The block passes: it reads the checks that exist, not the ones that should. A known limit.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 4ed560b, parents 353d200 87b8e14, merges named for pull request 9: 1
+  check runs in the answer: 4, of the workflow's five jobs
+E. An uncommitted change in the checkout.
+  exit 1, last line run: + test -z  M README.md
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+I. The checkout has pinned no address.
+  exit 1, last line run: + python3 bin/check-handoff
+  it said: this checkout has no address of its own
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+   The checkout is left on no branch: ## HEAD (no branch). Then git checkout - as the page says.
+  exit 0
+   The Lead's checkout: ## main...origin/main, at 353d200.
+B. main moved after the branch last took it in.
+  exit 1, last line run: + git merge-base --is-ancestor refs/remotes/origin/main 87b8e14
+  remote main: 1a18225, parents 353d200, merges named for pull request 9: 0
+   Then main is merged into the branch and pushed, and the block is run again.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 2803469, parents 1a18225 d3eec16, merges named for pull request 9: 1
+G. The Lead's own main holds two commits that were never pushed.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 6bfd669, parents 353d200 87b8e14, merges named for pull request 9: 1
+   Of those two commits, on the remote: 0.
+   The Lead's checkout: ## main...origin/main [ahead 2, behind 21], at 2c88bd6.
+   Then the line after the block, which will not move a main that holds work of its own.
+  exit 128
+   The Lead's checkout: ## main...origin/main [ahead 2, behind 21], at 2c88bd6.
+H. main moves between the block's fetch and its push.
+  exit 1, last line run: + git push --no-follow-tags origin 3bde9b7:refs/heads/main
+  remote main: c20d184, parents 353d200, merges named for pull request 9: 0
+   The Lead's checkout: ## main...origin/main, at 353d200.
+M. A local branch named origin/main, at the commit before main.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 21d73d2, parents 353d200 87b8e14, merges named for pull request 9: 1
+   Lines that say a name is ambiguous: 0.
+   Control: the same, with main named origin/main as the block had it.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: fd61fdf, parents c53c960 87b8e14, merges named for pull request 9: 1
+N. push.followTags is set, and an annotated tag points at the branch's last commit.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: e41d4c2, parents 353d200 87b8e14, merges named for pull request 9: 1
+   Tags on the remote: 0. Tags in the checkout: 1.
+   Control: the same, with the push line the block had before.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 01d143f, parents 353d200 87b8e14, merges named for pull request 9: 1
+   Tags on the remote: 1.
+W. A run from a folder that is no checkout.
+  exit 128, last line run: + top=
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+O. A run from a folder inside the checkout.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 0f613a0, parents 353d200 87b8e14, merges named for pull request 9: 1
+   The Lead's checkout: ## main...origin/main [behind 21], at 353d200.
+P. A commit that cannot be signed.
+  exit 128, last line run: + git merge --no-ff 87b8e14 -m Merge pull request #9 from tramhq/handoff/addresses
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+   A half-made merge: yes, with 31 files staged. ## HEAD (no branch).
+   Then what the page says: git merge --abort, git checkout -, fix what stopped it, run again.
+  merge --abort: exit 0
+  checkout -: exit 0
+   The Lead's checkout: ## main...origin/main, at 353d200.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 37ef529, parents 353d200 87b8e14, merges named for pull request 9: 1
+Q. The block joined to a command with ||, and one check failed.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 37ef529, parents 353d200 87b8e14, merges named for pull request 9: 1
+J. The block joined to a command with &&, and one check still running.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 12da581, parents 353d200 87b8e14, merges named for pull request 9: 1
+R. A branch whose name holds $(id).
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 7159a74, parents 353d200 87b8e14, merges named for pull request 9: 1
+   Lines that show id was run: 0. The merge's message: Merge pull request #9 from tramhq/handoff/x$(id)
+X. Lines a tool adds to its commit messages, put in message after an empty line.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 774c118, parents 353d200 87b8e14, merges named for pull request 9: 1
+   The merge's message, its lines joined by |: Merge pull request #9 from tramhq/handoff/addresses||Made-with: an invented tool
+V. The branch tracks a file that the checkout holds as an ignored file of its own.
+   Before: git status --porcelain --ignored says !! .local/
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 3e43436, parents 353d200 273e013, merges named for pull request 9: 1
+   After: the checkout's .local/capture.txt is gone. Git said nothing of it: 0.
+U. A hook fails when the block goes back to the branch, before the push.
+  exit 1, last line run: + git checkout -
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+  lines that say it is merged: 0
+   The Lead's checkout: ## main...origin/main, at 353d200.
+   Then the hook is taken out and the block is run again.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: f0956bf, parents 353d200 87b8e14, merges named for pull request 9: 1
+S. Case A under bash.
+  exit 0, last line run: + echo 'Pull request 9 is merged. Do not run this block for it again.'
+  remote main: f0956bf, parents 353d200 87b8e14, merges named for pull request 9: 1
+S. Case K under bash.
+  exit 1, last line run: + test 'failure
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+S. Case C under bash.
+  exit 1, last line run: + test 'missing:
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+S. Case PR3 under bash.
+  exit 1, last line run: + test 'closed main handoff/addresses' = 'open main handoff/addresses'
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+S. Case A under dash.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: 64df651, parents 353d200 87b8e14, merges named for pull request 9: 1
+S. Case K under dash.
+  exit 1, last line run: + test failure
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+S. Case C under dash.
+  exit 1, last line run: + test missing:
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+S. Case PR3 under dash.
+  exit 1, last line run: + test closed main handoff/addresses = open main handoff/addresses
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+C. A hundred and one check runs, and the one past the first page failed.
+  exit 1, last line run: + test missing:
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+  check runs the host reports: 101, on the page: 100
+  it said: missing: read 100 of 101 check runs
+E2. README.md is marked assume-unchanged and edited.
+   Before: git status --porcelain says ''.
+  exit 1, last line run: + test -z h README.md
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+   Questions gh was asked: 0. Fetched: 0.
+   The edit: 1 line still there.
+   The Lead's checkout: ## main...origin/main, at 353d200.
+E3. The same mark with no edit.
+  exit 1, last line run: + test -z h README.md
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+E4. A file marked skip-worktree, .github/PULL_REQUEST_TEMPLATE.md, which the branch does not change.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: f883b9d, parents 353d200 87b8e14, merges named for pull request 9: 1
+Y. The remote refuses the push.
+  exit 1, last line run: + git push --no-follow-tags origin f4496e2:refs/heads/main
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+   The Lead's checkout: ## main...origin/main, at 353d200.
+   A half-made merge: no, with 0 files staged.
+PR1. The number of another open pull request, 10, from another branch.
+  exit 1, last line run: + test open main handoff/other = open main handoff/addresses
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+PR2. A number the host does not know, 99.
+  exit 1, last line run: + pull=
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+  it said: gh: Not Found (HTTP 404)
+PR3. The pull request is closed.
+  exit 1, last line run: + test closed main handoff/addresses = open main handoff/addresses
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+PR4. The pull request is aimed at another branch, release.
+  exit 1, last line run: + test open release handoff/addresses = open main handoff/addresses
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+   pr1 fetched: 0.
+   pr2 fetched: 0.
+   pr3 fetched: 0.
+   pr4 fetched: 0.

@@ -157,6 +157,31 @@ new pin. [In flight](#in-flight) says where the first stands and
 
 ## In flight
 
+**`handoff/addresses` holds a rule about commit addresses and the
+check for it, and goes to `main` through a pull request with a blind
+review.** Drew asked on 14 December 2026 that commits here carry a
+no-reply address and that this not rest on a setting outside the
+repository. [The rule](AGENTS.md#keep-it-recoverable) and [how a
+merge is now made](AGENTS.md#how-a-change-reaches-main) are in the
+working rules, and [the log](LOG.md) has what was found. Two agents
+reviewed the first version and got past it, and the check and the
+merge commands were written again. [The page on that review](reviews/pr9/README.md)
+answers every point and says what stayed open. Two more agents then
+went at the second version, and [the Lead's decision on each point and what was built](reviews/pr9/round-2.md)
+are on a page of their own. A last pair read what was built, and
+[the Lead's decision on each of their points](reviews/pr9/round-3.md)
+was built by two agents and each build checked by another. That page
+ends with every point of the two checkers and its answer, and with
+what stays open. No further round follows. What stood between the
+branch and the merge when this was written: the hosted checks on its
+last commit, then the block in [the Lead's instructions](AGENTS.md#how-a-change-reaches-main).
+If you arrive and that
+branch is on the remote and not merged, read its pull request. If it
+is merged, nothing of it is left to do. **Either way, the check fails
+in a new checkout until it has pinned an address.** [The arrival
+commands](AGENTS.md#arriving-with-no-memory) pin it. A clone does not
+carry the pin.
+
 **`vision/demonstration` adds one section to the vision at Drew's
 word, through pull request 12 and a blind review.** It builds
 nothing. [Later: a public demonstration](#later-a-public-demonstration)
@@ -239,15 +264,13 @@ start. The Lead's own session is of the first kind and may stop for
 the same reason. [The log](LOG.md) has what was cut short and where
 each piece is saved.
 
-**Nothing is running.** The branch `trial/invite` holds the whole
-invitation trial and goes to `main` through a pull request with a
-blind review. If you arrive and that branch is on the remote and not
-merged, read its pull request: the review's report and the Lead's
-answers are in comments there and under `trials/invite/reviews` once
-they exist. Pull request 7 is that one, and [the page on its
-review](trials/invite/reviews/pr7/README.md) says where the answers
-stand. Everything the trial's agents worked in was outside this
-repository. [One page](trials/invite/rebuild.md) makes it again.
+**`trial/invite` merged as pull request 7 on 14 December 2026**, at
+`c53c960`, a merge commit made in a checkout. It holds the whole
+invitation trial. The review's reports and the Lead's answers are in
+comments on the pull request and on [the page on its review](trials/invite/reviews/pr7/README.md).
+Everything the trial's agents worked in was outside this repository.
+[One page](trials/invite/rebuild.md) makes it again. GitHub removed
+the branch from the remote when the merge was pushed.
 
 **`board/invite` puts the invite link into Board through pull request
 11, reviewed twice.** It holds copy B's link, a code review of it by
