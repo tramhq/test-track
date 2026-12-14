@@ -452,3 +452,17 @@ to keep the comparison beside the application and its history.
 **Would reopen it.** A first limit that shows somewhere other than
 SQLite's single writer. Drew putting the scale question ahead of the
 invitation trial.
+
+**Corrected by the blind review, before this entry reached `main`.**
+[The reviewer](benchmarks/reviews/README.md) found three statements
+above that say more than the repository holds. Not every number in the
+quiet trial is a user action. The count with no tabs, the standing
+reads of a quiet minute, the test on two SQLite connections and the
+probes are component tests. What is true: every number was taken on
+one machine and none is a sustained mix. The nine open review points
+are about Board's code, its guide and its page, not only its relay.
+And the check of the command was the Lead's own, on `main` at
+`99a2919`. Its output is now saved and the reviewer repeated it. The
+review also changed the comparisons page in five places, each adding a
+guard: freshness across copies now rules out a capacity claim, since a
+copy that tells only its own readers would otherwise look faster.

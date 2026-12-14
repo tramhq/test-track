@@ -1,0 +1,92 @@
+Report of the blind reviewer of pull request 4, as returned on 14 December 2026.
+Saved as given. The reviewer was an AI coding agent started by the Lead with the
+brief in brief-pr4.txt and nothing else.
+
+## Blind review of PR 4 (`vision/benchmarks` at 71f200e against origin/main 99a2919)
+
+The links and the numbers about the first round are true, and the command on the comparisons page passed. The main problems are a capacity method that a cheaper, wrong design could pass, and a NEXT.md that no longer matches Git.
+
+### Findings, most severe first
+
+**1. A non-relaying copy could pass the capacity method — benchmarks/README.md:44–57 ("When does another copy help?")**
+- What is wrong: at each replica count, a capacity claim is ruled out only by "Lost writes or a breach of tenant isolation" (l.50–51). Freshness across copies is not a condition. It is checked only in the separate "Proposed trial" (l.28–34). So a copy that tells only its own readers loses no write and leaks nothing, and skips the relay's reads. It would show better "correct completions" and scaling efficiency than Board.
+- Proof: that exact failure is what the first round found. trials/quiet/observations.md, "The end of the first round", observation 4: "0 of 9 within 12 s" for both versions, while observation 5 was 9 of 9. The relay's cost is in findings/003-quiet-list.md:36: "30 relay reads on a process with a tab".
+- Smallest fix: add to l.50–51: "or an open list that misses another copy's change past the quiet trial's budget". Also require the freshness, away and signed-out cases to be run at every replica count.
+
+**2. The page invites a capacity claim that VISION.md says a small trial cannot make — benchmarks/README.md:44–51**
+- What is wrong: the page leaves out what VISION.md requires before measuring, and it implies a capacity claim stands unless writes are lost.
+- Proof, the two quotes:
+  - VISION.md:23: "declare the workload, machine, baseline and budgets before measuring. Repeat runs and retain misses. A small synthetic trial cannot establish production capacity."
+  - benchmarks/README.md:44–45 asks only for "the question, workload, budgets and what would change the decision". It names no machine and no baseline, and it does not ask for repeat runs at each load step. L.50–51 reads as if a claim stands otherwise.
+- Also: the "Kept apart" paragraph of the Lead's log says "None is a capacity claim". The page does not say when any run could become one.
+- Smallest fix: add "machine and baseline" to l.44, require repeated runs at each step, and add one sentence quoting VISION.md:23.
+
+**3. The proposed trial needs things the repository does not have, and Drew's permission — benchmarks/README.md:28–41**
+- What is wrong:
+  - "One copy on PostgreSQL behind an HTTPS load balancer", "separate machines" (l.41) and "cost per completion … including the database and supporting services" (l.53–54) need a balancer, HTTPS, PostgreSQL browser runs and possibly hosts.
+  - The repository has none of these. trials/quiet/measure.py reads SQLite directly (l.15 `import sqlite3`, l.451 `*.sqlite3`). It has no balancer, HTTPS or PostgreSQL path. The Lead's own log says so: "needs three things Board has never had".
+  - The page says nothing about permission. AGENTS.md's "Ask Drew first" column includes "Spending money, deploying a service". AGENTS.md also says "Test Track does not confer permission to … deploy services".
+  - A new Lead could read "Proposed trial" as authorised and runnable.
+- Smallest fix: one sentence under "Proposed trial": what must be built first (a balancer, HTTPS, PostgreSQL support in measure.py), and that separate machines or paid services need Drew's yes.
+
+**4. The proposed trial would not test the known PostgreSQL risk — benchmarks/README.md:28–34**
+- What is wrong: the trial checks single renames while the socket stays on A.
+- Proof: findings/003-quiet-list.md:116–117 names the risk: "On PostgreSQL the relay could miss a row that commits late." Isolated renames rarely produce a late commit. The repository already has cases aimed at this: `crossed` and `phase` (trials/quiet/README.md, "Run it").
+- Smallest fix: require `--only crossed --only phase`, or their equivalents, in the PostgreSQL trial.
+
+**5. NEXT.md's In flight section is false after this change, and the PR's branch is not named — NEXT.md:52–84**
+- What is wrong:
+  - NEXT.md:54 still says "Pull request 2 carries this handoff to `main`", but PR 2 is merged (origin/main 99a2919).
+  - NEXT.md:82 says "The branch is not on the remote until this pull request has merged", but `origin/pin/tram-head` exists. Its commit 2c4ef8b moves the pin and f952778 corrects the slow-read text.
+  - `origin/fix/code-points` exists (at 2c4ef8b) and is named nowhere.
+  - `vision/benchmarks` is not named under In flight, which breaks AGENTS.md "How a change reaches main", step 1.
+- Proof: `git branch -r` lists origin/fix/code-points, origin/pin/tram-head and origin/vision/benchmarks. `grep -rn "vision/benchmarks" --include=*.md` finds nothing.
+- Why it matters: `origin/pin/tram-head:NEXT.md` already renumbers the open questions. The slow read is 2 there, and several processes is 6 without the benchmarks text. Merging both will conflict in NEXT.md.
+- Note: this PR was written at 04:24–04:26, after pin/tram-head was pushed at 04:08–04:10. AGENTS.md says to compare In flight with the branches, trust Git, and log a correction first. That was not done.
+- Smallest fix: rewrite In flight to name pin/tram-head (job 1 done), fix/code-points and vision/benchmarks. Log the correction, and say which merges first and how the numbers will be reconciled.
+
+**6. The Lead's log and NEXT.md disagree about the slow-read probes — NEXT.md:169–171 vs LOG.md:437–438**
+- What is wrong: the Lead's log calls the effect "already seen in probes" and links observations, where the probe tables and trials/quiet/tram-head/probe/ are saved. Unchanged in this PR, NEXT.md:171 still says "That run is not in the repository."
+- Proof: those two lines. The fix already exists in pin/tram-head f952778.
+- Smallest fix: bring that NEXT.md wording into this PR, or merge pin/tram-head first.
+
+**7. The Lead's log says more than the repository holds — LOG.md, entry "Where the new question lands"**
+- "Every number in the quiet trial is a user action on one machine" (Kept apart) is not true. These are not user actions:
+  - observation 3, "No tabs" (trials/quiet/observations.md);
+  - the quiet-minute standing reads;
+  - `crossed_test.go`, which uses "no browser and no app code" (observations.md, "A transaction that reads first fails at once");
+  - the two-app probes.
+
+  The comparisons page itself would call crossed_test.go a component test. Fix: "Every number in the quiet trial was taken on one machine, and none is a sustained mix."
+- "Board's relay has nine open review points": there are nine points (trials/quiet/reviews/README.md, "The app code", F1–F9). But F1, F7 and F8 are about the guide, F6 about the page and F7 about the migrate command, so not all concern the relay. Fix: "Board's code has nine open review points."
+- "Checked … The command … was run as written on Board and ended inside every budget": this is a self-check. No revision, output or record of who ran it is saved, and AGENTS.md "Say who checked" asks for those. The claim did hold in my run (below). Fix: add the revision and output, and label it a self-check by the Lead.
+
+**8. Smaller points**
+- benchmarks/README.md:19–24: "Start with My pins" runs observations 4, 5, 7 and 8 only. It leaves out observation 1 (quiet work) and `phase` (the 2.07 s worst case), so "inside every budget" covers only those four cases.
+- AGENTS.md's new table row says "A proposal has not run until a plan for it is under `trials/`". On the comparisons page that rule appears only in the second section (l.44), not beside "Proposed trial". Moving the sentence up would stop a misreading.
+
+### Checked and found sound
+- `python3 bin/check-handoff` printed `PASS 26 pages, 31 cited commits in history, 12 registered outside revisions, Tram pin 48de5321250d`, exit 0. Every link and anchor in the diff resolves: `#start-with-my-pins`, `#how-far-can-one-binary-and-a-database-take-us`, `#run-board`, `#run-it`, `#decide-what-a-pass-means`, `#the-end-of-the-first-round`, `#public-tram-a-few-hours-later`, and board/app/views/pages/watch_pins.html.
+- The command on the comparisons page was run once from /home/user/review/pr4, using /home/user/test-track/.local/browser/bin/python by full path, after `pgrep -fc "trials.quiet.measure"` printed 0. It ran 04:36:42–04:37:59 UTC and exited 0:
+  - observation 4: 9 of 9 within 6 s, slowest 1.95 s;
+  - observation 5: 9 of 9 within 6 s, slowest 0.11 s;
+  - away and back: other reader 1.65 s, list matched after 0.06 s, nothing leaked;
+  - signed out: 0.01 s through the same process, 1.87 s through the other;
+  - final line: "Inside every budget run".
+
+  Full output: /home/user/review/pr4-scratch/run.out
+- The `--only` names `single`, `fresh`, `away` and `signed-out` exist in measure.py `CASES`, and the page describes them correctly.
+- "All nine renames on one process" and "0 of 9 through the other within twelve seconds" match observations.md "The end of the first round" for both versions.
+- Open-question numbering is 1–10 with no gaps. "It was seventh" is true against main. The new 5 follows the PostgreSQL question (4), and the slow read (3) stays ahead. No Markdown page refers to an open question by number. The references by name (LOG.md:386, observations.md:551) still resolve.
+- The commit split matches the Lead's log: f10cecc touches VISION.md, benchmarks/, the first LOG entry and the NEXT open question. The renumbering and the pointers are in 71f200e.
+- The new VISION section does not contradict the rest of VISION.md, apart from the tension with l.23 in finding 2.
+- The "Rejected" paragraph's reading of the vision is accurate.
+
+### Could not check
+- Open pull requests on GitHub (not consulted, per the brief), so In flight was compared with remote branches only.
+- The Lead's own run of the command (no saved output).
+- That the Board text came from Drew unchanged: there is no artifact other than the commit messages.
+- Any PostgreSQL, balancer or HTTPS step: nothing in the repository runs them.
+
+### Side effect
+The run created ignored `__pycache__/` directories under trials/pins, trials/quiet and trials/titles in the clone. Nothing tracked changed, and HEAD is still 71f200e.

@@ -1,0 +1,120 @@
+diff --git a/LOG.md b/LOG.md
+index c59e0735b432bc3709a903f0c0b7ddd86c48afe572204580791ce3eda8cc76da..665c35f7bad2715041be6632086b58e3c8519fcdf270c039ef51420ccc206cb7 100644
+--- a/LOG.md
++++ b/LOG.md
+@@ -396,3 +396,16 @@ brief now says what else is running, and timing runs take turns.
+ 
+ **Would reopen it.** A run on Board's new pin that shows either fault
+ again. A reviewer who finds that the instrument fixes hide a failure.
++
++## 2026-12-14 · Keep comparisons with the application
++
++**Decided.** Keep [comparative benchmarks](benchmarks/README.md) here.
++Each [first-round version](trials/quiet/observations.md#the-end-of-the-first-round)
++showed all nine renames on one process. Neither showed a rename made
++through the other process within twelve seconds. Keeping the trial beside
++Board lets a reviewer repeat that failure and measure the cost of the fix
++without maintaining another app. The pin move and the invitation trial
++stay first. The scale tests are proposals.
++
++**Would reopen it.** Another application needs to run the same comparison
++and carrying Board along prevents it.
+diff --git a/NEXT.md b/NEXT.md
+index 98e926884afeae3116f60b644ec1c0ed2507dd1a17e01bf79187298df0091cb2..1d5a1011a54e392feb52dd2f053ed67d640581784380909ec4b3523075e8c922 100644
+--- a/NEXT.md
++++ b/NEXT.md
+@@ -179,7 +179,10 @@ entry.
+    new and inherited applications. The reference app ships a MySQL
+    configuration. Board has never run on it.
+ 7. **Does the relay hold with three processes, a balancer and HTTPS?**
+-   Each process was reached on its own port.
++   Each process was reached on its own port. [Compare one copy with
++   several](benchmarks/README.md#start-with-my-pins) after the PostgreSQL
++   check above. How much more work can they finish at the same standard
++   of service? What does Board have to own?
+ 8. **Can pins move from Fizzy to Board and back?** The vision asks for a
+    reversible handoff from Rails with accepted writes intact. Needs a
+    machine with Ruby 4.0.10.
+diff --git a/VISION.md b/VISION.md
+index b4df729139a45f83c6c7cfc87281402de39b03abb9bf803006d89d28b51b6493..8f0b1f695564c9cfcce554caf3b1d907168479adddcbe56c4bd2d29a10c81e15 100644
+--- a/VISION.md
++++ b/VISION.md
+@@ -22,6 +22,12 @@ Keep one substantial application alive. Begin with collaboration around cards an
+ 
+ Use the measures that fit the question. For performance claims, declare the workload, machine, baseline and budgets before measuring. Repeat runs and retain misses. A small synthetic trial cannot establish production capacity.
+ 
++## How far can one binary and a database take us?
++
++Compare the same work in Tram and a credible alternative. Show where each saves developer time, runs faster, takes less effort to operate or costs less per completed task. Report losses and ties. Change one architectural choice at a time where possible to find out why.
++
++Start with one copy. How much more can a team serve by running more copies of the same binary? What has to change in the app or the deployment? Find the first limit, test what removes it and ask whether Tram could spare every application that work. Keep [repeatable comparisons](benchmarks/README.md) here alongside the application and its history.
++
+ ## Independent judgment
+ 
+ Use a pinned, publicly obtainable Tram dependency. Begin with the ordinary documentation. Record when source inspection or outside help becomes necessary. Identify any local framework experiment separately and rerun with a public version before marking a problem resolved.
+diff --git a/benchmarks/README.md b/benchmarks/README.md
+new file mode 100644
+index 0000000000000000000000000000000000000000000000000000000000000000..63d7b5558c85bfeab8e14493e3573e031592aeaf3a86986de79d1900c80d9f6a
+--- /dev/null
++++ b/benchmarks/README.md
+@@ -0,0 +1,60 @@
++# How much work can the same application do?
++
++Start with a decision. A component test can explain the cost of a query
++or a job. A user action tells us whether that cost matters. A sustained
++mix of actions tells us who waits when another customer gets busy.
++Keep the conclusions separate.
++
++For a comparison with Rails or another option, give each its ordinary
++tools and the same task, data, access rules, durability and recovery
++requirements. Count the code a maintainer must change, the first place
++they need help and the services they have to deploy, monitor and restore.
++Test Track chooses the comparison and publishes the result either way.
++
++## Start with My pins
++
++After the [browser setup](../trials/pins/README.md#run-board), run this
++from the repository root.
++
++```sh
++.local/browser/bin/python -m trials.quiet.measure --only single --only fresh --only away --only signed-out
++```
++
++This [existing check](../trials/quiet/README.md#run-it) uses local SQLite
++and direct ports. It checks freshness on one process and two, reconnects
++and sign-out. [Board supplies the relay](../findings/003-quiet-list.md).
++Keep its code, table and database reads in the cost of the result.
++
++**Proposed trial.** Start with one copy on PostgreSQL behind an HTTPS
++load balancer. Add a second without sticky sessions. Verify that the
++reader's WebSocket stays on A while B saves a rename. Look for the signal
++on that socket and check the open list against a fresh read within the
++[quiet trial's budget](../trials/quiet/README.md#decide-what-a-pass-means).
++[Polling or reconnecting](../board/app/views/pages/watch_pins.html) can
++hide a lost signal. A copy that tells only its own readers must fail here.
++
++Then stop A and reconnect through B. Repeat with access revoked before
++another rename. Check the list and every response and frame for the
++forbidden title. Add a third copy and repeat. Record the steps and code
++changes needed to add and replace a copy. Distinguish processes on one
++host from separate machines.
++
++## When does another copy help?
++
++Before running, commit a plan under `trials/` with the question, workload,
++budgets and what would change the decision. Keep the app build, resources
++per copy, data and database resources fixed. At each replica count, raise
++the offered load until a budget breaks. Find the highest sustained rate
++of correct completions within the p99 latency and error budgets with no
++growing backlog. Report quiet customers separately. Lost writes or a
++breach of tenant isolation rule out a capacity claim.
++
++Divide that rate by the single-copy rate and the number of copies to
++measure scaling efficiency. Compare cost per completion at the same load,
++including the database and supporting services. Publish resource use when
++prices are unknown. Repeat the first miss after changing one suspected
++limit. Could a simpler default recover the same capacity?
++
++Keep the pinned revisions, setup, commands, raw runs and misses with the trial.
++Record [baselines](../BASELINES.md) and a [finding](../findings/README.md)
++that someone else can reproduce.
