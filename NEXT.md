@@ -8,8 +8,8 @@ error page on two processes, and the one fault found was an app's
 own. Three pieces of work follow. [The inheritance trial](trials/inheritance/README.md)
 answers a question from Drew and hands Board, as it now is, to
 maintainers who have not seen it. Board's pin moves to public Tram,
-which was 139 commits ahead when the Lead counted late on 14 December
-2026. Then [the backup trial](trials/backup/README.md) runs on the
+which was 139 commits ahead, 71 of them not merges, when the Lead
+counted late on 14 December 2026. Then [the backup trial](trials/backup/README.md) runs on the
 new pin. [In flight](#in-flight) says where the first stands and
 [Next step](#next-step) has the other two.
 
@@ -188,8 +188,10 @@ in the third. Pull request 10 merged the plan on 14 December 2026.
 Part 1, which builds nothing, was started the same day on the branch
 `trial/inheritance`, and that branch's handoff says where it stands. Drew asked that the three steps under
 [Next step](#next-step) keep moving, so this comes beside them. `main` also holds [what three agents read](findings/upstream-tram-9c17d6c.json)
-in the 61 commits public Tram gained from the pin to `9c17d6c287c3`,
-for step 2. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
+in the 61 commits, merges left out, that public Tram gained from the
+pin to `9c17d6c287c3`, for step 2. Counted the same way, Tram's
+`main` held 10 more late on 14 December 2026, and nobody has read
+those. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
 says how. A fresh agent then tried to refute each claim of each
 reader against Tram's diff. Of 32 claims, 25 were confirmed and 7
 were called overstated, each with a correction in the same file. No
