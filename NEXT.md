@@ -162,6 +162,21 @@ not, the maintainers' session died with them: make the folders again
 by [the round's block](trials/invite/second/README.md#give-the-maintainer-less-than-this-page)
 and start two maintainers with [its brief](trials/invite/second/maintainer-brief.txt).
 
+Both maintainers returned on 14 December 2026. Their reports are
+`trials/invite/second/reports/c.txt` and `d.txt`, each copy's change
+is a patch under `trials/invite/second/attempts`, and
+[what came back](trials/invite/second/returned.txt) is written down.
+Both added a table that remembers a replaced link's code, and both
+left the join's answer where it was. Nothing of either copy is judged
+yet. The round is judged when four more returns are saved under
+`trials/invite/second/reports`: `judge-a1.txt`, `judge-a2.txt`,
+`judge-b.txt` and `verifier-3.txt`. Three reviewers and a checker
+write them, one after another, by the four briefs in
+`trials/invite/second/briefs`. If those returns are missing, the
+reviewers' session died with its folder. Build the folder again with
+the two blocks below and start [the script](trials/invite/second/briefs/judging-workflow.txt)
+from an empty folder.
+
 If you arrive and the last step shown is 1, the maintainers' session
 died with them. Their folders are outside this repository and are
 gone. Make fresh copies, say so in the log and start step 2 again.
@@ -203,6 +218,40 @@ Playwright at `.local/browser` in the clone, made as
 [the pins trial says](trials/pins/README.md). [The script that
 started the two reviewers](trials/invite/briefs/judge-fix-workflow.txt)
 is saved with the briefs.
+
+For the second round's reviewers, run this after the block above,
+with `judge` set to the same folder. It brings the program to where
+the fixing reviewer left it, makes copies C and D from copy A and the
+two patches, and puts the briefs' files in place.
+
+```sh
+(
+  set -eu
+  : "${judge:?set it to the folder the block above made}"
+  here=$PWD
+  cp -r trials/invite/judge.py trials/invite/adapter_a.py trials/invite/adapter_b.py \
+    trials/invite/adapter_bc.py trials/invite/seed.go trials/invite/test_judge.py \
+    trials/invite/controls trials/invite/out "$judge/repo/trials/invite/"
+  for copy in c d; do
+    mkdir "$judge/copies/$copy"
+    cp -a "$judge/copies/a/board" "$judge/copies/$copy/board"
+    (cd "$judge/copies/$copy/board" && git init -q . &&
+      git apply "$here/trials/invite/second/attempts/$copy.patch" && rm -rf .git)
+  done
+  cp trials/invite/second/README.md "$judge/briefs/second-plan.md"
+  cp trials/invite/second/report.md trials/invite/second/briefs/judge-a1.txt \
+    trials/invite/second/briefs/judge-a2.txt trials/invite/second/briefs/judge-b.txt \
+    trials/invite/second/briefs/verifier-3.txt trials/invite/second/briefs/ledger-second.tsv \
+    "$judge/briefs/"
+  cp trials/invite/reports/verifier-2.txt "$judge/briefs/checker-2-report.txt"
+  cp trials/invite/reports/judge-fix-commands.txt "$judge/briefs/commands-2.txt"
+  cp trials/invite/reports/earlier-cases.txt "$judge/briefs/earlier-commands.txt"
+)
+```
+
+The Lead ran this second block on 14 December 2026 into a scratch
+folder that held copy A. Both copies, the ten brief files and the
+program's files came out the same as those the reviewers were given.
 
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
 It held the plans for the next two trials, written before either

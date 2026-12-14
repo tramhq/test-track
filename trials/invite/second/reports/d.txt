@@ -1,0 +1,50 @@
+1. **Final commit:** 4f78ee6. The working tree in /home/user/desk-d/board is clean.
+
+2. **What changed on screen**
+- **Manager:** the steps are the same. Boards, then **Replace link**, ends the old address exactly as before. The new address counts from 0, and nobody gets in through an old address.
+- **Invited person who is already on the board** (whether they joined through the old link, the new one, or some other way): opening an old, replaced address, or pressing **Join** on a page that address showed earlier, now shows **"You're on Night market"** with a link to All cards. Before the fix it showed "This invite link doesn't work".
+- **Everyone else** (not on the board, or removed from it): an old address still shows "This invite link doesn't work" (HTTP 404) and does not name the board.
+
+3. **Files**
+- Added: `db/migrate/20261214150000_retired_invites.go` and `app/controllers/invites_already_on_test.go`.
+- Changed: `app/models/invites.go`, `app/controllers/invites_test.go`, `app/controllers/invites_two_servers_test.go`, `PINS.md`.
+- Generated (not counted): `app/models/retired_invite_gen.go`, `apptest/app_gen.go`, `db/schema.json`.
+
+4. **Commands and output**
+- **Before my first file change:**
+  - `cat report.md`, `cat request.md`, `ls`, `git log`, `git status` (clean). Then `cat README.md`, `cat PINS.md`, `git show --stat`, `wc` over the sources, and `cat` of the invite, session, board and test sources.
+  - `go version`: go1.26.12. `go tool tram generate --check`: nothing listed. `go tool tram test`: ok (controllers 31s).
+  - `go doc` for auth.Session and auth.Require.
+- **After:**
+  - New tests before the fix: both FAIL with "want HTTP 200, got 404".
+  - `go tool tram db:migrate`: regenerated 3 files.
+  - `go vet`, then the invite tests: one old test failed (item 6), and I updated it.
+  - Full `go tool tram test`: ok. Two commits.
+  - Built the old and new binaries. Ran two old-build servers (ports 4400 and 4401) on one SQLite file, with the demo seed plus accounts made by `account:add`, driven with curl.
+    - Ana joined, the manager replaced the link, then Ana pressed Join in a tab she had left open: "This invite link doesn't work" on both processes, even though her All cards showed Night market. **This reproduces the report.**
+  - New build on a database without the new migration: invite pages and Replace link gave HTTP 500.
+  - `./new-server migrate`: ok. On two new-build servers:
+    - The current address gave "You're on". A stale-tab Join after a replacement gave "You're on" on both processes.
+    - A non-member's stale tab gave a 404 that does not name the board.
+    - A join on 4400 followed by a replacement on 4401 gave "You're on".
+  - Rollback: `./old-server migrate` exited 1 with "this build lacks an applied migration". The old build serves the database and gives 404 for retired addresses.
+  - From a clean clone: `generate --check` clean, vet ok, tests ok, and the invite tests run 5 times all ok.
+
+5. **Read outside the app folder** (in order)
+- **First file outside the app folder:** `/home/user/desk-d/report.md`.
+- `/home/user/desk-d/request.md`.
+- Module-cache docs through `go doc`: `tram/auth.Session`, `auth.Require`, `auth.AddAccount`, `auth.Create`.
+- Network: none. Nothing was needed from outside the machine.
+
+6. **Errors and what I did next**
+- New tests: "want HTTP 200, got 404". I added the `retired_invites` table and changed InviteFor so it also looks up retired secrets.
+- `invites_test.go:176: want HTTP 404, got 200`. That old test asserted the reported behaviour (Leo, already on the board, got 404 from the old address). I changed it to expect "You're on". The two-server race test had asserted the same 404 for everyone. I changed it so people who got in see "You're on" and the others see a 404 that names nothing.
+- Sign-in as maya gave "Email or password was incorrect." (HTTP 422). Demo accounts are development accounts, so I made deployed accounts with `account:add` and added the manager membership directly in the database.
+- One curl join gave HTTP 403 because my script took an empty form token from a page that had none. I retried with the token from the invite page.
+- "listen tcp 127.0.0.1:4402: bind: address already in use": a new-build server I started earlier was still running. I killed it and redid the rollback check.
+
+7. **Not checked, or unfinished**
+- **Not fixed for the reporter:** addresses replaced before this migration have no record, so the Friday address still says "doesn't work" to people on the board. The manager should tell that person they are already in.
+- PostgreSQL, a real browser, and the page script were not checked.
+- A replacement now runs 4 statements instead of 3. Retired secrets are kept forever, with no cleanup.
+- If a replacement is saved by an un-upgraded process during a deploy, the old address is not recorded (this is documented).

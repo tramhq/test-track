@@ -1,0 +1,62 @@
+**1. Final commit** `677f3c5fdf7d4ea25d3fe8b53402899844c5c64d`, three commits on `2e25c90`. Tree clean.
+
+**2. On screen**
+- Manager: Boards is unchanged except small print, "The replaced link tells them so." A replaced address shows "You’re on Night market" and "This invite link has been replaced. It lets nobody else in. You stay on Night market and need no new link."
+- Invited person: Join leads to that page too when the link was replaced before the page loaded (either process) or the tab predates the replacement. Before: "This invite link doesn’t work". People not on the board still get that, plus "Already joined? Check Boards."
+
+**3. Files** `db/migrate/20261214123000_replaced_invites.go` (new), `app/models/invites.go`, `app/controllers/invites.go`, `invites_test.go`, `invites_two_servers_test.go`, `app/views/pages/invite.html`, `invite_closed.html`, `invite_link.html`, `PINS.md`.
+
+**4. Commands** (B: before the first repository change)
+1. B `git status`, `git log`, `ls`, `cat`/`sed`/`grep` of app files: clean `master`; text.
+2. B `go version; go env GOMODCACHE; go tool tram generate --check; go tool tram routes`: go1.26.12; nothing; 20 routes.
+3. B `go tool tram test`: `ok …/app/controllers 31.355s`.
+4. B `go doc`, `go tool tram --help`: item 5.
+5. B `go build`; `./board-before migrate`; `account:add` ×3; `python3 seed.py`; servers on 4300, 4301: exit 0.
+6. B `bash report.sh`; `kill`: a member got `HTTP 404 <h1>This invite link doesn’t work</h1>`, both ways (replaced after Join; older tab).
+7. `go tool tram db:migrate; db:status`: five `applied`.
+8. `go test -run 'Invite|Join|Person|Replaced|Closed' ./app/controllers`: 5 FAIL; after `python3` edits, `ok`.
+9. `go tool tram generate; go vet ./...; go tool tram test`: `ok 30.859s`.
+10. New build, unmigrated copy, 4302: invite address, Replace `HTTP 500`.
+11. `./board-after migrate`; `account:add` ×9; servers; `bash after.sh`: both ways `HTTP 200 <h1>You’re on Night market</h1>`.
+12. `bash burst.sh`: three rounds, six people pressing while the link is replaced; every page agreed with membership.
+13. `./board-before migrate`: exit 1; old build serves.
+14. `kill 22637; pgrep; ss`: nothing listening.
+15. `git commit` ×4, one `--amend`.
+16. `git clone`; `generate --check; go vet; go tool tram test`: `ok 31.326s`; `go test -count=5`, `-race`: `ok`.
+17. Clone build, new database, 4310, 4311, `bash final.sh`: as 11. Unmigrated, 4312: Join `303`, then `500`.
+18. `rm`; `generate --check; git status --ignored; pgrep; ss`: clean. `wc -w` on drafts.
+
+**5. Outside the app folder, in order**
+Files:
+1. `/home/user/desk-c/report.md` — FIRST file outside the app folder (given).
+2. `/home/user/desk-c/request.md`.
+3. Go module cache, `github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9`, through `go doc`: `auth.AddAccount` — FIRST read outside `/home/user/desk-c`; needed to learn how `account:add` takes input, for the two-process reproduction. Then `db.Open`, `app.Context.Transaction`, `db.Migrator`, `db.Table`, `db.Migrate`, `db.Apply`.
+4. Same module: `go tool tram --help`, `go tool tram dev --help`, `go doc …/auth`, `…/auth.Create`.
+5. `go doc -all …/auth` filtered for "develop"; `go doc …/jobs.Serve`.
+6. Direct search for `development|TRAM_ENV|TRAM_DEV` in `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/auth/*.go`; lines shown from `auth_test.go`, `command.go`, `password.go`, `reset.go`, `schema.go`, `session.go`. These are the only module files opened directly.
+7. `go tool tram generate --help`, `db:migrate --help`, `db:status --help`, `test --help`; `go doc …/view`.
+8. My own scratch: `/home/user/desk-c/live/*` (scripts, logs, SQLite files, binaries since deleted) and my clone `/home/user/desk-c/check` (deleted).
+9. `/proc/22637/cwd`.
+(Builds and `go tool tram` compiled the pinned modules from the cache from step 2 on.)
+
+Network addresses:
+- Only my own servers: `http://127.0.0.1:4300`, `:4301`, `:4302`, `:4310`, `:4311`, `:4312`, paths `/sessions`, `/boards`, `/boards/1/invite-link`, `/invites/{token}`, `/joins`, `/cards`.
+- FIRST thing needed from outside the machine: nothing. No outside address was opened, and no go command printed a download.
+
+**6. Errors**
+- Step 6's 404; then `want HTTP 200, got 404`; `newcomer0@example.test got HTTP 404 for the replaced address, on the board: true`; `the person who joined got HTTP 404 for the replaced address`; `response missing expected text` → added `replaced_invites`, the query, the pages.
+- `no such table: replaced_invites`; `controller error on "GET /invites/{token}": HTTP 500`, same for `"POST /boards/{board_id}/invite-link"` → documented.
+- `HTTP 403 -> ` → my script lacked the session's form token; fixed.
+- `tail: option used in invalid context -- 3` → script slip.
+- `this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations.` → expected; documented.
+- `22637 ../board-after` after `kill` → killed by PID.
+
+**7. Not checked, unfinished**
+- Untried: browser, PostgreSQL, proxy, mixed builds.
+- Links replaced before the migration, the reported one included, still say "doesn’t work" to people on the board.
+- Deploy: stop both processes, `./board migrate`.
+- Which sequence hit the reporter is unknown.
+- Full suite ran at `102efdc`; `677f3c5` changes only PINS.md.
+- Replaced secrets are never deleted.
+- `/home/user/desk-c/live` keeps scripts, logs, databases.
+- Nothing came from memory.
