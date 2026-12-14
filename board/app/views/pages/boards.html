@@ -1,4 +1,4 @@
-{{ view Boards(boards []models.BoardAccess, noticeBoard int64, notice string, email string, token string) }}
+{{ view Boards(boards []models.BoardAccess, noticeBoard int64, notice string, people int64, email string, token string) }}
 {{ layout layouts.Page("Boards") }}
 {{ render Navigation(email) }}
 <h1>Boards</h1>
@@ -26,9 +26,9 @@
         </ul>
       {{ end }}
       {{ if board.ID == noticeBoard }}
-        {{ render InviteLinkForm(board, token, notice) }}
+        {{ render InviteLinkForm(board, token, notice, people) }}
       {{ else }}
-        {{ render InviteLinkForm(board, token, "") }}
+        {{ render InviteLinkForm(board, token, "", 0) }}
       {{ end }}
     {{ else }}
       <span class="board-name">Member</span>

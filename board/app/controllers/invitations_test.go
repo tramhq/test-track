@@ -2,6 +2,8 @@ package controllers_test
 
 import (
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -256,8 +258,9 @@ func TestInviteLinkFormIsChecked(t *testing.T) {
 
 // Decision 1 of the code review. Pressing Enter in the read-only field
 // submitted the form around it and replaced the link with one for a single
-// person. The field and the count now sit outside every form, and the form
-// that replaces a link starts from the link's own number.
+// person. The field and the count now sit outside every form. Decision 1
+// of the review of pull request 11: the form that replaces a link starts
+// from the places still open on it, and from 1 when none is open.
 func TestInviteLinkFieldIsOutsideEveryForm(t *testing.T) {
 	g := newTeam(t)
 	boards := routes.BoardsPath()
@@ -311,14 +314,39 @@ func TestInviteLinkFieldIsOutsideEveryForm(t *testing.T) {
 	join(newcomer(g, "third"), token).AssertRedirect(landingOn(g.Market))
 	section = boardSection(t, g.maya.Get(boards), g.Market)
 	outsideForms(section, field, "1 of 3 joined. Anyone signed in who opens")
-	onlyTheNumber(inviteFormHTML(t, section, g.Market), "3")
+	onlyTheNumber(inviteFormHTML(t, section, g.Market), "2")
 
-	// A used-up link is shown the same way.
 	join(newcomer(g, "fourth"), token).AssertRedirect(landingOn(g.Market))
+	section = boardSection(t, g.maya.Get(boards), g.Market)
+	outsideForms(section, field, "2 of 3 joined. Anyone signed in who opens")
+	onlyTheNumber(inviteFormHTML(t, section, g.Market), "1")
+
+	// A used-up link is shown the same way, and its form starts at 1.
 	join(newcomer(g, "fifth"), token).AssertRedirect(landingOn(g.Market))
 	section = boardSection(t, g.maya.Get(boards), g.Market)
 	outsideForms(section, field, "3 of 3 joined. This link no longer lets anyone in.")
-	onlyTheNumber(inviteFormHTML(t, section, g.Market), "3")
+	onlyTheNumber(inviteFormHTML(t, section, g.Market), "1")
+}
+
+// Decision 1 of the review of pull request 11. A link for three got out
+// after two people joined. The manager presses Replace as offered, and the
+// new link lets in the one person still to join, not three more.
+func TestReplacingALinkThatGotOutLetsInOnlyThePeopleStillToJoin(t *testing.T) {
+	g := newTeam(t)
+	create := routes.BoardInviteLinksPath(g.Market.ID)
+	g.maya.Post(create, inviteForm(t, g.maya, g.Market, 3)).AssertRedirect(landingOn(g.Market))
+	token := inviteToken(t, g, g.Market)
+	join(newcomer(g, "third"), token).AssertRedirect(landingOn(g.Market))
+	join(newcomer(g, "fourth"), token).AssertRedirect(landingOn(g.Market))
+
+	form := inviteFormHTML(t, boardSection(t, g.maya.Get(routes.BoardsPath()), g.Market), g.Market)
+	people := regexp.MustCompile(`name="people"[^>]* value="([0-9]+)"`).FindStringSubmatch(form)
+	if people == nil {
+		t.Fatal("the form shows no number of people")
+	}
+	n, _ := strconv.Atoi(people[1])
+	g.maya.Post(create, inviteForm(t, g.maya, g.Market, n)).AssertRedirect(landingOn(g.Market))
+	g.maya.Get(routes.BoardsPath()).AssertContains("0 of 1 joined")
 }
 
 // joinedAndRemoved makes a link for two on Night market, lets the third
@@ -421,9 +449,9 @@ func TestRemovedMemberWhoNeverUsedTheLinkCanJoinWithIt(t *testing.T) {
 // link its page showed and saves only if that is still the board's link.
 func TestInviteFormFromAnOutdatedPageSavesNothing(t *testing.T) {
 	g := newTeam(t)
-	nora, _ := soleManager(t, g, g.Site)
+	nora, noraAccount := soleManager(t, g, g.Site)
 	save := routes.BoardInviteLinksPath(g.Site.ID)
-	const changed = `<p role="alert">This board’s invite link changed while this page was open.`
+	const changed = `<p role="alert">` + linkChanged + `</p>`
 	unchanged := func(token string, people, joins int64) {
 		t.Helper()
 		invite, err := g.Site.Invitations().Last(g.maya)
@@ -431,6 +459,12 @@ func TestInviteFormFromAnOutdatedPageSavesNothing(t *testing.T) {
 			t.Fatalf("the outdated form changed the link: %d of %d joined, same token %t, err %v",
 				invite.Joins, invite.MaxJoins, invite.Token == token, err)
 		}
+	}
+
+	// A form that names a link while the board has none saves nothing.
+	g.maya.Post(save, apptest.Form{"link": "NOPE", "people": "1"}).AssertStatus(http.StatusConflict)
+	if all, err := g.Site.Invitations().All(g.maya); err != nil || len(all) != 0 {
+		t.Fatalf("a form naming a link the board never had made %d links, err %v", len(all), err)
 	}
 
 	// Both managers open Boards while the board has no link. Maya makes
@@ -451,6 +485,11 @@ func TestInviteFormFromAnOutdatedPageSavesNothing(t *testing.T) {
 	if !strings.Contains(form, `name="link" value="`+sent+`"`) || !strings.Contains(boardSection(t, answer, g.Site), "1 of 3 joined") {
 		t.Error("the page that came back does not show the current link")
 	}
+	// Decision 4 of the review of pull request 11: the number Nora sent
+	// stays in the field, not the 2 places still open on Maya's link.
+	if !strings.Contains(form, `name="people" min="1" max="100" step="1" value="1"`) {
+		t.Error("the number of people sent is not in the field")
+	}
 	unchanged(sent, 3, 1)
 	newcomer(g, "fourth").Get(routes.InvitePath(sent)).AssertContains("Join " + g.Site.Name)
 
@@ -462,9 +501,19 @@ func TestInviteFormFromAnOutdatedPageSavesNothing(t *testing.T) {
 	if replaced == sent {
 		t.Fatal("the link was not replaced from a current page")
 	}
+	if invite, err := g.Site.Invitations().Last(g.maya); err != nil || invite.CreatedBy != noraAccount.ID {
+		t.Errorf("the replaced link does not name the manager who replaced it, err %v", err)
+	}
+	held["people"] = "4"
 	answer = g.maya.Post(save, held).AssertStatus(http.StatusConflict)
-	if !strings.Contains(inviteFormHTML(t, boardSection(t, answer, g.Site), g.Site), changed) {
+	form = inviteFormHTML(t, boardSection(t, answer, g.Site), g.Site)
+	if !strings.Contains(form, changed) {
 		t.Error("the board's form does not say that the link changed")
+	}
+	// A second press of that form now replaces Nora's link with Maya's 4,
+	// not Nora's 5.
+	if !strings.Contains(form, `value="4"`) || !strings.Contains(form, `name="link" value="`+replaced+`"`) {
+		t.Error("the page that came back does not keep the number sent with the current link")
 	}
 	// The sentence is at that board's form only.
 	if strings.Count(answer.Body(), changed) != 1 {
@@ -485,6 +534,35 @@ func TestInviteFormFromAnOutdatedPageSavesNothing(t *testing.T) {
 	g.leo.Post(save, held).AssertStatus(http.StatusNotFound)
 	g.leo.Post(save, apptest.Form{"link": replaced, "people": "1"}).AssertStatus(http.StatusNotFound)
 	unchanged(replaced, 5, 0)
+}
+
+// linkChanged is the sentence at a board's form when the link the form
+// was sent for is no longer the board's link. It holds when another
+// manager changed the link and when this manager pressed twice.
+const linkChanged = "This board’s invite link had changed by the time this was sent. This press saved nothing. The link shown here is the one that works now, while it has places left."
+
+// Decision 3 of the review of pull request 11. A manager pressed Create
+// twice, or sent the form again. The first press saved a link, so the
+// second was told the link had changed while the page was open and that
+// nothing was saved. The sentence now holds for this case too.
+func TestPressingCreateTwiceKeepsTheFirstLink(t *testing.T) {
+	g := newTeam(t)
+	save := routes.BoardInviteLinksPath(g.Market.ID)
+	form := inviteForm(t, g.maya, g.Market, 2)
+	g.maya.Post(save, form).AssertRedirect(landingOn(g.Market))
+	first := inviteToken(t, g, g.Market)
+	form["people"] = "3"
+	answer := g.maya.Post(save, form).AssertStatus(http.StatusConflict)
+	shown := inviteFormHTML(t, boardSection(t, answer, g.Market), g.Market)
+	if !strings.Contains(shown, `<p role="alert">`+linkChanged+`</p>`) {
+		t.Error("the second press does not say the link had changed by the time it was sent")
+	}
+	if !strings.Contains(shown, `name="link" value="`+first+`"`) || !strings.Contains(boardSection(t, answer, g.Market), `value="`+routes.InvitePath(first)+`"`) {
+		t.Error("the page that came back does not show the link the first press made")
+	}
+	if invite, err := g.Market.Invitations().Last(g.maya); err != nil || invite.Token != first || invite.MaxJoins != 2 {
+		t.Fatalf("the second press changed the link, err %v", err)
+	}
 }
 
 // Decision 5, break m02b of the code review: a manager of any one board
@@ -544,6 +622,18 @@ func TestOrdinaryMemberSeesNoInviteLink(t *testing.T) {
 	// Neither sees the other.
 	g.leo.Get(boards).AssertNotContains("third@example.test")
 	ana.Get(boards).AssertNotContains(g.second.Email)
+
+	// The query behind a member's page does not read the link at all, so
+	// a change to the page alone cannot show it.
+	mine, err := models.MyBoards(g.maya, g.second.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, board := range mine {
+		if board.Invite.Token != "" || board.Invite.MaxJoins != 0 {
+			t.Errorf("a member's Boards query read the link of board %d", board.ID)
+		}
+	}
 }
 
 func TestSignedOutVisitorReturnsToTheLinkAfterSignIn(t *testing.T) {
@@ -684,7 +774,7 @@ func TestJoinWithNoSessionGoesToSignInAndComesBack(t *testing.T) {
 	// A code no link could have goes to sign-in and sets nothing to
 	// return to.
 	for _, form := range []apptest.Form{
-		{"token": "nope"}, {"token": ""}, {}, {"token": strings.ToLower(token)},
+		{"token": "nope"}, {"token": ""}, {}, {"token": strings.ToLower(token[:25])},
 		{"token": token + "A"}, {"token": []string{token, token}},
 	} {
 		other := g.maya.NewBrowser()
@@ -699,30 +789,70 @@ func TestJoinWithNoSessionGoesToSignInAndComesBack(t *testing.T) {
 	other.Get(sessions).AssertNotContains("invite link")
 }
 
-// Decision 12. A member who opened a replaced link was told to ask the
-// manager for a new one. A replaced link is gone, so Board cannot know
-// which board it was for. The page now says where a member finds the
-// board, and still names none.
-func TestUnusableLinkPageSaysWhereAMemberFindsTheBoard(t *testing.T) {
+// linkDoesNotWork is the one page for a link that does not work. Its words
+// hold for everyone who sees it: a stranger with a wrong code, someone
+// whose link was replaced or is full, and someone who joined through the
+// link and was removed. It names no board.
+const linkDoesNotWork = `<h1>This invite link doesn’t work</h1>
+  <p>The link may be mistyped or replaced, everyone it was meant for may have joined, or you may have joined through it before. A link lets each person in once. Ask the board’s manager for a new link.</p>
+  <p>If you are on the board now, it is on <a href="/boards">your Boards page</a>.</p>`
+
+func assertLinkDoesNotWork(t *testing.T, answer tramtest.Response, board models.Board) {
+	t.Helper()
+	page := answer.AssertStatus(http.StatusNotFound)
+	page.AssertContains(linkDoesNotWork)
+	page.AssertNotContains(board.Name)
+}
+
+// Decision 12 of the code review and decision 2 of the review of pull
+// request 11. A member who opened a replaced link was told to ask the
+// manager for a new one, and a person removed after joining through a link
+// was told the link may be replaced or full and that the board is on their
+// Boards page. The page now says what is true for each of them, and still
+// names no board.
+func TestUnusableLinkPageIsTrueForEveryoneWhoSeesIt(t *testing.T) {
 	g := newTeam(t)
 	create := routes.BoardInviteLinksPath(g.Market.ID)
+	answers := func(visitor *apptest.Session, token string) []tramtest.Response {
+		return []tramtest.Response{visitor.Get(routes.InvitePath(token)), join(visitor, token)}
+	}
+
+	// A stranger with a code no link has.
+	for _, answer := range answers(newcomer(g, "fifth"), strings.Repeat("A", 26)) {
+		assertLinkDoesNotWork(t, answer, g.Market)
+	}
+
+	// A link for one, used up.
 	g.maya.Post(create, inviteForm(t, g.maya, g.Market, 1)).AssertRedirect(landingOn(g.Market))
 	token := inviteToken(t, g, g.Market)
 	ana := newcomer(g, "third")
 	join(ana, token).AssertRedirect(landingOn(g.Market))
-	g.maya.Post(create, inviteForm(t, g.maya, g.Market, 1)).AssertRedirect(landingOn(g.Market))
+	for _, answer := range answers(newcomer(g, "fifth"), token) {
+		assertLinkDoesNotWork(t, answer, g.Market)
+	}
 
-	// Someone who joined through the replaced link, a member from before
-	// it and a stranger get the same page.
+	// The link replaced. Someone who joined through it, a member from
+	// before it and a stranger get the same page.
+	g.maya.Post(create, inviteForm(t, g.maya, g.Market, 1)).AssertRedirect(landingOn(g.Market))
 	for _, visitor := range []*apptest.Session{ana, g.leo, newcomer(g, "fourth")} {
-		for _, answer := range []tramtest.Response{visitor.Get(routes.InvitePath(token)), join(visitor, token)} {
-			page := answer.AssertStatus(http.StatusNotFound)
-			page.AssertContains("This invite link doesn’t work")
-			page.AssertContains(`If you have already joined, the board is on <a href="` + routes.BoardsPath() + `">your Boards page</a>.`)
-			page.AssertNotContains(g.Market.Name)
+		for _, answer := range answers(visitor, token) {
+			assertLinkDoesNotWork(t, answer, g.Market)
 		}
 	}
 	ana.Get(routes.BoardsPath()).AssertContains(g.Market.Name)
+
+	// Someone removed after joining through a link that still has places.
+	fresh := inviteToken(t, g, g.Market)
+	g.maya.Post(create, apptest.Form{"link": fresh, "people": "2"}).AssertRedirect(landingOn(g.Market))
+	open := inviteToken(t, g, g.Market)
+	ben := newcomer(g, "fourth")
+	join(ben, open).AssertRedirect(landingOn(g.Market))
+	g.maya.Post(routes.BoardRemovalsPath(g.Market.ID), apptest.Form{"member": ben.LoginAccount("fourth").ID}).AssertRedirect(routes.BoardsPath())
+	g.maya.Get(routes.BoardsPath()).AssertContains("1 of 2 joined. Anyone signed in")
+	for _, answer := range answers(ben, open) {
+		assertLinkDoesNotWork(t, answer, g.Market)
+	}
+	ben.Get(routes.BoardsPath()).AssertNotContains(g.Market.Name)
 }
 
 // Decision 13. A number of people out of range got a line of plain text,
@@ -760,9 +890,17 @@ func TestNumberOfPeopleIsCheckedOnTheBoardsPage(t *testing.T) {
 	for _, people := range numbers {
 		rejected(apptest.Form{"link": token, "people": people})
 	}
-	page := g.maya.Post(create, apptest.Form{"link": token, "people": "0"}).AssertStatus(http.StatusUnprocessableEntity)
-	if form := inviteFormHTML(t, boardSection(t, page, g.Market), g.Market); !strings.Contains(form, `name="link" value="`+token+`"`) {
-		t.Error("the form that came back does not name the current link")
+	// The refused number is not shown again. The field starts where the
+	// board's form starts, at the 3 places still open.
+	for _, people := range []string{"0", "101", "-1"} {
+		page := g.maya.Post(create, apptest.Form{"link": token, "people": people}).AssertStatus(http.StatusUnprocessableEntity)
+		form := inviteFormHTML(t, boardSection(t, page, g.Market), g.Market)
+		if !strings.Contains(form, `name="link" value="`+token+`"`) {
+			t.Error("the form that came back does not name the current link")
+		}
+		if !strings.Contains(form, `step="1" value="3"`) || strings.Contains(form, `value="`+people+`"`) {
+			t.Errorf("the form that came back after %q does not start at the places still open", people)
+		}
 	}
 	if invite, err := g.Market.Invitations().Last(g.maya); err != nil || invite.Token != token || invite.MaxJoins != 3 {
 		t.Fatalf("a rejected number changed the link, err %v", err)
@@ -792,5 +930,83 @@ func TestRejoiningThroughALinkRestoresPins(t *testing.T) {
 	saved, err := models.PinSignalsAfter(g.maya, last)
 	if err != nil || len(saved) != 1 || saved[0].AccountID != g.second.ID {
 		t.Fatalf("%d signals after rejoining, err %v", len(saved), err)
+	}
+}
+
+// Decision 5 of the review of pull request 11. A code is 26 capital
+// letters and digits. A person who retyped one in lower case, or got it
+// from a mail program that lowers addresses, got the page for a link that
+// does not work. The code is now put into capitals where it comes in:
+// opening a link, pressing Join, and the return through sign-in.
+func TestCodeInLowerCaseWorks(t *testing.T) {
+	g := newTeam(t)
+	sessions := routes.SessionsPath()
+	g.maya.Post(routes.BoardInviteLinksPath(g.Market.ID), inviteForm(t, g.maya, g.Market, 3)).AssertRedirect(landingOn(g.Market))
+	token := inviteToken(t, g, g.Market)
+	lower := strings.ToLower(token)
+	mixed := lower[:13] + token[13:]
+
+	// Opening the link signed in. The Join form sends the code in capitals.
+	ana := newcomer(g, "third")
+	for _, code := range []string{lower, mixed} {
+		page := ana.Get(routes.InvitePath(code))
+		page.AssertContains("Join " + g.Market.Name)
+		page.AssertContains(`name="token" value="` + token + `"`)
+	}
+	// Pressing Join with the code in lower case.
+	join(ana, lower).AssertRedirect(landingOn(g.Market))
+	join(ana, mixed).AssertContains("You’re on " + g.Market.Name)
+	if j, _ := joinCount(t, g, g.Market); j != 1 || usesOf(t, g, token) != 1 {
+		t.Fatalf("a join in lower case: %d joins, %d people remembered under the code in capitals", j, usesOf(t, g, token))
+	}
+
+	// Opening the link signed out. After sign-in the address holds the
+	// code in capitals.
+	visitor := g.maya.NewBrowser()
+	visitor.Get(routes.InvitePath(mixed)).AssertRedirect(sessions)
+	visitor.Get(sessions).AssertContains("Sign in to open your invite link")
+	authtest.SignIn(visitor.Session, visitor.LoginAccount("fourth"), sessions).AssertRedirect(routes.InvitePath(token))
+
+	// Pressing Join after the session ended.
+	late := g.maya.NewBrowser()
+	late.Post(routes.JoinsPath(), apptest.Form{"token": lower}).AssertRedirect(sessions)
+	late.Get(sessions).AssertContains("Sign in to open your invite link")
+	authtest.SignIn(late.Session, late.LoginAccount("fifth"), sessions).AssertRedirect(routes.InvitePath(token))
+}
+
+// Decision 7 of the review of pull request 11, piece r4. The link field
+// is checked before the database sees it. PostgreSQL refuses text that is
+// not UTF-8 or holds a null character, so without the check such a form
+// would be an error page there.
+func TestInviteFormRefusesALinkFieldThatIsNotText(t *testing.T) {
+	g := newTeam(t)
+	create := routes.BoardInviteLinksPath(g.Market.ID)
+	for _, shown := range []string{"\xff", "A\x00"} {
+		page := g.maya.Post(create, apptest.Form{"link": shown, "people": "1"}).AssertStatus(http.StatusUnprocessableEntity)
+		page.AssertContains("<h1>Boards</h1>")
+	}
+	if all, err := g.Market.Invitations().All(g.maya); err != nil || len(all) != 0 {
+		t.Fatalf("%d links after forms with a broken link field, err %v", len(all), err)
+	}
+}
+
+// Decision 7 of the review of pull request 11, piece r6. A number of
+// people or a link sent as an upload is a malformed request. Without the
+// check an upload named link reads as no link shown and makes one.
+func TestInviteFormRefusesUploads(t *testing.T) {
+	g := newTeam(t)
+	create := routes.BoardInviteLinksPath(g.Market.ID)
+	file := filepath.Join(t.TempDir(), "people.txt")
+	if err := os.WriteFile(file, []byte("3"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, form := range []apptest.Form{
+		{"link": "", "people": apptest.File(file)},
+		{"link": apptest.File(file), "people": "3"},
+	} {
+		g.maya.Post(create, form).AssertStatus(http.StatusBadRequest).AssertBody("Submit one number of people and one invite link.")
+	}
+	if all, err := g.Market.Invitations().All(g.maya); err != nil || len(all) != 0 {
+		t.Fatalf("%d links after uploads, err %v", len(all), err)
 	}
 }

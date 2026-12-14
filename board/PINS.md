@@ -127,6 +127,28 @@ delivers a signal only inside the process that sent it. So Board also saves
 each signal in the `pin_signals` table, one row per account, numbered in the
 order they were saved.
 
+To try it on one machine, start two processes on one file. With the demo
+data, run each of these in its own terminal in this folder. Both use
+`tram.sqlite3` here.
+
+```sh
+ADDR=127.0.0.1:3001 go tool tram dev
+ADDR=127.0.0.1:3002 go tool tram dev
+```
+
+A browser sends the same cookies to both ports of one address, so one
+sign-in covers both processes, as it would behind a balancer. For the
+built program, build it as in [Run the compiled app](README.md#run-the-compiled-app),
+which makes `./board` in a new folder. In that folder start it twice, each
+in its own terminal, and add accounts with `env -i ./board account:add`.
+Only `tram dev` lets the demo's development accounts sign in.
+
+```sh
+env -i ./board migrate
+env -i ADDR=127.0.0.1:3001 ./board
+env -i ADDR=127.0.0.1:3002 ./board
+```
+
 The process that saves a change still signals its own pages at once. Every
 other process with a **My pins** page connected reads the new rows every two
 seconds and signals its own pages. A rename, a move, a pin, a removal, a
@@ -233,17 +255,23 @@ board with a link.
    browser, within an hour. Signing out forgets it. The page names the
    board. They choose **Join**, become an ordinary member and land on
    **Boards**. If their session ended while the page was open, **Join**
-   sends them to sign in and then back to the link.
+   sends them to sign in and then back to the link. A code typed in
+   lower case, or in mixed case, works the same. Board puts it into
+   capitals, and the address after sign-in holds it in capitals.
 3. The manager's **Boards** page counts the people who joined, for
-   example `1 of 3 joined`, and lists each newcomer with **Remove
-   access**. It does not update by itself. Reload it to see new joins.
+   example `1 of 3 joined`. It lists every member who is not a manager
+   with **Remove access**, whether they came through a link or not.
+   Nothing marks who came through a link. The page does not update by
+   itself. Reload it to see new joins.
 4. Once the number is reached the link lets nobody else in. Someone who
    is not on the board gets "This invite link doesn't work", with status
    404 and no board name. Someone already on the board gets "You're on
    Night market".
 5. If the link gets out, choose **Replace link**. The number starts at
-   the current link's number. The old address stops working at once and
-   the count starts again. Any manager of the board can do this.
+   the places still open on the current link, or at 1 when none is open.
+   For a link for 3 that 2 people used, it starts at 1. The old address
+   stops working at once and the count starts again. Any manager of the
+   board can do this.
 
 Opening the link alone changes nothing. Joining takes the button. A page
 that joined on opening would join for anything that fetches the address,
@@ -251,11 +279,19 @@ such as a chat app making a preview.
 
 A number outside 1 to 100, an empty one or one that is not a whole number
 comes back on **Boards** with status 422 and a sentence at that board's
-form. Two managers of one board can have **Boards** open at once. If one
-makes or replaces the link, the other's **Create invite link** or
-**Replace link** saves nothing. Their **Boards** page comes back with
-status 409, the link as it is now and a sentence saying the link changed
-while the page was open.
+form. The field then starts at the places still open, as on a page just
+loaded, and not at the refused number. The sentence gives the rule.
+
+Two managers of one board can have **Boards** open at once. If one makes
+or replaces the link, the other's **Create invite link** or **Replace
+link** saves nothing. The same happens to a second press of the button,
+or the form sent again, because the first press changed the link. The
+**Boards** page comes back with status 409, the link as it is now and
+this sentence at that board's form: "This board’s invite link had changed
+by the time this was sent. This press saved nothing. The link shown here
+is the one that works now, while it has places left." The field keeps the
+number that was sent. Pressing the button again replaces the link shown
+with that number.
 
 A link lets each person in once. Board remembers who joined through which
 link. A Join from someone already on the board uses no place. Someone who
@@ -265,12 +301,22 @@ in, replace the link and send them the new one. Someone removed who never
 used the link can still join with it. That is how Leo comes back above.
 
 Removing someone does not give a place back. The count says how many
-people the link let in, not how many are still on the board.
+people the link let in, not how many are still on the board. One
+exception: a link made before `20261214190000` can count one person
+twice, someone who joined through it before that upgrade, was removed and
+joined through it again. See
+[Upgrade to the invite link](#upgrade-to-the-invite-link).
 
-The page for a link that does not work also says that someone who has
-already joined finds the board on their **Boards** page. A replaced link
-is gone, so Board cannot tell which board it was for or whether the
-visitor is on it.
+The page for a link that does not work is one page, with status 404 and
+no board's name, and its words are the same for everyone who sees it: a
+stranger with a wrong code, someone whose link was replaced or is full,
+and someone who joined through the link and was removed. It says the
+link may be mistyped or replaced, that everyone it was meant for may have
+joined, or that the visitor may have joined through it before, and to ask
+the board's manager for a new link. It also says that someone on the
+board now finds it on their **Boards** page. A replaced link is gone, so
+Board cannot tell which board it was for or whether the visitor is on
+it.
 
 Each board has one link. There is no way to switch a link off.
 **Replace link** always leaves a working link for at least one person.
@@ -283,24 +329,39 @@ adds one to the count only while fewer than the number have joined, then
 two INSERTs record who used the link and add the membership. On SQLite,
 Tram's transaction takes the writer before the read. Joins then run one at
 a time, also across two server processes on one file. A person who sends
-several Joins at once gets one membership and uses one place. On
-PostgreSQL, Tram's transaction takes no lock first. The UPDATE's own check
-still holds the number there, and unique indexes refuse a second use or a
-second membership for one person. Board has not been run on PostgreSQL.
+several Joins at once gets one membership and uses one place.
+
+On PostgreSQL, Tram's transaction takes no lock first. The UPDATE's own
+check holds the number there, and unique indexes refuse a second use or a
+second membership for one person. Board's tests run on SQLite only. Two of
+them call the write step of a join without the read before it, so each of
+those two guards fails a test when it is taken out. A reviewer ran Board
+on PostgreSQL with two server processes. The count held. One person
+pressing **Join** many times at once joined once, and some of their
+presses were shown an error page with status 500 instead of "You're on".
 
 A join signals the joiner's open **My pins** tabs on every server process.
 Pins they kept from an earlier membership then show again.
 
-The code in a link is 26 characters from `crypto/rand`, about 130 bits.
-Wrong codes are neither slowed down nor logged. The code is stored as it
-is sent, in the `invitations` table, because the manager's page shows the
-link on every load. A backup of the database therefore holds working
-links. Keep backups as private as the links themselves.
+The code in a link is 26 capital letters and digits from `crypto/rand`,
+about 130 bits. Board puts a code into capitals where it comes in: when a
+link is opened, when **Join** is pressed and when sign-in returns to a
+link. Wrong codes are neither slowed down nor logged. The code is stored
+as it is made, in the `invitations` table, because the manager's page
+shows the link on every load. A backup of the database therefore holds
+working links. Keep backups as private as the links themselves.
 
 While a signed-out visitor signs in, the code waits in the `board_join`
 cookie for up to an hour. The cookie is HttpOnly, SameSite Lax and sent
 only to the sign-in page. It is Secure except over plain HTTP on a
 loopback address.
+
+The cookie belongs to the browser, not to a person. A visitor who opens a
+link and never signs in leaves it for whoever signs in next in that
+browser within the hour. Another site can set it too, by sending a
+signed-out browser to a link. Either way the person who signs in lands on
+the link's page, which names the board, and nothing happens until they
+press **Join**. Whoever holds a link can already see the board's name.
 
 ### Upgrade to the invite link
 
@@ -309,8 +370,24 @@ table. `20261214190000` adds `invite_uses`, where Board remembers who
 joined through which link. Stop the servers, back up `tram.sqlite3`, run
 `./board migrate`, then start this build. Migrate first. This build on a
 database without `invitations` answers 500 on **Boards** for everyone,
-managers and members alike. Without `invite_uses`, opening a link and
-**Join** answer 500.
+managers and members alike, and on a link opened by someone signed in.
+Without `invite_uses`, opening a link and **Join** answer 500 to someone
+signed in. A signed-out visitor is sent to sign in first and gets the 500
+when sign-in returns them to the link.
+
+The log does not say a migration is missing. It shows one line for each
+such request, which names the route and HTTP 500 and names no table, for
+example `controller error on "GET /boards": HTTP 500`. The line is Tram's
+and leaves the cause out. If you see it after starting this build, stop
+the servers, back up the file and run `./board migrate`, or `go tool tram
+db:migrate` in development, then start them again. `go tool tram
+db:status` in this folder, with `DATABASE_URL` set to a copy of the file,
+lists the versions still pending.
+
+Only someone who ran `aca152e`, this branch's first commit of the link,
+can have a database with `20261214090000` and without `20261214190000`.
+That commit never reached `main`. A database from `main` gets both
+migrations in one run.
 
 A link that people joined through before `20261214190000` keeps working
 and keeps its count. Those people stay members, but the link does not
@@ -322,10 +399,13 @@ An older build still serves a migrated database but refuses to run
 `migrate` on it. A build from before the links answers a link and **Join**
 with a bare "404 page not found", so during a mixed rollout a link works
 only through the new processes. The build from before `invite_uses` counts
-a join but does not remember who made it. No command takes a migration
-back. To go back, restore the backup you made before migrating.
+a join but does not remember who made it. It also has no check for an
+out-of-date page. During a mixed rollout a manager's **Replace link** sent
+through one of its processes replaces the link even after another manager
+replaced it, with no 409. No command takes a migration back. To go back,
+restore the backup you made before migrating.
 
-Run `go test -count=1 -v ./app/controllers` for isolated tests including
+Run `go test -count=1 -v ./app/...` for isolated tests including
 stale forms, permission changes, shared pins and the signals each account
 receives over a real WebSocket. They run two routers on one database file
 for the signals that cross between server processes, and count the
@@ -334,12 +414,17 @@ cover the page's own script.
 
 The invite link's tests add an account that manages one board only, so
 they can check what a manager may do to another board's link. They also
-send many Joins through both server processes at once and build a
-database as the build before `invite_uses` left it. Two breaks of the code
-review stay unseen by them. A code made from the clock instead of
-`crypto/rand` looks the same to a test. And with the Boards page's script
-removed the field shows a path instead of the whole address, which only a
-browser shows.
+send many Joins through both server processes at once, build a database
+as the build before `invite_uses` left it, and call the write step of a
+join without its read. Each piece of the link that reviewers took out to
+test the tests now fails a test, or is gone from the code because nothing
+a person sees depended on it. Some things no test sees. The tests
+run on SQLite only, so nothing PostgreSQL does differently is tested,
+such as the error pages above. They do not open a browser. With the
+Boards page's script removed the field shows a path instead of the whole
+address, and what a browser does with the return cookie across sites is
+not tested. A code made from the clock instead of `crypto/rand` looks the
+same to a test.
 
 The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
 check the card's current board. Losing access hides a saved pin until access

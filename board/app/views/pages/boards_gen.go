@@ -10,7 +10,7 @@ import (
 )
 
 //line boards.html:1
-func Boards(boards []models.BoardAccess, noticeBoard int64, notice string, email string, token string) view.HTML {
+func Boards(boards []models.BoardAccess, noticeBoard int64, notice string, people int64, email string, token string) view.HTML {
 	var data0 view.Data
 //line boards.html:3
 	data0.Include(Navigation(email))
@@ -66,14 +66,14 @@ func Boards(boards []models.BoardAccess, noticeBoard int64, notice string, email
 			if board.ID == noticeBoard {
 				var data3 view.Data
 //line boards.html:29
-				data3.Include(InviteLinkForm(board, token, notice))
+				data3.Include(InviteLinkForm(board, token, notice, people))
 				add7(data3)
 				data2.Group() // empty else branch
 			} else {
 				add8 := data2.Group()
 				var data3 view.Data
 //line boards.html:31
-				data3.Include(InviteLinkForm(board, token, ""))
+				data3.Include(InviteLinkForm(board, token, "", 0))
 				add8(data3)
 			}
 			add3(data2)

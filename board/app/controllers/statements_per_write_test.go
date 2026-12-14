@@ -153,6 +153,9 @@ var statementsPerWrite = map[string]int{
 	"new link":      2,
 	"join":          6,
 	"repeated join": 2,
+	// A Join with a code no link could have runs the session read alone
+	// and asks the database nothing about links.
+	"join with a malformed code": 1,
 }
 
 func TestStatementsPerWrite(t *testing.T) {
@@ -211,6 +214,7 @@ func TestStatementsPerWrite(t *testing.T) {
 	}
 	counted("join", leo.post("join", routes.InvitePath(link), routes.JoinsPath(), url.Values{"token": {link}}))
 	counted("repeated join", leo.postFor(http.StatusOK, "repeated join", list, routes.JoinsPath(), url.Values{"token": {link}}))
+	counted("join with a malformed code", leo.postFor(http.StatusNotFound, "join with a malformed code", list, routes.JoinsPath(), url.Values{"token": {"nope"}}))
 	counted("replaced sign-in", leo.post("replaced sign-in", sessions, sessions, url.Values{"email": {other.Email}, "password": {secrets[1]}}))
 	counted("sign-out", leo.post("sign-out", list, routes.SignOutsPath(), url.Values{}))
 	forgot := newRvBrowser(t, a, server.URL)

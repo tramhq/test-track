@@ -161,4 +161,44 @@ log what is wrong.
 
 ## What has been built
 
-Nothing yet.
+Status on 14 December 2026: decisions 1 to 8 are built and checked.
+Two tests and four sentences from the check are still being added.
+Decision 9 was the Lead's own and is in the handoff and the ledger.
+
+An AI coding agent of the second kind built decisions 1 to 8 from this
+page. A second, in a clone of its own, applied the patch, ran every
+command, took each change out to see a test fail, and ran the app as
+two processes and in headless Chrome. [The builder's return](fix.txt),
+[the checker's return](fix-check.txt) and [the script with both briefs](fix-workflow.txt)
+are saved. The Lead applied the patch unchanged.
+
+| Decision | The checker's verdict |
+| --- | --- |
+| 1. Replace starts from the places still open | Built as decided. Seen on both processes at 0, 2 and 3 of 3 joined. |
+| 2. One page for a link that does not work | Built as decided. A stranger, a full link, a person removed and a replaced link all get the same 404 and no board's name. |
+| 3. The sentence on the 409 page | Built with one clause more, "while it has places left", because the link shown can be full. "Then try again" is gone, because a second press would replace the link the first made. The Lead accepts both. |
+| 4. The 409 page keeps the number sent | Built as decided. Seen over HTTP and in headless Chrome. A 422 does not show the refused number. |
+| 5. A code in lower or mixed case works | Built as decided, at all four places a code comes in. Only the letters a to z change. |
+| 6. Tests for the two guards in the write | Built as decided. The write step is now a function of its own that two tests call without the read. Each guard fails its test when taken out. Nothing was run on PostgreSQL. |
+| 7. Each untested piece gets a test or goes | Built as decided. Four pieces went: two checks that Tram's own code makes dead, one condition a unique index already holds, one check of values that come from the session. The checker sent six requests to the build before and after and got the same answers. Eight pieces got a test. |
+| 8. The guide | Built, with sentences that say more than the app in three places. They are below. |
+
+**What the Lead ran.** On this branch with the patch applied, from
+`board/`: `go tool tram generate --check`, `go vet ./...` and
+`gofmt -l .` printed nothing, and `go tool tram test` passed in all
+three packages.
+
+**The checker's points, and the Lead's answers.** It found no serious
+fault.
+
+| Point | Answer |
+| --- | --- |
+| 1. Three changes no test notices: the 0 passed to other boards' forms on a 409, the rule that only a to z become capitals, and the branch that answers "not joined" when the write finds no row after the read passed. | **A test for the first two.** The third cannot be reached on SQLite, where the read always decides, and Board's tests run on SQLite only. The guide's paragraph on what the tests do not see gains a sentence for it. |
+| 2. The guide says only someone who ran one named commit can have a database between the two migrations. Another commit builds the same program, and a migrate that stops between the two leaves the same state. | **Fix the sentence**, without naming a commit. |
+| 3. The guide's steps for the built program end at a database with no boards, and Board has no page that makes one. | **Say so** where the reader hits it, with what works instead. |
+| 4. "A second press of the button" gives the 409: in headless Chrome a quick double click sent one request. | **Fix the sentence.** It happens when the same form is sent again. |
+| 5. The 409 sentence says "the link shown here" when a hand-made form names a link on a board that has none, and none is shown. | **Stays.** Only a form made by hand reaches it. |
+| 6. Line numbers in the builder's return count from a comment. | Nothing to do. |
+
+**Not run by anyone.** PostgreSQL in any form. A browser other than
+headless Chrome. A migrate interrupted between the two versions.

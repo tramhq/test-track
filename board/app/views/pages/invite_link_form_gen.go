@@ -9,7 +9,7 @@ import (
 )
 
 //line invite_link_form.html:1
-func InviteLinkForm(board models.BoardAccess, token string, notice string) view.HTML {
+func InviteLinkForm(board models.BoardAccess, token string, notice string, people int64) view.HTML {
 	var data0 view.Data
 	add1 := data0.Group()
 //line invite_link_form.html:2
@@ -67,20 +67,35 @@ func InviteLinkForm(board models.BoardAccess, token string, notice string) view.
 		var data1 view.Data
 		add6(data1)
 	}
-//line invite_link_form.html:19
-	data0.Text(view.Text(models.MaxInviteJoins))
-//line invite_link_form.html:19
-	data0.Text(view.Text(board.InvitePeople()))
 	add7 := data0.Group()
-//line invite_link_form.html:21
-	if board.Invite.Token != "" {
+//line invite_link_form.html:19
+	if people > 0 {
 		var data1 view.Data
+//line invite_link_form.html:20
+		data1.Text(view.Text(models.MaxInviteJoins))
+//line invite_link_form.html:20
+		data1.Text(view.Text(people))
 		add7(data1)
 		data0.Group() // empty else branch
 	} else {
 		add8 := data0.Group()
 		var data1 view.Data
+//line invite_link_form.html:22
+		data1.Text(view.Text(models.MaxInviteJoins))
+//line invite_link_form.html:22
+		data1.Text(view.Text(board.InvitePeople()))
 		add8(data1)
+	}
+	add9 := data0.Group()
+//line invite_link_form.html:25
+	if board.Invite.Token != "" {
+		var data1 view.Data
+		add9(data1)
+		data0.Group() // empty else branch
+	} else {
+		add10 := data0.Group()
+		var data1 view.Data
+		add10(data1)
 	}
 	return templateInviteLinkForm.Render(data0)
 }
@@ -102,7 +117,11 @@ var templateInviteLinkForm = view.MustParse("invite_link_form.html", `{{range in
   <input type="hidden" name="_csrf" value="{{index . 4}}">
   <input type="hidden" name="link" value="{{index . 5}}">
   <label>How many people can join with {{range index . 6}}a new{{end}}{{range index . 7}}the{{end}} link?
-    <input type="number" name="people" min="1" max="{{index . 8}}" step="1" value="{{index . 9}}" required>
+    {{range index . 8}}
+      <input type="number" name="people" min="1" max="{{index . 0}}" step="1" value="{{index . 1}}" required>
+    {{end}}{{range index . 9}}
+      <input type="number" name="people" min="1" max="{{index . 0}}" step="1" value="{{index . 1}}" required>
+    {{end}}
   </label>
   {{range index . 10}}
     <button>Replace link</button>

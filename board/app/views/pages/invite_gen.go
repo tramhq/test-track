@@ -74,8 +74,8 @@ var templateInvite = view.MustParse("invite.html", `{{index . 0}}
   <p><a href="{{index . 1}}">All cards</a></p>
 {{end}}{{range index . 1}}
   <h1>This invite link doesn’t work</h1>
-  <p>It may have been replaced, or everyone it was meant for has joined. Ask the board’s manager for a new link.</p>
-  <p>If you have already joined, the board is on <a href="{{index . 0}}">your Boards page</a>.</p>
+  <p>The link may be mistyped or replaced, everyone it was meant for may have joined, or you may have joined through it before. A link lets each person in once. Ask the board’s manager for a new link.</p>
+  <p>If you are on the board now, it is on <a href="{{index . 0}}">your Boards page</a>.</p>
 {{end}}
 {{end}}
 `)

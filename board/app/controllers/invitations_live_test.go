@@ -344,3 +344,47 @@ func (p *person) page(path string) string {
 	}
 	return string(body)
 }
+
+// Decision 5 of the review of pull request 11, and piece r3 of decision
+// 7. Another site can set the cookie that returns a person to a link, so
+// its value comes in like any other code. One in lower case is put into
+// capitals. One no link could have sends the person to the start page, not
+// to an address of the other site's choosing.
+func TestReturnCookieSetElsewhereIsCheckedAtSignIn(t *testing.T) {
+	a, maya, _ := newLiveApp(t)
+	token := liveLink(t, a, maya, a.Market, 1)
+	sessions, err := url.Parse(a.url + routes.SessionsPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, c := range []struct {
+		planted, lands string
+		joining        bool
+	}{
+		{strings.ToLower(token), routes.InvitePath(token), true},
+		{token[:13] + strings.ToLower(token[13:]), routes.InvitePath(token), true},
+		{"nope", "/", false},
+		{strings.Repeat("1", 26), "/", false},
+	} {
+		secret := rand.Text()
+		account, err := auth.Create(a, fmt.Sprintf("planted%d@example.test", i), secret, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := (&person{t: t, app: a, url: a.url, account: account, secret: secret}).newBrowser()
+		p.browser.Jar.SetCookies(sessions, []*http.Cookie{{Name: "board_join", Value: c.planted, Path: routes.SessionsPath()}})
+		if joining := strings.Contains(p.page(routes.SessionsPath()), "Sign in to open your invite link"); joining != c.joining {
+			t.Errorf("cookie %d: the sign-in page mentions a link: %t, want %t", i, joining, c.joining)
+		}
+		form := url.Values{"email": {account.Email}, "password": {secret}, "_csrf": {p.token(routes.SessionsPath())}}
+		response, err := p.browser.PostForm(a.url+routes.SessionsPath(), form)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		// The failure names no address, which can hold a working code.
+		if response.StatusCode != http.StatusSeeOther || response.Header.Get("Location") != c.lands {
+			t.Errorf("cookie %d: sign-in answered HTTP %d, not 303 to the address wanted", i, response.StatusCode)
+		}
+	}
+}

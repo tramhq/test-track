@@ -18,14 +18,15 @@ type Member struct {
 	AccountID, DisplayName string
 }
 
-// InvitePeople is the number the invite form starts from: the current
-// link's number of people, or 1 when the board has no link. A manager who
-// only wants a new address then keeps the number they chose before.
+// InvitePeople is the number the invite form starts from: the places
+// still open on the current link, or 1 when the board has no link or none
+// is open. A manager who replaces a link that got out then lets in no more
+// people than the old link still would.
 func (b BoardAccess) InvitePeople() int64 {
-	if b.Invite.Token == "" {
-		return 1
+	if open := b.Invite.MaxJoins - b.Invite.Joins; b.Invite.Token != "" && open > 0 {
+		return open
 	}
-	return b.Invite.MaxJoins
+	return 1
 }
 
 func MyBoards(ctx db.Context, accountID string) ([]BoardAccess, error) {

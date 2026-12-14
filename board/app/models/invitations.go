@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"errors"
+	"strings"
 
 	"github.com/tramhq/tram/db"
 )
@@ -24,6 +25,11 @@ const MaxInviteJoins int64 = 100
 // InvitePeopleRule is what the form says when the number is not accepted.
 const InvitePeopleRule = "Enter a whole number of people from 1 to 100."
 
+// InviteLinkChanged is what the form says when the link it was sent for is
+// no longer the board's link. Another manager may have made or replaced
+// it, or this manager's own earlier press did.
+const InviteLinkChanged = "This board’s invite link had changed by the time this was sent. This press saved nothing. The link shown here is the one that works now, while it has places left."
+
 // Links are made and replaced only through SaveInviteLink, which checks
 // that the actor manages the board and picks the token itself.
 func (InvitationParams) Validate() error {
@@ -34,6 +40,20 @@ func (InvitationParams) Validate() error {
 // counts and the membership it gives.
 func (InviteUseParams) Validate() error {
 	return db.Invalid("Record a use of an invite link with JoinWithInvite.")
+}
+
+// InviteTokenInCapitals puts the letters of a code a person sent into
+// capitals. rand.Text makes codes of capital letters and digits, and a
+// person may retype one in lower case or get it from a program that lowers
+// addresses. Only a to z change, so no other character can become a letter
+// of a code.
+func InviteTokenInCapitals(token string) string {
+	return strings.Map(func(c rune) rune {
+		if 'a' <= c && c <= 'z' {
+			return c - 'a' + 'A'
+		}
+		return c
+	}, token)
 }
 
 // InviteTokenLooksValid rejects a token that rand.Text could not have made,
@@ -131,41 +151,52 @@ func InviteForVisitor(ctx db.Context, visitor, token string) (Board, InviteStatu
 // membership and uses one place.
 //
 // On PostgreSQL Tram's Transaction reserves nothing, so two joins can read
-// at the same moment. The limit still holds there, because the UPDATE
-// checks it again itself and the database lets one UPDATE of a row finish
-// before the next one looks. The unique indexes on invite_uses and on
-// memberships refuse a second row for the same person, and the failed
-// transaction gives the place back. That person's extra request then gets
-// an error page instead of "You're on". This is from reading. Board has
-// not been run on PostgreSQL.
+// at the same moment. The limit still holds there, because the UPDATE in
+// takeInvitePlace checks it again itself and the database lets one UPDATE
+// of a row finish before the next one looks. The unique indexes on
+// invite_uses and on memberships refuse a second row for the same person,
+// and the failed transaction gives the place back. That person's extra
+// request then gets an error page instead of "You're on". A reviewer who
+// ran Board on PostgreSQL saw both: the count held, and one person who
+// pressed Join many times at once was shown error pages. Board's tests run
+// on SQLite only. They call takeInvitePlace without the read, so each of
+// these two guards has a test of its own.
 func JoinWithInvite(ctx db.Context, visitor, displayName, token string) (Board, InviteStatus, error) {
-	if err := db.ValidateText(visitor, displayName); err != nil {
-		return Board{}, InviteUnusable, err
-	}
 	board, status, err := InviteForVisitor(ctx, visitor, token)
 	if err != nil || status != InviteOpen {
 		return board, status, err
 	}
-	// Recheck the limit and the token in the write itself.
-	var boardID int64
-	err = ctx.DB().QueryRowContext(ctx, `
-		UPDATE invitations SET joins = joins + 1
-		WHERE token = $1 AND board_id = $2 AND joins < max_joins
-		RETURNING board_id`, token, board.ID).Scan(&boardID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return Board{}, InviteUnusable, nil
-	}
-	if err != nil {
-		return Board{}, InviteUnusable, err
-	}
-	if _, err := ctx.DB().ExecContext(ctx, `
-		INSERT INTO invite_uses (token, account_id) VALUES ($1, $2)`, token, visitor); err != nil {
-		return Board{}, InviteUnusable, err
-	}
-	if _, err := ctx.DB().ExecContext(ctx, `
-		INSERT INTO memberships (account_id, board_id, display_name, manager)
-		VALUES ($1, $2, $3, false)`, visitor, board.ID, displayName); err != nil {
+	joined, err := takeInvitePlace(ctx, visitor, displayName, token)
+	if err != nil || !joined {
 		return Board{}, InviteUnusable, err
 	}
 	return board, InviteOpen, nil
+}
+
+// takeInvitePlace is the write step of a join, without the read before
+// it. It counts one place on the link only while the link has one left,
+// records that the visitor used the link and adds the membership. It
+// reports false, and writes nothing, when the link is unknown or full.
+func takeInvitePlace(ctx db.Context, visitor, displayName, token string) (bool, error) {
+	var boardID int64
+	err := ctx.DB().QueryRowContext(ctx, `
+		UPDATE invitations SET joins = joins + 1
+		WHERE token = $1 AND joins < max_joins
+		RETURNING board_id`, token).Scan(&boardID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if _, err := ctx.DB().ExecContext(ctx, `
+		INSERT INTO invite_uses (token, account_id) VALUES ($1, $2)`, token, visitor); err != nil {
+		return false, err
+	}
+	if _, err := ctx.DB().ExecContext(ctx, `
+		INSERT INTO memberships (account_id, board_id, display_name, manager)
+		VALUES ($1, $2, $3, false)`, visitor, boardID, displayName); err != nil {
+		return false, err
+	}
+	return true, nil
 }

@@ -1,4 +1,4 @@
-{{ view InviteLinkForm(board models.BoardAccess, token string, notice string) }}
+{{ view InviteLinkForm(board models.BoardAccess, token string, notice string, people int64) }}
 {{ if board.Invite.Token != "" }}
   <label>Invite link
     <input type="text" readonly value="{{ routes.InvitePath(board.Invite.Token) }}" data-invite-link>
@@ -16,7 +16,11 @@
   <input type="hidden" name="_csrf" value="{{ token }}">
   <input type="hidden" name="link" value="{{ board.Invite.Token }}">
   <label>How many people can join with {{ if board.Invite.Token != "" }}a new{{ else }}the{{ end }} link?
-    <input type="number" name="people" min="1" max="{{ models.MaxInviteJoins }}" step="1" value="{{ board.InvitePeople() }}" required>
+    {{ if people > 0 }}
+      <input type="number" name="people" min="1" max="{{ models.MaxInviteJoins }}" step="1" value="{{ people }}" required>
+    {{ else }}
+      <input type="number" name="people" min="1" max="{{ models.MaxInviteJoins }}" step="1" value="{{ board.InvitePeople() }}" required>
+    {{ end }}
   </label>
   {{ if board.Invite.Token != "" }}
     <button>Replace link</button>
