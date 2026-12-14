@@ -1,0 +1,50 @@
+The script that started the second test of the plan's rule, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder and given the commit 26013b7.
+Where the script named a model for an agent, the name is replaced here by <second kind>. Nothing else is changed.
+
+export const meta = {
+  name: 'inheritance-rule-second-test',
+  description: 'One fresh agent applies the amended rule for the recommendation of the inheritance trial to made-up results and checks each amendment against the first test',
+  phases: [
+    { title: 'Test', detail: 'write the amended rule as a program, run the first test\'s cases and new ones, read the rule against the rest of the plan', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+
+const BRIEF = `You are testing a written decision rule, not building software for anyone. The public repository https://github.com/tramhq/test-track holds the plan of a trial in trials/inheritance/README.md. Its section "Which recommendation follows" is a rule that turns the trial's results into one recommendation. An earlier agent wrote that rule as a program, fed it 72 made-up results and reported where the text was silent or disagreed with the rest of the plan. The project's Lead then changed the plan. Nobody has read the changed rule afresh. You do that. No part of the trial that the rule reads has run yet, except its Part 1.
+
+Work only inside /home/user/inherit-part1/rule2. Start like this:
+
+  cd /home/user/inherit-part1/rule2
+  git clone https://github.com/tramhq/test-track repo && cd repo
+  git checkout -q --detach ${COMMIT}
+  git remote set-url --push origin DISABLED-no-push
+
+Read, in this order: trials/inheritance/README.md from the heading "Part 2" (or wherever the three arms begin) to its end, with care for the observations table, "Prove the checks can fail", "Which recommendation follows", "What the Lead expects" and "What would show the Lead wrong"; trials/inheritance/part-1/rule.txt (the first test: its program, its 72 cases, its six missing sentences S1 to S6 and its points 3.1 to 3.14, 4.1 to 4.23 and 5.1 to 5.8); the section "The test of the rule" of trials/inheritance/reviews/README.md (the Lead's answer to each point); and trials/inheritance/machinery.md (Part 1's result, which one branch of the rule reads). To see exactly what changed, \`git diff 353d200 ${COMMIT} -- trials/inheritance/README.md\`.
+
+Do these and report what you saw.
+
+1. Write the rule as it now stands as a small Python program of your own, from the plan's text alone. Do not copy the first test's program: write yours from the text, then compare. Where the text gives no answer the program must say THE TEXT DOES NOT SAY and name the missing sentence. Where two sentences give different answers it must say TWO ANSWERS and quote both.
+
+2. Run all 72 cases of the first test through your program. For each case whose answer differs from the first test's, say what it was, what it is now and which changed sentence did it. Every one of the eleven cases that stopped at THE TEXT DOES NOT SAY (3, 5, 6, 25, 32, 46, 47, 55, 56, 57, 61) is listed with what it gives now.
+
+3. Add at least forty cases of your own aimed at the changed sentences: a copy that does not build in each arm; an upgrade that does not finish; a fault the judging program cannot see, before and after the program is changed, and one that can never be seen; ties among Part 1's mechanisms using the real list in machinery.md; arm A failing code that touches none, one and several mechanisms; question 3 with tests written at the first attempt, changed at the first attempt, and added in a correction; F3 and F5 run or not run in each arm; observation 7 failing only through the copy's own tests; three places tied; arm C failing observations 1 to 4. For each: the input, what the rule gives, and ONE ANSWER, TWO ANSWERS, NO ANSWER or THE TEXT DOES NOT SAY.
+
+4. For each point the Lead answered in "The test of the rule", say one of: FIXED IN THE PLAN (quote the plan's sentence with its line number), FIXED BUT DIFFERENT FROM THE ANSWER (say how), NOT IN THE PLAN, or NEWLY WRONG (say what the change broke).
+
+5. Apply the rule's first branch to Part 1's real list in machinery.md. Which mechanisms on main qualify, how many later requests changed each, and what does the rule give? Does the page machinery.md say the same? Check its three small tables and its counts against its own long table, by program.
+
+6. Read the changed rule against the rest of the plan once more: the observations table, the faults table and its paragraph, the control, the forecast with its dated paragraph, "What would show the Lead wrong", "Who checks", "Limits" and trials/inheritance/arms/README.md. List every sentence that the rule contradicts or that names something the rule never reads.
+
+7. Say what would still stop a person who had to run Part 2 from this page alone, most serious first.
+
+Rules.
+* Push nothing and write nothing to github.com.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in the public repository as you wrote it, so name no AI product, model or vendor in it. Say "an AI coding agent". Do not guess anyone's pronouns: write "the Lead", "Drew", "they".
+* Other agents are working on the same machine in other folders. Leave every folder but your own alone. Python's standard library only.
+
+Return plain text: parts 1 to 7 as numbered above (for part 1 the program itself, or its core if it is long, and the path of the file), then a count by verdict for parts 2, 3 and 4, then "Defects, most serious first" with HIGH, LOW or NOTE on each, then "Not checked".`
+
+const out = await agent(BRIEF, { label: 'second test of the rule', phase: 'Test', model: '<second kind>' })
+return { rule2: out }
