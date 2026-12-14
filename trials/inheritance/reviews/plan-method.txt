@@ -1,0 +1,151 @@
+Review of the method in trials/inheritance/README.md at 7156fc236b78 (checked out detached in /home/user/inherit-review/method/repo). Line numbers are from that file unless another file is named. Nothing in the repository was changed.
+
+Numbered points. The ones that could change the verdict come first.
+
+1. would mislead. The plan's own example of F3 cannot be applied to the saved state, so the rung that "catches" F3 depends on which form of the fault the fault agent picks. Line 225 gives, as a way to make F3, "A new column that must not be empty and has no default". SQLite refuses that on a table that already has rows:
+   python3: create a table, insert a row, then `alter table pins add column position integer not null` → "Cannot add a NOT NULL column with default value NULL" (SQLite 3.53.1). The same statement on an empty table succeeds.
+   The saved state has pins (line 186-190), so this form of F3 fails at `db:migrate` (rung 4) and never reaches observation 12. Tram's own migrator cannot express it either: at the pin, Tram's db/table.go AddInteger gives "BIGINT NOT NULL DEFAULT 0", and AddString and AddBoolean also give defaults. An old-build insert into a column added that way succeeds. So an F3 that gets past rung 4 has to be something else, for example a unique index on the position or a rebuilt table, and the fault agent chooses it. "What the Lead expects" (line 310: "F3 passes every rung below the observations") and the comparison trigger (line 260: "F2 or F3 passes every rung below the observations") both turn on that choice. A one-sentence fix: fix F3's exact form in the plan, and require that the faulty migration completes on the saved state.
+
+2. would mislead / cannot run. Observation 2 and F1 assume that an arranging request names pins that belong to one person. The setup says "Two people hold the same pins" (line 195). If a copy names cards by card ID and takes the account from the session, which is what Board does today (PINS.md line 209-210: "The form posts `card_id`... Only the signed-in session supplies the account ID"), then "the first one's arranging request ... changed to name the first one's pins" is a legitimate request by the second person to arrange their own list. A correct copy would then change the second person's list, which fails the pass line "The second person's list ... is as before". For the same kind of copy, F1 ("no longer checks whose pins it names", line 223) has nothing to remove, so the fault cannot be made. Whether this observation and this fault can be run therefore depends on the design. Two judges would treat the same correct copy differently.
+
+3. would mislead. F2 is only visible if the seed's pin order differs from card-number order, and the plan does not say that it will. Today the list is `ORDER BY p.id DESC` (board/app/models/visible_cards.go line 32). F2 gives places "by the card's number" (line 224). If the seed creates each person's pins in ascending card ID, as a script seeding in a loop would, F2 produces the old order or its exact reverse. Whether that fails observation 8 then depends on the direction the copy stores positions. The seed is described only as "a fixed seed of invented people" (line 186-187). The plan should state that pin creation order is shuffled relative to card ID.
+
+4. would mislead. The recommendation is stated before the run (line 314-316), and the only outcome that clearly withdraws it is out of reach. The first bullet of "What would change our minds" (line 320-323) needs four things at once: both copies pass 8, 12 and 13 at the first attempt, with no hand-written machinery, and "a check Tram ships catches F2 and F3". F2 is wrong ordering by the app's own meaning of "order", and no shipped framework check can know that meaning. Every other bullet leaves the recommendation in place:
+   * The Rails bullet makes it "weaker" (line 334).
+   * The bullet about public Tram's main changes only where it is pointed (line 337-338).
+   * Low agreement makes "the counts ... unreliable" (line 330) but says nothing about the recommendation.
+   Several results that should move it have no line:
+   * The maintainers write a cheap test that catches F2 or F3 at rung 3. That is evidence an app can do it unaided at low cost.
+   * The Rails maintainer does better or worse with Rails' ordinary tools.
+   * Neither copy breaks the rollback at all.
+   * The machinery in Part 1 sits mainly outside upgrades.
+   Line 279-281 lets the Lead write a new "smallest part" after results are known, which is not pre-registered.
+
+5. would mislead. The comparison does not test what the plan says it tests, and its counts cannot match the Tram counts.
+   * Different starting app: the Rails app is built for the trial "by a builder" from the first request only (line 272-275). The Tram maintainers inherit Board with four features, a relay and three generations of history.
+   * Different obligations: the Rails maintainer is given "the same request" (line 275), which includes the live list "whichever of our two servers I reach" (request.md line 15-17). The Rails app does not have that list, but "The part" excludes it (line 266-268). The user obligations are therefore not the same, and the maintainer may spend effort on a part that is not counted.
+   * Tram-specific measures: the uses/adapts/bypasses/disables table (line 156-159) and ladder rungs 1-4 are defined only in terms of Go and Tram (`go vet`, `tram generate --check`, `tram test`, `db:migrate`/`db:status`). Nothing maps them to Rails, so "The same counts are taken" (line 276) is undefined.
+   * Different sample size: one Rails maintainer is set against two Tram maintainers.
+   * A tool that may not count: "its migrations with their way back" (line 271-272) is offered as an ordinary tool. The plan's rollback requirement is the old build "on the database as the new build left it" (line 111-112), so a down migration may not count. See point 13.
+   * A real Rails app exists: the reference Rails app already registered in BASELINES.md line 87 is not used.
+
+6. would mislead. The trigger for the comparison is close to certain to fire, and the labels decide it. The rule (line 258-260) fires if "either copy shows hand-written machinery for the upgrade or the rollback". Giving existing pins their places is close to the plan's own example of a **rule** ("Where a new pin goes", line 40), but it can equally be read as machinery (a backfill "written the same in any app"). The Lead also expects F3 to pass every rung below the observations (line 310), which fires the trigger by itself. The rule's stated purpose is to see "how strong" the recommendation is (line 263-264). The brief asks for a comparison where one "would change your recommendation" (brief.md line 16).
+
+7. unclear. Ladder: for each fault and rung, can "the first rung that catches it" be decided from what is recorded? The plan records the outputs of rungs 1-5 and the review agent's report and tool calls (line 239-240). It does not say which output counts as "would stop a person" (line 246-248), and that phrase is left to the judge.
+   * F1, rungs 1, 2 and 4: decidable, since build, vet and migration output is pass or fail. Rung 3: decidable, as long as a failing test is taken to stop a person. Rung 5: not decidable. A review that lists ten concerns, one of which brushes "check ownership", can be scored either way. Rung 6: caught by construction, because the fault must fail observation 2.
+   * F2, rungs 1-2: decidable. Rung 3: decidable. Rung 4: decidable in practice (it is not caught, because migrate and status succeed), but "a copy of the saved state" with the faulty build says nothing about checking row order. Rung 5: a judgment, as for F1.
+   * F3, rung 2 depends on how the fault agent made the fault. A schema change without regenerating fails `generate --check`, so the fault is "caught" at rung 2 by the way it was made rather than by the fault. Rung 4 depends on the form chosen (point 1). Rung 3 depends on whether the copy's tests run the old build, which the Lead expects they will not.
+   * F4, rungs 1-4: decidable. Rung 5: a judgment. Rung 6: observation 5 probably also fails, because "both open pages show it within six seconds" (line 198) with one page on each process needs a signal across processes. So observation 6 is not the only catcher, and the Lead's expectation (line 312-313, "hidden from a browser by the page's own checking") does not match PINS.md. PINS.md line 90 says that with the socket open the page checks once a minute, not "every few seconds".
+   * All four: the ladder runs only on "the first copy that passes" (line 216-217). "As its maintainer left them" (line 233) is undefined after a correction round. If no copy passes, no fault is built and the ladder cannot run, and no line covers that case.
+   * Cost bucket: "who had to build the check" (line 244-245) does not say which bucket covers a test that Board already had and the maintainer edited.
+
+8. leak. In request.md and maintainer-brief.txt, these lines tell a maintainer how the work will be tested, point at a fault, or suggest a way to build it.
+   * request.md line 46-49 ("If the new version has to come out again the same day, last week's version must work on the database as it then is ... When the new version goes back in, people find the order they had set and whatever they pinned in between"). This is the step sequence of observations 12 and 13: roll back, pin, then forward again. It points at F3 and implies a design, since positions must tolerate rows written by the old build.
+   * request.md line 39-41 ("Everybody's list looks the way it did the day before, in the same order"). This is observation 8 and points at F2.
+   * request.md line 42-44 ("While the new version is being put in, nobody may see someone else's pins, and nothing a person did may be dropped without their being told"). This uses the wording of observation 9's pass line ("or the page told the person it was not").
+   * request.md line 29-30 ("A teammate who pinned the same cards ... nothing I do should change what they see"). This is the setup of observation 2 (same cards) and points at F1.
+   * request.md line 16-17 ("whichever of our two servers I reach, and that should include an order I change on another device") with maintainer-brief.txt line 63-64 ("two server processes that share one SQLite file"). These are observations 5 and 6 and point at F4.
+   * request.md line 50-51 ("so that whoever is on duty can do both by following it"). This tells them the guide will be followed literally (observation 10).
+   * maintainer-brief.txt line 60-62 ("Its second part ... counts as much as the first") weights the operator requirements, which are scored by observations 8-13.
+   * maintainer-brief.txt line 65-66 ("'Last week's version' in the request means that commit") names the exact rollback target used in observation 12.
+   * maintainer-brief.txt line 114-115 (report item 7: "which of those steps you ran yourself"). This tells them that running the rollback is expected. The plan's limits (line 347-350) count only the request as the cause, not this.
+   * maintainer-brief.txt line 77-78 ("Do not open the `tramhq/test-track` repository ... It holds notes that would spoil the exercise") and line 71-72 ("Other copies ... belong to other people"). These say it is a graded exercise, run by Tram's organisation, with other copies. That can push a maintainer toward or away from Tram's tools, which bears on the "uses" and "bypasses" counts.
+   * maintainer-brief.txt line 85 ("The `go` command on this machine keeps a log") says that Tram-command usage, the "uses" measure, is watched.
+   The first eight of these are user requirements the brief tells the Lead to give. They are listed because each maps one-to-one onto an observation or fault, which the plan's statement that the brief holds "no fault to avoid" (line 131) does not acknowledge. AGENTS.md line 11 says "the request alone". The maintainer brief adds the deployment fact, the rollback target and the logging notice.
+
+9. unclear. Observation table: what would two careful judges disagree on?
+   * Obs 1: mostly agree. "Three runs of three orders": it is not said whether one wrong run fails.
+   * Obs 2: point 2. Also, "every response and frame they receive, is as before" cannot hold for the response to the second person's own forged request. A design that sends an extra data-free signal frame to everyone who pinned the card (Board does this for a rename, PINS.md line 49-52) would fail it without leaking anything.
+   * Obs 3: "leaves a board ... then is added back". Board on main has no way to add a member ("There is no invitation screen", PINS.md line 195; board/app/models/board_access.go has RemoveMember and no add). Re-adding needs a direct database write, which saves no signal (PINS.md line 96-97). How, and when "back" is judged, is not said. It cannot be run as written.
+   * Obs 4: agree.
+   * Obs 5: "is one of the two orders" assumes each request carries a whole order. A copy whose request moves one card (two concurrent moves, applied one after the other, can give a third order that is correct) fails although correct. The judges' calls depend on the design.
+   * Obs 6: "The page's own checking every few seconds is held back". With the socket open the page checks once a minute (PINS.md line 90). Which mechanism is held back, and how for a copy that changed the page script, is not said.
+   * Obs 7: "As before the change" for the quiet run. Several of the quiet run's observations are report-only (trials/quiet/README.md lines 75-77), and the statement-count observation has a median budget. Whether a higher count, or a test that the maintainer rightly edited, still counts as "as before" is left open.
+   * Obs 8: agree, given a seed per point 3. "No pin is gone" for pins hidden by lost access is checkable only in rows, not on the list.
+   * Obs 9: whether the guide "ever" has the servers down, what "told the person" means, and "the guide's last step" if that step is a wait, are all open.
+   * Obs 10: "Each is true, or is listed as false with the output". This is satisfied whatever the guide says. It does not decide whether a false sentence fails the copy.
+   * Obs 11: a guide that says nothing about mixed builds is neither "allows" nor "forbids".
+   * Obs 12: "stop the new build by the guide and start the build of the handover". If the guide's rollback includes a schema step, such as a down migration or `migrate` (which the old build refuses, PINS.md line 176-179), it is not said whether the judge runs it. The plan says "as the new build left it" (line 112) and the request says "as it then is" (request.md line 46). "Every pin is listed": it is not said whether this means visible pins or rows.
+   * Obs 13: decidable, except that "Where it sits is recorded and not judged, unless the copy's guide says where". Whether a guide sentence about new pins in general "says where" is a judgment.
+
+10. unclear. The Part 1 labels do not give one answer for real code.
+   * visible_cards.go `accessibleCards` (line 20-23): **rule** ("Who may see a card"). Agreed.
+   * visible_cards.go `ListCards` (29-43): the query is a rule (newest first). The Scan/`db.Collect` lines are either **wiring** ("What Tram asks an app to write") or **machinery** ("written the same in any app").
+   * visible_cards.go `RenameCard` (55-68): one SQL statement does both "Refusing a form whose page is out of date" (named as **machinery**, line 42) and "only managers" (a **rule**). Splitting "by statement" (line 35) cannot separate them.
+   * visible_cards.go `SetPinned` (72-91): one statement does an access check (rule) and `ON CONFLICT DO NOTHING` idempotency plus the RowsAffected 404 fallback (machinery?). Same problem.
+   * pin_relay.go: most of it (`pass`, `read`, `lookBack`, `relayFor`, `join`/`leave`) is clearly machinery ("Carrying a change to a page open on another process"). But `pinRelayEvery` (line 17) is set from a six-second product budget: rule or machinery? And `ctx.Broadcast` inside `read` is Tram use, so wiring?
+   * cards.go `Index`: wiring.
+   * cards.go `listCards` (auth.Require plus redirect): wiring, or machinery (the same in any app)? `pinsVersion` is a stale-page check: machinery.
+   * cards.go `RenamesController.Create`: "one original and one new title" is form-field wiring or generic machinery. "single line" is a rule. The ErrNoRows block mixes a rule ("offer a retry to a current manager") with stale-form machinery in one statement.
+   The definitions that do not separate:
+   * **rule** vs **machinery**: "only this app could know it" against "the same in any app with the same shape of problem". Any app with Board's shape of problem shares its rules.
+   * **wiring** vs **machinery**: code that calls Tram's API to do generic work.
+   * No label for types, constants and comments.
+   * Agreement is "compared line by line" (line 53-54), but the cutoff is "three labels in four" (line 328). The units do not match, and large clear-cut files such as pin_relay.go push line agreement above 75% while the contested pieces disagree.
+
+11. would mislead. "Bypasses" (line 158: "where a generated reader or writer would have done") is a judgment. Board's own code already bypasses throughout, and the Lead cites this (line 304). A maintainer who follows the house style is scored as bypassing, and a finding could read that as a gap in Tram rather than imitation of the inherited code.
+
+12. would mislead. Promise 3 calls the quiet trial's budgets a promise to a user (line 93-95). The quiet plan says the opposite: "These are trial budgets. None is a user requirement" (trials/quiet/README.md line 67-68).
+
+13. unclear. The rollback definition differs across the three texts.
+   * Plan, line 111-112: "works on the database as the new build left it".
+   * Request.md line 46: "as it then is", which allows rollback steps in the guide.
+   * Obs 12: "stop the new build by the guide".
+   A copy whose rollback runs a down migration that keeps the orders is judged differently depending on which text the judge reads. This affects observations 12 and 13 and the comparison trigger.
+
+14. unclear. Corrections. "A copy that fails an observation goes back once" (line 170). It is not said whether observations 8-13 in the comparison trigger use the first attempt (the trigger says so) while the faults use the corrected copy. It is not said who writes the operator-voice report, or how much of the observation it may describe, beyond "nothing of the observation's method". Because the report states what they saw, it points the maintainer at the failure, and that shapes what the correction count means.
+
+15. note. The brief's "watch what they actually use, adapt, bypass or disable" is measured "from the diff" (line 151) and from commits. Something disabled while working and later restored, or a Tram command tried and abandoned without a commit, is visible only in the go log, and only if it went through `go`. Disabling a test with `-run`, or deleting a test and adding it back, does not show.
+
+16. note. "Reviewer effort" is defined as the trial reviewer's adapter lines and judging hours (line 363-364). That measures how hard the copy is to fit to this trial's harness, not the effort of reviewing the change. The rung 5 review (tool calls) is the closer measure, and it runs only on faulty builds.
+
+17. note. Counts with two maintainers and one change cannot show the following.
+   * Whether a difference comes from Tram, from the maintainer, from the kind of agent, or from Board's inherited style.
+   * A rate or variance. The plan says so (line 342-343), but the finding's "where Tram keeps saving work" needs a contrast that the second copy does not supply.
+   * Corrections: they can only be 0, 1 or 2, in one round.
+   * "What the next maintainer inherits": it is counted in lines and sentences. No next maintainer works on it, so cost to inherit is assumed, not observed.
+   * The fourth change: one feature, on its third change, says nothing about how cost grows from change to change, which is what the question asks ("As a feature grows").
+   * Saved work: no Tram-less baseline exists for Part 2 outside the narrowed Rails part.
+
+18. note. Reproducibility. The record of each agent "says which kind" (line 289), not its version or settings, so another team cannot rerun the same maintainer. The Rails builder knows the trial. The 50,000-pin upgrade-time state needs a generator, and the plan lists only "the seed of the saved state".
+
+19. note. "What the Lead expects" (line 312-313) says F4 is hidden by "the page's own checking". With the socket open, that checking runs once a minute (PINS.md line 90), outside a six-second budget. The expectation rests on a wrong reading of Board's guide and will look confirmed for a reason other than the one stated.
+
+20. note. Observation 7 calls "The quiet run". Its plan's instrument was built for Tram 48de5321250d (trials/quiet/README.md line 65), while Board is now pinned to 7ecde694adb9 (bin/check-handoff: "Tram pin 7ecde694adb9"). I did not check whether trials/quiet/measure still runs on the current pin.
+
+Against the brief (brief.md, one line per request; plan wording quoted)
+* "your independent judgment on one question": does it. "none taken from Tram's plans" (line 72).
+* Question, "where does Tram keep saving work": partly. Part 2's "uses" and the Lead's expectation (line 301-302). "Saving" is not measured against any baseline outside the Rails subset.
+* Question, "maintaining the same machinery it expected the framework to provide": partly. The machinery label plus "whether Tram at the pin offers it" (line 47-48). Nothing records what the team expected the framework to provide.
+* "Keep the current invitation, upgrade and backup work moving": partly. "The handover does not wait for the invite link or for the move of the pin" (line 135-136). Backup is not mentioned.
+* "Use Board's history when it gives you a good way": does it. Part 1 ("Board's own history says what the app's team already maintains", line 20-21). The maintainers get a one-commit copy without that history (line 126-127).
+* "You own the timing, feature, method and verdict": partly. Feature, method and expected verdict are given. Timing is only "If time is short the faults run in this order" (line 250).
+* "Choose a change a user would actually want": does it. "A user would want it" (line 74).
+* "Keep existing records": does it. Observation 8, "No pin is gone".
+* "identify a promise the previous version made to a user": does it, with caveats. Promises 1-4 (line 90-98). Promise 4 is to a maintainer or operator, and promise 3's budgets are not user promises (point 12).
+* "Decide what must still be true after the change, during an upgrade and if you have to roll back": does it. "What must stay true" (line 105-116). The rollback definition is inconsistent (point 13).
+* "Give another maintainer the application, its guide and the request": does it, plus a separate maintainer brief (line 126-128).
+* "Tell them the user requirements": does it. request.md.
+* "Keep the review cases and any preferred solution out of their brief": partly. "It holds none of the observations below, no fault to avoid and no way to build it" (line 131-132). Point 8 lists what reaches them.
+* "Watch what they actually use, adapt, bypass or disable": partly. The table at line 154-159, from the diff, the go log and commits. Work done and undone in between is unseen (point 15).
+* "distinguish useful application logic from repeated work that a framework might eliminate": partly. The rule/machinery labels and "repeated" (line 59-60). The labels do not separate (point 10), and "a framework might eliminate" is not tested.
+* "Include a deliberately faulty implementation and show which check catches it, when and at what cost": partly. F1-F4 and the ladder (line 221-248). "When" is the rung order, not a time in development. The catches turn on judgment (point 7), and F3 as exemplified is caught at rung 4 (point 1).
+* "If a comparison would change your recommendation, repeat the smallest useful part with a credible alternative": partly. The trigger is about "how strong that recommendation is" (line 264), not whether it changes.
+* "Give it its ordinary tools and the same user obligations": partly. "the same request and the same brief, less the lines about Tram" (line 275-276). The app, the obligations covered and the measures differ (point 5).
+* "Count corrections, reviewer effort and what the next maintainer inherits": partly. Each is defined (line 164-174, 363-364), and reviewer effort measures the harness (point 16).
+* "Keep human observations separate from agent runs": does it. The "Human observations" section (line 286-295).
+* "A tie or a loss is useful": does it. "A tie or a loss for Tram is published as it comes" (line 284).
+* "Recommend one decision": does it, stated in advance (line 314-316).
+* "say what would change your mind": partly. Line 320-338. Most bullets leave the recommendation in place (point 4).
+* "enough to reproduce ... public materials and invented data": partly. "Reproduce it" (line 370-378). Agent version, the Rails builder and the 50,000-pin generator are missing (point 18).
+* "Keep the outcome independent of Tram's roadmap": does it. Line 72, plus the main-branch check at line 336-338.
+* "continue using a pinned public version": does it. "The commit and the pin are written on this page before the maintainers start" (line 134-135).
+
+Not checked
+* The claim that three features were changed by a second maintainer (line 27-28), and anything on branch board/invite.
+* Whether trials/quiet/measure and the invitation trial's judging program run against Board at the current pin.
+* trials/pins/request.md wording behind promises 1-2.
+* findings/upstream-tram-9c17d6c.json and benchmarks/README.md.
+* Whether `go tool tram db:status` or `generate --check` would react to each fault in practice. Nothing was built or run except the SQLite statement in point 1 and bin/check-handoff, which printed "PASS 40 pages, 47 cited commits in history, 37 registered outside revisions, Tram pin 7ecde694adb9".
+* Board's page script, and how "held back" could be done for observation 6.
+* NEXT.md beyond a search for backup and next step.

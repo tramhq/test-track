@@ -1448,3 +1448,302 @@ corrected as these were, with an entry here.
 
 **Would reopen it.** A sentence about a result shown false: a count,
 a verdict, or what a copy did.
+
+## 2026-12-14 · Drew asked what inheriting a feature costs, and a usage limit cut three pieces of work short
+
+**Asked.** Drew sent the Lead one question on 14 December 2026: as a
+feature grows beyond its first implementation, where does Tram keep
+saving work, and where does the application team start maintaining
+the same machinery it expected the framework to provide?
+[The brief](trials/inheritance/brief.md) is saved unchanged. It
+leaves the timing, the feature, the method and the verdict to the
+Lead, and asks that the invitation, upgrade and backup work keep
+moving.
+
+**Decided.**
+
+1. The question gets a trial of its own, `trials/inheritance`, with a
+   plan written and reviewed before anything runs.
+   [The Lead's first reading](trials/inheritance/README.md) says what
+   the brief asks and where it meets work already here.
+2. It runs beside the three steps in the handoff and not instead of
+   them. The fixes to the invite link cannot be the trial, because
+   their builder is given the Lead's decisions and the brief keeps a
+   preferred solution out of a maintainer's hands.
+3. The plan has to say what a rollback is on Tram. The code review
+   of the invite link found no command that takes a migration back.
+
+**What was cut short.** The week's allowance for agents of the first
+kind ran out on 14 December 2026 while three pieces of work were
+running. Each is saved where it stopped.
+
+* On the branch `handoff/addresses`, pull request 9: two of the three
+  agents of the second round returned and their returns are under
+  `reviews/pr9`. The one that was to check the Lead's answers did
+  not. The second round found new ways past the address check, and
+  none of it is answered.
+* On the branch `board/invite`: the agent building the fixes to the
+  invite link was stopped before it returned. What it had changed is
+  saved there as a patch that nobody has run or read.
+* On this branch: three agents of the second kind read public Tram
+  commit by commit from the pin to `9c17d6c287c3`, 61 commits that
+  are not merges. [Their returns](findings/upstream-tram-9c17d6c.json)
+  are saved. The three agents of the first kind who were to try to
+  refute each claim were stopped.
+
+**Not shown.** Nothing in the Tram read has been checked by a second
+agent or run on Board. It is a list of places to look.
+
+**Limits.** Agents of the first kind cannot be started before 20
+December 2026. Agents of the second kind can. The Lead's own session
+is of the first kind. If it stops, a Lead of either kind can carry on
+from the three branches and this entry.
+
+**Would reopen it.** Drew changing the order of the work. A plan
+review that shows the question cannot be answered on Board's history
+and needs a new app.
+
+## 2026-12-14 · The read of Tram since the pin was checked by a second agent
+
+**Decision.** The Lead started the check of the Tram read again with
+agents of the second kind, each one fresh. [The file](findings/upstream-tram-9c17d6c.json)
+now holds each reader's return and its refuter's verdicts side by
+side, and [the script](findings/upstream-tram-9c17d6c-workflow.txt)
+says what differed between the two runs.
+
+**Found.** Of 32 claims that a reader had flagged as changing
+something for Board or for a request in [the ledger](findings/upstream.md),
+the refuters confirmed 25 and called 7 overstated. None was called
+false. The seven, by Tram's commit: `a2bfedd` and `b8a3363` do not
+answer request U2, `b23c6f5` was tied to the wrong subject, `e034652`
+does allow the call the ledger's row asked for, `1b967cd` is not for
+Linux alone, `b42714a` bears on no open question here, and `e7a0d08`
+would not catch the rollback that row F4 records. The refuters named
+no commit that a reader should have flagged and did not.
+
+**Not shown.** Nothing was built or run. A reader and its refuter
+were both agents of the second kind, so one kind's blind spot could
+be in both. The refuters sampled the commits a reader did not flag.
+They did not read all of them.
+
+**Would reopen it.** A run on Board at the new pin that disagrees
+with a confirmed line.
+
+## 2026-12-14 · One pushed commit on plan/inheritance fails the check
+
+**Correction.** The commit on `plan/inheritance` that saved the
+second agents' check of the Tram read cites seven of Tram's commits
+in the log entry above, and none of them was registered. The check
+failed on it and the Lead pushed it all the same, because the command
+piped the check's output into another program and the shell then
+reported that program's success. The next commit registers the seven
+under [External revisions](BASELINES.md#external-revisions) and the
+check passes again.
+
+**Decision.** The Lead runs the check as a command of its own before
+a commit, never at the head of a pipe.
+
+**Would reopen it.** Nothing. The failing commit stays in the
+branch's history, as every commit does.
+
+## 2026-12-14 · The plan for Drew's question: Board's history, then an order for one's pins
+
+**Decision.** [The plan](trials/inheritance/README.md) answers Drew's
+question from two places. Part 1 reads Board's history and labels
+every hand-written piece as the product's rule, wiring Tram asks for,
+or machinery any app of that shape would need, with what each piece
+of machinery has cost since. Part 2 hands Board to two maintainers
+with [a request](trials/inheritance/request.md) to let a person put
+their pins in their own order, and judges each copy after the change,
+through an upgrade and after a rollback. Four faulty builds each
+climb a ladder of checks to see which one stops them.
+
+**Why this change.** Pins are the one feature already changed twice,
+and the second change left Board with a relay of its own. An order
+has to give every saved pin a place, which no change to Board has
+done to saved rows before. And Board's guide already promises that a
+rollback works.
+
+**Rejected.** The invite link as the trial. Its fixes were built from
+the Lead's fourteen decisions, and Drew's brief keeps a preferred
+solution from the maintainer. Its history is read in Part 1. Waiting
+for the invite link and the pin's move before the handover: pins do
+not touch either, and the copy records the commit and pin it starts
+from. A comparison with Rails from the start: the brief asks for one
+only where it could change the recommendation, so the plan fixes the
+rule that starts it and the smallest part it would repeat.
+
+**Limits.** Both maintainers will be agents of the one kind that can
+be started before 20 December 2026. The labels are judgments, checked
+by two readers' agreement. The plan is not reviewed yet.
+
+**Would reopen it.** The blind review of the plan. Drew naming
+another feature. Part 1 showing that Board's history already answers
+the question well enough that a new change adds nothing.
+
+## 2026-12-14 · The inheritance plan after its blind review
+
+**Decision.** The plan for Drew's question is written a second time.
+[Two reviewers' returns and the Lead's answer to each of 39 points](trials/inheritance/reviews/README.md)
+are kept beside it.
+
+**What the review found.** Three observations could have failed a
+correct copy, and one could not be run on Board at all. The fault
+meant to break a rollback cannot be built, because SQLite will not
+add an empty column that must be filled to a table with rows and
+Tram's migrations add nothing without a default. The condition that
+was to start the comparison with Rails was sure to be met. The labels
+for hand-written code gave no single answer on Board's own code. And
+the recommendation had been written down before the run with no
+reachable result that withdrew it.
+
+**What changed.** A section says what is known from Tram's source
+before anything runs: a migration only adds and only goes forward,
+changing saved rows is left to the app in Tram's own words, and
+nothing checks an older build against a newer database. Part 1 lists
+mechanisms and no longer labels lines. Part 2 has three arms: Board
+as it is, Board when pins were its only feature, and a small Rails
+app built from the first request, with two maintainers each. A rule
+fixed before the run says which result leads to which recommendation,
+and the Lead's forecast is kept apart from it.
+
+**Rejected.** Keeping the comparison behind a condition. The reading
+already shows the two frameworks differ at this point, and the rule
+gives a different recommendation for each way the difference can
+turn out. Using the reference Rails app: it needs a newer Ruby than
+this machine has and is far larger than the part compared.
+
+**Limits.** The reading of Tram is one reviewer's. The trial is now
+six maintainers, two builders, a judging program and its adapters,
+which is more than the first version and more to go wrong.
+
+**Would reopen it.** The check of the answers. A second reader who
+finds the reading of Tram's migrations wrong. Drew saying the
+comparison is more than the question needs.
+
+## 2026-12-14 · The inheritance plan after the check of the answers
+
+**Decision.** The plan is written a third time and goes to `main`
+as a plan. Part 1 starts next.
+
+**What the check found.** [A third agent](trials/inheritance/reviews/answers-check.txt)
+read Tram's source again and corrected the plan on two points the
+Lead had taken from one reader. Tram's migrate command runs
+installers the app owns, and each can run any SQL, so saved rows can
+be changed at an upgrade with Tram's own command. And Tram's
+repository tests an older build of its sample blog on upgraded data,
+so the check the Lead meant to recommend exists, for Tram's own app
+only. It also showed that a new table with an enforced reference to
+pins stops the old version's unpin, which the plan had said no Tram
+design could do. And it listed about a dozen results for which the
+rule for the recommendation gave no answer or two.
+
+**What changed.** What is known now says all three. The fault that
+breaks a rollback is a new one, F5, made the way the check showed.
+The rule is rewritten so every observation belongs to one of three
+places, scores are per copy at first attempts, and the comparison is
+four cases of one number against another. The two recommendations it
+can give about saved rows are now a step that runs once and is
+recorded, or the rehearsal Tram already runs for itself, shipped.
+[Every point is answered](trials/inheritance/reviews/README.md#the-check-of-these-answers).
+
+**Rejected.** A fourth review of the whole plan before anything
+runs. Three rounds have each found less about the method and more
+about wording, Part 1 builds nothing and depends on no part of the
+rule, and the rule is the one piece a small check can still test. So
+one agent applies it to made-up results while Part 1 runs.
+
+**Limits.** Nobody has read the third version afresh. The reading of
+Tram is two agents' and no person's.
+
+**Would reopen it.** The agent finding a result for which the rule
+gives no answer or two. Drew saying the Rails arm is more than the
+question needs.
+
+## 2026-12-14 · Drew added a public demonstration to the vision, for later
+
+**Decision.** [The vision](VISION.md#a-demonstration-people-can-visit)
+gains a section on Board becoming a demonstration people can visit.
+Nothing is built or deployed for it now, and no work in flight
+changes.
+
+**What Drew wrote**, on 14 December 2026, while three pull requests
+and the inheritance trial were in flight:
+
+> As Board matures, I'd love for it to become a publicly accessible, interactive demonstration of what building a substantial Rails application in Tram looks like. Someone familiar with Fizzy should eventually be able to recognize the application, experience it firsthand, inspect the implementation and explore reproducible comparisons of productivity, performance, operational complexity and cost.
+>
+> The demonstration should honestly represent the research, including where Tram falls short. Preserve the independence of your investigations and let meaningful application requirements drive development.
+>
+> This is a future publication opportunity. There is no requirement to achieve feature parity, operate a commercial service, deploy anything or prioritize presentation work today.
+
+Drew asked that it be captured in the vision at the next convenient
+moment, that existing work go on uninterrupted, and that the Lead
+revisit it when it believes Board and the accumulated evidence
+warrant a compelling public demonstration.
+
+**What changed.** The vision's new section is those three paragraphs
+in the vision's voice, with the last sentence saying who revisits it
+and when. [The handoff](NEXT.md#later-a-public-demonstration) says
+what the Lead takes it to change now, which is one rule for choosing
+Board's features, and what the Lead will look for before coming back
+to it.
+
+**Rejected.** Starting any of it. Drew ruled that out. Adding it to
+the numbered open questions: nothing about it is open until the Lead
+judges the time has come, and a section of its own is easier to find.
+
+**Limits.** The three signs for coming back are the Lead's and
+untested. "Recognizable to someone who knows Fizzy" has to stay
+within what the reference's licence allows, and nobody has read that
+licence for this purpose yet.
+
+**Would reopen it.** Drew correcting the reading. A trial that needs
+Board deployed where people can reach it. The three signs being met.
+
+## 2026-12-14 · The review of the vision change, and what it corrected
+
+**Decision.** The vision's new section goes back to Drew's own words
+in three places, the handoff's section is rewritten, and the entry
+above is corrected here.
+
+**What the review found.** [A blind reviewer](reviews/pr12/review.txt)
+held the section against what Drew wrote and found no change of
+substance and nothing that licenses work Drew did not ask for. It
+found that the Lead had made Drew's words firmer than they were, and
+two facts wrong.
+
+* The entry above says Drew ruled out starting any of it. **That is
+  wrong.** Drew wrote that there is no requirement to. Starting
+  nothing now is the Lead's choice, and the handoff now says so.
+* The vision had turned "I'd love for it to become" into an order,
+  dropped "prioritize" from the sentence on presentation work, and
+  dropped "when you believe" from the last one. Each is restored.
+* The handoff called the inheritance trial the first comparison with
+  another framework and said it was being run. Finding 001 compared
+  Board with Fizzy on 13 December, and the trial's comparison is
+  planned and has not run.
+* The handoff described the titles feature as a delayed save. It is a
+  pinned list that takes a card's new title when the update arrives
+  late.
+* The signs for coming back were a list of features, which the vision
+  gives no standing. They are now three things a visitor or a record
+  can show.
+* What will need Drew was not what the working rules list. It is now.
+* The entry above says three pull requests and the inheritance trial
+  were in flight. Pull requests 9, 10 and 11 were open when Drew
+  wrote, and 10 was the inheritance plan, so that counted it twice.
+  It also leaves out that the handoff's list of work in flight was
+  edited. This change adds this branch to that list, brings the
+  paragraph on the inheritance plan up to date, and names the two
+  open pull requests.
+
+**Rejected.** Adding a sentence to the vision that squares "recognize
+the application" with its line on a product clone. The vision is
+Drew's, and the section already says no parity is required. The
+handoff carries the Lead's reading of how the two fit.
+
+**Limits.** Drew has not seen the wording of the section. One
+reviewer read it, of the one kind that can be started this week.
+
+**Would reopen it.** Drew correcting a word of it.
+
