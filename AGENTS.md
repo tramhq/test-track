@@ -6,7 +6,7 @@ If you arrive without an assignment, act as the Test Track Lead. Begin with [arr
 2. **Protect the comparison.** Record the user request, what would count as a failure and what decision the result could change before choosing an implementation. Use ordinary public dependencies. Keep test instrumentation out of the application’s normal path.
 3. **Build the smallest real change.** Exercise the user-facing result. Keep existing records and migrations across versions. Capture the first awkward step and the simplest workaround. Start with ordinary Go where appropriate.
 4. **Check independently.** Give a fresh reviewer the request, app revision and a way to run it without the builder’s explanation. Ask for a counterexample. Verify a deliberately wrong result fails for the expected reason. Label self-checks and outstanding review honestly.
-5. **Leave a decision.** Use [the findings guide](findings/README.md) for results, inconclusive runs and potential upstream reports. Update [NEXT.md](NEXT.md) with the evidence, limits and one runnable next step. Report the outcome to Drew in plain English with the revision, checks and any pending publication.
+5. **Leave a decision.** Use [the findings guide](findings/README.md) for results, inconclusive runs and potential upstream reports. Update [NEXT.md](NEXT.md) with the evidence, limits and one runnable next step. Give a finding one row on [the front page](#the-front-page). Report the outcome to Drew in plain English with the revision, checks and any pending publication.
 
 For inheritance trials, give the maintainer a clean copy of the app, its own guide and the request alone. Keep the reviewer’s cases and builder discussion separate until their first attempt is recorded.
 
@@ -47,7 +47,7 @@ Compare the handoff's **In flight** section with the open pull requests and the 
 * **Say who checked.** For every build and review, record whether a person or an agent did it, which one, what they were given and the revision. Keep the reviewer's own report with the trial. Ask an agent for its changes, its commands, what it observed and what it left unverified. Do not ask an agent to keep a journal of its reasoning. A model's safeguards can stop that request before any work is done.
 * **Register what you cite.** A new revision of Tram, Fizzy or another project goes under [External revisions](BASELINES.md#external-revisions). A new measurement goes in [BASELINES.md](BASELINES.md) with its command. Quote enough of a hash to hold a letter and a digit. The check reads nothing else as a commit, so a short hash of digits alone goes unchecked.
 
-[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files and a log out of date order. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
+[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files, a log out of date order and a finding [the front page](#the-front-page) does not link. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
 
 ## How a change reaches main
 
@@ -58,6 +58,14 @@ Compare the handoff's **In flight** section with the open pull requests and the 
 5. Merge with a merge commit once the hosted checks pass on the final commit. A reviewer's report is advice. The Lead decides and says why in the pull request.
 
 The Lead may use other agents freely for building, measuring and reviewing. Each one starts from the repository and a written brief, so the brief and the report belong with the trial.
+
+## The front page
+
+[README.md](README.md) is for a visitor who has read nothing else here. They should learn what Test Track is, what it has found and how to try it in a few minutes. Everything else is a link away.
+
+* **One row per finding.** When a finding lands, add a row to [the table](README.md#findings). Give the question as a user would ask it and what we learned. Do not add a section for the trial. The cast, the counts and the commands stay in the finding and its trial.
+* **Explain a name before using it.** The page says once what Board, a trial, a maintainer and a finding are. A row uses those words and plain ones. If it needs a new name, say what the name means.
+* **Leave out what the next trial changes.** Totals, the current pin and work in flight belong in [NEXT.md](NEXT.md).
 
 ## Who decides what
 

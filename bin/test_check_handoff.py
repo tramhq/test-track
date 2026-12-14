@@ -145,6 +145,22 @@ class Handoff(unittest.TestCase):
         self.write("LOG.md", "# Log\n\nNotes.\n")
         self.assert_one("no dated entry")
 
+    def test_finding_the_front_page_does_not_link(self):
+        self.write("findings/001-pins.md", "# Pins\n\n## Limits\n")
+        self.write("findings/002-titles.md", "# Titles\n")
+        self.write("README.md", "| 1 | [Who sees a pin?](findings/001-pins.md#limits) |\n\n"
+                   "```\n[x](findings/002-titles.md)\n```\n")
+        self.assert_one("README.md: no link to findings/002-titles.md")
+
+    def test_front_page_that_links_every_finding(self):
+        self.write("findings/001-pins.md", "# Pins\n\n## Limits\n")
+        self.write("README.md", "| 1 | [Who sees a pin?](findings/001-pins.md#limits) |\n")
+        self.assertEqual(self.problems(), [])
+
+    def test_finding_with_no_front_page_at_all(self):
+        self.write("findings/001-pins.md", "# Pins\n")
+        self.assert_one("README.md: no link to findings/001-pins.md")
+
 
 if __name__ == "__main__":
     unittest.main()
