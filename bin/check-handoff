@@ -5,14 +5,22 @@ Usage: bin/check-handoff [repository root]
 
 Exit 0 when every check passes, 1 for a broken handoff and 2 when the
 checkout cannot answer, for example a shallow clone without the cited history.
+It also exits 2 when it stops on an error it did not foresee. It then prints one
+line with the kind of error and where in the program it rose, not the error's words.
 
-Its limits. It looks for addresses in the commits under HEAD, not in the files
-they hold or in the files' names, and it reads no tag. It catches an address
-that arrives by accident, not one disguised so that a program cannot read it.
-These pass, for example: a comment in parentheses before the at sign, an address
-made of numbers with or without brackets, and the sign-in part of a link. So does
-a local run with GITHUB_ACTIONS=true in its environment, which skips the question
-of who the checkout would commit as. Its PASS line then says it was not asked.
+Its limits. Past the author and committer addresses, it is a net for the accidents
+readers have shown it, and each reader who looked found others it lets through.
+The review of a pull request still reads names and messages. It looks for addresses
+in the commits under HEAD, not in the files they hold or in the files' names, and it
+reads no tag. Three shapes pass on purpose: a comment in parentheses before the at
+sign, an address made of numbers with or without brackets, and the sign-in part of
+a link, the name between // and the at sign. A remote passes as git@host:path, or
+under another name when its path ends in .git. A local run with GITHUB_ACTIONS=true
+in its environment skips the question of who the checkout would commit as, and its
+PASS line says it was not asked. It also takes some things for addresses that are
+not, such as a sign-in after ssh at a host that looks real, Python's at sign before
+an attribute with a long name, and Make's $@ before a name with two dots. Each costs
+a reworded message. It prints no address it recognises.
 """
 
 import codecs
@@ -21,6 +29,7 @@ import re
 import shlex
 import subprocess
 import sys
+import traceback
 import unicodedata
 from pathlib import Path
 
@@ -51,6 +60,8 @@ OWN = ("local", "worktree")
 AGAIN = "Then run the check again."
 ACCEPTED_LINE = re.compile(r"^([0-9a-f]{12,64})\s+\S")
 REMOTE_PATH = re.compile(r"\S*")
+# What a version's last part begins with, as in pkg@1.2.10. A domain's last part begins with a letter.
+PLAIN_DIGITS = "0123456789"
 # Mail software reads the first three as a dot and drops the rest. A domain that holds one is not plain.
 DOT_LIKE = "\u3002\uff0e\uff61"
 DROPPED = "\u00ad\u200b\u200c\u200d\u2060\ufeff"
@@ -61,19 +72,29 @@ class Inconclusive(Exception):
 
 
 def git(root, *args):
-    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, errors="replace")
+    # Git writes names and messages as UTF-8. Read them so whatever the machine's language setting says.
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, encoding="utf-8", errors="replace")
+
+
+def on_disk(name):
+    """The name of a file, read as UTF-8, in the form this machine's file calls take."""
+    return os.fsdecode(name.encode("utf-8", "surrogateescape"))
 
 
 def read(path):
-    # A file that is not UTF-8 is read with gaps rather than stopping every check. check_encoding names it.
-    return path.read_bytes().decode("utf-8", "replace")
+    # A file that is not UTF-8 is read with gaps, and one that cannot be read as empty,
+    # rather than stopping every check. check_encoding names both.
+    try:
+        return path.read_bytes().decode("utf-8", "replace")
+    except OSError:
+        return ""
 
 
 def documents(root):
     listed = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md")
     if listed.returncode != 0:
         raise Inconclusive("not a Git checkout: " + listed.stderr.strip())
-    return sorted(name for name in listed.stdout.split("\0") if name and (root / name).is_file())
+    return sorted(name for name in listed.stdout.split("\0") if name and (root / on_disk(name)).is_file())
 
 
 def prose(text):
@@ -118,7 +139,10 @@ def check_encoding(root, names):
     problems = []
     for name in names:
         try:
-            (root / name).read_bytes().decode("utf-8")
+            (root / on_disk(name)).read_bytes().decode("utf-8")
+        except OSError:
+            # The error's own words name the file as the machine spells it, which the mask may not read.
+            problems.append(f"{name}: cannot be read. Let the account that runs the check read it.")
         except UnicodeDecodeError:
             problems.append(f"{name}: not UTF-8. Save it as UTF-8.")
     return problems
@@ -141,20 +165,21 @@ def check_links(root, names):
             pages[path] = anchors(read(path))
         return pages[path]
     for name in names:
-        source = root / name
+        source = root / on_disk(name)
         for number, line in prose(read(source)):
             for target in LINK.findall(line):
                 if re.match(r"[a-z][a-z0-9+.-]*:", target):
                     continue
                 path, _, fragment = target.partition("#")
-                destination = (source.parent / path).resolve() if path else source
+                destination = (source.parent / on_disk(path)).resolve() if path else source
                 where = f"{name}:{number}"
                 if not destination.exists():
                     problems.append(f"{where}: link to {target} leads nowhere.")
                 elif root.resolve() not in [destination, *destination.parents]:
                     problems.append(f"{where}: link to {target} leaves the repository.")
                 elif fragment and destination.suffix == ".md" and fragment not in page_anchors(destination):
-                    problems.append(f"{where}: no heading #{fragment} in {destination.relative_to(root.resolve())}.")
+                    inside = os.fsencode(destination.relative_to(root.resolve())).decode("utf-8", "replace")
+                    problems.append(f"{where}: no heading #{fragment} in {inside}.")
     return problems
 
 
@@ -177,7 +202,7 @@ def check_commits(root, names):
     problems, registered, cited = [], external_revisions(root), {}
     for name in names:
         # Look inside code blocks too. The recipes there depend on these commits.
-        for number, line in enumerate(read(root / name).splitlines(), 1):
+        for number, line in enumerate(read(root / on_disk(name)).splitlines(), 1):
             for token in HEX.findall(line):
                 if re.search(r"[a-f]", token) and re.search(r"[0-9]", token):
                     cited.setdefault(token, f"{name}:{number}")
@@ -279,27 +304,35 @@ def shapes(text):
         start = at
         while start > 0 and not ends_name(text[start - 1]):
             start -= 1
+        if text.startswith("//", start) and any(mark in text[start + 2:at] for mark in "/?#"):
+            # Past the sign-in part of a link, in its path or query. The address starts after the last mark.
+            start = max(text.rfind(mark, start, at) for mark in "/?#&=") + 1
         name, (domain, end) = text[start:at], read_domain(text, at + 1)
         plain = domain.translate({**{ord(dot): "." for dot in DOT_LIKE}, **dict.fromkeys(map(ord, DROPPED))})
         last = plain.rpartition(".")[2]
         if not name or "." not in plain or len(last) < 2:
             continue  # A handle, or a machine named with one word.
-        if not (last.isalpha() or last.lower().startswith("xn--")):
-            continue  # A version after a package's name.
+        if last[0] in PLAIN_DIGITS:
+            continue  # A version after a package's name. A footnote mark or a counter after a domain is not.
         yield start, end, name, domain
 
 
-def remote(text, end):
-    """True for user@host:path, the address of a remote. Its path holds a slash or ends in .git."""
-    path = REMOTE_PATH.match(text, end + 1).group() if text[end:end + 1] == ":" else ""
-    return "/" in path or path.endswith(".git")
+def remote(text, end, name):
+    """True for name@host:path, the address of a remote.
+
+    Hosted Git signs in as git, and a path to a repository ends in .git. A face, a date
+    or a folder after the colon looks the same as any other path, so it does not count.
+    """
+    if text[end:end + 1] != ":":
+        return False
+    return name == "git" or REMOTE_PATH.match(text, end + 1).group().endswith(".git")
 
 
 def addresses(text):
     """Yield (name, domain) for everything in text that is shaped like an address."""
     for start, end, name, domain in shapes(text):
-        if name.startswith("//") or remote(text, end):
-            continue  # The sign-in part of a link, and user@host:path of a remote.
+        if name.startswith("//") or remote(text, end, name):
+            continue  # The sign-in part of a link, and name@host:path of a remote.
         yield name, domain
 
 
@@ -589,7 +622,32 @@ def check(root):
     return problems + commit_problems + pin_problems + address_problems + identity_problems, summary
 
 
+def stopped(error):
+    """One line for an error nobody foresaw: its kind and where in this program it rose.
+
+    The error's own words are left out. They can hold a path or a value as the machine
+    spells it, and the mask cannot be sure to read those.
+    """
+    frames = traceback.extract_tb(error.__traceback__)
+    here = [frame for frame in frames if frame.filename == __file__] or frames
+    where = f" in {here[-1].name}, line {here[-1].lineno}" if here else ""
+    return (f"ERROR the check stopped on {type(error).__name__}{where}. That is a fault of the check, "
+            "not of the handoff. Tell the Lead.")
+
+
 def main(arguments):
+    # The output is UTF-8 too, so that a name in another script prints the same on every machine.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+    try:
+        return run(arguments)
+    except Exception as error:
+        say(stopped(error), sys.stderr)
+        return 2
+
+
+def run(arguments):
     if len(arguments) > 1:
         for line in __doc__.strip().split("\n"):
             say(line, sys.stderr)

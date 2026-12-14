@@ -7,6 +7,7 @@ import io
 import os
 import shlex
 import subprocess
+import sys
 import tempfile
 import re
 import unittest
@@ -782,6 +783,266 @@ class Handoff(unittest.TestCase):
         self.assertEqual(found, ["scratch.md: not UTF-8. Save it as UTF-8.",
                                  "scratch.md:3: link to plan.md leads nowhere."])
         self.assertEqual(self.say_everything()[0], 1)
+
+    # The last check of pull request 9. Each test names its point in reviews/pr9/round-3.md
+    # and its item or break in reviews/pr9/last-check.txt.
+
+    def assert_each_fails(self, texts):
+        for text in texts:
+            with self.subTest(text):
+                made = self.by_hand(message=f"By hand\n\n{text}")
+                self.assert_one(f"commit {made[:12]} holds an address")
+                self.git("reset", "-q", "--hard", self.first)
+
+    def assert_each_passes(self, texts):
+        for text in texts:
+            self.by_hand(message=f"By hand\n\n{text}")
+        self.assertEqual(self.problems(), [])
+
+    def test_address_inside_a_link(self):
+        """C1, items 36 to 41. Only the sign-in part of a link passes."""
+        self.assert_each_fails([f"Her inbox: https://mail.google.com/mail/u/{INBOX}/#inbox",
+                                f"Calendar: https://calendar.google.com/calendar/embed?src={INBOX}",
+                                f"Shared at https://docs.google.com/document/d/1abc/edit?authuser={INBOX}",
+                                f"Unsubscribe link https://lists.tramhq.dev/u?email={INBOX}&id=3",
+                                f"Archive: https://lists.tramhq.dev/archives/{INBOX}/2026",
+                                f"See https://lists.tramhq.dev#{INBOX}", f"See https://lists.tramhq.dev?to={INBOX}"])
+        self.git("commit", "-q", "--allow-empty", "-m", "by hand",
+                 f"--author=Mara (https://mail.google.com/mail/u/{INBOX}) <{QUIET}>")
+        self.assert_one("in its author line.")
+
+    def test_address_inside_a_link_in_the_name_the_checkout_would_commit_under(self):
+        """C1, item 43."""
+        self.git("config", "user.name", f"Mara https://mail.google.com/mail/u/{INBOX}")
+        self.assert_one("would commit under a name that holds an address")
+
+    def test_sign_in_part_of_a_link_passes(self):
+        self.assert_each_passes(["https://user@host.tramhq.dev/path", "ssh://git@host.tramhq.dev/owner/repo.git",
+                                 f"//{INBOX}", "https://x.tramhq.dev/?to=noreply@github.com"])
+
+    def test_mask_inside_a_link_covers_the_address_alone(self):
+        self.assertEqual(check_handoff.masked(f"https://lists.tramhq.dev/u?email={INBOX}&id=3"),
+                         "https://lists.tramhq.dev/u?email=an address&id=3")
+
+    def test_address_before_a_colon_and_a_path(self):
+        """C2, items 30 to 35 and 42. A face, a date, a link or a folder after the colon is no remote."""
+        self.assert_each_fails([f"Ask {INBOX}:/ not sure she knows", f"Thanks {INBOX}:-/ will redo",
+                                f"Asked {INBOX}:12/14, no answer yet", f"Ask {INBOX}:https://tramhq.dev/plan has it",
+                                f"Owners ({INBOX}:docs/ and bin/)", f"Ask Mara ({INBOX}:home/office)",
+                                "scp notes.txt ana@backup.tramhq.dev:dir/notes.txt", "Ask gitte@mail.internal:home/office"])
+        self.git("commit", "-q", "--allow-empty", "-m", "by hand", f"--author={INBOX}:home/ <{QUIET}>")
+        self.assert_one("in its author line.")
+
+    def test_name_with_an_address_before_a_colon_and_a_path(self):
+        """C2, items 44 to 46."""
+        self.git("config", "user.name", f"Mara {INBOX}:home/")
+        self.assert_one("would commit under a name that holds an address, as author and committer.")
+        self.git("config", "user.name", "Test")
+        self.git("config", "committer.name", f"Mara {INBOX}:-/")
+        self.assert_one("would commit under a name that holds an address, as committer.")
+        self.git("config", "--unset", "committer.name")
+        with mock.patch.dict(os.environ, {"GIT_AUTHOR_NAME": f"Mara {INBOX}:-/"}):
+            self.assert_one("would commit under a name that holds an address, as author.")
+
+    def test_remote_needs_a_colon(self):
+        """C2. Without the colon, git@ and .git are no remote."""
+        self.assert_each_fails(["Write to git@mail.internal today", f"Clone it from {INBOX}/tram.git"])
+
+    def test_remote_that_signs_in_as_git(self):
+        """C2. Hosted Git signs in as git, whatever the path."""
+        self.assert_each_passes(["git@github.com:tramhq/test-track.git", "git@gitlab.com:org/repo"])
+
+    def test_remote_whose_path_ends_in_git(self):
+        """C2. Another sign-in name passes when the path names a repository."""
+        self.assert_each_passes(["deploy@build.tramhq.dev:srv/app.git",
+                                 "scp notes.txt ana@backup.example.test:dir/notes.txt"])
+
+    def test_digit_or_mark_after_an_address(self):
+        """C3, items 47 and 48. A last part that begins with a letter is a domain."""
+        self.assert_each_fails([f"Contact {INBOX}\u00b9 for the data", f"{INBOX}2\u901a\u9001\u3063\u305f",
+                                f"{INBOX}\uff12\u901a\u9001\u3063\u305f",
+                                f"\u0623\u0631\u0633\u0644 \u0625\u0644\u0649 {INBOX}\u0663 \u0645\u0631\u0627\u062a"])
+        self.git("commit", "-q", "--allow-empty", "-m", "by hand", f"--author=Mara {INBOX}\u00b9 <{QUIET}>")
+        self.assert_one("in its author line.")
+        self.git("reset", "-q", "--hard", self.first)
+        self.git("config", "user.name", f"Mara {INBOX}\u00b9")
+        self.assert_one("would commit under a name that holds an address")
+
+    def test_versions_still_pass(self):
+        """C3. A last part that begins with a plain digit is a version."""
+        self.assert_each_passes(["pkg@1.2.10", "golang.org/x/tools@v0.21.0", "@scope/pkg@1.2.3", "pkg@1.2.3-beta.1"])
+
+    def test_last_part_that_begins_with_a_digit_of_another_script(self):
+        """C3. Only a plain digit starts a version."""
+        self.assert_each_fails(["Ask mara@mail.\u0663internal"])
+
+    def test_output_holds_no_address_after_a_digit(self):
+        """C5, items 79 and 80."""
+        self.write("n.md", f"# N\n\nSee [x]({INBOX}\u00b9).\nSee [y](NEXT.md#{INBOX}\uff12).\n")
+        self.write(f"{INBOX}2/p.md", "# P\n\nSee [x](x.md).\n")
+        code, said = self.say_everything()
+        self.assertEqual(code, 1)
+        self.assertEqual(said.count("an address"), 3, said)
+        self.assertNotIn("mara", said)
+
+    def test_page_that_cannot_be_read(self):
+        """C5, item 81. One line, through the mask, and the other checks go on."""
+        self.write(f"{INBOX}.md", "# M\n")
+        self.write("notes.md", "# N\n\nSee [the plan](plan.md).\n")
+        reading = Path.read_bytes
+
+        def refuse(path):
+            if path.name == f"{INBOX}.md":
+                raise PermissionError(13, "Permission denied", str(path))
+            return reading(path)
+
+        with mock.patch.object(Path, "read_bytes", refuse):
+            code, said = self.say_everything()
+        self.assertEqual(code, 1)
+        self.assertIn("an address: cannot be read.", said)
+        self.assertIn("notes.md:3: link to plan.md leads nowhere.", said)
+        self.assertNotIn("mara", said)
+        self.assertNotIn("Traceback", said)
+
+    def test_error_nobody_foresaw(self):
+        """C5. One line, with its kind and the last place in this program it passed, not its words, and exit 2."""
+        def fault(root):
+            raise OSError(f"cannot open {root}/{INBOX}")
+
+        with mock.patch.object(check_handoff, "check_log", fault):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = check_handoff.main([str(self.root)])
+        self.assertEqual((code, out.getvalue()), (2, ""))
+        self.assertEqual(err.getvalue().count("\n"), 1, err.getvalue())
+        self.assertTrue(err.getvalue().startswith("ERROR the check stopped on OSError in check, line "),
+                        err.getvalue())
+        self.assertNotIn("cannot open", err.getvalue())
+        self.assertNotIn("mara", err.getvalue())
+
+    def run_program(self, **settings):
+        """Run the program as its own process, under the language settings given."""
+        machine = {name: value for name, value in os.environ.items()
+                   if not name.startswith(("LC_", "PYTHON")) and name != "LANG"}
+        done = subprocess.run([sys.executable, str(HERE / "check-handoff"), str(self.root)],
+                              env=dict(machine, **settings), capture_output=True)
+        return done.returncode, (done.stdout + done.stderr).decode("utf-8")
+
+    def test_one_answer_under_any_language_setting(self):
+        """C7, item 29. Git's output and the names of files are read as UTF-8."""
+        self.git("config", "user.name", "\u30c6\u30b9\u30c8noreply@github.com")
+        (self.root / os.fsdecode("caf\u00e9.md".encode())).write_bytes(
+            "# Caf\u00e9\n\nSee [the plan](plan.md).\n".encode())
+        expected = self.run_program()
+        self.assertEqual(expected[0], 1)
+        self.assertIn("would commit under a name that holds an address", expected[1])
+        self.assertIn("caf\u00e9.md:3: link to plan.md leads nowhere.", expected[1])
+        self.assertEqual(self.run_program(LC_ALL="C", PYTHONUTF8="0"), expected)
+
+    def test_name_in_another_script_under_the_c_language_setting(self):
+        """C7, item 29, the first case alone."""
+        self.git("config", "user.name", "\u30c6\u30b9\u30c8noreply@github.com")
+        code, said = self.run_program(LC_ALL="C", PYTHONUTF8="0")
+        self.assertEqual(code, 1, said)
+        self.assertIn("would commit under a name that holds an address", said)
+
+    def test_page_named_in_another_script_under_the_c_language_setting(self):
+        """C7, item 29, the second case alone."""
+        (self.root / os.fsdecode("caf\u00e9.md".encode())).write_bytes(b"# C\n\nSee [the plan](plan.md).\n")
+        code, said = self.run_program(LC_ALL="C", PYTHONUTF8="0")
+        self.assertEqual(code, 1, said)
+        self.assertIn("caf\u00e9.md:3: link to plan.md leads nowhere.", said)
+
+    def test_things_taken_for_addresses_that_are_not(self):
+        """C8, items 18, 22 and 24. They stay, and the working rules give them as examples."""
+        self.assert_each_fails(["Log in with ssh deploy@build.tramhq.dev and restart",
+                                "Use A@B.transpose() in the solver", "Make: write to $@.part.json then rename"])
+
+    def test_shapes_that_pass_on_purpose(self):
+        """C9. The three shapes the working rules name."""
+        self.assert_each_passes(["Ask mara(home)@mail.internal", "Ask mara@[192.0.2.1] or mara@192.0.2.1",
+                                 "See https://name@host.tramhq.dev"])
+
+    # Breaks of the second round's pieces that no test caught (last-check.txt items 53 to 71).
+
+    def test_sign_of_another_script_ends_a_name(self):
+        """M01. A symbol, like a punctuation mark, is not part of the name before an at sign."""
+        self.assert_each_passes(["Merged by \u2192noreply@github.com"])
+
+    def test_mask_starts_after_dots_at_the_front_of_a_domain(self):
+        """M02."""
+        self.assertEqual(check_handoff.masked("link to mara@..mail.internal leads nowhere."),
+                         "link to an address leads nowhere.")
+
+    def test_mask_stops_where_the_sentence_goes_on_after_a_dot_of_another_script(self):
+        """M03."""
+        self.assertEqual(check_handoff.masked("\u5b9b\u5148 mara@mail\uff0einternal\u306b"),
+                         "\u5b9b\u5148 an address\u306b")
+
+    def test_hyphen_before_another_script_is_not_part_of_the_domain(self):
+        """M04. A domain cannot end in a hyphen, so the cut takes it off before the domain is judged."""
+        self.assert_each_fails([f"Ask {INBOX}-\u306b"])
+        self.assert_each_passes([f"\u5b9b\u5148 {INVENTED}-\u306b"])
+
+    def test_mask_of_overlapping_shapes(self):
+        """M11. A second shape inside one already masked is not masked twice."""
+        self.assertEqual(check_handoff.masked("Write to a@b.cd@mail.internal now"),
+                         "Write to an address@mail.internal now")
+
+    def test_usage_and_inconclusive_go_to_standard_error(self):
+        """M15."""
+        for arguments, check in (([str(self.root), "x"], None),
+                                 ([str(self.root)], check_handoff.Inconclusive("x"))):
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch.object(check_handoff, "check", side_effect=check), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                self.assertEqual(check_handoff.main(arguments), 2)
+            self.assertEqual(out.getvalue(), "")
+            self.assertNotEqual(err.getvalue(), "")
+
+    def test_encoding_named_in_a_message_is_not_a_header(self):
+        """M16. Git converts a commit by its header alone, so a line of the message changes nothing."""
+        self.by_hand(message="By hand\n\nencoding UTF-7\nWrite to " + INBOX.replace("@", "+AEA-"))
+        self.assertEqual(self.problems(), [])
+
+    def test_advice_for_an_included_file_whose_path_holds_a_space(self):
+        """M21. The advice is a command that runs as written."""
+        elsewhere = tempfile.TemporaryDirectory()
+        self.addCleanup(elsewhere.cleanup)
+        included = Path(elsewhere.name, "my settings", "inc").resolve()
+        included.parent.mkdir()
+        included.write_text(f"[user]\n\temail = {INBOX}\n")
+        self.git("config", "--unset", "user.email")
+        self.git("config", "include.path", str(included))
+        self.assert_one(f"git config --file {shlex.quote(str(included))} --replace-all user.email")
+        self.follow(self.problems()[0], QUIET)
+        self.assertEqual(self.problems(), [])
+
+    def test_advice_for_a_file_the_worktree_settings_include(self):
+        """M22."""
+        elsewhere = tempfile.TemporaryDirectory()
+        self.addCleanup(elsewhere.cleanup)
+        included = Path(elsewhere.name, "inc").resolve()
+        included.write_text(f"[user]\n\temail = {INBOX}\n")
+        self.git("config", "extensions.worktreeConfig", "true")
+        self.git("config", "--worktree", "include.path", str(included))
+        self.assert_one(f"It is set in {included}, which the worktree settings include. Set a no-reply address: "
+                        f"git config --file {included} --replace-all user.email")
+        self.follow(self.problems()[0], QUIET)
+        self.assertEqual(self.problems(), [])
+
+    def test_advice_for_a_name_from_the_machine(self):
+        """M23. A key set twice somewhere later would refuse plain git config."""
+        self.git("config", "--unset", "user.name")
+        with mock.patch.object(check_handoff, "would_write", return_value=f"{INBOX} <{QUIET}> 1 +0000"):
+            self.assert_one("Git takes the name from the machine's account. Set one here: "
+                            "git config --replace-all user.name <a name>. Then run the check again.")
+
+    def test_name_read_as_utf8_beside_the_commit_encoding(self):
+        """M28. In UTF-7 a plus sign hides what follows, and Git can still write the name as given."""
+        self.git("config", "i18n.commitEncoding", "UTF-7")
+        self.git("config", "user.name", "Mara mara+tram@mail.internal")
+        self.assert_one("would commit under a name that holds an address, as author and committer.")
 
 
 if __name__ == "__main__":

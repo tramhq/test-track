@@ -6,7 +6,8 @@
 #
 # Each line gives the reviewers' own label (report.txt for P.. and 12, attempts.txt for the
 # rest of the first round, defeat.txt for D1 to D10 of the second), what the first version
-# did, or for the second round what the check at decf83c did, and what this one does. A
+# did, or for the second round what the check at decf83c did, and for the third what the check
+# at ac7abb0 did (last-check.txt, whose items are numbered here), and what this one does. A
 # label with + is the same case one step later, and C14- is C14 with the odd byte kept out
 # of the address. Invented addresses only. M stands for an address
 # that could reach an inbox; its ending is one nobody can register, and the check treats it
@@ -21,10 +22,11 @@ git clone -q "$repo" base && git -C base checkout -q --detach "$rev"
 git -C base config user.name Tester; git -C base config user.email "$N"; git -C base config commit.gpgsign false
 echo "The check at $(git -C base rev-parse --short HEAD), Git $(git version | cut -d' ' -f3), Python $(python3 -c 'import platform; print(platform.python_version())')."
 leaks=0
+as=""  # A command that runs the check as another account, for one case of the third round.
 fresh() { cd "$work" && rm -rf t && cp -r base t && cd t || exit 2; }
 before="first version"
 verdict() {  # verdict <label> <what the first version, or the check named in $before, did>
-  out=$(python3 bin/check-handoff 2>&1); rc=$?
+  out=$($as python3 bin/check-handoff 2>&1); rc=$?
   case "$out" in *mara*|*mail.internal*) leaks=$((leaks + 1));; esac
   case "$out" in *Traceback*) word="CRASH";; *) word=$(printf '%s\n' "$out" | tail -1 | cut -d' ' -f1);; esac
   why=$(printf '%s\n' "$out" | grep -v '^\(PASS\|FAIL\|INCONCLUSIVE\)' | head -1 | cut -c1-118)
@@ -141,5 +143,51 @@ fresh; empty -m "Ask mara(home)@mail.internal"; verdict D5a PASS; cd ..
 fresh; empty -m "Ask mara@[192.0.2.1] or mara@192.0.2.1"; verdict D5b PASS; cd ..
 fresh; empty -m "Ask //$M"; verdict D5c PASS; cd ..
 fresh; git config user.email "$M"; GITHUB_ACTIONS=true verdict D10 PASS; cd ..
+
+echo; echo "Third round: last-check.txt, items 15, 16, 29 to 48 and 79 to 81. A letter after a number is one of its cases."
+before="at ac7abb0   "
+fresh; empty -m "Copy it with scp notes.txt ana@backup.tramhq.dev:notes.txt"; verdict 15 FAIL; cd ..
+fresh; empty -m "Copy it home: scp notes.txt ana@devbox.tramhq.dev:~"; verdict 16 FAIL; cd ..
+fresh; git config user.name "$(printf '\xe3\x83\x86\xe3\x82\xb9\xe3\x83\x88')noreply@github.com"; verdict 29a FAIL
+LC_ALL=C PYTHONUTF8=0 verdict 29a+ PASS; cd ..
+fresh; printf '# C\n\nSee [the plan](plan.md).\n' > "$(printf 'caf\xc3\xa9.md')"; verdict 29b FAIL
+LC_ALL=C PYTHONUTF8=0 verdict 29b+ PASS; cd ..
+fresh; empty -m "Ask $M:/ not sure she knows"; verdict 30 PASS; cd ..
+fresh; empty -m "Thanks $M:-/ will redo"; verdict 31 PASS; cd ..
+fresh; empty -m "Asked $M:12/14, no answer yet"; verdict 32 PASS; cd ..
+fresh; empty -m "Ask $M:https://tramhq.dev/plan has it"; verdict 33 PASS; cd ..
+fresh; empty -m "Owners ($M:docs/ and bin/)"; verdict 34 PASS; cd ..
+fresh; empty -m "Ask Mara ($M:home/office)"; verdict 35 PASS; cd ..
+fresh; empty -m "Her inbox: https://mail.google.com/mail/u/$M/#inbox"; verdict 36 PASS; cd ..
+fresh; empty -m "Calendar: https://calendar.google.com/calendar/embed?src=$M"; verdict 37 PASS; cd ..
+fresh; empty -m "Shared at https://docs.google.com/document/d/1abc/edit?authuser=$M"; verdict 38 PASS; cd ..
+fresh; empty -m "Unsubscribe link https://lists.tramhq.dev/u?email=$M&id=3"; verdict 39 PASS; cd ..
+fresh; empty -m "Archive: https://lists.tramhq.dev/archives/$M/2026"; verdict 40 PASS; cd ..
+fresh; empty -m t --author="Mara (https://mail.google.com/mail/u/$M) <$N>"; verdict 41 PASS; cd ..
+fresh; empty -m t --author="$M:home/ <$N>"; verdict 42 PASS; cd ..
+fresh; git config user.name "Mara https://mail.google.com/mail/u/$M"; verdict 43 PASS; cd ..
+fresh; git config user.name "Mara $M:home/"; verdict 44 PASS; cd ..
+fresh; git config committer.name "Mara $M:-/"; empty -m t; git config --unset committer.name; verdict 45 PASS; cd ..
+fresh; GIT_AUTHOR_NAME="Mara $M:-/" empty -m t; verdict 46 PASS; cd ..
+fresh; GIT_AUTHOR_NAME="Mara $M:-/" verdict 46+ PASS; cd ..
+sup=$(printf '\xc2\xb9')
+fresh; empty -m "Contact $M$sup for the data"; verdict 47a PASS; cd ..
+fresh; empty -m t --author="Mara $M$sup <$N>"; verdict 47b PASS; cd ..
+fresh; git config user.name "Mara $M$sup"; verdict 47c PASS; cd ..
+fresh; empty -m "$M$(printf '2\xe9\x80\x9a\xe9\x80\x81\xe3\x81\xa3\xe3\x81\x9f')"; verdict 48a PASS; cd ..
+fresh; empty -m "$M$(printf '\xef\xbc\x92\xe9\x80\x9a\xe9\x80\x81\xe3\x81\xa3\xe3\x81\x9f')"; verdict 48b PASS; cd ..
+fresh; empty -m "$(printf '\xd8\xa3\xd8\xb1\xd8\xb3\xd9\x84 \xd8\xa5\xd9\x84\xd9\x89') $M$(printf '\xd9\xa3') $(printf '\xd9\x85\xd8\xb1\xd8\xa7\xd8\xaa')"; verdict 48c PASS; cd ..
+fresh; printf '# N\n\nSee [x](%s%s).\nSee [y](NEXT.md#%s%s).\n' "$M" "$sup" "$M" "$(printf '\xef\xbc\x92')" > n.md; verdict 79 "FAIL, prints"; cd ..
+fresh; mkdir "${M}2" && printf '# P\n\nSee [x](x.md).\n' > "${M}2/p.md"; verdict 80 "FAIL, prints"; cd ..
+fresh; printf '# M\n' > "$M.md"; chmod 000 "$M.md"
+if [ "$(id -u)" = 0 ] && command -v setpriv >/dev/null; then
+  # Another account, as the reviewer ran it. Git refuses a checkout another account owns unless told.
+  other() { setpriv --reuid=65534 --regid=65534 --clear-groups \
+    env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*' "$@"; }
+  as=other; verdict 81 "CRASH, prints"; as=""
+else
+  echo "81      not tried: it needs root to run the check as another account."
+fi
+cd ..
 
 echo; echo "Outputs above that held the address M: $leaks"

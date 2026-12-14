@@ -50,7 +50,7 @@ Compare the handoff's **In flight** section with the open pull requests and the 
 * **Commit with an address that reaches no inbox.** This history is public and is never rewritten, so an address in a commit stays. Three kinds pass, and [the program](bin/check-handoff) lists them at its top: any address at `users.noreply.github.com`, where GitHub gives every account one shaped `ID+name@users.noreply.github.com`, GitHub's own on a commit made on its side, and the no-reply address of the tool the Lead commits through. Pin one in the checkout itself before the first commit, with `git config user.email`. An agent pins the one its tool brings, as [the arrival commands](#arriving-with-no-memory) do. A person pins their own account's. Do not lean on a machine's global setting or on a privacy setting of the account. Either can change for a reason that has nothing to do with this repository. A clone does not carry the pin, so every new checkout pins again. `git config user.useConfigOnly true` beside it stops Git making an address up from the machine's name. A message may mention an invented address under a name nobody can register, such as `maya@example.test`. Run the check after committing and before each push. A commit it fails can be made again while it is unpushed. Once pushed it cannot, and only a line in [bin/addresses-accepted.txt](bin/addresses-accepted.txt) lets the check pass again. The Lead may accept there what is no person's address, such as a list's or a package's name that only looks like one, and says who read it and why. An address that is someone's is Drew's to accept or to have removed.
 * **Register what you cite.** A new revision of Tram, Fizzy or another project goes under [External revisions](BASELINES.md#external-revisions). A new measurement goes in [BASELINES.md](BASELINES.md) with its command. Quote enough of a hash to hold a letter and a digit. The check reads nothing else as a commit, so a short hash of digits alone goes unchecked.
 
-[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files, a log out of date order and a finding [the front page](#the-front-page) does not link. It reads every commit under `HEAD` as Git stored it and fails on one whose author line, committer line, other headers or message holds an address outside the kinds that pass. It fails on a checkout that has pinned no address of its own, and on one that would commit with an address outside those kinds or under a name that holds one. It exits 2 when a commit of this history is not in the clone. It names the commit or the setting and never prints the address, because a hosted check's output is public. A hosted check makes no commit, so it is not asked who it would commit as. On a pull request it reads one commit more than any clone holds, the merge GitHub makes for the check, and says so if that one fails. It catches an accident and not a disguise. It reads commits, not the files in them or what they are named, and it reads no tag. An address in a shape that mail software accepts and people do not use, such as one made of numbers, passes it, and so does anything a person sets out to hide from it. The review of a pull request is where that is seen. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
+[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files, a log out of date order and a finding [the front page](#the-front-page) does not link. It reads every commit under `HEAD` as Git stored it and fails on one whose author or committer address is not a no-reply one, and on a checkout that has pinned no address of its own or would commit with one that is not. Past those two it is a net for the accidents readers have shown it, an address typed into a name, a message or another header, and each reader who looked found others it lets through. The review of a pull request still reads names and messages. Three shapes pass on purpose: a comment in brackets before the at sign, an address made of numbers, and the sign-in part of a link, as in `https://name@host`. A remote passes as `git@host:path`, or under another name when its path ends in `.git`. It also takes some things for addresses that are not, such as `ssh deploy@build.tramhq.dev`, `A@B.transpose()` in code and Make's `$@.part.json`. Each costs a reworded message. It names the commit, the page or the setting and prints no address it recognises, because a hosted check's output is public. It exits 2 when a commit of this history is not in the clone, and when it stops on an error it did not foresee, which it reports in one line without the error's own words. A hosted check makes no commit, so with `GITHUB_ACTIONS=true` it is not asked who it would commit as, and neither is a local run with that variable set. On a pull request it reads one commit more than any clone holds, the merge GitHub makes for the check, and says so if that one fails. It reads commits, not the files in them or what they are named, and it reads no tag. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
 
 ## How a change reaches main
 
@@ -70,31 +70,36 @@ Compare the handoff's **In flight** section with the open pull requests and the 
   top=$(git rev-parse --show-toplevel)
   cd "$top"
   test -z "$(git status --porcelain)"
+  test -z "$(git ls-files -v | grep '^[[:lower:]]')"
+  pull=$(gh api "repos/tramhq/test-track/pulls/$number" --jq '"\(.state) \(.base.ref) \(.head.ref)"')
+  test "$pull" = "open main $branch"
   git fetch origin '+refs/heads/*:refs/remotes/origin/*'
   main=refs/remotes/origin/main
   head=$(git rev-parse --verify "refs/remotes/origin/$branch^{commit}")
   test "$(git rev-list --count "$main..$head")" -gt 0
   git merge-base --is-ancestor "$main" "$head"
-  checks=$(gh api "repos/tramhq/test-track/commits/$head/check-runs?per_page=100" --jq '.check_runs[] | "\(.conclusion) \(.name)"')
+  checks=$(gh api "repos/tramhq/test-track/commits/$head/check-runs?per_page=100" --jq '(.check_runs[] | "\(.conclusion) \(.name)"), if .total_count == (.check_runs | length) then empty else "missing: read \(.check_runs | length) of \(.total_count) check runs" end')
   test "$(printf '%s\n' "$checks" | cut -d' ' -f1 | sort -u)" = success
   git switch --detach "$main"
   git merge --no-ff "$head" -m "$message"
   test "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$head^{tree}")"
   python3 bin/check-handoff
-  git push --no-follow-tags origin HEAD:refs/heads/main
-  echo "Pull request $number is merged. Do not run this block for it again."
+  merge=$(git rev-parse HEAD)
   git checkout -
+  git push --no-follow-tags origin "$merge:refs/heads/main"
+  echo "Pull request $number is merged. Do not run this block for it again."
 )
 ```
 
-Fill in the number and the branch, keep the quotes round the branch, and paste the block as it is. It stops at the first line that fails, and no commit leaves the checkout before its push. The last line that starts with `+` is the one that stopped it. Joined to another command with `&&` or `||` it no longer stops, and piped into another program its status is lost. Never force the push. If your tool ends its commit messages with lines of its own, add them to `message` after an empty line.
+Fill in the number and the branch, keep the quotes round the branch, and paste the block as it is. A branch whose name holds a quote is renamed before it is merged. The block stops at the first line that fails, and the last line that starts with `+` is the one that stopped it. It goes back to where it started before it pushes, and only the closing message follows the push. Followed by another command with `&&` or `||` it no longer stops, and piped into another program its status is lost. Never force the push. If your tool ends its commit messages with lines of its own, add them to `message` after an empty line.
 
-* The `rev-list` test stops it when the branch holds nothing that is not in `main`, as once the pull request is merged. Once the push has moved `main`, do not run the block again for that pull request.
-* `merge-base` stops it when `main` has moved since the branch last took it in. Merge `origin/main` into the branch, push, wait for the hosted checks and start again.
-* The test after `checks` passes only when every check run on the branch's last commit succeeded. It reads the check runs that exist there and not the ones that should, so a check that never ran goes unnoticed.
-* A stop can leave a half-made merge, which `git merge --abort` undoes, and a checkout on no branch, which `git checkout -` takes back. Then fix what stopped it and run the block again.
+* It asks the host for pull request `number` and stops unless it is open, aimed at `main` and comes from `branch`. The `rev-list` test stops it when the branch holds nothing that is not in `main`. Once the push has moved `main`, do not run the block again for that pull request.
+* `merge-base` stops it when `main` has moved since the branch last took it in, and so does a refused push. Merge `origin/main` into the branch, push, wait for the hosted checks and start again.
+* It reads the check runs of the branch's last commit, the kind this repository's workflow makes, and not commit statuses. It stops unless it read every run the host reports and each one succeeded. A check that never ran goes unnoticed.
+* It stops before it fetches while a file is marked assume-unchanged, since the clean test cannot see an edit there. `git update-index --no-assume-unchanged <file>` takes the mark off.
+* A stop after `git switch` and before `git checkout -` leaves the checkout on no branch, as `git status` shows. Only then run `git checkout -`, after `git merge --abort` if a merge is half made. Any other stop leaves the checkout where it began, and either way you fix what stopped it and run the block again.
 * An ignored file of the checkout is lost when the branch tracks a file of that name. That is Git's own rule for an ignored file.
-* `bin/check-handoff` and its register come from the pull request. A pull request that changes them changes what this block runs, and its review reads that change.
+* `bin/check-handoff` and its register come from the pull request, and that copy runs on your machine before the push, with whatever your shell can reach. That is why the review of a pull request reads a change to them.
 * The hosted checks run once more on `main` after the push. A failure there is fixed by a new pull request.
 
 To bring a local `main` up to date afterwards:
@@ -102,6 +107,8 @@ To bring a local `main` up to date afterwards:
 ```sh
 git switch main && git merge --ff-only refs/remotes/origin/main
 ```
+
+It stops when your local `main` holds commits of its own: put those on a branch and through a pull request.
 
 The Lead may use other agents freely for building, measuring and reviewing. Each one starts from the repository and a written brief, so the brief and the report belong with the trial.
 
