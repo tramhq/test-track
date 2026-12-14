@@ -27,7 +27,8 @@ maintainer a feature that needs such a save and see what they write.
   came out on the new pin. Keep the [rollback check](trials/titles/README.md#repeat-the-rollback).
 * Board carries about 450 lines and one table only because of what Tram
   leaves out. [Requests U5 to U8](findings/upstream.md#requests) say
-  what would let Board delete them. None has been sent.
+  what would let Board delete them. None has been sent. U10 is new: a
+  visitor who closes a tab mid-request is logged as a server error.
 * **Tram answered two requests that nobody sent.** Its team read the
   third finding in this public repository and changed both faults it
   reported, U3 and U4, the same night. Board on its new pin shows
@@ -186,7 +187,7 @@ entry.
 
 ## Waiting on Drew
 
-* **Send requests to Tram?** [U1, U2 and U5 to U9](findings/upstream.md#requests)
+* **Send requests to Tram?** [U1, U2 and U5 to U10](findings/upstream.md#requests)
   are drafted and unsent. The Lead may not contact the Tram team. The
   Tram team reads this public record and acted on U3 and U4 without
   being asked, so sending may add little. U7 concerns what a signed-out

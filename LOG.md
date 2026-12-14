@@ -439,3 +439,31 @@ reviewer's third point and not Tram's.
 **Would reopen it.** A Tram on which either of the first two shapes of
 `crossed_test.go` fails, or the control stops failing. The logging
 copy showing that the error line comes from Tram.
+
+## 2026-12-14 · The error line explained, and one hosted failure that is not
+
+**Learned.** The unexplained `HTTP 500` line of the entry above is a
+tab that closed while its plain version check was in flight. A copy of
+Board that logs the error printed `context canceled` beside it on its
+tenth run. The Lead's guess in that entry, the socket's handshake, was
+wrong about the path and right about the kind. Tram logs every error
+it does not recognise as a server error, and it does so on the old pin
+as well. [The observations](trials/quiet/observations.md#board-on-the-new-pin)
+have the detail.
+
+**Decided.** Board stops returning that error on `/pin-version`, with
+the code reviewer's third point. The wider cost goes to the ledger as
+request U10: an operator cannot tell a visitor who left from a
+database that failed. It had three sightings from three sources before
+it was written down. The entry above says no request U10 exists. It
+meant the rename. The number now belongs to this request.
+
+**Not explained.** The hosted delayed-titles replay failed once on the
+commit that moved the pin and passed when run again on the same
+commit. The Lead could not reproduce it in twenty local runs, formed a
+guess about the browser driver from its source and could not show the
+guess in 700 rounds of a test written for it. The instrument is left
+as it is. Changing it on a guess would hide the next failure.
+
+**Would reopen it.** A second `no new list` on any run. An error line
+that still appears after Board's change.

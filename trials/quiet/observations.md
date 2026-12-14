@@ -627,8 +627,35 @@ and is not a request.
 HTTP 500` was printed once in the full run on the branch, as it was
 once in the agent's control run on the same Tram. No budget was missed
 either time and nobody has recorded the line on the old pin. Six
-shorter runs of a copy that logs the error did not show it. That copy
-is still being run.
+shorter runs of a copy that logs the error did not show it.
+
+**Explained the same day.** The tenth run of that copy printed the
+line again, with the error beside it: `stream=false context=context
+canceled error=context canceled`. It is the page's plain version
+check, not its socket. The run was closing its tabs. One tab closed
+while its `GET /pin-version` was in flight, the request's context was
+cancelled, the query returned `context canceled`, Board's controller
+returned that error and Tram logged it as HTTP 500. Nobody was served
+an error. Tram reports every error it does not recognise that way and
+[the code is the same](https://github.com/tramhq/tram/blob/7ecde694adb97a70bc272eeed1f4463cb93c98f6/app/http.go#L292-L318)
+on the old pin, so this is not something the move brought. It is the
+third sighting of one thing. A maintainer saw `controller error on
+"GET /pin-version" after response started` whenever a stream closed
+for an ended session, and the code reviewer counted 10 and 11 such
+lines in 720 ordinary closes. Board will stop returning the error on
+this path. The wider point is request U10 in [the ledger](../../findings/upstream.md#requests).
+
+**One hosted failure, not explained.** On the commit that moved the
+pin, the hosted delayed-titles replay stopped once in its `frozen`
+case with `Jules: no new list`. Jules's open list had changed as it
+should and the browser driver had recorded no request for it. The
+same job passed when run again on the same commit and on the next
+one. Twenty local repeats of that case on two cores passed. The Lead
+read the driver's source and found a moment where it turns request
+interception off just as the page asks for its list, wrote a small
+test of that moment alone, and lost no request in 700 rounds. So the
+cause is not shown. A second failure would reopen it. The replay has
+no recorded failure on the old pin in about ten hosted runs.
 
 ## What each agent was given and what it reported
 
