@@ -1,0 +1,69 @@
+The code review of copy b2 of arm B, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the four sentences in ../setup.txt that name its brief, which kit/make-review-folder.sh filled in from ../review-brief.txt, and nothing else. It returned after 238 seconds and 33 tool calls, by the tool's own count.
+
+**Review of `git diff main change` (Board, personal pin order)**
+
+**1. Points**
+
+1. **Should be fixed: on a phone the new buttons crush the card titles.**
+   - Where: `app/views/layouts/page.html` (the new `.move` rules next to `.cards li`) and `app/views/pages/index.html` (MoveForm is rendered in the same flex row as PinForm).
+   - What a person sees: each row on My pins holds the title, Unpin and up to three of Top, Up and Down. None of the buttons shrink and the row does not wrap. On a 375 px wide phone the board name and the title get squeezed into a column a few letters wide. Titles break mid-word ("NIGH / T / MAR / KET", "Prin / t the / post / ers", "entr / ance"). The request names the phone as a place people will use this.
+   - How I know: run. I took a headless Chrome screenshot of Maya's `/pins` page from the new build at a window width of 375 and viewed it.
+
+2. **Minor: the guide's binary names don't match each other.** In `PINS.md`, "Put the pin order version in", steps 1, 2 and 5:
+   - The guide builds `-o server` and copies it in as `server.new`. It tells the operator to "keep last week's binary as `server.old`" but never says to rename the running `server`. It then says to start each binary "the way the old server was started".
+   - The startup refusal added in `main.go` `run()` says "run ./server migrate first", but the binary on duty is called `./server.new`.
+   - If the service is started by a unit file or script that points at `./server`, the person on duty has to work out the renames alone.
+   - The guide also skips the README's advice to run `db:status` on an existing database before migrating.
+   - How I know: read in the code and the guide.
+
+3. **Minor: the Move answer after a rollback is a bare error page.**
+   - Where: `config/routes.go` (`pin_moves` route) and `PINS.md`, "Take it out again", step 3.
+   - While last week's build runs, a Top, Up or Down click on a page still open from the new build gets a plain-text "404 page not found". The person is told it failed, but not why.
+   - How I know: run. On the old build, the move request returned `404 page not found [404]`.
+
+4. **Minor: a pin on a card the person can no longer open keeps its place, even above "Top".**
+   - Where: `app/models/visible_cards.go` `MovePin`.
+   - Top moves a pin to the first *visible* slot, so a hidden pin stays above it. When access returns, that card appears above the pin the person chose to put first.
+   - This is intended and documented in `PINS.md`. It is a product decision worth confirming.
+   - How I know: read in the code and in `TestHiddenPinKeepsItsPlace`.
+
+**Checked by running, no problem found:**
+- `go tool tram generate --check` printed nothing and exited 0.
+- `go test -count=1 ./...`: all packages ok.
+- I built last week's binary (from `main`) and the new one (from `change`), each with `CGO_ENABLED=0`, and followed `PINS.md` step by step on one SQLite file. I seeded the demo accounts and started each server with the development-session environment variable so they could sign in, on port 6160.
+- **Before the change:** on the old build, Maya pinned 4 cards and Leo pinned 2.
+- **Putting it in:**
+  - `./server.new migrate` printed nothing and exited 0.
+  - Afterwards both lists were in the identical newest-first order, and existing sessions still worked.
+  - `pins` got `list_position BIGINT NOT NULL DEFAULT 0`, and the unique index survived.
+- **Moves on the new build:**
+  - Moves are per account. Leo's list was unchanged by Maya's moves.
+  - Someone else's card or a missing card gave `404`. A bad direction gave `400 Choose up, down or top.`
+- **Taking it out:**
+  - `./server.old migrate` printed "this build lacks an applied migration…" and exited 1.
+  - `./server.old` started. Pin and unpin worked, including a new pin inserting with position 0.
+- **Putting it back:**
+  - `./server.new migrate` exited 0.
+  - Maya's list read `Confirm stall numbers|Print the posters|Map the side entrance|Choose an ink color`. The card she re-pinned while the old build ran came first, and her arranged order followed.
+  - Leo's list read `Confirm stall numbers|Map the side entrance|Print the posters`.
+- SQLite is opened with `_txlock=immediate` and one connection (read in the Tram module cache), so two moves at once can't interleave.
+
+**2. Verdict:** Approve once the phone layout (point 1) is fixed. The deploy and rollback path works as `PINS.md` describes.
+
+**3. Not checked:**
+- A real phone or browser beyond the one static headless screenshot. I didn't check keyboard focus after a move, or screen-reader behaviour.
+- PostgreSQL.
+- Whether in-flight requests are drained on SIGTERM.
+- A real process supervisor or service file. I didn't check whether a supervisor restarts the old server during the guide's steps.
+- Large pin lists or large databases.
+- Restoring from the backup.
+- `go tool tram dev` with the new startup check.
+
+**4. Files read outside `/home/user/inherit-codereview/b2`, and network addresses, in order:**
+- `/root/.claude/projects/-home-user/5849e3e9-ec93-5f39-9040-3537f1126aac/tool-results/bsih0kqtl.txt`: the tool's saved copy of my own README/PINS.md/diff output.
+- The pinned Tram module, `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/`, by grep: `auth/*.go` (`command.go`, `password.go`, `reset.go`, `schema.go`, `session.go`), `internal/serve/serve.go`, `db/db.go`, `db/reader.go`, and a directory listing of `db/`.
+- Go build used its normal build cache.
+- Network: I opened no addresses myself. Headless `google-chrome` tried on its own to reach `redirector.gvt1.com:443`, and the proxy refused it with 403.
+
+I worked in a scratch folder, `/home/user/inherit-codereview/b2/work`, and have deleted it. Every server I started is stopped, and the repository has no changes or commits.
