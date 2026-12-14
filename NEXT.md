@@ -144,6 +144,12 @@ new pin. [Next step](#next-step) has the first of the three.
 
 ## In flight
 
+**`vision/demonstration` adds one section to the vision at Drew's
+word** and goes to `main` through a pull request with a blind review.
+It builds nothing. [Later: a public demonstration](#later-a-public-demonstration)
+says what it means for the work. If you arrive and that branch is on
+the remote and not merged, read its pull request.
+
 **`plan/inheritance` holds a new question from Drew and a read of
 Tram that a second agent has checked and nobody has run.** On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
@@ -380,6 +386,41 @@ entry.
     and copies C and D do not, as [Reviewer only](#reviewer-only) says. Whether Board takes that as it
     is, or a maintainer is given the manager's report on copy B, is
     open.
+
+## Later: a public demonstration
+
+Drew added [a section to the vision](VISION.md#a-demonstration-people-can-visit)
+on 14 December 2026. In time Board should be something a person can
+visit, use and inspect, with reproducible comparisons beside it, and
+it should show where Tram falls short as plainly as where it does
+well. Nothing is to be built, deployed or given priority for it
+today. The Lead decides when to come back to it.
+
+What follows is the Lead's reading and not Drew's wording.
+
+* **It changes one thing now.** A feature goes into Board because a
+  trial or a user's request needs it, and never because a
+  demonstration would look fuller. Comparisons stay reproducible from
+  public materials and invented data, as they already must.
+* **When to come back.** When a person who knows Fizzy would know
+  where they are in Board: boards and cards, moving a card, people
+  and access, something that notifies, and a history. When at least
+  one [comparison](benchmarks/README.md) with a credible alternative
+  has been run end to end and can be run again by a visitor. And when
+  the findings hold losses and ties for Tram beside the wins, so the
+  demonstration can show all three from one record. On 14 December
+  2026 Board has cards on boards, personal pins, titles saved after a
+  delay, a list that keeps itself current and, on a branch, an invite
+  link. The first comparison with another framework is being run in
+  [the inheritance trial](trials/inheritance/README.md).
+* **What it will need from Drew then.** Deploying anything, spending
+  money, and anything about a licence or a name are Drew's to decide,
+  as [the working rules](AGENTS.md#who-decides-what) say.
+* **A limit to keep.** Fizzy's code, name and look belong to its
+  owner under its own licence. Board describes behaviour in its own
+  words and copies none of them, and "recognizable" has to stay
+  within that. The Lead reads the reference's licence at its pinned
+  revision before proposing anything public.
 
 ## Waiting on Drew
 

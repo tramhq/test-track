@@ -1659,3 +1659,44 @@ Tram is two agents' and no person's.
 **Would reopen it.** The agent finding a result for which the rule
 gives no answer or two. Drew saying the Rails arm is more than the
 question needs.
+
+## 2026-12-14 · Drew added a public demonstration to the vision, for later
+
+**Decision.** [The vision](VISION.md#a-demonstration-people-can-visit)
+gains a section on Board becoming a demonstration people can visit.
+Nothing is built or deployed for it now, and no work in flight
+changes.
+
+**What Drew wrote**, on 14 December 2026, while three pull requests
+and the inheritance trial were in flight:
+
+> As Board matures, I'd love for it to become a publicly accessible, interactive demonstration of what building a substantial Rails application in Tram looks like. Someone familiar with Fizzy should eventually be able to recognize the application, experience it firsthand, inspect the implementation and explore reproducible comparisons of productivity, performance, operational complexity and cost.
+>
+> The demonstration should honestly represent the research, including where Tram falls short. Preserve the independence of your investigations and let meaningful application requirements drive development.
+>
+> This is a future publication opportunity. There is no requirement to achieve feature parity, operate a commercial service, deploy anything or prioritize presentation work today.
+
+Drew asked that it be captured in the vision at the next convenient
+moment, that existing work go on uninterrupted, and that the Lead
+revisit it when it believes Board and the accumulated evidence
+warrant a compelling public demonstration.
+
+**What changed.** The vision's new section is those three paragraphs
+in the vision's voice, with the last sentence saying who revisits it
+and when. [The handoff](NEXT.md#later-a-public-demonstration) says
+what the Lead takes it to change now, which is one rule for choosing
+Board's features, and what the Lead will look for before coming back
+to it.
+
+**Rejected.** Starting any of it. Drew ruled that out. Adding it to
+the numbered open questions: nothing about it is open until the Lead
+judges the time has come, and a section of its own is easier to find.
+
+**Limits.** The three signs for coming back are the Lead's and
+untested. "Recognizable to someone who knows Fizzy" has to stay
+within what the reference's licence allows, and nobody has read that
+licence for this purpose yet.
+
+**Would reopen it.** Drew correcting the reading. A trial that needs
+Board deployed where people can reach it. The three signs being met.
+
