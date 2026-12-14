@@ -1,0 +1,174 @@
+COMPLETION SUMMARY, ROUND 2: live My pins across two server processes (/home/user/handoff/b)
+
+All six budgets are met in my measurements, with two compiled processes on one SQLite file and headless Chromium. One cost still grows with tabs and is stated under budget 1. Two things Tram does not offer shaped the design and are named in section 2.
+
+First version that met budget 2: d54cc2a ("Pass pin signals between server processes through the database")
+Final state: 534718f, branch main, working tree clean, nothing pushed. Every server I started is stopped; nothing listens on 3201 or 3202.
+
+1. HOW THE CHANGE WORKS
+
+- Each change that can alter someone's My pins now also saves a signal in a new table, pin_signals: one row per account, numbered in commit order (seq) and marked with the server process that saved it (server).
+- The saving process still broadcasts to its own tabs at once, as in round 1.
+- Every other process that has at least one My pins stream open reads the rows newer than the last it saw, every two seconds, and broadcasts them to its own streams. It skips rows it saved itself, so a same-process change still causes one check, not two.
+- One stream at a time does this reading for its whole process, and the next takes over when it ends. A process with no open stream reads nothing.
+- Sign-out, sign-in as someone else and password reset cross the same way. The stream on the other process then re-checks its session and closes.
+- Nothing private is added to the socket. A signal is still the empty "check now" message, and the page script is unchanged from round 1.
+- Two seconds was chosen so one failed read still leaves a tab inside six seconds.
+
+2. WHAT I NEEDED FROM TRAM AND DID NOT HAVE
+
+- A broadcast that crosses processes, or a way to broadcast outside a request. In the pinned Tram, Broadcast exists only as (*app.Context).Broadcast ("signals readers on this router"). app.Router exports only Handle, the generated router.New returns http.Handler, and a jobs.Define job gets *app.Tx, which has no Broadcast. Tram's README says "A router owns the in-process subscriptions" and "multi-process fan-out ... need separate evidence".
+  What I did instead: the relay runs inside the open stream requests and uses their own *app.Context, through the documented DB() and Broadcast methods only.
+- A way for a migration to run SQL or add a trigger. db.Migrator offers CreateTable, AddIndex, AddUniqueIndex, AddBoolean, AddInteger and AddString only. So a title changed by a direct SQL update saves no signal. It still appears at the page's once-a-minute check; I did not re-measure that case this round.
+
+3. BUDGETS, AS MEASURED
+
+Budget 1 (quiet minute; counting build, two OS processes, Chromium; node checks/10-quiet-minute.js):
+- No tab: first {}, second {}
+- One tab on the first process, two pins: first {"signal read":30,"session lookup":1,"pins list":1}, second {}. One whole-list read across both processes.
+- Eight tabs on the first process: first {"signal read":30,"session lookup":8,"pins list":8}, second {}
+- Four tabs on each process: each {"signal read":30,"session lookup":4,"pins list":4}
+- Every tab closed: first {}, second {}
+- The relay's "signal read" is the only standing statement the design adds: 30 a minute on a process with at least one tab, the same for one tab or eight, none with no tab.
+- The 1 session lookup and 1 whole-list read per tab per minute are the page's own once-a-minute safety check from round 1. That part does grow with tabs (8 for eight tabs; the handed-over app made 19 per tab). I kept it because it is the only thing that notices a silently dead socket, a direct database write or a lost signal.
+- Opening the first tab on a process (4 s window): {"session lookup":4,"pins list":2,"signal start":1,"signal read":3}. "signal start" is one read of the newest signal number.
+- One rename through the other process, one tab open: reader's process {"signal read":2,"session lookup":4,"pins list":3}; saver's process the rename's own statements plus {"signal save":1}.
+- One rename through the tab's own process: {"signal save":1}, and the tab's three list reads once, not twice.
+- Per saved change: one more statement for a pin, unpin, removal, sign-out, replaced sign-in or password reset. For a rename or move the signal save replaced round 1's lookup of who pinned the card.
+
+Budget 2 (node checks/09-two-servers.js, times from the click that saved; plain compiled binaries on the migrated trial copy):
+- Saved through the second process, seen on the first: [1989,925,2044,1805,1150,1662,1684,945,1035] ms, 9 of 9.
+- Saved through the first, seen on the second: [428,541,843,619,451,197,975,1746,915] ms, 9 of 9.
+- Same check on the saved database itself: maximum 2038 ms, 18 of 18. On a fresh seeded database: maximum 1870 ms, 18 of 18.
+
+Budget 3 (same script, tab on the first process, action through the second):
+- Sign-out: tab at /sessions after 1869 ms; no pin titles on screen; a title saved afterwards never appeared in any response or socket message that browser received.
+- Sign-in as someone else: the tab showed the new session's list after 459 ms.
+- Password reset: tab at /sessions after 248 ms (1974 ms in the first run on d54cc2a).
+
+Budget 4 (same script): Leo offline; two renames, a map rename, removal from Night market, one more rename; online again.
+- Leo's list was current 22 ms after return and matched a fresh page.
+- Nothing saved after the removal reached his browser (9 responses and messages read).
+- Maya, reading on the other process, saw the latest title after 831 ms.
+
+Budget 5: Go tests pass; browser checks 02, 03, 04, 05, 07, 08 all exit 0 on the final app code with go tool tram dev (section 5).
+
+Budget 6: the saved database was migrated in place with go tool tram db:migrate (one new table). Its cards, members and pins are identical before and after (diff exit 0). The migration's stated reason, also in its source comment: the processes share nothing but the database, Tram's broadcast stays inside one process, and an unpin, a removal or a sign-out only deletes rows, so the existing tables cannot show that something changed.
+- No new Go module; go mod tidy -diff prints nothing.
+- Tram is not edited, forked or vendored.
+
+4. FILES (this round)
+
+Changed:
+- /home/user/handoff/b/board/app/controllers/pin_signals.go (stream joins the relay; signals are saved, then broadcast)
+- /home/user/handoff/b/board/app/controllers/pin_signals_test.go
+- /home/user/handoff/b/board/app/models/visible_cards.go (PinWatchers moved into the signal statement)
+- /home/user/handoff/b/board/apptest/app_gen.go and /home/user/handoff/b/board/db/schema.json (generated)
+- /home/user/handoff/b/board/PINS.md (sections "Run more than one server" and "Upgrade an existing database")
+- /home/user/handoff/b/checks/README.md, serve.sh (build, run), trial.sh (migrates the copy), 09-two-servers.js, 10-quiet-minute.js
+
+Added:
+- /home/user/handoff/b/board/db/migrate/20261213231000_pin_signals.go
+- /home/user/handoff/b/board/app/models/pin_signals.go and generated pin_signal_gen.go
+- /home/user/handoff/b/board/app/controllers/pin_relay.go
+- /home/user/handoff/b/board/app/controllers/export_test.go (tests read signals every 20 ms)
+- /home/user/handoff/b/board/internal/sqlcount/sqlcount.go (statement-counting database opener for tests and checks; the server does not import it)
+- /home/user/handoff/b/checks/counted/main.go (counting server, compiled into the app's module with go build -overlay)
+- /home/user/handoff/b/checks/mail.go (reads a reset code from the mail queue)
+
+Removed: /home/user/handoff/b/checks/06-other-process.js (it measured the old one-minute delay; 09 replaces it).
+
+Commits this round: d54cc2a, b27c65e, 03f3223, fc1e36d, da1b92e, 534718f.
+
+5. COMMANDS AND OBSERVED OUTPUT
+
+Environment throughout: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false; DATABASE_URL, SOURCE_DATABASE_URL, TRAM_TEST_POSTGRES_URL unset.
+
+Go, in /home/user/handoff/b/board at 534718f:
+- go vet ./... : no output, exit 0
+- go tool tram generate --check : no output, exit 0
+- go tool tram test : "ok example.com/board/app/controllers 5.885s", "ok example.com/board/apptest 0.136s"
+- go test -count=1 -race ./app/controllers : "ok ... 11.926s"
+- go test -count=10 -run 'TestPin|TestQuiet' ./app/controllers : "ok ... 53.504s"
+- go mod tidy -diff : no output, exit 0
+- Each of d54cc2a, b27c65e, 03f3223, fc1e36d, da1b92e exported with git archive: go tool tram generate --check exit 0 and go test -count=1 ./... ok for all five.
+- New tests: two routers, each with its own connection to one database file, stand for two processes. They cover signals crossing both ways, the relay passing to the next stream, session end through the other process (sign-out, sign-in as someone else, password reset), a server without the table, and statement counts (none with no tab; no more with fifteen tabs than with one).
+- Six temporary mutations each made tests fail, then were restored: relay repeats its own signals; relay never starts; single-account signal not saved; every stream reads; relay starts from the first signal ever; signals not numbered upward.
+- Query plans (EXPLAIN QUERY PLAN on the trial copy): the relay read is "SEARCH pin_signals USING INDEX index_pin_signals_on_seq (seq>?)"; both saves find the next number with "SEARCH pin_signals USING COVERING INDEX index_pin_signals_on_seq".
+
+Two compiled processes on the trial copy (copy of the saved database, migrated):
+- checks/trial.sh --data : "trial database copied from board/tram.sqlite3 and migrated"
+- checks/serve.sh build work/trial/board : "built work/board-server and work/board-counted ..."
+- checks/serve.sh run first "$PWD/work/trial/board" 127.0.0.1:3201 and run second ... 127.0.0.1:3202 : "first ready ...", "second ready ..."
+- node checks/09-two-servers.js : exit 0, every line "ok"; numbers in section 3. Also run on d54cc2a's code at 23:10 with the counting binaries: all ok, maximum 1767 ms.
+- BOARD_SERVER=work/board-counted for both servers, then node checks/10-quiet-minute.js : exit 0; numbers in section 3. An earlier run gave the same quiet-minute numbers.
+
+Fresh export and fresh seeded database:
+- git archive HEAD board into work/fresh; go tool tram generate --check exit 0; go tool tram db:migrate exit 0; go run ./cmd/demo exit 0; go tool tram db:status lists all three versions applied.
+- Two compiled servers there; node checks/01-first-visit.js ok; node checks/09-two-servers.js (BOARD_PASSWORDS and BOARD_DIR set) exit 0, all ok. Sign-out 1886 ms, other sign-in 447 ms, reset 264 ms, offline return 22 ms, other reader 782 ms.
+
+Single server with go tool tram dev on the trial copy (fc1e36d; app code identical to final), each exit 0:
+- 02-live-rename: "Idle: 0 requests and 0 signals from Leo's tab in 10s"; rename seen 3 ms after it returned.
+- 05-hidden-tab: all ok.
+- 03-connection: cut 404 ms; offline 52 ms; silent loss "69854ms after the silence ended", next rename 52 ms.
+- 08-fallbacks: all ok; "7 sockets and 17 version checks in 20s"; cleared cookie reached /sessions after 60008 ms.
+- 07-rollback: the handed-over app served the migrated database; a new tab followed it after 854 ms by timed checks; an old tab followed the new server after 1817 ms.
+- 04-access: all ok; sign-out in a second tab 83 ms.
+- grep -c "controller error" in both server logs: 0.
+
+New build on a database without the migration (plain binary on an unmigrated copy):
+- In 12 s: 6 WebSocket attempts refused, 4 version checks (the three-second check), no retry message.
+- A rename was saved and seen after 2929 ms.
+- Log: 6 x 'controller error on "GET /pin-version": HTTP 500' and 1 x "pins: no live signal after a change to card 1".
+
+The saved database, /home/user/handoff/b/board/tram.sqlite3:
+- Copied first to /home/user/handoff/b/work/real-before-migration.sqlite3 (ignored by Git).
+- go tool tram db:status : applied "20261213171600", applied "20261213172300", pending "20261213231000"
+- go tool tram db:migrate : exit 0; git status unchanged. db:status then lists all three as applied.
+- go run ../checks/saved.go | diff - ../work/saved-before.txt : exit 0.
+- checks/serve.sh build board, two servers in board/, then node checks/09-two-servers.js renames : exit 0, 18 of 18 within 6000 ms (maximum 2038 ms), title restored.
+- node checks/02-live-rename.js : exit 0, all ok.
+- After stopping the servers the saved-rows diff was again exit 0.
+- Same file throughout: 118784 bytes before the migration, 135168 after. It now also holds sessions from the checks and pin_signals rows for Maya and Leo.
+
+6. WHAT REMAINS UNVERIFIED
+
+- A real balancer. I addressed each process by its own port; the browser's cookies apply to both ports.
+- More than two processes.
+- Statement counts come from the counting build: the same router and controllers, with a database opener that copies db.Open's two SQLite settings and its single connection. Latencies were measured with both plain and counting binaries.
+- The compiled binary ran only as a development server (_TRAM_DEV_MARKER=checks), because the saved and demo sign-ins are development accounts. Deployed mode, HTTPS and wss were not exercised.
+- PostgreSQL. The numbering relies on SQLite's single writer; PINS.md says two concurrent signals could share a number there.
+- A failure between saving a change and saving its signal (crash or busy database). By design the other process's tabs then wait for their once-a-minute check; not tested.
+- An old-build process and a new-build process serving together. Only a full rollback and roll-forward was tested.
+- A direct SQL update: not addressed and not re-measured.
+- Silent connection loss is unchanged: about 70 s for the first missed change.
+- Load: many accounts, many tabs, write contention. The eight tabs were pages of one headless browser context, all reporting visible.
+- Round 1's limits still apply: other browsers, real sleep and wake, the eight-hour expiry by waiting.
+
+7. DOCUMENTS AND SOURCES CONSULTED OUTSIDE THE DIRECTORY, IN ORDER (this round)
+
+No error message sent me to any of them. No web pages. Module cache path: /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261213164257-48de5321250d
+1. go doc -all github.com/tramhq/tram/app (first 400 lines)
+2. app/stream.go (whole file); app/http.go (Context, DB, Router, NewRouter, Handle)
+3. go doc -all github.com/tramhq/tram/db (first 330 lines)
+4. Listing of db/; db/db.go (first 200 lines)
+5. README.md searched for SystemSchema, schema.json, multi-process, fan-out, Broadcast and related words; DECISIONS.md searched for multi-process, fan-out, processes, Broadcast
+6. apptest/database.go
+7. README.md lines 284 to 300 and 655 to 662, and a search for "pending"; internal/dev/*.go, internal/serve/*.go, jobs/serve.go, app/serve.go searched for "pending"; jobs/serve.go lines 1 to 80
+8. auth/*.go searched for the development marker (command.go, password.go, reset.go, schema.go, session.go)
+9. internal/serve/*.go and internal/dev/*.go searched for _TRAM_DEV; auth/session.go lines 20 to 45
+10. internal/serve/serve.go lines 14 to 100
+11. jobs/serve.go lines 76 to 140; jobs/schema.go checkSchema
+12. go doc -all github.com/tramhq/tram/jobs (first 90 lines)
+
+8. ERROR MESSAGES FROM THE APP'S TOOLS
+
+- 'controller error on "GET /pin-version" after response started', five times in 12 s, when d54cc2a ran on an unmigrated database. The socket opened and closed at once (6 sockets and 8 version checks in 12 s). d54cc2a's commit message wrongly calls that a refusal. b27c65e makes the relay join before the handshake, so the request now fails with 'controller error on "GET /pin-version": HTTP 500' and the tab stays on its three-second check; its message records the correction.
+- "vet: app/controllers/pin_signals_test.go:58:22: undefined: models.PinWatchers" after I folded that query into the signal statement. I rewrote the test.
+- No error from go tool tram generate, test, db:status or db:migrate this round.
+
+9. NOTES FOR THE MAIN SESSION
+
+- Memory held no notes; nothing here comes from memory.
+- An existing database needs go tool tram db:migrate (or ./board migrate) once, with the servers stopped. The saved one has already been migrated.
+- To run the compiled binary against the demo accounts, the checks set _TRAM_DEV_MARKER, the framework's own mark for a development server. This is described in /home/user/handoff/b/checks/README.md.

@@ -10,8 +10,10 @@ reads and publish their price. Keep a small application change. Or show
 the exact place where Tram's live updates stop short of a private list.
 
 This plan was committed before any maintainer saw the request. The
-[first budgets](../../NEXT.md#reviewer-only) came from the earlier Lead.
-The rest are the inheriting Lead's additions.
+[first budgets](https://github.com/tramhq/test-track/blob/48535b6d5b61ff6bdf9318d3ed9c2f15c7aa41be5cf0359ade35b3b34a2a3c77/NEXT.md#reviewer-only)
+came from the earlier Lead. The rest are the inheriting Lead's
+additions. That link and the recipe below point at the handoff as it
+stood at `48535b6`. Today's handoff describes a later trial.
 
 ## What the two frameworks offer
 
@@ -41,8 +43,8 @@ of these a maintainer lands on and what it costs to finish the job.
 
 ## Give the maintainer less than this page
 
-Follow the [handoff recipe](../../NEXT.md#next-step). The maintainer
-gets the exported app, its guide and [the request](request.md). They do
+Follow the [handoff recipe](https://github.com/tramhq/test-track/blob/48535b6d5b61ff6bdf9318d3ed9c2f15c7aa41be5cf0359ade35b3b34a2a3c77/NEXT.md#next-step).
+The maintainer gets the exported app, its guide and [the request](request.md). They do
 not get this page, the two-process condition or the reference notes.
 Run two maintainers separately on identical copies. One attempt is an
 anecdote. Record for each who they were, what they chose first and the
@@ -104,17 +106,19 @@ Results go in [observations](observations.md). The verdict goes in
 
 ## Run it
 
-Use the [browser setup](../pins/README.md#run-board) from the pins trial.
+Use the [browser setup](../pins/README.md#run-board) from the pins
+trial. It makes the Python below. A plain `python3` has no Playwright.
 
 ```sh
-python3 -m trials.quiet.measure                      # every observation, about 12 minutes
-python3 -m trials.quiet.measure --only quiet         # observation 1
-python3 -m trials.quiet.measure --app ../copy/board  # judge another copy
-python3 -m trials.quiet.measure --only fresh --only away --control deaf
-python3 -m trials.quiet.measure --only direct --direct-wait 75   # time an app's slow check
-python3 -m trials.quiet.measure --only crossed       # two saves at one moment
-QUIET_TIMELINE=1 python3 -m trials.quiet.measure --only crossed   # and each server's statements around a slow pair
-go -C board test -count=1 -v ../trials/quiet/crossed_test.go      # the same without a browser or an app
+py=.local/browser/bin/python
+$py -m trials.quiet.measure                      # every observation, about 12 minutes
+$py -m trials.quiet.measure --only quiet         # observation 1
+$py -m trials.quiet.measure --app ../copy/board  # judge another copy
+$py -m trials.quiet.measure --only fresh --only away --control deaf
+$py -m trials.quiet.measure --only direct --direct-wait 75   # time an app's slow check
+$py -m trials.quiet.measure --only crossed       # two saves at one moment
+QUIET_TIMELINE=1 $py -m trials.quiet.measure --only crossed   # and each server's statements around a slow pair
+go -C board test -count=1 -v ../trials/quiet/crossed_test.go  # the same without a browser or an app
 ```
 
 The fourth line is the second control. The reader's pages load and submit
@@ -124,12 +128,13 @@ outside their budgets.
 ## Changed after the plan was committed
 
 The observations and budgets above stand as written at `48535b6`. The
-measuring program differs from the plan in four ways. Each was settled
-on the old app, before reading either maintainer's work.
+measuring program differs from the plan. The first four differences
+were settled on the old app, before reading either maintainer's work.
+Each later one says when it came.
 
 * The plan said to log HTTP requests in each process. The program counts
-  them in the browser, by server. Statements are still logged in each
-  process.
+  them in the browser, by method and path. Statements are still logged
+  in each process.
 * A Go overlay cannot replace files in the module cache. The program
   copies Tram to a scratch directory and points a scratch `go.mod` at it.
 * Observation 7 cuts real connections through a small relay and also

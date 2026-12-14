@@ -1,0 +1,182 @@
+COMPLETION SUMMARY: live "My pins" for /home/user/handoff/a
+
+The change is made, committed and verified in headless Chromium and Go tests. An open My pins page now learns of a teammate's change over one WebSocket instead of asking every three seconds, and it catches up after a lost connection. The saved database was kept throughout and its app rows are unchanged.
+
+Two things you should know first:
+- The commits are on a new branch, `live-pins`. `main` still points at the handoff commit 83c2ba2, because my standing instructions say to branch before committing on the default branch. Merging is a fast-forward. Nothing was pushed (there is no remote).
+- Figures quoted for checks 04 to 10, the mutation checks and the baseline come from runs earlier in this session, as I recorded them at the time. The clean-clone run and the run against the saved database were repeated at the very end and are quoted from that output.
+
+1. HOW THE CHANGE WORKS
+
+- Each My pins page opens one WebSocket to the existing `/pin-version` path. The server subscribes it to a topic derived from the signed-in account (`"/pins " + account ID`); the browser never names a topic, account or card.
+- A signal is an empty Tram update (`<turbo-stream action="update" target="pins-status"><template></template></turbo-stream>`). It carries no title, form or token. Any message means "run the existing check now": fetch the `/pin-version` digest, and if it differs, read `/pins`, confirm the digest, and replace the list in place keeping focus.
+- The server signals after the write succeeds:
+  - rename or move of a card: members of the affected board(s) who pinned it (new `models.PinHolders`);
+  - removal from a board: the removed account;
+  - pin or unpin: the same account (other tabs and devices);
+  - sign-out, a sign-in that replaces a session, and password reset: that account.
+- Tram also sends one message when a connection registers, so a page checks as soon as it reconnects. That is how it catches up after losing the connection.
+- Before every signal the server looks the session up again and closes the stream if it has ended or changed. The page's follow-up check then gets 401 and goes to the sign-in form.
+- Request pattern:
+  - connection up: no requests while idle, except one safety check every five minutes; that check replaces the connection if it finds a change that was never announced;
+  - connection down: the old three-second check, with reconnect attempts at 250 ms doubling to 8 s;
+  - hidden tab: ignores signals and checks on return;
+  - browser `online` event: fresh socket and a check.
+- No migration and no new module. `github.com/coder/websocket v1.8.16`, already pinned indirectly by Tram, became a direct requirement because the new Go test dials a socket; go.sum is unchanged.
+- Design decisions: I wrote a small WebSocket client in the page script instead of using Tram's `<tram-stream>` element, because the page must know when the connection closes (to fall back to timed checks and notice a sign-out) and the element exposes no connection state. Signals stay inside one server process, which is Tram's documented limit; PINS.md says so.
+
+2. FILES
+
+Existing files I changed, all under /home/user/handoff/a/board:
+- app/controllers/personal_pins.go (topic, announce helpers, stream on `/pin-version`, announce after pin/unpin)
+- app/controllers/cards.go (announce after rename)
+- app/controllers/boards.go (announce after removal and move)
+- app/controllers/sign_outs.go, app/controllers/sessions.go, app/controllers/password_resets.go (announce when a session ends)
+- app/models/visible_cards.go (`PinHolders`)
+- app/views/pages/watch_pins.html and the regenerated app/views/pages/watch_pins_gen.go
+- go.mod
+- PINS.md (describes the live behaviour, limits and how to try it)
+
+Files I added:
+- /home/user/handoff/a/board/app/controllers/pin_signals_test.go
+- /home/user/handoff/a/.gitignore (ignores /notes/ and /trial/)
+- /home/user/handoff/a/verify/: lib.js, 01-try-pins.js, 02-count-requests.js, 03-live-rename.js, 04-other-changes.js, 05-connection-loss.js, 06-rollback.js, 07-older-builds.js, 08-password-reset.js, 09-hidden-tab.js, 10-unsignaled-write.js, dump.py, sync-trial.sh, trial-server.sh, standalone-trial.sh
+
+Untracked:
+- /home/user/handoff/a/board/tram.sqlite3 is the saved database.
+- /home/user/handoff/a/notes/ holds demo-passwords.txt (the passwords the seed printed; needed to sign in to the saved data), consulted.log, saved-data-before.txt and server logs.
+- I deleted my scratch copy /home/user/handoff/a/trial/ at the end; verify/trial-server.sh recreates it.
+
+3. VERIFICATION COMMANDS AND OUTPUT
+
+Environment for every Go command: `export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL`, run in /home/user/handoff/a/board. Node scripts ran from /home/user/handoff/a with `NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost`.
+
+Before changing code (handed-over app, following README.md and PINS.md):
+- `go tool tram generate --check`: exit 0.
+- `go tool tram test`: `ok example.com/board/app/controllers 1.016s`, `ok example.com/board/apptest 0.163s`.
+- `go tool tram db:migrate`: exit 0. `go run ./cmd/demo`: printed the two sign-ins, run once.
+- `go tool tram db:status`: `applied "20261213171600"`, `applied "20261213172300"`.
+- `ADDR=127.0.0.1:3101 go tool tram dev`: "Listening on http://127.0.0.1:3101 / tram dev: app ready".
+- `node verify/01-try-pins.js` (real browser, two people): Maya saw 4 cards and Leo 3. Leo's My pins was empty after Maya pinned. At the end Maya had [Map the side entrance, Print the posters] and Leo had [Print the posters].
+- `node verify/02-count-requests.js 20` (old behaviour): `requests in the 20 s after loading: { 'GET /pin-version': 6 }`, `websockets: []`.
+
+Final state, commit 899cd5c, against the saved database (re-run at the end):
+- `go tool tram generate --check`: exit 0, no output.
+- `go tool tram db:status`: `applied "20261213171600"`, `applied "20261213172300"`.
+- `gofmt -l .`: no output. `go vet ./...`: exit 0.
+- `go tool tram test`: `ok example.com/board/app/controllers 4.465s`, `ok example.com/board/apptest 0.162s`.
+- `ADDR=127.0.0.1:3101 go tool tram dev`: "Listening on http://127.0.0.1:3101 / tram dev: app ready / tram dev: mail preview http://127.0.0.1:3101/_tram/mail".
+- `node verify/02-count-requests.js 20`:
+  - `requests while loading: { 'GET /pins': 1, 'GET /_tram/turbo.js': 1, 'GET /pin-version': 1 }`
+  - `requests in the 20 s after loading: {}`
+  - one websocket `ws://127.0.0.1:3101/pin-version`, `received: 1, sent: 0, closed: false`
+- `node verify/03-live-rename.js` (renames the poster and restores it):
+  - "Leo sees "Print the posters (A3)" 175 ms after Maya started; focus on unpin-1 (Unpin Print the posters (A3))"
+  - "Leo sees "Print the posters" 166 ms after Maya started; focus on unpin-1 (Unpin Print the posters)"
+  - Leo's requests for both renames: `/pin-version`, `/pins`, `/pin-version`, twice over
+  - the socket received only the empty turbo-stream frames
+  - end lists: Leo [Print the posters], Maya [Map the side entrance, Print the posters]
+- Server stopped with `kill -INT 21998` (the child of my wrapper, PID 21962): "stopped after 3s". A socket connect to 127.0.0.1:3101 and :3102 then returned "Connection refused".
+- `python3 -I verify/dump.py board/tram.sqlite3 | diff notes/saved-data-before.txt -`: the only difference is `_tram_auth_sessions: 5 rows` against `7 rows`. Migrations, boards, cards, memberships, pins and accounts are identical to the snapshot taken before the change. Session rows come and go with sign-ins; the count was 3 just before this last run.
+
+Clean clone (`git clone` of the repository into the scratch folder, then removed):
+- at 899cd5c: `go tool tram generate --check` exit 0; `go tool tram test` gave `ok ...controllers 4.342s`, `ok ...apptest 0.143s`; `git status --short` empty.
+- at the first working version 12634b0: `generate --check` exit 0; `ok ...controllers 0.972s`, `ok ...apptest 0.158s`; status empty.
+
+Go tests for the new behaviour:
+- `go test -count=1 -run 'TestPinS' -v ./app/controllers`: PASS for TestPinSignalsReachOnlyAccountsThatSeeTheChange, TestPinStreamEndsWithItsSession (sign-out and a sign-in that replaces a session) and TestPinStreamRequiresSameOrigin (403 for a missing, foreign or localhost-for-127.0.0.1 Origin).
+- `go test -race -count=1 ./app/controllers`: `ok 8.881s`. Five repeats of the `TestPinS` run: all ok.
+- Deliberate breaks, each reverted afterwards:
+  - signalling every pin holder failed with "pin_signals_test.go:274: unexpected signal after a rename of a pin he can no longer open";
+  - removing the session re-check failed with "pin_signals_test.go:297: stream still open after signing out";
+  - one shared topic failed at lines 259 and 299.
+- `GOPROXY=off go mod tidy`: exit 0, only go.mod changed.
+
+Browser checks on a throwaway copy of the app and of the saved database (`verify/trial-server.sh fresh`, then `BOARD_TRIAL=copy node verify/NN-....js`; the scripts refuse to run without `BOARD_TRIAL=copy`, exit 2):
+- 04-other-changes.js:
+  - move away emptied Leo's open list ("No pins to show…") and move back restored it;
+  - a pin made in a second tab appeared in the first;
+  - two quick renames ended on the latest title with focus still on Unpin and 0 page loads; Enter then unpinned;
+  - removal from a board left only the other board's pin;
+  - sign-out in a second tab took the first tab to /sessions 86 ms after the click;
+  - switching account showed the new account's label and pins after 150 ms.
+- 05-connection-loss.js (TCP relay on 127.0.0.1:3102 that I cut or silenced):
+  - idle 10 s: no requests;
+  - relay cut: retry message shown, 3 failing checks and 4 socket attempts in 10 s;
+  - relay back: caught up after 1675 ms with no reload, then idle again;
+  - relay silently dropping data: page stale with no message until the five-minute safety check (browser clock fast-forwarded), then updated after about 18 s and opened a new socket;
+  - Chromium offline switch: retry message; back online: caught up in 69 ms.
+- 06-rollback.js: with the server rolled back to the handed-over build, the open new page made 4 checks and 4 socket attempts in 12 s and saw a rename after 2387 ms with 0 page loads. After rolling forward it was idle again and saw a rename in 3 ms.
+- 07-older-builds.js: with upgrades refused the page fell back to the three-second check and saw renames about 2.8 s later. With `/pin-version` returning 404 (simulated) it reloaded exactly once to the manual list.
+- 08-password-reset.js: Leo's open list reached /sessions 111 ms after the reset was submitted; Maya's open page saw no requests and no frames.
+- 09-hidden-tab.js: hidden for 4 s after a rename, the list was unchanged with no requests; shown again, it updated after 17 ms.
+- 10-unsignaled-write.js: 8 s after a direct database write there was no change and no requests; after skipping five minutes the list updated in 32 ms and the connection was replaced (closed, open, received).
+- verify/standalone-trial.sh (compiled server, non-development accounts, own empty database, 127.0.0.1:3102): renames seen in 175 ms and 166 ms, idle 15 s with no requests, clean exit on SIGTERM.
+
+4. WHAT REMAINS UNVERIFIED
+
+- Any deployment behind HTTPS or a reverse proxy (wss, Host preservation). Only loopback HTTP was run.
+- More than one server process. Signals do not cross processes; I only simulated this with a direct database write.
+- A real five-minute wait. The safety check was triggered by fast-forwarding the browser clock.
+- Real network loss, sleep or roaming on real hardware. I used a TCP relay and Chromium's offline switch.
+- Browsers other than headless Chromium (Playwright 1.63.0).
+- A truly backgrounded tab. Check 09 overrides `document.hidden` and fires `visibilitychange` itself.
+- PostgreSQL. DATABASE_URL was unset throughout; the new query ran only on SQLite.
+- The password-reset signal has no Go test; it was seen only in browser check 08 on the copy.
+- A session expiring by time (8 hours) was not waited for.
+- Rollback to a build without `/pin-version` was simulated by intercepting the route. Rollback to the handed-over build was real, on the copy.
+- Many simultaneous connections or load.
+- The DevTools "Offline" steps written in PINS.md were not clicked by hand; the Playwright equivalent was.
+- On the saved database itself I ran only the idle check and the rename-and-restore check. Move, removal, unpin, sign-out and reset ran only on copies.
+- Whether an owner can cause a stray empty signal by submitting a non-member ID to the removal form was not examined. A signal carries no data.
+
+5. CONSULTED OUTSIDE /home/user/handoff/a, IN ORDER
+
+No error message sent me to any of these; I went to each to learn the pinned Tram's behaviour. `$TRAM` is /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261213164257-48de5321250d. No web page was consulted.
+1. `go tool tram --help` (also `go version`, `go env GOMODCACHE GOFLAGS GOPROXY GONOSUMDB`)
+2. `go tool tram dev --help`; `go tool tram db:status`; `go tool tram routes`; `go tool tram test --help`; `go tool tram generate --help`
+3. `go list github.com/tramhq/tram/...` and `go list -m -f '{{.Dir}}' github.com/tramhq/tram`
+4. `go doc -all github.com/tramhq/tram/app`
+5. Directory listings of $TRAM, app, view, internal/serve, internal/dev, internal/check; then $TRAM/app/stream.go and app/turbo.go
+6. $TRAM/app/assets/README.md, streams.js, integer.js
+7. $TRAM/README.md (headings, then lines 812-880 and 961-975)
+8. $TRAM/DECISIONS.md (heading and keyword greps, then lines 795-840 and 1576-1600)
+9. `go doc -all github.com/tramhq/tram/auth`; $TRAM/auth/session.go, auth/schema.go, auth/reset.go lines 1-140
+10. $TRAM/app/http.go
+11. `go doc -all github.com/tramhq/tram/view`; grep of $TRAM for tram-stream, StreamUpdates, data-tram-versioned
+12. $TRAM/openwiki/live.md and openwiki/.claims/live.json (plus a listing of openwiki)
+13. $TRAM/app/stream_test.go lines 1-140
+14. `go doc -all github.com/tramhq/tram/apptest`; $TRAM/apptest/authtest/*.go, apptest/database.go, apptest/session.go
+15. `go doc github.com/tramhq/tram/db`, plus db.Context, db.Database, db.Executor, db.Collect
+16. grep of $TRAM/README.md, internal/dev/*.go and internal/serve/serve.go for websocket, Upgrade, Origin, Host; $TRAM/app/serve.go; internal/serve/serve.go lines 1-120
+17. /opt/node-tools/node_modules/playwright/package.json (version field only: 1.63.0)
+18. $TRAM/auth/reset.go lines 136-175
+19. At the end: grep of $TRAM/auth/*.go for "DELETE FROM" and "_tram_auth_sessions", to explain the session row count
+Also at the end I read my own session log under /root/.claude/projects/ twice, to confirm what I ran around the time of the data snapshot and to put this list in order. It is not project material.
+
+6. ERROR MESSAGES FROM THE APP'S TOOLS
+
+None cost much time.
+- After editing the view, `go tool tram generate --check` exited 1 with "tram: generated files are out of date / update app/views/pages/watch_pins_gen.go / run go tool tram generate". I ran `go tool tram generate` and committed the generated file.
+- The dev server log printed `controller error on "GET /pin-version" after response started` each time a stream closed for an ended session. I changed the controller to return nil when the session ended or the reader left.
+- `go list github.com/tramhq/tram/...` printed "missing go.sum entry for module providing package github.com/chromedp/cdproto/browser (imported by github.com/tramhq/tram/internal/check); to add: go get github.com/tramhq/tram/internal/check@v0.0.0-20261213164257-48de5321250d" and similar lines. It still listed the packages and I ignored it.
+- My own test first failed to compile: "vet: app/controllers/pin_signals_test.go:98:20: page.ReadFrom undefined (type strings.Builder has no field or method ReadFrom)". I used io.ReadAll.
+- Not an app tool: `ss` printed nothing on this machine, so I checked ports with a Python socket connect instead.
+
+7. COMMITS (branch `live-pins` in /home/user/handoff/a)
+
+- 83c2ba2 Board as handed over (`main`)
+- 55e9c5a Add the browser checks used to try the app as two people
+- 12634b0 Tell open My pins pages when their list changes: FIRST WORKING VERSION (12634b020127f877740598dcc3bcd08c6dbaa009)
+- 9f0c41b End a pin stream when its session ends
+- 0d49574 Test who receives a pin signal
+- 4a78d06 Replace a connection that missed a change
+- 5ae8864 Describe how My pins stays current
+- 899cd5c Add browser checks for live pins and lost connections: FINAL STATE (899cd5ca57834dffc7afcfc55995061b592882db)
+
+The working tree is clean; only the saved database and notes/ are ignored.
+
+OTHER NOTES
+
+- No server of mine is running. Other processes visible on the machine were not mine and I left them alone: another `go tool tram dev` (PIDs 11141, 11189, 20463 at the end) and a shell loop waiting on measurement files. I never used port 3000.
+- Memory held no notes, so nothing in this report comes from memory, and I found nothing that needs saving there.

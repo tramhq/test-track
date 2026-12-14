@@ -86,7 +86,7 @@ then drops.** Its delay resets on the snapshot every new connection
 gets. With each socket dropped after 0.3 seconds it opened 37 sockets
 and drew 37 snapshots in 20 seconds. With each socket refused it tried
 7. One maintainer hit the same loop in its own code first.
-[Reproduce it](../trials/quiet/observations.md#trams-own-element-reconnects-four-times-a-second).
+[Reproduce it](../trials/quiet/observations.md#trams-own-element-reconnects-about-twice-a-second).
 
 **On SQLite a transaction that reads before it writes fails at once
 when another process is writing.** Between 155 and 199 of 400 saves

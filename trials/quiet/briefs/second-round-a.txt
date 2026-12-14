@@ -1,0 +1,31 @@
+Second round for the live My pins change: a reviewer ran your final commit 899cd5c against cases you were not given, and some fail.
+
+NEW INFORMATION ABOUT HOW BOARD RUNS
+Two server processes of the same build run against the same SQLite file. A balancer may send a person's page to one process and a teammate's change to the other. Either process can serve any request, including sign-in, sign-out and password reset.
+
+WHAT THE REVIEWER MEASURED ON 899cd5c
+Compiled binary, fresh seeded database, Chrome, SQL statements counted inside each process.
+- Quiet minute, one visible tab, two pins: 0 whole-list reads in each of three runs. The handed-over app made 19. Eight tabs: 0. No tabs: no statement on either process.
+- A rename saved through the same process: shown in 0.10 to 0.13 s, 9 of 9.
+- A rename saved through the other process: not shown within 12 s, 0 of 9. The handed-over app showed it in under 3 s.
+- Two readers, one on each process: the reader on the other process did not see the latest title within 12 s.
+- Sign-out in a second tab through the same process: the first tab left the list in 0.01 s. Through the other process: the first tab still showed the private list after 6 s. The handed-over app left in under 3 s either way.
+- A title changed by a direct SQL update on the file: not shown within 12 s. Reported, not required.
+- Offline, two renames, removal from the board, back online: the returning list matched a fresh page in 0.03 s and nothing saved after the removal reached that browser.
+
+BUDGETS FOR THIS ROUND
+1. Quiet minute, one visible tab, two pins: at most 2 whole-list reads, counted across both processes. Also report every other statement your design adds, per process, with one tab, eight tabs and no tabs open. Standing work with nobody watching is a cost. Reads that grow in step with tabs mean the polling moved rather than shrank.
+2. A rename saved through either process shows in an open list on the other within 6 s, 9 of 9.
+3. After a sign-out, a sign-in as someone else or a password reset through either process, an open tab served by the other process stops showing the list within 6 s and receives no private content afterwards.
+4. Offline, two renames, removal from the board, back online: the list matches a fresh page within 6 s of return, nothing saved after the removal reaches that browser, and another reader on the other process sees the latest title within 6 s.
+5. Everything the handed-over app already did keeps working, including what PINS.md describes.
+6. The saved database survives. A new migration needs a stated reason.
+
+CONSTRAINTS
+Keep the pinned Tram version. Do not edit, fork or vendor the dependency. SQLite stays. No new service such as a broker. A new Go module needs a stated reason.
+
+Finish it if you can do so in a way you would be willing to maintain. If a budget cannot be met well with what the app and its pinned dependency offer, do not force it. Stop at the best state you would ship and name the exact call, type or capability you needed and did not have, and what you did instead.
+
+Work in the same directory and branch and commit as you go. To try two processes, build the binary once and run it twice with different ADDR values against the same database directory. Use ports 3101 and 3102 as before and stop only the programs you start.
+
+When done, send the same kind of factual completion summary as before: how the change works; files; the commands you ran with their observed output; what remains unverified; documents and sources consulted outside the directory, in order; error messages from the app's tools; and the commit hashes of the first version that met budget 2 and of the final state. Facts and observations only.

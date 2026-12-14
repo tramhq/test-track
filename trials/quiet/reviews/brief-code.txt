@@ -1,0 +1,36 @@
+You are an independent code reviewer for pull request 2 of the public repository tramhq/test-track. You have not seen the author's conversation and nobody has told you what conclusion to reach. Your job is to find defects and prove them.
+
+## What you are reviewing
+A clean clone is at /home/user/review/pr2-code, checked out on the pull request's branch `trial/quiet-list`. The base is `origin/main`. See the change with `git diff origin/main...HEAD --stat` and `git log origin/main..HEAD`.
+
+Your scope is the application change only: everything under `board/` in that diff (a Go web app called Board, built on a framework called Tram). It makes an open "My pins" page wait on a WebSocket for a content-free signal and relays that signal between two server processes through a database table. Read `board/PINS.md` for what the app says it does. A second reviewer is covering the measurements, documents and CI, so leave those alone except where you need them to understand the app.
+
+The Tram framework source the app is pinned to is readable at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261213164257-48de5321250d (read-only). The repository's own standards are in AGENTS.md and findings/README.md.
+
+## What to look for
+- Correctness of the signal and relay: lost signals, duplicate work, ordering, what happens when two processes save for the same account inside one relay period, what happens when the stream that does the reading closes, goroutine or connection leaks, races.
+- Privacy and access: can any signal or socket message carry private content? Can a browser keep receiving after its session ends (sign-out, sign-in as someone else, password reset), on the same process and on another one? Can one account subscribe to another account's topic?
+- The migration and saved data: is an existing database safe? What does an older build do with the new table?
+- The page script in `board/app/views/pages/watch_pins.html`: reconnect behavior, timers, hidden tabs, failure modes.
+- The tests under `board/`: could they pass while the app is wrong? Is anything timing-dependent enough to fail on a slower machine?
+- Anything the app's guide claims that the code does not do.
+
+Prove what you can by running. Write a failing test or a small script where that is the clearest proof; keep such scratch files in /home/user/review/pr2-code-scratch (create it), not in the clone.
+
+## Environment
+```
+export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
+unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+```
+In `board/`: `go tool tram generate --check`, `go tool tram test`, `go vet ./...`, `go test -race -count=1 ./...`. A Python with Playwright and Chrome is at /home/user/test-track/.local/browser/bin/python with `CHROME=/usr/bin/google-chrome` if you want a browser. The machine has 4 cores and is shared with other work right now, so timings can wobble: rerun a timing failure once before you report it.
+
+## Rules
+- Do not push, do not comment on GitHub, do not contact anyone. Do not modify anything outside /home/user/review/pr2-code and /home/user/review/pr2-code-scratch. Do not read or change /home/user/test-track (except to use that Python) or /home/user/handoff.
+- Stop every process you start.
+
+## What to send back
+Facts and observations only. Do not include an account of how you approached the work or what you were thinking.
+1. Findings, most severe first. For each: one sentence stating the defect, the file and line, the proof (command and the output you saw, or the exact code path), and the smallest fix you would suggest. Mark each as "shown by running" or "read in code, not run".
+2. Things you checked that held, one line each, with the command or code path.
+3. What you did not check.
+If you find nothing wrong in an area, say so plainly rather than inventing a concern.

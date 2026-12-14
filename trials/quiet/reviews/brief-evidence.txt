@@ -1,0 +1,38 @@
+You are an independent reviewer for pull request 2 of the public repository tramhq/test-track. You have not seen the author's conversation and nobody has told you what conclusion to reach. Your job is to find defects and prove them.
+
+## What you are reviewing
+A clean clone is at /home/user/review/pr2-evidence, checked out on the pull request's branch `trial/quiet-list`. The base is `origin/main`. See the change with `git diff origin/main...HEAD --stat` and `git log origin/main..HEAD`.
+
+The repository is a research project that tests a Go web framework called Tram by building an app called Board on it and publishing what it finds. Read AGENTS.md, VISION.md and findings/README.md first: they are the project's own standards, and you should hold the pull request to them.
+
+Your scope is everything in the diff EXCEPT the app code under `board/` (another reviewer has that):
+- the measuring programs: `trials/quiet/measure.py`, `trials/quiet/counted.go`, `trials/quiet/flap.py`, `trials/quiet/crossed_test.go`, and the changes to `trials/pins/replay.py` and `trials/titles/upgrade.py`;
+- the claims: `findings/003-quiet-list.md`, `trials/quiet/observations.md`, `trials/quiet/README.md`, `BASELINES.md`, `findings/upstream.md`;
+- the handoff: `NEXT.md`, `LOG.md`, `AGENTS.md`, `README.md`, `findings/README.md`, `bin/check-handoff`;
+- the CI change in `.github/workflows/check.yml`.
+The files under `trials/quiet/attempts/*.patch` are saved records of other people's work. Do not review them line by line; use them only if a claim depends on them.
+
+## What to look for
+- Instruments that could pass when the app is wrong, or fail when it is right. Does each case measure what its name and the plan in `trials/quiet/README.md` say? Are the controls real controls? Is anything asserted more weakly than the documents claim?
+- Claims that the evidence does not support. Pick the claims that matter most to a reader deciding what to do, and try to reproduce or falsify them by running the commands the documents give. Check numbers quoted in more than one place against each other. Check that statements about the framework's source or the Rails reference app are true at the cited revision.
+- Overreach: a conclusion stated more strongly than one run on one machine supports, a limit left out, a cause asserted without proof.
+- Whether a newcomer with only this repository would be misled by the handoff pages, or left unable to continue. Contradictions between pages count.
+- The CI job: will it do what it says on a hosted Ubuntu runner, is anything likely to be flaky there, does it leak anything.
+
+## Environment
+```
+export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome
+unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+```
+Use the Python at /home/user/test-track/.local/browser/bin/python (it has Playwright); run trial modules from the clone's root, for example `/home/user/test-track/.local/browser/bin/python -m trials.quiet.measure --only fresh`. The full measurement takes about 12 minutes. `python3 bin/check-handoff` and `python3 -m unittest discover -s bin` check the handoff pages. The pinned Tram source is at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261213164257-48de5321250d and the Rails reference app at /home/user/reference/fizzy, both read-only. The machine has 4 cores and is shared with other work right now, so timings can wobble: rerun a timing failure once before you report it.
+
+## Rules
+- Do not push, do not comment on GitHub, do not contact anyone. Do not modify anything outside /home/user/review/pr2-evidence and /home/user/review/pr2-evidence-scratch (create it for scratch files). Do not read or change /home/user/test-track (except to use that Python) or /home/user/handoff.
+- Stop every process you start.
+
+## What to send back
+Facts and observations only. Do not include an account of how you approached the work or what you were thinking.
+1. Findings, most severe first. For each: one sentence stating the defect, the file and line, the proof (command and the output you saw, or the two passages that disagree), and the smallest fix you would suggest. Mark each as "shown by running" or "read, not run".
+2. Claims you checked that held, one line each, with the command.
+3. What you did not check.
+If you find nothing wrong in an area, say so plainly rather than inventing a concern.

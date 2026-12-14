@@ -172,7 +172,7 @@ server process. B measured it: 58 s through a second process.
 A's list of what it read was put in order from its own session log.
 The Lead did not ask for that and did not read the log.
 
-## Tram's own element reconnects four times a second
+## Tram's own element reconnects about twice a second
 
 B's fourth fault pointed at Tram. B's page reset its reconnect delay on
 the first message, and the server sends a message as soon as a socket
@@ -205,13 +205,20 @@ python3 -m trials.quiet.flap --app "$copy/board" --after 0.3
 python3 -m trials.quiet.flap --app "$copy/board" --after 0
 ```
 
+The heading here once said four times a second. The table says 37 in
+20 s, which is nearly twice a second. Board streams on `/pin-version`
+from `c32db1f` on, so `--app board` now does the same job without a
+patched copy. A reviewer ran it that way on 14 December 2026 and got
+37 and 37 again. Use the Python from the [browser setup](../pins/README.md#run-board).
+
 ## The second round
 
 Each maintainer was then told that Board runs as two processes on one
 SQLite file, shown the numbers above and given the budgets. Both were
 held to the pinned Tram with no fork and no new service. Both were told
 to stop and name the missing call if a budget could not be met in a way
-they would maintain. [A's patch](attempts/a-second.patch) and
+they would maintain. The message each received is saved, for
+[A](briefs/second-round-a.txt) and for [B](briefs/second-round-b.txt). [A's patch](attempts/a-second.patch) and
 [B's patch](attempts/b-second.patch) hold the app change of each. B's
 includes one later change to a test's threshold. Its app code is the
 code measured here.
@@ -437,3 +444,19 @@ shape fails, so it will say when a newer Tram changes this.
 ```sh
 go -C board test -count=1 -v ../trials/quiet/crossed_test.go
 ```
+
+## What each agent was given and what it reported
+
+Every builder and reviewer in this trial was an AI coding agent started
+by the Lead. These files are the words each was given and the words
+each sent back, unedited. They are plain text so that the handoff check
+does not read the commit hashes inside them. Those hashes name commits
+in copies that are gone. The [saved patches](attempts/) hold the code.
+
+| Who | Given | Sent back |
+| --- | --- | --- |
+| Maintainers A and B, first try | [A brief that asked for a journal](briefs/maintainer-first-stopped.txt). The model's safeguards stopped both before any work. | Nothing |
+| Maintainers A and B, first round | [The brief](briefs/maintainer.txt). B's differed only in its folder and ports. | [A](reports/a-first.txt), [B](reports/b-first.txt) |
+| Maintainers A and B, second round | [To A](briefs/second-round-a.txt), [to B](briefs/second-round-b.txt) | [A](reports/a-second.txt), [B](reports/b-second.txt) |
+| Blind reviewer of everything outside `board/` | [Brief](reviews/brief-evidence.txt) and a clean clone at `863b5b6` | [Report](reviews/evidence.txt) |
+| Blind reviewer of `board/` | [Brief](reviews/brief-code.txt) and a clean clone at `863b5b6` | [Report](reviews/code.txt), [the tests that prove its points](reviews/code-tests/) |

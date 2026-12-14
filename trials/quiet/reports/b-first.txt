@@ -1,0 +1,140 @@
+COMPLETION SUMMARY: "Keep my list current while I work" (/home/user/handoff/b)
+
+The change is done, committed and verified. My pins now updates within milliseconds of a teammate's change and no longer checks every three seconds while it has a live connection. The saved database (/home/user/handoff/b/board/tram.sqlite3) was never deleted, recreated or reseeded; a read-only dump of its cards, members and pins is identical before and after.
+
+First working version: 9195dcf ("Signal My pins over a WebSocket instead of polling")
+Final state: 3b9a964 ("Reword the version comment now that "signal" means the socket"), branch main, working tree clean, nothing pushed.
+
+1. HOW IT WORKS
+
+- The open My pins tab holds one WebSocket to the existing GET /pin-version route. The socket carries only an empty "check now" signal on a per-account topic. Exact text: <turbo-stream action="update" target="pins-changed"><template></template></turbo-stream>
+- On a signal the tab does what it did before on a timer: the session-checked GET /pin-version digest check, then GET /pins if the digest differs. Titles, forms and CSRF tokens never cross the socket (Tram's guide says not to put private content in a stream).
+- Who gets a signal:
+  - rename or move of a card: only accounts that pinned that card and belong to the board it is on or came from (new query models.PinWatchers, uses existing indexes, no migration);
+  - pin or unpin: the account itself, so its other tabs follow;
+  - removal from a board: the removed member;
+  - sign-out, sign-in as someone else, password reset: that account. The stream re-checks its session on every signal and closes when the session is gone or changed.
+- Coming back after a lost connection: the tab shows the existing "Couldn't refresh your pins. Retrying…" message, falls back to the three-second check and retries the socket (250 ms doubling to 8 s, reset only after a connection that lasted 8 s). Browser online/offline events and returning to a hidden tab restart the socket and check at once. A hidden tab hangs up.
+- Safety net: while the socket is live the tab still checks once every 60 s. This covers a silently dead connection, a change saved by another server process or directly in the database (Tram broadcasts within one process only), and the eight-hour session end. If that check finds an unannounced change or fails, the socket is replaced.
+- Without any socket (proxy blocks WebSockets, proxy rewrites Host so the app answers 403, or the server is rolled back to the old app) the tab behaves as before, checking every three seconds.
+
+2. FILES
+
+Changed (existed before):
+- /home/user/handoff/b/board/app/controllers/personal_pins.go
+- /home/user/handoff/b/board/app/controllers/cards.go
+- /home/user/handoff/b/board/app/controllers/boards.go
+- /home/user/handoff/b/board/app/controllers/sign_outs.go
+- /home/user/handoff/b/board/app/controllers/sessions.go
+- /home/user/handoff/b/board/app/controllers/password_resets.go
+- /home/user/handoff/b/board/app/models/visible_cards.go
+- /home/user/handoff/b/board/app/views/pages/watch_pins.html and its generated watch_pins_gen.go
+- /home/user/handoff/b/board/go.mod (github.com/coder/websocket v1.8.16 moved from indirect to direct because a test imports it; go.sum unchanged, no new module)
+- /home/user/handoff/b/board/PINS.md (guide rewritten for the signal, the lost-connection behaviour, the fallbacks and the reverse-proxy requirements)
+
+Added:
+- /home/user/handoff/b/board/app/controllers/pin_signals.go
+- /home/user/handoff/b/board/app/controllers/pin_signals_test.go
+- /home/user/handoff/b/.gitignore (ignores /work/ and /demo-passwords.txt)
+- /home/user/handoff/b/checks/: README.md, lib.js, 01-first-visit.js to 08-fallbacks.js, serve.sh, trial.sh, saved.go
+
+Not committed (ignored): /home/user/handoff/b/demo-passwords.txt (the demo sign-ins printed by go run ./cmd/demo) and /home/user/handoff/b/work/ (trial copy of the app and database, logs of the final runs in work/final-*.log).
+
+Commits in order: 83c2ba2 (handed over), be625a5, 9195dcf (first working), 193091f, eee2f11, 97f4b16, be5ee3e, 201bc65, b9dd07a, 3b9a964 (final).
+
+3. VERIFICATION COMMANDS AND OBSERVED OUTPUT
+
+Environment for everything: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false; DATABASE_URL unset. Node commands run from /home/user/handoff/b, Go commands from /home/user/handoff/b/board.
+
+Before any change (handed-over app, real database):
+- go tool tram generate --check: no output, exit 0
+- go tool tram test: "ok example.com/board/app/controllers 0.948s", "ok example.com/board/apptest 0.150s"
+- go tool tram db:migrate (exit 0), go run ./cmd/demo (once), ADDR=127.0.0.1:3201 go tool tram dev
+- node checks/01-first-visit.js: all ok. Maya's pins ["Map the side entrance","Print the posters"], Leo's ["Print the posters"]; Leo cannot see Maya's private board.
+
+Final code (3b9a964), Go:
+- go tool tram generate --check: no output, exit 0
+- go vet ./...: no output, exit 0
+- go tool tram test: "ok example.com/board/app/controllers 2.320s", "ok example.com/board/apptest 0.144s"
+- go test -count=1 -race ./app/controllers: "ok example.com/board/app/controllers 6.949s"
+- go test -count=10 -run 'TestPin' ./app/controllers: "ok example.com/board/app/controllers 16.320s"
+- go mod tidy -diff: no output, exit 0
+- Each of the ten commits exported with git archive into a clean folder: go tool tram generate --check printed nothing and go test -count=1 ./... was ok for every one.
+- Mutation checks (temporary edits, then restored): removing the rename signal, ignoring who pinned in PinWatchers, ignoring the session in the stream, and removing the sign-out, sign-in or password-reset signal each made the new tests fail.
+
+Final code, headless Chromium on a copy of the app and database (work/trial/board, go tool tram dev on 127.0.0.1:3202). Every script exited 0 with only "ok" lines:
+- BOARD_URL=http://127.0.0.1:3202 node checks/02-live-rename.js: one socket, idle "0 requests and 0 signals from Leo's tab in 10s", rename seen 3 ms after Maya's rename returned, a rename of a card Leo has not pinned sent him nothing.
+- BOARD_URL=http://127.0.0.1:3202 node checks/05-hidden-tab.js: hidden tab hung up and sent nothing for 8 s, rename seen 26 ms after return.
+- node checks/03-connection.js: cut connection: retry message shown, rename seen 354 ms after return, "5 failed attempts while cut off, 1 opened since". Browser offline: rename seen 102 ms after online. Silent loss: first rename seen 69863 ms after the silence ended, then one new socket and the next rename after 52 ms.
+- node checks/08-fallbacks.js: WebSocket-blocking proxy: "3 version checks in 9.5s", rename after 2360 ms. Rewritten Host: ["HTTP/1.1 403 Forbidden"], rename after 2358 ms. Socket dropped every time: "7 sockets and 17 version checks in 20s". Host kept: socket opens and timed checks stop. Cookie cleared: tab at /sessions after 60014 ms with no pin titles left.
+- checks/serve.sh start trial2 "$PWD/work/trial/board" 127.0.0.1:3201, then BOARD_URL=http://127.0.0.1:3202 BOARD_OTHER=http://127.0.0.1:3201 node checks/06-other-process.js: "A rename saved by http://127.0.0.1:3201 reached Leo after 58382ms"; "A rename saved by http://127.0.0.1:3202 reached Leo after 4ms".
+- BOARD_URL=http://127.0.0.1:3202 node checks/07-rollback.js: new tab against the handed-over server saw a rename after 1356 ms (5 version checks in about 10 s, 0 signals, no error message); old tab against the new server after 2320 ms with no socket; after reload it listens again.
+- BOARD_URL=http://127.0.0.1:3202 node checks/04-access.js: keyboard focus stays on Unpin through a refresh and Enter unpins; a second tab's pin and unpin show in 2 to 4 ms; move away and back; signing in as Maya in another tab switches the first tab to Maya's pins with the new session's form token; removal from the board drops the pin; sign-out sends the first tab to /sessions in 92 ms with no titles left.
+- grep for "controller error" in the three server logs: 0 matches.
+
+Final code on the real database (same file as the first visit):
+- go tool tram db:status: applied "20261213171600", applied "20261213172300" (same before and after; no new migration).
+- checks/serve.sh start dev "$PWD/board" 127.0.0.1:3201, then node checks/02-live-rename.js: exit 0, all ok. Leo's socket ws://127.0.0.1:3201/pin-version, "Idle: 0 requests and 0 signals from Leo's tab in 10s", "Leo saw the new title 3ms after Maya's rename returned", titles restored, "Maya still has the map and the poster".
+- checks/serve.sh stop dev, then go run ../checks/saved.go compared with the dump taken before the change: diff exit 0. Four cards with their original titles, the five memberships, and pins 1 to 3 (Maya and Leo on "Print the posters", Maya on "Map the side entrance").
+- The file's bytes did change (sha256 00d7cfab… before this run, d4f8c7ac… after): sign-ins added sessions and the check renamed two cards and renamed them back.
+
+Cleanup: every server I started is stopped; nothing listens on 3201 or 3202; no process has its working directory under /home/user/handoff/b; git status is clean.
+
+4. WHAT REMAINS UNVERIFIED
+
+- A compiled server outside go tool tram dev: exercised only through the Go tests' httptest listener.
+- PostgreSQL: not tested. All runs used SQLite.
+- HTTPS and wss, and a real reverse proxy: only my in-script relay and proxy on loopback.
+- Browsers other than headless Chromium. Real network loss and sleep/wake were only simulated (cut relay, silent relay, Chromium offline emulation).
+- The hidden-tab check fakes document.hidden rather than hiding a real window.
+- The eight-hour session end was tested by expiring the session in a Go test and by clearing the cookie in the browser, not by waiting.
+- Many tabs or load.
+- Known limits, measured and written in PINS.md: after a silent connection loss the first missed change took about 70 s to appear; a change saved by another server process or directly in the database arrives at the once-a-minute check (58 s measured). Several server processes would need a shared fan-out that Tram does not provide.
+
+5. DOCUMENTATION AND DEPENDENCY SOURCES CONSULTED OUTSIDE /home/user/handoff/b, IN ORDER
+
+No error message sent me to any of them; I read them to learn the framework. No web pages were consulted.
+1. go tool tram --help
+2. go tool tram dev --help; go tool tram db:status and its --help; go tool tram routes; go tool tram test --help; go tool tram generate --help
+3. go list -m -f '{{.Path}} {{.Version}} {{.Dir}}' github.com/tramhq/tram; go list github.com/tramhq/tram/...
+4. go doc github.com/tramhq/tram/app, then go doc -all github.com/tramhq/tram/app
+5. go doc -all github.com/tramhq/tram/view; go doc -all github.com/tramhq/tram/auth
+6. go doc -all github.com/tramhq/tram/apptest; go doc -all github.com/tramhq/tram/apptest/authtest
+7. Directory listings of the module cache at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261213164257-48de5321250d (root, app, view, internal/serve, internal/dev, jobs, db)
+8. app/stream.go, app/turbo.go, listing of app/assets
+9. app/assets/streams.js, app/assets/README.md, app/http.go
+10. Tram README.md (searched for stream, broadcast, websocket, live; then lines 840 to 880)
+11. Tram DECISIONS.md (headings and StreamUpdates/Broadcast/tram-stream/WebSocket; then lines 799 to 820, decision D66)
+12. auth/*.go outline by search, then auth/session.go in full
+13. go doc -all github.com/tramhq/tram/db (first 230 lines)
+14. internal/serve/serve.go, app/serve.go, jobs/serve.go
+15. go doc -all github.com/tramhq/tram/route
+16. internal/dev/child.go and internal/dev/dev.go (searched for proxy, Host, Upgrade)
+17. app/stream_test.go (first 140 lines); listings of apptest/ and apptest/authtest/
+18. auth/reset.go lines 95 to 160
+19. apptest/database.go, apptest/session.go (first 200 lines), apptest/authtest/account.go, apptest/authtest/session.go
+20. internal/testdb/postgres.go (first 80 lines), db/db.go (first 90 lines)
+21. go doc github.com/tramhq/tram/mail; go doc github.com/tramhq/tram/mail.Queue
+
+6. ERROR MESSAGES THAT COST TIME
+
+From the app's tools:
+- First request to the dev server returned 503 with "Waiting for the app. Check the tram dev terminal." The app was still building. I waited; checks/serve.sh now polls until the root answers 303.
+
+From Go, the shell and my own scripts:
+- go list github.com/tramhq/tram/... printed "missing go.sum entry for module providing package github.com/chromedp/cdproto/browser (imported by github.com/tramhq/tram/internal/check)" (and similar for minio). Harmless for this app; I left go.sum alone.
+- go run ../checks/saved failed with "directory ../checks/saved outside main module or its selected dependencies". I made it a single file, run as go run ../checks/saved.go from board/. A chained follow-up then failed with "go: cannot find main module, but found .git/config in /home/user/handoff/b" because it ran in the wrong directory; redone step by step.
+- "ss: command not found" (used lsof -nP -iTCP -sTCP:LISTEN) and "rsync: command not found" (used tar in checks/trial.sh).
+- "page.waitForURL: Timeout 30000ms exceeded." in the first run of checks/01-first-visit.js: my selector matched the "Sign in" heading, not the button. Fixed to form[action="/sessions"] button; that failed run had saved no pins.
+
+Problems the checks found in my own first version, fixed in later commits:
+- A socket that went silent was never replaced; the next change also arrived a minute late (eee2f11).
+- A failed check while already reconnecting opened a redundant socket (be5ee3e).
+- Chromium's offline mode neither closed the socket nor showed the retry message (201bc65).
+- Behind a proxy that drops every socket the tab reconnected in a hot loop, "45 sockets and 89 version checks in 20s", now 7 and 17 (b9dd07a).
+
+7. NOTES FOR THE MAIN SESSION
+
+- Memory was empty; nothing in this report comes from memory.
+- Another party's go tool tram dev was running from /home/user/handoff/a/board during my work. I did not read that directory or touch those processes.
+- Running node checks/02-live-rename.js against the real database (as the final check did) renames two cards and renames them back; the other scripts are meant for the copy made by checks/trial.sh.

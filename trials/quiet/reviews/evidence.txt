@@ -1,0 +1,123 @@
+REVIEW OF PULL REQUEST 2 (tramhq/test-track, branch trial/quiet-list at 863b5b6), everything outside board/
+
+Clone: /home/user/review/pr2-evidence (left clean, `git status --short` empty). All my logs and scratch scripts: /home/user/review/pr2-evidence-scratch/. "P" below is /home/user/test-track/.local/browser/bin/python, run from the clone root with the given environment. Nothing I started is still running. No memory notes existed, so nothing here comes from memory.
+
+## 1. Findings, most severe first
+
+**F1. The two Tram faults that the finding, the ledger and the handoff present as open and unsent were already fixed on public Tram before this branch's last two commits. Shown by running.**
+- Where: findings/003-quiet-list.md:82-98 and :124-125; findings/upstream.md:19-20 and :31-35; NEXT.md:3-8 (the next assignment's premise), :112-113 ("It decides how hard to press request U4"), :121-123, :145-149; BASELINES.md:42-43 and :62.
+- Proof, public Tram history: `fe6b9636b810` "Merge pull request #77 ... Space out stream retries after brief connections", 2026-12-14T00:58:50Z. `4cae230c7b33` "Merge pull request #78 ... Reserve the SQLite writer before the first read", 2026-12-14T01:11:17Z. This branch's a9a4a87 is 01:43:09Z and 863b5b6 is 01:55:24Z.
+- Proof, source: the module cache holds tram@v0.0.0-20261214014847-7ecde694adb9. Its db/db.go opens SQLite with `&_txlock=immediate` under the comment "upgrading a read lock can fail immediately despite the busy timeout". Its app/assets/streams.js no longer resets the delay on a message.
+- Proof, run: disposable copy of board at HEAD, `go get github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9`, then `go test -count=1 -v <clone>/trials/quiet/crossed_test.go` gave `read then write, opened by Tram: ... failures map[]`, `recorded behavior is fails=true`, `--- FAIL`. `P -m trials.quiet.flap --app <that copy> --after 0.3` gave `tried 7 sockets and received 7 snapshots in 20 s`; at the pin the same command gave 37 and 37.
+- Every sentence in the pull request is scoped to the pin or to `8851fe55dd89` and is true there. What misleads is the handoff: it asks Drew whether to send U3 and U4, and makes U4 the reason for the next trial.
+- Side fact: that copy did not build on the newer Tram after `go tool tram generate` (`app/models/pin_signals.go:73:13: undefined: pin_signalColumns`, `:77:26: undefined: scanPinSignal`). I renamed the two helpers in the scratch copy to run flap.
+- Smallest fix: a dated update marking U3 and U4 as answered by those Tram commits, the revision registered under External revisions, and a line in NEXT.md re-deciding whether question 1 still comes first.
+
+**F2. NEXT.md describes the state before this pull request existed, contradicts AGENTS.md and LOG.md in the same branch, and will be false on `main` the moment it merges. Read, plus hosted check status observed.**
+- NEXT.md:41 "`main` holds the first handoff, not this one."
+- NEXT.md:46-50 "It has no pull request, so no hosted check has run on it ... The Lead may not open a pull request without being asked."
+- NEXT.md:52-53 "Read this branch."
+- NEXT.md:142-144 and :150-152 ask Drew two questions he has already answered.
+- Against: AGENTS.md:77-79 (Drew: "Open prs and get a blind reviewer to review them and merge"), AGENTS.md:87, LOG.md:314-329.
+- findings/003-quiet-list.md:124 says "No hosted check ran on this branch." All five hosted checks completed with success on 863b5b6; "A quiet list on two server processes" ran 02:08:25Z to 02:16:26Z.
+- `git show origin/main:NEXT.md` shows `main` already carries this defect from pull request 1 ("This handoff is not on `main` yet"), which LOG.md:308-312 records.
+- Smallest fix: rewrite **In flight** and **Waiting on Drew** for the state after the merge, and drop or date 003:124.
+
+**F3. The `crossed` case never checks that its two saves ran together; in my runs 6 of 32 pairs ran about 2 s apart and every run still printed "8 pairs of saves a few milliseconds apart". Shown by running.**
+- Where: trials/quiet/measure.py:559 (both editor pages in one browser context), :571-575, :612. Claims built on it: observations.md:376-387, findings/003-quiet-list.md:79-80 ("48 pairs"), BASELINES.md:41.
+- Proof: `QUIET_TIMELINE=1 P -m trials.quiet.measure --only crossed`, pair 0: `the clicks returned after 0.04 s and 1.99 s, the servers ran the updates after 0.06 s and 2.05 s`. Over four runs (crossed1.log, crossed2.log, crossed3.log, measure-full.log): 6 pairs with updates 1.98 to 2.05 s apart, 10 more pairs where both started about 1.0 s late, 16 clean.
+- The record's own stalled pair is of the first kind: observations.md:396-399 gives one save at 0.07 s and the other at 2.06 s. How many of the 48 recorded pairs were crossed is not recoverable from the repository.
+- Cause, answering NEXT.md:135-136 ("Unknown"): the `click()` on the editor page that is not the front tab of its context returns 1 or 2 s late. A scratch copy of the function with one change, the second editor page in its own context (crossed_ctx.py), gave 16 of 16 pairs with clicks back within 0.09 s and updates within 0.06 s of each other.
+- Smallest fix: `near` in its own context (`new_context(storage_state=stage.editor.context.storage_state())`); compute the gap between the two `UPDATE cards SET title` stamps already read at :594-597; count and print only pairs under about 100 ms as crossed.
+
+**F4. Observation 1 recognises a list read by SQL spelling, so an app that still polls 19 times a minute passes it; the hosted job runs no control that would notice. Shown by running.**
+- Where: trials/quiet/measure.py:78-89, :338, :644-646; .github/workflows/check.yml:113.
+- Proof: copy of the old app `3d5b09c` with one token changed in app/models/visible_cards.go:27 (`LEFT JOIN pins p` to `LEFT JOIN "pins" p`); its app tests pass. `P -m trials.quiet.measure --app <copy>/board --only quiet` printed three times `0 list reads, 19 session lookups, 19 browser requests {'GET /pin-version': 19}` and `statements process 0: 19 other, 19 session lookup`, then `observation 1: median 0 list reads in a quiet minute, budget 2`, `Inside every budget run`, exit 0. The unmodified old app gives 19 and exit 1.
+- Smallest fix: before the quiet window, require at least one statement classified "list read" from the page loads that just happened. In the hosted job, also run the old app and require exit 1.
+
+**F5. The exit status of observation 8 does not cover a private list staying on screen after sign-out, which is one of the three results the finding's table reports. Shown by running.**
+- Where: trials/quiet/measure.py:477-490 (`return not found`; `gone` is only printed). Relied on at findings/003-quiet-list.md:39 and BASELINES.md:40. observations.md:86-89 does say it "passes as written".
+- Proof: `P -m trials.quiet.measure --only signed-out --control deaf` on Board printed, for both processes, `the first tab still shows the list after 6 s, ended on /pins`, then `Inside every budget run`, exit 0. `--app <a-first copy>/board --only signed-out` did the same.
+- Smallest fix: return `not found and gone is not None`, recorded as an addition to the plan, or say in BASELINES.md that the sign-out time is printed and not gated.
+
+**F6. The hosted `quiet` job dies before measuring whenever the Go module cache is cold. Shown by running.**
+- Where: trials/quiet/measure.py:50-53; .github/workflows/check.yml:103-113 (nothing downloads modules before `measure`).
+- Proof: with an empty `GOMODCACHE`, `go list -mod=readonly -m -f '[{{.Dir}}]' github.com/tramhq/tram` printed `[]` and exited 0. `P -m trials.quiet.measure --only fresh` then ended with `FileNotFoundError: ... '/tmp/tmpeh_1q9nv/tram/db/db.go'`, having copied the repository root as "tram".
+- On this head the hosted job passed, so the cache was warm. It is cold when board/go.sum changes (a moved Tram pin), when the runner's Go 1.26 patch changes, or after cache eviction.
+- Smallest fix: `go mod download github.com/tramhq/tram` before the `go list`, and `require((module / "db/db.go").is_file(), ...)`.
+
+**F7. `crossed_test.go` fails on one CPU with the message that is meant to announce a change in Tram. Shown by running.**
+- Where: trials/quiet/crossed_test.go:83-110 and :121; comment at :20-22.
+- Proof: test binary built once. `taskset -c 0`: 2 of 3 runs `failures map[]`, `recorded behavior is fails=true`, FAIL (the third had 1 failure of 400). `GOMAXPROCS=1`: 3 of 3 FAIL. `taskset -c 0,1`: 3 of 3 PASS with 179 to 182.
+- Smallest fix: make the crossing deterministic. Begin and read on both connections, then write on the first, then on the second, and expect the second write to fail.
+
+**F8. "Under 2 s" and "within two seconds" do not hold at the worst case. Shown by running.**
+- Where: findings/003-quiet-list.md:7-8, :38-39; NEXT.md:22-23. observations.md:244-245 already records 2.04 s for B.
+- Proof: scratch phase.py uses the pull request's own `Stage` and clicks so the update lands 1 to 52 ms after a relay read: `18 of 18 shown, slowest 2.06 s, 18 above 2.00 s`.
+- Smallest fix: "about two seconds, 2.06 s at worst here".
+
+**F9. Two links in the trial plan now land on text for a different trial. Read.**
+- trials/quiet/README.md:13 "[first budgets](../../NEXT.md#reviewer-only)" and :44 "Follow the [handoff recipe](../../NEXT.md#next-step)".
+- `git show 48535b6:NEXT.md` has the quiet budgets and a recipe exporting `3d5b09c` with request.md. NEXT.md:55-105 at HEAD exports `c32db1f`, which already contains the relay.
+- Smallest fix: link both to NEXT.md at `48535b6`, or inline the recipe.
+
+**F10. The trial folder holds neither brief nor either maintainer's report. Read.**
+- AGENTS.md:46 "Keep the reviewer's own report with the trial"; AGENTS.md:59 "the brief and the report belong with the trial".
+- `ls trials/quiet` shows README.md, request.md, observations.md, four programs and attempts/*.patch. The second-round brief exists only as prose at observations.md:210-213.
+- Smallest fix: commit the two briefs and the reports, or say they are lost.
+
+**F11. Small disagreements between passages.**
+- trials/quiet/README.md:126-128 says the program "differs from the plan in four ways. Each was settled on the old app, before reading either maintainer's work"; seven bullets follow, and :142-143 says two cases "were written after reading the maintainers' designs". Read.
+- NEXT.md:96-97 "crossed them in almost half its pairs". Each crossed pair fails exactly one of its two saves, so 155 to 199 failures of 400 saves is 155 to 199 of 200 pairs. Read.
+- trials/quiet/flap.py:4 "Board itself has no stream". `P -m trials.quiet.flap --app board --after 0.3` printed 37 sockets and 37 snapshots, so the patched copy in the recipe at observations.md:199-206 is not needed. Shown by running.
+- observations.md:175 heading "reconnects four times a second"; its table gives 37 in 20 s, which is 1.85 a second. Read.
+- findings/003-quiet-list.md:47 "about 90 lines" against observations.md:68 "about 80 lines". Read.
+- trials/quiet/README.md:130-131 "counts them in the browser, by server"; measure.py:122 drops the server and the output reads `{'GET /pin-version': 1}`. Read.
+- trials/quiet/README.md:110-116 and BASELINES.md:39-41 give `python3 -m trials.quiet.measure`; the pins and titles pages use `.local/browser/bin/python`. Here `python3 -c "import playwright"` gives `ModuleNotFoundError`. Shown by running.
+- NEXT.md:32 names "the reviewer of this trial"; findings/003-quiet-list.md:119-121 says the Lead judged it and nobody else repeated a run. Read.
+
+**F12. Instrument weaknesses. Read, not run.**
+- trials/quiet/counted.go:87-95 logs a prepared statement once, and measure.py:81 files it under "prepare"; nothing fails. An app that prepares its list read would count as zero. Fix: fail a counted window that contains a "prepare" line.
+- measure.py builds `Stage(...)` outside each `try` (:315, :355, :377 and the rest). An exception inside `Stage.__init__` leaves the server processes running. Fix: close `self.stack` on failure inside `__init__`.
+
+**Not defects, for the record.**
+- Every cross-process time the program reports is locked to the relay's phase: `fresh` gave 1.66 to 1.97 s in 9 of 9, handover 0.96 and 0.93 s. observations.md:243-244 says so for `fresh` only.
+- The deploy figure of 0.99 s follows from the script's fixed 5 s outage against the page's 3 s retry.
+- Pinned Tram's own jobs/worker.go:40 reads "Don't start an idle SQLite writer, or upgrade a read transaction".
+
+## 2. Claims checked that held
+
+- Board `c32db1f`, quiet minute: 1 list read, 1 session lookup, 30 relay reads, three runs alike, nothing on the other process; 8, 8 and 30 for eight tabs; none with no tabs. Across processes 9 of 9, slowest 1.97 s; single process 0.12 s; direct write not shown in 12 s; away 1.59 s and 0.06 s with nothing leaked; sign-out 0.02 s and 1.89 s; deploy 0.01 s and 0.99 s; handover 0.96 and 0.93 s; exit 0 in about 8 minutes. `P -m trials.quiet.measure`
+- Direct SQL write shown after 60.01 s. `P -m trials.quiet.measure --only direct --direct-wait 75`
+- Old app `3d5b09c`: 19, 19, 19 list reads and session lookups; 159 for eight tabs; none with no tabs; exit 1 naming observation 1. `P -m trials.quiet.measure --app <archive of 3d5b09c>/board --only quiet --only tabs --only empty`
+- Old app, the rest: 2.96 s across, 2.90 s single, direct 2.98 s, sign-out 2.77 and 2.80 s, deploy 1.80 s, handover 2.82 and 2.83 s. Same command with `--only fresh --only single --only direct --only away --only signed-out --only deploy --only handover`
+- Deaf control on Board: `observation 4: 0 of 9`, returning list did not match, `Outside the budgets: observation 4, 7`, exit 1. `P -m trials.quiet.measure --only fresh --only away --control deaf`
+- First attempts: A 0, 0, 0 list reads, 0 of 9 across, 9 of 9 single (0.13 s); B 0 of 9 across, 9 of 9 single (0.16 s). `P -m trials.quiet.measure --app <patched copy>/board --only fresh --only single`
+- A's first attempt passes eight title cases and fails in `account_change`, showing the first account's list after 12 s. `BOARD_APP=<a-first copy>/board P -m trials.titles.replay`
+- Earlier cases on Board all exit 0: `P trials/pins/replay.py` (both rejections), `P -m trials.titles.replay` (ten cases), `P trials/pins/history.py` (eight restores), `P -m trials.titles.idle` (1, 1, 1).
+- Rollback passes with the changed upgrade.py for the new Board and for the old app. `P -m trials.titles.upgrade <archive of 5a639c1>/board`, then with `BOARD_APP=<3d5b09c copy>/board`
+- Stream element at the pin: 37 and 37 at 0.3 s, 7 and 0 refused, 4 and 4 at 5 s. `P -m trials.quiet.flap --app <a-first copy>/board --after 0.3`, `--after 0`, `--after 5`
+- SQLite fault at the pin: 149, 147 and 196 of 400 failed with `database is locked (5) (SQLITE_BUSY)`; none for one write or with `_txlock=immediate`; slowest 20 ms. `go -C board test -count=1 -v ../trials/quiet/crossed_test.go`, three times. (The record says 155 to 199.)
+- Handoff check and its tests: `PASS 24 pages, 29 cited commits in history, 8 registered outside revisions, Tram pin 48de5321250d`; 13 tests OK. `python3 bin/check-handoff`, `python3 -m unittest discover -s bin`
+- NEXT.md's next-step recipe runs to exit 0 (generation check and app tests on the `c32db1f` archive).
+- App lines: 452 added and 10 removed outside generated files, tests, guides, go.mod and the schema dump, plus 143 for sqlcount; three migrations; board/ last changed at `c32db1f`. `git diff --numstat 3d5b09c c32db1f -- board`
+- "Nothing else differs from B's tree": only PINS.md differs outside generated files. `diff -r -q -x '*_gen.go'` between `3d5b09c` plus b-second.patch and `c32db1f`
+- Tram at the pin, read: `Broadcast` is a method on the request context (app/stream.go:43-49); `renderUpdates` refuses no updates and an empty target; streams.js resets its delay on any message; `db.Open` sets one connection and `busy_timeout(5000)` with no `_txlock`; the request transaction is `BeginTx(c, nil)`; sign-in and `ResetPassword` write first; `Migrator` offers tables, columns and indexes only; `jobs.Serve` starts workers only with schedules, and they poll each second; Turbo 8.0.23; D66 text as quoted; no statement counter exists. Board has no `Transaction(` call.
+- At `8851fe55dd89`: streams.js and db/db.go are byte-identical to the pin; app/transaction.go differs but still calls `BeginTx(c, nil)`.
+- Fizzy at `64df0b6fdd34`, read: broadcastable.rb:5 `broadcasts_refreshes`; authentication.rb:203-207 `close_remote_connections(reconnect: true)`; user.rb:19-25; cable.yml `solid_cable` with `polling_interval: 0.1.seconds`; pinnable.rb:29-32; boards_controller_test.rb:404 `assert_queries_match`; Gemfile.lock Rails `439aad5ac9b0`.
+- Saved patches match what is quoted of them: both name `pin_signals`, both read every 2 s, A's comment "borrow the request of one open stream", A 300000 ms and B 60000 ms.
+- Hosted run on 863b5b6: five checks, all success.
+
+## 3. What I did not check
+
+- Anything under board/ beyond counting lines and grepping for `Transaction(`.
+- The saved patches line by line; any measurement of a-final, b-final or a-second; b-second only by diffing its tree against Board.
+- The maintainers' own figures (0.42 to 2.00 s, 0.20 to 2.04 s, 58 s, 70 s, 45 sockets) and everything under "Reported by a maintainer and not repeated".
+- The recorded 48 crossed pairs themselves and the 5.04 s and 3.61 s figures; I ran 32 pairs of my own.
+- PostgreSQL, a balancer, HTTPS, a third process, Firefox, WebKit, `history.py --no-javascript`, Go 1.27, `bin/try-tram`.
+- Anything run in Fizzy. Those citations were read only.
+- Tram beyond the three revisions in the module cache. Public `main` was at `7d244c2` when I looked; I tested `7ecde694adb9`. U5 to U9 were checked there only by seeing that app/stream.go and auth/ are unchanged.
+- Board's vet and race-detector runs, and module verification.
+- The hosted job logs, the pull request's description and comments, and Tram's issue tracker. I read only check-run status and Tram's public commit list.
+- Whether the hosted quiet job is flaky over repeated runs; I saw one pass.
+- The deaf control on observations other than 4, 7 and 8.

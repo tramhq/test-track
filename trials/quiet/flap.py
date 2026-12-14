@@ -1,7 +1,7 @@
 """Count how often Tram's own <tram-stream> reconnects when every socket drops soon after it opens.
 
 Run from the root with python3 -m trials.quiet.flap --app <a copy of Board that streams on /pin-version>.
-The saved attempts under attempts/ are such copies. Board itself has no stream.
+The saved attempts under attempts/ are such copies. So is Board from c32db1f on.
 The page under test is /cards with Tram's element added by the test. No app script is involved.
 """
 
