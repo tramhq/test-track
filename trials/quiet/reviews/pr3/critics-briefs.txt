@@ -1,0 +1,69 @@
+Briefs for the two critics of the answers to the blind review of pull request 3
+14 December 2026. This is the program the Lead ran. The name of the second kind of
+agent is written <second kind>. Nothing else is changed.
+
+export const meta = {
+  name: 'critique-pr3-answers',
+  description: 'Two read-only critics check the answers to the PR 3 review against the report, the saved output, the code and the handoff',
+  phases: [
+    { title: 'Critique', detail: 'answers against the report and saved files; the handoff as a fresh Lead would read it', model: '<second kind>' },
+  ],
+}
+
+const C = '/home/user/review/pr3-final'
+
+const COMMON = `
+LIMITS THAT APPLY TO YOU
+- You are one AI coding agent checking a small test project's written record. Work only by reading the clean clone at ${C} (branch pin/tram-head at e1c14e5). Edit nothing there, commit nothing, push nothing, post nothing, contact no one. Use no GitHub tool and no memory or notes tool.
+- Run no build, no test, no server and no browser: other programs are being timed on this machine. You may use git (reading only), grep, sed -n, wc, diff, python3 for arithmetic, and python3 bin/check-handoff (it only reads).
+- /home/user/tramhq/tram is a read-only clone of the Tram framework. If you need Tram's text, read it only with: git -C /home/user/tramhq/tram show 7ecde694adb9:<path> . Run nothing else there.
+- Do not read anything else under /home/user or /tmp. Other folders hold other people's work.
+- Your return value is facts only: what is wrong, where (file and line), the text you saw, and what you could not check. No account of your reasoning. Report only what you verified by opening the file. If you find nothing wrong in an area, say which things you checked there.
+`
+
+const GAPS = {
+  type: 'object',
+  properties: {
+    gaps: { type: 'array', items: { type: 'object', properties: {
+      kind: { type: 'string', enum: ['unanswered point', 'number not in the cited file', 'pages contradict', 'record contradicts code', 'stale sentence', 'broken or wrong link', 'claim without evidence', 'other'] },
+      where: { type: 'string' }, saw: { type: 'string' }, why_wrong: { type: 'string' }, smallest_fix: { type: 'string' },
+      severity: { type: 'string', enum: ['would mislead a fresh Lead', 'wrong detail', 'wording'] } },
+      required: ['kind', 'where', 'saw', 'why_wrong', 'severity'] } },
+    checked_and_sound: { type: 'array', items: { type: 'string' } },
+    could_not_check: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['gaps', 'checked_and_sound', 'could_not_check'],
+}
+
+const answersPrompt = `A blind reviewer wrote a report on a branch. The project's Lead answered it. Check the answers. Assume the Lead made mistakes and find them.
+${COMMON}
+WHAT TO READ
+- The report: ${C}/trials/quiet/reviews/pr3/report.txt (seven findings; finding 6 has parts a to j; finding 7 has three notes).
+- The answers: the section "The blind review of pull request 3" at the end of ${C}/trials/quiet/reviews/README.md, and rows F5, F6, F9 of the table "What was done about the app code" above it.
+- The saved output the answers link to, under ${C}/trials/quiet/reviews/pr3/ (out/, after/, verify/, lead-runs/).
+- The code as it stands: ${C}/board/app/views/pages/watch_pins.html, ${C}/board/app/controllers/pin_relay.go, pin_stream_close_test.go. The code change is commit 672d8da (git show 672d8da -- board).
+- The other pages the answers changed: board/PINS.md, findings/003-quiet-list.md, findings/upstream.md (row U10), trials/quiet/observations.md (from "Board on the new pin" to the end), BASELINES.md, NEXT.md, LOG.md (last four entries).
+
+WHAT TO CHECK
+1. Every finding, every part of finding 6 and every note of finding 7 has a row that either fixes it or gives a reason. Name any that is missing or answered beside the point.
+2. Every number in those rows and in the three table rows, and every number in the new observations subsection "After the second blind review" and the new BASELINES row "Board's My pins page when its socket fails": open the linked file and confirm the number is printed there. Report each mismatch with both values.
+3. What the pages say the code does, against the code: the reconnect wait and its ceiling, when a return to the tab checks at once, the submit handler, the relay's guard, what the look back tests. Report any sentence the code contradicts.
+4. The pages against each other: the same fact stated two ways in two places (counts, seconds, commit names, how many reviews, how many lines Board carries, what is left to do).
+5. Sentences elsewhere in those pages that the report or the saved output now makes untrue and that nobody corrected.
+6. Every relative link in the new section resolves to a file that holds what the link text says.`
+
+const leadPrompt = `You are a fresh Lead of this project who has just arrived with no memory. The previous Lead's session is gone. Everything you know must come from the repository. Find out whether the repository tells you the truth about where the project stands. Assume it does not, and find where.
+${COMMON}
+WHAT TO DO
+1. Read ${C}/AGENTS.md from "Arriving with no memory" on, and follow its reading order: VISION.md, NEXT.md, LOG.md (the last six entries are enough), BASELINES.md, findings/README.md and findings/upstream.md. Run python3 bin/check-handoff from ${C} and quote its last line.
+2. The remote's branches when this clone was made were: main, pin/tram-head (this branch, open as pull request 3, not yet merged), plan/next-trials, trial/invite-plan, trial/quiet-list, vision/benchmarks. Pull requests 1, 2 and 4 are merged. Compare that with NEXT.md's "In flight". Use git log and git branch -a in the clone for what you can see locally (only pin/tram-head and origin's refs as cloned may be present; say what you could not see).
+3. Answer from the repository alone, quoting the line that told you: (a) what is done on this branch; (b) what exactly is left before it can merge; (c) what the next step after the merge is and whether its recipe names things that exist (files, commands, anchors); (d) which commit holds Board's code now and whether "git log -1 --format=%H -- board" in the clone agrees with what NEXT.md and BASELINES.md say; (e) what is waiting on the owner, Drew.
+4. Report as gaps: anything in NEXT.md's State, In flight, Next step, Open questions or Waiting on Drew that contradicts git, another page, or itself; anything a fresh Lead would need and cannot find; any place where two pages disagree about what happened on 14 December 2026; any instruction that would make you redo finished work or skip unfinished work.
+5. Also read the top-level README.md and say whether its links and counts agree with the rest.`
+
+phase('Critique')
+const out = await parallel([
+  () => agent(answersPrompt, { label: 'answers critic', phase: 'Critique', schema: GAPS, model: '<second kind>' }),
+  () => agent(leadPrompt, { label: 'fresh Lead critic', phase: 'Critique', schema: GAPS, model: '<second kind>' }),
+])
+return { answers: out[0], lead: out[1] }

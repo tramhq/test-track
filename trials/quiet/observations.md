@@ -719,14 +719,14 @@ about 570.
 The row for a dropping socket first cited `flap.py`, which printed 7
 and 7 before and 7 after. That check loads `/cards` and counts Tram's
 own element. Board's page script has no part in it, so it could not
-show this change. The row now holds [the count on Board's own page](#after-the-second-blind-review).
+show this change. The row now holds [the count on Board's own page](#after-the-blind-review-of-pull-request-3).
 
 Not checked at the time: the look back at its real pace, since its
 test shortens the wait, and how the random reconnect wait spreads many
 tabs. The blind reviewer of the branch ran each once, as the next
 section says. Any of it on PostgreSQL is still not checked.
 
-### After the second blind review
+### After the blind review of pull request 3
 
 A blind reviewer read the whole branch with Board's code as `477507a`
 left it. Its [brief](reviews/pr3/brief.txt), its [report](reviews/pr3/report.txt)

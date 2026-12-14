@@ -59,17 +59,18 @@ such a save and see what they write.
   shows at the one-minute check. A crash between a change and its
   signal waits for that check too. After rows are deleted from
   `pin_signals`, as after a restore, every process must restart. One
-  left running never relays a signal numbered at or below the highest
-  it has read, and notices only while the newest number is still below
-  that. What a server restart costs with many tabs was counted once,
+  left running notices only while the newest number is still below
+  the highest it has read. If it does not notice, it never relays a
+  signal numbered at or below that. What a server restart costs with many tabs was counted once,
   with 12 tabs, and is otherwise unknown. Each tab reads the version
   at the moment its socket closes, and nothing spreads those reads.
   The reconnects that follow are spread only when the server is away
   longer than the first waits. Nobody ran several processes on
   PostgreSQL, a balancer, HTTPS or a third process.
-* The Lead, both maintainers and all three reviewers were AI coding
-  agents of one kind. An agent of a second kind tried to undo the
-  answers to the third review. No person has repeated a run.
+* The Lead, both maintainers and the four blind reviewers of pull
+  requests 2, 3 and 4 were AI coding agents of one kind. An auditor
+  and a verifier of a second kind checked the answers to the review
+  of pull request 3. No person has repeated a run.
 * **The vision gained a question on 14 December 2026**, from Drew:
   [how far can one binary and a database take us?](VISION.md#how-far-can-one-binary-and-a-database-take-us)
   [benchmarks/](benchmarks/README.md) holds the method and a proposed
@@ -83,8 +84,9 @@ such a save and see what they write.
 Pull request 2 merged on 14 December 2026. So did pull request 4,
 which brought the vision's new section and [the comparisons page](benchmarks/README.md).
 This branch then took a merge from `main`, and the two copies of this
-page were settled by hand. The branch does three jobs in three
-commits, so that a changed number can be traced to one of them. If you are reading
+page were settled by hand. The branch does three jobs, each with a
+code commit of its own, so that a changed number can be traced to one
+of them. If you are reading
 this on `main`, all three are done and the branch is history. If you find
 it open, finish what is listed below and merge it [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
 
@@ -107,22 +109,28 @@ it open, finish what is listed below and merge it [the way AGENTS.md says](AGENT
    it.** [The report](trials/quiet/reviews/pr3/report.txt) found
    nothing lost, nothing leaked and no run outside a budget.
    [Every point and its answer](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3).
-   A second agent undid each code change alone in a copy and saw its
-   count go back. The quiet run and the older replays passed
-   afterwards.
+   A second agent undid each code change alone in a copy. For three
+   the count went back. The fourth removed a clause that decides
+   nothing, and the guard beside it now has a test that fails without
+   it. The quiet run and the older replays passed afterwards.
 
-**Left to do on the branch:** the merge, once the hosted checks pass
-on its last commit. The report and the answers are on the pull
-request.
+**Left to do on the branch:** read pull request 3. If its last
+comment is the reviewer's report alone, post the answers from
+[the reviews page](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3)
+under it. Then merge once the hosted checks pass on the branch's last
+commit. This page cannot know whether they have.
 
 The branch is on the remote. Nothing irreplaceable lives outside the
 repository.
 
 **The branch `plan/next-trials`** holds drafts of the plans for the
 next two trials: an invitation link, and a backup of Board while
-people work. It is built on this branch. A blind reviewer read both
-plans on 14 December 2026. It becomes a pull request once this branch
-is on `main`. No trial has started. The remote also has
+people work. It left this branch at `340ce83`, before the answers to
+the review above and before the handoff's sentence on MySQL was
+corrected. A blind reviewer read both plans on 14 December 2026. Once
+this branch is on `main`, merge `main` into it and settle this page
+and the log by hand, keeping what `main` says wherever the two
+differ about anything but the plans. Then it becomes a pull request. No trial has started. The remote also has
 `trial/invite-plan`, the same branch under its first name and behind
 it. It holds nothing else. The Lead's session could not delete it.
 
@@ -149,7 +157,8 @@ Keep the Git history here.
 )
 ```
 
-The request, to be committed with the plan: "I manage Night market and
+The request, committed on `plan/next-trials` as
+`trials/invite/request.md`: "I manage Night market and
 three new people start on Monday. Today I have no way to let them in.
 Give me a link I can send them. Whoever opens it while signed in joins
 the board. It should stop working once the number of people I chose

@@ -1,7 +1,7 @@
 # Lead's log
 
-Append-only, oldest first. Add one dated entry for each decision, handoff
-or correction. Say what was decided, why, what was rejected and what
+Append-only, oldest first. Dates are UTC, so `git log` can show the day
+before. Add one dated entry for each decision, handoff or correction. Say what was decided, why, what was rejected and what
 would reopen it. [NEXT.md](NEXT.md) holds the current state. This file
 holds how we got there. Fix an earlier entry by adding a new one.
 
@@ -506,12 +506,6 @@ in Board's code and not shown: a tab that leaves while its socket is
 still opening cancels the relay's first read. That would be the code
 reviewer's third point and not Tram's.
 
-**Corrected 14 December 2026.** The line had been recorded on the old
-pin, for another cause. Both maintainers' reports have it for the new
-build serving a database without the table: [a-second.txt](trials/quiet/reports/a-second.txt)
-line 99 and [b-second.txt](trials/quiet/reports/b-second.txt) line
-122. The blind review of pull request 3 found the mistake.
-
 **Would reopen it.** A Tram on which either of the first two shapes of
 `crossed_test.go` fails, or the control stops failing. The logging
 copy showing that the error line comes from Tram.
@@ -533,12 +527,6 @@ request U10: an operator cannot tell a visitor who left from a
 database that failed. It had three sightings from three sources before
 it was written down. The entry above says no request U10 exists. It
 meant the rename. The number now belongs to this request.
-
-**Corrected 14 December 2026.** Two of those sightings were of an
-abandoned request, the code reviewer's and the Lead's. The
-maintainer's was the same kind of line from another cause: a stream
-closed for a session the server had ended. No visitor had left. The
-blind review of pull request 3 found the mistake.
 
 **Not explained.** The hosted delayed-titles replay failed once on the
 commit that moved the pin and passed when run again on the same
@@ -634,14 +622,18 @@ reconnect wait retried sooner than before, and the evidence the Lead
 cited for it measured Tram's element and not Board's page. Ten
 sentences in the record were wrong or leaned on runs nobody saved.
 
-**What the entry before last said would reopen it, happened.** "A test
+**What an earlier entry said would reopen it, happened.** The entry
+"The code review's nine points are answered" named this: "a test
 passes with its fix undone." One clause of the F3 fix was proved by no
 test. The clause is gone. A verifier then showed the guard that stays
 had no test either, and Board has one now that fails without it.
 
-**Decided.** All seven accepted. Four small code changes at `672d8da`.
-A second agent of another kind undid each alone in a copy and saw its
-count go back.
+**Decided.** Every point taken as true. Five acted on in full, the
+sixth in its ten parts, and one of the three notes in the seventh. The
+other two notes stay as they are, with reasons on the reviews page.
+Four small code changes at `672d8da`. A second agent of another kind
+undid each alone in a copy. For three the count went back. The fourth
+is the removed clause, which has no count that can move.
 
 **Decided.** The look back is not widened. The guide now says what a
 running process cannot notice and to restart every process after
@@ -669,6 +661,16 @@ known limit. What a restart costs with many tabs is one run of 12.
 that asserts a known limit fails forever or asserts the fault. They
 are kept as evidence with what they printed.
 
+**Corrected, two earlier entries.** "Board's pin moves to the Tram
+that answered" says nobody had recorded the error line on the old pin.
+Both maintainers had, for another cause: the new build serving a
+database without the table ([a-second.txt](trials/quiet/reports/a-second.txt)
+line 99, [b-second.txt](trials/quiet/reports/b-second.txt) line 122).
+"The error line explained" counts three sightings of an abandoned
+request. Two were that, the code reviewer's and the Lead's. The
+maintainer's was the same kind of line from a stream closed for a
+session the server had ended, and no visitor had left.
+
 **Corrected.** Four mistakes of the Lead's own, beyond the sentences
 the review named. The decision said the new wait copies Tram's
 element; Tram's stops doubling at four seconds. The decision said the
@@ -682,6 +684,19 @@ read Tram by pinned revision, so its report does not depend on it.
 repeats, the 700-round program and two hosted job logs are under
 `trials/quiet/reviews/pr3/lead-runs`. From now on a run the record
 cites is saved in the commit that cites it.
+
+**Checked once more, and one rule broken.** Two more agents read the
+answers against the report, the saved output and the handoff, and
+named 27 places, some of them twice. The Lead changed all but two.
+Among them: three pages said a stale signal is never relayed without
+saying "unless the process notices", and this entry said every code
+change had a count that went back. The two left alone came from the
+Lead's set-up and not from the record. Their clone was made from the Lead's checkout and not from
+the remote, against the rule written after pull request 4. So it
+carried two local branches the remote never had, and the list of
+remote branches in their brief named two that GitHub had removed when
+their pull requests merged. `git ls-remote --heads origin` is the
+list to trust.
 
 **Would reopen it.** A lost signal on an ordinary path. A count on
 Board's page that shows a restart with many tabs hurting a server. A

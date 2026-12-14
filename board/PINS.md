@@ -154,9 +154,9 @@ there.
 Keep the rows in `pin_signals`. Deleting the newest row hands its number
 out again, and a restored backup can number its signals again from below.
 A running process remembers the highest number it has read and asks only
-for higher ones. A signal saved at or below that number is never relayed by
-that process. So restart every server process after deleting rows, as after
-restoring a backup.
+for higher ones. Unless the process notices and starts over, as below, it never relays a
+signal saved at or below that number. So restart every server process after
+deleting rows, as after restoring a backup.
 
 A process left running notices in one case only. After about a minute with
 nothing to relay, its reading stream looks at the newest number. If that is

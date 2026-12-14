@@ -24,8 +24,8 @@ are at the end of this page.
 it should have failed and had counted saves as crossed that ran two
 seconds apart. Both are fixed and each fix has a control. Tram had
 already changed both faults the finding reported, which the handoff did
-not know. Board's code lost no signal and leaked nothing in either
-review. Its nine small defects were [answered in pull request 3](#what-was-done-about-the-app-code).
+not know. Board's code lost no signal and leaked nothing in any of
+the three reviews. Its nine small defects were [answered in pull request 3](#what-was-done-about-the-app-code).
 
 ## Everything outside the app
 
@@ -78,8 +78,9 @@ Done on `pin/tram-head` in a commit of its own, after the pin move, so
 that a changed number belongs to one or the other. An AI coding agent
 wrote the change to a brief from the Lead. The Lead read the diff, ran
 Board's checks on the result and counted the page's requests in a
-browser. A second blind reviewer then read the whole branch.
-[Its report](pr3/report.txt) is saved as it arrived.
+browser. A third blind reviewer then read the whole branch.
+[Its report](pr3/report.txt) is saved as it arrived, and
+[its points are answered below](#the-blind-review-of-pull-request-3).
 
 | # | Done | Shown by |
 | --- | --- | --- |
@@ -87,18 +88,19 @@ browser. A second blind reviewer then read the whole branch.
 | F2 | The reviewer's converge test is in Board's tests, with a new one where a second stream opens between a save through the other process and its relay. | Three relays made wrong on purpose. Resetting on every new stream: the converge test lost 6 of 30 rounds and the new test failed. Never resetting: the new test failed on a signal that should not have come. A delayed first read: the new test failed. The real code: 0 lost of 30. |
 | F3 | A stream that closes, and a plain check whose tab closed mid-request, return no error. A session lookup that fails while the tab is still there is still returned and logged. | Before, a test that closes streams early logged 149 `controller error` lines and a test that cuts plain checks short logged 50, 156 and 194 in three runs. After, none. No such line in a full quiet run. |
 | F4 | When saving a signal fails after a rename or a move, the accounts are read without the save and this process's tabs are told. | The reviewer's test, with every insert into `pin_signals` made to fail. Before: both tabs heard nothing in 2 s. After: both got the signal. |
-| F5 | After 30 reads in a row that find nothing, about once a minute, the reading stream checks whether the newest signal number is below the highest one it has seen. If it is, it logs a line and starts over. Once the newest number has reached that one again it notices nothing, and a signal numbered at or below it is never relayed. The guide says to keep the rows and to restart every process after deleting rows or restoring a backup. | The reviewer's test, which deletes the rows under a connected tab. Before: nothing in 5 s. After: the signal arrives and the line is logged. It costs one more statement a minute on a process with a tab. The second blind reviewer showed two cases the look back misses, with [two tests](pr3/zz_pr3_test.go) that fail. With only the newest row deleted, the next rename did not reach the tab on the other process in 15 s and nothing was logged ([output](pr3/out/zz-newest.txt)). With every row deleted and the old number passed again before the look back, a rename saved in between did not reach it in 45 s ([output](pr3/out/zz-own.txt)). At the real two-second pace the tested case holds: the signal arrived after 60.0 s and the line was logged once ([output](pr3/out/zz-slow.txt)). |
-| F6 | Returning to the tab and coming back online open the socket and arm the three-second timer in place of an immediate check. The socket's first signal starts the check. Since the second blind review, if that socket closes without opening, the close starts the check at once. Submitting a form from the page stops its checks until the page leaves. | The reviewer's own browser script, [browser4.py](pr3/lead-runs/browser4.py), run by the Lead on the build before and after, six times each. Its printed counts were not saved. Return to the tab: 2 version reads before, 1 after. The page's own Unpin: 2 before, 1 after. The second blind reviewer's [pagecount.py](pr3/pagecount.py) counted the same in six rounds each, and its output is saved: [before](pr3/out/f6-before.txt), [after](pr3/out/f6-head.txt). It also found what the fix cost a tab whose socket cannot open. With every socket refused, a title saved while the tab was hidden showed 0.04 to 0.08 s after the return before the fix ([output](pr3/out/blocked-before.txt)) and 3.01 to 3.06 s after it ([output](pr3/out/blocked-head.txt)), five rounds each. With the check made at once when the socket closes without opening, it showed after 0.03 to 0.09 s ([output](pr3/after/blocked-after.txt)). A return with a socket that opens still read the version once, and so did the page's own Unpin ([output](pr3/after/f6-after.txt)). |
+| F5 | After 30 reads in a row that find nothing, about once a minute, the reading stream checks whether the newest signal number is below the highest one it has seen. If it is, it logs a line and starts over. Once the newest number has reached that one again it notices nothing, and a signal numbered at or below it is never relayed. The guide says to keep the rows and to restart every process after deleting rows or restoring a backup. | The reviewer's test, which deletes the rows under a connected tab. Before: nothing in 5 s. After: the signal arrives and the line is logged. It costs one more statement a minute on a process with a tab. The blind reviewer of pull request 3 showed two cases the look back misses, with [two tests](pr3/zz_pr3_test.go) that fail. With only the newest row deleted, the next rename did not reach the tab on the other process in 15 s and nothing was logged ([output](pr3/out/zz-newest.txt)). With every row deleted and the old number passed again before the look back, a rename saved in between did not reach it in 45 s ([output](pr3/out/zz-own.txt)). At the real two-second pace the tested case holds: the signal arrived after 60.0 s and the line was logged once ([output](pr3/out/zz-slow.txt)). |
+| F6 | Returning to the tab and coming back online open the socket and arm the three-second timer in place of an immediate check. The socket's first signal starts the check. Since the blind review of pull request 3, if that socket closes without opening, the close starts the check at once. Submitting a form from the page stops its checks for three seconds. If the page is still there then, as after a cancelled submission, it starts over. | The reviewer's own browser script, [browser4.py](pr3/lead-runs/browser4.py), run by the Lead on the build before and after, six times each. Its printed counts were not saved. Return to the tab: 2 version reads before, 1 after. The page's own Unpin: 2 before, 1 after. The blind reviewer of pull request 3 wrote [pagecount.py](pr3/pagecount.py), which counted the same in six rounds each, and its output is saved: [before](pr3/out/f6-before.txt), [after](pr3/out/f6-head.txt). It also found what the fix cost a tab whose socket cannot open. With every socket refused, a title saved while the tab was hidden showed 0.04 to 0.08 s after the return before the fix ([output](pr3/out/blocked-before.txt)) and 3.01 to 3.06 s after it ([output](pr3/out/blocked-head.txt)), five rounds each. With the check made at once when the socket closes without opening, it showed after 0.03 to 0.09 s ([output](pr3/after/blocked-after.txt)). A return with a socket that opens still read the version once, and so did the page's own Unpin ([output](pr3/after/f6-after.txt)). |
 | F7 | The guide says the older build serves a migrated database and that its `migrate` command exits 1 there. | The older build's `migrate` was run on a migrated database: the message and exit status 1. |
 | F8 | The guide says a fixed message with no data. | Read. |
-| F9 | The reconnect wait got a random part. It was first drawn from half the old wait up to the old wait, with the same eight-second ceiling. The second blind reviewer showed that a failing socket was then retried sooner. The wait is now the old one plus a random part of up to as much again: a quarter to half a second at first, doubling, 8 to 16 s at the ceiling. | Counted on Board's own page with the second blind reviewer's [pagecount.py](pr3/pagecount.py), one run each. The dropping-socket check counts Tram's element on `/cards` and not this page, so it could not show the change. Each socket dropped after 0.3 s, in 20 s: 7 sockets and 17 version reads with no random part ([output](pr3/out/f9-drop-before.txt)), 8 and 19 with the first random wait ([output](pr3/out/f9-drop-head.txt)), 6 and 15 with the wait drawn upward ([output](pr3/after/f9-drop-after.txt)). Each socket refused, in 20 s: 7 sockets, then 8, then 6, with 6 version reads each time ([first](pr3/out/f9-refuse-before.txt), [second](pr3/out/f9-refuse-head.txt), [third](pr3/after/f9-refuse-after.txt)). Refused for 40 s: 11 sockets with the first random wait ([output](pr3/out/f9-refuse-head-40.txt)) and 8 with the wait drawn upward, the two longest waits 13.82 and 10.98 s ([output](pr3/after/f9-refuse-after-40.txt)). Twelve tabs with the line cut for 1.5 s: their first reconnects after it came back were spread over 0.126 s, then 1.785 s, then 1.045 s ([first](pr3/out/storm15-before.txt), [second](pr3/out/storm15-head.txt), [third](pr3/after/storm15-after.txt)). With the line back at once: 0.128 s, 0.127 s and 0.218 s ([first](pr3/out/storm0-before.txt), [second](pr3/out/storm0-head.txt), [third](pr3/after/storm0-after.txt)). On every build all 12 tabs began a version read within 100 ms of each other when the line was cut. |
+| F9 | The reconnect wait got a random part. It was first drawn from half the old wait up to the old wait, with the same eight-second ceiling. The blind reviewer of pull request 3 showed that a failing socket was then retried sooner. The wait is now the old one plus a random part of up to as much again: a quarter to half a second at first, doubling, 8 to 16 s at the ceiling. | Counted on Board's own page with that reviewer's [pagecount.py](pr3/pagecount.py), one run each. The dropping-socket check counts Tram's element on `/cards` and not this page, so it could not show the change. Each socket dropped after 0.3 s, in 20 s: 7 sockets and 17 version reads with no random part ([output](pr3/out/f9-drop-before.txt)), 8 and 19 with the first random wait ([output](pr3/out/f9-drop-head.txt)), 6 and 15 with the wait drawn upward ([output](pr3/after/f9-drop-after.txt)). Each socket refused, in 20 s: 7 sockets, then 8, then 6, with 6 version reads each time ([first](pr3/out/f9-refuse-before.txt), [second](pr3/out/f9-refuse-head.txt), [third](pr3/after/f9-refuse-after.txt)). Refused for 40 s: 11 sockets with the first random wait ([output](pr3/out/f9-refuse-head-40.txt)) and 8 with the wait drawn upward, the two longest waits 13.82 and 10.98 s ([output](pr3/after/f9-refuse-after-40.txt)). Twelve tabs with the line cut for 1.5 s: their first reconnects after it came back were spread over 0.126 s, then 1.785 s, then 1.045 s ([first](pr3/out/storm15-before.txt), [second](pr3/out/storm15-head.txt), [third](pr3/after/storm15-after.txt)). With the line back at once: 0.128 s, 0.127 s and 0.218 s ([first](pr3/out/storm0-before.txt), [second](pr3/out/storm0-head.txt), [third](pr3/after/storm0-after.txt)). On every build all 12 tabs began a version read within 100 ms of each other when the line was cut. |
 
 After the fixes the whole quiet run ended inside every budget on the
-agent's machine and on the hosted check: 9 of 9 edits through the
+agent's machine and on the hosted check, which the Lead read on the
+pull request and whose log is not kept: 9 of 9 edits through the
 other process with the slowest 1.95 s, and 18 of 18 saves aimed after
 a relay read with the slowest 2.06 s. The control with a deaf reader
-ended outside observations 4, 7 and 8, as it must. The second blind
-reviewer ran the look back at its real two-second pace in the app's
+ended outside observations 4, 7 and 8, as it must. The blind reviewer
+of pull request 3 ran the look back at its real two-second pace in the app's
 test harness, and the signal arrived after 60.0 s. Not checked: the
 look back on a deployed server, the reconnect waits with more than 12
 tabs or in more than one run, and any of this on PostgreSQL.
@@ -145,11 +147,16 @@ are saved too. What the Lead decided, before any change was made, is
 **What it found.** No lost signal on an ordinary path. No private
 title or signal reaching a signed-out or removed reader. No error
 page. No run outside a budget. It rebuilt the pin-move commit byte
-for byte from the two saved patches. It made each of the code
-review's fixes wrong on purpose and watched the proving test fail. It
+for byte from the two saved patches. It made the fixes of F2 to F5
+wrong on purpose and watched their tests fail, all but one clause of
+F3, and ran F1's test on the app from before the fix. It counted F6
+in a browser and ran F7 by hand. It
 repeated the whole quiet run, the deaf control, the old-app control
 and both replays, and showed request U10 with Tram alone on both pins.
-Then it listed seven low points. All seven were accepted.
+Then it listed seven low points. The Lead took every one as true.
+Five were acted on in full and a sixth, the record, in ten parts. Of
+the three notes in point 7 one was fixed and two were left as they
+are, with reasons.
 
 | # | The reviewer's point | What the Lead did | Shown by |
 | --- | --- | --- | --- |
@@ -160,14 +167,14 @@ Then it listed seven low points. All seven were accepted.
 | 5 | One clause of the F3 fix was proved by no test. | The clause is removed. It could never decide anything, because the context it tested is the parent of the one tested beside it. The verifier then showed that the guard that stays had no test either: both stream tests passed with the whole guard gone. Board has one now, a tab that leaves while its stream is reading the signals. | With the clause gone the two older tests pass 20 runs each. With the whole guard gone the new test fails [20 of 20](pr3/after/repair-c3x-new-test.txt), and again on one CPU and beside four busy loops. With the guard it passes 20 of 20 each way. |
 | 6a | The handoff said Tram "now says MySQL is first class". | Already corrected at `d98e386`, before the report arrived. The writer read Tram's words at the pin again and changed nothing. | Read. |
 | 6b | The handoff's opening and one State line read as if finished work were still ahead. | Reworded. | Read. |
-| 6c | This page said the nine defects waited for the next pull request, and that a second blind reviewer had read the branch when none had. | The first sentence now says where they were answered. The second is true now and links the report. | Read. |
+| 6c | This page said the nine defects waited for the next pull request, and that a blind reviewer had read the whole branch when none had. | The first sentence now says where they were answered. The second is true now and links the report. | Read. |
 | 6d | Row F6 cited a browser script that was not in the repository. | [The script](pr3/lead-runs/browser4.py) is saved. Its printed counts were not kept. The third reviewer's [own program](pr3/pagecount.py) counted the same and its output is saved. | Row F6 above. |
 | 6e | "Three sightings" of the abandoned request were two, and the same log line from another cause. | Corrected in the ledger and the observations. The log keeps its entry and has a dated correction under it. | Read. |
 | 6f | "Nobody has recorded the line on the old pin." Both maintainers' reports had. | Corrected the same two ways. | [Report A](../reports/a-second.txt) line 99, [report B](../reports/b-second.txt) line 122. |
 | 6g | Refused sockets at the new pin were recorded as 6. The reviewer counted 7. | The observations and the baselines say 6 or 7. The message of `2c4ef8b` says 6 and cannot change. | [The reviewer's count](pr3/out/flap-head.txt). |
-| 6h | Runs the record leaned on were saved nowhere. | Saved under [lead-runs](pr3/lead-runs/): the patch that made the logging copy of Board, its ten runs, the twenty repeats, the 700-round program and the hosted Board job's two logs. The scratch folder's path is written `$S` in them. Not saved, and said so where cited: the printed count of the 700 rounds, and every other hosted log. [Baselines](../../../BASELINES.md#results-we-rely-on) now says what "the hosted check" means there. | [The observations](../observations.md#board-on-the-new-pin) link each file. |
+| 6h | Runs the record leaned on were saved nowhere. | Saved under [lead-runs](pr3/lead-runs/): the patch that made the logging copy of Board, its ten runs, the twenty repeats, the 700-round program and the hosted Board job's two logs. The scratch folder's path is written `$S` in them. Not saved, and said so where cited: the printed count of the 700 rounds, and every other hosted log. [Baselines](../../../BASELINES.md#results-we-rely-on) now says what "the hosted check" means there. | [The observations](../observations.md#board-on-the-new-pin) link the file that holds each claim. The other whole runs are in the same folder. |
 | 6i | The pin move also added a line to `board/.gitattributes`, listed nowhere, and the patch called "one setting" has two hunks. | The observations, the baselines and the handoff list the line. | Read. |
-| 6j | "The look back is the one number that moved." Others had. | The sentence now names every number that moved, with the two this review found. | [The table](../observations.md#after-the-second-blind-review). |
+| 6j | "The look back is the one number that moved." Others had. | The sentence now names every number that moved, with the two this review found. | [The sentence](../observations.md#after-the-code-reviews-fixes) and [the counts it adds](../observations.md#after-the-blind-review-of-pull-request-3). |
 | 7a | A second submission within three seconds let the first one's timer restart listening early. | Fixed. A submission clears the earlier timer. | Two cancelled submissions 2 s apart, three rounds: the next socket came [1.0 s](pr3/after/resubmit-before.txt) after the second before, [3.0 s](pr3/after/resubmit-after.txt) now, and 1.0 s again [with the change undone](pr3/verify/c4-resubmit-undone.txt). |
 | 7b | After the handshake every error but a failed session lookup is dropped, a failed write to a tab that is still there among them. | No change. A failed write cannot be told from a tab that left. The socket closes either way and the page's close handler checks and reconnects. A log line here would be the noise F3 removed. The gap underneath is request U10. | Read only, by the reviewer and by the Lead. |
 | 7c | A handshake in flight when the server is told to stop now gets an empty 200 where it got a 500. | No change. The handshake fails either way and the page tries again. Recorded here as a known difference. | Read only. |
@@ -188,7 +195,8 @@ as it arrived.
   named.
 * **A verifier** of that second kind was given the fixer's claims and
   told to show where they were false. It undid each change alone in a
-  copy and ran the count that should move. Three held. For point 5 it
+  copy and ran the count that should move. For three the count went
+  back. The fourth, the removed clause, has no count that can move. For point 5 it
   showed the Lead's own brief was wrong: the brief said a test proved
   the guard that stays, and none did. [Its programs and output](pr3/verify/).
 * **A second fixer**, given the first one's return and the verifier's,
@@ -197,6 +205,11 @@ as it arrived.
 * **A writer** applied the decisions to the pages, taking each number
   from a saved file. The Lead then wrote this section, the handoff and
   the log entry.
+* **Two critics** of the second kind then read the answers against
+  the report, the saved output, the code and the handoff, from a clean
+  clone. They named 27 places, some twice. All but two were changed.
+  The two came from how the Lead made their clone, which [the log](../../../LOG.md)
+  explains. [Their briefs](pr3/critics-briefs.txt) and [what they returned](pr3/critics-returns.txt).
 
 After the changes the whole quiet run ended [inside every budget](pr3/after/measure-full.txt):
 1 list read, 1 session lookup, 30 relay reads and one look back in a
