@@ -143,7 +143,9 @@ invitation trial and goes to `main` through a pull request with a
 blind review. If you arrive and that branch is on the remote and not
 merged, read its pull request: the review's report and the Lead's
 answers are in comments there and under `trials/invite/reviews` once
-they exist. Everything the trial's agents worked in was outside this
+they exist. Pull request 7 is that one, and [the page on its
+review](trials/invite/reviews/pr7/README.md) says where the answers
+stand. Everything the trial's agents worked in was outside this
 repository. [One page](trials/invite/rebuild.md) makes it again.
 
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
