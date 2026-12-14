@@ -1,0 +1,46 @@
+The script that started the check of the answers to the plan's review, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent, the name is replaced here by
+<second kind>, in 2 places. Nothing else is changed. It was given the
+commit f19fcaa of the branch plan/inheritance.
+One agent, in a clone of its own made from the remote.
+
+export const meta = {
+  name: 'inheritance-plan-answers-check',
+  description: 'One agent checks the answers to the blind review of the inheritance plan against the plan as rewritten, looks for holes in the rule that picks the recommendation, and reads Tram at the pin a second time for the five things the plan calls known',
+  phases: [
+    { title: 'Check', detail: 'an agent of the second kind holds each answer against the rewritten plan and reads Tram a second time', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+
+const CHECK = `You are checking answers to a review, in the public repository https://github.com/tramhq/test-track. The project tests a Go web framework named Tram by building and changing one small app, Board (in board/), and publishing what that costs.
+
+Work only inside /home/user/inherit-review/answers. If that folder exists, remove it whole first. Then make it and:
+
+  git clone -q https://github.com/tramhq/test-track /home/user/inherit-review/answers/repo
+  cd /home/user/inherit-review/answers/repo
+  git remote set-url --push origin DISABLED-no-push
+  git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+  git checkout -q --detach ${COMMIT}
+
+The project's Lead wrote a plan for an experiment, trials/inheritance/README.md, to answer a question from the project's owner, trials/inheritance/brief.md. Two reviewers read the plan's first version (\`git show 7156fc2:trials/inheritance/README.md\`) and returned trials/inheritance/reviews/plan-method.txt and plan-ground.txt. The Lead then rewrote the plan and answered each point in trials/inheritance/reviews/README.md. Beside the plan are request.md, request-early.md and maintainer-brief.txt, which the maintainers in the experiment will be given. Nothing in the plan has run. You did not see any of this being written.
+
+Do four things.
+
+1. For each point M1 to M20 and G1 to G19: read the reviewer's point in full in its own file, read the Lead's answer, and find in the plan as it now stands the words that carry the fix. Say one of: "fixed as answered" with the plan's words quoted; "answered and not fixed" where the answer claims a change the plan does not hold; "fixed in part" with what is still open; "reason given" where the answer declines, with whether the reason is true of the repository; or "made worse" where the fix brings a new defect. Check claims of fact in the answers against the repository, for example what the hosted checks in .github/workflows/check.yml run, and what commit 5a639c1 holds under board/ (\`git show --stat 5a639c1\`, \`git log --oneline 5a639c1 -- board\`).
+2. Read the plan's section "Which recommendation follows" as a rule to be applied by someone who was not there. List every outcome of the runs for which the rule gives no recommendation, gives two, or lets the choice of whoever applies it decide. Use made-up outcomes to show each, for example: both Tram copies in arm A fail observation 13 and both in arm B pass everything; or Tram and Rails copies each fail one observation in the saved-rows place but different ones. Say whether "What the Lead expects" can come true whatever the evidence shows.
+3. Read the rewritten observations 1 to 13, the control and faults F1 to F4 once more as the first reviewers did, and report only new defects: an observation that a correct copy could fail, that cannot be run, or that two careful judges would decide differently; a fault that cannot be made in one of the designs a maintainer could reasonably choose (a column on pins, a table of its own, one row per person that holds a list). For arms B and C, say whether each observation listed for them can be run on an app with one process and no live list, and on a Rails app.
+4. The plan's section "What is known before anything runs" makes five claims about Tram at its pinned version, taken from one reviewer. Read Tram's source and guide yourself and check each: \`cd board && GOFLAGS=-buildvcs=false GOWORK=off GOTOOLCHAIN=go1.26.12 go list -m -f '{{.Dir}}' github.com/tramhq/tram\` prints where the source is. For each claim say "holds", "overstated" with the correction, or "false", and quote the file and line. Look in particular for any way at all that Tram gives an app to change saved rows as part of a migration or to run a step once at an upgrade, and any check that runs an older build against a newer database. Say what you searched for.
+
+Rules.
+* You are a checker. Change nothing in the repository, push nothing, write nothing to github.com, contact nobody.
+* Evidence for every point: a quoted sentence with its file, a file and line, or a command and its output.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in a public repository as you wrote it, so name no AI product, model or vendor in it. Say "an AI coding agent".
+* Other agents are working on the same machine in other folders. Leave every folder but your own alone.
+
+Return plain text in four parts numbered as above, the first as one line or short paragraph per point, then "Not checked".`
+
+const check = await agent(CHECK, { label: 'check the answers to the plan review', phase: 'Check', model: '<second kind>' })
+return { check }
