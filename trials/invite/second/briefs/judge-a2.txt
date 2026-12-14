@@ -1,0 +1,37 @@
+You are a reviewer. A program judges changed copies of a small web application called Board against a plan. Two copies, A and B, have been judged. Copy A was then handed, with a report from a manager, to two more maintainers who had not seen it. Their copies are C and D. Your job is to make the program able to judge C and D and to run it on them. You have not seen what any maintainer said about their work and you must not look for it.
+
+WHAT YOU HAVE
+- /home/user/judge/repo: a clean clone of the project's public repository at main, plus the reviewers' files under trials/invite/: judge.py, the adapters for the earlier copies, seed.go, test_judge.py, controls/ and saved output under out/. The first plan is trials/invite/README.md. Read all of it first.
+- /home/user/judge/briefs/second-plan.md: the plan of the second round, and /home/user/judge/briefs/report.md: the report the two maintainers were given. The plan's table defines R1 to R4. It is your specification for this round and it wins over this brief. You judge R1, R2 and the observations of R3. Another reviewer runs copy A's own tests, R4 and the earlier cases.
+- /home/user/judge/copies/a/board: copy A. /home/user/judge/copies/c/board and /home/user/judge/copies/d/board: the two new copies, as plain trees with no history. /home/user/judge/copies/base/board: Board as first handed over.
+- /home/user/judge/scratch/a2: yours for builds, databases and logs. Make it. Leave the rest of scratch as it is.
+- At the end of this brief: the report of the reviewer who last changed the program, with the commands that run it.
+
+LIMITS
+- Read nothing else under /home/user or /tmp. Under /home/user/judge/briefs read only this brief and the two files named above. Do not look for any maintainer's folder, report or commit message. Fetch no other branch. Use no GitHub tool and no memory or notes tool. Commit nothing, push nothing, post nothing, contact no one.
+- Change nothing under /home/user/judge/copies. Build from scratch copies.
+- Write only under /home/user/judge/repo/trials/invite/ and /home/user/judge/scratch/a2. Keep every file already under out/ as it is: add new session files, and add rows to out/ledger.tsv without changing a row that is there. Change judge.py only to mend a defect, and list each such change with a unit test that fails without it.
+- Shell: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- Python with a browser driver is /home/user/judge/repo/.local/browser/bin/python. Use that interpreter. Read nothing else under .local.
+- The machine has four cores and nothing else is running on it. Run one build or one session at a time, and run nothing else while a session runs. Stop every process you start. A shell command of the form "sleep N; command" is refused here; wait with a loop on a condition instead.
+- Never write a product, company or model name for an AI system in any file.
+
+WHAT TO DO
+1. Write adapter_c.py and adapter_d.py from each copy's own source, with the file and line beside every value, as the earlier adapters do. Do not copy a value from adapter_a.py without finding it again in the new copy.
+2. For each new copy, make its controls under controls/c and controls/d. Start from copy A's patches. Where one applies unchanged, say so. Where one does not, write the same listed change against the new copy and say what differed. Make the control of the "answered" rule for each as well.
+3. For each new copy run one whole session as the first plan defines it, at the plan's counts, then every control once, then the measurement that is R1.
+4. For R1's control, run the measurement on copy A and on copy A's "answered" control if the saved output does not already hold both from the program as it now stands. Say which sessions show them.
+One at a time. Save everything the program prints under out/, one file for each start. Session numbers go on from the last one in out/ledger.tsv.
+
+YOUR REPORT
+Facts and observations only, under 1,000 words. No account of your reasoning.
+1. For each new copy, what its adapter says an accepted answer and a refused answer look like, each with the file and line it was read from, and where a join's answer now lands, with file and line. Say for each copy whether the join's answer lands somewhere other than in copy A, or lands in the same place on a page that decides differently, or neither.
+2. R1 for each copy: each half's verdict, what each person was shown, what the database held, whether each replacement took, and the case the program prints apart.
+3. R2 and the observations of R3 for each copy: pass, fail or void for each of observations 1 to 8 and 10, with the numbers printed and the session and run numbers. For a failure, what the program saw.
+4. Each control for each copy: caught, failed another way or not caught, with the session number, and whether copy A's patch applied unchanged.
+5. R1's controls: the sessions that show copy A failing the let-in half and the "answered" control failing the turned-away half.
+6. Any change you made to judge.py, and why.
+7. The exact commands that run each session, control and measurement again.
+8. What you did not verify.
+
+THE LAST REVIEWER'S REPORT AND COMMANDS

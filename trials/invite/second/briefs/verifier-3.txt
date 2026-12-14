@@ -1,0 +1,37 @@
+You are checking three reviewers' work. A program judges changed copies of a small web application called Board. One reviewer changed the program on four points and ran copies A and B again. A second wrote what the program needs to judge two new copies, C and D, and ran it on them. A third ran the new copies' tests against the copy they came from. Assume at least one of their verdicts is wrong, and find which. You have not seen what any maintainer said about their work and you must not look for it.
+
+WHAT YOU HAVE
+- /home/user/judge/repo: a clean clone of the project's public repository at main, plus the reviewers' files under trials/invite/: judge.py, the adapters, test_judge.py, controls/ and saved output under out/. The first plan is trials/invite/README.md.
+- /home/user/judge/briefs/second-plan.md: the plan of the second round, whose table defines R1 to R4, and /home/user/judge/briefs/report.md: the report the two maintainers of C and D were given.
+- /home/user/judge/copies/base/board and /home/user/judge/copies/{a,b,c,d}/board: Board as first handed over and the four copies, as plain trees.
+- /home/user/judge/scratch/verify-3: yours. Make it. Leave the rest of scratch as it is.
+- /home/user/judge/briefs/ledger-second.tsv: the ledger as it stood before these three reviewers started. /home/user/judge/briefs/checker-2-report.txt: the report of the checker before you.
+- At the end of this brief: the three reviewers' reports and commands.
+
+LIMITS
+- Read nothing else under /home/user or /tmp. Under /home/user/judge/briefs read only this brief and the four files named above. Use no GitHub tool and no memory or notes tool. Commit nothing, push nothing, post nothing, contact no one.
+- Change nothing under /home/user/judge/copies. Change nothing under /home/user/judge/repo except to add files under trials/invite/out/verify-3/. If you need a changed program, copy it to your scratch folder and change the copy.
+- Shell: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- Python with a browser driver is /home/user/judge/repo/.local/browser/bin/python.
+- The machine has four cores and nothing else is running on it. Run one build or one session at a time, and nothing else while a session runs. Stop every process you start. A shell command of the form "sleep N; command" is refused here; wait with a loop on a condition instead.
+- Never write a product, company or model name for an AI system in any file.
+
+WHAT TO DO
+1. The four program changes of the first reviewer: for each, say with file and line whether it is there, and name what would still get through. Run the unit tests. Undo two of the four in a scratch copy of the program and say what then fails.
+2. The adapters for C and D: compare what each says an accepted answer and a refused answer look like with the copy's own views and controllers. Could a page that tells a member they were turned away be read as accepted, or a page that tells a person who was turned away that they are in be read as refused? Give file and line.
+3. R1: run the measurement again on C and on D with `--out` and `--scratch` pointing into your own folders, and compare with the saved sessions. Then make one faulty copy from each of C and D that puts back what the report complains of, by undoing as little of that maintainer's change as you can, list the lines, and say whether the let-in half then fails.
+4. R4: for the copy whose R4 verdict you trust least, repeat it yourself from the trees: lay the new or changed test files over copy A's code, and say whether they compile, which tests fail there, how often in twenty, and for what reason.
+5. The ledger: every row after those in ledger-second.tsv, against the session file it names. List every row whose verdict does not follow from its file. Check the ledger still begins with exactly the lines of ledger-second.tsv.
+6. One more thing a person could still be misled by in C or in D that neither plan's rules look at, if you can find one by reading the copy. Say what, with file and line, and whether you ran it.
+
+YOUR REPORT
+Facts and observations only, under 900 words. No account of your reasoning.
+1. The four changes, one line each.
+2. The adapters: sound, or what is misread.
+3. R1 reruns against the saved sessions, and your two faulty copies.
+4. R4 repeated: the same verdict or not.
+5. Ledger rows that do not follow, or "none".
+6. What else could mislead a person, or "found nothing".
+7. What you did not verify.
+
+THE THREE REVIEWERS' REPORTS AND COMMANDS
