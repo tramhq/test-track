@@ -89,3 +89,28 @@ jobs:
           CHROME="$(command -v google-chrome)"
           export CHROME
           "$RUNNER_TEMP/browser/bin/python" trials/pins/history.py
+
+  quiet:
+    name: A quiet list on two server processes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GOWORK: 'off'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: board/go.sum
+      - name: Count the database work of an open list and time edits across two processes
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser"
+          "$RUNNER_TEMP/browser/bin/python" -m pip install playwright==1.62.0
+          CHROME="$(command -v google-chrome)"
+          export CHROME
+          "$RUNNER_TEMP/browser/bin/python" -m trials.quiet.measure
+      - name: Save through two SQLite connections at the same moment
+        working-directory: board
+        run: go test -count=1 -v ../trials/quiet/crossed_test.go

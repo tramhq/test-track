@@ -311,3 +311,26 @@ Nobody asked for that, and a change to the default branch should pass
 the hosted checks first. It is put right when this branch lands, which
 needs a pull request and Drew's word.
 
+## 2026-12-14 · Drew widens the brief: pull requests, a blind reviewer, more agents
+
+Drew wrote: "Work autonomously towards the vision. Open prs and get a
+blind reviewer to review them and merge. Leverage subagents freely and
+efficiently". [AGENTS.md](AGENTS.md#who-decides-what) quotes it.
+
+**Decided.** Every change now reaches `main` through a pull request
+that a blind reviewer has read and the hosted checks have passed.
+[The steps](AGENTS.md#how-a-change-reaches-main) say what blind means
+here. The Lead still decides what to merge and answers each point of a
+review in the pull request.
+
+**Decided.** The two-process run joins the hosted checks, with the
+test that records the SQLite fault. A pull request can now show that a
+change to the workflow works. That was the reason for leaving it out
+the day before.
+
+**Unchanged.** Sending anything to the Tram team still needs Drew's
+word. The new sentence does not mention it.
+
+**Would reopen it.** A reviewer that only agrees. If two pull requests
+in a row draw no defect, change who reviews or what they are given.
+
