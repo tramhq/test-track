@@ -1,0 +1,192 @@
+Check of the merge block in AGENTS.md (step 6 of "How a change reaches main", lines 64-104) at commit 924193763d81 (SHA-256 repository)
+
+Setup
+- I cloned https://github.com/tramhq/test-track into /home/user/pr9/final/block/repo and checked out 9241937 detached. I set its push URL to DISABLED-no-push. Nothing was pushed to github.com.
+- The GitHub stand-in is /home/user/pr9/final/block/gold.git, a bare SHA-256 repository. Its main is 9241937. It has three branches: feat/one (main plus one commit, 472090d), feat/two (adds newfile.txt and a force-added .local/capture.txt) and feat/three (changes bin/check-handoff).
+- The gh stand-in is /home/user/pr9/final/block/stub/gh. It accepts only `api repos/tramhq/test-track/commits/*/check-runs?per_page=100 --jq <expr>` and runs `jq -r "$4" "$GH_ANSWER"`, so the block's own expression is used.
+- The answers are in /home/user/pr9/final/block/ans/. Each has the shape {total_count, check_runs:[{id,name,head_sha,status,conclusion,...}]} and uses the five job names of .github/workflows/check.yml. The files are success, failure (job 2), running (job 3 in_progress with conclusion null), none, four (one job missing) and page1of101 (total_count 101 with 100 runs, all success).
+- I pulled the block out of the page with /home/user/pr9/final/block/extract.py, which takes the first ```sh fence after "6. Make that merge commit". The result is the same as AGENTS.md lines 65-87 (diff printed nothing). Only <number> and <branch> were replaced.
+- Each case ran in a fresh copy of gold.git with a fresh clone, under /home/user/pr9/final/block/runs/<case>/. Before each run a guard confirmed that the clone's push URL was that copy.
+- Each clone ran the arrival commands from "Arriving with no memory", with a scratch global file (/home/user/pr9/final/block/global.cfg) that holds 0+tester@users.noreply.github.com. The third command pinned that address locally. Locally I also set commit.gpgsign=false and user.useConfigOnly=true. check-handoff passed.
+- Every block run used GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1. /bin/sh is dash. Git is 2.43.0 and jq is 1.7.
+- The helpers are in /home/user/pr9/final/block/lib.sh. Each case's output is in runs/<case>/out.
+- No program I started is still running.
+
+Part 1 and 2: situations
+The fields are: exit status | last line that starts with + | did the stand-in's main move | what the checkout was left on. The checkout starts on main unless a case says otherwise.
+
+a. All checks succeeded: 0 | `+ git checkout -` | moved to 2eb27fe, parents 9241937 472090d | main, behind 2. The trace shows `+ checks=success Pins checker controls` and every name after it.
+
+b. One check failed: 1 | `+ test failure` (dash; the next line is `success = success`) | not moved | main.
+
+c. One check still running: 1 | `+ test null` | not moved | main.
+
+d. No check runs: 1 | `+ test  = success` | not moved | main.
+
+e. Second run after the merge, same checkout as a: 1 | `+ test 0 -gt 0` | stays at 2eb27fe, no second merge | main.
+
+f. main moved after the branch took it in (another clone pushed a commit to main): 1 | `+ git merge-base --is-ancestor refs/remotes/origin/main 472090d...` | only the other commit | main.
+
+g. Uncommitted change to NEXT.md: 1 | `+ test -z  M NEXT.md` | not moved | main, change kept.
+   - g2: an untracked file with status.showUntrackedFiles=no: 0, merged. The file was kept because the branch does not touch it.
+   - v-untr: the same setting, with a hidden untracked newfile.txt that branch feat/two adds: 2 | `+ git merge --no-ff ...` | not moved | no branch at 9241937. The file was kept. Git said "Please move or remove them before you merge."
+
+h. Run from board/: 0 | `+ git checkout -` | moved, one merge | main.
+
+i. Run from a folder outside any checkout: 128 | `+ top=` | not moved | (the clone was untouched).
+
+j. Branch names:
+   - j1, feat/x$(id): 0 | `+ git checkout -` | moved | main. id did not run (0 lines with uid=). The message is "Merge pull request #9 from tramhq/feat/x$(id)".
+   - j2, feat/it's: 2 | no + line | not moved | main. dash said "Syntax error: Unterminated quoted string".
+   - j4, x'$(id)': 128 | `+ head=` | not moved | main. id ran: the trace has `+ id`, then `+ branch=xuid=0(root) gid=0(root) groups=0(root)`.
+   - j3, a name with a space: git check-ref-format rejects it, so no such branch can exist. With 'feat/a b' filled in: 128 | `+ head=` | not moved.
+
+k. Local branch origin/main at HEAD~3, plus a tag origin/feat/one: 0 | `+ git checkout -` | moved to 3af5c6b, parents 9241937 472090d (correct) | main. No "ambiguous" lines.
+
+l. push.followTags=true, with annotated tags on the branch's commit (tagger mara@mail.internal) and on main: 0 | `+ git checkout -` | moved | main. The remote has 0 tags and there is no "new tag" line.
+   - Control l2, the same with the push line `git push origin HEAD:refs/heads/main`: the remote has 1 tag.
+
+m. Push rejected (the gh stand-in in /home/user/pr9/final/block/stub-race pushes another commit to main before it answers): 1 | `+ git push --no-follow-tags origin HEAD:refs/heads/main` | moved only by the other push (92ab6bb) | no branch, at the unpushed merge 631c89d, clean.
+   - `git checkout -` then gave "## main", with a warning that one commit was left behind.
+   - A second run stopped at merge-base.
+   - Following the merge-base bullet (merge origin/main into the branch, push, run again) gave 0 and one merge, first parent 92ab6bb.
+
+n. Joined or piped, with the failure answer:
+   - `( ... ) && echo "NEXT ran"`: sh 0 and bash 0. main moved and "NEXT ran" was printed. The failed check did not stop it.
+   - `( ... ) || echo "block failed"`: sh 0 and bash 0. main moved.
+   - `true && ( ... )`: sh 1 and bash 1. It stopped at the test and main did not move.
+   - `( ... ) | cat`: sh 0 and bash 0. It stopped at the test and main did not move. The status is lost.
+
+o. Interactive shells, with the block followed by `echo "AFTER-BLOCK status=$?"`:
+   - `bash --norc --noprofile -i < paste.txt`: failure printed "AFTER-BLOCK status=1 shell still running" and main did not move. Success printed status=0 and main moved.
+   - `dash -i`: the same results.
+   - Here-document into bash -i, failure: status=1 and the shell survived.
+   - A stop does not close the shell.
+   - Extra: branch feat/it's pasted into bash -i makes the shell keep reading the lines that follow as part of the quoted string (the `>` prompts). It ends with "unexpected EOF while looking for matching `''" and exit 2, and main does not move.
+
+p. bash and dash: under bash, success 0, failure 1 (`+ test 'failure`), running 1 (`+ test 'null`), none 1 (`+ test '' = success`). Under dash, success 0. All of a to d above ran under dash. The behaviour is the same and only the trace quoting differs.
+
+q. Checkout already detached before the run:
+   - q1, detached at HEAD~2 (f0fffa5): 0 | `+ git checkout -` | moved | no branch, back at f0fffa5. `git checkout -` went back to the earlier detached commit, not to a branch.
+   - q2, the same after being on branch work: back at f0fffa5, not work.
+   - q3, a fresh clone with only the clone entry in its reflog: ended on main.
+
+r. 101 runs, where the 101st (absent from the page of 100) failed: 0 | `+ git checkout -` | MOVED | main.
+   - The block sees only .check_runs[] of one page. jq printed total_count 101 against 100 runs. The block never reads total_count, never asks for page 2, and never reads commit statuses.
+
+Other runs:
+- s-sign, commit.gpgsign=true with gpg.program=/bin/false: 128 | `+ git merge --no-ff ...` | not moved | no branch, MERGE_HEAD present, one staged file. `git merge --abort` gave 0 and `git checkout -` gave 0 (back on main). After I turned signing off, a rerun gave 0 and one merge.
+- s-addr, user.email set to an inbox address: 1 | `+ python3 bin/check-handoff` (FAIL 2 handoff problems) | not moved | no branch at the unpushed merge d0bafc0.
+- x-four, four runs with one job missing: 0 and main moved.
+- x-main, branch=main: 1 | `+ test 0 -gt 0`.
+- x-ghfail, the gh stand-in fails: 2 | `+ checks=` | not moved.
+- x-pr8, feat/three makes bin/check-handoff print a marker and exit 0: 0, merged. The marker was printed once, so the PR's copy ran.
+- x-trailer, message with "\n\nMade-with: an invented tool" added: the remote merge message has the trailer after a blank line.
+- x-hook, a post-checkout hook that fails only after the push: exit 1 | `+ git checkout -` | MOVED (0e7126d) | main. A rerun gave 1 at `+ test 0 -gt 0`.
+- w, before and after snapshots of local config, refs/heads, refs/tags and .git entries: the only difference is a new ORIG_HEAD. The local tag mytag and branch keep did not change, and the stash is empty.
+
+Part 3: the 12 points of merge.txt
+1. Ambiguous origin/main: BUILT AS DECIDED. Line 74 is `main=refs/remotes/origin/main` and line 75 uses `refs/remotes/origin/$branch`. Run k gave the correct parents and no ambiguity warnings.
+2. followTags: BUILT AS DECIDED. Line 84 is `--no-follow-tags`. Run l pushed 0 tags; control l2 pushed 1. Line 53 states that the check reads no tag.
+3. Checks: THE PAGE CLAIMS MORE THAN THE BUILD DOES.
+   - What was decided is built: per_page=100 (line 78), the checks variable with conclusion and name (the trace shows the names in a and p-bash-failure), and the test that the only conclusion is success (line 79).
+   - Line 94 says it "passes only when every check run on the branch's last commit succeeded". Run r passes with a failed 101st run, and the page does not mention the 100 limit. Commit statuses are not read and not mentioned.
+   - The expected-name list is not built, as decided. x-four shows the effect.
+4. Start at the top; what a stop leaves: BUILT AS DECIDED (lines 70-71 and 95). Run h passes. s-sign shows abort and `checkout -`. The words are incomplete: see Part 6 items 1 and 4.
+5. Nothing that can fail after the push: BUILT AS DECIDED, with one exception.
+   - Local main is not touched (a: main behind 2). The rev-list line is line 76 (e). There is an "is merged" echo, and line 103 comes after the block.
+   - The exception: `git checkout -` still runs after the push and can fail. x-hook gave exit 1 after main moved.
+6. Ignored file: BUILT AS DECIDED (line 96). v-ign shows .local/capture.txt gone after the run, and the run's output never named it.
+7. Branch quoting: BUILT AS DECIDED (line 68 and "keep the quotes" on line 90). j1 is safe. The fix is partial: a name holding ' breaks the block (j2), or runs code (j4).
+8. The PR's own check runs: BUILT AS DECIDED (line 97). Run x-pr8 shows the PR's copy running.
+9. Branch already in main: BUILT AS DECIDED. x-main and e stop at `test 0 -gt 0`.
+10. Words: BUILT AS DECIDED. The `+` line, `&&`/`||` and pipe sentences, and what a stop leaves, are all on lines 90 and 95. The checks sentence carries the overclaim of point 3.
+11. Shells: BUILT AS DECIDED (no change). Runs o and p confirm that sh, bash, dash and interactive bash and dash behave the same, and a stop leaves the shell open.
+12. The Lead's stand-in: BUILT AS DECIDED as far as reviews/pr9/lead-standin-2.txt shows. It lists cases K, L, M, N, O, P, F, G and Q, plus others. I did not read lead-standin.sh, as instructed, so I did not confirm that its gh runs the block's expression.
+
+Part 4: sentences under the block (lines 90-98) and line 100
+1. "Fill in the number and the branch, keep the quotes round the branch, and paste the block as it is." TRUE AS SHOWN for $(id) (j1). The quotes do not hold a name containing ' (j2, j4).
+2. "It stops at the first line that fails": TRUE AS SHOWN (b, c, d, f, g, i, j3, m, s-sign, s-addr, x-ghfail).
+3. "and no commit leaves the checkout before its push": TRUE AS SHOWN. s-addr and m left their merges local. The gh call does send the head hash.
+4. "The last line that starts with + is the one that stopped it": TRUE AS SHOWN in every stop. Under bash it is the first line of a multi-line trace (`+ test 'failure`). In x-hook it names `git checkout -` although main had already moved.
+5. "Joined to another command with && or || it no longer stops": TRUE AS SHOWN when the block comes before the operator (n-and1, n-or). With `true && ( ... )` it still stops (n-and2).
+6. "and piped into another program its status is lost": TRUE AS SHOWN (n-pipe: status 0 under sh and bash).
+7. "Never force the push.": an instruction. In m, the rejection needed no force and main stayed intact.
+8. "If your tool ends its commit messages with lines of its own, add them to message after an empty line.": TRUE AS SHOWN (x-trailer).
+9. "The rev-list test stops it when the branch holds nothing that is not in main, as once the pull request is merged.": TRUE AS SHOWN (e, x-main).
+10. "Once the push has moved main, do not run the block again for that pull request.": an instruction. e shows that a rerun stops anyway.
+11. "merge-base stops it when main has moved since the branch last took it in.": TRUE AS SHOWN (f, m second run).
+12. "Merge origin/main into the branch, push, wait for the hosted checks and start again.": TRUE AS SHOWN (m third run). The waiting is not shown because the stand-in answered at once.
+13. "The test after checks passes only when every check run on the branch's last commit succeeded.": FALSE (run r).
+14. "It reads the check runs that exist there and not the ones that should, so a check that never ran goes unnoticed.": TRUE AS SHOWN (x-four).
+15. "A stop can leave a half-made merge, which git merge --abort undoes, and a checkout on no branch, which git checkout - takes back.": TRUE AS SHOWN (s-sign, s-addr, m). It is incomplete: s-pre and u-assume-unchanged, Part 6.
+16. "Then fix what stopped it and run the block again.": TRUE AS SHOWN (the s-sign rerun gave 0 and one merge).
+17. "An ignored file of the checkout is lost when the branch tracks a file of that name.": TRUE AS SHOWN (v-ign).
+18. "That is Git's own rule for an ignored file.": TRUE BY READING.
+19. "bin/check-handoff and its register come from the pull request.": TRUE AS SHOWN for the check (x-pr8). The register was not tried.
+20. "A pull request that changes them changes what this block runs, and its review reads that change.": the first half is TRUE AS SHOWN (x-pr8). The second half is an instruction and NOT SHOWN.
+21. "The hosted checks run once more on main after the push.": TRUE BY READING (check.yml lines 2-4, `push: branches: [main]`). NOT SHOWN on GitHub.
+22. "A failure there is fixed by a new pull request.": an instruction.
+23. Line 100, "To bring a local main up to date afterwards": see Part 5.
+24. Step 6 (line 62), "GitHub then shows the pull request as merged", and the sentence about the merge button: NOT SHOWN, because GitHub is out of reach.
+
+Part 5: the line after the block (`git switch main && git merge --ff-only refs/remotes/origin/main`)
+1. After a (t5a): rc 0. "Fast-forward", then `## main...origin/main`, at the merge 3793850.
+2. Local main with its own commit "My own note on main" (t5b):
+   - The block gave 0 and that commit was not pushed (count 0 on the remote).
+   - The line then gave rc 128, "fatal: Not possible to fast-forward, aborting.", and left `## main...origin/main [ahead 1, behind 2]`. Nothing moved and nothing was lost.
+   - The page says nothing about this case.
+3. By reading: `git switch main` also moves a person who started on another branch onto main.
+
+Part 6: things the block can do that the words do not warn of
+1. Work lost through an assume-unchanged file (u-assume-unchanged; reproduced step by step in u-dbg).
+   - Setup: reviews/pr9/README.md was marked `git update-index --assume-unchanged` and edited locally, so `git status --porcelain` showed 0 lines.
+   - The block passed its clean test. `git merge` said "Your local changes ... would be overwritten by merge ... Aborting" and exited 2.
+   - The local edit was then gone from the file (count 0). In u-dbg the edit was still there after the switch and gone after the failed merge.
+   - With skip-worktree instead, the edit survived (u-skip-worktree). Both runs stopped detached at 9241937.
+2. Code in a branch name runs. A name holding ' closes the quotes: x'$(id)' ran id before any other line (j4). Whether GitHub accepts such a name was not checked.
+3. The PR's own code runs on the merger's machine before the push. x-pr8 shows the PR's bin/check-handoff running. Line 97 says it, but not that it runs with the merger's credentials before the push.
+4. `git checkout -` after an early stop moves the checkout. The words say it "takes back" a checkout on no branch. After a stop before the switch (s-pre: started on main, previously on work, failed check), running it moved the checkout to work. Before any switch in a fresh clone, it has nowhere to go (not run).
+5. Exit 1 after main moved. x-hook: a post-checkout hook made `git checkout -` fail after the push. The echo line had said it was merged, but the exit status and the last + line point to a failure.
+6. Pasting a quoted name into an interactive shell. The shell keeps reading until EOF, and every line typed after it is swallowed into the string (o-quote).
+7. Number and branch are never checked against each other. By reading only: any number goes into the message, and nothing asks GitHub which branch PR #number has.
+8. Things not found:
+   - No setting changed and no local tag or branch moved (w).
+   - No tag was pushed (l).
+   - No commit was pushed whose tree differs from the checked head (the tree test passed in every merge).
+   - The merge commit itself has no check run, but its tree equals the head's tree.
+
+Count of points by verdict
+- BUILT AS DECIDED: 11 (1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+- THE PAGE CLAIMS MORE THAN THE BUILD DOES: 1 (3)
+- BUILT DIFFERENTLY: 0
+- NOT BUILT: 0
+
+Defects to fix before the merge, most serious first
+1. HIGH. A failed check past the first 100 runs lets the merge through, while line 94 says "passes only when every check run ... succeeded" (run r). Today there are 5 jobs, so this needs over 100 runs. The fix is to compare total_count with the runs counted, or to paginate, or else to soften the sentence.
+2. HIGH (narrow trigger). A local edit to an assume-unchanged file is lost when the merge aborts, and the clean test cannot see it (u-assume-unchanged, u-dbg). The trigger is a flag a person set. The words do not mention it.
+3. LOW. A branch name holding ' breaks the block (j2) or runs code (j4). The block could check the name, for example with `git check-ref-format` and a test for a quote, before using it.
+4. LOW. `git checkout -` runs after the push and can fail. Then the exit is 1 with main moved (x-hook), which contradicts "the last + line is the one that stopped it" as a sign of failure.
+5. LOW. The advice to run `git checkout -` after a stop moves the checkout when the stop came before `git switch` (s-pre), and for a run started detached it returns to a detached commit (q1, q2). The words should say which stops leave the checkout on no branch.
+6. NOTE. The line after the block fails with 128 when local main has commits of its own (t5b), and the page gives no next step.
+7. NOTE. Line 90's "Joined ... with && or ||" holds only when the block comes first (n-and2).
+8. NOTE. Pasting a block with an unbalanced quote into a terminal leaves the shell waiting for more input (o-quote).
+9. NOTE. Commit statuses are not read and not mentioned. The number and the branch are not checked against each other.
+
+Not checked
+- GitHub itself. This leaves unknown:
+  - the real check-runs answer for this repository;
+  - whether real gh --jq prints null the same as jq 1.7 (merge.txt says it does; I did not repeat it);
+  - pagination and the order of runs past 100;
+  - whether check runs from re-runs or other apps appear;
+  - whether the push marks the PR merged;
+  - whether GitHub accepts branch names holding $( ) or ';
+  - whether hosted checks run on main after the push;
+  - how a fork as origin behaves (by reading: the checks are asked of tramhq/test-track while fetch and push go to origin).
+- Git other than 2.43.0. zsh, ksh and fish. A real terminal paste: I used stdin and here-documents.
+- pre-push, pre-merge-commit and prepare-commit-msg hooks that change content. Only the post-checkout and pre-push markers in x-hook were tried.
+- Two people merging the same PR at once (covered in merge.txt, not repeated). Submodules. The register bin/addresses-accepted.txt coming from the PR.
+- Signing that succeeds.
+- reviews/pr9/lead-standin.sh, not read as instructed. Only its saved output, lead-standin-2.txt, was read, for its case list.
+
+Memory: the snapshot held no notes. Nothing new learned about the user.

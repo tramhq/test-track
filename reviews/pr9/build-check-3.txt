@@ -1,0 +1,148 @@
+All of C1, C2, C3, C5, C6, C7, C8 and C9 are built in the clone at /home/user/pr9/third/check/repo, branch `build`, commit 395e6f2. C4 got no code. The real history still passes (168 commits read), the tests pass in all three settings, and the breaks script ends with none surviving and none without a match. The replay's outputs held the address 0 times (3 at ac7abb0).
+
+1. Built
+
+Line numbers are for bin/check-handoff at 395e6f2.
+
+- **C1.** Lines 307-309 in `shapes()`. When a name begins with `//` and has `/`, `?` or `#` after the `//`, it is past the sign-in part. The address's name then starts after the last `/ ? # & =`. `addresses()` (lines 334-339) still skips a name that begins with `//`, so only a name standing directly between `//` and the at sign passes.
+  - Items 36-41 and 43 fail.
+  - `https://user@host.tramhq.dev/path`, `ssh://git@host.tramhq.dev/owner/repo.git` and `//mara@mail.internal` pass.
+  - **Different from the page:** the page does not ask for the cut after `&` and `=`. I added it so that the mask covers the address alone (`...u?email=an address&id=3`), and so that a no-reply address in a query passes (`https://x.tramhq.dev/?to=noreply@github.com`).
+  - A sign-in part with a colon (`https://user:word@host.tramhq.dev/`) failed before and fails after. The name runs back only to the colon, so it is `word`, which does not begin with `//`. The mask prints `https://user:an address/`.
+- **C2.** `remote(text, end, name)` at lines 320-328. It needs a colon right after the domain (line 326). Then it returns true when the name is `git`, or when the text after the colon up to the next space ends in `.git` (line 328). Its only caller, `addresses()` (line 337), passes the name.
+  - Items 30-35, 42 and 44-46 fail.
+  - The three remotes the task names pass.
+  - The `scp` copy to `backup.tramhq.dev` now fails; the same copy to `backup.example.test` passes.
+- **C3.** Line 64 (`PLAIN_DIGITS`) and lines 315-316: what follows the at sign is skipped as a version only when its last part begins with an ASCII digit.
+  - Items 47 and 48 fail in a message, in an author name and in user.name.
+  - `pkg@1.2.10`, `golang.org/x/tools@v0.21.0`, `@scope/pkg@1.2.3` and `pkg@1.2.3-beta.1` pass.
+  - Item 20 (`pkg@1.2.rc`) still fails. The page did not require it to pass.
+- **C4.** No code. Items 15 and 16 still fail, as the replay shows.
+- **C5.**
+  - `read()` (lines 84-90) returns empty text for a file it cannot read.
+  - `check_encoding` (lines 143-145) gives that page one line: "<page>: cannot be read. Let the account that runs the check read it." It goes through `say()`, so it is masked.
+  - `main()` (lines 638-647) calls the old body, now `run()` at line 650, and catches every `Exception`.
+  - `stopped()` (lines 625-635) prints one line: "ERROR the check stopped on <kind> in <function>, line <n>. That is a fault of the check, not of the handoff. Tell the Lead." It never prints the error's words, and the program exits 2. The place is the last frame of the traceback inside this file.
+  - Items 79 and 80 print no address because of C3.
+- **C6.** The tests are listed under part 2.
+  - **Different from the page:** M05 got no test. C3 did not rewrite the code M05 breaks (the cut inside `read_domain`).
+  - M07 and M08 change code that C2 replaced; the colon, `.git` and name-is-git tests cover the new code.
+- **C7.** `git()` (line 76) reads with `encoding="utf-8"`. `on_disk()` (lines 79-81) turns a UTF-8 file name into the form the machine's file calls take; it is used at lines 97, 142, 168, 174 and 205, and the heading problem converts back for display. `main()` (lines 640-642) writes its output as UTF-8.
+  - Both cases of item 29 now FAIL under `LC_ALL=C PYTHONUTF8=0`, as they do by default.
+  - **Beyond the page:** the page did not ask for UTF-8 output. Without it, a name in another script stops the check under the C setting. The break "C7 output" shows exit 2 with UnicodeEncodeError.
+- **C8 and C9.** The opening lines (lines 6-22) and the AGENTS.md paragraph are rewritten. Their text is in part 4.
+
+2. Tests
+
+All are in bin/test_check_handoff.py and nothing existing changed. For each, I took the piece out in a copy of bin/, ran that test alone, and put the piece back. In the failure lines below, M stands for the address.
+
+- **test_address_inside_a_link** (C1, items 36-41 and a `?`-only and a `#`-only link)
+  - Without the `//` cut (`if False:`): "AssertionError: 0 != 1 : []" (8 failures).
+  - Without `?`, or without `#`, in the marks: "AssertionError: 0 != 1 : []".
+- **test_address_inside_a_link_in_the_name_the_checkout_would_commit_under** (item 43).
+- **test_sign_in_part_of_a_link_passes.** Cutting every name after `//` gives "Lists differ: ['commit adf714141424 holds an address ...'] != []".
+- **test_mask_inside_a_link_covers_the_address_alone.** Without `&=` in the marks: "'https://lists.tramhq.dev/u?an address&id=3' != '...u?email=an address&id=3'".
+- **test_address_before_a_colon_and_a_path** (items 30-35 and 42, plus `gitte@mail.internal:home/office`). With `"git" in name`: "0 != 1 : []".
+- **test_name_with_an_address_before_a_colon_and_a_path** (items 44-46).
+- **test_remote_needs_a_colon.** Colon test taken out: "AssertionError: 0 != 1 : []" (2 failures).
+- **test_remote_that_signs_in_as_git.** Name-is-git test taken out: "Lists differ: ['commit 5432f0584317 holds an address ...'] != []".
+- **test_remote_whose_path_ends_in_git.** End-in-`.git` test taken out: "Lists differ: ['commit 61d041176e7a holds an address ...'] != []".
+- **test_digit_or_mark_after_an_address** (items 47 and 48)
+  - Begins-with-a-digit test taken out, the old `not last.isalpha()` back: "0 != 1 : []" (5 failures).
+  - Any digit anywhere in the last part: "0 != 1 : []".
+- **test_versions_still_pass.**
+- **test_last_part_that_begins_with_a_digit_of_another_script.** With `last[0].isdigit()`: "0 != 1 : []".
+- **test_output_holds_no_address_after_a_digit** (items 79 and 80).
+- **test_page_that_cannot_be_read** (item 81, with `Path.read_bytes` made to raise PermissionError). With `except OSError` turned into `except ValueError`, in either `read()` or `check_encoding`: "AssertionError: 2 != 1".
+- **test_error_nobody_foresaw**
+  - With the catch narrowed: the test errors with "OSError: cannot open /tmp/.../M". That is the test's own traceback, not the program's output.
+  - With the error's words printed: "...stopped on OSError('cannot open an address') in check, line 613...".
+  - With the place taken from any file: "...in fault, line 910".
+- **test_one_answer_under_any_language_setting**, **test_name_in_another_script_under_the_c_language_setting** and **test_page_named_in_another_script_under_the_c_language_setting** (C7). Each runs the program as its own process under `LC_ALL=C PYTHONUTF8=0`.
+  - Locale reading in `git()`: "0 != 1 : PASS 7 pages, ...".
+  - `on_disk` returning the name unchanged: "0 != 1 : PASS 7 pages, ...".
+  - No UTF-8 output: "Tuples differ: (2, 'ERROR the check stopped on UnicodeEnc...') != (1, 'café.md:3: ...')".
+- **test_things_taken_for_addresses_that_are_not** (C8, items 18, 22, 24) and **test_shapes_that_pass_on_purpose** (C9). These hold the words true; no break was made for them.
+- **M01 test_sign_of_another_script_ends_a_name:** "Lists differ: ['commit 068e8b707231 ...'] != []".
+- **M02 test_mask_starts_after_dots_at_the_front_of_a_domain:** "'link to an addressal leads nowhere.' != 'link to an address leads nowhere.'".
+- **M03 test_mask_stops_where_the_sentence_goes_on_after_a_dot_of_another_script:** "'宛先 an address' != '宛先 an addressに'".
+- **M04 test_hyphen_before_another_script_is_not_part_of_the_domain:** "Lists differ: ['commit 7240a185dc48 ...'] != []". After C3, M04 no longer lets an inbox address pass, so the test also checks `maya@example.test-に`, which M04 makes fail.
+- **M11 test_mask_of_overlapping_shapes:** "'Write to an addressan address now' != 'Write to an address@mail.internal now'".
+- **M15 test_usage_and_inconclusive_go_to_standard_error:** "\"Fail when a fresh Lead could not recover[1472 chars]s.\\n\" != ''".
+- **M16 test_encoding_named_in_a_message_is_not_a_header:** "Lists differ: ['commit 59e8c5f1d1bf ...'] != []".
+- **M21 test_advice_for_an_included_file_whose_path_holds_a_space:** "\"git config --file '/tmp/.../my settings/inc' --replace-all user.email\" not found in ...".
+- **M22 test_advice_for_a_file_the_worktree_settings_include:** "'It is set in /tmp/.../inc, which the worktree settings include. ...' not found in ...".
+- **M23 test_advice_for_a_name_from_the_machine:** "\"Git takes the name from the machine's account. Set one here: git config --replace-all user.name <a name>. ...\" not found in ...".
+- **M28 test_name_read_as_utf8_beside_the_commit_encoding:** "AssertionError: 0 != 1 : []".
+
+reviews/pr9/lead-breaks.py has one entry for each break above, plus a third C3 break. Seven old entries now point at the rewritten code: the version, link part and remote entries, and the D1 remote entries. "D1 remote: a slash only" is now "a slash, as the second round had it". "D1 remote: .git only" was removed, because the C2 name-is-git entry is the same break.
+
+3. Replay (now; each line also gives ac7abb0)
+
+- **Items 15 and 16:** FAIL, exit 1, at ac7abb0 and now.
+- **Item 29:**
+  - 29a (Japanese user.name): FAIL by default. Under the C setting it gave PASS at ac7abb0 and gives FAIL now, exit 1, with "this checkout would commit under a name that holds an address...".
+  - 29b (café.md): FAIL by default. Under the C setting it gave PASS at ac7abb0 and gives FAIL now, exit 1, with "café.md:3: link to plan.md leads nowhere."
+- **Items 30-48:** each gave PASS at ac7abb0 and gives FAIL now, exit 1.
+  - 30-40, 47a, 48a, 48b and 48c: "in its message".
+  - 41, 42, 46 and 47b: "in its author line".
+  - 45: "in its committer line".
+  - 43, 44, 46+ and 47c: "would commit under a name that holds an address".
+- **Item 79:** at ac7abb0 it gave FAIL and printed the address. Now FAIL, exit 1, "n.md:3: link to an address leads nowhere."
+- **Item 80:** at ac7abb0 it gave FAIL and printed the address. Now FAIL, exit 1, "an address/p.md:3: link to x.md leads nowhere."
+- **Item 81:** run as uid 65534 through setpriv, with safe.directory '*'. At ac7abb0 it ended in a traceback with the address. Now FAIL, exit 1, "an address: cannot be read. Let the account that runs the check read it."
+- **Count:** "Outputs above that held the address M: 0". The same script run against a clone at ac7abb0 (/home/user/pr9/third/check/replay-old.out) gave 3.
+- **Earlier rounds:** with commit ids normalised, every line before the third-round section is identical to the run at ac7abb0.
+
+4. The words
+
+**AGENTS.md paragraph** (362 words, was 283; 1.28 times as long):
+
+"[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files, a log out of date order and a finding [the front page](#the-front-page) does not link. It reads every commit under `HEAD` as Git stored it and fails on one whose author or committer address is not a no-reply one, and on a checkout that has pinned no address of its own or would commit with one that is not. Past those two it is a net for the accidents readers have shown it, an address typed into a name, a message or another header, and each reader who looked found others it lets through. The review of a pull request still reads names and messages. Three shapes pass on purpose: a comment in brackets before the at sign, an address made of numbers, and the sign-in part of a link, as in `https://name@host`. A remote passes as `git@host:path`, or under another name when its path ends in `.git`. It also takes some things for addresses that are not, such as `ssh deploy@build.tramhq.dev`, `A@B.transpose()` in code and Make's `$@.part.json`. Each costs a reworded message. It names the commit, the page or the setting and prints no address it recognises, because a hosted check's output is public. It exits 2 when a commit of this history is not in the clone, and when it stops on an error it did not foresee, which it reports in one line without the error's own words. A hosted check makes no commit, so with `GITHUB_ACTIONS=true` it is not asked who it would commit as, and neither is a local run with that variable set. On a pull request it reads one commit more than any clone holds, the merge GitHub makes for the check, and says so if that one fails. It reads commits, not the files in them or what they are named, and it reads no tag. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you."
+
+What shows each sentence true:
+- **Sentence 2 (the list):** the existing tests test_missing_page through test_finding_the_front_page_does_not_link.
+- **Commits and checkout:** test_commit_whose_author_address_reaches_an_inbox, test_commit_whose_committer_address_reaches_an_inbox, test_checkout_with_no_address_of_its_own and test_checkout_pinned_to_an_inbox_address.
+- **Net:** the header, message and name tests, items 30-48 in the replay, and last-check.txt for "found others".
+- **Three shapes:** test_shapes_that_pass_on_purpose and replay D5a-c.
+- **Remote:** the C2 tests.
+- **Things taken for addresses:** test_things_taken_for_addresses_that_are_not.
+- **Prints no address it recognises:** test_a_problem_never_prints_the_address, test_output_never_holds_an_address, test_output_holds_no_address_after_a_digit, test_page_that_cannot_be_read, and the replay count of 0.
+- **Exit 2:** test_history_cut_short_cannot_answer and test_error_nobody_foresaw.
+- **GITHUB_ACTIONS:** test_hosted_check_is_not_asked_who_it_would_commit_as and replay D10.
+- **Pull request merge:** test_merge_github_made_for_a_hosted_check and replay 12.
+
+**Program opening lines** (after "Usage: bin/check-handoff [repository root]"):
+
+"Exit 0 when every check passes, 1 for a broken handoff and 2 when the checkout cannot answer, for example a shallow clone without the cited history. It also exits 2 when it stops on an error it did not foresee. It then prints one line with the kind of error and where in the program it rose, not the error's words.
+
+Its limits. Past the author and committer addresses, it is a net for the accidents readers have shown it, and each reader who looked found others it lets through. The review of a pull request still reads names and messages. It looks for addresses in the commits under HEAD, not in the files they hold or in the files' names, and it reads no tag. Three shapes pass on purpose: a comment in parentheses before the at sign, an address made of numbers with or without brackets, and the sign-in part of a link, the name between // and the at sign. A remote passes as git@host:path, or under another name when its path ends in .git. A local run with GITHUB_ACTIONS=true in its environment skips the question of who the checkout would commit as, and its PASS line says it was not asked. It also takes some things for addresses that are not, such as a sign-in after ssh at a host that looks real, Python's at sign before an attribute with a long name, and Make's $@ before a name with two dots. Each costs a reworded message. It prints no address it recognises."
+
+The same tests show these sentences true. The examples here are in words rather than literal, because the usage output prints this text through the mask. Literal examples printed as "an address"; `python3 bin/check-handoff a b` now prints them unmasked, exit 2.
+
+5. Commands (final, on 395e6f2)
+
+- `python3 bin/check-handoff`: "PASS 45 pages, 56 cited commits in history, 37 registered outside revisions, Tram pin 7ecde694adb9, 168 commits read and none with an address outside the kinds that pass, this checkout pins its own address", exit 0.
+- `python3 -m unittest discover -s bin`: "Ran 123 tests in 6.863s / OK", exit 0.
+- `LC_ALL=C PYTHONUTF8=0 python3 -m unittest discover -s bin`: "Ran 123 tests in 6.774s / OK", exit 0.
+- `unshare --uts sh -c 'hostname box.example.test && python3 -m unittest discover -s bin'`: "Ran 123 tests in 6.853s / OK", exit 0.
+- `python3 reviews/pr9/lead-breaks.py bin/check-handoff`: "114 breaks, 0 survived, 0 with no match", exit 0. The full output is in /home/user/pr9/third/check/breaks.out.
+  - An earlier run on the build before the last test changes had 3 survivors: the `?` mark, `"git" in name`, and M04. The tests were strengthened and those three were checked to fail before this final run.
+- `bash reviews/pr9/lead-replay.sh /home/user/pr9/third/check/repo /home/user/pr9/third/check/replay-work`: exit 0. The output is in /home/user/pr9/third/check/replay.out, which holds the address 0 times.
+- No run failed on a timeout. One wait for the breaks script was moved to the background after 600 s, and the script finished normally.
+
+6. Not done or not verified
+
+- M05 has no test (reason in part 1).
+- I did not try new ways past the check beyond the reviewer's items and the cases in the tests.
+- An unreadable folder, a non-UTF-8 file name, and an included settings file with a non-ASCII path under the C setting were not tried. Any error there would print the one ERROR line, not a traceback; that is shown only by the mocked test.
+- KeyboardInterrupt is not caught.
+- Item 81 runs as uid 65534 only when the replay runs as root; otherwise the script prints "not tried".
+- LOG.md, NEXT.md and round-3.md "What has been built" were not touched, as instructed.
+- Git versions other than 2.43.0 were not tried.
+- Nothing was pushed. The other folders I created are /home/user/pr9/third/check/old-at-ac7abb0, replay-old-work and replay-old.out, used to show what the check at ac7abb0 does.
+
+7. Patch
+
+/home/user/pr9/third/check/check.patch
+sha256 305072b46e7885bb7269bd72ce16e16c067cf10567d7d575d3fbea578fec981b

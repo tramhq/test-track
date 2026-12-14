@@ -1,0 +1,120 @@
+1. The block
+
+The block now in AGENTS.md, step 6 of "How a change reaches main":
+
+(
+  set -eux
+  number=<number>
+  branch='<branch>'
+  message="Merge pull request #$number from tramhq/$branch"
+  top=$(git rev-parse --show-toplevel)
+  cd "$top"
+  test -z "$(git status --porcelain)"
+  git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+  main=refs/remotes/origin/main
+  head=$(git rev-parse --verify "refs/remotes/origin/$branch^{commit}")
+  test "$(git rev-list --count "$main..$head")" -gt 0
+  git merge-base --is-ancestor "$main" "$head"
+  checks=$(gh api "repos/tramhq/test-track/commits/$head/check-runs?per_page=100" --jq '.check_runs[] | "\(.conclusion) \(.name)"')
+  test "$(printf '%s\n' "$checks" | cut -d' ' -f1 | sort -u)" = success
+  git switch --detach "$main"
+  git merge --no-ff "$head" -m "$message"
+  test "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$head^{tree}")"
+  python3 bin/check-handoff
+  git push --no-follow-tags origin HEAD:refs/heads/main
+  echo "Pull request $number is merged. Do not run this block for it again."
+  git checkout -
+)
+
+There is one difference from the Lead's block. The line `cd "$(git rev-parse --show-toplevel)"` is now two lines: `top=$(git rev-parse --show-toplevel)` and `cd "$top"`. Why: a failure inside a command substitution that is only an argument does not stop `set -e`. Run from /tmp, outside any checkout, `sh -c 'set -eux; cd "$(git rev-parse --show-toplevel)"; echo REACHED $(pwd)'` printed "fatal: not a git repository", then "+ cd", then "REACHED /tmp", rc=0. bash did the same (`+ cd ''`, REACHED /tmp, rc=0). So that line could fail without stopping the block. As an assignment it does stop it. Case W of the script: "exit 128, last line run: + top=", and remote main is unchanged (c53c960, 0 merges).
+
+2. Points
+
+All the case lines below come from reviews/pr9/lead-standin.txt (my run in /home/user/pr9/round3/merge/run5). The stand-in starts with main at c53c960 and the branch at 8289008.
+
+- Point 1 (refs named in full). Built: `main=refs/remotes/origin/main` and `refs/remotes/origin/$branch^{commit}`.
+  - Case M, a local branch origin/main at main^1: "exit 0, last line run: + git checkout -", "remote main: fe579bd, parents c53c960 8289008, merges named for pull request 9: 1", "Lines that say a name is ambiguous: 0."
+  - Its control uses `main=origin/main`: "remote main: 79c0b51, parents 7a99d78 8289008". That is the wrong first parent, which the fix prevents.
+- Point 2 (`push.followTags`). Built: `git push --no-follow-tags origin HEAD:refs/heads/main`.
+  - Case N: followTags is set globally and an annotated tag, made with the stand-in tagger, sits on the branch's commit. "exit 0 ... remote main: c60e376, parents c53c960 8289008, merges ...: 1", "Tags on the remote: 0. Tags in the checkout: 1."
+  - Its control uses the old push line: "Tags on the remote: 1."
+- Point 3 (checks). Built: `?per_page=100`, the `checks` variable with conclusion and name, and a test that the only conclusion is success.
+  - gh was asked: "repos/tramhq/test-track/commits/<head>/check-runs?per_page=100".
+  - Case K (one failed): "exit 1, last line run: + test failure", main c53c960 with 0 merges, "it said: failure A fresh Lead can recover the project".
+  - Case D (one running): "exit 1, last line run: + test null", 0 merges, "it said: null Fresh app from pinned public Tram".
+  - Case D2 (none): "exit 1, last line run: + test  = success", 0 merges.
+  - Case L (one missing, a known limit): "exit 0 ... remote main: 0aa3212, parents c53c960 8289008, merges ...: 1", "check runs in the answer: 4, of the workflow's five jobs".
+- Point 4 (start from the top; what a stop leaves).
+  - Case O (run from board/): "exit 0, last line run: + git checkout -", "remote main: c2e37d6, parents c53c960 8289008, merges ...: 1", checkout "## main...origin/main [behind 15], at c53c960".
+  - Case P (commit.gpgsign true, gpg.program false): "exit 128, last line run: + git merge --no-ff 8289008 -m Merge pull request #9 from tramhq/handoff/addresses", main c53c960 with 0 merges, "A half-made merge: yes, with 20 files staged. ## HEAD (no branch)." Then "merge --abort: exit 0", "checkout -: exit 0", signing turned off, and the second run: "exit 0 ... remote main: 37f2840, parents c53c960 8289008, merges ...: 1".
+  - Case I (no pinned address): stops at "+ python3 bin/check-handoff", exit 1, 0 merges, the checkout on no branch, and `git checkout -` gives exit 0.
+- Point 5 (nothing that can fail after the push; the new rev-list line).
+  - Case F (a second run after the merge): "exit 1, last line run: + test 0 -gt 0", still 1 merge.
+  - Case U (a hook makes the last line fail): "exit 1, last line run: + git checkout -", 1 merge, "the line before it said: Pull request 9 is merged. Do not run this block for it again."
+  - Case G (local main holds two commits of its own): "exit 0 ... merges ...: 1", "Of those two commits, on the remote: 0", local main "[ahead 2, behind 15]". The line after the block then gives "exit 128" and the checkout is unchanged.
+  - Case A: the line after the block gives exit 0, and the checkout is "## main...origin/main, at e09d33f".
+- Point 6 (an ignored file). No change to the block. Case V: "Before: git status --porcelain --ignored says !! .local/", "exit 0 ... remote main: 24e8925, parents c53c960 3817855, merges ...: 1", "After: the checkout's .local/capture.txt is gone. Git said nothing of it: 0."
+- Point 7 (quotes). Built: `branch='<branch>'`. Case R, branch handoff/x$(id): "exit 0 ... merges ...: 1", "Lines that show id was run: 0. The merge's message: Merge pull request #9 from tramhq/handoff/x$(id)".
+- Point 8 (the check is the pull request's own). No change; one sentence under the block. No case. The tree test makes the merged tree the branch's tree, so `python3 bin/check-handoff` runs the branch's copy.
+- Point 9 (a branch already in main). Case T, branch='main': "exit 1, last line run: + test 0 -gt 0", main c53c960 with 0 merges.
+- Point 10 (the words). See part 3.
+  - Case Q (`||`, a failed check): "exit 0 ... remote main: e28c9a9 ... merges ...: 1".
+  - Case J (`&&`, a check running): "exit 0 ... merges ...: 1".
+- Point 11 (shells). Nothing to change. The default runs use sh, which is dash here. Case S runs A and K under bash and dash:
+  - A under bash: exit 0, 1 merge.
+  - K under bash: "exit 1, last line run: + test 'failure", 0 merges.
+  - A under dash: exit 0, 1 merge.
+  - K under dash: "exit 1, last line run: + test failure", 0 merges.
+- Point 12 (the stand-in script). Built in reviews/pr9/lead-standin.sh:
+  - Its gh accepts only `api repos/tramhq/test-track/commits/*/check-runs?per_page=100 --jq` and runs `jq -r "$4"`, which is the block's own expression, over JSON answers the script writes with python.
+  - Each answer has total_count and check_runs. Each run has id, name, status and conclusion, with the five job names of check.yml.
+  - The old cases A, F, D, D2, E, I, B, G, H and J are kept.
+  - Cases added: K, L, M (+control), N (+control), W, O, P (+abort, checkout -, rerun), Q, R, T, X, V, U and S.
+  - Each case prints the exit status, the last line run, the remote's main and its parents, and the count of merges of pull request 9.
+  - The output holds mara@mail.internal nowhere. `grep -c 'mara@' run5.txt` gave 0, and no run5/*.out holds it. For N only tag counts are printed.
+
+3. The words
+
+- "Fill in the number and the branch, keep the quotes round the branch, and paste the block as it is." Shown by case R.
+- "It stops at the first line that fails, and no commit leaves the checkout before its push." Shown by cases E, T, D, D2, K, B, I, P and W. Each stops with remote main at c53c960 or unchanged. In case H the push is rejected and remote main does not hold the merge.
+- "The last line that starts with `+` is the one that stopped it." Shown by the "last line run" of every stopping case. Each is the trace line of the failing command.
+- "Joined to another command with `&&` or `||` it no longer stops, and piped into another program its status is lost." Cases J and Q show the first half: both exit 0 and merge. I did not run the pipe myself. The reviewer's merge.txt, point 10, recorded `piped-status=0`.
+- "Never force the push." Case H: the push is rejected without force, and nothing needed a force.
+- "If your tool ends its commit messages with lines of its own, add them to `message` after an empty line." Case X: "Merge pull request #9 from tramhq/handoff/addresses||Made-with: an invented tool".
+- "The `rev-list` test stops it when the branch holds nothing that is not in `main`, as once the pull request is merged. Once the push has moved `main`, do not run the block again for that pull request." Cases F and T.
+- "`merge-base` stops it when `main` has moved since the branch last took it in. Merge `origin/main` into the branch, push, wait for the hosted checks and start again." Case B: exit 1 at merge-base. After main is merged into the branch: exit 0, 1 merge.
+- "The test after `checks` passes only when every check run on the branch's last commit succeeded. It reads the check runs that exist there and not the ones that should, so a check that never ran goes unnoticed." Cases K, D and D2 stop; case L passes.
+- "A stop can leave a half-made merge, which `git merge --abort` undoes, and a checkout on no branch, which `git checkout -` takes back. Then fix what stopped it and run the block again." Shown by case P (half-made merge, abort, checkout -, rerun exit 0) and case I (no branch, checkout - exit 0).
+- "An ignored file of the checkout is lost when the branch tracks a file of that name. That is Git's own rule for an ignored file." Case V.
+- "`bin/check-handoff` and its register come from the pull request. A pull request that changes them changes what this block runs, and its review reads that change." By reading the block: the check runs after the tree test makes the tree equal the branch's tree.
+- "The hosted checks run once more on `main` after the push. A failure there is fixed by a new pull request." .github/workflows/check.yml has `push: branches: [main]`. Not run on GitHub.
+- "To bring a local `main` up to date afterwards:", then `git switch main && git merge --ff-only refs/remotes/origin/main`. Case A: exit 0, at the new merge. Case G: exit 128 and nothing moved.
+
+4. Commands
+
+- `sh -c 'set -eux; cd "$(git rev-parse --show-toplevel)"; ...'` and the same under bash, from /tmp: both printed REACHED /tmp, rc=0.
+- `mkdir /home/user/pr9/round3/merge/run5 && bash reviews/pr9/lead-standin.sh /home/user/pr9/round3/merge/repo /home/user/pr9/round3/merge/run5 > ../run5.txt 2>&1`: rc=0, 19.6 s, no timeout. The output was copied to reviews/pr9/lead-standin.txt.
+- `python3 bin/check-handoff` after the last commit: "PASS 39 pages, 54 cited commits in history, 21 registered outside revisions, Tram pin 7ecde694adb9, 154 commits read and none with an address outside the kinds that pass, this checkout pins its own address", rc=0.
+- `git remote get-url --push origin`: DISABLED-no-push. `git status --short`: empty.
+- The commits on build after ac1cd75 are 5502906 and b5c47c7 (the earlier agent's), then 8289008 and 36d8f54 (mine).
+- The patch command as given. Nothing was pushed, and nothing was written to github.com.
+
+5. Not done or not verified
+
+- How much of the earlier agent's work I kept:
+  - its block, including the `top=` change, which I re-showed with my own run;
+  - the structure and all cases of its script;
+  - the paragraph, the list and the line after the block, in the main.
+- What I changed:
+  - I rewrote one list item that had three sentences into two.
+  - I reworded the "check that never ran is not missed" item, which was ambiguous, and the ignored-file item. Case V shows the file gone, not just overwritten.
+  - I put back "Never force the push." and changed "nothing leaves" to "no commit leaves", because gh sends the head hash.
+  - In the script, I shortened 64-character hashes in the "last line run".
+  - I added the control runs for M (old ref name) and N (old push line), the line after the block in case G, a "said" line for D, and case K under bash and dash.
+  - I discarded its saved outputs and work folders (run1 to run4, try1, out1 to out4) and its old merge.patch, which was overwritten. I ran everything again in run5.
+- Not verified by a run of mine: the pipe losing the status (taken from merge.txt); anything on GitHub (real API answers, pagination beyond 100, whether the push marks the pull request merged, the hosted run on main); zsh, ksh and fish (not installed); two people merging at once.
+- Under bash the "last line run" of a multi-line test shows only its first line ("+ test 'failure").
+
+6. Patch: /home/user/pr9/round3/merge/merge.patch, sha256 0be1d535edbe94620b081b7e4fe836bdc9c5ba3411d4fc91a18285105ef4522e
+
+Memory: nothing new learned about the user. The snapshot held no notes.

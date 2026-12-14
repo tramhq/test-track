@@ -1,0 +1,151 @@
+All eight decisions are built. D1 to D4 now fail the check, D6 prints no address, D7 advice followed to the letter ends in a pass, the four D8 false alarms pass, and D9 gives one problem line and no Python error. D5 and D10 still pass and are written down as limits.
+
+The full test file passes in all three settings (92 tests). The breaks script ends with 84 breaks, 0 survived, 0 with no match. The replay finds no output holding the address, and `python3 bin/check-handoff` in the clone ends in PASS.
+
+During my first replay run I damaged the clone's settings by mistake. I restored them, but some of the original values had to be inferred; part 5 has the details.
+
+1. Built
+
+Line numbers are for bin/check-handoff at commit 16fb7be.
+
+- **Limits (lines 9-15).** The opening lines now say what the page lists:
+  - It looks for addresses in the commits under HEAD, not in the files they hold or in the files' names.
+  - It reads no tag.
+  - It catches an accident, not a disguise. The examples given are the three D5 shapes and GITHUB_ACTIONS=true (D10), and the lines add that the PASS line then says the question was not asked.
+- **D1.** `remote()` (line 292, pattern REMOTE_PATH) treats `user@host:path` as a remote only when the text after the colon, up to the next space, holds a slash or ends in `.git`. `addresses()` (line 298) uses it.
+  - "Ask Mara: mara@mail.internal:she owns this" now fails in the message.
+  - A `user.name` of "Mara mara@mail.internal:home" now fails in the question of who the checkout would commit as.
+- **D2.** `readings()` (line 365) finds the commit's own `encoding` header and passes it to `shown()` (line 350). A name Python does not know, or cannot use as a text encoding, is read as UTF-8 alone. `check_addresses` judges every reading (line 434).
+  - **Different from the page:** each commit is read both as UTF-8 and in its named encoding, not only in the named one. Git shows the stored bytes when it cannot convert them (defeat.txt attempt 4), and reading both can only add a failure, never remove one.
+  - **Beyond the page:** `check_identity` also reads the name it would commit under in the checkout's `i18n.commitEncoding` (line 531 and the two lines after the role loop). Without this, the first step of the D2 input, before any commit, still passed. It is three lines.
+- **D3.** `accepted()` splits the register on the newline alone (line 417). With the 0x1C line, the second commit is no longer waived.
+- **D4.** `read_domain()` (line 252) also takes in U+3002, U+FF0E and U+FF61 (DOT_LIKE, line 55) and the six dropped characters (DROPPED). `shapes()` counts the first three as dots when it decides whether something is shaped like an address. `kind()` sorts any domain that is not ASCII as "other". This applies only to the characters listed.
+- **D5.** No code. Stated in the limits.
+- **D6.** Every printed line goes through `say()` (line 335), including PASS, FAIL, every problem, INCONCLUSIVE and the usage text (lines 592 and after). `say()` calls `masked()` (line 324), which replaces each address that `kind()` calls "other" with "an address".
+  - `read_domain` now returns where the domain it kept ends. Before, it returned where its scan stopped, so a trailing dot or the rest of a sentence was swallowed into "an address".
+- **D7.** `settings()` now reads scope, origin and value with `--show-origin -z`. `change()` (line 485) builds every command:
+  - (a) A worktree value gets `git config --worktree --replace-all`.
+  - (b) A name from the environment's settings: `name_from` (line 515) says to take it out of GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS.
+  - (c) Every command uses `--replace-all`.
+  - (d) When the file `--show-origin` names is not the checkout's own config or config.worktree, the advice says "It is set in <file>, which the local settings include" and gives `git config --file <file> --replace-all ...`.
+  - Every piece of advice ends with AGAIN, "Then run the check again." (line 51).
+- **D8.** Three changes:
+  - `ends_name()` (line 244): punctuation and symbols outside ASCII end a name.
+  - `kind()` (line 306): at users.noreply.github.com or an invented domain the domain decides, so any name passes. At the two paired sites the name must be ASCII and equal `noreply` ignoring case.
+  - **Beyond the page:** `read_domain` cuts a domain where a letter of another script follows ASCII letters in its top-level name. The page's two changes alone leave "テスト用の宛先 test@example.comに変更" failing, because the domain reads as "example.comに変更".
+    - The cut is not made for a Latin letter outside ASCII, for a letter that reads as ASCII under NFKC (such as a Kelvin sign), or for a top-level name that starts outside ASCII.
+    - A cut domain that leads somewhere still fails.
+- **D9.** `read()` (line 67) reads every page as UTF-8 with replacement characters. `check_encoding()` (line 116) adds the one line "<page>: not UTF-8. Save it as UTF-8." and the other checks go on.
+- **D10.** No code. Stated in the limits.
+
+2. Tests
+
+For each fix I put a copy of bin/ in a temporary folder, replaced the fix's code with the old form, and ran only the guarding test. Script: /home/user/pr9/round3/check/scratch/takeout.py; full output: /home/user/pr9/round3/check/scratch/takeout.out. All 18 removals failed.
+
+| Fix taken out | Guarding test | Last lines of the failure |
+| --- | --- | --- |
+| D1: remote is any word after the colon | `test_address_before_a_colon_and_a_word` (and `test_remotes_still_pass`) | `AssertionError: 0 != 1 : []`, FAILED (failures=1) |
+| D2: encoding header ignored | `test_commit_in_an_encoding_that_hides_the_at_sign` | `0 != 1`, FAILED (failures=1) |
+| D2: name not read in the commit encoding (new test, mine) | `test_name_in_the_encoding_the_next_commit_names` | `0 != 1`, FAILED (failures=1) |
+| D3: `splitlines()` | `test_register_line_ends_at_the_newline_alone` | `14 != 1 ...`, FAILED (failures=8) |
+| D4: odd letters end the domain | `test_dot_or_invisible_letter_in_a_domain` | `0 != 11`, FAILED (failures=1) |
+| D6: `print` without `masked` | `test_output_never_holds_an_address` | `0 != 2 : notes.md:3: link to an address leads nowhere.`, FAILED (failures=1) |
+| D6: mask runs to the end of the scan (new test, mine) | `test_mask_covers_the_address_alone` | `'Ask an address Or maya@example.test.' != 'Ask an address. Or maya@example.test.'`, FAILED (failures=1) |
+| D7a: `--worktree` removed | `test_advice_for_a_worktree_setting` | "...git config --worktree --replace-all user.email' not found in ...", FAILED (failures=1) |
+| D7b: environment's name not told apart | `test_advice_for_a_name_given_by_the_environment` | "...Take it out of GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS. Then run the check again.' not found", FAILED (failures=1) |
+| D7c: `--replace-all` removed | `test_advice_for_a_key_set_twice` | "'Set a no-reply address: git config --replace-all user.email' not found in '... git config user.email <...'", FAILED (failures=1) |
+| D7d: include not named | `test_advice_for_a_value_from_an_included_file` | "'It is set in /tmp/.../inc, which the local settings include. ...' not found", FAILED (failures=1) |
+| D7: AGAIN empty | `test_every_piece_of_advice_ends_by_saying_to_run_the_check_again` | `False is not true`, FAILED (failures=1) |
+| D8: name not stopped at punctuation outside ASCII | `test_text_of_another_script_beside_an_address_that_passes` | `Lists differ: ['commit ... holds an address ...'] != []`, FAILED (failures=1) |
+| D8: the name decides everywhere | same test | same form, FAILED (failures=1) |
+| D8: no cut after a top-level name | same test | same form, FAILED (failures=1) |
+| Shut way: paired-site name need not be ASCII | `test_name_outside_ascii_counts_only_where_the_name_decides` | `'no-reply' != 'other'`, FAILED (failures=1) |
+| D9: strict reading | `test_page_that_is_not_utf8` | `UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 12`, FAILED (errors=1) |
+| D9: no problem line | `test_page_that_is_not_utf8` | `Lists differ: ['scratch.md:3: link to plan.md leads nowhere.'] != [...]`, FAILED (failures=1) |
+
+Other tests:
+- **Shut ways after D8:** I rewrote `test_names_and_domains_that_are_not_plain_still_fail` as one named subtest per case. Each case expects exactly one failing commit. It covers:
+  - a name that is not plain at a domain that leads somewhere ("Ask mära@mail.internal"), with and without quotes outside ASCII;
+  - a Greek o and a Cyrillic y in noreply at the two paired sites;
+  - letters of another script touching noreply@;
+  - an author line "Mara <nοreply@github.com>";
+  - domains that are not plain.
+
+  It passes with the guard removed, because none of these letters lower to ASCII, so the shut way is also guarded by the kind test in the table above.
+- **Kept from the earlier agent:**
+  - `test_commit_that_names_an_encoding_is_read_as_stored_too` (lead-breaks "D2 history: the named reading alone")
+  - `test_encoding_python_does_not_know_is_read_as_utf8`
+  - `test_dot_or_invisible_letter_after_an_invented_address` (no false alarm)
+  - `test_empty_pin_in_the_worktree_settings`
+- **Changed existing tests:** three tests of the first round now expect `git config --replace-all`.
+- **Invisible characters:** I rewrote them in the tests as \u escapes.
+
+3. Replay
+
+Source: /home/user/pr9/round3/check/replay.out. It ran on the check at 16fb7be, Git 2.43.0, Python 3.13.18, work folder /home/user/pr9/round3/check/replay-final, exit 0. "Outputs above that held the address M: 0".
+
+| Input | At decf83c | Now |
+| --- | --- | --- |
+| D1 (name) | PASS | FAIL 1, name holds an address |
+| D1+ (commit) | PASS | FAIL 1, author line, committer line and message |
+| D2 (UTF-7 name set) | PASS | FAIL 1, name |
+| D2+ (commit) | PASS | FAIL 1, author line, committer line and message |
+| D3 | PASS | FAIL 1, the commit not really accepted |
+| D4 (U+FF0E) | PASS | FAIL 1 |
+| D4b (soft hyphen) | PASS | FAIL 1 |
+| D6 | FAIL, printed the address | FAIL, prints "an address:3: link to plan.md leads nowhere." |
+| D6b | FAIL, printed the address | FAIL, prints "notes.md:3: link to an address leads nowhere." |
+| D7a, D7b, D7c, D7d | FAIL | FAIL |
+| D7a+, D7b+, D7c+, D7d+ (advice followed) | FAIL | PASS 0 |
+| D8a to D8d | FAIL | PASS 0 |
+| D9 | CRASH | FAIL 1, one line "scratch.md: not UTF-8. Save it as UTF-8." |
+| Limits D5a, D5b, D5c, D10 | PASS | PASS 0 |
+
+I checked the "at decf83c" column by running the same script against a checkout of decf83c; it gave PASS, CRASH and FAIL exactly as above. Output: /home/user/pr9/round3/check/scratch/rpd.out.
+
+In the first-round section, C14 and C12 (refused before) now pass, because at users.noreply.github.com the domain decides; a line in the replay says so.
+
+4. Commands at the end (at 16fb7be)
+
+| Command | Last lines | Exit |
+| --- | --- | --- |
+| `python3 -m unittest discover -s bin` | Ran 92 tests, OK | 0 |
+| `LC_ALL=C PYTHONUTF8=0 python3 -m unittest discover -s bin` | Ran 92 tests, OK | 0 |
+| `unshare --uts sh -c 'hostname box.example.test && python3 -m unittest discover -s bin'` | Ran 92 tests, OK | 0 |
+| `python3 reviews/pr9/lead-breaks.py bin/check-handoff` (output in /home/user/pr9/round3/check/breaks.out) | "84 breaks, 0 survived, 0 with no match" | 0 |
+| `bash reviews/pr9/lead-replay.sh repo /home/user/pr9/round3/check/replay-final` (output in replay.out) | as in part 3 | 0 |
+| `python3 bin/check-handoff` | "PASS 39 pages, 54 cited commits in history, 21 registered outside revisions, Tram pin 7ecde694adb9, 153 commits read and none with an address outside the kinds that pass, this checkout pins its own address" | 0 |
+
+- **Third setting:** under that host name Git makes up root@box.example.test. Outside it Git refuses ("unable to auto-detect email address").
+- **lead-breaks.py:** it has an entry for each guard I added: the commit encoding for the name, mask runs to the end of the scan, and the changed D2 and D4 pieces. Entries whose code changed were changed to match.
+- **No run failed on a timeout.**
+
+5. Not done or not verified
+
+- **How much of the earlier draft I kept:** most of it. Its two commits (b86213e, d327ec7) held the whole build. I read every line and kept the design of each fix, its tests, its break entries and its replay section.
+- **What I changed in it, in commit 16fb7be:**
+  - rewrote the limits text;
+  - fixed a docstring in `history()` whose lines had lost their indentation;
+  - `read_domain` now returns where the kept domain ends;
+  - split the reading into `shown()` and `readings()`, and widened the exceptions caught;
+  - added the commit-encoding reading of the name in `check_identity` (D2);
+  - the settings path is asked for only when no address is pinned;
+  - rewrote the D8 shut-way test as named subtests and added two tests;
+  - escaped the invisible characters in the tests;
+  - made lead-replay.sh turn its work folder into an absolute path, start every case from that folder, and stop when a folder is missing.
+- **Settings damage during my first replay run:** I passed the work folder as a relative path. The script lost its place and copied cases from /home/user/pr9/round3/check/base, my temporary worktree of the clone, so its Git commands wrote to the clone's shared settings.
+  - What I did: removed the worktree and the stray files (t, inc, global.cfg) and rewrote repo/.git/config.
+  - The original pinned address was lost. I inferred `user.name Builder` and `user.email 0+builder@users.noreply.github.com` from the earlier agent's commits, and kept `commit.gpgsign false`, which may have been from that run rather than the original.
+  - The run made commits that are now unreferenced objects in the clone. It made no ref, hook or graft.
+  - Nothing outside /home/user/pr9/round3/check was touched, and the replay fix above stops this from happening again.
+- **Not verified:**
+  - The cut of a top-level name in D8 assumes no real top-level name mixes ASCII letters with letters of another script; I did not check this against a registry.
+  - Encodings other than UTF-7 and UTF-16 under Git's own conversion.
+  - Git versions other than 2.43.0.
+- **Not done:** AGENTS.md "Keep it recoverable" was not changed, because it is outside the four files I could change. round-2.md's "What has been built" was not updated either.
+- **Earlier agent's leftover outputs:** replay-work, replay-decf, replay-decf.out and its truncated breaks.out are still in /home/user/pr9/round3/check. replay.out and breaks.out there are now mine.
+
+6. Patch
+
+/home/user/pr9/round3/check/check.patch
+sha256 de65538297dfa57efc1835a54e8acfd269e1801526bc633ad3cd45970de1846d

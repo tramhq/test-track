@@ -1747,6 +1747,303 @@ reviewer read it, of the one kind that can be started this week.
 
 **Would reopen it.** Drew correcting a word of it.
 
+## 2026-12-14 · Commit addresses: only ones that reach no inbox, set in the checkout and checked
+
+**Asked.** Drew asked that commits here carry a no-reply address and
+that this not rest on a setting outside the repository. The message
+is not quoted, because it speaks of Drew's own accounts.
+
+**Found.** The Lead read every commit on every branch it holds, 139
+of them, which is also all of `main`. Each author and committer
+address is one of three kinds: the no-reply address GitHub gives an
+account, GitHub's own on the seven merges it made, and the no-reply
+address the Lead's tool commits with. The 95 addresses in trailers
+are of those kinds too. A search of the tracked files for anything
+shaped like an address found invented ones, module versions and
+those kinds, and nothing else. So nothing had leaked. But nothing
+held it either. The Lead's checkout had no address of its own and
+took one from the machine's global setting, which happened to be a
+no-reply one. The seven merges were made on GitHub's side and carry
+whatever address the account gave then.
+
+**Decided.**
+
+1. A checkout sets its own address before the first commit. The
+   Lead's now does, and refuses to guess one.
+   [The rule](AGENTS.md#keep-it-recoverable) says how.
+2. `bin/check-handoff` fails on a commit whose author, committer or
+   trailer carries any other kind of address, and on a checkout set
+   to commit with one. It names the commit or the setting and never
+   prints the address. Seventeen new tests break it one way at a time.
+   The Lead then broke the check six ways by hand. Five failed tests.
+   The sixth, accepting an address that only begins like a no-reply
+   one, failed none, so the test for look-alikes was changed to go
+   through real commits, and then it failed one.
+3. A merge commit is made in a checkout and pushed.
+   [Step 6](AGENTS.md#how-a-change-reaches-main) has the commands.
+   Pull request 7 was merged that way at `c53c960`. Before the push
+   the Lead compared its tree with the tree of the merge GitHub had
+   made for the hosted checks, and they were the same. GitHub showed
+   the pull request as merged and the commit as verified, and removed
+   the branch.
+
+**Not shown.** What GitHub's settings do on its side is from the
+Lead's memory of GitHub's documentation, which this session could
+not open. Seen here: the seven merges and the merge GitHub made for
+pull request 7's checks carry the account's no-reply address. Not
+seen: a merge button writing any other address. The hosted check on
+a pull request reads that GitHub-made merge as well, since it is the
+commit checked out, so a change on GitHub's side should fail there
+before anything reaches `main`. That has been seen passing and never
+failing.
+
+**Limits.** The check reads a commit only once it exists. A commit
+made elsewhere with another address is caught at its pull request,
+and by then its branch is public. It reads the author, the committer
+and the trailers. It does not read the text of a message, a name or
+a tag, and there are no tags. A checkout with no address set at all
+passes, as the hosted checks' own does, and Git may then make one up
+from the machine's name. The setting lives in a checkout and no
+clone carries it, so the Lead cannot set it for anyone else.
+
+**Would reopen it.** A tool that commits with a no-reply address the
+check does not list. Add it at the top of the program, with an entry
+here. A commit with another address found on a public branch. That
+is Drew's to decide, since removing it means rewriting history. Drew
+wanting merges made on GitHub's side again.
+
+## 2026-12-14 · The review of pull request 9, and the check written again
+
+**Asked.** Two agents reviewed the entry above as pull request 9, at
+`4aa40ad`. A blind reviewer checked its sentences, ran its commands
+against a stand-in for GitHub and broke the check to see what the
+tests catch. A second agent tried to get an address past the check.
+[The page on the review](reviews/pr9/README.md) has both returns and
+an answer to every point.
+
+**Found.** The first version did not hold. An address got past it in
+ten ways. The worst needed nothing but an ordinary commit: two
+control bytes in a message hid a wrong author. A letter that only
+looks like one of ours passed. So did a name that is an address, a
+line Git does not call a trailer and a shallow clone. The check
+passed a checkout that leaned on the machine's setting, which is the
+state Drew's request came from. Its advice was wrong for four of the
+six places Git takes an address from. The seven merge commands could
+leave two merges on `main` and had no stop before the push. Fifteen
+of the reviewer's 38 one-line breaks failed no test.
+
+**Decided.**
+
+1. The check reads each commit under `HEAD` as Git stored it and
+   follows the parents itself. It asks `git log` nothing. It reads
+   the author line, the committer line, any other header and the
+   whole message.
+2. An address is one of three kinds: no-reply, invented under a name
+   nobody can register, or other. Author and committer lines may hold
+   a no-reply one only. A message may also hold an invented one, so
+   that it can give an example.
+3. A checkout must pin its own address. One that takes it from the
+   machine fails. [The arrival commands](AGENTS.md#arriving-with-no-memory)
+   now pin it, and the pin is the tool's own address for an agent.
+4. For who a checkout would commit as, the check asks Git and reads
+   the answer. It no longer works the order of settings out itself.
+5. The merge is [one block](AGENTS.md#how-a-change-reaches-main) that
+   is made on no branch and stops at the first line that fails. It
+   needs `main` to be inside the branch, asks GitHub whether every
+   hosted check on the branch's last commit succeeded, and confirms
+   that the merge has that commit's files.
+6. A pushed commit that fails can be accepted in
+   [one file](bin/addresses-accepted.txt). The Lead may accept what
+   is no person's address. An address that is someone's is Drew's.
+7. A branch that nothing else can name on `main` is named in its own
+   first commit and gets its pull request with the first push. This
+   branch had broken the rule as it stood, and the rule could not
+   have been kept.
+
+**Corrections to the entry above.** It stays as written. These
+sentences of it are no longer true or never were.
+
+* "Seventeen new tests break it one way at a time." Thirteen broke
+  something. Four asserted a pass.
+* "It reads the author, the committer and the trailers. It does not
+  read the text of a message, a name or a tag." It now reads names
+  and the whole message. It still reads no tag.
+* "A checkout with no address set at all passes." It fails now.
+* "Step 6 has the commands." Those seven commands are gone. Pull
+  request 7 was merged with them, by hand, before the review showed
+  what they could do. The comparison with GitHub's own merge that the
+  entry describes is no longer part of a merge.
+* "The Lead's now does, and refuses to guess one." The entry did not
+  say how. It is `git config user.useConfigOnly true`, which the rule
+  now names.
+
+**Rejected.**
+
+* Keeping `git log` with a safer separator. Replaced commits, grafts,
+  a mailmap and output settings still change what it prints.
+* Passing a checkout with no pin when the machine's address is a
+  no-reply one. That is leaning on the machine.
+* Failing on an invented address in a message. The tests and the
+  examples in these pages need them.
+* Comparing the merge with the one GitHub makes for the checks. It
+  holds only while neither side moves, and the reviewer showed two
+  cases where it misled.
+* Asking GitHub to require the checks before `main` moves. That is a
+  setting of the repository and Drew's to change.
+
+**Checked by.** The Lead, with three scripts kept with the review: a
+replay of 49 of the reviewers' cases, 46 one-line breaks of which the
+tests catch all, and the merge block in ten situations against a
+stand-in. These are self-checks. The first run of the breaks let 8 of
+45 through, and the stand-in caught the Lead's own second draft of
+the block pushing with a check still running, because it was joined
+to the next command with `&&`.
+
+**Not shown.** The block has not yet merged a real pull request.
+Neither agent nor the Lead could open GitHub's documentation, so what
+the merge button writes when an account's privacy setting is off is
+still from memory. Whether the two exact no-reply addresses reach no
+inbox is taken from what their owners call them.
+
+**Limits.** A hook can add an address that the check sees only once
+the commit exists. A branch with no pull request, a tag and a note
+are not read, and there are no tags or notes. A handle on another
+server is written like an address and fails. Any name at GitHub's
+no-reply site passes, whoever it belongs to. Everything ran on Linux.
+
+**Would reopen it.** A hosted check that fails on the merge GitHub
+made, which means the account's setting changed and is Drew's to look
+at. A commit with someone's address on a public branch, which is
+Drew's to decide. A way past the check that the replay does not
+hold. Add the case to the tests first. A rule on `main` that requires
+the hosted checks would let the block ask GitHub less.
+
+## 2026-12-14 · The hosted check failed on the rewritten check, and the Lead had not read it
+
+**Found.** The entry above was written with the hosted check red. It
+had failed on `3a917e1`, the rewrite, and failed again on `d39f357`,
+the answers. The Lead pushed both without reading it and wrote in the
+pull request that the tests pass. They passed on the Lead's machine.
+One test takes the checkout's address away and expects one problem.
+GitHub's runner has a full machine name, so Git there makes an
+address up from it, and the check reported that as a second problem.
+The Lead's machine has a one-word name and Git refuses to commit
+there instead. All three self-checks in the entry above ran on that
+one machine.
+
+**Decided.**
+
+1. Read the hosted checks on a commit before writing anywhere that
+   its tests pass. The merge block already refuses to merge without
+   them. The fault was in what the Lead wrote, not in what could have
+   reached `main`.
+2. The check gives one answer on every machine. What a pin would cure
+   is part of the one message about the missing pin, with where Git
+   would take the address from as things stand. A test stands in for
+   a machine that makes an address up.
+3. A name that holds an address is a problem of its own, with advice
+   about the name. The first rewrite reported it with advice to
+   change the address setting, which would not have cured it.
+4. A checkout is pinned when its own settings hold an address,
+   whatever the environment sets on top. What Git would write is
+   judged apart, and a setting given in the environment is named as
+   that.
+
+**Corrections to the entry above.** "46 one-line breaks of which the
+tests catch all" was true of `3b1f4ad`. At `9b17197` the script has
+53 and the tests, now 71, catch all 53.
+
+**Checked by.** The Lead: the 71 tests on its machine, the same under
+a full machine name set for the run, the replay and the stand-in
+again with the same verdicts as before. The hosted check on the
+commit that holds this entry is the check that counts, and the pull
+request says what it showed.
+
+**Would reopen it.** A test of the check that passes on one machine
+and fails on another. Find what the machine supplies and stand in
+for it in the test.
+
+## 2026-12-14 · The second round on pull request 9 is built
+
+**Decision.** The address check and the merge block now hold what
+[the Lead decided on the second round](reviews/pr9/round-2.md). One
+more agent reads both rounds' answers against the build, and then
+the pull request merges with the new block, which is that block's
+first real use.
+
+**What was built.** Eight of the ten ways past the check are shut and
+two are written down as limits. The check reads a commit in the
+encoding it names as well as in UTF-8, ends a line of its register at
+the newline alone, takes a remote for a remote only when a path
+follows the colon, prints no address it would refuse, and gives
+advice that ends in a pass when followed. The merge block names its
+refs in full, stops when the branch holds nothing new, pushes no tag,
+shows the name of a check that did not succeed, and after its push
+only prints a line and goes back to where it started.
+
+**How.** Two builders, started twice. The machine restarted during
+the first start, and the second pair was told to check the first
+pair's committed work as a stranger's draft. The Lead applied both
+patches unchanged and ran the tests, the breaks script, the replay
+and the stand-in itself. [The page](reviews/pr9/round-2.md#what-has-been-built)
+has each result.
+
+**Rejected.** Holding the builders to the page where they departed
+from it. Each of the four departures closes something the page's
+wording left open, and each is listed there with why it stands.
+
+**Limits.** The tests are the builders' and the runs are the Lead's.
+The cut of a domain at a change of script is a new limit. Nothing
+here has met GitHub yet.
+
+**Would reopen it.** The last agent finding a decision that is not
+built or an answer that claims more than the build does. The block
+misbehaving on its first real merge.
+
+## 2026-12-14 · The last check of pull request 9 found more, and where the Lead stops
+
+**Found.** Two agents of the second kind read what the second round
+built. Every decision of that round is built and its tests pass. One
+agent still got an address past the check by accident in three ways:
+inside a link, before a colon and any word with a slash, and before a
+digit. All three were there before the second round. The other showed
+the merge block letting a merge through when a failed check lies
+beyond the hundred it reads, and losing an edit to a file marked
+"assume unchanged". [Both returns](reviews/pr9/last-check.txt) are
+saved, [the second here](reviews/pr9/last-block.txt).
+
+**Corrects.** This log's entry on the second round says the check
+"takes a remote for a remote only when a path follows the colon",
+"prints no address it would refuse" and that eight ways past it "are
+shut". A face typed with a colon and a slash counted as a path, a
+traceback and a name ending in a digit printed the address, and
+"shut" was true only of the cases the round had been shown. An
+earlier entry says the check "gives one answer on every machine". It
+gave two under one language setting. The first merge the block made,
+of pull request 10, went as written.
+
+**Decided.** [One decision for each point](reviews/pr9/round-3.md),
+written before anything is built. The three accidents and the two
+faults of the block get a fix and a test. A remote now passes only as
+hosted Git writes it. The words in the working rules are cut back to
+what readers have seen the check do.
+
+**Where it stops.** Each round of readers has found a hole in a
+program that looks for addresses in sentences, and a fourth would
+too. After this build the pull request merges. What stays open is
+written in the program's opening lines and in the working rules, and
+a later hole is a new pull request.
+
+**Rejected.** Another full round of readers before the merge. Taking
+the branch's name from the host and typing only the number: it would
+shut the quote in a name for good, and it would change a block that
+has now made one real merge more than the fault is worth.
+
+**Would reopen it.** A commit reaching `main` whose author or
+committer address is not a no-reply one. That is the part Drew asked
+for. The first review got past the first version of it, and no reader
+has shown a way since the check was written again.
+
 ## 2026-12-14 · Board takes copy B's invite link, and what two reviews changed in it
 
 **Done on `board/invite`, which is pull request 11.** Board has the
@@ -1793,3 +2090,70 @@ demonstration the vision describes](VISION.md) would need it.
 
 **Would reopen it.** A way to gain access, lose data or pass a link's
 limit. A sentence of the guide shown false by a run.
+
+## 2026-12-14 · The third round on pull request 9 is built and checked, and nothing more is built before the merge
+
+**Built.** Two agents of the second kind built [the Lead's decisions on the last check](reviews/pr9/round-3.md),
+one the address check and one the merge block, each in a clone of its
+own. The Lead applied both patches unchanged. A fresh agent then
+checked each build in another clone, with the builder's account as a
+claim to test.
+
+**The address check now.** Inside a link only the sign-in part
+passes. A remote passes as hosted Git writes it, or when its path
+ends in `.git`. A version is what begins with a plain digit. A page
+that cannot be read gets a line and no traceback, and an error nobody
+foresaw gets one line without its own words and status 2. Git's
+output and file names are read as UTF-8 under any language setting.
+The tests went from 92 to 123.
+
+**The merge block now.** It asks the host whether the pull request
+with that number is open, aimed at `main` and from the branch typed.
+It stops when the host reports more check runs than it read, and when
+a file is marked "assume unchanged". It goes back to where it started
+before it pushes, so only the closing message follows the push.
+
+**What the two checkers found.** Every decision built, and nothing
+they rated above low. The block's checker ran it in 37 situations and
+in none was work lost, an unchecked commit pushed, or `main` moved on
+a failing exit. The check's checker found no way past the check that
+this build opened. Seven points on the block and ten on the check are
+[each answered](reviews/pr9/round-3.md#what-has-been-built).
+
+**Corrects.** The working rules and the program's opening lines said
+since this build that the check "prints no address it recognises".
+Git's own error about a folder whose name holds an address goes to
+the screen unread, as it did before the round. Both places now say
+that the program's own lines print none and that Git's go out as Git
+wrote them. Two sentences under the merge block said more than the
+block does about where a stop leaves the checkout, and are corrected.
+This log's entry on the last check said the three accidents "get a
+fix and a test". They did. The same rule still lets through an
+address that a dot and a digit follow directly, and both places now
+name that shape.
+
+**What the Lead ran.** The tests in three settings, the handoff
+check, the stand-in for the host, the replay of every case of all
+three rounds, and 114 one-piece breaks of the check, all caught. The
+Lead also asked GitHub the block's two new questions and got the
+answers the block expects.
+
+**Decided: nothing further is built before the merge.** The Lead
+changed words only after the checks. No line of the program that
+runs and no line of the block changed.
+
+**Left open, and written where the next reader will look.** Two
+lines of the language-setting fix have no test. A folder that cannot
+be read stops the check rather than getting a line. A root given as
+a relative path gives false alarms. A named pipe as a link's target
+hangs the check. The block compares a pull request by its branch's
+name only.
+
+**Rejected.** Reading Git's own error output through the mask before
+the merge: it is a change to the program after its last check, for a
+case that needs a folder named after a person. A fourth round of
+readers, for the reason the entry above gives.
+
+**Would reopen it.** A commit on `main` whose author or committer
+address is not a no-reply one. A merge the block lets through with a
+failed check, or a stop of the block that loses work.

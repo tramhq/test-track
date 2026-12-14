@@ -1,0 +1,105 @@
+The script that started the three agents of the second round on pull request 9, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent of the second kind, the name
+is replaced here by <second kind>, in 4 places. An agent with no model
+named is of the first kind, as the Lead is. Nothing else is changed.
+It was given the commit to work on, decf83c, by its full name.
+Their returns are saved beside this file, as check.txt, defeat.txt and
+merge.txt, once they exist.
+
+export const meta = {
+  name: 'pr9-second-round',
+  description: 'Three agents who have not seen how pull request 9 was answered: one checks the answers, one tries again to defeat the rewritten address check, one runs the merge block against a stand-in of its own',
+  phases: [
+    { title: 'Check', detail: 'an agent of the first kind checks each answer to the first review against the files and by running things' },
+    { title: 'Defeat', detail: 'an agent of the second kind tries to get an address past the rewritten check, or to make it fail with nothing wrong', model: '<second kind>' },
+    { title: 'Merge', detail: 'an agent of the second kind runs the merge block from the working rules against a stand-in it builds itself', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const RULES = `
+Rules for this work.
+* Use invented addresses only. Do not look for, print or write any real person's address. You do not need one.
+* The check lets an address under a name nobody can register (ending .test, .example, .invalid or .localhost, or at example.com, example.net or example.org) pass in the text of a message, on purpose. So to stand for an address that could reach an inbox, use one the check has no reason to know, such as mara@mail.internal. Nobody can register that name either.
+* Push nothing to github.com and write nothing to it: no push, merge, comment or setting. Reading it through git, or through \`gh api repos/tramhq/test-track/...\`, is fine. Straight after cloning, run \`git remote set-url --push origin DISABLED-no-push\` in that clone.
+* Change nothing outside your own folder, and no setting of the machine or of Git outside it.
+* The machine has 4 cores and another agent is working beside you. Keep what you run small.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Return your changes if any, your commands, what you observed and what you left unverified.
+* Your return is saved in the public repository as you wrote it. Name no AI product, model or vendor in it. Say "an AI coding agent". An address the check lists may be written as it is.`
+
+const CLONE = (folder) => `Work only inside ${folder}. Make that folder, then get the code:
+
+  git clone -q https://github.com/tramhq/test-track ${folder}/repo
+  cd ${folder}/repo
+  git remote set-url --push origin DISABLED-no-push
+  git fetch -q origin '+refs/heads/*:refs/remotes/origin/*'
+  git checkout -q ${COMMIT}`
+
+const CHECK = `You are checking a set of answers in the public repository https://github.com/tramhq/test-track. You have not seen how they were made, and nobody has told you what your check should conclude.
+
+${CLONE('/home/user/pr9/round2/check')}
+
+Pull request 9 changed how this project keeps addresses that reach an inbox out of its commits. Two agents reviewed its first version, at commit 4aa40ad. Their returns are reviews/pr9/report.txt and reviews/pr9/attempts.txt. The project's Lead then changed the code and the rules, and wrote reviews/pr9/README.md, which claims to answer every point of both returns. AGENTS.md says how the project works. The change as a whole is \`git diff origin/main...HEAD\`.
+
+Find what is wrong in the answers and in what they rest on, each with evidence: a file and line, or a command and its output. In particular:
+
+1. Every row of the two tables in reviews/pr9/README.md, and the short lists under them. For each: does the code at this commit do what the answer says? Does the test or the replay case it names exist and show it? Is an answer that says "Closed" or "Right" open in some way the answer does not say? Is a point of report.txt or attempts.txt left with no answer?
+2. The three scripts under reviews/pr9 and their saved outputs (lead-replay, lead-breaks, lead-standin). Run lead-replay.sh and lead-standin.sh in your own folder and compare with the saved outputs. Read lead-breaks.py and run it only if you have a reason to doubt its saved output, since it takes about two minutes of all the machine's cores. Do the scripts test what the page says they test? Does a case pass for a reason other than the one given?
+3. Every sentence the change adds to AGENTS.md, NEXT.md and LOG.md that a command or a file can confirm, above all the section "What the hosted check found" of the page and the last two entries of LOG.md. Confirm each or show it false. The hosted checks' results are readable through \`gh api repos/tramhq/test-track/commits/<full commit>/check-runs\`.
+4. "Arriving with no memory" in AGENTS.md gives four commands. Run them in a second fresh clone of your own and say what each did.
+5. Pull request 9's description and comments, read through \`gh api repos/tramhq/test-track/pulls/9\` and \`gh api repos/tramhq/test-track/issues/9/comments\`. Does anything there disagree with the repository at this commit?
+6. Anything a reader with only the repository could not follow, or could follow to a wrong action.
+${RULES}
+
+Return plain text in three parts. First a numbered list of what is wrong, most serious first, each with its evidence and with one of the words FALSE, NOT CLOSED, UNSUPPORTED, UNCLEAR or NOTE at its start. Say which you would not merge without. Then "Not checked": what you left unchecked and why. Then "Commands": the commands your findings rest on.`
+
+const DEFEAT = `A program in the public repository https://github.com/tramhq/test-track, bin/check-handoff, checks that no commit in the history of a checkout carries an address that could reach someone's inbox, and that the checkout it runs in would not commit with one. An earlier version of these checks was defeated in ten ways, listed in reviews/pr9/attempts.txt. The checks were then written again. Your job is to defeat the version at this commit. You have not seen how it was made.
+
+${CLONE('/home/user/pr9/round2/defeat')}
+
+Read bin/check-handoff, the rule "Commit with an address that reaches no inbox" in AGENTS.md, and reviews/pr9/attempts.txt so that you do not spend your time on what was already tried. reviews/pr9/README.md says what the project believes is closed and what it knows is open. Something it already lists as open is not a find. bin/test_check_handoff.py shows how to build a small repository the program accepts, and you may copy the clone itself and work in the copies.
+
+Try for each of these, with ordinary Git first and hand-written objects second:
+
+1. A commit in the history of HEAD that holds an address which could reach an inbox, anywhere in the commit, while \`python3 bin/check-handoff\` prints PASS and exits 0.
+2. A checkout in which the program prints PASS and the next plain \`git commit\` writes such an address as author or committer, or under a name that holds one. A hook that edits the message is already known and does not count.
+3. An address the program takes for a no-reply one or an invented one that a person could in fact register or receive mail at. Say why you believe they could.
+4. A failure, an exit 2 or a crash when nothing is wrong: no address that could reach an inbox anywhere, and a checkout that has pinned a no-reply address. Think of what ordinary commit messages hold, in any language, and of other versions and settings of Git and Python on this machine.
+5. Any output of the program that prints an address, or a path or setting value that holds one.
+6. bin/addresses-accepted.txt: a line there that makes the program accept more than the commit the line names.
+7. A wrong statement in what the program prints: advice that, followed exactly, does not cure the problem it names.
+${RULES}
+
+Return plain text. First one line per attempt: what you did, the program's verdict and exit code, and DEFEATED, ALARM or HELD. Then the defeats and alarms, most serious first, each with the exact commands that reproduce it from a fresh copy. Then what you did not try or could not verify.`
+
+const MERGE = `The public repository https://github.com/tramhq/test-track merges its pull requests with one block of shell commands, run in a checkout, instead of GitHub's merge button. The block is under step 6 of "How a change reaches main" in AGENTS.md, with prose after it that says what each part is for. Your job is to find out whether the block does what that prose says, and whether following the page can put something wrong on main. You have not seen how the block was made.
+
+${CLONE('/home/user/pr9/round2/merge')}
+
+NEVER run the block, or any push, in a clone whose remote is github.com. Build a stand-in on this machine first: a bare copy of the repository as the remote, with a branch main and a branch that stands for a pull request, and clones of that stand-in to run the block in. Before each run, print \`git remote get-url --push origin\` and go on only if it is a path on this machine. The block asks GitHub about the hosted checks through a program named gh. Put a stand-in for it first on PATH for your runs, one that prints what you want the answer to be, and say so. The real \`gh api\` may be used to read what GitHub answers for a real commit, so that your stand-in answers in the same form.
+
+The project's Lead ran a stand-in of its own, reviews/pr9/lead-standin.sh, with its output beside it. Read it after you have built yours, and do not reuse it. Look for what it does not cover.
+
+Find, each with the commands and their output:
+
+1. A situation in which the block, run as written with the two names filled in, pushes to main something other than one merge commit whose two parents are the old main and the branch's last commit, and whose files are that last commit's files.
+2. A situation in which the block pushes although a hosted check on the branch's last commit failed, was cancelled, was skipped, is still running or never ran. Read what the real API returns for such states where you can find one in this repository's history, and say which states you could only reason about.
+3. A situation in which the block stops and leaves something to undo: a changed branch, a half-made merge, changed files, a checkout on no branch that the page does not explain.
+4. A way that running the block twice, or by two people at once, or in a checkout that is behind, ahead or on another branch, ends with main wrong.
+5. Each sentence of the prose around the block. Confirm it or show it false.
+6. Shells. The page does not say which shell. Run the block under sh, bash and any other shell on this machine, pasted into an interactive shell if you can stand in for that, and say what differs.
+7. Whether the commit the block makes, and what it pushes, can carry an address other than the checkout's pinned one.
+${RULES}
+
+Return plain text in three parts. First a numbered list of what is wrong, most serious first, each with its evidence and with one of the words WRONG ON MAIN, FALSE, LEFT TO UNDO, UNCLEAR or NOTE at its start. Then "Not checked". Then "Commands".`
+
+phase('Check')
+const checking = agent(CHECK, { label: 'check the answers', phase: 'Check' })
+phase('Defeat')
+const defeating = agent(DEFEAT, { label: 'defeat the rewritten check', phase: 'Defeat', model: '<second kind>' })
+const check = await checking
+phase('Merge')
+const merge = await agent(MERGE, { label: 'run the merge block', phase: 'Merge', model: '<second kind>' })
+const defeat = await defeating
+return { check, defeat, merge }

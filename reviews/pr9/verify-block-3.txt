@@ -1,0 +1,185 @@
+31ea081c1f8244805dde7c816b8b0df0688f6459e89050f57b2054dd86a69ea6  /home/user/pr9/third/block/block.patch
+
+The patch applied cleanly at ac7abb0 and is committed in the clone as 0d4f907. All work is under /home/user/pr9/third/block-verify: the clone is repo/, the reruns of the Lead's stand-in are lead-run/ and lead-run2/, and the reader's own stand-in is own/ (lib.sh, cases.sh, cases2.sh, cases3.sh, bin/gh, answers.py, extract.py, results in cases1.txt, cases2.txt, cases3.txt). No run hit a timeout. Nothing was pushed anywhere except to local bare copies.
+
+1. Scope of the patch
+It changes three files: AGENTS.md (25 lines), reviews/pr9/lead-standin.sh (88 lines) and the new reviews/pr9/lead-standin-3.txt (186 lines). The AGENTS.md changes are two hunks. The first covers lines 70 to 100: the block and the words beneath it. The second adds one sentence after the line that brings a local main up to date, and that sentence comes before "The Lead may use other agents freely". Nothing else changes. The section "What has been built" in round-3.md still says "Nothing yet", and the patch does not touch round-3.md.
+
+2. The Lead's stand-in
+`python3 bin/check-handoff` in the clone gives PASS: 45 pages, 56 cited commits, 168 commits read, exit 0.
+- First run: `bash reviews/pr9/lead-standin.sh <clone> <empty folder>` in lead-run/, exit 0. The script seeds the stand-in's main from the checkout's origin/main. In a fresh clone today that is a5ca670 (GitHub's main after pull request 12), and a5ca670 is not an ancestor of the branch.
+  - Every case that should merge instead stopped at `+ git merge-base --is-ancestor refs/remotes/origin/main ...`. That covers A, F, D, D2, K, L, I, B, G, H, M, N, O, P, Q, J, R, X, V, U, the S cases and C.
+  - Each "it said" line was empty.
+  - Case B hit merge conflicts in LOG.md and NEXT.md.
+  - Cases R and X printed the live main's real merge message in place of the invented one.
+  - So the saved output cannot be reproduced from a fresh clone as the script's first lines describe.
+- Second run: in lead-run2/, on a copy of the clone with refs/remotes/origin/main set to 353d200, the starting point the saved file names. After cutting commit names to a placeholder and normalising counts of staged files and "behind N", the output is identical, line for line, to reviews/pr9/lead-standin-3.txt.
+- Other things seen by reading the script:
+  - Its gh gives the same check-run answer for any commit named in the question, so it cannot catch a question about the wrong commit.
+  - Its pull request #9 stays "open" after case A. Its case F therefore stops at rev-list, where the real host would answer "closed" and stop it at the pull request test.
+  - It has no case for a merged pull request, a detached start, or a post-checkout hook that fails on its first call.
+  - Its sed-made variants are not checked for having changed anything. The controls show that the H and N0 variants did take effect.
+- No output holds mara@mail.internal.
+
+3. The reader's own stand-in
+- The host: a bare SHA-256 repository with main at 353d200 and handoff/addresses at the patch commit 0d4f907. handoff/other sits beside them at 353d200.
+- gh (own/bin/gh, POSIX sh) accepts only these two calls, each with exactly 4 arguments:
+  - `api repos/tramhq/test-track/pulls/<digits> --jq <expr>`
+  - `api repos/tramhq/test-track/commits/<sha>/check-runs?per_page=100 --jq <expr>`
+- Any other call exits 3. An unknown number gets "gh: Not Found (HTTP 404)" and exit 1.
+- Check runs are answered only for the sha the host's branch currently points at. Any other commit gets total_count 0. The answer is the block's own jq expression run over JSON files:
+  - Check runs: total_count, plus check_runs with id, name, status and conclusion, at most 100 on a page.
+  - Pull requests: number, state, merged, draft, base.ref and head.ref.
+- extract.py takes the block out of AGENTS.md by finding the fence after "6. Make that merge commit in a checkout" and substitutes 9 and handoff/addresses. It takes the line after the block the same way.
+- Each case is a fresh cp of the host plus a fresh clone, with user.email 0+lead@users.noreply.github.com.
+- A guard stops the run unless `git remote get-url --push origin` equals that case's copy.
+- Every block runs with GIT_CONFIG_GLOBAL=/dev/null. Setup commands also run with GIT_CONFIG_NOSYSTEM=1.
+- One limit: the host's gh uses its own jq engine. Here the expressions ran under jq 1.7.
+
+4. Runs
+Format: exit | last "+ " line | did the host's main move | what the checkout was left on. dash and bash gave the same results unless a difference is noted. Under bash the last line is quoted, for example `+ test 'failure`.
+- a. All checks succeeded: 0 | + echo Pull request 9 is merged... | yes, merge with parents 353d200 0d4f907 | main (behind 20), where it began.
+- b. One failed: 1 | + test failure | no | main.
+- c. One still running: 1 | + test null | no | main.
+- d. No check runs: 1 | `+ test  = success` (bash: `+ test '' = success`) | no | main.
+- e. Second run after the merge:
+  - with the stand-in still saying open: 1 | + test 0 -gt 0 | no further move | main.
+  - with the host answering closed and merged: 1 | + test closed main handoff/addresses = open main handoff/addresses | no further move | main.
+- f. main moved after the branch took it in: 1 | + git merge-base --is-ancestor refs/remotes/origin/main 0d4f907 | no | main.
+- g. Uncommitted change: 1 | + test -z  M README.md | no | main.
+- h. Run from bin/ inside the checkout: 0 | echo | yes | main. A first attempt used reviews/pr9, which does not exist at 353d200. The shell could not cd there, so the run exited 2 with no trace.
+- r. 101 reported, 100 read, all 100 succeeded: 1 | + test missing: | no | main. 5 reported, 4 read: 1 | + test missing: | no | main.
+- u1. Assume-unchanged on AGENTS.md with an edit: 1 | + test -z h AGENTS.md | no | main. The edit is still there. gh was not asked and nothing was fetched.
+- u2. Assume-unchanged on README.md with no edit: 1 | + test -z h README.md | no | main.
+- u3. Skip-worktree on README.md, which the branch does not change, with an edit: 0 | echo | yes | main. The edit is still there.
+- u4. Skip-worktree on AGENTS.md, which the branch changes, with an edit: 2 | + git merge --no-ff ... | no | no branch at 353d200, no MERGE_HEAD. Git said "Your local changes ... would be overwritten by merge". Following the words, `git merge --abort` exits 128 (no merge to abort), then `git checkout -` exits 0 and the checkout is back on main. The edit is still there.
+- u5. Mark taken off with `git update-index --no-assume-unchanged` as the words say: status shows " M AGENTS.md" and the block stops at the clean test (exit 1, main not moved).
+- x1. post-checkout hook that always fails: 1 | + git switch --detach refs/remotes/origin/main | no | no branch at 353d200.
+- x2. post-checkout hook that fails only on its second call: 1 | + git checkout - | no | main, where it began. The merge commit was made but not pushed. If `git checkout -` is then run, the checkout ends on no branch.
+- m. Push refused because a pre-push hook moved the host's main between the fetch and the push:
+  - First run: 1 | + git push --no-follow-tags origin <merge>:refs/heads/main | the host's main moved only by the other commit (parents 353d200), with no merge | main, where it began.
+  - Then main was merged into the branch and pushed, and the block run again: 0 | echo | yes, merge with parents <moved main> <new branch head> | main.
+- n1. Block followed by `&& echo joined`, failed check: 0 | echo ...is merged | YES, main moved with a failed check | main.
+- n2. Block followed by `|| echo`, failed check: 0 | echo | YES | main.
+- n3. Block piped into cat, failed check: 0 | + test failure | no | main.
+- n4. Block piped into cat, all checks succeeded: 0 | echo | yes | main.
+- p1. Number 10, another open pull request: 1 | + test open main handoff/other = open main handoff/addresses | no | main.
+- p2. Closed pull request: 1 | + test closed main ... | no | main.
+- p3. Merged pull request: 1 | + test closed main ... | no | main.
+- p4. Aimed at release: 1 | + test open release ... | no | main.
+- p5. Head is handoff/other: 1 | + test open main handoff/other ... | no | main.
+- p6. Number 99, gh fails: 1 | + pull= | no | main. Nothing was fetched in any p case.
+- q1. Starts on no branch at the commit origin/main names: 0 | echo | yes | ON BRANCH main, not where it began.
+- q3. Starts on branch work, then on no branch at origin/main: 0 | echo | yes | ON BRANCH work.
+- q4. Starts on no branch at main~1: 0 | echo | yes | no branch at c53c960, where it began.
+- q2. Starts on another branch, work: 0 | echo | yes | work.
+- q5. No HEAD reflog (core.logAllRefUpdates false): 1 | + git checkout - | no | no branch at the unpushed merge commit. The `git checkout -` that the words prescribe then fails with "pathspec '-' did not match".
+- s. Commit that cannot be signed (commit.gpgsign true, gpg.program /bin/false): 128 | + git merge --no-ff 0d4f907 -m Merge pull request #9 ... | no | no branch, merge half made. `git status` says "HEAD detached at origin/main". As the words say, `git merge --abort` exits 0, `git checkout -` exits 0 and the checkout is on main. With signing turned off, the second run: 0 | echo | yes | main.
+- t1. push.followTags true and an annotated tag on the branch's commit: 0 | echo | yes | main. The host holds 0 tags.
+- t2. Local branch origin/main at main^1: 0 | echo | yes | main. No "ambiguous" warning, and the merge's first parent is the host's main.
+- l. 4 runs reported and 4 read, of a workflow with five jobs: 0 | echo | yes. A check that never ran goes unnoticed.
+- w. status.showUntrackedFiles=no and an untracked bin/addresses-accepted.txt, which the branch adds: the clean test saw nothing. Result: 2 | + git merge ... | no | no branch. The file kept the Lead's text.
+- The line after the block, after a: exit 0, main...origin/main. With a local main that holds its own commit (g2): exit 128.
+
+5. Decisions B1 to B10
+- B1: BUILT AS DECIDED. One call, total_count is compared with the runs read, and the words name check runs and not commit statuses (runs r, b, c, d).
+- B2: BUILT AS DECIDED. The block stops before the gh question and the fetch, and the words give the command to take the mark off (u1, u2, u5). Skip-worktree is not caught, and no loss was seen (u3, u4).
+- B3: BUILT AS DECIDED (words only). Names with quotes were not run.
+- B4: THE PAGE CLAIMS MORE THAN THE BUILD DOES. The block returns with `git checkout -` before a push of the merge by name, and a refused push leaves the checkout where it began (m). But "goes back to where it started" fails for a start on no branch at the commit origin/main names (q1, q3). It also fails when HEAD has no reflog (q5).
+- B5: THE PAGE CLAIMS MORE THAN THE BUILD DOES. The words now say which stops leave no branch, and s follows them. But "Any other stop leaves the checkout where it began" is false for a hook that fails at `git switch` (x1). At q5 the `git checkout -` they prescribe fails.
+- B6: BUILT AS DECIDED (g2, exit 128, and the new sentence).
+- B7: BUILT AS DECIDED ("Followed by"; n1, n2).
+- B8: BUILT AS DECIDED (covered by B3's sentence). Not run.
+- B9: BUILT AS DECIDED (p1 to p6), with a limit. Only state, base.ref and head.ref are compared. The head's repository and the draft flag are not read (by reading).
+- B10: BUILT AS DECIDED. The trace shows `python3 bin/check-handoff` running from the merge, before the push.
+
+6. Sentences
+Under the block:
+- "Fill in the number and the branch, keep the quotes round the branch, and paste the block as it is.": an instruction.
+- "A branch whose name holds a quote is renamed before it is merged.": an instruction. NOT SHOWN.
+- "The block stops at the first line that fails": TRUE AS SHOWN (b, c, d, f, g, p1-p6, r, s, u1, x1, m).
+- "the last line that starts with + is the one that stopped it": TRUE AS SHOWN in every stop above. Under bash, lines from inside $( ) start with "++", and a multi-line argument shows only its first line.
+- "It goes back to where it started before it pushes": FALSE in q1 (left on main), q3 (left on work) and q5 (stopped on no branch). TRUE in a, q2, q4 and m.
+- "and only the closing message follows the push": TRUE AS SHOWN (trace order in a; x2 stopped before the push).
+- "Followed by another command with && or || it no longer stops": TRUE AS SHOWN (n1, n2: main moved with a failed check, exit 0).
+- "piped into another program its status is lost": TRUE AS SHOWN (n3, exit 0).
+- "Never force the push.": an instruction.
+- "If your tool ends its commit messages with lines of its own, add them to message after an empty line.": TRUE AS SHOWN in the Lead's case X, rerun in lead-run2.
+
+Bullet 1:
+- "asks the host ... stops unless it is open, aimed at main and comes from branch": TRUE AS SHOWN (p1-p6), with the limit that "comes from" is checked by name only.
+- "The rev-list test stops it when the branch holds nothing that is not in main": TRUE AS SHOWN (e, with the host still saying open). Against the real host the pull request test stops it first (e, merged).
+- "Once the push has moved main, do not run the block again": an instruction.
+
+Bullet 2:
+- "merge-base stops it when main has moved since the branch last took it in": TRUE AS SHOWN (f).
+- "and so does a refused push": TRUE AS SHOWN (m).
+- "Merge origin/main into the branch, push, wait ... and start again": TRUE AS SHOWN (m, second run).
+
+Bullet 3:
+- "It reads the check runs of the branch's last commit": TRUE AS SHOWN (the gh log names the head's sha).
+- "the kind this repository's workflow makes": NOT SHOWN.
+- "and not commit statuses": TRUE by reading.
+- "It stops unless it read every run the host reports and each one succeeded": TRUE AS SHOWN (r, b, c, d).
+- "A check that never ran goes unnoticed": TRUE AS SHOWN (l).
+
+Bullet 4:
+- "It stops before it fetches while a file is marked assume-unchanged ...": TRUE AS SHOWN (u1, u2; nothing fetched).
+- "git update-index --no-assume-unchanged <file> takes the mark off": TRUE AS SHOWN (u5).
+
+Bullet 5:
+- "A stop after git switch and before git checkout - leaves the checkout on no branch, as git status shows": TRUE AS SHOWN (s, u4, w).
+- "Only then run git checkout -, after git merge --abort if a merge is half made": an instruction. It works in s and u4 and fails in q5.
+- "Any other stop leaves the checkout where it began": FALSE in x1 (a stop at git switch leaves no branch). TRUE in b-g, p, r, u1, m and x2.
+- "either way you fix what stopped it and run the block again": an instruction. It worked in s and m.
+
+Bullet 6:
+- "An ignored file of the checkout is lost when the branch tracks a file of that name": TRUE AS SHOWN (the Lead's case V, rerun in lead-run2: the file is gone).
+- "That is Git's own rule for an ignored file": NOT SHOWN.
+
+Bullet 7:
+- "come from the pull request, and that copy runs on your machine before the push": TRUE AS SHOWN (trace).
+- "with whatever your shell can reach": NOT SHOWN.
+- "That is why the review ... reads a change to them": an instruction.
+
+Bullet 8:
+- "The hosted checks run once more on main after the push": NOT SHOWN.
+- "A failure there is fixed by a new pull request": an instruction.
+
+After the block:
+- The line `git switch main && git merge --ff-only ...`: TRUE AS SHOWN after a (exit 0, up to date).
+- "It stops when your local main holds commits of its own": TRUE AS SHOWN (g2, exit 128).
+- "put those on a branch and through a pull request": an instruction.
+
+7. What the block can do that the words do not warn of
+- No work was lost in any run beyond the ignored file the words already name.
+- No commit was pushed that had not been checked: the tree test and the head's check runs held in every run.
+- main never moved while the exit status was failing.
+- main moved with a failed check only when the block was followed by && or || (n1, n2), which the words warn of.
+- Every merge message was right.
+- Seen but not warned of:
+  - (i) A start on no branch at the commit origin/main names ends on a branch, the one the reflog held before (q1, q3).
+  - (ii) A post-checkout hook that fails at the switch leaves the checkout on no branch, which the words say only later stops do (x1).
+  - (iii) Without a HEAD reflog the block stops after making the merge, and the recovery the words give fails (q5).
+  - (iv) By reading only: a pull request from a fork whose branch has the same name as one in this repository passes the question. The block would then merge this repository's branch under that pull request's number. A draft pull request also passes.
+
+Defects to fix before the merge, most serious first
+1. LOW. "It goes back to where it started before it pushes" is false for a start on no branch at the commit origin/main names. q1 ended on branch main and q3 on branch work, under dash and bash. The cause: `git switch --detach` to the commit HEAD already holds writes no reflog entry, so `git checkout -` goes to the entry before it. Nothing was lost.
+2. LOW. "Any other stop leaves the checkout where it began" is false. x1: a post-checkout hook that fails stops the block at `git switch` with the checkout on no branch. q5: with no HEAD reflog the block stops at `git checkout -` on no branch with an unpushed merge, and the words' own `git checkout -` then fails with "pathspec '-' did not match".
+3. LOW. reviews/pr9/lead-standin.sh is not a fair test when run as its first lines say, from a fresh clone. It seeds main from the checkout's origin/main, now a5ca670, which is not an ancestor of the branch. In that run every merge case stopped at merge-base and the output said nothing about the claims (lead-run/out.txt). Its output matches lead-standin-3.txt only with origin/main set to 353d200 (lead-run2). Its gh also answers any commit's check runs, and its pull request 9 stays open after the merge.
+4. NOTE. The pull request question compares head.ref only. Neither the head's repository nor the draft flag is read, so a fork's pull request with the same branch name, or a draft, would pass (by reading; not run).
+5. NOTE. x2: when a hook stops the block at `git checkout -`, the checkout is already back on main. Running `git checkout -` then, which a reader of the last + line may do, puts it on no branch. The words' "as git status shows" covers this only if the reader runs git status first.
+6. NOTE. "and so does a refused push" is followed by advice to merge origin/main. A push refused for another reason, such as the Lead's case Y with a pre-receive hook, gets the same advice.
+7. NOTE. Skip-worktree is not caught by the mark test. In u3 and u4 no edit was lost.
+
+Not checked
+- Branch names holding a quote, and pasting into an interactive shell.
+- The real host's gh, its jq engine, and real check-run or pull-request answers, including draft and fork pull requests and the total_count of re-run checks.
+- Commit statuses.
+- What bin/check-handoff from a pull request could reach.
+- Whether the hosted checks run on main after the push.
+- core.fsmonitor and sparse checkouts.
+- Git versions other than 2.43.0.
+- Signing with a working key.
+- Network failures during fetch or push.
+- No new facts about the user came up, and memory held no notes.

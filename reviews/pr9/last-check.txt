@@ -1,0 +1,228 @@
+CHECK OF THE ADDRESS CHECK, tramhq/test-track at 924193763d817974b3b68113987cd498e40a683d4b1ebee77c894f6badf1f467
+
+Setup
+- Cloned into /home/user/pr9/final/check and checked out the commit detached. Git 2.43.0, Python 3.13.18, sha256 repository.
+- All scratch work is in /home/user/pr9/final/check/.scratch. That path is listed in .git/info/exclude, and `git status` in the checkout is clean.
+- Base scratch repository: .scratch/base, a local clone at the same commit. Its remote URL and push URL are set to dead values. Local settings: user.name Tester, user.email 0+tester@users.noreply.github.com, commit.gpgsign false. Every run used GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1.
+- `python3 bin/check-handoff .scratch/base` prints PASS (154 commits read) and exits 0.
+- Each case below ran in a fresh `cp -a` of base, with this checkout's bin/check-handoff, which was not edited.
+- Helper scripts are in .scratch/t: lib.sh, cases.py, mut.py, d1.sh, d5.sh, d8.sh, d6.sh, dep.sh, and the inputs fa.json, fa2.json, ways.json, ways2.json, muts.json.
+- Nothing was pushed or written to GitHub. Everything I started has stopped.
+
+PART 1. D1 to D10, each rebuilt by hand
+
+1. D1. BUILT AS DECIDED.
+   - user.name "Mara mara@mail.internal:home": FAIL, "this checkout would commit under a name that holds an address ... user.name in the local settings", exit 1.
+   - Commit "Ask Mara: mara@mail.internal:she owns this" under that name: FAIL, "commit c056396fdc4f holds an address ... in its author line and committer line and message", exit 1.
+   - The decided rule still lets accidents through. See part 4.
+2. D2. BUILT DIFFERENTLY: each commit is read as UTF-8 and also in its named encoding. round-2.md lists this.
+   - Done with the reviewer's pin, noreply@anthropic.com.
+   - i18n.commitEncoding UTF-7 and name "Mara mara+AEA-mail.internal": FAIL (name), exit 1.
+   - After committing under TZ=America/New_York, `git log` showed "Mara mara@mail.internal <...>" and "Write to mara@mail.internal". The check printed FAIL (author line, committer line and message), exit 1.
+3. D3. BUILT AS DECIDED. With the 0x1C line, `git diff --stat` showed 1 insertion. The check printed FAIL for one commit (c32e0b3a0914), exit 1. Control: one ordinary line gives "PASS ... but 1 accepted by hand", exit 0.
+4. D4. BUILT AS DECIDED. "Ask mara@example.com<U+FF0E>mail.internal" gives FAIL, exit 1. The same with U+00AD gives FAIL, exit 1.
+5. D5. BUILT DIFFERENTLY.
+   - "mara(home)@mail.internal", "mara@[192.0.2.1] or mara@192.0.2.1" and "//mara@mail.internal" each give PASS, exit 0, as decided.
+   - The program's docstring (lines 9-15) names all three shapes.
+   - AGENTS.md line 53 names only "one made of numbers". The decision asked for the D5 shapes as examples in the working rules.
+6. D6. BUILT AS DECIDED for the reviewer's two cases.
+   - "an address:3: link to plan.md leads nowhere." exit 1.
+   - "notes.md:3: link to an address leads nowhere." exit 1.
+   - Part 8 has paths that still print the address.
+7. D7. BUILT AS DECIDED. Each case fails at first, and following the printed advice ends in PASS, exit 0:
+   - (a) worktree setting: the advice is `git config --worktree --replace-all user.email ...`.
+   - (b) name given by GIT_CONFIG_COUNT: the advice is "Take it out of GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS".
+   - (c) key set twice: `--replace-all`, and git config exited 0.
+   - (d) included file: "It is set in <file>, which the local settings include" with a `--file` command.
+8. D8. BUILT DIFFERENTLY: the domain cut was added, and round-2.md lists it. All four messages give PASS, exit 0.
+9. D9. BUILT AS DECIDED. Latin-1 scratch.md gives "scratch.md: not UTF-8. Save it as UTF-8." and FAIL, exit 1. No traceback.
+10. D10. BUILT DIFFERENTLY.
+    - user.email mara@mail.internal with GITHUB_ACTIONS=true gives "PASS ... not asked in a hosted check, which makes no commit", exit 0, as decided.
+    - The docstring states it.
+    - AGENTS.md never mentions GITHUB_ACTIONS (grep count 0). It says only "A hosted check makes no commit, so it is not asked". The decision asked for the variable as an example in the working rules.
+
+PART 2. Departures that concern the check
+
+11. D2, both readings. Reason TRUE.
+    - A UTF-7 commit made under a pin holding "+" (0+tester@...) cannot be converted by Git. `git log` and `git show` print the raw "+AEA-". Python's UTF-8 reading has no "mara@", while its UTF-7 reading does.
+    - The check prints FAIL, exit 1. Reading both only adds failures. Here it fails a commit in which Git shows no at sign.
+12. D2, name read in i18n.commitEncoding. Reason TRUE.
+    - I replaced line 546 with `as_shown = [name]` in a copy.
+    - The D2 first step then gives PASS, exit 0. One test fails.
+13. D8, the cut. Reason TRUE.
+    - With the cut removed in a copy, "テスト用の宛先 test@example.comに変更" gives FAIL, exit 1. Two tests fail.
+    - Search for an accidental address that the cut lets pass: I put every non-ASCII alphanumeric in the BMP straight after "mara@" plus 10 domains (mail.internal, gmail.com, yandex.ru, mail.co.jp and others), with two prefixes, and ran the check's own functions on them.
+    - No letter lets one pass. I found none that the cut itself lets through.
+    - Every pass came from a digit or numeral after the domain (categories Nd, No, Nl), through the "version" skip, not the cut.
+    - With real commits:
+      - "Contact mara@mail.internal¹ for the data": PASS, exit 0.
+      - "mara@mail.internal2通送った": PASS, exit 0.
+      - "mara@mail.internal２通送った": PASS, exit 0.
+      - "أرسل إلى mara@mail.internal٣ مرات": PASS, exit 0.
+    - The check with the cut removed gives the same PASS for the first two. So these come from the digit skip, not the cut.
+14. The block's `cd` departure concerns the merge block, not the check. Not checked.
+
+PART 3. False alarms. 60 inputs, in fa.json and fa2.json
+
+Most pass, including:
+- git@github.com:org/repo.git and git@gitlab.com:org/repo
+- scp or rsync to a path with a slash
+- @property, @dataclass, @mention, @scope/pkg@1.2.3, golang @v0.21.0
+- Japanese, Greek, Cyrillic, Arabic, Thai, Korean and Hindi text touching example.com
+- bot no-reply addresses with [bot], Ångström and 山田 at users.noreply.github.com
+- https://user@host URLs
+- `W@x.T` and `A@B.T@D.T`
+- mail quote headers, SQL 'app'@'10.0.0.%', $@ with one-letter endings
+- NOREPLY@GITHUB.COM, a bracketed pin, a Latin-1 commit encoding
+
+Each that fails, with exit 1 and the problem "commit <id> holds an address that is not a no-reply one, in its message" unless noted:
+
+15. "Copy it with scp notes.txt ana@backup.tramhq.dev:notes.txt". NEW in round 2: decf83c gave exit 0.
+16. "Copy it home: scp notes.txt ana@devbox.tramhq.dev:~". NEW in round 2: decf83c gave exit 0.
+17. "Test the key with ssh -T git@ssh.github.com". Same at decf83c.
+18. "Log in with ssh deploy@build.tramhq.dev and restart". Same at decf83c.
+19. "Run kubectl --context admin@prod.cluster.local get pods". Same at decf83c.
+20. "Pin the release candidate: pkg@1.2.rc". Same at decf83c.
+21. "Speed up attention: y = q@k.mT instead of a loop". Same at decf83c.
+22. "Use A@B.transpose() in the solver". Same at decf83c.
+23. "Fuse the layers: out = x@self.proj.weight". Same at decf83c.
+24. "Make: write to $@.part.json then rename". Same at decf83c.
+25. "Cập nhật địa chỉ test@example.comđể thử". A Latin letter outside ASCII is not cut, so the domain is not ASCII. Same at decf83c.
+26. "由noreply@github.com合并". This is the stated limit for the two paired sites.
+27. user.name "ana@laptop.local": "this checkout would commit under a name that holds an address".
+28. user.name "Tram CI (ci@example.com)", and author "Tram CI (ci@example.com) <0+ci@users.noreply.github.com>": both fail. That follows the rule that names may hold no-reply addresses only.
+29. Locale changes the answer.
+    - user.name "テストnoreply@github.com": FAIL by default, but PASS under LC_ALL=C PYTHONUTF8=0.
+    - An untracked café.md with a dead link: FAIL by default, but PASS under LC_ALL=C PYTHONUTF8=0. The page is skipped there.
+
+PART 4. Ways past with mara@mail.internal. 46 attempts, in ways.json, ways2.json and by hand
+
+Caught (exit 1):
+- mailto:, [Mara](mailto:...), 連絡先mara@..., "...まで"
+- Reviewed-by trailer, Cc trailer, JSON, postfix log line
+- upper case, backticks, "mara\@", plus-address, soft hyphen and zero-width space pasted from the web
+- --author "Mara <...>", author name "Mara mara@... <no-reply>", GIT_AUTHOR_NAME="Mara mara@mail.internal" in the identity check
+- address then "。", address then "…"
+- user.email "mara@mail.internal:x/", author.email with a full-width at sign
+- A no-ff merge of an annotated (unsigned) tag whose tagger is the address passed, but Git wrote no mergetag header, so the address was not in the commit.
+
+Got past, exit 0 and PASS each time. Every one also passes at decf83c, so none is a regression:
+
+30. "Ask mara@mail.internal:/ not sure she knows" (the :/ emoticon).
+31. "Thanks mara@mail.internal:-/ will redo".
+32. "Asked mara@mail.internal:12/14, no answer yet".
+33. "Ask mara@mail.internal:https://tramhq.dev/plan has it" (missing space).
+34. "Owners (mara@mail.internal:docs/ and bin/)".
+35. "Ask Mara (mara@mail.internal:home/office)".
+36. "Her inbox: https://mail.google.com/mail/u/mara@mail.internal/#inbox".
+37. "Calendar: https://calendar.google.com/calendar/embed?src=mara@mail.internal".
+38. "Shared at https://docs.google.com/document/d/1abc/edit?authuser=mara@mail.internal".
+39. "Unsubscribe link https://lists.tramhq.dev/u?email=mara@mail.internal&id=3".
+40. "Archive: https://lists.tramhq.dev/archives/mara@mail.internal/2026".
+41. Author "Mara (https://mail.google.com/mail/u/mara@mail.internal) <0+mara@users.noreply.github.com>".
+42. Author "mara@mail.internal:home/ <0+mara@users.noreply.github.com>".
+43. user.name "Mara https://mail.google.com/mail/u/mara@mail.internal": the identity check passes.
+44. user.name "Mara mara@mail.internal:home/": the identity check passes.
+45. committer.name "Mara mara@mail.internal:-/", then a commit: PASS.
+46. GIT_AUTHOR_NAME="Mara mara@mail.internal:-/": the commit passes, and so does the identity check run with that variable set.
+47. "Contact mara@mail.internal¹ for the data" (a footnote mark), and author "Mara mara@mail.internal¹ <no-reply>", and user.name "Mara mara@mail.internal¹".
+48. "mara@mail.internal2通送った", "mara@mail.internal２通送った", "أرسل إلى mara@mail.internal٣ مرات".
+49. Passes, but mail software would not read these as addresses: "宛先 mara＠mail.internal", "ｍａｒａ＠ｍａｉｌ．ｉｎｔｅｒｎａｌ" (typed with a Japanese IME), "https://example.com/?to=mara%40mail.internal".
+
+Causes in bin/check-handoff:
+- Items 30-35, 42, 44-46: remote() at lines 292-295 treats any token holding "/" after the colon as a remote path.
+- Items 36-41, 43: addresses() at line 301 skips any name that starts with "//". After a URL scheme, the name runs back to the colon, so every address in a URL path or query starts with "//".
+- Items 47-48: shapes() at lines 286-287 skips an address whose last label is not all letters.
+
+PART 5. Tests
+
+50. `python3 -m unittest discover -s bin`: "Ran 92 tests in 4.554s / OK", exit 0.
+51. `LC_ALL=C PYTHONUTF8=0 ...`: "Ran 92 tests in 4.527s / OK", exit 0.
+52. `unshare --uts sh -c 'hostname box.example.test && python3 -m unittest discover -s bin'`: "Ran 92 tests in 4.577s / OK", exit 0.
+
+PART 6. 30 mutations of pieces round 2 changed, none in lead-breaks.py
+
+Script: .scratch/t/mut.py. Copies: .scratch/mut/<name>/bin. Caught: M06, M09, M10, M17, M19, M24, M25, M26, M27, M29, M30.
+
+No test catches these 19. Each diff is against bin/check-handoff:
+
+53. M01, line 248: `in "PS"` → `in "P"`. "Merged by →noreply@github.com" is then sorted "other" instead of "no-reply".
+54. M02, line 257 deleted: `begin += len(scanned) - len(scanned.lstrip(".-" + DOT_LIKE + DROPPED))`. The mask then prints "link to an addressal leads nowhere." for "mara@..mail.internal".
+55. M03, line 260: `label = max(domain.rfind(dot) for dot in "." + DOT_LIKE) + 1` → `label = domain.rfind(".") + 1`. Only the masked extent changes.
+56. M04, line 269: `domain = domain[:place].strip(".-")` → `domain = domain[:place]`. "Ask mara@mail.internal-に" then passes (exit 0); the original gives exit 1.
+57. M05, line 267: `(place > label and character.isalpha() and` → `(place > label and`. The check gets stricter; for example it would catch item 48's Arabic digit.
+58. M07, line 294: `path = REMOTE_PATH.match(text, end + 1).group() if text[end:end + 1] == ":" else ""` → `path = REMOTE_PATH.match(text, end + 1).group()`. "Ask mara@mail.internal /docs" then passes, exit 0.
+59. M08, line 52: `REMOTE_PATH = re.compile(r"\S*")` → `re.compile(r".*")`. "Ask mara@mail.internal: she has docs/ and bin/" then passes, exit 0.
+60. M11, line 328: `if start < done or kind(...) != "other":` → `if kind(...) != "other":`. The mask prints "an addressan address".
+61. M12, lines 592-593: usage printed with `print(line, file=sys.stderr)` instead of `say(...)`. Equivalent in practice: the docstring holds no address.
+62. M13, line 607: `say(f"PASS {summary}")` → `print(...)`. Equivalent in practice.
+63. M14: the FAIL line uses `print` instead of `say`. Equivalent in practice.
+64. M15, line 337: `file=stream or sys.stdout` → `file=sys.stdout`. Usage and INCONCLUSIVE then go to stdout.
+65. M16, line 368: the encoding header is searched in `raw`, not in `raw.partition(b"\n\n")[0]`. A message line "encoding X" then adds a reading.
+66. M18, line 361: `ValueError` dropped from the except tuple. No codec in encodings.aliases raised through shown(). Likely equivalent.
+67. M20, line 477: `len(found) - 2` → `len(found) - 3`. Equivalent, because -z output always ends in NUL.
+68. M21, line 493: `{shlex.quote(str(named))}` → `{named}`. With an include path that holds a space, the advice command is broken: `git config --file /.../m22 inc/inc ...`.
+69. M22, line 490: `if scope in OWN and` → `if scope == "local" and`. A worktree include then gets `--worktree` advice instead of naming the file.
+70. M23, line 528: the fallback advice loses `--replace-all`.
+71. M28, line 546: `as_shown = shown(name.encode(), encoding)` → `... [-1:]`.
+    - With i18n.commitEncoding UTF-7 and user.name "Mara mara+tram@mail.internal", the original fails and this copy PASSES, exit 0.
+    - `git log` of the commit then made shows "Mara mara+tram@mail.internal".
+    - This is a real gap with no test.
+
+PART 7. Sentences that say more than the check did
+
+72. AGENTS.md line 53: "It reads every commit under `HEAD` as Git stored it and fails on one whose author line, committer line, other headers or message holds an address outside the kinds that pass." Items 30-42 and 45-48 pass.
+73. AGENTS.md line 53: "...and on one that would commit with an address outside those kinds or under a name that holds one." Items 43, 44 and 46 pass.
+74. AGENTS.md line 53: "It names the commit or the setting and never prints the address, because a hosted check's output is public." See 79-81.
+75. AGENTS.md line 53: "It catches an accident and not a disguise." Items 30-48 are accidents that pass.
+76. LOG.md, entry "The hosted check failed...", Decided 2: "The check gives one answer on every machine." Item 29.
+77. LOG.md, entry "The second round on pull request 9 is built": "Eight of the ten ways past the check are shut" and "takes a remote for a remote only when a path follows the colon". A "path" is any token with a slash, such as ":/" or "12/14" (items 30-32). The same entry: "prints no address it would refuse". Item 81.
+78. NEXT.md lines 160-161, "the check fails in a new checkout until it has pinned an address": seen true. A fresh clone and a global no-reply setting both give FAIL, exit 1. The exception is GITHUB_ACTIONS=true.
+    - round-2.md "What has been built": no sentence went beyond what I saw, other than through the claims above. Its "No output holds the test's address" is scoped to the replay.
+
+PART 8. D6: output holding mara@mail.internal
+
+Script .scratch/t/d6.sh, with the output grepped for the address. Clean:
+- PASS; FAIL with the address in a commit; usage (exit 2)
+- a folder path holding it ("cannot change to an address'", INCONCLUSIVE, exit 2)
+- .md file and folder names holding it
+- link target, fragment, ":/" target and path target
+- an included settings file whose path holds it
+- a shallow-clone INCONCLUSIVE; dubious ownership
+
+Hold it:
+79. A link target or fragment with a footnote mark or digit, exit 1:
+    - `n.md:1: link to mara@mail.internal¹ leads nowhere.`
+    - `n.md:2: no heading #mara@mail.internal２ in NEXT.md.`
+80. A folder named mara@mail.internal2 holding p.md with a dead link, exit 1: `mara@mail.internal2/p.md:1: link to x.md leads nowhere.`
+81. A Python error: a page named mara@mail.internal.md that the running user cannot read. I ran it as uid 65534 via setpriv, with safe.directory '*'. Exit 1, with a traceback ending: `PermissionError: [Errno 13] Permission denied: '/home/user/pr9/final/check/.scratch/w/e13/mara@mail.internal.md'`. Traceback lines do not go through say().
+
+COUNT BY VERDICT
+- BUILT AS DECIDED: 6 (D1, D3, D4, D6, D7, D9).
+- BUILT DIFFERENTLY: 4 (D2, D8 as listed by round-2.md; D5 and D10 because AGENTS.md lacks the named examples).
+- NOT BUILT: 0.
+- THE PAGE CLAIMS MORE THAN THE BUILD DOES: 0 among D1-D10. In part 7, 6 sentences say more than I saw (items 72-77).
+- Departure reasons: 3 TRUE (items 11-13).
+
+DEFECTS TO FIX BEFORE THE MERGE, MOST SERIOUS FIRST
+1. HIGH. Addresses inside URLs pass: the "//" skip at line 301 (items 36-41, 43). Pasted Gmail, Calendar, Docs and list URLs are ordinary accidents.
+2. HIGH. An address followed by ":" and any token with "/" passes: remote() at lines 292-295 (items 30-35, 42, 44-46). This covers the ":/" emoticon, dates and a missing space. It works in names and in the identity check too.
+3. HIGH. An address followed directly by a digit or numeral passes: the version skip at lines 286-287 (items 47-48), such as a footnote ¹ or a Japanese counter.
+4. LOW. New false alarm from the D1 fix: scp to a home-relative path without a slash, such as "host:notes.txt" or "host:~" (items 15-16).
+5. LOW. The output can hold the address: a traceback on an unreadable page (item 81), and digit-suffixed link targets or folder names (items 79-80). AGENTS.md says it never prints one.
+6. LOW. Gaps in the tests: M28 lets a name with an address pass, M04, M07 and M08 open ways past, and M21 and M22 break advice. No test catches any of them.
+7. LOW. The answer depends on locale (item 29), against LOG.md's "one answer on every machine".
+8. NOTE. Pre-existing false alarms: ssh/kubectl user@host, Python a@b.attr, pkg@1.2.rc, Make $@.x.y, Vietnamese text touching example.com (items 17-25).
+9. NOTE. AGENTS.md does not name D10's variable or two of D5's three shapes (items 5 and 10).
+
+NOT CHECKED
+- Git versions other than 2.43.0; GitHub's side (the hosted merge commit, the web view of UTF-7 commits).
+- Signed tags and mergetag headers: my unsigned tag produced no mergetag.
+- Exit 2 for a commit that is missing from a non-shallow clone.
+- Encodings other than UTF-7, UTF-16 and ISO-8859-1.
+- Whether mail software delivers to the full-width or %40 forms.
+- lead-breaks.py and lead-replay.sh: not rerun.
+- The merge block.
+- The page checks, beyond the D6/D9 paths above.
+
+Scratch is left in /home/user/pr9/final/check/.scratch: base, w, mut, old (decf83c's program), t. Nothing in this report came from memory.
