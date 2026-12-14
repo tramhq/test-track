@@ -1,0 +1,186 @@
+The return of the agent that built the Lead's decisions on pull request 11, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given commit 77e78f9 and the decisions page. Its brief is in fix-workflow.txt.
+
+I built decisions 1 to 8 on branch `build` and committed them in two commits, 93c0b81 (code and tests) and 10a140c (guide). I did not build decision 9. All tests pass, three runs out of three. Every behaviour change has a test that fails when the change is taken out. Paths below are under board/.
+
+## 1. Built
+
+**Decision 1.** `app/models/board_access.go:25-30`. `InvitePeople()` now returns the link's number less its joins. It returns 1 when there is no link or no place is open. The comment at :21-24 now says the same thing.
+
+**Decision 2.** `app/views/pages/invite.html:19-20`. The page is still one page with HTTP 404 and no board name. The heading "This invite link doesn’t work" stays. The new words are:
+- "The link may be mistyped or replaced, everyone it was meant for may have joined, or you may have joined through it before. A link lets each person in once. Ask the board’s manager for a new link."
+- "If you are on the board now, it is on your Boards page." The last two words are the link to /boards.
+
+**Decision 3.** The sentence is the constant `models.InviteLinkChanged` (`app/models/invitations.go:28-31`). It is used at `app/controllers/invitations.go:55`. The words are: "This board’s invite link had changed by the time this was sent. This press saved nothing. The link shown here is the one that works now, while it has places left."
+- I added "while it has places left" because the link shown can be full.
+- I dropped "then try again", because a second press would replace the link the first press made.
+
+**Decision 4.**
+- `inviteNotice` takes the number that was sent (`app/controllers/invitations.go:62-75`). A 409 passes the refused form's number (:55). A 422 passes 0 (:40, :47), so it shows nothing that was refused.
+- The views gained a `people` parameter: `boards.html:1,29,31` and `invite_link_form.html:1,19-23`. When `people` is 0 the field starts at `InvitePeople()`.
+- `boards.go:28` passes 0.
+
+**Decision 5.** `models.InviteTokenInCapitals` (`app/models/invitations.go:45-57`) changes only a to z into capitals. It is applied in four places:
+- opening a link: `controllers/invitations.go:92`
+- pressing Join with no session: :131
+- pressing Join while signed in: :148
+- the return cookie at sign-in (:174) and the sign-in page notice (:187)
+
+The address after sign-in holds the code in capitals.
+
+**Decision 6.** I split the write step out of the model. `takeInvitePlace` (`app/models/invitations.go:176-205`) runs the UPDATE, the INSERT into `invite_uses` and the INSERT into `memberships`, without the read. `JoinWithInvite` (:164-174) calls the read and then this function.
+- The new tests are in `app/models/invitations_guard_test.go`, an internal test package. Each test migrates its own SQLite file and calls `takeInvitePlace` directly.
+- The comment at :141-163 now says what a reviewer saw on PostgreSQL. It says Board's tests run on SQLite only.
+
+**Decision 8.** See part 4. I also renamed the built program in `README.md` (lines 64, 77, 79, 80, 84, 86): `./server` is now `./board`. That matches PINS.md, main.go's usage line and `.gitignore`'s `/board`.
+
+## 2. Decision 7
+
+| Piece | What I did | Why |
+| --- | --- | --- |
+| r1, `AND board_id = $2` in the UPDATE | Removed | The token has a unique index. The membership INSERT now uses the `board_id` the UPDATE returns. |
+| r2, shape check in `InviteForVisitor` | Test added: `TestStatementsPerWrite`, new entry "join with a malformed code" = 1 statement | Without it a wrong code reaches the database. On PostgreSQL, text that is not UTF-8 would give a 500. |
+| r3, shape check in `afterSignIn` | Test added: `TestReturnCookieSetElsewhereIsCheckedAtSignIn` | Another site can set the cookie. |
+| r4, `ValidateText(actor, shown)` | Test added: `TestInviteFormRefusesALinkFieldThatIsNotText` | Without it the answer is 409, not 422. PostgreSQL would fail on such text. |
+| r5, `ctx.File("token") == nil` in the Join with no session | Removed | Dead code. Tram's `ctx.File` returns nil when the field also has a value (Tram app/files.go:35), and the line above already needs exactly one value. |
+| r6, upload check on the invite-link form | Test added: `TestInviteFormRefusesUploads` | Without it, an upload named `link` makes a link. An upload named `people` gets 422. |
+| r7, `created_by = excluded.created_by` | Test added: assert in `TestInviteFormFromAnOutdatedPageSavesNothing` | It keeps the migration comment true. |
+| r8 | Decision 6 | |
+| r9 and read.txt (b), `mine.manager` in the LEFT JOIN to invitations | Test added: `MyBoards` assert in `TestOrdinaryMemberSeesNoInviteLink` | It is defence in depth. |
+| r10, `ValidateText(visitor, displayName)` | Removed | Both values come from the session. Tram account IDs come from `rand.Text`, and emails must be ASCII (auth/password.go:41, 54-56, 62). |
+| r11, `ctx.File("token") != nil` in the signed-in Join | Removed | Dead code, for the same reason as r5. |
+| read.txt (a), the "shown link exists" clause | Test added: case in `TestInviteFormFromAnOutdatedPageSavesNothing` | A form naming a link on a board that has none must give 409 and save nothing. |
+
+## 3. Tests
+
+Each change was taken out in a temporary copy (build/mut, made by build/tools/mutate.py), and only the named test was run.
+
+| Test | Guards | Last lines with the change taken out |
+| --- | --- | --- |
+| `TestInviteLinkFieldIsOutsideEveryForm` (changed); new `TestReplacingALinkThatGotOutLetsInOnlyThePeopleStillToJoin` | D1, whole number restored | `invitations_test.go:328: the number of people does not start at 1` / `--- FAIL: TestReplacingALinkThatGotOut… invitations_test.go:349: response missing expected text` |
+| same | D1, 0 when the link is full | `invitations_test.go:328: the number of people does not start at 1` |
+| `TestUnusableLinkPageIsTrueForEveryoneWhoSeesIt` (replaces `…SaysWhereAMemberFindsTheBoard`) | D2, old words restored | `invitations_test.go:822: response missing expected text` |
+| new `TestPressingCreateTwiceKeepsTheFirstLink`; `TestInviteFormFromAnOutdatedPageSavesNothing` (changed) | D3, old sentence restored | `:528: the board's form does not say that the link changed` / `:558: the second press does not say the link had changed by the time it was sent` |
+| `TestInviteFormFromAnOutdatedPageSavesNothing` | D4, 409 passes 0 | `:491: the number of people sent is not in the field` / `:516: the page that came back does not keep the number sent with the current link` |
+| `TestNumberOfPeopleIsCheckedOnTheBoardsPage` (changed) | D4, 422 shows the refused number | `:902: the form that came back after "101" does not start at the places still open` |
+| new `TestCodeInLowerCaseWorks` | D5, opening a link | `:953: want HTTP 200, got 404` |
+| same | D5, signed-in Join | `:957: want HTTP 303, got 404` |
+| same | D5, Join with no session | `:973: response missing expected text` |
+| new `TestReturnCookieSetElsewhereIsCheckedAtSignIn` | D5, cookie at sign-in | `invitations_live_test.go:387: cookie 0: sign-in answered HTTP 303, not 303 to the address wanted` (same for cookie 1) |
+| same | D5, sign-in page notice | `:377: cookie 0: the sign-in page mentions a link: false, want true` |
+| new `TestWriteStepRefusesAFullLinkWithoutTheRead` | D6, `AND joins < max_joins` removed | `invitations_guard_test.go:70: a full link let one more person in: joined true, err <nil>` |
+| new `TestWriteStepRefusesASecondUseWithoutTheRead` | D6, unique index made a plain index | `invitations_guard_test.go:101: the database took a second use of one link by one person: joined true` |
+| `TestStatementsPerWrite` (changed) | r2 | `statements_per_write_test.go:217: join with a malformed code ran 2 statements, want 1` |
+| `TestReturnCookieSetElsewhereIsCheckedAtSignIn` | r3 | `:387: cookie 2: sign-in answered HTTP 303, not 303 to the address wanted` (same for cookie 3) |
+| new `TestInviteFormRefusesALinkFieldThatIsNotText` | r4 | `:985: want HTTP 422, got 409` |
+| new `TestInviteFormRefusesUploads` | r6 | `:1007: want HTTP 400, got 422` |
+| `TestInviteFormFromAnOutdatedPageSavesNothing` | r7 | `:505: the replaced link does not name the manager who replaced it, err <nil>` |
+| `TestOrdinaryMemberSeesNoInviteLink` (changed) | r9 / (b) | `:634: a member's Boards query read the link of board 1` |
+| `TestInviteFormFromAnOutdatedPageSavesNothing` | (a) | `:465: want HTTP 409, got 303` |
+
+`TestJoinWithNoSessionGoesToSignInAndComesBack` changed one case. A lower-case code is now a code, so the "sets nothing" list uses a 25-character lower-case string instead.
+
+## 4. Guide (PINS.md)
+
+How I checked: "run" means two `go tool tram dev` processes on one file (ports 5311 and 5312), or built binaries on ports 5321-5342. The binaries were this build, c53c960 (before the links) and aca152e (the first link build). The scripts are build/tools/runA.py, runA2.py and b.py.
+
+- **Run more than one server.** Added the commands. With demo data: `ADDR=127.0.0.1:3001 go tool tram dev` and `ADDR=127.0.0.1:3002 go tool tram dev` in this folder. For the built program: `env -i ./board migrate` and `env -i ADDR=127.0.0.1:300N ./board` in the folder from README "Run the compiled app". Accounts with `env -i ./board account:add`. A sentence says only `tram dev` lets development accounts sign in.
+  - Ran: both setups served one file. A join through one process showed in the other's count. A development account got 422 from the built program.
+  - Read only: the sentence that a browser sends the same cookies to both ports. I used a cookie jar, not a browser.
+- **Step 2.** Added: "A code typed in lower case, or in mixed case, works the same. Board puts it into capitals, and the address after sign-in holds it in capitals." Ran.
+- **Step 3.** Was "lists each newcomer with Remove access". Now: "It lists every member who is not a manager with Remove access, whether they came through a link or not. Nothing marks who came through a link." Ran: Leo is listed before any link exists.
+- **Step 5.** Was "The number starts at the current link's number." Now: "The number starts at the places still open on the current link, or at 1 when none is open. For a link for 3 that 2 people used, it starts at 1." Ran: 3, then 2, then 1.
+- **422.** Added: "The field then starts at the places still open, as on a page just loaded, and not at the refused number. The sentence gives the rule." Ran: people=101 gave 422 and the field showed 1.
+- **409.** The paragraph now covers a second press, gives the sentence word for word, and says: "The field keeps the number that was sent. Pressing the button again replaces the link shown with that number." Ran: two presses gave 303 then 409, the field kept 2, and the link shown was the first press's.
+- **Count exception.** Added after "The count says how many people the link let in…": "One exception: a link made before 20261214190000 can count one person twice, someone who joined through it before that upgrade, was removed and joined through it again." Checked by reading `TestLinkJoinedBeforeTheLinkRememberedPeopleKeepsWorking` (3 of 4, then 4 of 4).
+- **The page for a link that does not work.** Was "…also says that someone who has already joined finds the board on their Boards page." Now describes one 404 page with no board name and the same words for everyone, and paraphrases them. Ran: the words were identical for a made-up code, a replaced link, a full link and a removed joiner.
+- **PostgreSQL.** "Board has not been run on PostgreSQL." is replaced by a paragraph:
+  - Board's tests run on SQLite only.
+  - Two tests call the write step without the read.
+  - A reviewer ran Board on PostgreSQL with two processes. The count held. One person pressing Join many times at once joined once, and some presses got a 500 page instead of "You're on".
+  - Checked by reading read.txt point 1. I did not run PostgreSQL.
+- **Code paragraph.**
+  - "26 characters" is now "26 capital letters and digits".
+  - Added: "Board puts a code into capitals where it comes in: when a link is opened, when Join is pressed and when sign-in returns to a link."
+  - Changed "stored as it is sent" to "stored as it is made".
+  - Checked by reading and by running.
+- **Return cookie.** New paragraph: "The cookie belongs to the browser, not to a person. A visitor who opens a link and never signs in leaves it for whoever signs in next in that browser within the hour. Another site can set it too, by sending a signed-out browser to a link. Either way the person who signs in lands on the link's page, which names the board, and nothing happens until they press Join. Whoever holds a link can already see the board's name."
+  - Ran: a signed-out visitor left; the next person to sign in landed on /join/CODE with the Join page, and the count was unchanged.
+  - A cross-site navigation with `Sec-Fetch-Site: cross-site` set the cookie.
+  - A cross-site POST to /joins got 403 from Tram and set no cookie. So the guide names only the navigation route. read.txt had claimed a POST also works; its curl sent no Origin header.
+- **Without invite_uses.** "opening a link and Join answer 500" now adds "to someone signed in. A signed-out visitor is sent to sign in first and gets the 500 when sign-in returns them to the link." Also added that without `invitations` a link opened by someone signed in gets 500. Ran both on the aca152e and c53c960 databases.
+- **Log.** New paragraph. It says the log does not say a migration is missing. It gives one example line: `controller error on "GET /boards": HTTP 500`. It says what to run: stop, back up, `./board migrate` or `go tool tram db:migrate`. It says `go tool tram db:status` with `DATABASE_URL` set to a copy lists the versions still pending.
+  - Ran: the log showed `controller error on "GET /boards": HTTP 500`, `…"GET /join/{token}"…` and `…"POST /joins"…`, with no table named.
+  - db:status listed 20261214090000 and 20261214190000 as pending.
+  - Migrate exited 0, and /boards then gave 200.
+- **Who has a database between the migrations.** New: "Only someone who ran aca152e, this branch's first commit of the link, can have a database with 20261214090000 and without 20261214190000. That commit never reached main. A database from main gets both migrations in one run." Checked with `git merge-base` (not on origin/main) and by running.
+- **The earlier build beside the new one.** Added: "It also has no check for an out-of-date page. During a mixed rollout a manager's Replace link sent through one of its processes replaces the link even after another manager replaced it, with no 409."
+  - Ran: the same stale form got 409 through the new build and 303 through aca152e, which replaced the link.
+  - aca152e's `migrate` on the migrated file exited 1.
+- **Test command.** `go test -count=1 -v ./app/controllers` is now `./app/...`, because there is a model test now.
+- **What the tests do not see.** "Two breaks of the code review stay unseen…" is rewritten:
+  - Every piece a reviewer took out to test the tests now fails a test, or is gone because nothing a person sees depended on it.
+  - Nothing PostgreSQL does differently is tested.
+  - The page's script and what a browser does with the return cookie across sites are not tested.
+  - A code made from the clock looks the same to a test.
+  - Checked by reading against hold.txt and read.txt.
+- **README.md.** `./server` is now `./board` throughout. Ran the README build block with the new name: migrate exited 0, and the server served pages.
+
+## 5. Commands
+
+All from board/, with the given environment.
+- `go tool tram generate --check`: no output, exit 0.
+- `go vet ./...`: no output, exit 0.
+- `gofmt -l .`: no files, exit 0.
+- `go tool tram test`, exit 0 on all three runs:
+  - Run 1: `ok …/app/controllers 35.375s`, `ok …/app/models 0.026s`, `ok …/apptest 0.142s`
+  - Run 2: `ok …/app/controllers 34.374s`, `ok …/app/models 0.057s`, `ok …/apptest 0.186s`
+  - Run 3: `ok …/app/controllers 33.835s`, `ok …/app/models 0.035s`, `ok …/apptest 0.146s`
+- `go test -count=1 -race ./app/...`: the race detector was available, exit 0. `ok …/app/controllers 61.421s`, `ok …/app/models 1.144s`, the rest `[no test files]`.
+
+## 6. What Tram made awkward
+
+- **The 500 log line names no cause.** app/http.go:316 logs `log.Printf("controller error on %q: HTTP 500", pattern)` with no cause. The guide can only tell an operator to suspect a missing migration.
+- **Upload checks are easy to write as dead code.** app/files.go:33-39: `ctx.File(name)` returns nil whenever the same name also has a value. The upload checks in two branches therefore never decided anything, and I removed them (r5, r11).
+- **Test sessions cannot be given a cookie.** apptest/session.go:23-28 and 165-171: the test `Session`'s cookie jar is unexported. A test cannot plant a cookie another site would set, so that test had to use the live httptest server.
+- **`ctx.Form()` drops file parts.** app/http.go:142-172 returns `r.PostForm` for multipart forms. An upload alone leaves no value, so the code can only tell it apart through `ctx.File`.
+
+## 7. Not done or not verified
+
+- Decision 9: not built, as instructed.
+- No PostgreSQL run. The PostgreSQL sentences rest on read.txt.
+- No real browser. I did not check:
+  - Turbo, or the page's script
+  - what a browser asks on reload after a 409 or 422
+  - whether a real browser shares cookies across ports
+  - Chrome's handling of a cookie set during a cross-site navigation. My cross-site checks sent headers by hand.
+- The "counts one person twice" sentence was checked by the existing test, not by a run.
+- Over plain HTTP, the `Secure` cookie flag was not exercised away from loopback.
+
+## 8. Patch
+
+Path: /home/user/invite-fix3/build/fix.patch
+sha256: `56500f461fb6e8671c004623d36de0722a010b78e60449cac968407eaa641c93`
+
+`git diff --stat 77e78f9…b31b9 build`:
+```
+ board/PINS.md                                      | 157 +++++++++---
+ board/README.md                                    |  12 +-
+ board/app/controllers/boards.go                    |   2 +-
+ board/app/controllers/invitations.go               |  37 +--
+ board/app/controllers/invitations_live_test.go     |  44 ++++
+ board/app/controllers/invitations_test.go          | 266 +++++++++++++++++++--
+ board/app/controllers/statements_per_write_test.go |   4 +
+ board/app/models/board_access.go                   |  13 +-
+ board/app/models/invitations.go                    |  71 ++++--
+ board/app/models/invitations_guard_test.go         | 116 +++++++++
+ board/app/views/pages/boards.html                  |   6 +-
+ board/app/views/pages/boards_gen.go                |   6 +-
+ board/app/views/pages/invite.html                  |   4 +-
+ board/app/views/pages/invite_gen.go                |   4 +-
+ board/app/views/pages/invite_link_form.html        |   8 +-
+ board/app/views/pages/invite_link_form_gen.go      |  35 ++-
+ 16 files changed, 657 insertions(+), 128 deletions(-)
+```
+
+Nothing was pushed. Every server I started is stopped. No memory notes were used.

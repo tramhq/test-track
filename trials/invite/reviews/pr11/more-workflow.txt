@@ -1,0 +1,71 @@
+The script that started the last small build on pull request 11, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder and given the commit 77e78f9.
+Where the script named a model for an agent, the name is replaced here by <second kind>. Nothing else is changed.
+
+export const meta = {
+  name: 'board-invite-pr11-last-points',
+  description: 'One agent adds the two tests and the guide corrections the Lead decided on after the check of the invite-link fixes, on top of the checked patch, and hands back a second patch',
+  phases: [
+    { title: 'Build', detail: 'two tests, four guide corrections, every command run, each new test shown to fail when its piece is taken out', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const DIR = '/home/user/invite-fix3/more'
+
+const BRIEF = `You are finishing a small change to a Go web application in the public repository https://github.com/tramhq/test-track. The application is Board, in the folder board/, built on the Tram framework. A builder changed its invite-link feature, a second agent checked the patch and found no serious fault and six small points. The project's Lead has decided what to do about each. You build those decisions on top of the checked patch and hand back a second patch.
+
+Work only inside ${DIR}. Start like this:
+
+  mkdir -p ${DIR} && cd ${DIR}
+  git clone https://github.com/tramhq/test-track repo && cd repo
+  git checkout -q --detach ${COMMIT} && git switch -c more
+  git remote set-url --push origin DISABLED-no-push
+  git config user.name "Test Track builder" && git config user.email noreply@anthropic.com && git config user.useConfigOnly true && git config commit.gpgsign false
+  sha256sum /home/user/invite-fix3/build/fix.patch     # must print 56500f461fb6e8671c004623d36de0722a010b78e60449cac968407eaa641c93
+  git apply --index /home/user/invite-fix3/build/fix.patch && git commit -q -m "The checked patch" && git tag checked
+  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome
+  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+  cd board && go tool tram generate --check && go vet ./... && gofmt -l . && go tool tram test 2>&1 | tail -4
+
+You may read /home/user/invite-fix3/build/fix.patch and nothing else outside ${DIR}. Read board/PINS.md, board/app/models/invitations.go, board/app/controllers/invitations.go, board/app/views/pages/boards.html, board/app/views/pages/invite_link_form.html and the invitation tests in board/app/controllers before you change anything.
+
+The Lead's decisions.
+
+1. Two pieces of the checked patch that no test notices get a test each.
+   c) board/app/views/pages/boards.html, the line that renders the invite form of every other board with 0 as the number sent. If that 0 becomes the number sent, then on a 409 for one board every other managed board's field shows the sent number. Add a test: a manager of at least two boards gets a 409 on one board's form with a number sent, and the other board's field still starts at its own places still open.
+   d) board/app/models/invitations.go, InviteTokenInCapitals, which changes only a to z. If it becomes strings.ToUpper, the letters U+017F (long s) and U+0131 (dotless i) turn into S and I, so a code typed with one of them would open a link. Add a test that a code holding either letter in place of S or I does not open a link that the plain code opens, and that the function leaves those letters as they are.
+   For each new test: take the piece out in a copy, run the test, keep the last lines of the failure, put it back.
+2. The third piece, the branch of JoinWithInvite that answers "not joined" when the write step finds no row after the read passed, gets no test. On SQLite the read before it always decides, and Board's tests run on SQLite only. Say so in one sentence in the paragraph of PINS.md that says what the tests do not see, in that paragraph's voice.
+3. PINS.md, the sentence that says only someone who ran one named commit can have a database with the first invite migration and without the second. It is too narrow. Reword it without naming any commit: such a database comes from a build of this branch from before the second migration existed, or from a migrate that stopped between the two. Keep what follows it true.
+4. PINS.md, "Run more than one server", the built program: a fresh database has no boards, and Board has no page that makes one. Say so in one or two sentences where a reader following the steps would hit it, and say what works instead (a copy of a database that already has boards, or the development route with the demo data).
+5. PINS.md, the paragraph on the 409 page where it says the same happens to a second press of the button: in the browser tried, a quick double click sent one request. Reword so the sentence is true: it happens when the same form is sent again, as when the first answer never arrived and the person presses again, or from a second tab. Do not claim what a double click does in browsers nobody tried.
+6. Nothing else changes. The 409 sentence itself stays as it is.
+
+Change only: one or two test files under board/app, and board/PINS.md. Do not touch files outside board/. Write in the style already there: short sentences, comments that say why.
+
+What must hold when you are done, from board/:
+  go tool tram generate --check     (no output)
+  go vet ./...                      (no output)
+  gofmt -l .                        (no output)
+  go tool tram test                 (run it three times; all pass)
+
+Rules.
+* Push nothing and write nothing to github.com.
+* Use ports 5460 to 5479 if you start a server, and stop every program you start.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in the public repository as you wrote it, so name no AI product, model or vendor in it. Say "an AI coding agent". Do not guess anyone's pronouns.
+* Other agents are working on the same machine. Leave every folder but your own alone. If a test fails on a timeout, run it once more before you believe it, and say that you did.
+
+When done, commit in your clone and write the change since the tag as one patch:
+
+  cd ${DIR}/repo && git diff --binary checked HEAD > ${DIR}/more.patch && sha256sum ${DIR}/more.patch && git diff --stat checked HEAD
+
+Return plain text in these parts.
+1. "Tests": each test added, the piece it guards, how you took the piece out, and the last lines of the failure.
+2. "Guide": each sentence of PINS.md added or changed, old and new, and how you know the new one is true (run, or read, with the file and line).
+3. "Commands": what you ran at the end, the last lines and the exit codes, for all three test runs.
+4. "Not done or not verified".
+5. The patch's path, its sha256 and its stat.`
+
+const out = await agent(BRIEF, { label: 'pr11 last points', phase: 'Build', model: '<second kind>' })
+return { more: out }

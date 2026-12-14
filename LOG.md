@@ -1931,3 +1931,50 @@ It was not a blind reviewer, and its return lists what it read.
 
 **Would reopen it.** A gap met during the run. It is settled here,
 before the result it would decide is known where that can be done.
+
+## 2026-12-14 · Board takes copy B's invite link, and what two reviews changed in it
+
+**Done on `board/invite`, which is pull request 11.** Board has the
+invite link that copy B of [the invitation trial](trials/invite/README.md)
+built, as the entry "The invitation trial is judged, and what Board
+does next" said it would. Two reviews stood between the patch and the
+merge, and the Lead wrote each set of decisions before anything was
+built from it.
+
+* **The code review.** Two agents read copy B's link inside Board.
+  [The Lead's fourteen decisions](trials/invite/reviews/code/README.md)
+  were built by a third from that page.
+* **The review of the pull request.** Three agents, two of them blind
+  to the builders' accounts, read and ran the result. None found a
+  way to gain access, lose data or pass a link's limit. [The Lead's
+  nine decisions](trials/invite/reviews/pr11/README.md) answer what
+  they did find. One agent built eight of them, and a second checked
+  the build in a clone of its own and found no serious fault and six
+  small points. A third built the answers to four of those.
+
+**Decided: Replace starts from the places still open.** This changes
+decision 1 of the code review, which said the link's current number.
+A manager whose link leaked after two of three people joined, and who
+pressed Replace as offered, let three more people in.
+
+**Decided: the two migrations stay two.** The first came with the
+link as the trial left it and the second with the fixes. The fixes
+were built as an upgrade on purpose. It gave Board one upgrade with
+saved rows to carry, and what that cost is evidence for [the
+inheritance trial](trials/inheritance/README.md).
+
+**Decided: no further agent checks the last small build.** It is two
+tests and four sentences of the guide. The builder and the Lead each
+took the guarded piece out and saw each test fail. The Lead read the
+four sentences against the code. A further round would cost more than
+a wrong sentence in a guide costs, and a wrong one found later is
+corrected as others have been.
+
+**Left open.** Nobody can start Board's built program on a fresh
+database and reach a board without SQL written by hand, because Board
+has no page that makes a board and the demo data belongs to
+development accounts. No user has asked for that page. [The
+demonstration the vision describes](VISION.md) would need it.
+
+**Would reopen it.** A way to gain access, lose data or pass a link's
+limit. A sentence of the guide shown false by a run.

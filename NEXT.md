@@ -1,14 +1,17 @@
-# Next assignment · Board takes the invite link, then its pin moves
+# Next assignment · The inheritance trial runs, then Board's pin moves
 
-**The invitation trial is done and Board does not have the feature
-yet.** [Finding 004](findings/004-invite-link.md) says what it showed:
-a join that reads before it writes no longer ends in an error page
-on two processes, and the one fault found was an app's own. Three pieces of work follow, in
-this order, each on a branch of its own. Board takes one maintainer's
-invite link, with a code review nobody has given it. Board's pin moves
-to public Tram, which is 75 commits ahead and has answered a third
-request. Then [the backup trial](trials/backup/README.md) runs on the
-new pin. [Next step](#next-step) has the first of the three.
+**Board has the invite link.** Pull request 11 put one maintainer's
+link from the invitation trial into Board, with the fixes two reviews
+asked for. [Finding 004](findings/004-invite-link.md) says what the
+trial showed: a join that reads before it writes no longer ends in an
+error page on two processes, and the one fault found was an app's
+own. Three pieces of work follow. [The inheritance trial](trials/inheritance/README.md)
+answers a question from Drew and hands Board, as it now is, to
+maintainers who have not seen it. Board's pin moves to public Tram,
+which was 139 commits ahead, 71 of them not merges, when the Lead
+counted late on 14 December 2026. Then [the backup trial](trials/backup/README.md) runs on the
+new pin. [In flight](#in-flight) says where the first stands and
+[Next step](#next-step) has the other two.
 
 [Lead instructions](AGENTS.md) · [Why we got here](LOG.md) · [Baselines](BASELINES.md) · [Asked of Tram](findings/upstream.md)
 
@@ -26,8 +29,8 @@ new pin. [Next step](#next-step) has the first of the three.
   shows a join that reads first no longer failing on Tram's
   transaction, and two agents each changing code another agent wrote
   to answer a user's report.
-* **The invitation trial ran on 14 December 2026 and nothing of it is
-  in Board.** Four copies of Board exist only as patches under
+* **The invitation trial ran on 14 December 2026 and Board took copy
+  B's link from it.** Four copies of Board exist as patches under
   `trials/invite`. Copy A and copy B are two maintainers' first
   attempts. Copies C and D are copy A after two more maintainers
   changed it to answer a report. Copy B passes every observation and
@@ -49,11 +52,17 @@ new pin. [Next step](#next-step) has the first of the three.
   second request, U12, was drafted and withdrawn after the review of
   pull request 7, because three things it rested on were false.
   Nothing was sent.
-* Board's code is as `672d8da` left it. `477507a` answered a code
-  review's nine points, and `672d8da` answered the four code points
-  of the review of the whole branch. Its guide, `board/PINS.md`, was
-  reworded once after that, so `git log -1 -- board` names a later
-  commit with the same code. It uses three SQLite migrations. Its pin is
+* **Board has an invite link, from pull request 11.** A manager makes
+  one link for a board, for a number of people, and can replace it.
+  It is copy B's link with [fourteen decisions of a code review](trials/invite/reviews/code/README.md)
+  and [nine of the pull request's review](trials/invite/reviews/pr11/README.md)
+  built in. Board's guide, `board/PINS.md`, says what it promises and
+  what it leaves open. Two more migrations carry it, and the second
+  is an upgrade with saved rows to keep.
+* Board's pins, titles and quiet list are as `672d8da` left them.
+  `477507a` answered a code review's nine points, and `672d8da`
+  answered the four code points of the review of the whole branch.
+  Board uses five SQLite migrations. Its pin is
   public Tram `7ecde694adb9` from the branch `pin/tram-head` on. An
   open My pins page waits on a WebSocket and reads again under its own
   login. A quiet tab costs 1 list read a minute
@@ -152,9 +161,9 @@ new pin. [Next step](#next-step) has the first of the three.
 word, through pull request 12 and a blind review.** It builds
 nothing. [Later: a public demonstration](#later-a-public-demonstration)
 says what it means for the work. If the pull request is merged,
-nothing of it is left to do. **Pull requests 9, on `handoff/addresses`,
-and 11, on `board/invite`, are open as this is written.** Each
-branch's own copy of this page says where it stands.
+nothing of it is left to do. **Pull request 9, on `handoff/addresses`,
+is open as this is written.** That branch's own copy of this page
+says where it stands.
 
 **`trial/inheritance` holds the run for Drew's question on what
 inheriting a feature costs. Part 1 is done and the two early apps
@@ -230,10 +239,19 @@ review](trials/invite/reviews/pr7/README.md) says where the answers
 stand. Everything the trial's agents worked in was outside this
 repository. [One page](trials/invite/rebuild.md) makes it again.
 
-**`board/invite` is the next branch and may have begun.** [Next step](#next-step)
-says what it is for and how it starts. If that branch is on the
-remote when you arrive, it is that work: read its commits, and its
-pull request if it has one, before you do anything to it.
+**`board/invite` puts the invite link into Board through pull request
+11, reviewed twice.** It holds copy B's link, a code review of it by
+two agents, [the Lead's fourteen decisions on that review](trials/invite/reviews/code/README.md)
+and a build of all fourteen. Three more agents then reviewed the pull
+request. [The Lead's nine decisions on their points](trials/invite/reviews/pr11/README.md)
+are built, and a second agent checked that build in a clone of its
+own. A last small build, two tests and four guide corrections, has
+been checked by the Lead alone. If the pull request is merged,
+nothing of it is left to do. If it is not, read its commits and its
+comments first. [The quiet run](trials/quiet/README.md#run-it) and
+the older replays passed on the final code. What stood between it and
+the merge when this was written: the hosted checks on the final
+commit, then the block in [the Lead's instructions](AGENTS.md).
 
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
 It held the plans for the next two trials, written before either
@@ -278,68 +296,33 @@ when its pull request merged.
 
 ## Next step
 
-**1. Board takes copy B's invite link.** A branch of its own, named
-`board/invite`, from `main` after the trial has merged. Board's
-folder has not changed since the copy was handed over, so the saved
-patch applies as it is and gives copy B's tree, which the Lead
-checked on 14 December 2026.
-
-```sh
-(
-  set -eu
-  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
-  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
-  git fetch origin
-  git switch -c board/invite origin/main
-  git apply --directory=board trials/invite/attempts/b-first.patch
-  cd board
-  go tool tram generate --check
-  go tool tram test
-)
-```
-
-Commit the applied patch on `board/invite`. Copy B's two commits are
-saved only as one diff, and [its maintainer's report](trials/invite/reports/b-first.txt)
-names them only as the feature and its docs and wording, so their
-messages are not saved.
-
-Then, before it merges: a blind reviewer reads the app code, which no
-reviewer has done. The trial's reviewers judged what the copy does
-and never its code. Run [the quiet run](trials/quiet/README.md#run-it)
-and the older replays, because the copy adds a way to gain access and
-a migration. Put the request's words and the two things the copy
-leaves open into Board's guide. [The log](LOG.md) says why copy B and
-not copy D.
+**1. Board took copy B's invite link. Done, in pull request 11.**
+The branch `board/invite` started from `main` with [the saved
+patch](trials/invite/attempts/b-first.patch) applied in `board/`,
+which gives copy B's tree. Two reviews and their fixes followed, and
+[In flight](#in-flight) names them. [The log](LOG.md) says why copy B
+and not copy D.
 
 **2. Move Board's pin to public Tram.** A branch of its own. Tram's
 `main` was `eac4f7b90da0` when last read and will have moved. Four
 things have to be seen again on the new pin: the quiet run, the
 closes of request U10 with Board's own `ended` taken out, any log
-alert that matches the old text, and the join's crossed pairs from
-step 1. Then try what Tram's D165 offers for [row I3](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run).
+alert that matches the old text, and the crossed pairs of the invite
+link's join. Then try what Tram's D165 offers for [row I3](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run).
 
 **3. Run the backup trial.** [Its plan](trials/backup/README.md) names
 the old pin. Change that one line, with a log entry, before any run.
 
 ## Reviewer only
 
-Decide these before reading copy B's code.
+Decide these before reading a change to Board.
 
-* The trial judged copy B from outside. Name what a code review could
+* A trial judges a copy from outside. Name what a code review could
   still find that no observation looked at: a query that reads more
   than its caller may see, a path that skips the signal to an open My
   pins list, a migration that cannot be rolled back.
-* A person already on the board who presses Join on a page of a
-  replaced link is told by copy B that the link does not work, as by
-  copy A. Copies C and D tell them they are on the board. Each was
-  [recorded apart](trials/invite/observations.md#what-the-reviewers-found)
-  in the trial, 5 times of 5, and judged by no rule. Read in copy B's
-  source and not run: a member who opens a replaced address again is
-  told the same.
-  Decide whether Board keeps that or takes the second round's answer,
-  and say which in the guide.
-* Neither copy limits how often someone may try a code. The request
-  does not ask for it and the reference app has it.
+* Board does not limit how often someone may try an invite code. The
+  request did not ask for it and the reference app has it.
 * Run two processes from the first check. In the quiet trial one
   process hid the failure for a whole round.
 * Make the instrument prove it can see the app before it judges, and
@@ -412,11 +395,18 @@ entry.
     has no harness?** Board has one from the quiet trial and every
     maintainer since has leaned on it. [Row I5](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run)
     says what would test it.
-11. **Does Board answer a member at a replaced address?** Copy B
-    tells a member at a replaced address that the link does not work,
-    and copies C and D do not, as [Reviewer only](#reviewer-only) says. Whether Board takes that as it
-    is, or a maintainer is given the manager's report on copy B, is
-    open.
+11. **Does Board answer a member at a replaced address?** Answered on
+    14 December 2026. Board took copy B's link, and
+    [decision 12 of its code review](trials/invite/reviews/code/README.md#what-the-lead-decided)
+    keeps the page for a link that does not work and adds where a
+    member finds the board. [The review of pull request 11](trials/invite/reviews/pr11/README.md)
+    then made that page's words true for a person who used the link
+    and was removed.
+12. **Should a manager be able to switch a link off?** A board has
+    one link and Replace always leaves one that works for at least
+    one person. The request did not ask for more, so nothing was
+    built, and Board's guide says so. It becomes work when a user
+    asks, or when a trial needs a link that is off.
 
 ## Later: a public demonstration
 
@@ -449,7 +439,9 @@ Everything below is the Lead's reading and not Drew's wording.
 * **Where that stands on 14 December 2026.** Board has cards on
   boards, personal pins, a pinned list that takes a card's new title
   even when the update arrives late, and a list that keeps itself
-  current across two server processes. An invite link is on a branch.
+  current across two server processes. It has an invite link, from
+  pull request 11. Nobody can make a board in it: Board has no page
+  for that, and its built program on a fresh database shows none.
   [Finding 001](findings/001-personal-pins.md) set Board beside Fizzy
   once, for one request. [The inheritance trial](trials/inheritance/README.md)
   plans a comparison with a small Rails app built for it, and that
