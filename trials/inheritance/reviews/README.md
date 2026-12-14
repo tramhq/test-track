@@ -169,11 +169,68 @@ written.
 | 4.22. The brief's header does not say that the app's name and folder are replaced for arm C. | **Fixed** in [the brief](../maintainer-brief.txt). |
 | 5.8. Stale sentences. | **Corrected here and in the plan.** The answer to M1 above describes F3 as the second version had it, and [the plan's table](../README.md#prove-the-checks-can-fail-and-find-which-check-does) has it as it is. The answer to M18 says the Rails builder is given the first request and nothing else. It was given one more sentence, as the later row for M5 and M18 says. The plan's "both seeds" and "the seed" now say that each arm has its own. |
 
+## The second test of the rule
+
+A second agent of the second kind was given the amended plan and the
+first test's return. It wrote the rule as a program of its own that
+tries every reading the text leaves open, ran the first test's 72
+results again and 53 new ones, and held each answer in the table
+above against the plan. [Its return](../part-1/rule-2.txt) is saved
+as returned, with [its program and cases](../part-1/rule-2/). Of the
+125 results, 96 gave one answer, 10 gave a list for the Lead to
+choose from as the rule now says, 3 cannot happen, and 16 turned on a
+sentence that was missing or on two that disagree. Three of the
+Lead's earlier fixes had opened a new gap. Every change below was
+made on 14 December 2026, before any maintainer started and before
+the judging program was written.
+
+| Point | Answer |
+| --- | --- |
+| High. When an upgrade does not finish, the rule named 12 and 13 as examples and left the rest open, and the reading changes the recommendation. | **Fixed.** Such a copy fails those of 8, 9, 12 and 13 that its arm runs. It is not judged at 1 to 6, which count in no place for it, so a failed upgrade is counted across versions and not as a fault in the order. The plan now says where each observation starts. |
+| High. A copy that does not build "fails every observation its arm runs", and observation 11 is run "only if the guide says". Two answers. | **Fixed.** Observation 11 is counted only for a copy whose guide says so in words, whatever else the copy does. |
+| High. "Wrote or changed in this change" lets a test changed only in a correction decide question 3, against "a correction changes no number". | **Fixed.** The test must have been in the copy at its first attempt and no correction may have changed it. |
+| High. A pass at an observation whose fault the program can never be made to see "does not count until it can", and nothing says what it counts as in the end. | **Fixed.** The fault ends and counts as not run. What each copy did at that observation stands as judged, and the finding says no faulty build was shown to fail it. |
+| High. On the real list of Part 1 every result with all scores nought gives five mechanisms and no recommendation, while the rule opens with "One recommendation". | **Meant, and now said where the rule opens.** The Lead still does not choose a tie-break, for the reason given at the first test: the list was in before the tie was seen, so any rule written now would be a choice of the answer. The line of "What would show the Lead wrong" for that result now says the Lead must choose with a reason the rule did not supply. |
+| Low. A control that never fails observation 1 has no next step. | **Fixed.** The judging program is changed until it does, the change is logged, and no copy of that arm is judged before then. |
+| Low. The two readers who name the lines at fault may name different mechanisms. | **Fixed.** A mechanism counts when both name it. One that a single reader names is reported. |
+| Low. Which copy the faults are made from can turn on a copy's own tests, which observation 7 no longer scores. | **Fixed.** Observation 7 counts there as in the score. |
+| Low. A faulty build that cannot be made to build or to finish its upgrade has no rule. | **Fixed.** It is a fourth case that ends a fault before it runs. |
+| Low. The dated note under the forecast says its last line holds only if both of arm A's copies fail across versions. Two made-up results show that false. | **Corrected in the note, which says it was.** The note is the Lead's own of the same day. The forecast above it is untouched. |
+| Low. Question 2's fourth line reads every observation an arm A copy failed, so a relay failure can pick the mechanism for a recommendation about versions. | **Fixed.** It reads observations 8 to 13. |
+| Low. A test that already fails at the final commit catches every fault. | **Fixed.** A command or a test that fails in the same way without the fault catches nothing. |
+| Low. The mechanisms page says 25 of the 42 are written in more than one place, and its own table has 24. It says the rule reads the list in one case, and there are two. One row leaves out a later change. | **Corrected** on [that page](../machinery.md). The count of 25 was the Lead's and was wrong by one. None of the three changes what the rule gives. |
+| Low. Point 3.4 of the first test was not answered: the line on F3 and F5 in "What would show the Lead wrong" does not match question 3. | **Fixed.** It now names tests written at the first attempt, F2 where it ran, and that question 3 must be reached. The Lead missed the point the first time. |
+| Low. Question 2's first line says "Tram's copies" where T counts arm B alone. | **Fixed.** |
+| Low. Observation 10 could judge the section on upgrading Tram that arm B inherited, which is out of date. | **Fixed.** Observation 10 covers what a guide says about going from the version handed over to the copy and back. Sentences about an earlier upgrade or about moving the framework are passed over and listed. |
+| Note. The plan's status lines are out of date. | **Fixed.** |
+| Note. Only the mechanisms page says a move of Tram's pin is not a request. Counted as one, seven mechanisms would tie. | **Now in the rule.** |
+| Note. Nothing says whether the list is made again if the invite link merges before arm A is handed over. | **Now said: it is not.** The tester counted the branch's rows in and got the same five. The Lead has not repeated that count. |
+| Note. Nothing runs the tests of arm B's and arm C's copies, though the rule says they are recorded. | **Fixed.** The judge runs each copy's own test command once. |
+| Note. "A builder who changes nothing else" is no longer true of arm B. | **Fixed**, with a link to the page that says what the Lead changed. |
+| Note. The rule never reads the ladder's costs, faults F1 and F4, reviewer effort, what is used, adapted, bypassed or disabled, or the mechanisms a copy repeats. | **Meant.** The rule picks the recommendation. Those are what the finding reports beside it, and they are what Drew's question asks to see. |
+| The agreement of Part 1's readers under three in four still has no rule. | **Did not arise**, as before. |
+
+**Where the testing of the rule stops.** The first test found eleven
+results with no answer. The second found sixteen that turn on a
+reading. Most of those are results that are unlikely: a copy that
+does not build, an upgrade that does not finish, a fault nobody can
+make visible. Three came from the Lead's own fixes to the first test,
+so a fix can open a gap. For that reason one more agent is asked a
+narrow thing: to take the second tester's program, read the plan as
+it now stands, and say for each open reading whether the text now
+fixes one. Its return is saved as `part-1/rule-3.txt` when it comes
+back, and what it finds is answered here. After that the maintainers
+start, with no fourth test. A gap met during the run is settled by
+the Lead in [the log](../../../LOG.md), before the result it would
+decide is known where that can be done, and marked as settled after
+the fact where it cannot.
+
 ## What nobody has checked
 
-* The plan's rule as amended. A fresh agent is asked to run the same
-  test on it, and its return is saved as `part-1/rule-2.txt` when it
-  comes back. If that file does not exist, the amended rule has been
-  read by nobody but the Lead.
+* The plan's rule as amended a second time. One agent is asked
+  whether each open reading is now closed, and its return is saved as
+  `part-1/rule-3.txt` when it comes back. If that file does not
+  exist, the second set of amendments has been read by nobody but the
+  Lead.
 * Whether any maintainer will reach for an installer. Both readers
   of Tram found it only by reading the source of the migrate command.

@@ -53,15 +53,17 @@ that repeat Tram's own on stopping, backing up and going back.
 ## What the plan's rule reads here
 
 [The rule](README.md#which-recommendation-follows) comes to this list
-in one case, when no Tram copy fails anything in Part 2. It then asks
-for the mechanism "written out in more than one place or that two or
-more later requests had to change", and among those the one with the
-most such changes.
+in two cases. The first is when no Tram copy fails anything in
+Part 2. The second is when what fails across versions fails only in
+arm A, and the rule then asks which rows the failing code touched.
+In the first case it asks for the mechanism "written out in more than
+one place or that two or more later requests had to change", and
+among those the one with the most such changes.
 
-* 25 of the 42 on `main` are written out in more than one place.
+* 24 of the 42 on `main` are written out in more than one place.
 * None was changed by two later requests. `main` has had three
   requests, so few could have been.
-* Five of the 25 were changed by one later request, each by the
+* Five of the 24 were changed by one later request, each by the
   request about titles: the stale-form guard with its conflict page
   (64 lines), the permission checked inside the write (60), access
   through the membership join (33), required single-line text (21)
@@ -115,7 +117,7 @@ places, line ranges and commits for each row are in
 | A closed tab is not an error | A check, handshake or stream whose request was canceled returns nil instead of an error Tram would log as 500 | both | `main` | 30 | Quiet | none | yes | does not offer it |
 | Opening a link changes nothing | GET shows a Join button; only the POST joins | both | `board/invite` | 29 | Invite | none | no | offers part |
 | Idempotent save with a follow-up read | ON CONFLICT DO NOTHING on a unique index; a zero-row result is followed by a read that tells an allowed retry from a forbidden card | both | `main` | 27 | Pins | none | yes | offers part |
-| Two-person test setup and form builders | Sign two browsers into one test app on the demo data; build pin, move and rename forms | reader A | `main` | 27 | Pins | none | no | offers part |
+| Two-person test setup and form builders | Sign two browsers into one test app on the demo data; build pin, move and rename forms | reader A | `main` | 27 | Pins | Titles | no | offers part |
 | Log failures once, without private data | Failure logs carry no error text; a failing relay logs once until a read works | both | `main` | 22 | Quiet | none | yes | offers part |
 | Separate version-check address | GET /pin-version returns the version as text, so an older build answers 404 instead of a page | both | `main` | 22 | Titles | Quiet | no | does not offer it |
 | Pause around the page's own submit | A submit stops checks and the socket; if the page stays, watching resumes after 3 s; pagehide stops all | both | `main` | 21 | Titles | Quiet | no | does not offer it |

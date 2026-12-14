@@ -1764,3 +1764,58 @@ when the rule changed, except Part 1's list.
 **Would reopen it.** The second test finding a result with two
 answers or none.
 
+## 2026-12-14 · The second test of the rule, and where its testing stops
+
+**Found.** A second agent wrote the amended rule as a program that
+tries every reading the text leaves open, and ran 125 made-up
+results: the first test's 72 and 53 of its own. 96 gave one answer,
+10 gave a list for the Lead to choose from, 3 cannot happen, and 16
+turned on a sentence that was missing or on two that disagree. Three
+of those gaps came from the Lead's own fixes to the first test. [The
+return](trials/inheritance/part-1/rule-2.txt) is saved with [the
+program and its cases](trials/inheritance/part-1/rule-2/).
+
+**Corrects the entry above.** "The forecast does not give its own
+last line unless both of arm A's copies fail across versions." Two of
+the made-up results show that false. With one relay mistake the last
+line needs the four Tram copies to fail at least two observations
+across versions between them, and arm C's copies to fail more than
+arm B's. The Lead also wrote on the mechanisms page that 25 of the 42
+are written in more than one place. The page's own table has 24.
+
+**Decided.** [Each point has an answer](trials/inheritance/reviews/README.md#the-second-test-of-the-rule).
+Five would have changed the recommendation.
+
+* A copy whose upgrade does not finish fails the observations of the
+  upgrade and the rollback, and is not judged on the order. A failed
+  upgrade then counts across versions and cannot make the rule say
+  that the product's own logic was at fault.
+* Observation 11 counts only for a copy whose guide says two versions
+  may run side by side, whatever else the copy does.
+* A test counts for the third question only if it was there at the
+  first attempt and no correction changed it.
+* When no faulty build can be made to fail an observation, what the
+  copies did there stands, and the finding says the observation was
+  never shown able to fail.
+* The rule may end in a list and the Lead's choice, and now says so
+  where it opens.
+
+**Rejected.** A tie-break among the five mechanisms, for the same
+reason as before. Judging the order of a copy whose upgrade failed on
+a database made some other way: that needs a second seed for every
+copy, for a result that is unlikely.
+
+**Decided: one narrow check, then the maintainers start.** One more
+agent takes the second tester's program and says, for each reading
+that was open, whether the text now fixes one. There is no fourth
+test. A gap met during the run is settled here, before the result it
+would decide is known where that can be done, and marked as settled
+after the fact where it cannot.
+
+**Limits.** The second set of amendments is the Lead's text until
+that check is back. The tester said that counting the invite branch's
+rows gives the same five mechanisms, and the Lead has not repeated
+that count.
+
+**Would reopen it.** The narrow check finding a reading still open
+that changes the recommendation.

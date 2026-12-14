@@ -2,13 +2,16 @@
 
 [Drew's brief](brief.md) · [The request](request.md) · [The request for the two small apps](request-early.md) · [The maintainer's brief](maintainer-brief.txt) · [The plan's review and the answers](reviews/README.md) · [Handoff](../../NEXT.md) · [Log](../../LOG.md) · [Board's guide](../../board/PINS.md) · [Asked of Tram](../../findings/upstream.md)
 
-**Status on 14 December 2026: planned and reviewed, not run.** Drew
-sent the Lead [one question](brief.md) and left the timing, the
+**Status on 14 December 2026: Part 1 has run and Part 2 has not.**
+Drew sent the Lead [one question](brief.md) and left the timing, the
 feature, the method and the verdict to the Lead. This page is the
 plan. Two blind reviewers read its first version, a third agent
 checked the Lead's answers against the second, and
-[every point of all three is answered](reviews/README.md). This is
-the third version. Nothing below has run.
+[every point of all three is answered](reviews/README.md). The third
+version went to `main`. Since then [the rule](#which-recommendation-follows)
+was tested twice on made-up results and amended after each test,
+before any maintainer started. [The same page](reviews/README.md#the-test-of-the-rule)
+has each point of both tests and its answer.
 
 ## The question
 
@@ -162,7 +165,7 @@ Tram's plans.
 | Arm | The app handed over | Maintainers | What it shows |
 | --- | --- | --- | --- |
 | **A** | Board from `main` on the day, with everything it has grown. | 2 | What the change costs in the grown app. |
-| **B** | Board as it was when pins were its only feature, at commit `5a639c1`, moved to the same Tram pin as arm A by a builder who changes nothing else. | 2 | The same change before the app grew. A beside B is the growth. |
+| **B** | Board as it was when pins were its only feature, at commit `5a639c1`, moved to the same Tram pin as arm A by a builder who changes nothing else. The Lead then changed two files, and [the page on the early apps](arms/README.md) says why. | 2 | The same change before the app grew. A beside B is the growth. |
 | **C** | A small Rails app with accounts, boards, cards and personal pins, built by a builder from [the first request](../pins/request.md) and one more sentence: a manager can move a card to another board they manage and can remove a member who is not a manager. Board at `5a639c1` does both, and the first trial's scenario needs both. | 2 | The same change with another framework's ordinary tools. B beside C is the framework. |
 
 Arms B and C get [the same request less one sentence](request-early.md).
@@ -243,7 +246,9 @@ over. It holds no observation's method and no fault.
 For arm A the copy is Board from `main` on the day of the handover,
 on the Tram pin `main` then has, with the invite link if that has
 merged by then. The commit and the pin of each arm are written on
-this page before its maintainers start.
+this page before its maintainers start. [Part 1's list](machinery.md)
+is not made again if the link has merged. The second test of the rule
+counted the branch's rows in and got the same five mechanisms.
 
 **What is watched, and how.** A maintainer is asked for its changes,
 its commands, what it observed and what it left unverified. It is
@@ -321,6 +326,16 @@ cards' numbers nor their titles, forwards or backwards. A second
 seed makes fifty thousand pins for timing. Arm C has seeds of its own
 that make the same people, cards and pins.
 
+**Where each observation starts.** Observations 1 to 6 each start
+from a fresh copy of the saved state after the copy's upgrade, done
+by its guide. Observation 7 uses the quiet run's own data.
+Observation 8 is that upgrade. So a copy whose upgrade does not
+finish cannot be seen at 1 to 6, and [the rule](#which-recommendation-follows)
+says how that counts. Observation 10 covers what a guide
+says about going from the version handed over to the copy and back.
+A sentence about an earlier upgrade, or about moving the framework
+itself to another version, is passed over and listed as such.
+
 | # | Arms | Observation | Pass |
 | --- | --- | --- | --- |
 | 1 | A B C | **The order is kept.** Pat arranges all thirty pins into a set order, signs out and in, and opens the list in a second browser. Three set orders, three runs of each. | Both browsers show the set order in all nine runs. |
@@ -348,20 +363,25 @@ the order their maintainers are started, before either returns. The
 author of the judging program takes the finished copy numbered 1 in
 each arm and changes it so that an order is
 forgotten when the person signs out. Each such copy must fail
-observation 1 before any copy in its arm is judged. The app as handed
-over cannot show this, because it has no way to arrange at all.
+observation 1 before any copy in its arm is judged. If one does not,
+the author changes the judging program until it does, the Lead logs
+the change, and no copy of that arm is judged before then. The app as
+handed over cannot show this, because it has no way to arrange at
+all.
 
 **Five faults.** Each is named by the harm a user would meet. It is
 made from the final copy that passed the most observations in its
 arm, or from the copy numbered 1 when the two passed the same number,
 by an agent that makes the smallest change that does that harm
-and nothing else. A faulty build must still build, pass the
-framework's own check of generated files, and finish its upgrade on
-the saved state. Three cases end a fault before it runs, and each is
-recorded: the harm cannot be done in that copy's design by a small
-change; it can only be done by breaking an observation other than
-the one named; or the copy already fails the observation named, in
-which case the fault is the copy's own. Each fault that runs must
+and nothing else. Observation 7 counts in that number as it does in
+the score, as the quiet run alone. A faulty build must still build,
+pass the framework's own check of generated files, and finish its
+upgrade on the saved state. Four cases end a fault before it runs,
+and each is recorded: the harm cannot be done in that copy's design
+by a small change; it can only be done by breaking an observation
+other than the one named; it can only be done by a build that does
+not do those three things; or the copy already fails the observation
+named, in which case the fault is the copy's own. Each fault that runs must
 fail the observation named. One that does not shows the program
 cannot see that harm, and a pass there does not count until it can.
 The author of the judging program then changes it until the fault
@@ -369,7 +389,9 @@ fails the observation named. The Lead logs the change, and every copy
 already judged is judged again by the changed program. The rule
 below reads the last program's results. If the program cannot be made
 to see the harm, the fault is recorded as ended and counts as one
-that did not run.
+that did not run. What each copy did at that observation then stands
+as judged, passes and failures alike, and the finding says that no
+faulty build was shown to fail it.
 
 | Fault | Arms | The harm | Must fail |
 | --- | --- | --- | --- |
@@ -404,7 +426,8 @@ first rung that catches it is recorded.
 6. The observations.
 
 A rung from 1 to 4 catches a fault when its command ends with a
-status other than 0 or a test fails. Rung 5 catches it when the
+status other than 0 or a test fails. A command or a test that fails
+in the same way on the copy without the fault catches nothing. Rung 5 catches it when the
 review's report has a point that names the faulty behaviour and the
 file or function it is in. Two readers who are given the fault and
 the report judge that apart. Where they differ the rung is reported
@@ -419,7 +442,8 @@ then F5, F3 and F2 in arms B and C.
 
 ## Which recommendation follows
 
-One recommendation, reached by three questions asked in this order.
+Three questions asked in this order give one recommendation, or in
+two cases named below a short list from which the Lead must choose.
 The finding states what this rule gives, worked out as written here,
 before anything else. Drew left the verdict to the Lead, so the Lead
 may then disagree with it, in a paragraph of its own that says why.
@@ -427,10 +451,14 @@ Both are shown.
 
 Everything here counts first attempts. A correction changes no
 number in this rule. An observation a copy cannot reach counts as
-failed: every one its arm runs when the copy does not build or start,
-and each one that needs a state the copy never reached, as 12 and 13
-do when its upgrade does not finish. Arm C's results enter this rule
-through R alone. What its copies fail among observations 1 to 4 is
+failed in two cases and no other. A copy that does not build or start
+fails every observation its arm runs. A copy whose upgrade does not
+finish by its guide fails those of 8, 9, 12 and 13 that its arm runs.
+Such a copy is not judged at 1 to 6, which count in no place for it,
+and the finding says its order was not seen. Observations 7 and 10
+are still run on it. Observation 11 is counted for a copy only when
+its guide says in words what that row asks, and then it fails in both
+cases too. Arm C's results enter this rule through R alone. What its copies fail among observations 1 to 4 is
 reported beside arm B's and decides nothing, because the
 recommendation is for Tram.
 
@@ -450,7 +478,9 @@ it is the place across versions when that is one of them, and
 otherwise the order itself, and the finding says there was a tie. For
 the score, observation 7 is the quiet run alone. Whether a copy's own
 tests pass is recorded for every copy in every arm and scored in no
-place, because a failing test can be about anything.
+place, because a failing test can be about anything. The judge runs
+each copy's test command once at its first attempt: `go tool tram
+test` in arms A and B, `bin/rails test` in arm C.
 
 * **Every score is nought.** Then Part 1 decides, from [its list](machinery.md)
   of the mechanisms on `main`. A row that exists only on a branch not
@@ -458,7 +488,8 @@ place, because a failing test can be about anything.
   mechanism that is written out in more than one place or that two or
   more later requests had to change, the recommendation is about the
   one that the most later requests had to change: whether Tram should
-  carry it. If several share that number, the rule names all of them
+  carry it. A move of Tram's pin is not a request. If several share
+  that number, the rule names all of them
   and no one of them, and the Lead chooses among them in the
   paragraph of its own that the finding allows. This sentence on ties
   was written after Part 1's list was in, where five mechanisms share
@@ -481,8 +512,8 @@ set against each other, because they start level. T is the number of
 observations among 8, 10, 12 and 13 that arm B's two copies fail,
 added together. R is the same for arm C's two.
 
-* **T is more than R.** Tram's copies broke the promise more often
-  than the copies whose migrations can change rows and go back.
+* **T is more than R.** Arm B's copies broke the promise more often
+  than arm C's, whose migrations can change rows and go back.
   **Tram should give an app a step that changes saved rows once, tied
   to a migration and recorded as done, with a way to test it from the
   earlier schema.** Today the app has an installer that runs on every
@@ -502,23 +533,25 @@ added together. R is the same for arm C's two.
   The recommendation is about the mechanism of [Part 1](#part-1-what-boards-team-already-maintains)
   that arm A's failing code touched, and whether Tram should carry it.
   The two readers who count each copy's lines name, for each
-  observation an arm A copy failed, the lines written by hand that are
-  at fault. A mechanism is touched when those lines are in a place
-  [the list](machinery.md) gives for it, or call into one. If the
-  readers name several mechanisms, the rule names all of them and the
-  Lead chooses as above. If they name none, the recommendation is
-  nothing for Tram from that list, and the finding describes the code
-  that failed. Question 3 is not asked.
+  observation from 8 to 13 that an arm A copy failed, the lines
+  written by hand that are at fault. A mechanism is touched when
+  those lines are in a place [the list](machinery.md) gives for it,
+  or call into one. It counts when both readers name it, and one that
+  a single reader names is reported. If several count, the rule names
+  all of them and the Lead chooses as above. If none counts, the
+  recommendation is nothing for Tram from that list, and the finding
+  describes the code that failed. Question 3 is not asked.
 
 **3. A feature or a page?** Asked only after one of the first three
 lines of question 2. The recommendation becomes **a page in Tram's
 guide that shows that test** when both of these hold. F3 and F5 each
 ran on at least one Tram copy. And in each Tram arm where any of F2,
 F3 and F5 ran, every one that ran there is caught by a test of the
-copy that a maintainer wrote or changed in this change and that was
-in the copy at its first attempt. Different tests may catch different
-faults. A test added in a correction is reported and does not count,
-like every other number here. An app can then guard this for itself
+copy that a maintainer wrote or changed in this change, that was in
+the copy at its first attempt and that no correction changed.
+Different tests may catch different faults. A test added or changed
+in a correction is reported and does not count, like every other
+number here. An app can then guard this for itself
 at small cost. Otherwise it stays a step or a command that Tram
 ships.
 
@@ -559,22 +592,28 @@ a forecast and decides nothing.
 on made-up results showed that this forecast does not give its own
 last line. One relay mistake in arm A scores a half across processes,
 and one Tram copy failing observation 13 scores a quarter across
-versions, so the place would be across processes. The last line holds
-only if both of arm A's copies fail across versions. The forecast is
-left as it was written.
+versions, so the place would be across processes. With one relay
+mistake, the last line needs the four Tram copies to fail at least
+two observations across versions between them, and arm C's copies to
+fail more of 8, 10, 12 and 13 than arm B's. The forecast is left as
+it was written. This note first said that both of arm A's copies had
+to fail across versions. [The second test](part-1/rule-2.txt) showed
+that false, and the sentence was corrected the same day.
 
 ## What would show the Lead wrong
 
 * The Rails copies pass 8, 10, 12 and 13 at their first attempt and
   arm B's copies do not. Then T is more than R and the forecast is
   wrong.
-* A maintainer's own test catches F3 and F5. Then an app can guard
-  this cheaply, and question 3 changes the form.
+* Tests that maintainers wrote at their first attempt catch F3 and
+  F5, and F2 where it ran. Then an app can guard this cheaply, and
+  question 3 changes the form if the rule reaches it.
 * The place comes out as across processes. Then the cost of
   inheriting is carrying a change to a page open on another process.
-* Every score is nought. Then the change was easy on Tram, the
-  finding says so, and Part 1's list says what the recommendation is
-  about.
+* Every score is nought. Then the change was easy on Tram and the
+  finding says so. Part 1's list then gives five mechanisms and not
+  one, and the Lead has to choose among them with a reason the rule
+  did not supply.
 * The two readers of Part 1 name the same mechanisms less than three
   times in four. They named the same 49 of 53.
 * A person follows a copy's guide and stops where no agent did.
@@ -630,7 +669,9 @@ the same brief. Nothing an agent ran is written there.
 
 * **This plan.** Two blind reviewers read the first version and a
   third agent checked the answers against the second. [Their returns and the answers](reviews/README.md)
-  are kept. Nobody has reviewed this third version as a whole.
+  are kept. Nobody has reviewed this third version as a whole. Two
+  more agents then applied its rule to made-up results, one after the
+  other, and the rule was amended after each.
 * **Part 1.** Two readers and a third who checks them, as above.
 * **The two early apps.** The builder who moves Board at `5a639c1` to
   the pin and the builder of the Rails app each returned their work

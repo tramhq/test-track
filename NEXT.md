@@ -146,8 +146,9 @@ new pin. [Next step](#next-step) has the first of the three.
 
 **`trial/inheritance` holds the run for Drew's question on what
 inheriting a feature costs. Part 1 is done and the two early apps
-are stored. No maintainer has started. The judging program comes
-next.** On 14 December 2026 Drew
+are stored. No maintainer has started. The maintainers come next,
+once pull request 11 has merged and one last check of the rule is
+back.** On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
@@ -170,17 +171,23 @@ listed the mechanisms Board's team maintains and a third matched the
 lists against the source. [The page](trials/inheritance/machinery.md)
 has the 53 that stood, 42 of them on `main`, and the readers named
 the same 49. Tram at the pin offers two of the 42 whole, part of 17
-and nothing for 23. **The plan's rule was tested on made-up results
-and amended the same day**, before any maintainer started:
-[each point and its answer](trials/inheritance/reviews/README.md#the-test-of-the-rule).
-A fresh agent is asked to test the amended rule once more. If
-`trials/inheritance/part-1/rule-2.txt` does not exist, that has not
-come back. **The two early apps of Part 2 are built,
+and nothing for 23. **The plan's rule was tested twice on made-up
+results and amended after each test**, before any maintainer started.
+[Each point of the first test](trials/inheritance/reviews/README.md#the-test-of-the-rule)
+and [of the second](trials/inheritance/reviews/README.md#the-second-test-of-the-rule)
+has its answer. One more agent is asked only whether each reading the
+second test found open is now closed. If
+`trials/inheritance/part-1/rule-3.txt` does not exist, that has not
+come back. There is no fourth test. **The two early apps of Part 2 are built,
 checked and stored.** [Their page](trials/inheritance/arms/README.md)
 says how each was made, what a second agent saw, and the two places
 where the Lead departed from the plan's wording.
-The judging program is written
-before any maintainer starts. Drew asked that the three steps under
+Arm A is Board from `main` once pull request 11 has put the invite
+link there. [The kit](trials/inheritance/kit/make-desk.sh) makes each
+maintainer's folder and [fills in each brief](trials/inheritance/kit/brief.py).
+The judging program is written after the copies are finished, by an
+agent who gets the plan and the copies and nothing the maintainers
+said. Drew asked that the three steps under
 [Next step](#next-step) keep moving, so this comes beside them.
 
 **For step 2, `main` holds [what three agents read](findings/upstream-tram-9c17d6c.json)
