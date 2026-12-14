@@ -14,6 +14,10 @@ new pin. [Next step](#next-step) has the first of the three.
 
 ## State
 
+* **A direction for later, added to the vision on 14 December 2026:**
+  Board as a demonstration people can visit. Drew required nothing
+  for it today. [Later: a public demonstration](#later-a-public-demonstration)
+  has the Lead's reading.
 * Four findings stand. [Personal pins](findings/001-personal-pins.md)
   separates the saved preference from current access. [Delayed titles](findings/002-delayed-titles.md)
   checks the responses and the final screen independently. [The quiet list](findings/003-quiet-list.md)
@@ -144,8 +148,16 @@ new pin. [Next step](#next-step) has the first of the three.
 
 ## In flight
 
-**`plan/inheritance` holds a new question from Drew and a read of
-Tram that a second agent has checked and nobody has run.** On 14 December 2026 Drew
+**`vision/demonstration` adds one section to the vision at Drew's
+word, through pull request 12 and a blind review.** It builds
+nothing. [Later: a public demonstration](#later-a-public-demonstration)
+says what it means for the work. If the pull request is merged,
+nothing of it is left to do. **Pull requests 9, on `handoff/addresses`,
+and 11, on `board/invite`, are open as this is written.** Each
+branch's own copy of this page says where it stands.
+
+**The plan for a new question from Drew is on `main`, and the branch
+`trial/inheritance` holds its run.** On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
@@ -163,11 +175,10 @@ were its only feature, and in a small Rails app. Each copy is judged
 after the change, through an upgrade and after a rollback. Two blind
 reviewers read the first version, a third agent checked the answers
 against the second, and [each point of all three is answered](trials/inheritance/reviews/README.md)
-in the third. Nothing has run. Next: the pull request merges and
-Part 1 starts, which builds nothing. Beside it one agent applies the
-plan's rule for the recommendation to made-up results, because
-nobody has read the third version afresh. Drew asked that the three steps under
-[Next step](#next-step) keep moving, so this comes beside them. The same branch holds [what three agents read](findings/upstream-tram-9c17d6c.json)
+in the third. Pull request 10 merged the plan on 14 December 2026.
+Part 1, which builds nothing, was started the same day on the branch
+`trial/inheritance`, and that branch's handoff says where it stands. Drew asked that the three steps under
+[Next step](#next-step) keep moving, so this comes beside them. `main` also holds [what three agents read](findings/upstream-tram-9c17d6c.json)
 in the 61 commits public Tram gained from the pin to `9c17d6c287c3`,
 for step 2. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
 says how. A fresh agent then tried to refute each claim of each
@@ -380,6 +391,52 @@ entry.
     and copies C and D do not, as [Reviewer only](#reviewer-only) says. Whether Board takes that as it
     is, or a maintainer is given the manager's report on copy B, is
     open.
+
+## Later: a public demonstration
+
+Drew added [a section to the vision](VISION.md#a-demonstration-people-can-visit)
+on 14 December 2026: Board should in time be something a person can
+visit, use and inspect, with reproducible comparisons beside it, and
+it should show where Tram falls short as plainly as where it does
+well. Drew set no requirement to build, deploy or give priority to
+any of it today, and left it to the Lead to judge when to come back
+to it.
+
+Everything below is the Lead's reading and not Drew's wording.
+
+* **Nothing is started for it now.** That is the Lead's choice, made
+  because Drew asked that work in flight go on uninterrupted.
+* **It changes one thing in how Board grows.** A feature goes into
+  Board because a requirement of [the kinds the vision names](VISION.md#where-the-requirements-come-from)
+  or a trial needs it, and never because a demonstration would look
+  fuller. Comparisons stay reproducible from public materials and
+  invented data, as they already must.
+* **When to come back.** No count of features decides it. The vision
+  gives a product clone and a feature count no standing, and Drew
+  asked for no parity. The Lead comes back to it when three things
+  hold. A visitor can do one whole piece of everyday work in Board
+  without help, and someone who knows Fizzy says, unprompted, what it
+  reminds them of. At least one comparison with a credible
+  alternative can be run again by a visitor from what is published
+  here. And the record holds losses and ties for Tram beside the
+  wins, so the demonstration can show all three.
+* **Where that stands on 14 December 2026.** Board has cards on
+  boards, personal pins, a pinned list that takes a card's new title
+  even when the update arrives late, and a list that keeps itself
+  current across two server processes. An invite link is on a branch.
+  [Finding 001](findings/001-personal-pins.md) set Board beside Fizzy
+  once, for one request. [The inheritance trial](trials/inheritance/README.md)
+  plans a comparison with a small Rails app built for it, and that
+  has not run.
+* **What it will need from Drew then.** [The working rules](AGENTS.md#who-decides-what)
+  leave these to Drew: deploying a service, spending money or using a
+  paid API, and anything about visibility, licensing or a release.
+* **A limit to keep.** The vision says to describe behaviour in our
+  own words, and Fizzy's code, its name and its look are its owner's
+  under its own licence. "Recognize" has to mean that the work a
+  person can do is familiar, with nothing of Fizzy's copied. The Lead
+  reads the reference's licence at its pinned revision before
+  proposing anything public. Nobody has read it for this purpose yet.
 
 ## Waiting on Drew
 
