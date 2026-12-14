@@ -11,7 +11,10 @@ maintainers who have not seen it. Board's pin moves to public Tram,
 which was 139 commits ahead, 71 of them not merges, when the Lead
 counted late on 14 December 2026. Then [the backup trial](trials/backup/README.md) runs on the
 new pin. [In flight](#in-flight) says where the first stands and
-[Next step](#next-step) has the other two.
+[Next step](#next-step) has the other two. Drew has since asked a
+second question, what the next operator can find out when two people
+meet one change differently. It adds no assignment. [Its page](questions/operator.md)
+says what each of the three pieces of work records for it.
 
 [Lead instructions](AGENTS.md) · [Why we got here](LOG.md) · [Baselines](BASELINES.md) · [Asked of Tram](findings/upstream.md)
 
@@ -157,38 +160,40 @@ new pin. [In flight](#in-flight) says where the first stands and
 
 ## In flight
 
-**`handoff/addresses` holds a rule about commit addresses and the
-check for it, and goes to `main` through a pull request with a blind
-review.** Drew asked on 14 December 2026 that commits here carry a
-no-reply address and that this not rest on a setting outside the
-repository. [The rule](AGENTS.md#keep-it-recoverable) and [how a
-merge is now made](AGENTS.md#how-a-change-reaches-main) are in the
-working rules, and [the log](LOG.md) has what was found. Two agents
-reviewed the first version and got past it, and the check and the
-merge commands were written again. [The page on that review](reviews/pr9/README.md)
-answers every point and says what stayed open. Two more agents then
-went at the second version, and [the Lead's decision on each point and what was built](reviews/pr9/round-2.md)
-are on a page of their own. A last pair read what was built, and
-[the Lead's decision on each of their points](reviews/pr9/round-3.md)
-was built by two agents and each build checked by another. That page
-ends with every point of the two checkers and its answer, and with
-what stays open. No further round follows. What stood between the
-branch and the merge when this was written: the hosted checks on its
-last commit, then the block in [the Lead's instructions](AGENTS.md#how-a-change-reaches-main).
-If you arrive and that
-branch is on the remote and not merged, read its pull request. If it
-is merged, nothing of it is left to do. **Either way, the check fails
-in a new checkout until it has pinned an address.** [The arrival
-commands](AGENTS.md#arriving-with-no-memory) pin it. A clone does not
-carry the pin.
+**`handoff/addresses` merged as pull request 9 on 14 December 2026**,
+at `877f53e`, by the block in [the Lead's instructions](AGENTS.md#how-a-change-reaches-main).
+That was the block's first use on a real pull request. Drew had asked
+that commits here carry a no-reply address and that this not rest on
+a setting outside the repository. [The rule](AGENTS.md#keep-it-recoverable)
+and the check for it are in the working rules. Three rounds of agents
+went at them, and [the first](reviews/pr9/README.md), [the second](reviews/pr9/round-2.md)
+and [the third](reviews/pr9/round-3.md) each have a page that answers
+every point and says what stayed open. Nothing of it is left to do.
+**The check fails in a new checkout until it has pinned an address.**
+[The arrival commands](AGENTS.md#arriving-with-no-memory) pin it. A
+clone does not carry the pin.
 
-**`vision/demonstration` adds one section to the vision at Drew's
-word, through pull request 12 and a blind review.** It builds
+**`vision/demonstration` merged as pull request 12 on 14 December
+2026.** It added one section to the vision at Drew's word and built
 nothing. [Later: a public demonstration](#later-a-public-demonstration)
-says what it means for the work. If the pull request is merged,
-nothing of it is left to do. **Pull request 9, on `handoff/addresses`,
-is open as this is written.** That branch's own copy of this page
-says where it stands.
+says what it means for the work.
+
+**A second question from Drew is recorded, and it is answered beside
+the work in hand.** On 14 December 2026 Drew asked whether the next
+maintainer can explain why two people using Board met one change
+differently, with what an ordinary adopter has, and what becomes of
+Board's statement counters on the new pin. [Drew's brief](questions/operator-brief.md)
+is saved unchanged and [the Lead's reading and plan](questions/operator.md)
+are beside it. It is not a trial and changes no trial's criteria. The
+inheritance trial keeps what each server process writes during its
+judging, and one difference from that run goes to a fresh maintainer.
+The pin move settles what of three counters can go and whether a
+counted run behaves like a plain one. The backup trial's slowest save
+is looked at with nothing but what the programs wrote. The page says
+when the Lead would recommend a separate trial and what decision it
+would inform. What is read so far, not run: later public Tram counts
+SQL calls in a test, and neither Tram nor Board writes a line for a
+request that succeeds.
 
 **The plan for a new question from Drew is on `main`, and the branch
 `trial/inheritance` holds its run.** On 14 December 2026 Drew
@@ -308,9 +313,14 @@ things have to be seen again on the new pin: the quiet run, the
 closes of request U10 with Board's own `ended` taken out, any log
 alert that matches the old text, and the crossed pairs of the invite
 link's join. Then try what Tram's D165 offers for [row I3](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run).
+On the same branch, [the three statement counters](questions/operator.md#2-the-pin-move)
+are settled: what can go, what still copies a setting or needs a
+build of its own, and whether a counted run behaves like a plain one.
 
 **3. Run the backup trial.** [Its plan](trials/backup/README.md) names
 the old pin. Change that one line, with a log entry, before any run.
+After its run, and outside its criteria, [the slowest save is looked at](questions/operator.md#3-the-backup-trial)
+with only what the programs wrote.
 
 ## Reviewer only
 
@@ -406,6 +416,12 @@ entry.
     one person. The request did not ask for more, so nothing was
     built, and Board's guide says so. It becomes work when a user
     asks, or when a trial needs a link that is off.
+13. **Can the next maintainer say why two people met one change
+    differently, with what an ordinary adopter has?** Drew's question
+    of 14 December 2026. As read, neither Tram nor Board writes a
+    line for a request that succeeds. [The page](questions/operator.md)
+    says where the answer comes from and when it would become a trial
+    of its own.
 
 ## Later: a public demonstration
 

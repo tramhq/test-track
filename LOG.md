@@ -2157,3 +2157,73 @@ readers, for the reason the entry above gives.
 **Would reopen it.** A commit on `main` whose author or committer
 address is not a no-reply one. A merge the block lets through with a
 failed check, or a stop of the block that loses work.
+
+## 2026-12-14 · Pull request 9 is merged by the new block, on its first use
+
+**What happened.** The hosted checks on the branch's last commit were
+read and all five had passed. The Lead then ran the block in [the
+working rules](AGENTS.md#how-a-change-reaches-main) from a clean
+`main`. GitHub answered that the pull request was open, into `main`,
+from `handoff/addresses`. The block read five check runs of five. The
+merge commit's tree equalled the branch's. The handoff check passed
+on the merge and read 199 commits. The block went back to `main`
+before it pushed, and the push moved `main` from `a6de265` to
+`877f53e`. GitHub then showed the pull request closed and merged.
+The merge commit carries the no-reply address as author and
+committer.
+
+**Nothing stopped and nothing was done by hand.** The block's own
+last line says not to run it again for that number, and nobody did.
+
+**Would reopen it.** The conditions the entry above gives.
+
+## 2026-12-14 · Drew's second question is answered beside the work in hand, with no trial of its own
+
+**What Drew asked.** On 14 December 2026, late, Drew sent a second
+brief. When two people using Board have different experiences of the
+same change, can the next maintainer explain why with what an
+ordinary adopter has? It also asks what becomes of Board's statement
+counters on the new pin, and whether the measuring tool changes what
+it measures. It keeps the three pieces of work in their order and
+their criteria as written. [The brief](questions/operator-brief.md)
+is saved unchanged.
+
+**Decided: a page, not a trial.** [The page](questions/operator.md)
+holds the Lead's reading, what each of the three pieces of work
+records for the question, and a table that grows as observations
+arrive. It is in a new folder, `questions/`, because `trials/` is one
+folder per trial and this is not one.
+
+**Decided: count an explanation by what it needed.** What is given
+to every adopter, what Board's team built and maintains, and what a
+maintainer had to build to find the cause. The brief's "ordinary
+adopter" is the first kind alone. Board's next maintainer has the
+first two.
+
+**Decided: one maintainer per framework, after the judging.** The
+inheritance trial's judging keeps what each server process writes.
+The first observation at which two people in one copy differ goes to
+a fresh maintainer with that output, the database file and the two
+users' words. The Rails arm gets the same. Nothing of it is judged
+by that trial.
+
+**Read, not run.** Public Tram at `8c87a98e4cc1`, 143 commits past
+the pin, counts SQL calls in a test and says in its own comments how
+a counted session differs from a plain one. It writes no line for a
+request that succeeds, and neither does Board. [The commands and
+their output](questions/operator-read.txt) are saved.
+
+**Rejected.** A separate trial now: the brief says none is needed to
+answer it, and three pieces of planned work each produce the case.
+Two maintainers with different kits for each case: one maintainer
+and a count of what it used says the same for half the agents.
+Deciding now that Board's counter goes: Tram's helper returns a
+number for one process, and Board's tests name kinds of statement on
+two.
+
+**Would reopen it.** Two of the three places in which the cause
+cannot be named from what is given. Then the Lead recommends the
+trial the page describes. A difference in the inheritance trial that
+neither Tram's output nor Board's own explains would bring that
+forward, and Drew would be asked first because the brief keeps the
+order.

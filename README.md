@@ -37,6 +37,7 @@ Requests for Tram that come out of a finding are tracked in [findings/upstream.m
 | [trials/](trials/) | One folder per trial with the request, the plan, the scripts and the raw results |
 | [findings/](findings/README.md) | One page per decision, and how to write one |
 | [benchmarks/](benchmarks/README.md) | How we compare Tram with an alternative, and one copy of the app with several |
+| [questions/](questions/operator.md) | A question answered beside other work: its brief, the plan and what is seen so far |
 | [BASELINES.md](BASELINES.md) | The revisions and numbers we compare against |
 | [NEXT.md](NEXT.md) | What is true now and what comes next |
 | [LOG.md](LOG.md) | Why each decision was made and what was rejected |
