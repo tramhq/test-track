@@ -3,7 +3,8 @@
 [The plan](../README.md#three-starting-points) · [The script that started the builders and their checkers](../bases-workflow.txt) · [Checksums](checksums.txt)
 
 Status on 14 December 2026: both early apps are built, checked by a
-second agent and stored here. No maintainer has started.
+second agent and stored here. [The set-up of Part 2](../setup.txt)
+says what each maintainer was handed.
 
 The plan's second part gives the same request to maintainers of three
 apps. Arm A is Board from `main` on the day and needs nothing stored.

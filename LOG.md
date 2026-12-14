@@ -1978,3 +1978,43 @@ demonstration the vision describes](VISION.md) would need it.
 
 **Would reopen it.** A way to gain access, lose data or pass a link's
 limit. A sentence of the guide shown false by a run.
+
+## 2026-12-14 · The invite link is on main, and the inheritance trial's copies are handed over
+
+**Done.** Pull request 11 merged at `a6de265` after its five hosted
+checks on the last commit were read as passed. The block in the
+working rules made the merge and no line of it stopped. Board on
+`main` has the invite link. This branch took `main` in.
+
+**Done.** The six maintainers' folders of [the inheritance trial](trials/inheritance/README.md)
+are made: two from Board at `a6de265`, two from Board as it was when
+pins were its only feature, two from the small Rails app. Before they
+were made the Lead compared each early app on disk with what the
+repository stores and found no difference. [The set-up](trials/inheritance/setup.txt)
+has the commands, what they printed and the sums of each brief and
+request.
+
+**Decided: the brief is a file in the maintainer's folder.** A
+maintainer is started with four sentences that name the file. The
+earlier trials typed the brief's text into a script. A file arrives
+byte for byte and its sum is on record.
+
+**Decided: the Lead starts each maintainer itself, not through a
+saved script.** The plan sends a copy that fails an observation back
+once to the same maintainer. An agent started by a script cannot be
+written to after it returns. One the Lead starts itself can, for as
+long as the Lead's session lasts.
+
+**Rejected.** Starting all six at once: the machine has four cores
+and an arm A maintainer may run Board's timed tests. Two run at a
+time, and the two of an arm start together so that neither has a
+quieter machine than the other.
+
+**Limits.** If the Lead's session ends before the corrections, the
+same maintainer cannot be reached. A correction then goes to a fresh
+agent with the copy and the report, and the record says which copies
+that happened to. Arms run one after another, so arm C's maintainers
+work later in the day than arm A's, on the same machine.
+
+**Would reopen it.** A maintainer's list of files read that names
+this repository, another copy or the kit's folder.

@@ -167,8 +167,15 @@ says where it stands.
 
 **`trial/inheritance` holds the run for Drew's question on what
 inheriting a feature costs. Part 1 is done and the two early apps
-are stored. No maintainer has started. The maintainers come next,
-once pull request 11 has merged.** On 14 December 2026 Drew
+are stored. Pull request 11 merged at `a6de265`, and the six
+maintainers' folders were made from it and from the two early apps.**
+[The set-up](trials/inheritance/setup.txt) says what each was handed
+and how each is started. The folders are on the Lead's machine, under
+`/home/user/inherit-desk`, and go when its session does. A
+maintainer's finished copy is saved in the trial's folder as a patch
+with its report. If you arrive and find fewer than six saved, make
+the missing folders again with the set-up's script and start fresh
+maintainers for those. On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
@@ -202,8 +209,8 @@ The testing of the rule ends there. **The two early apps of Part 2 are built,
 checked and stored.** [Their page](trials/inheritance/arms/README.md)
 says how each was made, what a second agent saw, and the two places
 where the Lead departed from the plan's wording.
-Arm A is Board from `main` once pull request 11 has put the invite
-link there. [The kit](trials/inheritance/kit/make-desk.sh) makes each
+Arm A is Board from `main` at `a6de265`, which has the invite
+link. [The kit](trials/inheritance/kit/make-desk.sh) makes each
 maintainer's folder and [fills in each brief](trials/inheritance/kit/brief.py).
 The judging program is written after the copies are finished, by an
 agent who gets the plan and the copies and nothing the maintainers

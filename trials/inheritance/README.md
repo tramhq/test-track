@@ -2,7 +2,9 @@
 
 [Drew's brief](brief.md) · [The request](request.md) · [The request for the two small apps](request-early.md) · [The maintainer's brief](maintainer-brief.txt) · [The plan's review and the answers](reviews/README.md) · [Handoff](../../NEXT.md) · [Log](../../LOG.md) · [Board's guide](../../board/PINS.md) · [Asked of Tram](../../findings/upstream.md)
 
-**Status on 14 December 2026: Part 1 has run and Part 2 has not.**
+**Status on 14 December 2026: Part 1 has run. For Part 2 the six
+maintainers' folders are made, and [the set-up](setup.txt) says what
+each was handed and how each is started.**
 Drew sent the Lead [one question](brief.md) and left the timing, the
 feature, the method and the verdict to the Lead. This page is the
 plan. Two blind reviewers read its first version, a third agent
@@ -251,6 +253,22 @@ this page before its maintainers start. [Part 1's list](machinery.md)
 is not made again if the link has merged. Two agents who tested the
 rule each counted the branch's rows in and got the same five
 mechanisms.
+
+**What each arm was handed**, written on 14 December 2026 before any
+maintainer started. [The set-up](setup.txt) has the commands, what
+they printed and the sums of each brief and request.
+
+| Arm | The app | Its framework |
+| --- | --- | --- |
+| A | `board/` of `main` at `a6de265`, the merge of pull request 11. It has the invite link. | Tram at `7ecde694adb9` |
+| B | `board/` at `5a639c1` with [the two patches](arms/README.md#arm-b-board-when-pins-were-its-only-feature) | Tram at `7ecde694adb9` |
+| C | [The stored Rails app](arms/README.md#arm-c-a-small-rails-app) | Rails 8.1.4.1 on Ruby 3.3.6 |
+
+Two things differ from the earlier trials, and the set-up says why.
+The brief is a file in the maintainer's folder, so that it arrives
+byte for byte. The Lead starts each maintainer itself and not through
+a saved script, so that a correction can go back to the same
+maintainer.
 
 **What is watched, and how.** A maintainer is asked for its changes,
 its commands, what it observed and what it left unverified. It is
