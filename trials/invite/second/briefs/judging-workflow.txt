@@ -1,11 +1,11 @@
 The script that starts the second round's three reviewers and their
-checker, one after another. `args.a1`, `args.a2`, `args.b` and
-`args.v3` are the texts of judge-a1.txt, judge-a2.txt, judge-b.txt and
-verifier-3.txt in this folder. Each later brief ends with the earlier
-reviewers' reports and commands, as the script shows. The second
-kind's name is replaced by <second kind>. An agent with no `model`
-runs as the kind the Lead's session runs as. It is started from an
-empty folder.
+checker, one after another. Each is pointed at its brief as a file in
+the reviewers' folder, which is the file of the same name in this
+folder, and told nothing else. Each later reviewer is also handed the
+earlier reviewers' reports and commands, as the script shows. The
+second kind's name is replaced by <second kind>. An agent with no
+`model` runs as the kind the Lead's session runs as. It is started
+from an empty folder.
 
 export const meta = {
   name: 'invite-second-judging',
@@ -19,8 +19,10 @@ export const meta = {
 }
 const BOTH = { type: 'object', properties: { report: { type: 'string' }, rerun_commands: { type: 'string' } }, required: ['report', 'rerun_commands'] }
 const ONE = { type: 'object', properties: { report: { type: 'string' } }, required: ['report'] }
-const out = { lengths: { a1: args.a1.length, a2: args.a2.length, b: args.b.length, v3: args.v3.length } }
-log('Briefs: ' + JSON.stringify(out.lengths))
+const open = name => 'Your brief is the file /home/user/judge/briefs/' + name + '. Read all of it before anything else and do exactly what it says. It is addressed to you and it is all you have been told.'
+const both = ' Return the report it asks for as "report". Return the exact commands it asks for as "rerun_commands", outside the report\'s word limit.'
+const tail = ' The brief\'s last heading has nothing under it in the file. What belongs there follows.\n\n'
+const out = {}
 const run = async (key, title, prompt, schema, model) => {
   phase(title)
   try {
@@ -32,15 +34,15 @@ const run = async (key, title, prompt, schema, model) => {
     return null
   }
 }
-const a1 = await run('a1', 'Program', args.a1, BOTH)
+const a1 = await run('a1', 'Program', open('judge-a1.txt') + both, BOTH)
 if (!a1) return out
-const a2 = await run('a2', 'New copies', args.a2 + '\n' + a1.report + '\n\nTHE COMMANDS\n\n' + a1.rerun_commands + '\n', BOTH)
+const a2 = await run('a2', 'New copies', open('judge-a2.txt') + both + tail + a1.report + '\n\nTHE COMMANDS\n\n' + a1.rerun_commands + '\n', BOTH)
 if (!a2) return out
-const b = await run('b', 'Tests', args.b + '\nCopies A and B, from the reviewer who last changed the program:\n\n' + a1.rerun_commands +
+const b = await run('b', 'Tests', open('judge-b.txt') + both + tail + 'Copies A and B, from the reviewer who last changed the program:\n\n' + a1.rerun_commands +
   '\n\nCopies C and D, from the reviewer who judged them:\n\n' + a2.rerun_commands + '\n', BOTH)
 if (!b) return out
-await run('v3', 'Check', args.v3 +
-  '\nTHE FIRST REVIEWER, WHO CHANGED THE PROGRAM\n\n' + a1.report + '\n\nITS COMMANDS\n\n' + a1.rerun_commands +
+await run('v3', 'Check', open('verifier-3.txt') + ' Return the report it asks for as "report".' + tail +
+  'THE FIRST REVIEWER, WHO CHANGED THE PROGRAM\n\n' + a1.report + '\n\nITS COMMANDS\n\n' + a1.rerun_commands +
   '\n\nTHE SECOND REVIEWER, WHO JUDGED COPIES C AND D\n\n' + a2.report + '\n\nITS COMMANDS\n\n' + a2.rerun_commands +
   '\n\nTHE THIRD REVIEWER, WHO RAN THE TESTS\n\n' + b.report + '\n\nITS COMMANDS\n\n' + b.rerun_commands + '\n', ONE, '<second kind>')
 return out
