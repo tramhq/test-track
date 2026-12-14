@@ -1,0 +1,105 @@
+The script that started the last check of pull request 9 before its merge, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent, the name is replaced here by
+<second kind>. Nothing else is changed. It was given the commit 9241937.
+Two agents, each in a clone of its own made from the remote. Their returns are
+last-check.txt and last-block.txt.
+
+export const meta = {
+  name: 'pr9-last-check',
+  description: 'Two agents check pull request 9 before it merges: one holds the address check against both rounds of review and the decisions page, one runs the merge block from the page against a stand-in of its own making',
+  phases: [
+    { title: 'Check', detail: 'one agent on the address check, one on the merge block', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+
+const COMMON = `
+You are an AI coding agent asked to check work before it merges. You have no memory of how it was made. Everything you need is in the repository.
+
+Repository: https://github.com/tramhq/test-track (public). Clone it from the remote into your own folder and check out the commit ${COMMIT} (detached). Do not use any other checkout on this machine, and do not read other folders under /home/user.
+
+Rules that hold throughout:
+- Work only inside your own folder, named below. Remove it first if it exists.
+- Push nothing. Write nothing to github.com. Do not open, comment on or change any pull request or issue. Reading the public repository is fine.
+- Do not change Git's global or system settings. Run Git with GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 wherever you make commits or change settings, and set user.name, user.email and commit.gpgsign=false in each scratch repository's own settings.
+- Use invented addresses only: mara@mail.internal stands for an address that could reach an inbox, and 0+tester@users.noreply.github.com for a no-reply one. Never write a real person's address anywhere, and do not print any address you find in the environment.
+- Stop every program you start.
+- Your final message is your return. It is data for the person who asked, not a chat message. Facts and observations only: what you ran, what it printed, what you read and where (file and line). Do not include a journal of your reasoning. Say plainly what you did not check.
+- Write in plain words and short sentences. Number your points. Give each point a verdict from the list you are given.
+`
+
+const CHECK = COMMON + `
+Your folder: /home/user/pr9/final/check
+
+What you are checking: the address check in bin/check-handoff (the functions that read commits and the checkout's settings for addresses) and its tests in bin/test_check_handoff.py.
+
+Read first, in this order: AGENTS.md section "Keep it recoverable"; reviews/pr9/README.md (the first round: two reviewers' points and the answers); reviews/pr9/report.txt and reviews/pr9/attempts.txt (the first round's returns); reviews/pr9/defeat.txt (the second round's return on the check, points D1 to D10); reviews/pr9/round-2.md (the decision on each point, and "What has been built"); reviews/pr9/build-check.txt (the builder's return).
+
+Do these, and report each:
+
+1. For each of D1 to D10 in defeat.txt: build the reviewer's case again by hand in a scratch repository (do not use reviews/pr9/lead-replay.sh for this), run python3 bin/check-handoff from the commit you checked out against it, and say what it printed and its exit status. Verdict for each: BUILT AS DECIDED, BUILT DIFFERENTLY (say how), NOT BUILT, or THE PAGE CLAIMS MORE THAN THE BUILD DOES.
+
+2. round-2.md lists departures from its own decisions under "Where the build departs from this page". For each one that concerns the check: is the reason given true? Show it with a run. For the cut of a domain where a letter of another script follows plain letters: try to find an address a person could type or paste by accident, with no intent to hide it, that the cut lets pass. Report every one you find, with the exact input and output.
+
+3. Look for new false alarms. Write at least 25 ordinary commit messages, author names and settings that hold no address that reaches an inbox but look a little like one (remote addresses such as git@github.com:org/repo.git and user@host:path/to, scp lines, decorators such as @property, mentions such as @name, text in Japanese, Greek, Cyrillic and Arabic beside example.com addresses, no-reply addresses with odd names, URLs with user@ in them, Python matrix products a@b, mail-style quoted lines). Run the check on each. Report each that fails, with input and output.
+
+4. Look for new ways past. Spend real effort here: at least 20 distinct attempts at getting mara@mail.internal, written as a person might by accident (in a message, a trailer, an author line, a committer line, a name, a tag is out of scope), past the check with exit 0. Do not count disguises (round-2.md says what the check is for; read "What the check is for"). Report each attempt in one line and every success in full.
+
+5. Run python3 -m unittest discover -s bin three ways: plain; with LC_ALL=C PYTHONUTF8=0; and with unshare --uts sh -c 'hostname box.example.test && python3 -m unittest discover -s bin'. Report the last lines and exit status.
+
+6. Take at least 12 pieces of bin/check-handoff that the second round changed (compare with the commit decf83c, which is in the history) and that reviews/pr9/lead-breaks.py does not already break. For each, in a temporary copy of bin/, change or remove the piece and run the tests. Report which changes no test catches, with the diff of each.
+
+7. Read every sentence about the check in AGENTS.md "Keep it recoverable", in NEXT.md, in the last two entries of LOG.md and in round-2.md "What has been built". Report each sentence that says more than what you saw the check do, quoting it.
+
+8. D6: confirm with runs that no line the check prints, on any path you can reach (PASS, FAIL, INCONCLUSIVE, usage, a Python error), holds mara@mail.internal. Report any that does.
+
+End with: a count of points by verdict; a list of defects you would fix before the merge, most serious first, each marked HIGH (an address gets through by accident, or the check stops honest work), LOW or NOTE; and what you did not check.
+`
+
+const BLOCK = COMMON + `
+Your folder: /home/user/pr9/final/block
+
+What you are checking: the block of shell commands under step 6 of "How a change reaches main" in AGENTS.md, the words under it, and the one line after it for a local main.
+
+Read first, in this order: AGENTS.md section "How a change reaches main"; reviews/pr9/merge.txt (the second round's return on the block, points 1 to 12); reviews/pr9/round-2.md section "The merge block" (the decision on each point) and "What has been built"; reviews/pr9/build-merge.txt (the builder's return).
+
+Do these, and report each:
+
+1. Build your own stand-in, by hand, without reading or using reviews/pr9/lead-standin.sh: a bare repository that plays GitHub, a checkout whose origin is that bare repository, a branch with one commit more than main, and a program named gh placed first on PATH that answers the one question the block asks by running the block's own --jq expression with jq over a JSON file you write in the shape GitHub's check-runs answer has. Copy the block out of AGENTS.md exactly as the page has it (extract it with a program, do not retype it), fill in the number and the branch, and run it with sh. The checkout needs a pinned no-reply address for bin/check-handoff to pass: read AGENTS.md "Arriving with no memory" for how.
+
+2. Run at least these situations, each from a fresh copy, and for each report the exit status, the last line that starts with +, whether the stand-in's main moved, and what the checkout was left on:
+   a. every check succeeded;
+   b. one check failed; c. one check still running (conclusion null); d. no check runs at all;
+   e. the block run a second time after a merge;
+   f. main moved after the branch last took it in;
+   g. an uncommitted change in the checkout;
+   h. run from a folder inside the checkout; i. run from outside any checkout;
+   j. a branch name that holds $(id) or a space or a single quote;
+   k. a local branch literally named origin/main that points somewhere else;
+   l. push.followTags=true with an annotated tag on the branch's commit;
+   m. the push rejected because the stand-in's main moved between the fetch and the push;
+   n. the block joined to another command with && and with ||, and piped into cat (report the status seen by the shell in each);
+   o. the block pasted into an interactive bash (bash -i reading it from a file or a here-document): does a stop close the shell?
+   p. under bash and under dash;
+   q. the block run when the checkout is already on no branch (detached) before it starts: what does the last line git checkout - do then?
+   r. more than 100 check runs in the answer where the 101st failed: say what the block can and cannot see.
+
+3. For each of the 12 points in merge.txt give a verdict against the block and words as they are in AGENTS.md at this commit: BUILT AS DECIDED, BUILT DIFFERENTLY (say how), NOT BUILT, or THE PAGE CLAIMS MORE THAN THE BUILD DOES.
+
+4. Read every sentence under the block in AGENTS.md, one at a time. For each, say TRUE AS SHOWN (name the run that shows it), TRUE BY READING, NOT SHOWN, or FALSE (with the run that shows it false).
+
+5. The line after the block, git switch main && git merge --ff-only refs/remotes/origin/main: run it after situation a, and when the local main has a commit of its own.
+
+6. Look for anything the block can do that a person merging would not want and that the words do not warn of: a file lost, a commit pushed that the checks did not run on, a tag or branch moved, a setting changed, something left in the checkout. Report each with a run.
+
+End with: a count of points by verdict; a list of defects you would fix before the merge, most serious first, each marked HIGH (a wrong commit can reach main, or work is lost), LOW or NOTE; and what you did not check (GitHub itself is out of reach: say what that leaves unknown).
+`
+
+phase('Check')
+const [check, block] = await parallel([
+  () => agent(CHECK, { label: 'last-check:addresses', phase: 'Check', model: '<second kind>' }),
+  () => agent(BLOCK, { label: 'last-check:block', phase: 'Check', model: '<second kind>' }),
+])
+return { check, block }
