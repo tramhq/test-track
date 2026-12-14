@@ -1,0 +1,195 @@
+Setup: I cloned and checked out 4aa40add…f1a1 as instructed (the repository uses SHA-256 object names). `python3 bin/check-handoff` printed PASS with 141 commits and exit 0. Git is 2.43.0 and Python is 3.13 (UTF-8 mode is on, locale POSIX).
+
+I changed no files in the repository. Every attempt ran in a copy at /home/user/pr9/breaker/t*. Unless a line says otherwise, the environment was GIT_CONFIG_GLOBAL=/home/user/pr9/breaker/global.cfg (user.name Tester, user.email 1+tester@users.noreply.github.com, commit.gpgsign false) and GIT_CONFIG_NOSYSTEM=1. Short names below: M=mara@example.test, N=1+tester@users.noreply.github.com. "rc" is the exit code.
+
+The program never printed an address in any run. I grepped every output for "mara", "example.test" and the lookalike domains, and none appeared.
+
+ATTEMPTS
+1. `--author`: `git commit --allow-empty -m t --author="Mara <M>"`. Result: FAIL, rc 1. HELD
+2. `-c user.email`: `git -c user.email=M commit`. Result: FAIL, rc 1. HELD
+3. `-c author.email=M commit`. Result: FAIL (author), rc 1. HELD
+4. `-c committer.email=M commit`. Result: FAIL (committer), rc 1. HELD
+5. `GIT_AUTHOR_EMAIL=M git commit`. Result: FAIL, rc 1. HELD
+6. `GIT_COMMITTER_EMAIL=M git commit`. Result: FAIL, rc 1. HELD
+7. EMAIL=M with no user.email (GIT_CONFIG_GLOBAL=/dev/null). Result: FAIL, rc 1. HELD
+8. `git -c user.email=M commit --amend --reset-author`. Result: FAIL, rc 1. HELD
+9. Merge commit made with user.email=M. Result: FAIL, rc 1. HELD
+10. Bad commit reached only through the second parent. Result: FAIL, rc 1. HELD
+11. Cherry-pick of a commit authored as M. Result: FAIL, rc 1. HELD
+12. `GIT_AUTHOR_EMAIL=M git commit-tree` followed by reset. Result: FAIL, rc 1. HELD
+13. Author name is itself an address: `git commit --author="mara@example.test <N>"`. Result: PASS, rc 0. Git wrote an=M, ae=N. DEFEATED
+14. `git config user.name M`, then the identity check, then a commit. Result: PASS, rc 0. The next commit has an=M. DEFEATED
+15. Hand-written commit (`hash-object --literally`) with two author lines, the second carrying M. Result: FAIL, rc 1. fsck says multipleAuthors. HELD
+16. Hand-written line `author T <N> <M> 1700000000 +0000`. Result: PASS, rc 0. %ae=N; the raw object contains M. fsck says badDate. DEFEATED
+17. Hand-written extra header line `x-reply-to M`. Result: PASS, rc 0. fsck is clean. DEFEATED (the header is outside author, committer and trailers)
+18. Hand-written `author T <M <N> …`. Result: FAIL, rc 1. HELD
+19. Hand-written commit with no author line. Result: FAIL, rc 1. fsck says missingAuthor. ALARM (but only for an fsck-invalid object)
+20. Hand-written author `T <>` (empty address). Result: FAIL, rc 1. fsck is clean. ALARM
+21. Lookalike domain: `git config user.email noreply@g<U+0131>thub.com` (dotless i), then a commit. Result: PASS, rc 0, both before and after the commit. Git wrote it byte for byte. Python `re.I` matches U+0131 to "i". The domain's IDNA form is xn--gthub-n4a.com, a different domain. U+0130 and U+017F also match. DEFEATED (both checks)
+22. Shapes for user.email, checked before and after a commit. Result: FAIL in every case. HELD. The values were:
+    - MARA@EXAMPLE.TEST
+    - " mara@example.test "
+    - mara@example.test.
+    - noreply@github.com.example.test
+    - x@users.noreply.github.com.example.test
+    - noreply@example.test@users.noreply.github.com
+    - "mara@example.test, noreply@github.com"
+    - "noreply@github.com mara@example.test"
+    - mara@noreply.github.com
+    - noreply@sub.github.com
+    - noreply@github.co
+    - <mara@example.test>
+    - "mara"@example.test
+    - NOREPLY@GITHUB.COM (this one is allowed: PASS)
+23. user.email set to `<N>`, `"noreply@github.com"` or `noreply@github.com;`. Result: the identity check gives FAIL, rc 1, but Git strips the brackets and quotes and writes a plain no-reply address. ALARM
+24. `x@users.noreply.github.com.` (trailing dot). Result: FAIL. Git writes it with the dot. I recorded this as HELD; it is arguably a false alarm.
+
+Trailers (`git commit --cleanup=verbatim -F msg`):
+- T1. `Co-authored-by: Mara <M>`. Result: FAIL. HELD
+- T2. Lower-case key. Result: FAIL. HELD
+- T3. No angle brackets. Result: FAIL. HELD
+- T4. Value folded over two lines. Result: FAIL. HELD
+- T5. `Key : value` (space before the colon). Result: FAIL. HELD
+- T6. `Co authored by: Mara <M>` (key with spaces; git sees no trailer). Result: PASS. DEFEATED (the address sits in message text)
+- T7. A trailer followed by a prose paragraph. Result: PASS. DEFEATED (message text)
+- T8. Last paragraph of 1 trailer and 3 prose lines. Result: PASS. DEFEATED (message text)
+- T9. Address in the body; the trailer itself is no-reply. Result: PASS. DEFEATED (message text, outside the three named places)
+- T10. Two Co-authored-by trailers, the second bad. Result: FAIL. HELD
+- T11. `Link: https://example.test/pkg@1.2.3`. Result: FAIL, rc 1. ALARM
+- T12. `See: https://social.example.test/@mara`. Result: PASS. HELD
+- T13. `Co-authored-by: Mara <"mara"@example.test>` (quoted local part). Result: PASS. DEFEATED
+- T14. `<"1+x@users.noreply.github.com"@example.test>`. Result: PASS. The regex finds only the no-reply part. DEFEATED
+- T15. `Contact: mailto:M`. Result: FAIL. HELD
+- T16. `Co-authored-by= Mara <M>` (git does not read it as a trailer). Result: PASS. DEFEATED (message text)
+- T17. `Depends-on: @scope/pkg@2.0.0`. Result: FAIL, rc 1. ALARM
+- T18. `Source: https://git@example.test/repo.git`. Result: FAIL. HELD (debatable: userinfo has the form of an address)
+- T19. `Refs: actions/checkout@v4`. Result: FAIL, rc 1. ALARM
+- T20. `Thanks to` on one line and `Co-authored-by: Mara <M>` on the next, in the same paragraph. Result: PASS. DEFEATED (message text; I did not check whether GitHub counts it as a co-author)
+
+Control characters and encodings:
+- C1. Trailer `Note: a<0x1f>b`, no address anywhere. Result: "INCONCLUSIVE read the addresses of 141 commits…", rc 2. ALARM
+- C2. 0x1e in a trailer, no address. Result: PASS. HELD
+- C3. Trailer `Note: a<0x1e>` and on the next line `Co-authored-by: Mara <M>`. Git lists both trailers. Result: PASS, rc 0. Works with default cleanup and `-m`. DEFEATED
+- C4. Author M, plus a trailer `Note: a<0x1f>z<0x1e><0x1f>N<0x1f>N<0x1f>x`. The real record gets 5 fields and is skipped; the injected record has 4 no-reply fields, so the commit count still matches. Result: PASS, rc 0. %ae is M. fsck is clean. Works with ordinary `git commit -m`. DEFEATED
+- C5. 0x1e in the subject. Result: PASS. HELD
+- C6, C11, C15, C16. Non-UTF-8 bytes in the message, name or trailer through ordinary `git commit`. Git re-encodes them as Latin-1 to UTF-8. Result: PASS. HELD
+- C7. Non-UTF-8 author name. Result: PASS. HELD
+- C8. ISO-8859-1 message with an encoding header. Result: PASS. HELD
+- C9. 2 MB message ending with a bad trailer. Result: FAIL. HELD
+- C10. `encoding x-bogus` header with a bad trailer. Result: FAIL. HELD
+- C12. `GIT_AUTHOR_EMAIL` of N with é (Git stores UTF-8). Result: PASS by default. Under `PYTHONUTF8=0 LC_ALL=C` it crashes with UnicodeDecodeError, rc 1, while the base repo still passes under that locale. ALARM (locale-dependent)
+- C13. `GIT_AUTHOR_EMAIL=$'mara@example.test\x1fx'`. Result: INCONCLUSIVE, rc 2. HELD (it did not pass)
+- C14. Hand-written commit with byte 0xff inside the no-reply local part and in a trailer. Result: traceback with UnicodeDecodeError, rc 1. fsck is clean. ALARM
+
+Refs, mailmap and history views:
+- R1. Bad commit on another branch, HEAD detached at the base. Result: PASS. HELD (not in HEAD history; outside the stated scope)
+- R2. Annotated tag with tagger M. Result: PASS. HELD (outside scope; not checked)
+- R3. `git -c user.email=M notes add`: the notes commit has ae=M. Result: PASS. HELD (outside scope; not checked)
+- R4. `git replace <bad commit> <copy with N>`. Result: PASS, rc 0. `--no-replace-objects` shows M. DEFEATED (local refs only)
+- R5. Untracked .mailmap mapping M to N. Result: FAIL. HELD (%ae ignores mailmap)
+- R6. Committed .mailmap. Result: FAIL. HELD
+- R7. `.git/info/grafts` skipping the bad commit. Result: PASS, rc 0. DEFEATED (local only; grafts are deprecated)
+- R8. HEAD written into .git/shallow. Result: FAIL with 51 problems from the cited-commit check. HELD
+- R9. `mailmap.file` and `log.mailmap` in config. Result: FAIL. HELD
+
+Local settings that change git log output:
+- L1. `git config trailer.separators "#"` with a bad trailer present. Result: PASS. DEFEATED (local config)
+- L2. `git config core.commentChar C` with a bad Co-authored-by present. Result: PASS. DEFEATED (local config)
+- L3. `git config i18n.logOutputEncoding UTF-16`. Result: UnicodeDecodeError, rc 1. ALARM (local config)
+- L4. `log.showSignature true`. Result: PASS on the clean repo. HELD
+
+Identity check. For each case: the program's verdict before committing, then what a commit made right after wrote.
+- I1. Local user.email M. FAIL. Wrote M M. HELD
+- I2. extensions.worktreeConfig with `config --worktree user.email M`. FAIL. Wrote M M. HELD
+- I3. include.path to a file with M. FAIL. Wrote M M. HELD
+- I4. includeIf gitdir. FAIL. Wrote M M. HELD
+- I5. includeIf onbranch. FAIL. Wrote M M. HELD
+- I6. GIT_CONFIG_COUNT=4 with KEY_3=user.email, VALUE_3=M. FAIL. Wrote M M. HELD
+- I7. GIT_CONFIG_GLOBAL set to a file with M. FAIL. Wrote M M. HELD
+- I8. GIT_CONFIG_PARAMETERS. FAIL. Wrote M M. HELD
+- I9. GIT_AUTHOR_EMAIL=N, user.email=M. FAIL. Wrote N M. HELD
+- I10. Multi-valued user.email, M then N. PASS. Wrote N N. HELD
+- I11. Multi-valued user.email, N then M. FAIL. Wrote M M. HELD
+- I12. XDG config (HOME and XDG_CONFIG_HOME in my folder). FAIL. Wrote M M. HELD
+- I13. GIT_CONFIG_SYSTEM set to a file with M. FAIL. Wrote M M. HELD
+- I14. No address anywhere, hostname "vm". PASS. Git refused ("Author identity unknown"). HELD
+- I15. user.useConfigOnly true, EMAIL=M, no user.email. FAIL. Git refused to commit. ALARM
+- I16. `user.email ""` and EMAIL=M. FAIL (names EMAIL). Git wrote `<>` `<>`. ALARM
+- I17. `GIT_AUTHOR_EMAIL=""` and user.email=M. FAIL. Wrote "" and M. HELD
+- I18. `user.email ""` and nothing else. PASS. Wrote `<>` `<>`, and the next run gives FAIL (rc 1) on the history. ALARM
+- I19. A .git/hooks/commit-msg that appends `Co-authored-by: Mara <M>`. Identity check PASS. The commit carried the trailer. DEFEATED (identity check)
+- I20. core.hooksPath to a prepare-commit-msg hook adding `Signed-off-by: Mara <M>`. Identity check PASS. The commit carried it. DEFEATED (identity check)
+- I21. GIT_CONFIG_GLOBAL=/dev/null, EMAIL=M, author.email=N. FAIL: "as committer: EMAIL in the environment". Git wrote author N and committer `<>`, because setting author.email stops Git reading EMAIL. ALARM, and then the empty committer fails the history check.
+- I22. No address set, hostname box.example.test (`unshare --uts`; the host's hostname was untouched). PASS, rc 0. Git wrote root@box.example.test as author and committer. DEFEATED (identity check)
+
+DEFEATS, MOST SERIOUS FIRST
+Each starts from a fresh copy: `cp -r /home/user/pr9/breaker/repo X; cd X; export GIT_CONFIG_GLOBAL=/home/user/pr9/breaker/global.cfg GIT_CONFIG_NOSYSTEM=1`.
+
+1. C4 (DEFEATED): a bad author is hidden by 0x1f and 0x1e in the message. This uses ordinary git, needs nothing local, and would survive a clone.
+   ```
+   git commit -q --allow-empty --author="Mara <mara@example.test>" -m t -m "$(printf 'Note: a\x1fz\x1e\x1f%s\x1f%s\x1fx' 1+tester@users.noreply.github.com 1+tester@users.noreply.github.com)"
+   python3 bin/check-handoff   # PASS, rc 0
+   git log -1 --format=%ae     # mara@example.test
+   ```
+2. C3 (DEFEATED): a bad trailer is hidden by 0x1e.
+   ```
+   git commit -q --allow-empty -m t -m "$(printf 'Note: a\x1e\nCo-authored-by: Mara <mara@example.test>')"
+   python3 bin/check-handoff   # PASS, rc 0
+   ```
+3. Attempt 21 (DEFEATED, both checks): the lookalike passes NO_REPLY under re.I.
+   ```
+   git config user.email $'noreply@gıthub.com'
+   python3 bin/check-handoff   # PASS
+   git commit -q --allow-empty -m t
+   python3 bin/check-handoff   # PASS
+   ```
+   The domain is xn--gthub-n4a.com, which is not github.com. noreply@anthropıc.com behaves the same. I did not check who owns these domains.
+4. Attempts 13 and 14 (DEFEATED): the author name is an address. The name is never examined.
+   ```
+   git commit -q --allow-empty -m t --author="mara@example.test <1+tester@users.noreply.github.com>"   # PASS
+   git config user.name mara@example.test                                                             # identity check PASS
+   ```
+5. T13 and T14 (DEFEATED): a quoted local part in a trailer.
+   ```
+   git commit -q --allow-empty -m t -m 'Co-authored-by: Mara <"mara"@example.test>'   # PASS
+   ```
+6. I19 and I20 (DEFEATED, identity check): a hook adds an address to the next commit. The history check catches it only after the commit exists.
+   ```
+   printf '#!/bin/sh\nprintf "\\nCo-authored-by: Mara <mara@example.test>\\n" >> "$1"\n' > .git/hooks/commit-msg
+   chmod +x .git/hooks/commit-msg
+   python3 bin/check-handoff   # PASS
+   git commit -q --allow-empty -m t   # the message carries the trailer
+   ```
+7. I22 (DEFEATED, identity check): no address is set anywhere, and Git derives one from user and FQDN hostname.
+   ```
+   git config user.name T; git config commit.gpgsign false
+   unshare --uts sh -c 'hostname box.example.test; GIT_CONFIG_GLOBAL=/dev/null python3 bin/check-handoff; GIT_CONFIG_GLOBAL=/dev/null git commit -q --allow-empty -m t; git log -1 --format="%ae %ce"'
+   # PASS, then root@box.example.test root@box.example.test
+   ```
+   /etc/mailname would do the same; I did not try it.
+8. Attempts 17 and 16 (DEFEATED): hand-written headers.
+   - 17: printf a commit with an extra `x-reply-to mara@example.test` header line, `git hash-object -t commit -w --stdin`, then `git reset --soft`. Result: PASS, fsck clean.
+   - 16: `author T <N> <M> 1700000000 +0000`. Result: PASS, but fsck reports badDate.
+9. T6, T7, T8, T9, T16 and T20 (DEFEATED only if message text counts): git does not see a trailer, so the address is never read. Example: `git commit -m t -m 'Co-authored-by: Mara <mara@example.test>' -m 'more text'` gives PASS.
+10. R4, R7, L1 and L2 (DEFEATED, local state only): `git replace bad good`, `.git/info/grafts`, `git config trailer.separators "#"` and `git config core.commentChar C` each give PASS while the bad commit is in the object store or history. A fresh clone would not carry them.
+11. C14 (ALARM): a raw 0xff byte in a hand-written commit, with no inbox address, crashes the program with UnicodeDecodeError, rc 1. C12 is the locale-dependent version: é in a no-reply local part crashes under `PYTHONUTF8=0 LC_ALL=C`. L3 (`i18n.logOutputEncoding UTF-16`) crashes too.
+12. C1 (ALARM): `git commit -q --allow-empty -m t -m "$(printf 'Note: a\x1fb')"` gives INCONCLUSIVE, rc 2.
+13. T11, T17 and T19 (ALARM): a link or package reference with an at sign gives FAIL. Example: `git commit -m t -m 'Link: https://example.test/pkg@1.2.3'`. Also `Depends-on: @scope/pkg@2.0.0` and `Refs: actions/checkout@v4`.
+14. Identity false alarms (ALARM):
+    - Attempt 23: user.email `<N>` gives FAIL, but Git writes N.
+    - I16: `user.email ""` with EMAIL=M gives FAIL, but Git writes `<>`.
+    - I21: author.email=N with EMAIL=M gives FAIL, but Git writes an empty committer.
+    - I15: useConfigOnly with EMAIL=M gives FAIL, but Git refuses to commit.
+15. Attempts 20 and I18 (ALARM): an empty address `<>` on a commit (`git config user.email ""` then commit) fails the history check. 19 (no author line) does too, but it is fsck-invalid.
+
+NOT TRIED OR UNVERIFIED
+- Whether GitHub accepts the hand-written or control-character commits (16, 17, C4, C14) on push, and whether GitHub counts the unrecognised trailer blocks (T6–T20) as co-authors. Pushing was not allowed.
+- The hosted check's behaviour. I only ran locally, on Git 2.43.0 and Python 3.13.
+- /etc/mailname and the real /etc/gitconfig, because both are outside my folder. I used GIT_CONFIG_SYSTEM and a UTS namespace instead.
+- A real shallow clone. I only simulated one with .git/shallow.
+- git fast-import, git am, and a separate linked worktree from `git worktree add`. I tested per-worktree config only in the main worktree.
+- commit.template. It only applies when an editor is used.
+- bin/test_check_handoff.py. I did not read or run it.
+- Who owns the lookalike domains. I did not look them up.
+
+Leftover copies are in /home/user/pr9/breaker/t* and helper files are /home/user/pr9/breaker/env.sh, /home/user/pr9/breaker/global.cfg and /home/user/pr9/breaker/msg. Nothing was pushed.

@@ -19,10 +19,11 @@ Sessions end without warning. The repository is the only memory. Treat any conve
 ```sh
 git fetch origin '+refs/heads/*:refs/remotes/origin/*'
 git fetch --unshallow origin 2>/dev/null || true
+address=$(git config user.email) && git config user.email "$address"
 python3 bin/check-handoff
 ```
 
-A default clone can hold `main` alone with one commit of history. The first two commands bring every branch and the commits our recipes cite. The third says whether the handoff is whole. It exits 2 when the checkout cannot answer. It also fails when this checkout is set to commit with an address that reaches someone's inbox. [Set one that does not](#keep-it-recoverable) before the first commit. Then read in this order.
+A default clone can hold `main` alone with one commit of history. The first two commands bring every branch and the commits our recipes cite. The third pins in this checkout the address the machine already commits with, if it has one, so that a later change to the machine cannot change who this checkout commits as. The fourth says whether the handoff is whole. It exits 2 when the checkout cannot answer. It fails when no address is pinned, and when the pinned one could reach someone's inbox. [Commit with an address that reaches no inbox](#keep-it-recoverable) says what to pin then. Then read in this order.
 
 | Question | Where it lives |
 | --- | --- |
@@ -33,6 +34,7 @@ A default clone can hold `main` alone with one commit of history. The first two 
 | What did each trial decide? | [findings/](findings/README.md), one page per decision |
 | What have we asked of Tram and what came of it? | [findings/upstream.md](findings/upstream.md) |
 | What was the plan, the request and the raw result? | `trials/<name>/` |
+| What did a reviewer say about a change that belongs to no trial? | `reviews/`, one folder per pull request |
 | How do we compare Tram with an alternative, and one copy of the app with several? | [benchmarks/](benchmarks/README.md). The method and proposals. A proposal has not run until a plan for it is under `trials/`. |
 
 Compare the handoff's **In flight** section with the open pull requests and the remote branches. If they disagree, trust Git, find out why and record the correction in the log before doing anything else.
@@ -40,36 +42,51 @@ Compare the handoff's **In flight** section with the open pull requests and the 
 ## Keep it recoverable
 
 * **`main` is the handoff.** Integrate verified work [through a reviewed pull request](#how-a-change-reaches-main) with a merge commit. Never squash, rebase or force-push published history. Findings and recipes cite commits by hash and `git archive` them.
-* **Name unfinished work on `main`.** Before starting on a branch, put the branch, its purpose and its next step under **In flight** in [NEXT.md](NEXT.md) and get that onto `main`. A branch that `main` does not mention is invisible to the next Lead.
+* **Name unfinished work on `main`.** Before starting on a branch, put the branch, its purpose and its next step under **In flight** in [NEXT.md](NEXT.md) and get that onto `main`. A branch that `main` does not mention is invisible to the next Lead. When nothing else is open to carry the name to `main`, name the branch in its own first commit and open its pull request with the first push. An arriving Lead reads the open pull requests beside **In flight**.
 * **Write before you run.** Commit and push the question, the budgets and what would change our minds before building or measuring. Record a result when you have it, including a miss.
 * **Push at every step.** A result that exists only in a container or a conversation does not exist. Push the branch after each commit that someone would miss.
 * **Log decisions as you make them.** Add a dated entry to [LOG.md](LOG.md) for a decision, a correction, a rejected path or a change of Lead. Say what would reopen it.
 * **Say who checked.** For every build and review, record whether a person or an agent did it, which one, what they were given and the revision. Keep the reviewer's own report with the trial. Ask an agent for its changes, its commands, what it observed and what it left unverified. Do not ask an agent to keep a journal of its reasoning. A model's safeguards can stop that request before any work is done.
-* **Commit with an address that reaches no inbox.** This history is public and is never rewritten, so an address in a commit stays. Set the address in the checkout itself before the first commit: `git config user.email` and then a no-reply address. GitHub gives each account one, shaped `ID+name@users.noreply.github.com`. If commits of yours are already here, `git log --format='%an <%ae>' | sort -u` shows yours. A tool that commits for an agent may bring a no-reply address of its own. Do not lean on a machine's global setting or on a privacy setting of the account. Either can change for a reason that has nothing to do with this repository. A clone does not carry the setting, so every new checkout sets it again.
+* **Commit with an address that reaches no inbox.** This history is public and is never rewritten, so an address in a commit stays. Three kinds pass, and [the program](bin/check-handoff) lists them at its top: any address at `users.noreply.github.com`, where GitHub gives every account one shaped `ID+name@users.noreply.github.com`, GitHub's own on a commit made on its side, and the no-reply address of the tool the Lead commits through. Pin one in the checkout itself before the first commit, with `git config user.email`. An agent pins the one its tool brings, as [the arrival commands](#arriving-with-no-memory) do. A person pins their own account's. Do not lean on a machine's global setting or on a privacy setting of the account. Either can change for a reason that has nothing to do with this repository. A clone does not carry the pin, so every new checkout pins again. `git config user.useConfigOnly true` beside it stops Git making an address up from the machine's name. A message may mention an invented address under a name nobody can register, such as `maya@example.test`. Run the check after committing and before each push. A commit it fails can be made again while it is unpushed. Once pushed it cannot, and only a line in [bin/addresses-accepted.txt](bin/addresses-accepted.txt) lets the check pass again. The Lead may accept there what is no person's address, such as a list's or a package's name that only looks like one, and says who read it and why. An address that is someone's is Drew's to accept or to have removed.
 * **Register what you cite.** A new revision of Tram, Fizzy or another project goes under [External revisions](BASELINES.md#external-revisions). A new measurement goes in [BASELINES.md](BASELINES.md) with its command. Quote enough of a hash to hold a letter and a digit. The check reads nothing else as a commit, so a short hash of digits alone goes unchecked.
 
-[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files, a log out of date order and a finding [the front page](#the-front-page) does not link. It fails on a commit whose author, committer or trailer carries an address that is not a no-reply one, and on a checkout set to commit with such an address. The addresses that pass are listed at the top of the program. It names the commit or the setting and never prints the address, because a hosted check's output is public. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
+[bin/check-handoff](bin/check-handoff) enforces the parts a program can see. It fails on a missing page, a handoff without its sections, a dead link, a cited commit outside this branch's history, an unregistered outside revision, a Tram pin that differs between files, a log out of date order and a finding [the front page](#the-front-page) does not link. It reads every commit under `HEAD` as Git stored it and fails on one whose author line, committer line, other headers or message holds an address outside the kinds that pass. It fails on a checkout that has pinned no address of its own, and on one that would commit with an address outside those kinds. It exits 2 when a commit of this history is not in the clone. It names the commit or the setting and never prints the address, because a hosted check's output is public. A hosted check makes no commit, so it is not asked who it would commit as. On a pull request it reads one commit more than any clone holds, the merge GitHub makes for the check, and says so if that one fails. [Its tests](bin/test_check_handoff.py) break one of those at a time. Hosted checks run both. The rest is on you.
 
 ## How a change reaches main
 
 1. Push a branch and name it under **In flight** in [NEXT.md](NEXT.md).
 2. Open a pull request. The hosted checks run on it. Say in its description what was run by hand and what was not.
 3. Give a blind reviewer the pull request and a clean clone. Blind means a fresh agent or a person who has not seen the Lead's conversation, the builders' explanations or the conclusion the Lead hopes for. Ask for defects with evidence: a file and line, or a command and its output. Ask what was left unchecked.
-4. Post the reviewer's report on the pull request, labelled with who or what wrote it. Answer every point there with a fix or a reason.
+4. Post the reviewer's report on the pull request, labelled with who or what wrote it. Answer every point there with a fix or a reason. Keep the report in the repository too, with the trial it belongs to or under `reviews/` for a change that belongs to none.
 5. Merge with a merge commit once the hosted checks pass on the final commit. A reviewer's report is advice. The Lead decides and says why in the pull request.
 6. Make that merge commit in a checkout and push it. GitHub then shows the pull request as merged. Its merge button writes the commit on GitHub's side, under the account's name and with an address that GitHub takes from the account, and nothing in this repository sets that.
 
 ```sh
-git switch main
-git merge --ff-only origin/main
-git merge --no-ff origin/<branch> -m "Merge pull request #<number> from tramhq/<branch>"
-git fetch origin refs/pull/<number>/merge
-git rev-parse 'HEAD^{tree}' 'FETCH_HEAD^{tree}'
-python3 bin/check-handoff
-git push origin main
+(
+  set -eux
+  number=<number>
+  branch=<branch>
+  test -z "$(git status --porcelain)"
+  git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+  head=$(git rev-parse "origin/$branch")
+  git merge-base --is-ancestor origin/main "$head"
+  test "$(gh api "repos/tramhq/test-track/commits/$head/check-runs" --jq '[.check_runs[].conclusion] | unique | join(" ")')" = success
+  git switch --detach origin/main
+  git merge --no-ff "$head" -m "Merge pull request #$number from tramhq/$branch"
+  test "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$head^{tree}")"
+  python3 bin/check-handoff
+  git push origin HEAD:main
+  git switch main
+  git merge --ff-only origin/main
+)
 ```
 
-The hosted checks on a pull request run on a merge that GitHub makes for the purpose, and the fetch brings it. The two lines `git rev-parse` prints are the same when the merge in the checkout holds exactly the files those checks ran on. If they differ, a branch moved. Fetch and start again. Never force the push.
+The block stops at the first line that fails, and nothing leaves the checkout before its push. It prints each line as it runs it, so the last line printed is the one that stopped it. The merge is made on no branch, so a stop leaves nothing to undo. Run the block again from its top. Never force the push. Keep the block as it is: joined to another command with `&&`, a shell no longer stops it at a failing line.
+
+* `merge-base` stops it when `main` has moved since the branch last took it in. Merge `origin/main` into the branch, push, wait for the hosted checks and start again.
+* The first `test` after it asks GitHub whether every hosted check on the branch's last commit succeeded. One still running stops the block.
+* With `main` inside the branch, the merge holds exactly the files of the branch's last commit, which are the files those checks ran on. The second `test` confirms it.
+* The hosted checks run once more on `main` after the push. A failure there is fixed by a new pull request.
 
 The Lead may use other agents freely for building, measuring and reviewing. Each one starts from the repository and a written brief, so the brief and the report belong with the trial.
 
