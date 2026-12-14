@@ -106,18 +106,74 @@ the app was exported. The steps, in order, each pushed when done. A
 step with no file to show for it has not happened.
 
 1. Export Board and make the two maintainers' folders. Shown by
-   `trials/invite/setup.txt`.
+   `trials/invite/setup.txt`. Done.
 2. Two maintainers, one of each kind, work from the brief alone.
    Shown by a report and a patch for each under `trials/invite/reports`
-   and `trials/invite/attempts`.
-3. A fresh reviewer writes the judging program and runs it on both
-   copies. Shown by the program and its saved output.
-4. The Lead writes `trials/invite/observations.md` and a finding, and
-   the branch goes through a pull request with a blind review.
+   and `trials/invite/attempts`. Done.
+3. Fresh reviewers write the judging program and run it on both
+   copies. Shown by `trials/invite/judge.py`, its adapters and
+   controls, the saved output under `trials/invite/out` and four
+   returns under `trials/invite/reports`. Done once. A checker then
+   found [seven places](trials/invite/reports/verifier.txt) where the
+   program asserts less than the plan asks.
+4. A fresh reviewer fixes those seven and runs both copies again, by
+   [this brief](trials/invite/briefs/judge-fix.txt). A second checker
+   follows, by [this one](trials/invite/briefs/verifier-2.txt). Shown
+   by `trials/invite/reports/judge-fix.txt` and
+   `trials/invite/reports/verifier-2.txt`. Until both exist, no pass
+   on observations 5, 7 and 8 counts.
+5. The Lead finishes `trials/invite/observations.md`, writes a
+   finding, and the branch goes through a pull request with a blind
+   review.
+
+What the first run of the program said, before the fixes: copy B
+passed every observation it ran. Copy A failed observation 5 in two
+sessions out of two. A person who pressed Join just before the manager
+replaced the link was let in and then shown the page for a closed
+link. Nobody has yet decided whether to hand that back to a
+maintainer.
 
 If you arrive and the last step shown is 1, the maintainers' session
 died with them. Their folders are outside this repository and are
 gone. Make fresh copies, say so in the log and start step 2 again.
+
+If you arrive and the last step shown is 3, the reviewers' folder is
+gone too. It was `/home/user/judge`, outside this repository. Build it
+again from what is saved here and run the brief of step 4.
+
+```sh
+(
+  set -eu
+  : "${judge:?set it to a new folder outside this repository}"
+  : "${handoff:?set it to the folder the recipe under Next step printed}"
+  here=$PWD
+  mkdir -p "$judge/copies/base" "$judge/copies/a" "$judge/copies/b" "$judge/scratch" "$judge/briefs"
+  git clone -q --single-branch --branch main https://github.com/tramhq/test-track "$judge/repo"
+  cp -r trials/invite/judge.py trials/invite/adapter_a.py trials/invite/adapter_b.py \
+    trials/invite/seed.go trials/invite/test_judge.py trials/invite/controls trials/invite/out \
+    "$judge/repo/trials/invite/"
+  cp -a "$handoff/board" "$judge/copies/base/board"
+  for copy in a b; do
+    cp -a "$handoff/board" "$judge/copies/$copy/board"
+    (cd "$judge/copies/$copy/board" && git init -q . &&
+      git apply "$here/trials/invite/attempts/$copy-first.patch" && rm -rf .git)
+  done
+  cp trials/invite/briefs/judge-fix.txt trials/invite/briefs/verifier-2.txt \
+    trials/invite/briefs/ledger-first.tsv trials/invite/briefs/out-first.sha256 "$judge/briefs/"
+  cp trials/invite/reports/verifier.txt "$judge/briefs/checker-report.txt"
+  cp trials/invite/reports/judge-2-commands.txt "$judge/briefs/commands.txt"
+)
+```
+
+The Lead ran this block on 14 December 2026 from this branch, with
+`handoff` set to the exported app. Each copy came out the same as the
+one the reviewers judged. Nobody has started a reviewer from the
+folder it makes. The briefs name `/home/user/judge`, so either use
+that path or change it in them. The program needs a Python with
+Playwright at `.local/browser` in the clone, made as
+[the pins trial says](trials/pins/README.md). [The script that
+started the two reviewers](trials/invite/briefs/judge-fix-workflow.txt)
+is saved with the briefs.
 
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
 It held the plans for the next two trials, written before either

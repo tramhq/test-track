@@ -900,3 +900,42 @@ are alike only in not using Tram's element.
 **Kept.** What the entry concludes. Tram's guide says of the stream
 Board's list uses: "Neither follows writes on another server."
 
+
+## 2026-12-14 · The invitation trial's first run, and a program that is not yet trusted
+
+**Seen.** Four reviewers returned. Two wrote [the judging program](trials/invite/judge.py)
+and ran it, 35 sessions in all, each kept under [`out/`](trials/invite/out/ledger.tsv).
+A third ran the earlier trials' cases on each copy and all ten runs
+passed. A fourth [checked the program against the plan](trials/invite/reports/verifier.txt).
+In the two whole sessions at the plan's counts, copy B passed every
+observation the program ran. Copy A passed all but observation 5. In
+one race of twenty a person pressed Join, was saved as a member, and
+was then shown the page for a closed link, because the manager's
+replacement landed before the person's browser asked for the page the
+join sends it to. The checker's own session showed the same, one in
+twenty.
+
+**Seen of the program.** The checker listed seven places where it
+asserts less than the plan asks, and showed two with faulty copies of
+its own that passed: a copy whose old link one process still accepts,
+and a copy that joins the board's number to a code.
+
+**Decided.** No result is written into the observations page as a
+pass until the program is fixed. [Each of the seven points has a
+decision](trials/invite/briefs/judge-fix.txt), committed before the
+fixing reviewer started. A second checker follows it. The rule copy A
+fails is kept as the earlier reviewers read it: the answer a person
+gets is the page their browser shows. The brief adds a measurement of
+the same thing with no timing in it, reported apart from the score.
+
+**Decided against.** The Lead fixing the program. The plan gives it to
+reviewers who have not seen what the maintainers said, and the Lead
+has.
+
+**Not decided.** Whether copy A's failure goes back to a maintainer.
+That waits for the fixed program to say the failure stands.
+
+**Not checked.** Anything by the Lead's own run. Everything above is
+the reviewers' word and their saved output.
+
+**Would reopen it.** The second checker showing a fix incomplete.
