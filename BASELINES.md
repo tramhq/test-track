@@ -64,5 +64,8 @@ check rejects a hash that is neither a commit here nor on this list.
 | Tram | `4cae230c7b337a73cc1dd919d7f597dab11dce97` | Merge that takes the SQLite write lock as a transaction begins. Answers request U4. |
 | Tram | `7ecde694adb97a70bc272eeed1f4463cb93c98f6` | The pin from 14 December 2026. Public `main` early that day. |
 | Tram | `7d244c209abfe1b5c565b95a1cedcae8e5028d42` | Public `main` when a reviewer looked later that day. Not run. |
+| Tram | `d7e3cb16f4c7dd67658d1c26b67326bc3ce1fca2` | Merge that counts SQL calls in a controller test. Answers part of request U9. Read, not run. |
+| Tram | `165bc64763396e5511d2d24eb1414a45273ff4eb` | Merge that sets Tram's direction for running several copies of one binary. Read, not run. |
+| Tram | `ef08e5aa4c7665ddb220614ed0a48a9d65f8cc16` | Public `main` when the Lead looked again on 14 December 2026, 29 commits after the pin. Read, not run. |
 | [Fizzy](https://github.com/basecamp/fizzy) | `64df0b6fdd348923989161c127be383ab020779c` | Rails reference |
 | Rails | `439aad5ac9b0` | Locked by Fizzy at that revision |

@@ -576,3 +576,36 @@ numbers and wording, with several copies as question 4. This log keeps
 the vision's two entries first because they reached `main` first. The
 entries are in the order they reached `main`, not the order they were
 written.
+
+## 2026-12-14 · Tram moved again, read and not run
+
+**Seen.** Public Tram was `ef08e5aa4c76` on 14 December 2026, 29
+commits after Board's pin. The Lead read the history and ran none of
+it. The blind review of this branch was running and the machine was
+its to time on.
+
+* Tram's decision D149 adds a count of SQL calls to controller tests.
+  That is part of request U9, which nobody sent, and its log does not
+  name this record. It counts one request's handler. Board's counter
+  also counts a background reader, so Board may still need its own.
+* Tram's vision gained "Scale horizontally" the same day Drew added
+  the same question to ours. Tram lists requests, jobs and uploaded
+  files as what several copies must share. Board's third finding met
+  something else first: a live update sent through one process never
+  reached a reader on the other. Requests U5 to U8 are that evidence
+  and are unsent.
+* Tram's guide moved from `README.md` to `REFERENCE.md`. Our links
+  name a revision, so none broke.
+
+**Corrected.** The handoff said Tram "now says MySQL is first class".
+Tram's vision calls it a long-term commitment, and its decision log
+says "Today Tram supports SQLite and PostgreSQL". `db.Open` refuses a
+MySQL URL at the pin and at the newer head. The open question now says
+so. The Lead's earlier wording came from Tram's vision and not from
+its code.
+
+**Decided.** No second pin move on this branch. The next one is its
+own branch after the plans, and tries Board's tests on Tram's counter.
+
+**Would reopen it.** Tram changing `app/` or its streams, which would
+touch requests U5 to U8 and U10.

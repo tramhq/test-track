@@ -35,6 +35,16 @@ maintainer a feature that needs such a save and see what they write.
   reported, U3 and U4, the same night. Board on its new pin shows
   neither. Both are [verified in the ledger](findings/upstream.md#requests),
   the first rows to run the whole course.
+* **Tram moved again after the pin.** Its public `main` was
+  `ef08e5aa4c76` when the Lead looked on 14 December 2026, 29 commits
+  on. All of this is read and none of it run. It answers part of U9
+  with a count of SQL calls for controller tests. Its guide moved from
+  `README.md` to `REFERENCE.md`. Its vision now says a team should be
+  able to run more copies of the same binary on a shared database, and
+  names requests, jobs and uploaded files as what may land on
+  different machines. It does not name live updates, which is what
+  Board met first. Tram's `app/` folder did not change, so U5 to U8
+  and U10 stand as written.
 * Two blind reviewers read the third trial on 14 December 2026. Their
   [reports and the Lead's answers](trials/quiet/reviews/README.md) are
   with the trial. They found defects in the measuring program and nine
@@ -188,9 +198,12 @@ entry.
    the second time under code a maintainer wrote on the old pin after
    the rename was public. Repeat the saved-state upgrade when Tram
    publishes a release candidate.
-6. **Does Board run on MySQL?** Tram now says MySQL is first class for
-   new and inherited applications. The reference app ships a MySQL
-   configuration. Board has never run on it.
+6. **Does Board run on MySQL?** Not yet, by reading. Tram's vision
+   makes first-class MySQL a long-term commitment and its decision D147
+   says "Today Tram supports SQLite and PostgreSQL". At the pin
+   `db.Open` refuses any URL that is not PostgreSQL. At `ef08e5aa4c76`
+   it answers "MySQL is not yet supported." The reference app ships a
+   MySQL configuration. Ask again when Tram opens a MySQL URL.
 7. **Can pins move from Fizzy to Board and back?** The vision asks for a
    reversible handoff from Rails with accepted writes intact. Needs a
    machine with Ruby 4.0.10.
