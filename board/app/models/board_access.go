@@ -18,6 +18,16 @@ type Member struct {
 	AccountID, DisplayName string
 }
 
+// InvitePeople is the number the invite form starts from: the current
+// link's number of people, or 1 when the board has no link. A manager who
+// only wants a new address then keeps the number they chose before.
+func (b BoardAccess) InvitePeople() int64 {
+	if b.Invite.Token == "" {
+		return 1
+	}
+	return b.Invite.MaxJoins
+}
+
 func MyBoards(ctx db.Context, accountID string) ([]BoardAccess, error) {
 	rows, err := ctx.DB().QueryContext(ctx, `
 		SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''),

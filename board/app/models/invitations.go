@@ -9,17 +9,31 @@ import (
 )
 
 // An invite link lets anyone who opens it while signed in join a board as
-// an ordinary member, until the number of joins the manager chose is used
-// up. Each board has one link at most. Replacing it changes the token, so
-// the old link stops working at once, and starts counting again.
+// an ordinary member, until the number of people the manager chose have
+// joined. Each board has one link at most. Replacing it changes the token,
+// so the old link stops working at once, and starts counting again.
+//
+// A link lets each person in once. invite_uses records who joined through
+// which token. Someone who joined and was then removed is refused by that
+// link, and a place they used stays used. A new link has a new token and
+// so lets them in again.
 
 // MaxInviteJoins is the largest number of people one link can let in.
 const MaxInviteJoins int64 = 100
+
+// InvitePeopleRule is what the form says when the number is not accepted.
+const InvitePeopleRule = "Enter a whole number of people from 1 to 100."
 
 // Links are made and replaced only through SaveInviteLink, which checks
 // that the actor manages the board and picks the token itself.
 func (InvitationParams) Validate() error {
 	return db.Invalid("Make invite links with SaveInviteLink.")
+}
+
+// A use is recorded only by JoinWithInvite, together with the place it
+// counts and the membership it gives.
+func (InviteUseParams) Validate() error {
+	return db.Invalid("Record a use of an invite link with JoinWithInvite.")
 }
 
 // InviteTokenLooksValid rejects a token that rand.Text could not have made,
@@ -37,35 +51,45 @@ func InviteTokenLooksValid(token string) bool {
 }
 
 // SaveInviteLink makes the board's link, or replaces it with a new token
-// and a new limit. Only a manager of the board can. Anyone else gets
-// sql.ErrNoRows.
-func SaveInviteLink(ctx db.Context, actor string, boardID, maxJoins int64) (Invitation, error) {
+// and a new limit. shown is the token the manager's page showed, or empty
+// if it showed no link. The save happens only if that is still the board's
+// link, in the same statement, so a page opened before another manager
+// made or replaced a link changes nothing.
+//
+// Someone who does not manage the board and a manager whose page was out
+// of date both get sql.ErrNoRows. The caller tells them apart.
+func SaveInviteLink(ctx db.Context, actor string, boardID int64, shown string, maxJoins int64) (Invitation, error) {
 	if maxJoins < 1 || maxJoins > MaxInviteJoins {
-		return Invitation{}, db.Invalid("Choose between 1 and 100 people.")
+		return Invitation{}, db.Invalid(InvitePeopleRule)
 	}
-	if err := db.ValidateText(actor); err != nil {
+	if err := db.ValidateText(actor, shown); err != nil {
 		return Invitation{}, err
 	}
 	return readInvitationProjection(ctx.DB().QueryRowContext(ctx, `
 		INSERT INTO invitations (board_id, token, max_joins, joins, created_by)
 		SELECT $2, $3, $4, 0, $1
 		WHERE EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)
+		  AND ($5 = '' OR EXISTS (SELECT 1 FROM invitations WHERE board_id = $2 AND token = $5))
 		ON CONFLICT (board_id) DO UPDATE
 		SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
-		RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins))
+		WHERE invitations.token = $5
+		RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins, shown))
 }
 
 // InviteStatus says what a signed-in visitor can do with a link.
 type InviteStatus int
 
 const (
-	InviteUnusable InviteStatus = iota // unknown, replaced or used up
-	InviteMember                       // the visitor is already on the board
-	InviteOpen                         // the visitor can join
+	// InviteUnusable is a link that is unknown, replaced or used up, and
+	// a link this visitor has already joined through and was removed after.
+	InviteUnusable InviteStatus = iota
+	InviteMember                // the visitor is already on the board
+	InviteOpen                  // the visitor can join
 )
 
 // InviteForVisitor reads the board behind a link for this visitor. It
-// reveals the board's name only for a link that still works or to a member.
+// reveals the board's name only for a link that still works for them or to
+// a member.
 func InviteForVisitor(ctx db.Context, visitor, token string) (Board, InviteStatus, error) {
 	if !InviteTokenLooksValid(token) {
 		return Board{}, InviteUnusable, nil
@@ -76,6 +100,7 @@ func InviteForVisitor(ctx db.Context, visitor, token string) (Board, InviteStatu
 		SELECT b.id, b.name,
 		       EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_id = $2),
 		       i.joins < i.max_joins
+		       AND NOT EXISTS (SELECT 1 FROM invite_uses u WHERE u.token = i.token AND u.account_id = $2)
 		FROM invitations i JOIN boards b ON b.id = i.board_id
 		WHERE i.token = $1`, token, visitor).Scan(&board.ID, &board.Name, &member, &open)
 	switch {
@@ -92,10 +117,27 @@ func InviteForVisitor(ctx db.Context, visitor, token string) (Board, InviteStatu
 }
 
 // JoinWithInvite adds the visitor to the link's board as an ordinary
-// member and counts the join. Run it in a transaction that reserves the
-// writer, so two visitors racing for the last place, even through two
-// server processes, cannot both get in. A visitor who is already a member
-// uses no place. It returns the board and whether the visitor joined now.
+// member, counts the place and records that this person used the link.
+// A visitor who is already a member uses no place. It returns the board
+// and whether the visitor joined now.
+//
+// Call it inside ctx.Transaction, so the three writes are saved together
+// or not at all. What holds the limit depends on the database.
+//
+// On SQLite, which Board runs on, Tram's Transaction reserves the writer
+// before the first read. Joins then run one at a time, also across server
+// processes on one file, and the read at the start already sees every
+// earlier join. A person who sends several Joins at once gets one
+// membership and uses one place.
+//
+// On PostgreSQL Tram's Transaction reserves nothing, so two joins can read
+// at the same moment. The limit still holds there, because the UPDATE
+// checks it again itself and the database lets one UPDATE of a row finish
+// before the next one looks. The unique indexes on invite_uses and on
+// memberships refuse a second row for the same person, and the failed
+// transaction gives the place back. That person's extra request then gets
+// an error page instead of "You're on". This is from reading. Board has
+// not been run on PostgreSQL.
 func JoinWithInvite(ctx db.Context, visitor, displayName, token string) (Board, InviteStatus, error) {
 	if err := db.ValidateText(visitor, displayName); err != nil {
 		return Board{}, InviteUnusable, err
@@ -114,6 +156,10 @@ func JoinWithInvite(ctx db.Context, visitor, displayName, token string) (Board, 
 		return Board{}, InviteUnusable, nil
 	}
 	if err != nil {
+		return Board{}, InviteUnusable, err
+	}
+	if _, err := ctx.DB().ExecContext(ctx, `
+		INSERT INTO invite_uses (token, account_id) VALUES ($1, $2)`, token, visitor); err != nil {
 		return Board{}, InviteUnusable, err
 	}
 	if _, err := ctx.DB().ExecContext(ctx, `

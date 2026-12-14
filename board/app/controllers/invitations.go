@@ -1,8 +1,10 @@
 package controllers
 
 import (
+	"database/sql"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"example.com/board/app/models"
@@ -24,18 +26,54 @@ func (*InviteLinksController) Create(ctx *app.Context, boardID int64) error {
 	if err != nil {
 		return err
 	}
+	for _, field := range []string{"people", "link"} {
+		if len(form[field]) > 1 || ctx.File(field) != nil {
+			return ctx.TextStatus(http.StatusBadRequest, "Submit one number of people and one invite link.")
+		}
+	}
+	// FormInt64 refuses a blank, a fraction, a word and a number too big
+	// for int64 with one unexported error, which Tram answers with a plain
+	// "Invalid form". The checks above leave it nothing else to refuse, so
+	// any error here is a number the form does not take.
 	people, err := ctx.FormInt64(form, "people", false)
 	if err != nil {
-		return err
+		return inviteNotice(ctx, session, boardID, http.StatusUnprocessableEntity, models.InvitePeopleRule)
 	}
-	if _, err := models.SaveInviteLink(ctx, session.ID, boardID, people); err != nil {
+	// The form says which link its page showed, or that it showed none.
+	_, err = models.SaveInviteLink(ctx, session.ID, boardID, form.Get("link"), people)
+	var invalid app.Invalid
+	switch {
+	case errors.As(err, &invalid):
+		return inviteNotice(ctx, session, boardID, http.StatusUnprocessableEntity, invalid.Error())
+	case errors.Is(err, sql.ErrNoRows):
+		// Someone who does not manage the board and a manager whose page
+		// was out of date both save nothing. Only the manager is told why.
+		return inviteNotice(ctx, session, boardID, http.StatusConflict,
+			"This board’s invite link changed while this page was open. Nothing was saved. Check the link shown here, then try again.")
+	case err != nil:
 		return err
 	}
 	return ctx.Redirect(routes.BoardsPath() + "#board-" + formatID(boardID))
 }
 
+// inviteNotice answers an invite form that was not saved with the Boards
+// page as it is now and a sentence at that board's form. Anyone who does
+// not manage the board gets the same 404 as before.
+func inviteNotice(ctx *app.Context, session auth.Session, boardID int64, status int, notice string) error {
+	boards, err := models.MyBoards(ctx, session.ID)
+	if err != nil {
+		return err
+	}
+	manages := func(board models.BoardAccess) bool { return board.ID == boardID && board.Manager }
+	if !slices.ContainsFunc(boards, manages) {
+		return sql.ErrNoRows
+	}
+	return ctx.HTMLStatus(status, pages.Boards(boards, boardID, notice, session.Email, session.FormToken))
+}
+
 // joinCookie carries a link through sign-in for a visitor who opened it
-// signed out. Only the sign-in form receives it.
+// signed out. Only the sign-in form receives it. Signing in uses it up and
+// signing out clears it.
 func joinCookie(ctx *app.Context, token string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name: "board_join", Value: token, Path: routes.SessionsPath(),
@@ -78,6 +116,16 @@ type JoinsController struct{}
 
 func (*JoinsController) Create(ctx *app.Context) error {
 	session, err := auth.Require(ctx)
+	if errors.Is(err, app.Unauthorized) {
+		// The session ended after the page was shown. Ask them to sign in
+		// and come back to the link, as opening it signed out does. A form
+		// that does not hold one well-formed code sets nothing to return to.
+		form, err := ctx.Form()
+		if err == nil && len(form["token"]) == 1 && ctx.File("token") == nil && models.InviteTokenLooksValid(form.Get("token")) {
+			ctx.SetCookie(joinCookie(ctx, form.Get("token"), 3600))
+		}
+		return ctx.Redirect(routes.SessionsPath())
+	}
 	if err != nil {
 		return err
 	}

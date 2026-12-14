@@ -1,18 +1,22 @@
-{{ view InviteLinkForm(board models.BoardAccess, token string) }}
+{{ view InviteLinkForm(board models.BoardAccess, token string, notice string) }}
+{{ if board.Invite.Token != "" }}
+  <label>Invite link
+    <input type="text" readonly value="{{ routes.InvitePath(board.Invite.Token) }}" data-invite-link>
+  </label>
+  {{ if board.Invite.Joins < board.Invite.MaxJoins }}
+    <p>{{ board.Invite.Joins }} of {{ board.Invite.MaxJoins }} joined. Anyone signed in who opens <a href="{{ routes.InvitePath(board.Invite.Token) }}">this link</a> can join as a member.</p>
+  {{ else }}
+    <p role="status">{{ board.Invite.Joins }} of {{ board.Invite.MaxJoins }} joined. This link no longer lets anyone in.</p>
+  {{ end }}
+{{ end }}
 <form method="post" action="{{ routes.BoardInviteLinksPath(board.ID) }}" autocomplete="off" aria-label="Invite link for {{ board.Name }}">
-  {{ if board.Invite.Token != "" }}
-    <label>Invite link
-      <input type="text" readonly value="{{ routes.InvitePath(board.Invite.Token) }}" data-invite-link>
-    </label>
-    {{ if board.Invite.Joins < board.Invite.MaxJoins }}
-      <p>{{ board.Invite.Joins }} of {{ board.Invite.MaxJoins }} joined. Anyone signed in who opens <a href="{{ routes.InvitePath(board.Invite.Token) }}">this link</a> can join as a member.</p>
-    {{ else }}
-      <p role="status">{{ board.Invite.Joins }} of {{ board.Invite.MaxJoins }} joined. This link no longer lets anyone in.</p>
-    {{ end }}
+  {{ if notice != "" }}
+    <p role="alert">{{ notice }}</p>
   {{ end }}
   <input type="hidden" name="_csrf" value="{{ token }}">
+  <input type="hidden" name="link" value="{{ board.Invite.Token }}">
   <label>How many people can join with {{ if board.Invite.Token != "" }}a new{{ else }}the{{ end }} link?
-    <input type="number" name="people" min="1" max="{{ models.MaxInviteJoins }}" step="1" value="1" required>
+    <input type="number" name="people" min="1" max="{{ models.MaxInviteJoins }}" step="1" value="{{ board.InvitePeople() }}" required>
   </label>
   {{ if board.Invite.Token != "" }}
     <button>Replace link</button>

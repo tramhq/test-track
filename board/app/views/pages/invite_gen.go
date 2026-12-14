@@ -48,6 +48,8 @@ func Invite(board models.Board, open bool, member bool, link string, email strin
 		} else {
 			add4 := data1.Group()
 			var data2 view.Data
+//line invite.html:20
+			data2.Text(view.Text(routes.BoardsPath()))
 			add4(data2)
 		}
 		add2(data1)
@@ -73,6 +75,7 @@ var templateInvite = view.MustParse("invite.html", `{{index . 0}}
 {{end}}{{range index . 1}}
   <h1>This invite link doesn’t work</h1>
   <p>It may have been replaced, or everyone it was meant for has joined. Ask the board’s manager for a new link.</p>
+  <p>If you have already joined, the board is on <a href="{{index . 0}}">your Boards page</a>.</p>
 {{end}}
 {{end}}
 `)

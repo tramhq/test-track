@@ -1,7 +1,8 @@
 package controllers_test
 
 // Adopted from the code review of pull request 2 (finding F1). It is
-// self-contained, so the same file also runs in a copy of an earlier Board.
+// self-contained, so the same file also runs in a copy of an earlier Board
+// once the invite link's three writes are taken out of it.
 // It counts the SQL statements each write runs and holds them to the
 // numbers in PINS.md.
 
@@ -94,6 +95,12 @@ func (b *rvBrowser) token(path string) string {
 // post fetches the token first, then counts only the statements of the POST.
 func (b *rvBrowser) post(name, tokenPage, path string, form url.Values) int {
 	b.t.Helper()
+	return b.postFor(http.StatusSeeOther, name, tokenPage, path, form)
+}
+
+// postFor is post for a write that answers with another status.
+func (b *rvBrowser) postFor(status int, name, tokenPage, path string, form url.Values) int {
+	b.t.Helper()
 	form.Set("_csrf", b.token(tokenPage))
 	b.a.take()
 	r, err := b.c.PostForm(b.url+path, form)
@@ -102,7 +109,7 @@ func (b *rvBrowser) post(name, tokenPage, path string, form url.Values) int {
 	}
 	r.Body.Close()
 	stmts := b.a.take()
-	if r.StatusCode != http.StatusSeeOther {
+	if r.StatusCode != status {
 		b.t.Fatalf("%s: POST %s: HTTP %d", name, path, r.StatusCode)
 	}
 	if name == "" {
@@ -141,6 +148,11 @@ var statementsPerWrite = map[string]int{
 	"replaced sign-in":        7, // 5
 	"sign-out":                4, // 2
 	"password reset":          6, // 5
+	// The invite link came after the signals, so these have no earlier
+	// count. A repeated join is a Join from someone already on the board.
+	"new link":      2,
+	"join":          6,
+	"repeated join": 2,
 }
 
 func TestStatementsPerWrite(t *testing.T) {
@@ -192,6 +204,13 @@ func TestStatementsPerWrite(t *testing.T) {
 	counted("rename", maya.post("rename", list, routes.CardRenamesPath(cards.Poster.ID), url.Values{"from": {id(cards.Market.ID)}, "original": {cards.Poster.Title}, "title": {"Hang the posters"}}))
 	counted("move", maya.post("move", list, routes.CardMovesPath(cards.Poster.ID), url.Values{"from": {id(cards.Market.ID)}, "to": {id(cards.Site.ID)}}))
 	counted("removal", maya.post("removal", list, routes.BoardRemovalsPath(cards.Market.ID), url.Values{"member": {other.ID}}))
+	counted("new link", maya.post("new link", routes.BoardsPath(), routes.BoardInviteLinksPath(cards.Market.ID), url.Values{"link": {""}, "people": {"2"}}))
+	var link string
+	if err := database.QueryRowContext(a, "SELECT token FROM invitations WHERE board_id = $1", cards.Market.ID).Scan(&link); err != nil {
+		t.Fatal(err)
+	}
+	counted("join", leo.post("join", routes.InvitePath(link), routes.JoinsPath(), url.Values{"token": {link}}))
+	counted("repeated join", leo.postFor(http.StatusOK, "repeated join", list, routes.JoinsPath(), url.Values{"token": {link}}))
 	counted("replaced sign-in", leo.post("replaced sign-in", sessions, sessions, url.Values{"email": {other.Email}, "password": {secrets[1]}}))
 	counted("sign-out", leo.post("sign-out", list, routes.SignOutsPath(), url.Values{}))
 	forgot := newRvBrowser(t, a, server.URL)

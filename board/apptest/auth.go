@@ -15,6 +15,7 @@ func (s *Session) LoginAccount(name string) auth.Account {
 		"third":  "third@example.test",
 		"fourth": "fourth@example.test",
 		"fifth":  "fifth@example.test",
+		"sixth":  "sixth@example.test",
 	}
 	email, ok := emails[name]
 	if !ok {
