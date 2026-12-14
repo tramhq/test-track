@@ -1620,3 +1620,42 @@ which is more than the first version and more to go wrong.
 **Would reopen it.** The check of the answers. A second reader who
 finds the reading of Tram's migrations wrong. Drew saying the
 comparison is more than the question needs.
+
+## 2026-12-14 · The inheritance plan after the check of the answers
+
+**Decision.** The plan is written a third time and goes to `main`
+as a plan. Part 1 starts next.
+
+**What the check found.** [A third agent](trials/inheritance/reviews/answers-check.txt)
+read Tram's source again and corrected the plan on two points the
+Lead had taken from one reader. Tram's migrate command runs
+installers the app owns, and each can run any SQL, so saved rows can
+be changed at an upgrade with Tram's own command. And Tram's
+repository tests an older build of its sample blog on upgraded data,
+so the check the Lead meant to recommend exists, for Tram's own app
+only. It also showed that a new table with an enforced reference to
+pins stops the old version's unpin, which the plan had said no Tram
+design could do. And it listed about a dozen results for which the
+rule for the recommendation gave no answer or two.
+
+**What changed.** What is known now says all three. The fault that
+breaks a rollback is a new one, F5, made the way the check showed.
+The rule is rewritten so every observation belongs to one of three
+places, scores are per copy at first attempts, and the comparison is
+four cases of one number against another. The two recommendations it
+can give about saved rows are now a step that runs once and is
+recorded, or the rehearsal Tram already runs for itself, shipped.
+[Every point is answered](trials/inheritance/reviews/README.md#the-check-of-these-answers).
+
+**Rejected.** A fourth review of the whole plan before anything
+runs. Three rounds have each found less about the method and more
+about wording, Part 1 builds nothing and depends on no part of the
+rule, and the rule is the one piece a small check can still test. So
+one agent applies it to made-up results while Part 1 runs.
+
+**Limits.** Nobody has read the third version afresh. The reading of
+Tram is two agents' and no person's.
+
+**Would reopen it.** The agent finding a result for which the rule
+gives no answer or two. Drew saying the Rails arm is more than the
+question needs.

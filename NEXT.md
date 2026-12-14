@@ -152,16 +152,21 @@ expected from the framework. [Drew's brief](trials/inheritance/brief.md)
 is saved unchanged and [the Lead's plan](trials/inheritance/README.md)
 is beside it, with [the request](trials/inheritance/request.md) a
 maintainer will get. The plan first writes down what Tram's source
-already settles: a migration only adds and only goes forward, and
-changing saved rows is left to the app. Part 1 lists the mechanisms
+already settles: a migration step only adds and only goes forward,
+the app may run its own SQL at an upgrade through an installer that
+runs every time, and Tram tests an older build on upgraded data for
+its own sample app and ships no such check to an app. Part 1 lists the mechanisms
 Board's team already maintains, read from Board's history. Part 2 is
 one more change to personal pins, an order of one's own, made three
 times by two maintainers each: in Board as it is, in Board when pins
 were its only feature, and in a small Rails app. Each copy is judged
 after the change, through an upgrade and after a rollback. Two blind
-reviewers read the first version and [each point is answered](trials/inheritance/reviews/README.md).
-Nothing has run. Next: a third agent checks the answers against the
-plan, the pull request merges, and Part 1 starts. It builds nothing. Drew asked that the three steps under
+reviewers read the first version, a third agent checked the answers
+against the second, and [each point of all three is answered](trials/inheritance/reviews/README.md)
+in the third. Nothing has run. Next: the pull request merges and
+Part 1 starts, which builds nothing. Beside it one agent applies the
+plan's rule for the recommendation to made-up results, because
+nobody has read the third version afresh. Drew asked that the three steps under
 [Next step](#next-step) keep moving, so this comes beside them. The same branch holds [what three agents read](findings/upstream-tram-9c17d6c.json)
 in the 61 commits public Tram gained from the pin to `9c17d6c287c3`,
 for step 2. [The script](findings/upstream-tram-9c17d6c-workflow.txt)

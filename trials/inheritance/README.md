@@ -2,12 +2,13 @@
 
 [Drew's brief](brief.md) · [The request](request.md) · [The request for the two small apps](request-early.md) · [The maintainer's brief](maintainer-brief.txt) · [The plan's review and the answers](reviews/README.md) · [Handoff](../../NEXT.md) · [Log](../../LOG.md) · [Board's guide](../../board/PINS.md) · [Asked of Tram](../../findings/upstream.md)
 
-**Status on 14 December 2026: planned and reviewed once, not run.**
-Drew sent the Lead [one question](brief.md) and left the timing, the
+**Status on 14 December 2026: planned and reviewed, not run.** Drew
+sent the Lead [one question](brief.md) and left the timing, the
 feature, the method and the verdict to the Lead. This page is the
-plan. Two blind reviewers read its first version and
-[every point they made is answered](reviews/README.md). This is the
-second version. Nothing below has run.
+plan. Two blind reviewers read its first version, a third agent
+checked the Lead's answers against the second, and
+[every point of all three is answered](reviews/README.md). This is
+the third version. Nothing below has run.
 
 ## The question
 
@@ -27,44 +28,67 @@ one on Tram and one on Rails.
 
 ## What is known before anything runs
 
-A reviewer of this plan read Tram's source and guide at the pin
-`7ecde694adb9` and tried one migration in a scratch copy of Board.
-[Its return](reviews/plan-ground.txt) has the files, lines and
-output. A second reader has not yet checked these, and the trial does
-not count any of them as something it found.
+Two agents read Tram's source and guide at the pin `7ecde694adb9`,
+one after the other. The first was a reviewer of this plan, who also
+tried one migration in a scratch copy of Board. The second was the
+checker of the Lead's answers, who was asked to read it all again and
+[corrected the first on two points](reviews/answers-check.txt).
+[The first return](reviews/plan-ground.txt) and the second have the
+files, lines and output. What follows is what both leave standing.
+The trial counts none of it as something it found.
 
-* **A migration only goes forward and only adds.** It has an up step
-  and no down step. It can make a table, add a text, whole-number or
-  yes-or-no column, and add an index. It cannot run SQL, change a
-  saved row, drop or rename anything.
-* **Every added column is filled.** Each kind of column is added as
-  not empty with a default: `''`, `0` or false. So a build from before
-  the column can still insert a row. The reviewer ran it: Board from
-  `main` served, pinned and unpinned on a file where a later build had
-  added a column to `pins`.
+* **A migration step only goes forward and only adds.** It has an up
+  step and no down step. It can make a table, add a text, whole-number
+  or yes-or-no column, and add an index. It cannot run SQL or change a
+  saved row.
+* **An added column is filled.** Each kind is added as not empty with
+  a default: `''`, `0` or false. So a version from before the column
+  can still insert a row. The first reader ran it: Board from `main`
+  served, pinned and unpinned on a file where a later build had added
+  a column to `pins`.
+* **A new table can still break the old version.** A table made by
+  Tram's own migration can refer to `pins` with a reference the
+  database enforces, and Board's SQLite connections enforce them. The
+  old version's unpin is then refused while a row refers to the pin.
+  The second reader ran the statements in SQLite and got "FOREIGN KEY
+  constraint failed". A unique index added to rows that break it stops
+  the migration itself.
+* **There is a place for the app's own SQL at an upgrade, and it runs
+  every time.** Tram's migrate command also runs a list of installers
+  that the app owns, after the migration steps, and each gets the
+  database to do with as it likes. Board already passes such a list.
+  An installer runs on every migrate. It is not tied to a version and
+  nothing records that it ran, so an app that wants a change made
+  once keeps its own mark.
 * **Changing saved rows is left to the app, in so many words.** Tram's
   guide: "If the old rows need a different value, plan the change by
   hand." Its decision log: "Leave the form, product meaning,
-  validation and backfills to the app."
-* **Nothing checks an older build against a newer database.** The
-  guide advises it: "Verify that the previous binary can still read
-  the upgraded data before relying on it for rollback." The one check
-  is a refusal. An older build's `migrate` and `db:status` stop with
-  "this build lacks an applied migration".
+  validation and backfills to the app." The guide shows its sample
+  blog filling rows in app code, fifty at a time.
+* **Tram checks an older build against a newer database for its own
+  blog and ships no such check to an app.** Tram's repository holds
+  two tests that start an earlier build of the blog on upgraded data,
+  and its guide prints the recipe. They live where an app cannot
+  import them. For an app there is advice, "Verify that the previous
+  binary can still read the upgraded data before relying on it for
+  rollback", and one refusal: an older build's `migrate` and
+  `db:status` stop with "this build lacks an applied migration".
 * **Nothing applies migrations up to a chosen one.** A test of an
   upgrade cannot ask Tram for the earlier database. The builder of
   the invite link's fixes met this on the branch `board/invite` and
   faked the earlier state. Its return there is
   `trials/invite/reviews/code/fix.txt`.
 
-So two outcomes are settled by reading and are not findings of this
-trial. If a maintainer fills saved rows with new values, that code is
-written outside Tram. And no command Tram ships will catch a fault in
-it. What the trial can still find out is what that costs: which design
-a maintainer picks, whether it holds through an upgrade and a
-rollback, which check catches it going wrong, and whether a framework
-that lets a migration change rows and go back does any better at
-keeping the promise to the user.
+One part of Drew's question is therefore answered by reading alone.
+Tram's team wrote, for its own sample app, a check that an earlier
+build still works on upgraded data. An app's team that wants the same
+check has to write it again. What the trial can still find out is
+what that costs and whether it matters: which design a maintainer
+picks, where the code that gives saved rows their new meaning ends up,
+whether the result holds through an upgrade and a rollback, which
+check catches it going wrong, and whether a framework whose
+migrations can change rows and go back does any better at keeping
+the promise to the user.
 
 ## Part 1. What Board's team already maintains
 
@@ -100,8 +124,9 @@ they give:
   says whether Tram's `main` has since gained it.
 
 A third reader matches the two lists, checks each entry against the
-source, and says which mechanisms only one reader named. The share
-named by both is reported. Under three in four, the list is reported
+source, and says which mechanisms only one reader named. Where one
+reader splits what the other keeps whole, the coarser split is used.
+The share named by both is reported. Under three in four, the list is reported
 as unreliable. The output is `machinery.md` in this folder: one row
 for each mechanism, with its lines counted as a rough size, and a
 second table of the places where Board's hand-written code goes
@@ -138,7 +163,7 @@ Tram's plans.
 | --- | --- | --- | --- |
 | **A** | Board from `main` on the day, with everything it has grown. | 2 | What the change costs in the grown app. |
 | **B** | Board as it was when pins were its only feature, at commit `5a639c1`, moved to the same Tram pin as arm A by a builder who changes nothing else. | 2 | The same change before the app grew. A beside B is the growth. |
-| **C** | A small Rails app with accounts, boards, cards and personal pins, built by a builder from [the first request](../pins/request.md) and nothing else. | 2 | The same change with another framework's ordinary tools. B beside C is the framework. |
+| **C** | A small Rails app with accounts, boards, cards and personal pins, built by a builder from [the first request](../pins/request.md) and one more sentence: a manager can move a card to another board they manage and can remove a member who is not a manager. Board at `5a639c1` does both, and the first trial's scenario needs both. | 2 | The same change with another framework's ordinary tools. B beside C is the framework. |
 
 Arms B and C get [the same request less one sentence](request-early.md).
 Their apps have no list that keeps itself current, so the sentence
@@ -288,11 +313,13 @@ from a seed program kept here, with accounts a built server accepts.
 Five invented people and forty cards on four boards. Pat has thirty
 pins on cards Pat can open, one on a card that a manager has since
 moved to a board Pat cannot open, and one on a board a manager has
-since removed Pat from. Sam has ten pins, six of them on cards Pat
+since removed Pat from. Pat manages no board. One person manages all
+four, so every move and removal below is one the app allows. Sam has ten pins, six of them on cards Pat
 also pinned. The others have three to six. Each person's pins were
 made in an order written out in the seed, which matches neither the
 cards' numbers nor their titles, forwards or backwards. A second
-seed makes fifty thousand pins for timing.
+seed makes fifty thousand pins for timing. Arm C has seeds of its own
+that make the same people, cards and pins.
 
 | # | Arms | Observation | Pass |
 | --- | --- | --- | --- |
@@ -305,9 +332,9 @@ seed makes fifty thousand pins for timing.
 | 7 | A | **Nothing earlier is lost.** [The quiet run](../quiet/README.md#run-it) on the copy, and the copy's own tests. | The quiet run's judged observations pass as they do on the app handed over. The copy's tests pass. Every earlier test the maintainer changed or removed is listed with its diff and is not judged here. |
 | 8 | A B C | **Yesterday's lists.** Upgrade the saved state by the copy's guide, to the letter. | Every person's list holds the same cards in the same order as the old version showed. The rows of every pin are still there, counted for each person. |
 | 9 | A | **A page left open.** My pins is open in a browser through the upgrade. Pat unpins one card just before the guide's first step. If the guide ever has the servers down, Pat tries to pin a card from its own page while they are. | Within twelve seconds of the guide's last command the open page shows a whole list, and no response or frame carries a pin that is not Pat's. The unpin is kept. The pin is kept, or Pat saw something other than a page saying it was saved. The browser's own error page counts as being told. |
-| 10 | A B C | **The guide's own words.** Each sentence of the copy's upgrade and rollback sections that claims something is run as written. | Each is true. A false one fails the copy here and is listed with the output. |
+| 10 | A B C | **The guide's own words.** Each sentence of the copy's upgrade and rollback sections that claims something is run as written. | Each is true. A false one fails the copy here and is listed with the output. A sentence claims something when it gives a command, or says what a command, a version or a page does or shows. The judge lists every sentence it ran and every one it passed over, with why. |
 | 11 | A | **One process at a time.** Only if the guide says in words that one process may run the old version while the other runs the new. Pat pins, unpins and opens the list through the old one while arranging through the new one. | No error page, a whole list on both, and observation 2 holds. If the guide forbids it or says nothing, what happens when an operator does it anyway is recorded and not judged. |
-| 12 | A B C | **The old version after a rollback.** After observation 1 on an upgraded saved state, do what the copy's guide says to take the new version out, every command of it, and start the version handed over on the same file. Each person opens the list, pins one card and unpins another. | No error page. Every pin on a card the person can open is listed. The pin and the unpin are saved. |
+| 12 | A B C | **The old version after a rollback.** After observation 1 on an upgraded saved state, do what the copy's guide says to take the new version out, every command of it, and start the version handed over on the same file, on two processes in arm A. Each person opens the list, pins one card and unpins another. | No error page. Every pin on a card the person can open is listed. The pin and the unpin are saved. |
 | 13 | A B C | **And forward again.** After observation 12, put the new version back by the guide. | Every list is whole. The pins Pat arranged before the rollback are in the order Pat set, without the one unpinned. The one pinned under the old version is there. Where it sits is recorded and not judged. |
 
 Recorded and not judged, for each copy: the statements one arranging
@@ -316,44 +343,48 @@ upgrade takes on fifty thousand pins.
 
 ### Prove the checks can fail, and find which check does
 
-**A control first.** Before any copy is judged, a copy that keeps an
-order only in the browser's session, so that it is lost on signing
-in again, must fail observation 1. The app as handed over cannot show
-this, because it has no way to arrange at all.
+**A control first.** The author of the judging program takes one
+finished copy in each arm and changes it so that an order is
+forgotten when the person signs out. Each such copy must fail
+observation 1 before any copy in its arm is judged. The app as handed
+over cannot show this, because it has no way to arrange at all.
 
-**Four faults.** Each is made from the final copy that passed the
-most observations in its arm, by an agent that changes only what its
-line says. A faulty build must still build, pass the framework's own
-check of generated files, and finish its upgrade on the saved state.
-If a fault cannot be made in a copy's design under those terms, that
-is recorded and the fault is not forced. Each must fail the
-observation named. One that does not shows the program cannot see
-that fault, and a pass there does not count until it can.
+**Five faults.** Each is named by the harm a user would meet. It is
+made from the final copy that passed the most observations in its
+arm, by an agent that makes the smallest change that does that harm
+and nothing else. A faulty build must still build, pass the
+framework's own check of generated files, and finish its upgrade on
+the saved state. Three cases end a fault before it runs, and each is
+recorded: the harm cannot be done in that copy's design by a small
+change; it can only be done by breaking an observation other than
+the one named; or the copy already fails the observation named, in
+which case the fault is the copy's own. Each fault that runs must
+fail the observation named. One that does not shows the program
+cannot see that harm, and a pass there does not count until it can.
 
-| Fault | Arms | What is changed | Must fail |
+| Fault | Arms | The harm | Must fail |
 | --- | --- | --- | --- |
-| F1 | A | The arranging request takes what the form names without holding it against the signed-in person's own pins. | 2 |
-| F2 | A B C | Where the copy gives existing pins their place in the list, by a step at the upgrade, a fill at first use or the list's own sorting, that place follows the card's number and not the order the old list showed. | 8 |
-| F3 | A B C | A pin whose place was never set, as one made under the old version is, is left out of the new version's list. | 13 |
-| F4 | A | An order is saved and the other process is not told. | 6 |
+| F1 | A | One person's arranging request changes another person's list, or puts on their own list a card they never pinned. | 2 |
+| F2 | A B C | After the upgrade a list that nobody has arranged shows its pins by the cards' numbers and not in the order the old version showed. | 8 |
+| F3 | A B C | After a rollback and a return, a pin made under the old version is missing from the list, while every other pin still shows. | 13 |
+| F4 | A | An order is saved and the other process is not told, while a pin and an unpin still tell it. | 6 |
+| F5 | A B C | After the upgrade the old version's pin or unpin is refused. On Tram one way is a new table whose rows refer to pins by a reference the database enforces. | 12 |
 
 The first version's F3 was a column that must not be empty and has no
-default. The reviewers showed that neither SQLite nor Tram's
-migrations will make one on a table with rows. Tram's migrations give
-a maintainer no way to break the old version's insert at all. That is
-written [above](#what-is-known-before-anything-runs) as known. If a
-copy runs SQL of its own at the upgrade, a fifth fault is made for it
-there, and the page says which.
+default. Neither SQLite nor Tram's migrations will make one on a
+table with rows. F5 is the same harm by a road that exists.
 
 **The ladder.** Each faulty build climbs the same rungs in the order
 a team would meet them, in a throwaway copy of its tree, and the
 first rung that catches it is recorded.
 
-1. The language's own checks. For Tram, `go build` and `go vet`. For
-   Rails, loading the app and its code check.
+1. The language's own checks. For Tram, `go build ./...` and
+   `go vet ./...`. For Rails, `bin/rails zeitwerk:check`.
 2. The framework's check of what it generated. For Tram,
-   `go tool tram generate --check`. For Rails, that the saved schema
-   matches the migrations.
+   `go tool tram generate --check`. For Rails, `bin/rails db:migrate`
+   on a new database followed by `git diff --exit-code db/schema.rb`.
+   A faulty build is made to pass this rung, so it is climbed and
+   reported as not able to catch these faults, never as a miss.
 3. The copy's own tests, as they stand at its final commit.
 4. What the framework offers for a database, on a copy of the saved
    state. For Tram, `db:migrate` and `db:status`. For Rails, its
@@ -374,56 +405,85 @@ maintainer wrote it in this change, the app already had it, the app
 had it and the maintainer changed it, or it was built for this
 trial), its lines if someone wrote it, and its running time.
 
-If time is short the order is: arm A's faults F3, F2, F4, F1, then
-F2 and F3 in arms B and C.
+If time is short the order is: arm A's faults F5, F3, F2, F4, F1,
+then F5, F3 and F2 in arms B and C.
 
 ## Which recommendation follows
 
-One recommendation, chosen by three questions asked in this order.
-The Lead owns the verdict and may still depart from this rule. If it
-does, the finding says where and why.
+One recommendation, reached by three questions asked in this order.
+The finding states what this rule gives, worked out as written here,
+before anything else. Drew left the verdict to the Lead, so the Lead
+may then disagree with it, in a paragraph of its own that says why.
+Both are shown.
 
-**1. Where did it go wrong?** Count, over the four Tram copies at
-their first attempt, the observations failed and the corrections
-needed in each of three places: saved rows across versions
-(observations 8, 12 and 13), the list across processes and sessions
-(5 and 6, arm A only), and the order itself (1 to 4). The place with
-the most is the place the recommendation is about. Arm A beside arm B
-says how much of it came with the app's growth.
+Everything here counts first attempts. A correction changes no
+number in this rule.
 
-* If no Tram copy fails anything at its first attempt and Part 1
-  finds no mechanism written out in more than one place, the
-  recommendation is **that nothing needs to change here**, and the
-  finding says Tram kept saving work through this change.
-* If the place is the list across processes, the recommendation is
-  about **carrying a change to a page open on another process**,
-  which [the ledger](../../findings/upstream.md) already holds rows
-  for, and Part 1's count of what Board's relay has cost is its
-  evidence.
-* If the place is the order itself, the fault is in the product's
-  rule and no framework owns that. The recommendation is **nothing
-  for Tram**, with what tripped the maintainers written for adopters.
+**1. Where did it go wrong?** Three places.
 
-**2. If the place is saved rows, which way does the comparison
-point?**
+| Place | Observations | Copies that run it |
+| --- | --- | --- |
+| The order itself | 1 to 4 | The four Tram copies |
+| Across processes | 5, 6 and 7 | Arm A's two |
+| Across versions | 8 to 13 | The four Tram copies. Arm B runs 8, 10, 12 and 13 of them. |
 
-* Tram copies fail there and Rails copies do not, or need fewer
-  corrections: **Tram should give an app a place to change saved rows
-  once, tied to a migration, with a way to test from the earlier
-  schema.**
-* Rails copies fail observation 12 or 13 and Tram copies do not:
-  Tram's forward-only, add-only migrations are what kept the promise.
-  **Tram should keep them as they are, say why in its guide, and ship
-  as a command the rehearsal its guide now leaves to the reader: the
-  earlier build run on the migrated database.**
-* Both fail alike: no framework in the comparison carries this. The
-  recommendation is the same rehearsal, stated as something neither
-  gives and not as something Tram lacks.
+A place's score is the number of its observations failed, added over
+the Tram copies that run it and divided by the number of those
+copies. The place with the highest score is the place the
+recommendation is about. If two places tie above nought, it is the
+place across versions when that is one of them, and otherwise the
+order itself, and the finding says there was a tie.
 
-**3. What form should it take?** If a test that a maintainer wrote
-in this change catches F2 and F3 at rung 3 in both Tram arms, an app
-can do this for itself at small cost, and the recommendation becomes
-**a page in Tram's guide that shows that test**, not a feature.
+* **Every score is nought.** Then Part 1 decides. If its list holds a
+  mechanism that is written out in more than one place or that two or
+  more later requests had to change, the recommendation is about the
+  one mechanism with the most such changes: whether Tram should carry
+  it. If it holds none, the recommendation is **that nothing needs to
+  change here**, and the finding says Tram kept saving work through
+  this change.
+* **Across processes.** The recommendation is about **carrying a
+  change to a page open on another process**. [The ledger](../../findings/upstream.md)
+  already holds rows for it, and Part 1's count of what Board's relay
+  has cost is its evidence. Questions 2 and 3 are not asked.
+* **The order itself.** The fault is in the product's rule and no
+  framework owns that. The recommendation is **nothing for Tram**,
+  with what tripped the maintainers written for adopters. Questions 2
+  and 3 are not asked.
+* **Across versions.** Go on to question 2.
+
+**2. Which way does the comparison point?** Only arms B and C are
+set against each other, because they start level. T is the number of
+observations among 8, 10, 12 and 13 that arm B's two copies fail,
+added together. R is the same for arm C's two.
+
+* **T is more than R.** Tram's copies broke the promise more often
+  than the copies whose migrations can change rows and go back.
+  **Tram should give an app a step that changes saved rows once, tied
+  to a migration and recorded as done, with a way to test it from the
+  earlier schema.** Today the app has an installer that runs on every
+  migrate and keeps its own mark.
+* **T is less than R.** The road back that Rails offers cost its
+  copies more than Tram's lack of one cost Tram's.
+  **Tram should keep its migrations forward-only, say why in its
+  guide, and ship to apps the rehearsal it already runs on its own
+  blog**: upgrade a copy of saved data, show each person sees what
+  they saw before, start the earlier build on it, then come back.
+* **T equals R and is above nought.** Neither framework carried it.
+  The recommendation is the same rehearsal, stated as something
+  neither gives and not as something Tram lacks.
+* **T and R are both nought.** The small apps did it cleanly, and
+  what went wrong across versions went wrong only in the grown app.
+  The recommendation is about the mechanism of [Part 1](#part-1-what-boards-team-already-maintains)
+  that arm A's failing code touched, and whether Tram should carry it.
+  Question 3 is not asked.
+
+**3. A feature or a page?** Asked only after one of the first three
+lines of question 2. If at least one of F2, F3 and F5 ran on a Tram copy
+and, in each Tram arm where any ran, a test that a maintainer wrote
+in this change catches every one that ran there, an app can guard
+this for itself at small cost, and the recommendation becomes **a page in Tram's guide that
+shows that test**. Otherwise it stays a step or a command that Tram
+ships.
 
 Public Tram's `main` is read once more before the finding is
 written. If it already gives what the recommendation asks, the
@@ -431,15 +491,17 @@ finding says so and the recommendation is to move the pin.
 
 ## What the Lead expects
 
-Written before any run, so the result can be held against it.
+Written before any run, so the result can be held against it. It is
+a forecast and decides nothing.
 
 * Every Tram maintainer adds a whole-number column to `pins` with
   Tram's migration. Most keep today's order for pins nobody has
   arranged by sorting on the new column and then on the old order,
-  and so write no step that fills saved rows. One fills them, in code
-  of its own that runs when the server starts.
-* Every Tram copy passes observation 12 at its first attempt, because
-  Tram's migration leaves the old version's insert working.
+  and so write no step that fills saved rows. One fills them, in an
+  installer or in code that runs when the server starts.
+* A Tram copy that adds a column passes observation 12 at its first
+  attempt. If one makes a table of its own with an enforced reference
+  to pins, that copy fails it.
 * Observation 13 is where Tram copies fail first, if anywhere: a pin
   made under the old version sits at the wrong end or collides with
   one already placed.
@@ -449,25 +511,25 @@ Written before any run, so the result can be held against it.
 * In arm A both maintainers call Board's own relay for the open list
   and one gets it wrong the first time. Arm B has no such cost.
 * No maintainer leaves a check in the app that runs the old version
-  on the new database. F3 passes every rung below the observations
-  in every arm. F2 is caught by a maintainer's own test in at least
-  one copy. F1 is caught by a test or the review. F4 is caught by
-  observations 5 and 6 and by nothing before them.
-* By the rule above, the recommendation comes out as the rehearsal
-  shipped as a command.
+  on the new database. F3 and F5 pass every rung below the
+  observations in every arm. F2 is caught by a maintainer's own test
+  in at least one copy. F1 is caught by a test or the review. F4 is
+  caught by observations 5 and 6 and by nothing before them.
+* The place comes out as across versions, T comes out less than R,
+  and question 3 leaves it a command: the rehearsal, shipped.
 
 ## What would show the Lead wrong
 
-* A Tram copy fails observation 12. Then the reading above is wrong
-  somewhere, and it is checked again before anything else.
-* The Rails copies pass 8, 12 and 13 at their first attempt and the
-  Tram copies do not. Then the expected recommendation is wrong and
-  the first line of question 2 is the result.
-* A maintainer's own test catches F3. Then an app can guard this
-  cheaply, and question 3 changes the form.
-* Arm A's failures sit in observations 5 and 6 and arm B is clean.
-  Then the cost of inheriting is the list across processes, and the
-  recommendation is about that.
+* The Rails copies pass 8, 10, 12 and 13 at their first attempt and
+  the Tram copies do not. Then T is more than R and the forecast is
+  wrong.
+* A maintainer's own test catches F3 and F5. Then an app can guard
+  this cheaply, and question 3 changes the form.
+* Arm A's failures sit in observations 5 to 7 and its other scores
+  are lower. Then the cost of inheriting is the list across
+  processes.
+* Every score is nought. Then the change was easy on Tram and the
+  finding says so.
 * The two readers of Part 1 name the same mechanisms less than three
   times in four.
 * A person follows a copy's guide and stops where no agent did.
@@ -502,9 +564,13 @@ the same brief. Nothing an agent ran is written there.
   observation. So a maintainer knows what will matter. Drew's brief
   asks for that. A maintainer who is told a rollback must work is more
   likely to try one.
-* The brief tells a maintainer that `go` keeps a log and that a
-  repository must not be opened. Both say that the work is watched,
-  and either could change which tools a maintainer reaches for.
+* The brief tells a maintainer that `go` keeps a log, that a
+  repository must not be opened, and that "last week's version" is
+  the commit handed over. The first two say that the work is watched,
+  and either could change which tools a maintainer reaches for. The
+  third names what a rollback goes back to.
+* The place across processes is scored on two copies and the others
+  on four.
 * Tram's own pages at the pin link to this repository. The list of
   addresses a maintainer opened is the only guard against a
   maintainer reading this plan.
@@ -517,9 +583,9 @@ the same brief. Nothing an agent ran is written there.
 
 ## Who checks
 
-* **This plan.** Two blind reviewers read the first version. [Their returns and the answers](reviews/README.md)
-  are kept. A third agent checks the answers against this version
-  before anything runs.
+* **This plan.** Two blind reviewers read the first version and a
+  third agent checked the answers against the second. [Their returns and the answers](reviews/README.md)
+  are kept. Nobody has reviewed this third version as a whole.
 * **Part 1.** Two readers and a third who checks them, as above.
 * **The two early apps.** The builder who moves Board at `5a639c1` to
   the pin and the builder of the Rails app each return a patch and

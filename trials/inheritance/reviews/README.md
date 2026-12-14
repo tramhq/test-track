@@ -1,6 +1,6 @@
 # The review of the inheritance plan
 
-[The plan](../README.md) · [The method review](plan-method.txt) · [The ground review](plan-ground.txt) · [The script that started both](plan-workflow.txt) · [Drew's brief](../brief.md)
+[The plan](../README.md) · [The method review](plan-method.txt) · [The ground review](plan-ground.txt) · [The script that started both](plan-workflow.txt) · [The check of the answers](answers-check.txt) · [Its script](answers-workflow.txt) · [Drew's brief](../brief.md)
 
 Two AI coding agents of one kind read the plan's first version, at
 commit `7156fc2`, each in a clone made from the remote and with
@@ -79,14 +79,71 @@ G is [plan-ground.txt](plan-ground.txt), numbered as there.
 | G18. The request says about thirty pins and the saved state had twelve. | **Fixed.** Thirty. |
 | G19. The plan did not say whether the handover includes the invite link. | **Fixed.** Arm A is `main` on the day, with the invite link if it has merged. The commit of each arm is written on the page before its maintainers start. |
 
+## The check of these answers
+
+A third agent of the same kind read the plan's second version, at
+commit `f19fcaa`, beside both reviews and the answers above. It was
+asked four things: whether each fix is in the plan, whether the rule
+for the recommendation gives one answer for every result, what is
+newly wrong, and whether the plan's reading of Tram is right. It read
+Tram's source again and ran SQLite statements. It built and ran
+nothing else. [Its return](answers-check.txt) is saved as returned.
+The plan's third version carries what follows.
+
+**What it corrected in the reading of Tram.**
+
+| Its point | Answer |
+| --- | --- |
+| Tram's migrate command also runs installers that the app owns, and each can run any SQL. Board passes such a list already. So "no step can change a saved row" is true of a migration step and not of an upgrade. | Fixed. The plan says both, and says what an installer lacks: it runs on every migrate, is tied to no version and leaves no record. Question 2's first recommendation now asks for that and no longer for something Tram half has. |
+| A new table made by Tram's migration can refer to pins with a reference the database enforces. The old version's unpin is then refused. So a design that looks right can fail observation 12, and the plan said no Tram design could. | Fixed. It is in what is known. It is the new fault F5. The Lead's forecast for observation 12 now names this design as the one that fails. |
+| Tram's repository tests an older build of its sample blog against upgraded data, and its guide prints the recipe. The plan said Tram gives nothing for this. | Fixed. The plan says Tram wrote the check for its own app and ships none to an app. Question 2's second recommendation is now "ship the rehearsal it already runs". |
+| The guide shows the blog filling saved rows in app code, fifty at a time. | Added to what is known. |
+| An added column is filled, and the claim holds for added columns only. | The bullet now says so and the bullet on new tables follows it. |
+
+**What it found in the rule for the recommendation.**
+
+| Its point | Answer |
+| --- | --- |
+| Failures only in observations 7, 9, 10 or 11 gave no recommendation. | Fixed. Every observation now belongs to one of three places: 1 to 4, 5 to 7, 8 to 13. |
+| No failures, and Part 1 finds a repeated mechanism: no line. | Fixed. Part 1 then decides, by the mechanism that later requests changed most often. |
+| Ties between places. | Fixed. A tie goes to the place across versions, then to the order itself, and the finding says there was a tie. |
+| "Tram copies fail" could mean any or all, and the unit counted was not given. | Fixed. A place's score is failed observations per copy that runs it. T and R are sums over two copies each. All of it counts first attempts. |
+| Two lines could both apply, and one pair pointed opposite ways. | Fixed. Question 2 is now four cases of T against R, and exactly one holds. |
+| Question 3 could fire when the place was not saved rows, and said nothing for an arm whose faults did not run. | Fixed. It is asked only after three of question 2's lines, and only of faults that ran. |
+| The place across processes rests on two copies and the others on four. | Kept, with scores taken per copy, and listed under the plan's limits. |
+| Arm A failing where arm B passes changed no line. | Fixed. That is the case where T and R are both nought, and the recommendation is then about the mechanism of Part 1 that arm A's failing code touched. |
+| The rule let the Lead depart from it. | Kept, and bounded. Drew left the verdict to the Lead. The finding states what the rule gives first, and any disagreement is a paragraph of its own. |
+| The rehearsal recommended did not cover the observation the Lead expected to fail. | Fixed. The rehearsal now ends by coming back to the new version, which is observation 13. |
+
+**What it found newly wrong or still open.**
+
+| Its point | Answer |
+| --- | --- |
+| M1, M2, G4, G17. A fault may be impossible in a copy's design, visible to nobody, or only possible by breaking some other observation. An answer above claimed a sentence the plan did not hold. | Fixed. The plan now names three cases that end a fault before it runs, and each is recorded. F1's harm now includes a card the person never pinned. F4 says a pin and an unpin still tell the other process. |
+| F3 in a design with no fill hides every pin and fails observations 1 and 8, not 13. | Fixed. F3's harm is one missing pin while every other still shows. Where that cannot be done, the fault ends under the rule above. |
+| M5, M18. Arm C's builder had the first request alone, and the scenario it must pass moves cards and removes members. | Fixed. The builder is given one more sentence that asks for both, which is what Board at `5a639c1` does. |
+| M5. Rails rungs 1 and 2 named no command. | Fixed. Both name one. |
+| M7. Every faulty build must pass the framework's check of generated files, so that rung cannot catch a fault. | The plan says so, and that the finding reports it as not able to catch these faults and never as a miss. |
+| M8. The answer said a limit was listed and it was not. | Listed now. |
+| M10. How finely readers split mechanisms decides how often they agree. | The coarser split is used. |
+| M20. The hosted job runs the whole quiet run, which the answer understated. | Right, and it makes the answer's reason stronger. The plan's text needed no change. |
+| G6. The seed must make Pat a plain member and the mover a manager of both boards. | Fixed in the saved state. |
+| G7. Arm C needs seeds of its own. | Fixed. |
+| Observation 10 left "claims something" to the judge. | Fixed. A sentence claims something when it gives a command or says what a command, a version or a page does or shows. The judge lists what it ran and what it passed over. |
+| Observation 12 in arm A no longer said how many processes. | Two, as the first version said. |
+| The control: who builds it, from which copy, whether Rails gets one, and what "session" means. | Fixed. The judge's author makes one in each arm from a finished copy, and the order is forgotten when the person signs out. |
+| The brief for arm C named Board's guides and forbade opening this repository, which tells a Rails maintainer what the trial is about. | Fixed in the brief's header: arm C's copy names its own guides and forbids any repository that holds a copy of the app. |
+
 ## What nobody has checked
 
-* The reading of Tram under "What is known before anything runs" is
-  one reviewer's. A second reader has been asked the same of Tram's
-  source on another branch's review and has not returned.
+* The plan's third version as a whole. Each change above answers a
+  point of the check, and nobody has read the result afresh. One more
+  agent applies the rule for the recommendation to made-up results
+  while Part 1 runs, since Part 1 builds nothing and waits on no part
+  of the rule.
 * Whether a new Rails app installs and runs on this machine. The
-  reviewer showed only that the network allows the gems.
+  ground reviewer showed only that the network allows the gems.
 * Whether Board at `5a639c1` builds on the current pin with small
   changes. A builder finds out, and the plan's arm B depends on it.
-* These answers themselves. A third agent checks them against the
-  plan's second version before anything runs.
+* Whether any maintainer will reach for an installer. Both readers
+  of Tram found it only by reading the source of the migrate command.
