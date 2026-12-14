@@ -17,9 +17,17 @@ import (
 // opened by Tram. Open the file twice the same way and save through both at
 // the same moment. No browser, no router, no app code.
 //
+// The crossing is arranged, not left to the scheduler. Each side begins and,
+// if its shape reads, reads. Then it waits for the other side to have done
+// the same before it writes. So both hold their read when the first write
+// comes, on one CPU as on four. A side that takes the write lock when it
+// begins keeps the other from beginning at all. The first side waits out
+// its patience, saves alone and the second follows.
+//
 // The test passes while the pinned Tram behaves as recorded in the quiet
 // trial's observations. If the second case stops failing on a newer Tram,
-// this test fails and the record needs a dated update.
+// this test fails and the record needs a dated update. Then change fails
+// for that shape.
 func TestCrossedSaves(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "crossed.sqlite3")
 	ctx, cancel := context.WithCancel(context.Background())
@@ -49,77 +57,104 @@ func TestCrossedSaves(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	write := func(tx *sql.Tx, card int) error {
-		_, err := tx.ExecContext(ctx, `UPDATE cards SET title = title || '.' WHERE id = $1`, card)
-		return err
+	// How long a side waits for the other to be ready before it writes
+	// alone. Long, so that a busy machine does not undo the crossing.
+	const patience = 250 * time.Millisecond
+	const rounds = 20
+
+	type result struct {
+		err   error
+		alone bool          // wrote before the other side was ready
+		took  time.Duration // from the write to the end of the transaction
 	}
-	readThenWrite := func(tx *sql.Tx, card int) error {
-		var title string
-		if err := tx.QueryRowContext(ctx, `SELECT title FROM cards WHERE id = $1`, card).Scan(&title); err != nil {
-			return err
+	// save closes ready once this side has begun and read, or cannot.
+	save := func(database *sql.DB, card int, reads bool, ready chan<- struct{}, other <-chan struct{}) (r result) {
+		tx, err := database.BeginTx(ctx, nil)
+		if err != nil {
+			close(ready)
+			return result{err: err}
 		}
-		_, err := tx.ExecContext(ctx, `UPDATE cards SET title = $1 WHERE id = $2`, title+".", card)
-		return err
+		query, args := `UPDATE cards SET title = title || '.' WHERE id = $1`, []any{card}
+		if reads {
+			var title string
+			err = tx.QueryRowContext(ctx, `SELECT title FROM cards WHERE id = $1`, card).Scan(&title)
+			query, args = `UPDATE cards SET title = $1 WHERE id = $2`, []any{title + ".", card}
+		}
+		close(ready)
+		if err != nil {
+			tx.Rollback()
+			return result{err: err}
+		}
+		select {
+		case <-other:
+		case <-time.After(patience):
+			r.alone = true
+		}
+		wrote := time.Now()
+		defer func() { r.took = time.Since(wrote) }()
+		if _, r.err = tx.ExecContext(ctx, query, args...); r.err != nil {
+			tx.Rollback()
+			return r
+		}
+		r.err = tx.Commit()
+		return r
 	}
+
 	shapes := []struct {
 		name      string
 		processes [2]*sql.DB
-		save      func(tx *sql.Tx, card int) error
+		reads     bool
 		fails     bool
 	}{
-		{"write only, opened by Tram", processes, write, false},
-		{"read then write, opened by Tram", processes, readThenWrite, true},
-		{"read then write, begun immediate", immediate, readThenWrite, false},
+		{"write only, opened by Tram", processes, false, false},
+		{"read then write, opened by Tram", processes, true, true},
+		{"read then write, begun immediate", immediate, true, false},
 	}
-	const rounds = 200
 	for _, shape := range shapes {
-		processes := shape.processes
 		var took []time.Duration
-		failures := map[string]int{}
+		errors := map[string]int{}
+		failed, alone := 0, 0
 		for round := 0; round < rounds; round++ {
 			var wait sync.WaitGroup
-			var mu sync.Mutex
-			start := make(chan struct{})
-			for n, database := range processes {
+			var results [2]result
+			ready := [2]chan struct{}{make(chan struct{}), make(chan struct{})}
+			for n, database := range shape.processes {
 				wait.Add(1)
 				go func() {
 					defer wait.Done()
-					<-start
-					began := time.Now()
-					err := func() error {
-						tx, err := database.BeginTx(ctx, nil)
-						if err != nil {
-							return err
-						}
-						if err := shape.save(tx, n+1); err != nil {
-							tx.Rollback()
-							return err
-						}
-						return tx.Commit()
-					}()
-					mu.Lock()
-					defer mu.Unlock()
-					took = append(took, time.Since(began))
-					if err != nil {
-						failures[err.Error()]++
-					}
+					results[n] = save(database, n+1, shape.reads, ready[n], ready[1-n])
 				}()
 			}
-			close(start)
 			wait.Wait()
-		}
-		sort.Slice(took, func(a, b int) bool { return took[a] < took[b] })
-		slow := 0
-		for _, d := range took {
-			if d >= 500*time.Millisecond {
-				slow++
+			pairFailed, pairAlone := false, false
+			for _, r := range results {
+				took = append(took, r.took)
+				pairAlone = pairAlone || r.alone
+				if r.err != nil {
+					pairFailed = true
+					errors[r.err.Error()]++
+				}
+			}
+			if pairFailed {
+				failed++
+			}
+			if pairAlone {
+				alone++
 			}
 		}
-		t.Logf("%s: %d saves in %d crossed pairs. median %v, slowest %v, %d took half a second or more, failures %v",
-			shape.name, len(took), rounds, took[len(took)/2].Round(time.Microsecond),
-			took[len(took)-1].Round(time.Millisecond), slow, failures)
-		if failed := len(failures) != 0; failed != shape.fails {
-			t.Errorf("%s: failures %v, recorded behavior is fails=%v", shape.name, failures, shape.fails)
+		sort.Slice(took, func(a, b int) bool { return took[a] < took[b] })
+		t.Logf("%s: a save failed in %d of %d pairs, errors %v. In %d pairs one side wrote before the other was ready. "+
+			"From the write to the end of a transaction: median %v, slowest %v",
+			shape.name, failed, rounds, errors, alone,
+			took[len(took)/2].Round(time.Microsecond), took[len(took)-1].Round(time.Millisecond))
+		want := 0
+		if shape.fails {
+			want = rounds
+		}
+		if failed != want {
+			t.Errorf("%s: a save failed in %d of %d pairs, recorded behavior is fails=%v, so %d. "+
+				"In %d pairs one side wrote before the other was ready. Only begun immediate should do that",
+				shape.name, failed, rounds, shape.fails, want, alone)
 		}
 	}
 }

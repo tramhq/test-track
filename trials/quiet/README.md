@@ -117,6 +117,7 @@ $py -m trials.quiet.measure --app ../copy/board  # judge another copy
 $py -m trials.quiet.measure --only fresh --only away --control deaf
 $py -m trials.quiet.measure --only direct --direct-wait 75   # time an app's slow check
 $py -m trials.quiet.measure --only crossed       # two saves at one moment
+$py -m trials.quiet.measure --only phase         # saves timed to land just after a relay read
 QUIET_TIMELINE=1 $py -m trials.quiet.measure --only crossed   # and each server's statements around a slow pair
 go -C board test -count=1 -v ../trials/quiet/crossed_test.go  # the same without a browser or an app
 ```
@@ -151,3 +152,30 @@ Each later one says when it came.
 * [`crossed_test.go`](crossed_test.go) is not part of the plan. It
   [records a fault](observations.md#a-transaction-that-reads-first-fails-at-once)
   in how the pinned Tram opens SQLite.
+
+Two [blind reviews](reviews/README.md) on 14 December 2026 found
+defects in the program. These changes answer them. Each was proved on
+a copy made to fail.
+
+* **Observation 8 is stricter than the plan.** A private list that
+  stays on screen after sign-out now fails it. The plan only asked that
+  no later title arrive.
+* The program stops if loading the reader's list runs no statement it
+  recognises as a list read. It knows that read by its spelling. An old
+  app with one table name quoted polled 19 times a minute and passed
+  observation 1 before this.
+* The program stops if the app prepares a statement. The counter logs a
+  prepared statement once and would count its later runs as nothing.
+* `crossed` gives the second editor a browser context of its own,
+  prints how far apart the two updates ran and judges only pairs under
+  100 ms. It fails when fewer than three quarters of the pairs cross.
+* `phase` is new. It aims each save a few milliseconds after the
+  reader's process has looked for signals, the slowest moment. It
+  knows the relay read by its spelling too. Board must show one. A
+  copy without a relay is reported as not run.
+* `crossed_test.go` arranges the crossing so that it does not depend on
+  how many CPUs the machine has.
+* The program downloads Tram's module before it looks for it, so a
+  cold cache no longer stops the run.
+* The hosted check also counts the old app at `3d5b09c` and passes only
+  if that run ends outside the budget of observation 1.

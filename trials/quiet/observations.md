@@ -393,6 +393,21 @@ No signal was lost. The reasoning holds in the run: a process tells its
 own tabs only after it has saved its row, so its tabs read after both
 changes are in the database.
 
+**Corrected on 14 December 2026.** The table above counts pairs the
+program never checked. A blind reviewer found that some of them ran two
+seconds apart, which is not crossed. How many of the 48 crossed cannot
+be recovered. The case now prints the gap between the two updates, as
+each process logged them, and judges only pairs under 100 ms.
+
+| App | Runs | Pairs that crossed | Largest gap between the two updates | Slowest reader |
+| --- | --- | --- | --- | --- |
+| Board `c32db1f` | 3 | 8 of 8 each time | 37, 43 and 54 ms | 1.92, 1.93 and 1.94 s |
+
+Still no signal lost. With the old arrangement of pages put back, 6 of
+8 and 7 of 8 pairs crossed and the rest ran 2.02 to 2.03 s apart. A run
+in which fewer than three quarters of the pairs cross now fails and
+says the program could not cross the saves.
+
 ### A stall that belonged to the measuring program
 
 In 8 of 32 pairs that printed their timing, both saves were confirmed
@@ -408,6 +423,12 @@ loop was held. Sixteen more pairs showed no stall and the clicks
 returned within 0.08 s. Nobody found what held the browser. The six-second
 budget is counted from before the click, so every figure above includes
 the stall.
+
+**A blind reviewer found it on 14 December 2026.** Both editor pages
+shared one browser context. A click on the page that is not the front
+tab of its context returns one or two seconds late. With the second
+editor in a context of its own, 16 of the reviewer's 16 pairs had both
+clicks back within 0.09 s. The program now does that.
 
 ## A transaction that reads first fails at once
 
@@ -440,6 +461,25 @@ Who is exposed, by reading the code:
 `db.Open` and the request transaction read the same at Tram
 `8851fe55dd89`. The test was not run there. It passes while the second
 shape fails, so it will say when a newer Tram changes this.
+
+**Corrected on 14 December 2026.** The counts above depended on four
+CPUs. A blind reviewer ran the test on one and the second shape hardly
+failed, so the test reported a change in Tram that had not happened.
+The crossing is now arranged. Each side begins and reads, waits until
+the other has read too, and only then writes. A side that cannot begin
+because the other holds the write lock is not waited for past a quarter
+of a second.
+
+| Transaction | Pairs in which a save failed, of 20 | On one CPU |
+| --- | --- | --- |
+| One write | 0 | 0 |
+| A read, then a write | **20** | **20** |
+| A read, then a write, taking the write lock as it begins | 0 | 0 |
+
+Nine runs, three each on one CPU, with one Go thread and with four
+CPUs, gave the same. In each failing pair one save fails and the other
+goes through. So the first table's 155 to 199 failed saves were 155 to
+199 of 200 pairs, not almost half.
 
 ```sh
 go -C board test -count=1 -v ../trials/quiet/crossed_test.go

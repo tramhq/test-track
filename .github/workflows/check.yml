@@ -100,6 +100,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # The control below archives the app as it was at 3d5b09c.
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26.x'
@@ -111,6 +112,21 @@ jobs:
           CHROME="$(command -v google-chrome)"
           export CHROME
           "$RUNNER_TEMP/browser/bin/python" -m trials.quiet.measure
+      - name: Count the old app, which must end outside the budget of observation 1
+        run: |
+          CHROME="$(command -v google-chrome)"
+          export CHROME
+          mkdir "$RUNNER_TEMP/old"
+          git archive 3d5b09c board | tar -x -C "$RUNNER_TEMP/old"
+          test -f "$RUNNER_TEMP/old/board/go.mod"
+          status=0
+          "$RUNNER_TEMP/browser/bin/python" -m trials.quiet.measure --app "$RUNNER_TEMP/old/board" --only quiet \
+            > "$RUNNER_TEMP/old-quiet.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/old-quiet.log"
+          echo "The measuring program exited with $status"
+          # A crash also exits 1. Only the program's own closing line says which observation missed.
+          test "$status" -eq 1
+          grep -qxF 'Outside the budgets: observation 1' "$RUNNER_TEMP/old-quiet.log"
       - name: Save through two SQLite connections at the same moment
         working-directory: board
         run: go test -count=1 -v ../trials/quiet/crossed_test.go

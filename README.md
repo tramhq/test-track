@@ -30,11 +30,12 @@ A new maintainer inherited Board with the original pins and a [one-sentence requ
 
 Board runs as two server processes on one database. An open My pins page asked for the whole list 19 times a minute with nothing changing. Two new maintainers each got the app and a [short request](trials/quiet/request.md). Could the page go quiet and still show a teammate's edit made through the other process?
 
-**[Third finding](findings/003-quiet-list.md)** — Both first versions looked finished on one process and failed on two. Both then built the same relay through the database. Board keeps one. Two faults in Tram turned up on the way, each with a small reproduction.
+**[Third finding](findings/003-quiet-list.md)** — Both first versions looked finished on one process and failed on two. Both then built the same relay through the database. Board keeps one. Two faults in Tram turned up on the way, each with a small reproduction. Tram changed both within hours, working from this public record.
 
 * [Read how an open list stays current](board/PINS.md) and what it costs.
 * [Count the database work of a quiet tab on two processes](trials/quiet/README.md#run-it).
 * [Inspect both rounds, the saved attempts and the two faults](trials/quiet/observations.md).
+* [See what two blind reviewers found wrong](trials/quiet/reviews/README.md) and what was done about each point.
 
 ## Run the two starting checks
 

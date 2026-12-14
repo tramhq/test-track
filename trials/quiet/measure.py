@@ -20,7 +20,7 @@ from collections import Counter
 from contextlib import ExitStack
 from pathlib import Path
 from statistics import median
-from time import monotonic, time_ns
+from time import monotonic, sleep, time_ns
 from urllib.parse import urlsplit
 
 from playwright.sync_api import Error, sync_playwright
@@ -34,6 +34,11 @@ HERE = Path(__file__).resolve().parent
 TRAM = "github.com/tramhq/tram"
 OPEN = "sql.Open(driver, name)"
 BUDGET = 6.0
+# Two saves crossed if their processes ran the updates within this many seconds of each other.
+TOGETHER = 0.1
+UPDATE = "UPDATE cards SET title"
+# How Board's reader process looks for the signals another process saved. The phase case aims at it.
+RELAY = "FROM pin_signals WHERE seq >"
 TITLES = ("Print at noon", "Print at four", "Print at dusk")
 SEALED = "Sealed after leaving"
 ROWS = "ul.cards li h2 a"
@@ -47,8 +52,12 @@ window.WebSocket = window.EventSource = class { addEventListener() {} close() {}
 def counted_build(source, program, work):
     """Build the app unchanged against a copy of its Tram whose db.Open logs each statement."""
     env = dict(os.environ, GOWORK="off")
-    module = Path(subprocess.check_output(
-        ["go", "list", "-mod=readonly", "-m", "-f", "{{.Dir}}", TRAM], cwd=source, env=env, text=True).strip())
+    # go list names no directory for a module that is not in the cache yet, as on a fresh hosted runner.
+    subprocess.run(["go", "mod", "download", TRAM], check=True, cwd=source, env=env)
+    found = subprocess.check_output(
+        ["go", "list", "-mod=readonly", "-m", "-f", "{{.Dir}}", TRAM], cwd=source, env=env, text=True).strip()
+    module = Path(found)
+    require(found and (module / "db/db.go").is_file(), f"go list did not find the source of {TRAM}: {found!r}")
     tram = work / "tram"
     shutil.copytree(module, tram)
     for path in [tram, *tram.rglob("*")]:
@@ -75,6 +84,16 @@ def statements(log, start=0, end=None):
     return rows
 
 
+def stamps(log, spelling, since=0):
+    """When a process ran statements with this spelling, in nanoseconds, oldest first."""
+    found = []
+    for line in Path(log).read_text(encoding="utf-8").splitlines():
+        at, _, text = line.split("\t", 2)
+        if spelling in text and int(at) >= since:
+            found.append(int(at))
+    return found
+
+
 def kind_of(kind, text):
     """Sort a statement by the table it reads. The full text is printed too."""
     lowered = text.lower()
@@ -97,6 +116,13 @@ def texts(rows, limit=12):
     """Distinct statements, most frequent first, for a reader to judge."""
     counts = Counter(text or kind for kind, text in rows)
     return [f"{count:5d}  {text[:150]}" for text, count in counts.most_common(limit)]
+
+
+def countable(logs, end=None):
+    """Stop if a process prepared a statement before end. Its later runs would count as nothing."""
+    prepared = [row for log in logs for row in statements(log, 0, end) if row[0] == "prepare"]
+    require(not prepared, "cannot count this app's statements: counted.go logs a prepared statement once, "
+            "when it is prepared, and not when it runs. Prepared:\n" + "\n".join(texts(prepared)))
 
 
 class Record:
@@ -218,6 +244,14 @@ class Stage:
 
     def __init__(self, browser, work, name, processes=2, linked=False):
         self.browser, self.stack = browser, ExitStack()
+        try:
+            self.open(work, name, processes, linked)
+        except BaseException:
+            # The caller has no stage to close yet. Do not leave the processes running.
+            self.stack.close()
+            raise
+
+    def open(self, work, name, processes, linked):
         self.database = work / name
         self.database.mkdir()
         self.users = seed(work / "server", work / "seed", self.database)
@@ -242,8 +276,11 @@ class Stage:
         sign_in(self.page, self.users["Jules"])
         sign_in(self.editor, self.users["Lee"])
         self.path = move(self.editor, "Signal", "Studio")
-        for title in ("Tide", "Signal"):
-            act({"Jules": self.page}, "pin", "Jules", title)
+        act({"Jules": self.page}, "pin", "Jules", "Tide")
+        visit(self.page, "/cards")
+        # From here the reader's browser asks for nothing but its own list. reads_list looks no earlier.
+        self.listed = time_ns()
+        submit(self.page, "Pin Signal", "/pins")
         check_list(self.page, "Tide", "Signal")
         self.page.wait_for_load_state("load")
 
@@ -260,9 +297,10 @@ class Stage:
         self.running.pop(number).close()
         return monotonic() - asked
 
-    def new_context(self, origin):
+    def new_context(self, origin, **options):
         # Ask for plain bodies so the bytes crossing a Link can be searched.
-        context = self.browser.new_context(base_url=origin, extra_http_headers={"Accept-Encoding": "identity"})
+        context = self.browser.new_context(base_url=origin, extra_http_headers={"Accept-Encoding": "identity"},
+                                           **options)
         self.stack.callback(context.close)
         return context
 
@@ -300,8 +338,21 @@ class Stage:
         page.close()
         return titles
 
-    def counts(self, start, end):
+    def counts(self, start, end=None):
+        countable(self.logs, end)
         return [summarize(statements(log, start, end)) for log in self.logs]
+
+    def reads_list(self):
+        """Stop unless loading the reader's list ran a statement that kind_of files as a list read.
+
+        Without one, a count of no list reads would say nothing about this app.
+        """
+        countable(self.logs)
+        rows = [row for log in self.logs for row in statements(log, self.listed)]
+        selects = [row for row in rows if row[1].lower().startswith("select")]
+        require(summarize(rows)["list read"], "cannot recognise this app's list read: the reader's list loaded "
+                "and no statement was filed as a list read. Review kind_of against this app. It ran:\n"
+                + "\n".join(texts(selects)))
 
 
 def report(label, counts):
@@ -327,6 +378,7 @@ def quiet(browser, work, run, tabs=1):
                 window.stayedVisible = !document.hidden
                 document.addEventListener('visibilitychange', () => { window.stayedVisible = false })
             }""")
+        stage.reads_list()
         start = time_ns()
         stage.page.wait_for_timeout(60000)
         end = start + 60 * 10**9
@@ -354,6 +406,7 @@ def empty(browser, work):
     """Observation 3. Both processes up, every page closed."""
     stage = Stage(browser, work, "empty")
     try:
+        stage.reads_list()
         for context in list(browser.contexts):
             context.close()
         start = time_ns()
@@ -487,7 +540,7 @@ def signed_out(browser, work, through):
         print(f"signed out through the {through} process: the first tab "
               + (f"dropped the list after {gone:.2f} s" if gone is not None else "still shows the list after 6 s")
               + f", ended on {where}, later title reached it: {found or 'nowhere'}", flush=True)
-        return not found
+        return not found and gone is not None
     finally:
         stage.close()
 
@@ -503,6 +556,7 @@ def deploy(browser, work, tabs=8):
             check_list(page, "Tide", "Signal")
             page.wait_for_load_state("load")
             pages.append(page)
+        stage.reads_list()
         stage.page.wait_for_timeout(2000)
         address = urlsplit(stage.origins[0]).netloc
         took = stage.stop(0)
@@ -513,7 +567,7 @@ def deploy(browser, work, tabs=8):
         back = monotonic()
         times = [stage.arrives([TITLES[0], "Tide"], back, page) for page in pages]
         stage.page.wait_for_timeout(3000)
-        count = summarize(statements(stage.logs[0], started))
+        count = stage.counts(started)[0]
         late = [taken for taken in times if taken is None]
         print(f"deploy with {tabs} tabs open: the process stopped in {took:.2f} s, "
               + (f"{len(late)} tab(s) did NOT catch up within 12 s" if late
@@ -556,12 +610,14 @@ def crossed(browser, work, rounds=8):
     try:
         visit(stage.editor, "/cards")
         tide = stage.editor.get_by_role("link", name="Tide", exact=True).get_attribute("href")
-        near = stage.editor.context.new_page()  # Lee again, saving through the reader's process
+        # Lee again, saving through the reader's process. In a context of its own: a click on a page
+        # that is not the front tab of its context returns a second or two late, and the saves do not cross.
+        near = stage.new_context(stage.origins[0], storage_state=stage.editor.context.storage_state()).new_page()
         readers = {"process 0": stage.page, "process 1": stage.context.new_page()}
         readers["process 1"].goto(stage.origins[1] + "/pins", wait_until="domcontentloaded")
         require(sorted(stage.shown(readers["process 1"])) == ["Signal", "Tide"], "second reader did not load")
         readers["process 1"].wait_for_timeout(3000)
-        waits, slowest, late = random.Random(7), {name: 0.0 for name in readers}, []
+        waits, slowest, late, gaps, together = random.Random(7), {name: 0.0 for name in readers}, [], [], 0
         for number in range(rounds):
             titles = {stage.path: f"Signal {number}", tide: f"Tide {number}"}
             forms = [(stage.editor, stage.origins[1], stage.path), (near, stage.origins[0], tide)]
@@ -586,39 +642,107 @@ def crossed(browser, work, rounds=8):
                         taken[name] = monotonic() - clicked
                 readers["process 1"].wait_for_timeout(25)
             require(len(saved) == len(forms), f"round {number}: a save was not confirmed within 12 s")
-            for name in readers:
-                if name not in taken or taken[name] > BUDGET:
-                    late.append(f"round {number} on {name}")
-                slowest[name] = max(slowest[name], taken.get(name, 12.0))
-            ran = []
-            for log in stage.logs:
-                stamps = [int(line.split("\t", 1)[0]) for line in log.read_text().splitlines()
-                          if "UPDATE cards SET title" in line]
-                ran += [f"{(stamp - clicked_ns) / 1e9:.2f} s" for stamp in stamps if stamp >= clicked_ns]
-            if os.environ.get("QUIET_TIMELINE") and any(float(text.split()[0]) > 0.5 for text in ran):
+            # Each process ran one of the two updates. The pair crossed if they ran within TOGETHER seconds.
+            ran = [stamps(log, UPDATE, clicked_ns) for log in stage.logs]
+            gap = abs(ran[0][0] - ran[1][0]) / 1e9 if all(ran) else None
+            crossing = gap is not None and gap < TOGETHER
+            together += crossing
+            if gap is not None:
+                gaps.append(gap)
+            if crossing:
+                # Only a pair that crossed says anything about crossed saves. Judge the readers on those.
+                for name in readers:
+                    if name not in taken or taken[name] > BUDGET:
+                        late.append(f"round {number} on {name}")
+                    slowest[name] = max(slowest[name], taken.get(name, 12.0))
+            after = [(stamp - clicked_ns) / 1e9 for process in ran for stamp in process]
+            if os.environ.get("QUIET_TIMELINE") and (not crossing or any(at > 0.5 for at in after)):
                 for process, log in enumerate(stage.logs):
                     for line in log.read_text().splitlines():
                         stamp, kind, sql = line.split("\t", 2)
                         if clicked_ns - 200_000_000 <= int(stamp) <= clicked_ns + 3_000_000_000:
                             print(f"      process {process} {(int(stamp) - clicked_ns) / 1e9:+.3f} s {kind:8} {sql[:60]}")
             print(f"  pair {number}: the clicks returned after " + " and ".join(f"{t:.2f} s" for t in clicks)
-                  + ", the servers ran the updates after " + " and ".join(ran)
+                  + (", the servers ran the updates after " + " and ".join(f"{at:.2f} s" for at in after)
+                     if after else "")
+                  + (", an update was NOT found in the statements" if gap is None else f", {gap * 1000:.0f} ms apart")
+                  + (", crossed" if crossing else ", NOT crossed and not judged")
                   + ", saves confirmed after " + " and ".join(f"{t:.2f} s" for t in saved.values())
                   + ", readers current after "
                   + " and ".join(f"{taken[name]:.2f} s" if name in taken else "NOT in 12 s" for name in readers),
                   flush=True)
             stage.editor.wait_for_timeout(int(waits.uniform(0, 2000)))
         require(sorted(stage.fresh()) == expected, "a fresh page did not show the last two titles")
-        print(f"crossed: {rounds} pairs of saves a few milliseconds apart through both processes, slowest "
-              + ", ".join(f"{taken:.2f} s on {name}" for name, taken in slowest.items())
-              + (f", LATE: {late}" if late else ", every reader current each time"), flush=True)
+        print(f"crossed: {together} of {rounds} pairs crossed (updates within {TOGETHER * 1000:.0f} ms)"
+              + (f", largest gap in any pair {max(gaps) * 1000:.0f} ms" if gaps else "")
+              + (", slowest among crossed pairs "
+                 + ", ".join(f"{taken:.2f} s on {name}" for name, taken in slowest.items()) if together else "")
+              + (f", LATE: {late}" if late else ", every reader current each time" if together else ""), flush=True)
+        if 4 * together < 3 * rounds:
+            print("crossed: the program could NOT cross the saves. Fewer than three quarters of the pairs crossed, "
+                  "so this run says nothing about crossed saves", flush=True)
+            return False
+        return not late
+    finally:
+        stage.close()
+
+
+def phase(browser, work, must=True, offsets=(-40, -30, -20, -10, 0, 10), rounds=3):
+    """Not in the plan. Save each title just after the reader's process looked for the other's signals.
+
+    That is the slowest moment for it to hear of one. Each click is aimed a few milliseconds either
+    side of the next look, so the update runs just after it. The case knows the relay read by its
+    spelling. Board itself must show one. Another copy with no relay has no such moment and is not judged.
+    """
+    stage = Stage(browser, work, "phase")
+    try:
+        waited = monotonic()
+        while len(stamps(stage.logs[0], RELAY)) < 4:
+            if monotonic() - waited >= 12:
+                require(not must, "cannot recognise this app's relay read, so cannot aim a save just after one: "
+                        f"in 12 s the reader's process ran fewer than four statements with {RELAY!r}")
+                print(f"phase: NOT RUN. In 12 s the reader's process ran fewer than four statements with {RELAY!r}, "
+                      "so this copy has no relay read to aim at", flush=True)
+                return True
+            stage.page.wait_for_timeout(250)
+        times = []
+        for number, offset in enumerate(offsets * rounds):
+            title = f"Phase {number}"
+            visit(stage.editor, stage.path)
+            stage.editor.get_by_label("Card title", exact=True).fill(title)
+            looks = stamps(stage.logs[0], RELAY)[-6:]
+            period = max(1, int(median(later - sooner for sooner, later in zip(looks, looks[1:]))))
+            target = looks[-1] + period + offset * 10**6
+            while target - time_ns() < 150_000_000:
+                target += period
+            while time_ns() < target:
+                sleep(0.0005)
+            clicked, clicked_ns = monotonic(), time_ns()
+            submit(stage.editor, "Rename card", stage.path)
+            taken = stage.arrives([title, "Tide"], clicked)
+            times.append(taken)
+            update = stamps(stage.logs[-1], UPDATE, clicked_ns)
+            looks = stamps(stage.logs[0], RELAY, clicked_ns - period)
+            landed = "an update was NOT found in the statements"
+            if update and looks:
+                nearest = min(looks, key=lambda look: abs(look - update[0]))
+                landed = (f"the server ran the update {(update[0] - clicked_ns) / 1e6:.0f} ms after the click and "
+                          f"{(update[0] - nearest) / 1e6:+.0f} ms from the nearest relay read")
+            print(f"  click {offset:+d} ms from a relay read: {landed}, shown after "
+                  + (f"{taken:.2f} s" if taken is not None else "NOT within 12 s"), flush=True)
+        shown = [taken for taken in times if taken is not None]
+        late = [taken for taken in times if taken is None or taken > BUDGET]
+        print(f"phase: {len(shown)} of {len(times)} shown"
+              + (f", slowest {max(shown):.2f} s, {sum(1 for taken in shown if taken > 2.0)} above 2.00 s"
+                 if shown else "")
+              + f", {len(times) - len(late)} of {len(times)} within {BUDGET:.0f} s", flush=True)
         return not late
     finally:
         stage.close()
 
 
 CASES = ("quiet", "tabs", "empty", "fresh", "single", "direct", "away", "signed-out", "deploy", "handover",
-         "crossed")
+         "crossed", "phase")
 
 
 def main():
@@ -671,6 +795,9 @@ def main():
             failures.append("handover")
         if "crossed" in chosen and not crossed(browser, work):
             failures.append("crossed")
+        # Board must show its relay read. So must any copy when the case is asked for by name.
+        if "phase" in chosen and not phase(browser, work, must=app == BOARD.resolve() or "phase" in (args.only or ())):
+            failures.append("phase")
         browser.close()
     print("Outside the budgets: observation " + ", ".join(failures) if failures else "Inside every budget run",
           flush=True)

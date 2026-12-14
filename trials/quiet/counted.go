@@ -84,8 +84,9 @@ func (c *countingConn) ExecContext(ctx context.Context, query string, args []dri
 	return inner.ExecContext(ctx, query, args)
 }
 
-// A prepared statement is logged once, when prepared. Board prepares none.
-// A "prepare" line in a log means this counter needs to wrap statements too.
+// A prepared statement is logged once, when prepared, and never when it
+// runs. Board prepares none. measure.py stops a count whose log holds a
+// "prepare" line. To count an app that prepares, wrap statements here too.
 func (c *countingConn) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {
 	c.d.note("prepare", query)
 	if inner, ok := c.Conn.(driver.ConnPrepareContext); ok {
