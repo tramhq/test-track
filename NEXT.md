@@ -20,8 +20,9 @@ maintainer a feature that needs such a save and see what they write.
   that Board owns.
 * Board's code is as `477507a` left it, which answered a code
   review's nine points. It uses three SQLite migrations. Its pin is
-  public Tram `7ecde694adb9` from the branch `pin/tram-head` on. An open My pins page waits on a WebSocket and reads
-  again under its own login. A quiet tab costs 1 list read a minute
+  public Tram `7ecde694adb9` from the branch `pin/tram-head` on. An
+  open My pins page waits on a WebSocket and reads again under its own
+  login. A quiet tab costs 1 list read a minute
   where it cost 19. An edit through the other process shows in about
   two seconds, 2.07 s at worst. [The same numbers](trials/quiet/observations.md#board-on-the-new-pin)
   came out on the new pin. Keep the [rollback check](trials/titles/README.md#repeat-the-rollback).
@@ -45,17 +46,26 @@ maintainer a feature that needs such a save and see what they write.
   PostgreSQL, a balancer, HTTPS or a third process.
 * The Lead, both maintainers and both reviewers were AI coding agents
   of one kind. No person has repeated a run.
+* **The vision gained a question on 14 December 2026**, from Drew:
+  [how far can one binary and a database take us?](VISION.md#how-far-can-one-binary-and-a-database-take-us)
+  [benchmarks/](benchmarks/README.md) holds the method and a proposed
+  first trial. Nothing there has run. The pin move and the invitation
+  trial stay first. The open questions below on the slow read, on
+  PostgreSQL and on several copies are where it lands.
 
 ## In flight
 
-**The branch `pin/tram-head` is the work in flight.** Pull request 2
-merged on 14 December 2026. This branch does two jobs in two commits,
-so that a changed number can be traced to one of them. If you are
-reading this on `main`, both are done and the branch is history. If
-you find it open, read its last commit to see which job it reached,
-finish the other and merge it [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
+**The branch `pin/tram-head` is the work in flight, as pull request 3.**
+Pull request 2 merged on 14 December 2026. So did pull request 4,
+which brought the vision's new section and [the comparisons page](benchmarks/README.md).
+This branch then took a merge from `main`, and the two copies of this
+page were settled by hand. The branch does two jobs in two commits, so
+that a changed number can be traced to one of them. If you are reading
+this on `main`, both are done and the branch is history. If you find
+it open, finish what is listed below and merge it [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
 
-1. **Board's pin moved to Tram `7ecde694adb9`. Done at `2c4ef8b`.** Regeneration, two renamed names in
+1. **Board's pin moved to Tram `7ecde694adb9`. Done at `2c4ef8b`.**
+   Regeneration, two renamed names in
    `board/app/models/pin_signals.go` and one setting in the statement
    counter. [What was run there](trials/quiet/observations.md#board-on-the-new-pin)
    is recorded: both faults are gone, nothing else moved.
@@ -70,7 +80,8 @@ finish the other and merge it [the way AGENTS.md says](AGENTS.md#how-a-change-re
 **Left to do on the branch:** a blind review of all of it, the Lead's
 answer to every point, and the merge.
 
-Nothing irreplaceable lives outside the repository.
+The branch is on the remote. Nothing irreplaceable lives outside the
+repository.
 
 ## Next step
 
@@ -166,17 +177,20 @@ entry.
    SQLite. Both maintainers said the relay's numbering could skip a
    signal there. The app tests passed on PostgreSQL 16 and 17 with one
    process. Nobody ran two.
-4. **What can an adopter pin?** Every upgrade so far moved between
+4. **Does the relay hold with three processes, a balancer and HTTPS?**
+   Each process was reached on its own port. [Compare one copy with
+   several](benchmarks/README.md#start-with-my-pins) after the PostgreSQL
+   check above. How much more work can they finish at the same standard
+   of service? What does Board have to own?
+5. **What can an adopter pin?** Every upgrade so far moved between
    untagged Tram commits made hours apart. One of them renamed
    generated names, and that one rename stopped Board's build twice,
    the second time under code a maintainer wrote on the old pin after
    the rename was public. Repeat the saved-state upgrade when Tram
    publishes a release candidate.
-5. **Does Board run on MySQL?** Tram now says MySQL is first class for
+6. **Does Board run on MySQL?** Tram now says MySQL is first class for
    new and inherited applications. The reference app ships a MySQL
    configuration. Board has never run on it.
-6. **Does the relay hold with three processes, a balancer and HTTPS?**
-   Each process was reached on its own port.
 7. **Can pins move from Fizzy to Board and back?** The vision asks for a
    reversible handoff from Rails with accepted writes intact. Needs a
    machine with Ruby 4.0.10.

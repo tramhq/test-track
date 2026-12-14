@@ -1,0 +1,63 @@
+Brief for the blind reviewer of pull request 4
+Given on 14 December 2026 by the Lead of Test Track. Saved as given.
+
+You are reviewing a pull request in the public repository
+tramhq/test-track. You have not seen how it was written and nobody will
+tell you. A fresh clone is at /home/user/review/pr4, on the branch
+vision/benchmarks. Its base is origin/main. Write scratch files only
+under /home/user/review/pr4-scratch. Do not change the clone, commit,
+push, or open or comment on anything on GitHub. Do not contact anyone.
+
+Start with AGENTS.md in the clone. It says what this repository is and
+how a change reaches main. Then read the change:
+  git -C /home/user/review/pr4 diff origin/main...HEAD
+It has two commits. The first is a change to the vision by the owner of
+the project. The second is the Lead's placement of it.
+
+WHAT TO ANSWER
+1. Is every statement of fact in the changed lines true and supported by
+   this repository? Check each one against the page, table or file it
+   speaks of. Check every link and anchor. Run the command printed on
+   benchmarks/README.md once and say what it printed and how it ended.
+2. Does the new page benchmarks/README.md agree with the rest of the
+   repository's rules: AGENTS.md, VISION.md (especially "What we
+   measure"), findings/README.md and BASELINES.md? Name contradictions
+   and anything a new Lead with no memory would misread.
+3. After this change, does NEXT.md still tell a new Lead what is true
+   now, what is in flight and what comes next? Check the numbering of
+   the open questions and every reference to them by number or by name
+   anywhere in the repository's Markdown pages.
+4. Is the method on benchmarks/README.md sound enough to commit to?
+   Look for a step in "Start with My pins" or "When does another copy
+   help?" that cannot be done as written with what this repository
+   has, or that would let a misleading capacity claim through.
+5. In the Lead's log entry "Where the new question lands", is anything
+   stated as known that the repository does not support?
+Whether the vision should change is the owner's decision and not yours
+to judge. Do say so if the new section contradicts another part of
+VISION.md.
+
+ENVIRONMENT
+  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
+  export CHROME=/usr/bin/google-chrome
+  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+The command on the benchmarks page names .local/browser/bin/python.
+That Python, with Playwright, exists at
+/home/user/test-track/.local/browser/bin/python. Use it by that full
+path, running from /home/user/review/pr4.
+  python3 bin/check-handoff     checks links, anchors and cited commits
+The machine has four cores and another agent is using it. Before the
+one browser run, wait until
+  pgrep -fc "trials.quiet.measure"
+prints 0, and do not run anything else heavy meanwhile. Do not stop any
+process you did not start.
+
+WHAT TO REPORT
+Facts and observations only.
+* Findings, most severe first. For each: where (file and line), what is
+  wrong, the proof (the command and what it printed, or the two quotes
+  that disagree) and the smallest fix.
+* What you checked and found sound, briefly.
+* What you could not check.
+Do not include an account of how you reasoned or a journal of your
+thinking. If you find nothing wrong, say so plainly.
