@@ -49,6 +49,22 @@ such a save and see what they write.
   different machines. It does not name live updates, which is what
   Board met first. Tram's `app/` folder did not change, so U5 to U8
   and U10 stand as written.
+* **Tram moved a third time and answered finding 003 in part.** Its
+  public `main` was `f43e7fb85be7` later on 14 December 2026, 54
+  commits after the pin. Read and not run. `app/` did change this
+  time. A public page can now follow writes made through another
+  server, because each server reads the shared database once a second
+  for it. Nothing carries a signal between processes, and nothing
+  covers a page that belongs to one account. Tram's decision D157
+  links finding 003 and keeps its own private list current only
+  between tabs of one browser: "An app that needs those other writers
+  has a different problem." Board is that app, so Board's relay stays
+  and U8 stays open for private pages. [The ledger](findings/upstream.md#requests)
+  has each row, and [what was read](findings/upstream-tram-f43e7fb.txt)
+  is saved. A pin move to that revision would need Board's test
+  wrapper generated again, and Tram rewrote the inside of its stream
+  code, so the quiet run has to be seen again before the pin moves.
+  That is a branch of its own after the invitation trial.
 * Two blind reviewers read the third trial on 14 December 2026. Their
   [reports and the Lead's answers](trials/quiet/reviews/README.md) are
   with the trial. They found defects in the measuring program and nine
@@ -282,7 +298,11 @@ entry.
 * **Send requests to Tram?** [U1, U2 and U5 to U10](findings/upstream.md#requests)
   are drafted and unsent. The Lead may not contact the Tram team. The
   Tram team reads this public record and acted on U3 and U4 without
-  being asked, so sending may add little. U7 concerns what a signed-out
+  being asked, so sending may add little. It has now read finding 003
+  too and set the private page aside for its own blog. If Drew wants
+  Tram to carry a signal for one account's page between servers, U8
+  is the row that would have to be sent, with Board's relay as the
+  evidence. U7 concerns what a signed-out
   browser can still receive, so it may belong in Tram's private
   channel. The backup trial may add a request. It would wait here
   like the others.

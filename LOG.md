@@ -844,3 +844,38 @@ session.
 
 **Would reopen it.** Drew deciding that the pages may name the kinds.
 
+## 2026-12-14 · Tram moved a third time and read finding 003
+
+**Seen.** While the two maintainers of the invitation trial were at
+work the Lead fetched public Tram. It was `f43e7fb85be7`, 54 commits
+after Board's pin and 25 after the last look. An agent of the second
+kind read the range with Git and ran nothing. [Its return](findings/upstream-tram-f43e7fb.txt)
+is saved. The Lead checked the sentences the ledger quotes against
+Tram's source at that revision.
+
+**What it means for Board.** Tram's decision D153 lets a public page
+follow writes made through another server: each server reads the
+shared database once a second for what its open public streams depend
+on. Its decision D157 links finding 003 at this repository's commit
+`9286c12` and keeps a private list current in its own blog between
+tabs of one browser only. It says an app that needs other writers
+"has a different problem". Board has that problem: another person, on
+another device, through another process. So Board's relay stays, U8 is
+answered for public pages and open for a page that belongs to one
+account, and U5 and U7 are untouched. U6 is unchanged in the code, and
+Tram chose script of its own for its list as Board did.
+
+**Decided.** Record it on `trial/invite`, the branch in flight, as the
+last look was recorded on the plans branch. Run nothing: the machine
+was timing nothing yet, but the maintainers were using it. The pin
+does not move here. Tram rewrote the inside of its stream code, and
+the quiet run has to be seen on the new revision first, on a branch of
+its own.
+
+**Not checked.** Whether the new public polling could be bent to
+carry Board's per-account signals. Whether Board's quiet minute or its
+reconnects change on the new stream code. Tram's issue tracker.
+
+**Would reopen it.** A Tram revision that carries a signal for one
+account's page between servers, or Drew deciding to send U8.
+

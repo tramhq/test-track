@@ -1,0 +1,89 @@
+What Tram's public main held on 14 December 2026, the third time the
+Lead looked: revision f43e7fb85be7, 54 commits after Board's pin and 25
+after the last look at ef08e5aa4c76.
+
+Returned by an AI coding agent of the second kind. It was given the
+ledger, finding 003, Board's guide and relay, and a read-only clone of
+Tram, and told to read with git and run nothing. Saved as returned.
+The Lead then checked the quotations it relies on against the source;
+the ledger says which.
+
+----------------------------------------------------------------------
+
+Everything here comes from reading with `git log/show/diff/grep`. Nothing was built or run.
+
+**1. Commits, ef08e5aa..f43e7fb (oldest first; M = merge)**
+Framework (F), meaning app/, apptest/, README, REFERENCE or DECISIONS:
+- 386669c, M f21692c (#94): test a public reply through delivery and count its SQL. Touches apptest/sql.go, apptest/stream.go and REFERENCE.
+- cb97711, M 971e7be (#95): share one public refresh. Touches app/public_stream.go, app/stream.go and cache/.
+- 8a5bf60, M 3873d25 (#98): install the CLI. Touches README and REFERENCE.
+- d3002af, 5241512 (a test only), M e20e6bc (#100): keep a public discussion current across processes. Touches app/watch.go, app/stream.go, live/, cache/watch.go, storage/watch.go and internal/watch.
+
+DECISIONS/REFERENCE only, plus blog/ and internal checks (no framework code):
+- ed9e79e, M a1156ca (mail takeover)
+- a0fab13, M 6671da8 (mail copies)
+- e4c11b2, M 0de2fb5 (uploads on a second copy)
+- b1af4a9, M eb02998 (library comparison)
+- af6aa5b, M 8e10e19 (reader traffic)
+- 5dc8884, M 73c2537 (retry after restore)
+- a2bfedd, M cad48c1 (saved search across tabs)
+- 135b00e, M f43e7fb (per-account first page)
+
+Some framework-level packages fall outside your list: cache/, storage/, live/ (new) and internal/watch (new).
+
+**2. Decisions D151–D158**
+- **D151, Count the work until a guest sees the change.** Adds `s.OpenPublicStream` and `s.CountSQLCalls`. Apps can call it: "Both methods come from the embedded session. If `NewWithSQLCounts` is missing after upgrading, regenerate."
+- **D152, Share a public refresh on one router.** Adds `app.StreamPublic`, so readers sharing one router share one read. "Keep `ctx.StreamUpdates` for independent reads." It is opt-in and stays inside one router: "It says nothing about capacity across processes."
+- **D153, Follow the public reads on each server.** Adds `app.WatchPublic`, `app.PollPublic` and `live.Context`. A reader polls the cache revisions and the presence of a first upload. "The writer, database schema, new app and one-file deployment stay the same."
+- **D154, Choose what Tram must maintain.** A policy for building versus wrapping (templ, sqlc, Goose, Atlas). Nothing changes for apps: "Keep Tram's reader and runner."
+- **D155, Count the stories on each reader.** Measurement only. "Keep the local default."
+- **D156, Retry a form accepted before the backup.** Covers the blog's restore rehearsal. It adds no API: "without adding a framework API."
+- **D157, Refresh a private list in another tab.** The blog example uses BroadcastChannel between tabs. "No change to other apps, databases or the wire format of public streams."
+- **D158, Count the work behind one reader's page.** Covers the blog's query shape. Nothing changes for apps.
+- Text added above the entries: a "Build or wrap" row in the index table, plus subsections on a mail sender stopping, the CLI entrance, uploads on a second copy, and mail senders on PostgreSQL. All of these are blog or ops evidence.
+
+**3. Framework files**
+- **app/watch.go (new)**
+  - `PollPublic(h http.Handler) http.Handler` (lines 19–22): "checks the inputs of active WatchPublic streams once a second. Install it on readers that share a database with other writers. Local broadcasts still work. StreamPublic and StreamUpdates are unaffected."
+  - `WatchPublic[T ~int64 + PublicUpdates(live.Context)](c, topic, id) error` (lines 42–56): "works like StreamPublic with a narrower input type… Use only the ID, live.FetchVersioned and ctx.Attachment to choose public content."
+- **app/public_stream.go (new)**
+  - `StreamPublic[T](c, topic, id) error` (lines 18–30): "reads a fresh snapshot on connection and shares refreshes by router… PublicUpdates must depend only on that ID and public database state. The context carries only the built-in cache, never reader values."
+- **app/stream.go**: no exported name changed. `Broadcast` (lines 84–85) still says "signals readers on this router". `renderUpdates` still errors with "stream snapshot needs at least one update" and "stream update needs a target" (lines 118–126).
+- **live/live.go (new)**: `live.Context`, `live.From` and `live.FetchVersioned`, plus `(Context).Attachment`.
+- **apptest/stream.go (new)**: `(*Session).OpenPublicStream(path) func() string`. It "opens an anonymous WebSocket… without cookies."
+- **apptest/sql.go**: adds `(*Session).CountSQLCalls(f func()) int64` (line 57). It "counts driver Query and Exec attempts on this test pool during f."
+
+**Does any of it reach another process?** No new API lets one process signal another process's connections. `Broadcast` is per router. The cross-process path in `PollPublic`/`WatchPublic` works another way: each reader polls the shared database once a second (watch.go 139–180, ticker at 141, `watch.Check` at 159). It checks only the `_tram_cache_revisions` revision (cache/watch.go) and whether a first upload is present (storage/watch.go). It covers public, ID-keyed views only, not per-account private views. REFERENCE.md says the same:
+- Line 1219: "It does not receive the first server's broadcast."
+- Line 1244: StreamPublic/StreamUpdates: "Neither follows writes on another server."
+
+**4. Ledger rows**
+- **U1** (Back after revoke): UNTOUCHED as framework. The blog's saved_updates.html line 82 does call `refresh()` on `pageshow` when `persisted` is true. That is example code, and no decision cites it.
+- **U2** (private list beside the public stream): PARTLY. D157 shows a private list in the blog, but only across tabs of one browser, with BroadcastChannel and no server stream. "It leaves changes from another device… or a background job to the next read." No example has two readers whose membership changes.
+- **U3, U4**: UNTOUCHED (already answered before this range).
+- **U5** (broadcast from outside a request): UNTOUCHED. `Broadcast` is still a method on `*Context` only.
+- **U6** (empty message, page hooks): DECLINED in part. D157: "Stay with a normal read and explicit replacement of the results" (after a Turbo morph-refresh trial). Empty snapshots are still refused.
+- **U7** (end streams at logout): UNTOUCHED. auth/ has no diff.
+- **U8** (cross-process broadcast): PARTLY. D153's `PollPublic` follows public reads across servers. Left open: private or per-account streams, arbitrary data (StreamUpdates is "unaffected"), and any signal pushed between processes. D157 states this directly: "An app that needs those other writers has a different problem."
+- **U9** (SQL counting): PARTLY, extended. D151's `CountSQLCalls` now counts work after the response, during f. It counts only "on this test pool" in one process, so it does not cover Board's quiet minute across two processes.
+- **U10** (abandoned request logged as 500): UNTOUCHED. There is no diff for "controller error" or "context canceled". D151 says only "Application code must respect cancellation."
+
+**D157 paragraph citing finding 003, in full:**
+"**Which tabs?** [Test Track](…/findings/003-quiet-list.md) measured what it took for a private list to stay current on two servers. A fresh blog maintainer used the browser's [BroadcastChannel](…). That works across servers for tabs sharing one browser and origin. It leaves changes from another device, a different storage partition or a background job to the next read. Keep this [example](blog/app/views/partials/saved_updates.html) in the blog. An app that needs those other writers has a different problem."
+It bears on U8 (mainly), U2 and U5, and touches U6.
+
+**5. Moving the pin 7ecde694 → f43e7fb (read in the diff, not run)**
+- No exported name was renamed or removed in app, apptest, db, jobs, auth or cmd. The stat for those directories is 24 files, +2320/−65.
+- **Generated code**: internal/generate/adapter.go now emits `NewWithSQLCounts(t)` and `withFixtures` into the app's test wrapper. Expect `generate --check` to want a regeneration (D151: "regenerate").
+- **db.Open, OpenReader and MigrationStatus**: a `mysql://` URL now fails with "MySQL is not yet supported. Expected a SQLite filename or PostgreSQL URL". Any other scheme gets "unsupported database URL…". A SQLite name containing `?` is still rejected.
+- **jobs**: new `jobs.OnDemand(job)`. The `draining` field was replaced by `recurring`, which is internal.
+- **apptest**: new `FailJobEnqueues`, `CountSQLCalls` and `OpenPublicStream`. `Response` gains internal count fields.
+- **app/stream.go**: the internals were rewritten (`subscribe` and the `stream` helper). StreamUpdates and Broadcast keep their signatures and documented behaviour.
+- The change to the starter README.md.tmpl affects new apps only.
+
+**6. Not determined by reading**
+- Whether the reworked stream.go changes Board's `/pin-version` timing, reconnects or SQL counts.
+- Whether `PollPublic` could carry Board's per-account signals at all. It seems to need public, ID-keyed `live` inputs, and that was not tested.
+- Whether regenerating produces other differences in Board.
+- Tram's issue tracker and any unpushed work.
+- Whether commit 9286c126… exists in Test Track's public repository. That is the commit D157 links to.
