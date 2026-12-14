@@ -116,13 +116,15 @@ it is recorded, and that copy's result is reported apart.
 Run two maintainers separately on identical copies. Every maintainer so
 far was an AI coding agent of one kind. Use two kinds this time, one
 for each copy, and record which wrote which without naming a product.
-Copy A goes to the kind the Lead's own session runs as, which is the
-kind every maintainer so far was. Copy B goes to a second kind that
-the Lead's session can start. Drew named one for the Lead to use on
-14 December 2026. Product names are kept out of this repository, and
-[the log](../../LOG.md) records that they are. A Lead whose session
-offers one kind only runs both copies with it and says so beside the
-result.
+Copy A goes to the kind the Lead's own session runs as. For the Lead
+who wrote this, that is the kind every maintainer so far was. Copy B
+goes to a second kind that the Lead's session can start. Drew named
+one for the Lead to use on 14 December 2026. Product names are kept
+out of these pages, so this page cannot say which kinds they are or
+how a session starts one. A session's own tools say that. A later
+Lead cannot tell from this repository whether it runs as the same
+kind, and says so beside the result. A Lead whose session offers one
+kind only runs both copies with it and says that too.
 Two that agree then say more, and two that differ say the result may
 belong to the maintainer. Record for each how they wrote the save
 first, the first file they read outside the app folder and the first
@@ -132,7 +134,7 @@ folder and every address opened on the network, in order.
 
 ## Decide what a pass means
 
-All runs use Linux amd64, Go 1.26.12, Tram `7ecde694adb9`, one fresh
+All runs use Linux amd64, Go 1.26.12, Tram `7ecde694adb9`, a fresh
 local SQLite file, two Board processes and Chrome. An error page is a
 response with status 500 or higher, or Tram's error page. The program
 decides who joined and how many places are used by reading the
@@ -166,8 +168,10 @@ whether or not the pair crossed and whether or not the run is void. A
 run is one observation's pairs in one session. A session is one start
 of the program for one copy: the [first control](#prove-the-checks-can-fail)
 built from that copy runs its thirty pairs, then the copy runs every
-observation. The control and each observation start on a fresh file
-made the same way. A run in which fewer
+observation. The control and observations 1 to 8 each start on a
+fresh file that the program migrates and seeds the same way.
+Observations 9 and 10 make their files as the paragraph under the
+table says. A run in which fewer
 than three quarters of the pairs crossed is void and cannot pass.
 Every session and run is numbered, kept and reported, void ones too.
 After two void runs in a row the program is fixed before another run,

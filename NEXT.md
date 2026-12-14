@@ -99,8 +99,9 @@ last commit and the merge, [the way AGENTS.md says](AGENTS.md#how-a-change-reach
 **The invitation trial will run on `trial/invite`.** That branch does
 not exist until the plans are on `main`. It will hold the two
 attempts, the maintainers' reports, the judging program and the
-result. If the remote has no branch of that name, no maintainer has
-started. Its next step is the one below.
+result. The Lead makes it from `main` once pull request 5 has merged
+and pushes it before exporting the app. If the remote has no branch of
+that name, no maintainer has started. Its next step is the one below.
 
 **`pin/tram-head` merged as pull request 3 on 14 December 2026.** It
 did three jobs, each with a code commit of its own, so that a changed
@@ -193,9 +194,10 @@ Decide these before reading an attempt.
   Neither may see an error page. Release the two requests together
   from a program. Clicks in a browser cross only sometimes, and the
   quiet trial [was misled by that once](trials/quiet/observations.md#two-saves-at-the-same-moment).
-  Print how far apart the two saves ran. A pair that did not cross
-  cannot count towards a pass. A failure counts whether its pair
-  crossed or not. [The plan has the rule](trials/invite/README.md#decide-what-a-pass-means).
+  Print how far apart the two saves ran. A run in which fewer than
+  three quarters of the pairs crossed is void and cannot pass. A
+  failure counts whether its pair crossed or not and whether or not
+  the run is void. [The plan has the rule](trials/invite/README.md#decide-what-a-pass-means).
 * A new member is a new way to gain access. An open My pins list hears
   about it only if the code that adds the member signals the account.
   Check that a pin hidden by a removal comes back on an open list when

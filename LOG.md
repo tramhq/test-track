@@ -818,3 +818,29 @@ in AGENTS.md because it names a product. AGENTS.md now says that.
 **Would reopen it.** A maintainer, reviewer or Lead who has to guess
 at a step the plan now claims to give.
 
+## 2026-12-14 · The answers to that check, read once more
+
+**Seen.** One more agent read the last entry's changes against the
+report, in a fresh clone from the remote at `6410e52`. The recipe and
+the plan's commands ran again as written. [It named seven things](trials/invite/reviews/README.md#a-second-check-by-an-agent-with-no-memory),
+and each is answered there.
+
+**Corrected in the last entry.** It says the two entries about the
+plans sit before one entry that reached `main` first. There are two
+such entries. "Two plans written before their trials" also sits
+before "Tram moved again, read and not run".
+
+**Corrected.** The plan said every observation starts on a fresh file
+made the same way. Observations 9 and 10 make their files differently
+and the plan now says so. AGENTS.md said product names for agents are
+kept out of this repository. The last lines of each commit message
+this Lead writes name the tool that made the commit, so the sentence
+now speaks of pages and saved reports.
+
+**Left open on purpose.** No page can tell a later Lead which second
+kind of agent Drew named or how to start one, because no page names a
+product. The plan says so. A later Lead learns it from its own
+session.
+
+**Would reopen it.** Drew deciding that the pages may name the kinds.
+

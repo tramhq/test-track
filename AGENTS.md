@@ -79,7 +79,7 @@ On 14 December 2026 Drew approved the merge of pull request 1 and then added thi
 
 > Work autonomously towards the vision. Open prs and get a blind reviewer to review them and merge. Leverage subagents freely and efficiently
 
-Later that day Drew told the Lead it may use a second kind of agent, which the message named, as workers wherever it judges that efficient. That message is not quoted because it names a product, and product names for agents are kept out of this repository. Records say "an AI coding agent" and, where two kinds worked, which kind did what.
+Later that day Drew told the Lead it may use a second kind of agent, which the message named, as workers wherever it judges that efficient. That message is not quoted because it names a product, and product names for agents are kept out of this repository's pages and saved reports. Records say "an AI coding agent" and, where two kinds worked, which kind did what. The last lines of a commit message can still name the tool that made the commit. That is the tool's own attribution and no record of who built or checked anything.
 
 The table is the Lead's reading of that brief, not Drew's wording. Drew can correct any line and the correction belongs in [the log](LOG.md).
 

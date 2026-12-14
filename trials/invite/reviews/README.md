@@ -98,13 +98,13 @@ every change below was made before any attempt existed.
 
 | # | The gap | Answer |
 | --- | --- | --- |
-| 1 | The handoff's notes for the reviewer still said to count only the pairs that crossed. The plan says a failure counts in any pair. | Fixed. The handoff now gives the plan's rule and links to it. |
+| 1 | The handoff's notes for the reviewer still said to count only the pairs that crossed. The plan says a failure counts in any pair. | Fixed at the second try. The first wording gave a rule for single pairs, which the plan does not have. The handoff now gives the plan's rule for a run and links to it. |
 | 2 | The handoff still described a control on the earlier pin. The blind review had replaced it. | Fixed. The handoff now names the control the plan has and links to the list. |
 | 3 | The brief has two places to fill in and no page said with what. | Fixed. [The plan](../README.md#give-the-maintainer-less-than-this-page) says what each is, with an example. |
-| 4 | No page said which second kind of agent to use, how copies are labelled, or where Drew said it. | Fixed as far as the repository allows. The plan says copy A goes to the kind the Lead's session runs as and copy B to a second kind that session can start, and what to do if there is one kind only. [AGENTS.md](../../../AGENTS.md#who-decides-what) now says Drew named a second kind and why the message is not quoted. No page names a product. |
+| 4 | No page said which second kind of agent to use, how copies are labelled, or where Drew said it. | Answered in part, and it stays that way. The plan says copy A goes to the kind the Lead's session runs as and copy B to a second kind that session can start, and what to do if there is one kind only. [AGENTS.md](../../../AGENTS.md#who-decides-what) now says Drew named a second kind and why the message is not quoted. No page names a product, so no page can say which kinds these are or how to start one. A later Lead learns that from its own session and cannot tell whether it is the same kind as this one. |
 | 5 | "Nine brought by the revision" should be eight. | Confirmed in [the critics' returns](checks.txt) and corrected above. The log's entry is corrected by a new entry. |
 | 6 | The handoff said a maintainer gets the app, its guide, the request and one sentence. The brief also gives a manager's two answers. | Fixed in the handoff. |
-| 7 | The log said its entries are in the order they reached `main`. On this branch two entries about the plans sit before one that reached `main` first. | True. The entries stay where they are, because the log is only added to. A new entry says so. |
+| 7 | The log said its entries are in the order they reached `main`. On this branch two entries about the plans sit before one that reached `main` first. | True, and of two entries that reached `main` first, not one. The entries stay where they are, because the log is only added to. Two new entries say so, the second because the first named only one. |
 | 8 | The baselines named Board's commits up to `672d8da` and said a command names the latest. The command names `5ffaaf2`. | Fixed. The row names that commit and says it reworded three lines of the guide and no code. |
 | 9 | Eight places where the runner would have to guess. | Each is answered in the plan. How to make the second copy: commands added, and the Lead ran them as written. Who makes the data, and what the seeded database is: a paragraph under the table. Which attempt a control is built from: the copy it is held against, and a session now belongs to one copy. How often observations 4 and 6 run: twenty double submissions and five returns. How a log line is tied to a request: each process writes its own log and a pair sends one request to each. The window "read in source": it was a guess and now says so. Back: linked to the program that checks it. The Go version: the handoff says which is for the export and which for the runs. |
 | 10 | The handoff said to give the brief and then export the app. | Fixed. Export first. |
@@ -116,5 +116,23 @@ pass harder to get, not easier.
 
 The checker could not see the pull request or the hosted checks. It
 did not open the Fizzy or Rails sources and ran nothing in the backup
-plan. One more agent then read these changes against the report.
-[What it returned](fresh-lead-recheck.txt) is saved.
+plan.
+
+One more agent of the second kind then read these changes against the
+report, in a fresh clone from the remote at `6410e52`.
+[What it returned](fresh-lead-recheck.txt) is saved. It ran the recipe
+and both blocks of commands again, which worked, and found the count
+of eight right. It named seven things.
+
+| # | What the recheck found | Answer |
+| --- | --- | --- |
+| 1 | The page linked to its return before the return existed. | The file held one line saying so. It now holds the return. |
+| 2 | The handoff's new rule spoke of single pairs. The plan's rule is for a run. | Fixed, and row 1 above now says so. |
+| 3 | A later Lead still cannot learn which second kind, or how to start it. "The kind every maintainer so far was" holds only for a Lead of the same kind. | The plan now says what it cannot say and why. Row 4 above no longer claims a fix. |
+| 4 | AGENTS.md said product names are kept out of the repository. The last lines of the commit that added the sentence name one. | True of every commit this Lead makes. The sentence now says pages and saved reports, and says what those last lines are. |
+| 5 | The new log entry named one entry that reached `main` before the plans' entries. There are two. | A further entry corrects it. |
+| 6 | "A fresh file made the same way" for every observation contradicted observations 9 and 10, which make their files differently. "One fresh file" contradicted both. | Fixed. The rule now covers the control and observations 1 to 8, and points to the paragraph that covers 9 and 10. |
+| 7 | No page said who makes `trial/invite`, or when. | The handoff now says the Lead makes it from `main` after the merge and pushes it before the export. |
+
+Nobody read the answers to the recheck but the Lead and the hosted
+checks.
