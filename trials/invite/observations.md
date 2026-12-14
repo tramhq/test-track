@@ -150,7 +150,7 @@ scripts.
 | B | `response contains unexpected text`, from a test of its own: "the page script contains "invite"". | Made the assertion more specific. | No |
 | B | "Curl sign-in returned 422: demo accounts are development-only." | "I used `account:add` accounts and made one a manager with a direct SQL insert." | No. Copy D's maintainer met the same in the second round, and it is [F10](../../findings/upstream.md#friction-with-no-request-yet). Read in Board as handed over: it has no command that makes a manager, and that part is Board's. |
 | A and B | Each asked a page that has no form for the form token of a POST. A's was in a test, which stopped at `missing hidden _csrf input`. B's was a `curl` script outside the tests, which got 403. Read at the pin and not run: that refusal's body is the one word `Forbidden` and Tram logs nothing for it. Read at the pin and in Board as handed over, and not run: Board's signed-in test sessions already send the token with no page to take it from. Board's `As` calls Tram's `authtest.SignIn`, which calls `UseFormToken`, and Tram's guide says so of `s.As`. That reaches no script. Board's tests as handed over fetch a page for the token 13 times. Copy B added none and copy A added 7. | Each took the token from a page that has a form, A from All cards and B from the invite page. | No. C and D met it in the second round, each in a script. It is [F12](../../findings/upstream.md#friction-with-no-request-yet), friction with no request. |
-| A and B | The handed-over build's `migrate` on a file the new build had migrated: `this build lacks an applied migration`. | No change to code. The guide each was handed already said so of an earlier migration. Copy B's maintainer added a sentence for its own. | Yes. One maintainer of the quiet trial reported it, as [F8](../../findings/upstream.md#friction-with-no-request-yet). |
+| A and B | The handed-over build's `migrate` on a file the new build had migrated: `this build lacks an applied migration`. | No change to code. The guide each was handed already said so of an earlier migration. Copy B's maintainer added a sentence for its own, and copy A's did not. | Yes. One maintainer of the quiet trial reported it, as [F8](../../findings/upstream.md#friction-with-no-request-yet). |
 | A | Its report says `go tool tram db:migrate --help` exited 2 after printing its help. The Lead ran that command on copy A on 14 December 2026 and it printed the help and exited 0. `go tool tram help db:migrate` prints the usage line and exits 2. Not repeated as reported. | Ran the command without the flag. | No |
 | A | The new build on a file not yet migrated logged `controller error on "GET /boards": HTTP 500`. | No change. Its guide says to migrate first. | Expected |
 
@@ -511,20 +511,23 @@ past them.
   By [its return](reviews/pr7/rebuild.txt) it changed one line of the
   page to do so: it took the program's files from a clone of this
   branch and not from `main`, which the page names. It also set
-  three variables of its own, so that nothing was written outside
-  its folder and nothing was fetched, and linked the Python with a
-  browser driver that was already on the machine.
+  three variables of its own, `TMPDIR`, `GOCACHE` and `GOPROXY=off`,
+  so that nothing was written outside its folder and nothing was
+  fetched, and linked the Python with a browser driver that was
+  already on the machine.
 * After the page was corrected a second agent ran its three blocks
   as written, with two variables of its own for where Go and `mktemp`
   write. All five folders came out file for file the same as the
   reviewers'. It made session 92's measurement on copy D again from
   the folder it built, as [session 97](out/session-097-d-measure-answered.txt).
-  The result is the same as session 92's apart from paths, ports,
-  codes, times and the program's own hash, which changed when the
-  control of sessions 94 to 96 was added ([its return](reviews/pr7/check-rebuild.txt)).
+  The result is the same as session 92's apart from the session's
+  number, paths, ports, codes, times and the program's own hash,
+  which changed when the control of sessions 94 to 96 was added
+  ([its return](reviews/pr7/check-rebuild.txt)).
   The block for the first round's folder was changed once more
-  after that run, and [the rebuild page](rebuild.md#who-has-run-this-page)
-  says who ran it since.
+  after that run. Two more agents then ran the changed block and the
+  one after it as written, and [the rebuild page](rebuild.md#who-has-run-this-page)
+  says what each found.
 
 The reviewers and the third were AI coding agents of the first kind,
 as the Lead is. The two checkers and the reviewer of observation 9
@@ -789,7 +792,7 @@ last column is the Lead's.
 | Maintainer | What it met | What it did | Seen before? |
 | --- | --- | --- | --- |
 | C and D | A script of its own, outside the tests, sent a POST without a valid form token and got `HTTP 403`. D's had taken "an empty form token from a page that had none". C's "lacked the session's form token". | D took the token from the invite page. C's report says only "fixed". | Yes. Both first maintainers met it. All four were refused once for the token, three in scripts and one in a test, and three of the four had asked a page with no form for it. It is [F12](../../findings/upstream.md#friction-with-no-request-yet), friction with no request. |
-| C and D | The handed-over build's `migrate` on a database the new build had migrated: `this build lacks an applied migration`. | Nothing. C calls it "expected; documented". D gives the message under its rollback check and calls it nothing. | Yes. It is [F8](../../findings/upstream.md#friction-with-no-request-yet), and both first maintainers met it too |
+| C and D | The handed-over build's `migrate` on a database the new build had migrated: `this build lacks an applied migration`. | No change to code. Each added a sentence to the guide for its own migration. C calls it "expected; documented". D gives the message under its rollback check and calls it nothing. | Yes. It is [F8](../../findings/upstream.md#friction-with-no-request-yet), and both first maintainers met it too |
 | C and D | The new build on a database without the new table answers the link's page and Replace with `HTTP 500`. C quotes `no such table: replaced_invites`. | Copy A's guide already said to migrate before starting the new build. Both added to it what the missing table does. | The first round's copy A logged the same on a file not yet migrated |
 | D | Signing in as the seeded manager on a compiled build: "Email or password was incorrect." | Made accounts with `account:add` and "added the manager membership directly in the database". | Yes. Copy B's maintainer met it in the first round, where its sign-in by `curl` was answered 422, and also made a manager with a direct SQL insert. It is [F10](../../findings/upstream.md#friction-with-no-request-yet). That Board has no command that makes a manager is Board's. |
 | C | Wanted to know what makes an account a development account. | Searched Tram's `auth` source for `development`, `TRAM_ENV` and `TRAM_DEV`. | No. The same question as D's, asked of the source |

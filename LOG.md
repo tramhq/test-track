@@ -1397,3 +1397,54 @@ false sentence or a block that fails. Anything smaller goes under
 **Would reopen it.** A sentence of these pages shown false against
 the saved files. A reviewers' folder built by the page that holds a
 later commit.
+
+## 2026-12-14 · The last check of pull request 7, and why the checking stops
+
+**Who.** Two more AI coding agents, started by the Lead from an empty
+folder, each with a brief and a fresh clone of the branch at
+`7fd0010`. One of the first kind held the last corrections against
+the files. One of the second kind ran the rebuild page's three blocks
+as written. [Their returns and the answer to each thing they found](trials/invite/reviews/pr7/README.md#the-last-check)
+are with the trial.
+
+**Seen.** The blocks ran as written for both, and the folder the
+changed block builds holds the plans' commit, the 91 before it and
+nothing later. The first agent was asked to list apart the sentences
+it could show false. It listed three, and sixteen smaller things.
+None of the three is about a result: how many reviewers fixed the
+program, whether one row of the review's page says what was caught,
+and a table that said two maintainers did nothing about a refused
+command where each added a sentence to the guide. Two of the three
+were in the commit it was given to check, in lines the Lead wrote to
+answer the check before.
+
+**Corrects the entry above.** Four places.
+
+* "the brief predicted one in 29 or 30 pairs of 30". The brief gave
+  those numbers as what the other control had shown and asked for a
+  control whose expected failure is an error page. "Predicted" is the
+  word of the reviewer who ran it.
+* "the statement logs show the write followed by a rollback". Each
+  session prints the statements of its first four pairs, so the saved
+  output shows that for 12 of the 87 error pages.
+* "as the reviewers' own did". That their folder held 92 commits is
+  the Lead's count in that folder. No saved file has it.
+* "Four sentences of it." Three are corrections. The fourth is a
+  promise kept.
+
+**Decided: the pull request merges after this, with no fourth
+round.** The entry above said it would merge unless the last check
+showed a sentence false. It showed three, so by that rule the Lead
+corrected them first, and the smaller things with them, and held each
+correction against the lines the agent cited. Nobody else has read
+those corrections, and the review's page says so. The Lead stops
+there for these reasons. The review found three faults that blocked
+the merge. The check of its answers found none that blocked and six
+to fix. This check found three sentences of bookkeeping, two of them
+written to answer the round before. Each round finds less, and what
+it finds now comes from answering the last one. The next round would
+be paid for by the next trial. A false sentence found later is
+corrected as these were, with an entry here.
+
+**Would reopen it.** A sentence about a result shown false: a count,
+a verdict, or what a copy did.
