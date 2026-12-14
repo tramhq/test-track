@@ -1,0 +1,76 @@
+The script that started the second build of the invite link's fixes, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent, the name is replaced here by
+<second kind>, in 2 places. Nothing else is changed. It was given the
+commit 9d05eb5.
+The first build, by an agent of the first kind, was stopped half way by
+a usage limit (fix-workflow.txt, fix-partial.patch). This one is told
+where that agent's unfinished changes are and may keep or drop them.
+
+export const meta = {
+  name: 'board-invite-fixes-again',
+  description: 'One agent builds the fixes the Lead decided for the invite link in Board, from the decisions page and the two review returns, and hands back a patch',
+  phases: [
+    { title: 'Build', detail: 'an agent of the second kind builds decisions 1 to 14, starting from the unfinished work of an earlier agent that was stopped, with a test for each fix, and returns a patch', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+
+const BUILD = `You are building fixes in Board, a small web app in the public repository https://github.com/tramhq/test-track, under board/. Board is written in Go on a framework named Tram. Its guide for maintainers is board/PINS.md and board/README.md.
+
+Work only inside /home/user/invite-fix/build. That folder already exists. An earlier agent started this same build and was stopped half way by something that had nothing to do with its work. Its clone is /home/user/invite-fix/build/repo, on the branch fix at ${COMMIT}, with unfinished changes in 17 files under board/ that are not committed (\`git status\` and \`git diff\` show them). Nobody has run or read those changes, and the agent returned nothing about them. Keep, change or throw away any of them as you judge. You answer for every line of the patch you return, so read whatever you keep. Do not clone again. Start like this:
+
+  cd /home/user/invite-fix/build/repo
+  git remote get-url --push origin     # must print DISABLED-no-push
+  git status --short
+  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome
+  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+
+The code at ${COMMIT} itself passed \`go tool tram generate --check\` and \`go tool tram test\` from board/ before the earlier agent changed anything. If you want that tree beside you, \`git worktree add /home/user/invite-fix/build/base ${COMMIT}\` gives it. In part 4 of your return say how much of the earlier agent's work you kept.
+
+Board has an invite link: a manager makes a link for a number of people, and whoever opens it while signed in can join the board. Two reviewers read and ran that code. Their returns are trials/invite/reviews/code/read.txt and trials/invite/reviews/code/run.txt. The project's Lead decided what to do about each point. The decisions are the numbered list in trials/invite/reviews/code/README.md. Build decisions 1 to 14 as that page states them. trials/invite/request.md is what the feature was asked to do.
+
+What each decision must come to, where the page leaves room:
+
+* Decision 1. On the Boards page the read-only field with the link, and the sentence with the count, are outside every form. The form that replaces a link has only the number and its button, and the number starts at the link's current number of people. With no link yet it starts at 1.
+* Decision 2. Add a migration after 20261214090000 and leave that one as it is. These must hold, each with a test:
+  - A link for 2. One person joins, the manager removes them. That person opening the link gets the page that says the link does not work, with status 404 and no board name, and their Join is refused the same way. The count still says 1 of 2. A second person can join, and then it says 2 of 2.
+  - After the manager replaces the link, the removed person can join with the new one.
+  - A person who was removed and never used the current link can join with it. The guide's own example lets Leo back in this way.
+  - The limit still holds across two server processes, and one person who sends several Joins at once through both processes ends with one membership and has used one place.
+  - A database that the build at this commit already migrated, with a link that people have joined through, still works after the new migration. Those earlier joiners are members. The link does not remember them, and the guide says so.
+* Decision 3. The form sends which link its page showed, or that it showed none. The save happens only if the board's link is still that one. Otherwise nothing changes and the answer is the Boards page with status 409 and a sentence at that board's form saying the link changed while the page was open. Follow how the app answers a stale title in app/controllers/cards.go. Test it with two managers of one board.
+* Decision 5. Give the tests an account that manages exactly one board. Add a test for each of these, and for each say which break from read.txt it now notices: m02b, m13, m04b, m08, and m18 with m23 (the return cookie is HttpOnly, SameSite Lax, limited to the sign-in path, lasts 3600 seconds and is Secure except on loopback HTTP).
+* Decision 6. Correct board/PINS.md at each of the reviewer's points 6a to 6g. For 6g add the join, a new link and a repeated join to the statements each write runs, in the guide and in app/controllers/statements_per_write_test.go, with the numbers you measure after your changes.
+* Decision 8. Signing out clears the cookie that carries a link through sign-in. Test it.
+* Decision 11. A Join sent with no session: if the code has the right shape, set the return cookie and redirect to sign-in, as opening the link signed out does. Otherwise redirect to sign-in with no cookie. Test it.
+* Decision 12. The page for a link that does not work gains a sentence that someone who has already joined finds the board on their Boards page, with a link to it. It still has status 404 and names no board.
+* Decision 13. A number of people that is out of range, empty or not a whole number is answered with the Boards page, status 422 and a sentence at that board's form. Find out what Tram's form reading gives an app to work with here. If the app cannot catch Tram's own answer, read the field as text and check it in the app.
+* Decisions 4, 7, 9 and 14 are sentences in board/PINS.md only. Put the words of trials/invite/request.md at the start of the guide's section "Invite people with a link", so a maintainer sees what was asked.
+
+Rules for the build.
+* Change files under board/ only. Do not touch trials/, findings/, the pages at the top of the repository or anything else.
+* Ordinary Go and what Tram already gives. No new dependency. Keep anything that exists only for tests out of the application's normal path.
+* Generated files come from \`go tool tram generate\`. At the end \`go tool tram generate --check\`, \`go vet ./...\` and \`go tool tram test\` must each exit 0.
+* Every fix has a test that fails without it. For each test, take the fix out, run the test, and keep the last lines of the failure. Put the fix back.
+* Write the guide plainly, for someone who will maintain the app: what a manager sees and does, then what holds it. Short sentences. No slogans.
+* Use invented people and addresses only, as the fixtures do. Push nothing and write nothing to github.com.
+* Another agent may be loading the machine. If a test fails on a timeout, run it once more alone before you believe it, and say that you did.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in the public repository as you wrote it, so name no AI product, model or vendor in it. Say "an AI coding agent".
+
+When the build is done, commit it in your clone on the branch fix, in as many commits as make sense, and write the whole change as one patch:
+
+  cd /home/user/invite-fix/build/repo && git diff ${COMMIT} HEAD -- board > /home/user/invite-fix/build/fix.patch && sha256sum /home/user/invite-fix/build/fix.patch
+
+Return plain text in these parts.
+1. "Built": one entry per decision, 1 to 14. The files changed and what the app now does. If you built something differently from what is asked above, say what and why.
+2. "Tests": each test you added or changed, the fix it guards, how you took the fix out and the last lines of the failure.
+3. "Commands": the commands you ran at the end and their last lines, with exit codes.
+4. "Not done or not verified": anything left, and why.
+5. "What Tram made awkward": each place where the framework made a fix harder than it should be, or surprised you. Give what you tried first, what you did instead, and the file and line in Tram's own source that explains it. \`go list -m -f '{{.Dir}}' github.com/tramhq/tram\` from board/ prints where that source is. Say "nothing" if nothing did.
+6. The patch's path and its sha256.`
+
+phase('Build')
+const built = await agent(BUILD, { label: 'build the invite link fixes', phase: 'Build', model: '<second kind>' })
+return { built }
