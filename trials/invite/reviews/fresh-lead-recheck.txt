@@ -1,0 +1,55 @@
+**Not answered, only partly answered, or broken (most serious first)**
+
+1. **The reviews page says a saved file exists, but it does not.** trials/invite/reviews/README.md, last lines: "One more agent then read these changes against the report. [What it returned](fresh-lead-recheck.txt) is saved." The whole of trials/invite/reviews/fresh-lead-recheck.txt is: "The recheck had not returned when this commit was made. The next commit replaces this line with what it returned."
+
+2. **Gap 1 is PARTLY answered, and table row 1 overstates it.** NEXT.md:196-198 says "A pair that did not cross cannot count towards a pass." The plan has no rule for single pairs. Its rule is for a whole run: trials/invite/README.md:170-171 says "A run in which fewer than three quarters of the pairs crossed is void." Row 1 says the handoff "now gives the plan's rule". It gives a different rule.
+
+3. **Gap 4 is PARTLY answered.** trials/invite/README.md:120-122 says "Copy B goes to a second kind that the Lead's session can start. Drew named one…" AGENTS.md:82 says the message "is not quoted because it names a product." A fresh Lead still cannot learn which kind, or how to start it. Also, README.md:119-120 says copy A's kind "is the kind every maintainer so far was". That holds only if the future Lead runs as the same kind.
+
+4. **The product-name rule is broken by the commit itself.** The commit message of 6410e52 has a Co-Authored-By trailer that names an AI product and model. AGENTS.md:82, added in that same commit, says "product names for agents are kept out of this repository."
+
+5. **Gap 7 is PARTLY answered.** The new LOG entry (around LOG.md:803-807) names only "The review of the whole branch is answered" as reaching `main` before the plan entries. But on the branch, "Two plans written before their trials" (LOG.md:580) also sits before "Tram moved again, read and not run" (LOG.md:611). `git show origin/main:LOG.md` puts that entry at 580, directly after "Two branches meet", so it also reached `main` first.
+
+6. **Two rules about the database file disagree.**
+   - README.md:135 says "one fresh local SQLite file".
+   - README.md:169-170 says "The control and each observation start on a fresh file made the same way".
+   - That second rule contradicts observation 10. README.md:212-216 has it run on a file made by Board as exported and seeded with the pins fixture.
+   - It also contradicts observation 9, which runs the earlier programs from a scratch clone (README.md:216-218).
+
+7. **Gap 9 has one step no page explains.** NEXT.md:99-103 says the trial runs on `trial/invite` and that the branch "does not exist until the plans are on `main`". No page says who creates that branch, or when relative to the export.
+
+**Rules you asked about that I found consistent:**
+- The three-quarters rule.
+- The void rule.
+- Observation 4: twenty double submissions, covered by the crossing rule (README.md:174-175).
+- Observation 6: five returns, with the crossing rule explicitly excluded (README.md:176-177).
+- "thirty pairs at the start of each session" (README.md:278), against "a session … for one copy" (README.md:166-169).
+
+**Commands run**
+- NEXT.md's recipe, with TMPDIR set to /home/user/review/pr5b-scratch/tmp. The last test line was `ok example.com/board/apptest 0.135s`, and it exited 0.
+- The plan's first block, with `handoff=/home/user/review/pr5b-scratch/tmp/tmp.XFb9c1xJFc`. It printed `1`.
+- The plan's second block, with `desk=/home/user/review/pr5b-scratch/desk`:
+  - `diff -r` printed nothing (exit 0).
+  - Both `rev-parse` printed `298c31239d220bf9481c6642c857fefc002c39f7`.
+  - So the sentence at README.md:95 holds.
+  - Each desk holds only `board` and `request.md`, and the commit has 80 files, the same as `git ls-tree -r HEAD board`.
+- `python3 bin/check-handoff` printed: `PASS 31 pages, 40 cited commits in history, 15 registered outside revisions, Tram pin 7ecde694adb9`.
+- `git diff --numstat HEAD~1 HEAD` shows LOG.md `42 0`, and no `-` lines. The new entry only adds; no earlier entry changed.
+- The count holds. checks.txt has 13 critic items: [9], two [17], and 10 marked [new]. One [new] item is the missing reviews page (line 1745). One says "That text was already in the plan before the revision" (line 1803). That leaves 8, as the page says.
+
+**Sound:**
+- Gap 2 (NEXT.md:203-206)
+- Gap 3 (README.md:97-101)
+- Gap 5
+- Gap 6 (NEXT.md:175-179)
+- Gap 8 (`git log -1 --format=%h -- board` prints `5ffaaf2`; the diff from 672d8da is only `board/PINS.md | 6 +++---`)
+- Gap 10 (NEXT.md:141-148)
+- Gap 9's parts: second copy (README.md:76-95), seeding and observation 10 (208-218), control source (167-168, 268-269), repeat counts (200, 202), log lines (151-154; each process logs separately, as measure.py:258 does), the window now marked a guess (184-186), Back linked to trials/pins/history.py, and the Go versions (NEXT.md:142-143)
+- Table rows 2-6 and 8-10
+- NEXT.md agrees with the plan and the brief on what a maintainer is given and the order of steps
+
+**Could not check:**
+- Pull request 5, the posted reports and the hosted checks.
+- Whether fresh-lead.txt is the report exactly as the agent returned it.
+- Which second kind of agent Drew named.
+- Anything that needs the judging program or trial runs.

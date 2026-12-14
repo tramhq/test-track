@@ -1,0 +1,1821 @@
+What the checkers, revisers and critics returned
+Received by the Lead on 14 December 2026. Saved as returned, laid out as
+text. Every one was an AI coding agent. The paths are on the machine
+they ran on. Each checker was given the reviewer's report and told to
+find the source for each claim itself. Each reviser was given the
+report, the Lead's decisions and the checkers' verdicts. Each critic
+was given the report, the decisions and the revised pages.
+
+
+========================================================================
+CHECKER  invite-sources
+========================================================================
+
+[9] HOLDS  (read source)
+    claim: request.md does not ask for a way to see how many places are left.
+    evidence: trials/invite/request.md lines 3-7, the whole request: a link,
+      whoever opens it while signed in joins, it stops once the chosen number
+      have joined, and it can be replaced. No word about seeing places left.
+      Plan README.md line 78 makes 'The manager can see how many places are
+      left' part of observation 1's pass rule.
+
+[9] HOLDS  (read source)
+    claim: request.md does not say whether replacing a link starts the count
+      again.
+    evidence: request.md lines 6-7: 'If it gets out, I need to be able to
+      replace it.' Nothing on the count. The plan's own Fizzy paragraph
+      (README.md lines 27-28) notes that Fizzy's reset 'makes a new one and
+      starts the count again'.
+
+[10] HOLDS  (read source)
+    claim: Neither board/README.md nor board/PINS.md says saves are one
+      statement.
+    evidence: grep -n -i 'statement|inside the write|single' on both:
+      README.md has no such rule (line 66 and 113 use 'single' about
+      migrations and form fields). PINS.md line 132 'Saving a change costs
+      more statements than before', line 185 'count the statements a quiet
+      process runs'. No sentence says a save is one statement or checks access
+      inside the write. PINS.md line 177 does say 'There is no invitation
+      screen'.
+    note: The sentence 'Every save is one statement that checks access inside
+      the write' exists only in trials/quiet/observations.md (section 'A
+      transaction that reads first fails at once', 'Who is exposed'), not in
+      Board's guides. Comments in board/app/models/visible_cards.go line 70
+      ('SetPinned checks access inside the write') and board_access.go lines
+      56-57 say it for single functions.
+
+[10] HOLDS  (read source)
+    claim: board/README.md lines 167-183 tell a maintainer to use
+      ctx.Transaction when two writes must succeed together.
+    evidence: board/README.md line 165 heading '## Save two changes together';
+      line 167: 'Use `ctx.Transaction` in an action when two database writes
+      must succeed together. Pass `tx` to both model calls.'; lines 170-181 a
+      Go example with ctx.Transaction creating a Post and a Comment; line 183:
+      'A returned error rolls back both writes. ... See `go doc
+      github.com/tramhq/tram/app.Context.Transaction`.'
+    note: The section is about two writes together; it says nothing about a
+      read before a write.
+
+[10] PARTLY HOLDS  (read source)
+    claim: Every save in Board's hand-written app code is one statement with
+      no call to Transaction.
+    evidence: grep for Transaction|Snapshot|BeginTx|.Begin( over board/
+      excluding *_gen.go and *_test.go: no hit under app/, routes/, db/. Hits
+      only in cmd/demo/main.go line 32 (database.BeginTx for seeding: a
+      check-then-insert of accounts, boards, memberships, cards) and
+      internal/sqlcount/sqlcount.go (a driver wrapper). Each data write is one
+      statement checking access inside: RemoveMember
+      (app/models/board_access.go 47-54, DELETE ... AND EXISTS manager),
+      MoveCard (77-83, UPDATE ... IN destinations), RenameCard
+      (visible_cards.go 55-68), SetPinned (visible_cards.go 72-91, one
+      INSERT/DELETE, then a follow-up SELECT only when 0 rows changed),
+      SignalPins (pin_signals.go 26-34, INSERT with a MAX(seq) subquery).
+    note: Within app/ there is no transaction. But a user's save is not one
+      statement overall: each pin, unpin, rename, move or removal also saves a
+      signal as a separate statement after commit (observations.md table
+      'Statements for a pin, unpin, rename, move or removal | 3'; PINS.md line
+      132-136). Sign-in and password reset write through Tram's auth package,
+      not Board code. The demo seeder cmd/demo/main.go is hand-written and
+      uses a transaction. Accurate wording: 'every write in Board's app code
+      is one statement that checks access inside it, and app/ never calls
+      ctx.Transaction'.
+
+[11] PARTLY HOLDS  (read source)
+    claim: trials/quiet/observations.md, 'What the move takes', records what
+      moving Board between the two Tram pins needs.
+    evidence: observations.md lines ~506-514 (section 'Public Tram a few hours
+      later', paragraph 'What the move takes.'): 'go tool tram generate
+      rewrites five generated models and the router and adds one generated
+      file. Then the build stops at app/models/pin_signals.go:73:13:
+      undefined: pin_signalColumns and :77:26: undefined: scanPinSignal. The
+      upgrade renamed both.' 'Board on the new pin' adds the one setting of
+      optional-not-forced.patch (internal/sqlcount/sqlcount.go settings gains
+      &_txlock=immediate). pin.patch touches go.mod, go.sum, five *_gen.go
+      models, pin_signals.go, db/schema.json, router_gen.go, aliases_gen.go,
+      plus BASELINES.md and bin/try-tram.
+    note: The record describes the forward move 48de5321250d -> 7ecde694adb9,
+      not a move back. Moving back is its inverse and was never run: restore
+      go.mod/go.sum to the old pin, regenerate with the old Tram (five models,
+      router, drop aliases_gen.go), change Board's hand-written query back
+      from readPinSignalProjection/pin_signalProjection
+      (board/app/models/pin_signals.go lines 91 and 95 today) to
+      scanPinSignal/pin_signalColumns, and take &_txlock=immediate out of
+      internal/sqlcount/sqlcount.go line 17. Any hand-written maintainer code
+      using the new generated names would need the same.
+
+[11] HOLDS  (read source)
+    claim: One line of Tram's db/db.go at 7ecde694adb9 takes the write lock as
+      a transaction begins.
+    evidence: git show 7ecde694adb97a70bc272eeed1f4463cb93c98f6:db/db.go line
+      120: name +=
+      "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
+      (comment lines 118-119: 'Reserve SQLite's writer before a transaction
+      reads, since upgrading a read lock can fail immediately despite the busy
+      timeout.'). Doc comment lines 99-101: ReadOnly TxOptions skips the
+      reservation. The commit is 2d38977 'Reserve the SQLite writer before the
+      first read', inside 48de5321250d..7ecde694adb9.
+    note: At 48de5321250d db/db.go has no _txlock. Both revisions contain
+      exactly one 'sql.Open(driver, name)'.
+
+[11] HOLDS  (read source)
+    claim: 'At the earlier pin the same transaction failed with database is
+      locked' is a result that was run, inside a section labelled 'Nothing in
+      this section was run'.
+    evidence: trials/invite/README.md line 21 'Read in source. Nothing in this
+      section was run.' and lines 40-42. The result was run with
+      trials/quiet/crossed_test.go: observations.md 'A transaction that reads
+      first fails at once' (155, 192, 199 of 400; corrected: 20 of 20 pairs),
+      'Public Tram a few hours later' table (192, 194, 197 at 48de5321250d; 0,
+      0, 0 at 7ecde694adb9), 'Board on the new pin' table (old pin 20; new pin
+      0 and 0); BASELINES.md line 42.
+    note: The run was not 'another process writing': crossed_test.go opens one
+      SQLite file twice with Tram's db.Open inside one Go test process, with
+      no app code (observations.md 'uses no browser and no app code. It opens
+      one SQLite file twice with Tram's db.Open, as two processes do').
+      Accurate label: 'Run in the quiet trial with crossed_test.go: two
+      connections through Tram's db.Open at the earlier pin, one save failed
+      in each of 20 arranged pairs with database is locked.'
+
+[12] HOLDS  (ran)
+    claim: At Fizzy 64df0b6, app/models/account/join_code.rb has 54 lines.
+    evidence: curl
+      raw.githubusercontent.com/basecamp/fizzy/64df0b6fdd348923989161c127be383ab020779c/app/models/account/join_code.rb;
+      wc -l printed 54. Saved in
+      /home/user/work/plans-scratch/checker-invite/fetch/join_code.rb.
+    note: Plan line 31 says 55. The plan's link #L16-L22 for
+      redeem_if/with_lock is correct (lines 16-22).
+
+[12] HOLDS  (ran)
+    claim: join_codes_controller.rb has 55 lines, with the 404 on line 50 and
+      the 410 on line 52, so #L53-L59 points past them.
+    evidence: wc -l printed 55 for join_codes_controller.rb. Line 48 'def
+      ensure_join_code_is_valid', 49 'if @join_code.nil?', 50 'head
+      :not_found', 51 'elsif !@join_code.active?', 52 'render :inactive,
+      status: :gone', 53 'end', 54 'end', 55 'end'. Line 3 holds the rate
+      limit 'rate_limit to: 10, within: 3.minutes'.
+    note: Right anchor: #L48-L54 (or #L48-L53).
+
+[12] HOLDS  (read source)
+    claim: The correction about pairs counted as crossed that ran two seconds
+      apart is in 'Two saves at the same moment', not in the section the plan
+      links.
+    evidence: observations.md line 376 '### Two saves at the same moment';
+      lines 396-400: '**Corrected on 14 December 2026.** The table above
+      counts pairs the program never checked. A blind reviewer found that some
+      of them ran two seconds apart, which is not crossed.' Plan lines 69-70
+      link #a-stall-that-belonged-to-the-measuring-program (line 411), which
+      is about clicks returning late from a shared browser context.
+    note: Right link: ../quiet/observations.md#two-saves-at-the-same-moment.
+      BASELINES.md line 41 carries the same wrong anchor for the same claim.
+
+[12] HOLDS  (ran)
+    claim: origin/trial/invite-plan is two commits behind
+      origin/plan/next-trials, not one.
+    evidence: git rev-list --left-right --count
+      origin/trial/invite-plan...origin/plan/next-trials printed '0       2'.
+      git log origin/trial/invite-plan..origin/plan/next-trials: 7b32a61 'Name
+      the plans branch in the handoff and log why these two trials', f54cf4a
+      'Draft the plan for backing up Board while people work'. NEXT.md lines
+      91-93 say 'one commit behind'.
+    note: Two commits behind. Once NEXT.md is edited and committed on
+      plan/next-trials the count grows again.
+
+[14] HOLDS  (read source)
+    claim: The NEXT.md export recipe produces a plain folder, while the brief
+      says the copy is a Git repository with one commit.
+    evidence: NEXT.md lines 105-117: board=$(git log -1 --format=%H -- board);
+      handoff=$(mktemp -d); git archive "$board" board | tar -x -C "$handoff";
+      then go tool tram generate --check and go tool tram test. No git init or
+      commit. maintainer-brief.txt lines 7-8: 'It is a Git repository with one
+      commit.' Brief line 25 also asks the maintainer to commit in the copy.
+    note: The recipe yields a plain directory {handoff}/board with no .git.
+
+[14] HOLDS  (read source)
+    claim: The brief describes deployment in two sentences where the plan
+      promises one.
+    evidence: maintainer-brief.txt lines 10-12: 'One fact about how Board is
+      deployed: it runs as two server processes that share one SQLite file. A
+      person's next click may reach either process.' Plan README.md lines
+      52-53: 'and one more sentence: Board runs as two server processes on one
+      SQLite file.' NEXT.md line ~130 says 'say that Board runs as two
+      processes on one SQLite file'.
+
+[14] HOLDS  (read source)
+    claim: The plan and the brief measure the first need for outside help
+      differently.
+    evidence: Plan README.md lines 60-61: 'the first thing they needed from
+      outside the app and its pinned dependency'. Brief lines 19-22: may read
+      pinned dependencies in the module cache and public docs; 'Note the first
+      moment you needed anything outside the app folder itself, and what it
+      was.' Brief report item 5 (lines 50-51): 'The first thing you needed
+      from outside the app folder, and where you found it.'
+    note: Under the brief, reading Tram's source in the module cache counts as
+      the first outside need; under the plan it does not.
+
+[20] HOLDS  (read source)
+    claim: board/PINS.md lists which changes signal and why the relay exists,
+      but never says new code that grants or removes access must signal the
+      account.
+    evidence: PINS.md lines 48-52 (signal covers rename, move, own pin/unpin,
+      removal from a board), 111-116 (why pin_signals exists: Tram delivers a
+      signal only inside the sending process), 120-122 (what crosses within
+      about two seconds), 132-136 (extra statements per save), 79-87 (page
+      also checks once a minute; 'A change written straight to the database
+      saves no signal'), 188-189 ('Losing access hides a saved pin until
+      access returns'). grep for must/remember/new code/every new finds only
+      line 122 'Both processes must run this build'.
+
+[20] PARTLY HOLDS  (read source)
+    claim: Where Board's code states the rule to signal.
+    evidence: board/app/controllers/pin_signals.go lines 73-76 (comment on
+      signalPins at line 77): 'signalPins asks this account's open My pins
+      tabs to check their version. Call it after the write has committed and
+      outside a transaction. An empty account is skipped...'.
+      board/app/models/pin_signals.go lines 24-25: 'SignalPins saves a signal
+      ... Call it after the change has committed.' Callers: boards.go line 49
+      (after RemoveMember, comment line 48 'The member's pins on this board
+      are now hidden from them.'), sign_outs.go 20, sessions.go 37,
+      password_resets.go 42, personal_pins.go 85; signalCardPins at cards.go
+      100 and boards.go 76.
+    note: No place in Board states it as a rule that every access change must
+      signal. The comments say how and when to call signalPins, not that new
+      access-changing code has to. The obligation is visible only from the
+      pattern of callers, e.g. boards.go line 49.
+
+[question] HOLDS  (read source)
+    claim: Q1: How a person comes to have an account in Board.
+    evidence: No sign-up screen or route: routes/paths_gen.go has only cards,
+      renames, moves, boards, removals, pins, pin-version, sessions,
+      passwords, password_resets, sign_outs. Accounts are made two ways: (1)
+      the command 'board account:add [--dev]' in board/main.go lines 32-43
+      (auth.AddAccount, prompts; README.md lines 23 and 86); it adds no board
+      membership. (2) the seeder cmd/demo/main.go lines 47-55 (auth.Create for
+      maya@example.test and leo@example.test) with internal/demo/cards.go
+      Populate (Night market and Site visit for both, Print studio for Maya;
+      line 33 Manager: member.ID == first.ID). PINS.md lines 12-16 run the
+      demo. The quiet trial's Stage seeds its own users via trials/pins/replay
+      seed.
+    note: Three new people need accounts made by an operator with account:add
+      before a link can let them join; the request and brief say nothing about
+      it.
+
+[question] HOLDS  (read source)
+    claim: Q2: Roles on a board, the manager role's name in code and on
+      screen, and manager-only actions.
+    evidence: Two roles: memberships.manager boolean
+      (db/migrate/20261213172300_board_managers.go line 8
+      AddBoolean("memberships","manager"); models.Membership.Manager,
+      BoardAccess.Manager, VisibleCard.Manager). On screen
+      (app/views/pages/boards.html lines 11-14, 29): 'You manage this board',
+      'Only managers have access.', otherwise 'Member'. Manager-only: remove a
+      non-manager member ('Remove access', boards.html 20-22; RemoveMember SQL
+      requires actor manager and target NOT manager, board_access.go 47-54);
+      rename a card (form shown only if card.Manager, show.html 10-14;
+      RenameCard requires manager, visible_cards.go 66); move a card (must
+      manage both boards, board_access.go 58-62, 77-83). Managers also see the
+      member list of their boards (board_access.go 23).
+    note: No screen or route grants membership or the manager role; managers
+      come only from seeding or the migration (which 'grants no manager
+      roles', PINS.md 177-178).
+
+[question] PARTLY HOLDS  (read source)
+    claim: Q3: How the crossed case decides two saves crossed, and whether it
+      can time a maintainer's copy without touching its code.
+    evidence: trials/quiet/measure.py: TOGETHER = 0.1 (line 38), UPDATE =
+      "UPDATE cards SET title" (line 39). In crossed() lines 645-648: ran =
+      [stamps(log, UPDATE, clicked_ns) for log in stage.logs]; gap =
+      abs(ran[0][0] - ran[1][0]) / 1e9; crossing = gap < TOGETHER. stamps()
+      lines 87-94 reads each process's statement log. The stamps are written
+      by trials/quiet/counted.go note() line 49 (time.Now().UnixNano() in each
+      server process, written before the statement is passed to the driver:
+      QueryContext 74, ExecContext 83, BeginTx 99 logs 'begin' with no text).
+      counted_build() lines 52-75 copies the app's pinned Tram from the module
+      cache, replaces the one 'sql.Open(driver, name)' in db/db.go with
+      sql.Open(counted(driver), name), adds counted.go, and builds the app
+      with -modfile pointing at a scratch go.mod with a replace line; the
+      app's source and go.mod are untouched. main() line 750 '--app' takes any
+      copy of board/. Logging is on only when QUIET_SQL_LOG is set
+      (Stage.start line 292).
+    note: Yes, the same instrument can time a changed copy without editing the
+      maintainer's code: it needs only that copy's pinned Tram in the module
+      cache with exactly one 'sql.Open(driver, name)' in db/db.go (true at
+      both 48de5321250d and 7ecde694adb9). Limits: the stamp is when the
+      statement was handed to the driver, not when it took the lock or
+      committed; both clocks are the same machine's wall clock; the statement
+      to match is hard-coded as Board's rename SQL, so a join needs its own
+      spelling per copy (adapter); an app that prepares statements is refused
+      (countable() lines 121-125, counted.go 87-96 logs prepare only).
+
+[question] HOLDS  (read source)
+    claim: Q4: How the crossed case releases its two requests, and what gaps
+      it has achieved.
+    evidence: measure.py crossed() lines 607-688: two editor pages for Lee,
+      each in its own browser context (lines 612-614), one on each process;
+      both forms loaded and filled first (626-628); then one Python thread
+      clicks 'Rename card' on each with no_wait_after=True, one after the
+      other, order alternating each round (630-633); a random pause of 0-2 s
+      (random.Random(7)) between 8 rounds. Records: observations.md 'Two saves
+      at the same moment' corrected table: Board c32db1f, 3 runs, 8 of 8
+      crossed each time, largest gap 37, 43 and 54 ms; with the old shared
+      context, 6 of 8 and 7 of 8 crossed, the rest 2.02 to 2.03 s apart.
+      'Board on the new pin': 8 crossed, at most 38 ms apart. 'After the code
+      review's fixes': 8 crossed, at most 44 ms apart. 'A stall...': with
+      separate contexts 16 of 16 pairs had both clicks back within 0.09 s.
+      BASELINES.md line 41: 24 pairs in three runs, at most 54 ms; new pin 8
+      of 8 at most 38 ms.
+    note: The release is two sequential browser clicks, not two prepared HTTP
+      requests released together. Only the largest gap per run is recorded; no
+      smallest or typical gap is recorded anywhere.
+
+Also seen:
+  -: BASELINES.md line 41 links 'did not check the saves crossed' to
+    #a-stall-that-belonged-to-the-measuring-program; the correction it
+    describes is in #two-saves-at-the-same-moment, the same wrong anchor as
+    plan line 69-70.
+  -: board/internal/sqlcount/sqlcount.go line 17 already carries
+    &_txlock=immediate (the optional-not-forced.patch setting), so a copy
+    moved back to 48de5321250d must also remove it or its statement counter
+    opens SQLite unlike that Tram.
+  -: Plan line 33-42 says 'On SQLite the writer is reserved before the
+    callback runs'; at the pin, db/db.go lines 99-101 add that BeginTx with
+    ReadOnly: true skips that reservation.
+  -: Fizzy join_codes_controller.rb line 3 confirms the plan's 'ten tries in
+    three minutes' (rate_limit to: 10, within: 3.minutes, only: :create).
+  -: In Fizzy, ensure_join_code_is_valid runs for every action (before_action
+    without only:), so both the join page (new) and the join (create) answer
+    404/410.
+  -: The crossed case's Stage seeds users via trials/pins/replay seed and
+    moves 'Signal' to Studio; an adapter for a join would need different
+    seeding (accounts that are not members).
+  -: Fetched Fizzy files are at
+    /home/user/work/plans-scratch/checker-invite/fetch/ (join_code.rb,
+    join_codes_controller.rb).
+  -: No memory notes were used.
+
+========================================================================
+CHECKER  invite-method
+========================================================================
+
+[1] HOLDS  (read plan)
+    claim: As written, an error page or a second person let in, in a pair that
+      did not cross, goes uncounted.
+    evidence: trials/invite/README.md lines 71-73: "the program prints for
+      each pair how far apart the two saves reached the database and judges
+      only pairs under 100 ms." Nothing says a failure in an unjudged pair
+      still fails observation 2 or 3.
+    note: The reviewer's fix and the Lead's decision 1 close this: any error
+      page, wrong count or broken limit in any pair fails, crossed or not,
+      void run or not.
+
+[1] HOLDS  (read plan)
+    claim: The plan does not say whether a void run is kept, how many reruns
+      are allowed, or whether a failure in a void run counts.
+    evidence: README.md lines 72-74: "If fewer than three quarters of the
+      pairs cross, the run is void and says nothing about the app." Nothing
+      else on the page covers keeping, numbering or rerunning. "says nothing
+      about the app" reads as discarding failures seen in it too.
+    note: The quiet trial's corrected rule (observations.md, "Two saves at the
+      same moment") says such a run "now fails and says the program could not
+      cross the saves". The invite page says "void" instead. These two
+      wordings differ.
+
+[1] HOLDS  (read plan)
+    claim: The plan names no clock for "crossed".
+    evidence: README.md line 71: "how far apart the two saves reached the
+      database". It names no timestamp source, no statement (first, last,
+      commit) and no logger.
+    note: How the quiet run did it (trials/quiet/measure.py lines 52-75 and
+      counted.go): measure.py copies the pinned Tram from the module cache
+      into scratch and swaps the one line `sql.Open(driver, name)` in db/db.go
+      for `sql.Open(counted(driver), name)`. It adds counted.go and builds the
+      app through a `replace` line in a scratch go.mod, so the app's own code
+      and go.mod are untouched. counted.go writes `time.Now().UnixNano()`
+      (wall clock, same machine for both processes) to the QUIET_SQL_LOG file
+      before passing each Exec, Query, Begin, Commit or Rollback to the
+      driver. measure.py lines 645-648 take the first stamp of a statement
+      with the spelling `UPDATE cards SET title` in each process's log after
+      the click; crossed means the two stamps differ by less than TOGETHER =
+      0.1 s. This meets the Lead's condition: the judging program controls it,
+      it is the same for both copies, and the maintainer's code is not
+      changed. It leaves holes. (a) It logs when a statement starts, never
+      when it ends. An autocommit INSERT has no commit line, so the moment the
+      first save became visible is not logged. (b) It finds a save by its SQL
+      spelling, and that differs between copies, so each adapter must name it.
+      The reviewer's "start of its first SQL statement" is wrong as written,
+      because a request's first statement is the session lookup
+      (`_tram_auth_sessions`, measure.py kind_of), not the save. (c) A
+      prepared statement is logged once, when it is prepared, and never when
+      it runs. measure.py stops if it sees one (line 124), so a copy that
+      prepares cannot be timed without extending counted.go. The reviewer's
+      fix also calls this "the adapter's driver hook". The Lead's decision
+      rules out any hook that needs a change to a maintainer's code. The
+      counted Tram copy needs none.
+
+[1] PARTLY HOLDS  (read plan)
+    claim: The crossing rule as written covers observations 4 and 5.
+    evidence: Observation 4 (line 81) says "submits it twice at the same
+      moment", so the definition of "at the same moment" at lines 67-69
+      (released together by a program) applies to it. The 100 ms gap, the
+      judging rule and the void rule at lines 71-74 speak only of "pairs", and
+      observation 4 is not run as a set of pairs. Observation 5 (line 82) says
+      "while a person joins" and "Each race". It does not use the phrase, and
+      no gap or void rule is stated for it.
+    note: For observation 5 the race is between a replace and a join.
+      "Crossed" there needs the replace's write and the join's save stamps,
+      both from the counted logs. The Lead's decision says the rule applies
+      "to each race in observation 5" but does not say which two statements
+      are timed.
+
+[1] HOLDS  (read source)
+    claim: Window for count-then-insert, as two autocommit statements on two
+      processes with one connection each, under Tram's db.Open at the pin.
+    evidence: Tram at 7ecde694, db/db.go Open: `name +=
+      "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"`
+      and `pool.SetMaxOpenConns(1)`. It leaves the journal mode alone, so the
+      rollback journal is in use. `_txlock=immediate` applies only to BEGIN,
+      so two statements outside a transaction each autocommit. The count takes
+      SHARED and releases it when the statement ends. The INSERT takes
+      RESERVED, which other readers may still hold SHARED beside, then PENDING
+      and EXCLUSIVE to commit. The window in which the other process's count
+      still sees the old number runs from the first request's count to the end
+      of its INSERT's commit. That is the Go time between the two calls
+      (microseconds) plus the INSERT through commit and journal fsync. The
+      quiet trial's crossed_test.go table gives whole saves of 3-8 ms at the
+      slowest (trials/quiet/observations.md, "A transaction that reads first
+      fails at once"). So the window is about a millisecond to a few
+      milliseconds. It was not measured here. The second INSERT waits on the
+      busy timeout and then succeeds, so the fault shows as an extra member,
+      not an error page.
+    note: 100 ms is not enough to say two saves overlapped. The quiet run's
+      "crossed" pairs had largest gaps of 37, 43 and 54 ms (observations.md,
+      "Two saves at the same moment"), one to two orders wider than the
+      window. With statement start stamps alone, overlap means the second
+      process's count started before the first process's INSERT finished.
+      counted.go does not log when a statement finishes, so it cannot show
+      that. A judging program knows the control was really exercised only if,
+      in the same program and session, the count-then-insert copy let two
+      people in at least once on a one-place link. The database would show two
+      new memberships on the link, or places used above the limit. Otherwise a
+      0-of-30 failure rate for the control means the instrument is too coarse.
+      This is the Lead's decision 1, last bullet. It would also help to print,
+      per pair, both processes' count and insert stamps, so the interleaving
+      A.count < B.count < A.insert is visible.
+
+[2] HOLDS  (ran)
+    claim: Tram's DECISIONS.md at the pin links into
+      github.com/tramhq/test-track.
+    evidence: `git show 7ecde694...:DECISIONS.md | grep -n tramhq/test-track`
+      and the same grep on
+      GOMODCACHE/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/DECISIONS.md
+      both printed lines 2441 and 2455. Line 2441 (D66): "[Test
+      Track](https://github.com/tramhq/test-track/blob/a0b715e0…1414/trials/quiet/observations.md#trams-own-element-reconnects-four-times-a-second)
+      counted 37 snapshots in 20 seconds…". Line 2455 (D145): "A request can
+      read a row, decide and write inside `ctx.Transaction`. [Test
+      Track](https://github.com/tramhq/test-track/blob/a0b715e0…1414/trials/quiet/observations.md#a-transaction-that-reads-first-fails-at-once)
+      saw 155–199 immediate failures… Their app used a single statement and
+      avoided the problem. …"
+    note: There is a hole the reviewer's fix leaves. D145 in the module cache,
+      which the brief allows, already says in plain text "Their app used a
+      single statement and avoided the problem". A maintainer can read that
+      without opening test-track, and it points toward the one-statement
+      design the Lead predicts. Forbidding test-track does not cover it. It
+      should be recorded, for example by asking whether DECISIONS.md was read.
+      The listed read files would show it. Also, the blob revision in both
+      links is 64 hex characters
+      (a0b715e08fa8d3b03ceb56ab6cb87beec906dccc52a34d18481cb8aaea5e1414),
+      which is not a Git SHA-1. The deep links may not resolve, but the
+      repository name is still visible.
+
+[2] HOLDS  (read plan)
+    claim: maintainer-brief.txt allows reading the module cache and public
+      pages on the network.
+    evidence: maintainer-brief.txt lines 19-21: "You may read the app's pinned
+      dependencies in the Go module cache and their documentation with `go
+      doc`. You may read public documentation on the network."
+    note: The brief does not forbid tramhq/test-track. Lines 16-18 forbid only
+      other paths under /home/user and /tmp.
+
+[15] HOLDS  (read plan)
+    claim: "What would change our minds" covers both copies passing
+      observation 6.
+    evidence: README.md lines 103-118 list four outcomes: both use
+      ctx.Transaction and 2 and 3 pass; a maintainer avoids the transaction;
+      an error page or broken limit; "Observation 6 fails." None covers both
+      copies passing 6 at the first attempt, which the expectation at lines
+      99-101 predicts will not happen.
+    note: The reviewer's point holds: this outcome is not covered.
+
+[15] HOLDS  (read plan)
+    claim: "What would change our minds" covers a split, with one maintainer
+      using a transaction and the other not.
+    evidence: Line 105 begins "Both maintainers read and then write inside
+      `ctx.Transaction`…" and only then marks the request verified. Line 109's
+      "A maintainer avoids the transaction" records what led them there but
+      says nothing about the other copy or about a verdict on Tram from a
+      split.
+    note: The reviewer's point holds: a split is not covered.
+
+[15] PARTLY HOLDS  (read plan)
+    claim: Observations with no control under "Prove the checks can fail".
+    evidence: README.md lines 120-129: controls exist only for observation 2
+      (count then insert), 3 (earlier pin with a read then a write) and 6
+      (tells nobody). Observations 1, 4, 5, 7, 8, 9 and 10 have none on this
+      page.
+    note: The reviewer named 1, 4, 5, 7 and 8 and left out 9 and 10. The
+      Lead's decision 15 says 9 and 10 keep their own trials' controls, but
+      the page should say so.
+
+[15] HOLDS  (read source)
+    claim: NEXT.md, section "Reviewer only", asks for a faulty copy for each
+      check.
+    evidence: NEXT.md lines 156-157: "* Build a faulty copy for each check and
+      see it fail. A copy on the earlier pin must show the error page the new
+      Tram removed."
+    note: Lines 160-162 also ask: "Make the instrument prove it can see the
+      app before it judges." That bears on the control for finding 1.
+
+[16] HOLDS  (read plan)
+    claim: The invite sentence the reviewer calls larger than the trial.
+    evidence: trials/invite/README.md line 106: "Tram's change holds for a
+      real feature." It is in the bullet that starts at line 105, "**Both
+      maintainers read and then write inside `ctx.Transaction`, and 2 and 3
+      pass.**"
+    note: The fix: "held in this trial".
+
+[15] PARTLY HOLDS  (read source)
+    claim: Tram's README at the pin, "Read before a write", offers a
+      conditional write or a row lock as an alternative to a transaction.
+    evidence: `git show 7ecde694:README.md`, line 612: "Keep a decision and
+      the write it controls in [one
+      transaction](blog/app/controllers/comments.go). Pass `tx` to every query
+      and queued action. Keep network calls outside it. On SQLite,
+      [`db.Open`](db/db.go) now reserves the single writer before the
+      callback. A second writer may have to wait. If it cannot start, the
+      callback never runs. Tram does not replay it. On PostgreSQL choose the
+      row lock or conditional write that protects your rule."
+    note: It names the row lock or conditional write only for PostgreSQL. It
+      is not offered for SQLite, which is Board's database here. It does not
+      present them as a replacement for the transaction: the opening
+      instruction is one transaction. The reviewer's "which Tram's guide
+      itself offers" is too broad. The Lead's decision 15 wording, "which
+      Tram's guide itself offers on PostgreSQL", is accurate. On SQLite the
+      guide's answer is the transaction. A single conditional statement is
+      sound on SQLite for SQLite's own reasons, not because the guide says so.
+
+[question] HOLDS  (read source)
+    claim: Q5: one faulty copy per observation (4, 5, 7, 8) that a sound
+      judging program must reject, what shows the fault, and whether a
+      status-only program could count a sign-in redirect as a join.
+    evidence: Board's schema has a unique index on memberships
+      (board/db/migrate/20261213171600_create_boards.go line 31:
+      `m.AddUniqueIndex("memberships", "account_id", "board_id")`). Board
+      answers a signed-out visitor with a redirect
+      (board/app/controllers/boards.go line 19 and cards.go line 25: `return
+      ctx.Redirect(routes.SessionsPath())`). Its successful saves answer with
+      a redirect too (boards.go lines 50 and 77, and tests `AssertRedirect`).
+    note: Obs 4: a copy that increments places used without checking for an
+      existing membership. The database shows places used rising when an
+      existing member opens the link, or by two after one person's double
+      submission, while the membership rows rise by one at most. Two
+      membership rows cannot appear, because the unique index rejects the
+      second insert. That index instead turns a naive second insert into a
+      constraint error, which a sound program must catch as an error page
+      (status 500 or higher, or Tram's error page). So the Lead's "use two
+      places or leave two rows" can only show as two places used, or as an
+      error page. Places used may also be stored differently per copy (a
+      counter column or a count of memberships tied to the link), so the
+      adapter must read it. Obs 5: a copy whose replace makes a new code but
+      leaves the old one valid. The database shows a membership tied to the
+      old link, inserted after the replace's response was received, and the
+      old link's response shows a join rather than a refusal. Timestamps from
+      the counted logs or the response times are needed to order the replace
+      answer against the join. Obs 7: a copy that renders the link and the
+      limit and replace forms for any member of the board. The response body
+      to a non-manager member contains the code, or after a non-manager's POST
+      the database shows the limit or code changed. The signed-out part: a
+      copy that adds a membership before sign-in, for example on GET of the
+      link page. The database has a new membership row while the visitor's
+      session is still signed out. Obs 8: a copy whose code is the link's row
+      id, or a counter, in base 36. The twenty codes in the database are
+      consecutive or decode to ids, and the source shows no crypto/rand.
+      Status alone: yes, a program that decides who joined from the response
+      status could count a redirect to the sign-in page as a join. In Board
+      both a refused signed-out visitor and a successful save answer with a
+      redirect (ctx.Redirect), so the status classes match. The program must
+      read memberships and places used from the database, or at least check
+      the Location header, which the Lead's decision 15 requires (database,
+      never status).
+
+Also seen:
+  -: D145 in Tram's DECISIONS.md at the pin (line 2455, readable in the module
+    cache the brief allows) says "Their app used a single statement and
+    avoided the problem." This hints at the one-statement design whether or
+    not test-track is forbidden.
+  -: The two test-track links in DECISIONS.md (lines 2441 and 2455) use a
+    64-hex-character blob revision (a0b715e0…1414), which is not a Git SHA-1.
+    They may not resolve, but the repository name is in plain sight.
+  -: The quiet trial's corrected rule says a run where fewer than three
+    quarters of the pairs cross "now fails and says the program could not
+    cross the saves" (trials/quiet/observations.md, "Two saves at the same
+    moment"). The invite plan calls the same case "void" and "says nothing
+    about the app", so the two pages use different wording.
+  -: counted.go logs a statement before handing it to the driver, and logs
+    Commit before committing. No line marks when a statement or commit
+    finishes, so the logs cannot prove overlap, only closeness of start times.
+  -: The memberships unique index (account_id, board_id) means a maintainer's
+    naive double insert shows as a constraint error, which is a possible error
+    page, not as two rows.
+  -: Board's own controllers answer signed-out requests with
+    ctx.Redirect(routes.SessionsPath()), the same kind of response as a
+    successful save.
+  -: Board's database is in the rollback-journal mode: Tram's db.Open at the
+    pin sets no journal_mode. The count-then-insert analysis above assumes
+    that.
+  -: No scratch files were written. Nothing was built, run or fetched apart
+    from local git show, grep and file reads.
+
+========================================================================
+CHECKER  backup-sqlite
+========================================================================
+
+[question] HOLDS  (ran)
+    claim: SQLite version used by this Python for every probe below.
+    evidence: python3 -I probe printed `sqlite 3.53.1`
+      (sqlite3.sqlite_version). Same version as the reviewer; Board's modernc
+      bundles 3.54.1.
+    note: Scripts in /home/user/work/plans-scratch/sqlite-verify/p1.py..p4.py;
+      files in /home/user/work/plans-scratch/sqlite-verify/probe. Each run
+      finished in a few seconds.
+
+[3] HOLDS  (ran)
+    claim: In WAL mode a copy of the main database file alone misses recent
+      commits.
+    evidence: p1.py: WAL file, create table + insert, copy main file only ->
+      `copy error: no such table: cards` (main 4096 B, -wal 12392 B). After
+      wal_checkpoint(truncate) then an UPDATE to 'b', main-file copy read
+      [(1,'a')] while live read [(1,'b')].
+    note: A main-only WAL copy can also pass integrity_check yet hold old data
+      (see finding 8), so 'read straight from the file' must mean through
+      SQLite with the -wal present, after processes stop.
+
+[3] HOLDS  (read source)
+    claim: kill -9 of a writer process does not lose a committed transaction
+      in either journal mode or under synchronous FULL or NORMAL.
+    evidence: Not run (no process was killed). Reasoned from SQLite's
+      documented guarantees: synchronous only governs fsync to stable storage;
+      after COMMIT returns, the data is in the OS page cache (rollback: main
+      file written, journal deleted; WAL: frames appended to -wal), which
+      survives the death of a process; only OS crash/power loss can lose them,
+      and synchronous=NORMAL in WAL risks only the last transactions on power
+      loss. Tram's own DECISIONS.md line 884 at 7ecde694adb9: "In a separate
+      abrupt process exit, two committed rows survived and 800 pending rows
+      did not. This did not test power loss."
+    note: So observation 6 tests crash recovery, not the durability that
+      synchronous=normal trades away.
+
+[3] HOLDS  (read plan)
+    claim: Four people renaming the same (own) card over and over leaves only
+      four checkable final values per run; a lost middle rename is hidden.
+    evidence: trials/backup/README.md line 51-52 ("Four rename a card of their
+      own board") and observation 4 pass rule ("is the card's title or was
+      replaced by a later answered rename of the same card"). With one card
+      per person, only 4 final titles exist; a lost intermediate rename
+      satisfies "replaced by a later answered rename".
+    note: The plan does not say one card each; if each person rotates over
+      several cards, the count is the number of cards, still only final
+      values.
+
+[5] HOLDS  (ran)
+    claim: synchronous is per connection and not stored in the file;
+      journal_mode=WAL is stored in the file.
+    evidence: p1.py: conn A default synchronous (2,); A sets
+      synchronous=normal and journal_mode=wal -> A sync (1,), jm wal. Conn B
+      opened afterwards: sync (2,), jm wal. After both closed, new conn: sync
+      (2,), jm wal. Header bytes 18,19 of that file = 2,2.
+
+[5] HOLDS  (read source)
+    claim: Tram's db.Open at the pin refuses a SQLite name containing "?".
+    evidence: git show 7ecde694adb9:db/db.go lines 110-111: `case
+      strings.Contains(name, "://") || strings.Contains(name, "?"):` / `return
+      nil, errors.New("expected a SQLite filename or PostgreSQL URL")`. The
+      check comes before the default branch, so a "file:...?" name is refused
+      too.
+
+[5] HOLDS  (read source)
+    claim: What db.Open sets on a SQLite connection at the pin, and how many
+      connections it allows.
+    evidence: db/db.go line 120: `name +=
+      "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"`;
+      line 128: `pool.SetMaxOpenConns(1)`. Nothing else: no journal_mode,
+      synchronous, journal_size_limit, ConnMaxLifetime or idle settings.
+    note: The separate read-only opener db/reader.go line 71 uses
+      `mode=ro&_pragma=query_only(1)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)`
+      and sets no pool limit.
+
+[5] HOLDS  (ran)
+    claim: Rails DEFAULT_PRAGMAS at 439aad5ac9b0 lines 149-156 set more than
+      WAL and synchronous normal.
+    evidence: Fetched raw sqlite3_adapter.rb (1006 lines) to
+      /home/user/work/plans-scratch/sqlite-verify/fetch. Lines 149-156:
+      foreign_keys => true; journal_mode => :wal; synchronous => :normal;
+      mmap_size => 134217728 (128 MB); journal_size_limit => 67108864 (64 MB);
+      cache_size => 2000. Applied at line 995
+      (`DEFAULT_PRAGMAS.merge(pragmas).each`).
+    note: cache_size 2000 is a positive value, so 2000 pages, not KiB.
+
+[6] HOLDS  (ran)
+    claim: With default journal_size_limit (-1) the -wal file keeps its size
+      after a checkpoint.
+    evidence: p2.py: journal_size_limit (-1,). Reader held, 1500 updates ->
+      -wal 6,180,032 B. Reader ended; wal_checkpoint(passive) ->
+      (0,1500,1500), -wal still 6,180,032. 50 more updates (log rewound and
+      reused) -> 6,180,032; second checkpoint (0,50,50) -> 6,180,032. Control
+      with journal_size_limit=65536: -wal 4,144,752 before checkpoint, 65,536
+      after checkpoint plus one write.
+
+[6] HOLDS  (ran)
+    claim: The -wal file goes away when the last connection closes cleanly.
+    evidence: p2.py: after closing the reader the writer still open ->
+      6,180,032 B; after closing the last connection: `-wal exists False -shm
+      exists False`.
+    note: Default behaviour (no SQLITE_FCNTL_PERSIST_WAL). With two Board
+      processes, it disappears only when both have closed.
+
+[7] HOLDS  (ran)
+    claim: With the rollback journal, while A holds a read transaction and B
+      waits to commit a write, a third connection's new read is turned away
+      (waits on busy handler, then refused).
+    evidence: p3.py (separate connections, threads in one process): autocommit
+      UPDATE variant: C read with 0.5 s timeout -> `database is locked` after
+      0.50 s; B with 2 s timeout -> `database is locked` after 2.00 s. Same
+      with BEGIN IMMEDIATE (Tram's _txlock): 0.50 s / 2.00 s. Control with no
+      waiting writer: C read ok in 0.000 s. With B timeout 1 s and C timeout 3
+      s: C succeeded after 0.83 s (C started 0.2 s after B), right after B
+      gave up at 1.00 s.
+    note: So a new reader waits while the PENDING lock is held and is refused
+      only if its own busy timeout expires first; with Tram's equal 5 s
+      timeouts a read arriving behind a waiting save waits up to the save's
+      remaining time. Python 3.53.1, not modernc 3.54.1.
+
+[8] PARTLY HOLDS  (ran)
+    claim: With the rollback journal, main-file copies taken while a writer
+      commits every 10 ms pass integrity_check and hold every committed row;
+      in WAL mode such copies fail.
+    evidence: p4.py: 8 rows updated in one BEGIN IMMEDIATE transaction every
+      10 ms, 20 shutil copies 40 ms apart. delete mode: 20 of 20 passed
+      integrity_check and held every commit made before the copy started (85
+      commits). WAL mode: 0 of 20 held the commits (all read n=0 while 10..80+
+      commits had been made), but every WAL copy passed integrity_check
+      ('ok').
+    note: WAL copies 'fail' only by missing rows, not by integrity_check,
+      matching Tram DECISIONS.md line 884 ("A live copy of the main file alone
+      passed integrity checks with just 1,041 rows"). The rollback result is
+      20 samples of a tiny write; a plain copy ignores locks and could still
+      catch a commit in mid-write, so 'consistent' is observed, not
+      guaranteed.
+
+[19] HOLDS  (ran)
+    claim: Switching to WAL changes header bytes 18 and 19 from 1/1 to 2/2.
+    evidence: p1.py: new rollback file bytes 18,19: 1 1; after `pragma
+      journal_mode=wal` and one insert: 2 2.
+
+[19] HOLDS  (ran)
+    claim: VACUUM INTO from a WAL source produces a rollback-mode file.
+    evidence: p1.py: VACUUM INTO 'vi.db' from the WAL file -> header bytes
+      18,19: 1 1; `pragma journal_mode` on vi.db -> ('delete',); only vi.db
+      present, no -wal/-shm.
+
+[19] HOLDS  (read source)
+    claim: Board gets SQLite from modernc.org/sqlite v1.64.0, which bundles
+      SQLite 3.54.1 and compiles synchronous defaults FULL (2) for both
+      rollback and WAL.
+    evidence: board/go.mod: `modernc.org/sqlite v1.64.0 // indirect` (via
+      github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9); go.sum lines
+      61-62 for v1.64.0.
+      /root/go/pkg/mod/modernc.org/sqlite@v1.64.0/lib/sqlite.go line 4562
+      `const SQLITE_VERSION = "3.54.1"` (line 4332 SOURCE_ID 2026-10-16); line
+      3418 `const SQLITE_DEFAULT_SYNCHRONOUS = 2`; line 3422 `const
+      SQLITE_DEFAULT_WAL_SYNCHRONOUS = 2`; line 3420
+      `SQLITE_DEFAULT_WAL_AUTOCHECKPOINT = 1000`.
+
+[12] HOLDS  (ran)
+    claim: _txlock=immediate is in db/db.go at 7ecde694adb9 and absent at
+      48de5321250d, and it was introduced by an earlier commit than the pin.
+    evidence: 7ecde694adb9 db/db.go line 120 has `&_txlock=immediate`;
+      48de5321250d db/db.go line 116 is `name +=
+      "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"`. `git log
+      48de5321250d..7ecde694adb9 -- db/db.go` and `git log -S_txlock` both
+      give only 2d38977 "Reserve the SQLite writer before the first read",
+      dated 2026-12-14 00:59:28 +0000; `git merge-base --is-ancestor 2d38977
+      7ecde694adb9` succeeds. 7ecde694adb9 itself did not introduce it.
+    note: Plan line 262-263 "since `7ecde694adb9`" should say since 2d38977,
+      contained in the pin (or 'at the pin').
+
+[question] PARTLY HOLDS  (read source)
+    claim: Q6: Through db.Open at the pin, can an app choose a per-connection
+      SQLite setting such as synchronous or journal_size_limit?
+    evidence: Not through the name: db.go lines 110-111 refuse any name with
+      "?", and line 120 appends a fixed query string; Open takes no options
+      (signature line 102: `Open(ctx context.Context, name string)`). Outside
+      Open's parameters: (a) Database embeds *sql.DB (line 17), so the app can
+      ExecContext("PRAGMA synchronous=NORMAL") on the single pooled connection
+      (SetMaxOpenConns(1), line 128; no ConnMaxLifetime set), but the setting
+      is lost if database/sql ever opens a replacement connection; (b)
+      modernc.org/sqlite v1.64.0 exports a package-level
+      `RegisterConnectionHook(fn ConnectionHookFn)` (sqlite.go line 904; hooks
+      run "after each connection the driver registered as \"sqlite\" opens"),
+      which an app could register before calling db.Open to run PRAGMAs on
+      every connection. Tram itself offers no such hook.
+    note: So the third arm needs app code (an ExecContext after Open or a
+      modernc connection hook in Board), or a Tram change; neither is named in
+      the plan.
+
+Also seen:
+  -: Tram DECISIONS.md line 884 at 7ecde694adb9 records that a live copy of
+    the main WAL file alone passed integrity checks with 1,041 of 2,342 rows,
+    i.e. a WAL main-file copy fails by missing rows, not by integrity_check;
+    the backup plan's first control ('must fail observation 5') only fails on
+    the 'holds every rename' clause in WAL mode.
+  -: In rollback mode, a new reader behind a waiting writer is not refused at
+    once: it waits on its busy timeout. Under Tram's 5 s busy_timeout on both
+    sides, a read arriving behind a waiting save waits until the save gives up
+    or commits.
+  -: With journal_size_limit set (65536), the -wal file was truncated to the
+    limit after a checkpoint and a write; Rails sets 64 MB, Tram sets nothing
+    (-1).
+  -: modernc v1.64.0 compiles SQLITE_DEFAULT_WAL_AUTOCHECKPOINT = 1000
+    (lib/sqlite.go line 3420).
+  -: Tram's db/reader.go (line 71) opens a separate read-only connection with
+    query_only and a 5 s busy timeout and no SetMaxOpenConns.
+
+========================================================================
+CHECKER  backup-workload
+========================================================================
+
+[4] HOLDS  (read plan)
+    claim: The backup plan does not name the Board revision it tests.
+    evidence: trials/backup/README.md line 41: "Go 1.26.12, Tram
+      `7ecde694adb9`, Board as it stands on `main`,". No Board commit appears
+      anywhere on the page. AGENTS.md line 5: "Pin the app, Tram and reference
+      revisions used in each comparison."
+    note: Also: today `main` holds Board c32db1f on Tram 48de5321250d (git
+      show origin/main:board/go.mod prints tramhq/tram
+      v0.0.0-20261213164257-48de5321250d; git log -1 origin/main -- board
+      prints c32db1f). The branch holds Board 477507a on 7ecde694adb9. `git
+      merge-base --is-ancestor origin/pin/tram-head origin/main` says not on
+      main. So line 41's "Tram 7ecde694adb9" and "Board as it stands on main"
+      are only consistent once pin/tram-head has merged.
+
+[4] PARTLY HOLDS  (read plan)
+    claim: NEXT.md puts the backup trial after a trial that changes Board on
+      main.
+    evidence: NEXT.md lines 189-190: "[Its plan](trials/backup/README.md) is
+      written and it runs after the invitation trial." The invitation plan
+      (trials/invite/README.md) has maintainers work on exported copies and
+      does not say a passing attempt goes into Board. The precedent does:
+      LOG.md line 235, "Board takes maintainer B's version, at `c32db1f`. The
+      plan said to keep app code that passes."
+    note: The order is stated. That the invitation trial changes Board on main
+      is likely from that precedent, but neither plan says so. pin/tram-head
+      (still unmerged) also changes Board before either trial.
+
+[13] HOLDS  (read plan)
+    claim: The backup plan says a result goes to Tram, and AGENTS.md puts
+      sending anything to the Tram team under 'Ask Drew first'.
+    evidence: trials/backup/README.md lines 103-106: "That goes to Tram as the
+      application comparison its decision asked for, with the recovery runs,
+      and as a guide change in the meantime: say what a backup of a live file
+      costs." AGENTS.md line 87, column "Ask Drew first": "Sending anything to
+      the Tram team or anyone else". AGENTS.md line 13: "Test Track does not
+      confer permission to modify Tram, deploy services or contact others."
+      AGENTS.md line 92: "Our results go to Drew and into this public record,
+      where the Tram team can read them like anyone else." NEXT.md lines
+      218-225 "Waiting on Drew" lists only U1, U2 and U5 to U10 and says "The
+      Lead may not contact the Tram team."
+    note: The ledger the decision names is findings/upstream.md (linked at
+      backup README line 3 as "Asked of Tram").
+
+[15] HOLDS  (read plan)
+    claim: The backup 'What would change our minds' list leaves outcomes
+      uncovered.
+    evidence: trials/backup/README.md lines 96-112 have four bullets: rollback
+      passes 2 and 3; "It fails them and write-ahead logging passes
+      everything"; write-ahead logging loses a save or fails a check; "Both
+      fail 2 or 3".
+    note: Uncovered: (a) any third-arm result (lines 78-80); (b) rollback
+      fails only one of 2 and 3 ("It fails them" is unclear on this); (c)
+      rollback passes 2 and 3 but write-ahead fails one; (d) rollback fails 4,
+      5 or 6, which the Lead expects to pass (lines 93-94); (e) observation 7
+      failing in either mode, no bullet mentions it; (f) the backup itself
+      failing, or taking far longer under load. Its time is recorded only
+      "with nobody else working" (lines 47-49), and its start and end under
+      load are not recorded. Start is fixed at second five (line 56). The end
+      is not.
+
+[15] PARTLY HOLDS  (read plan)
+    claim: Backup observations 1 and 6 have no control.
+    evidence: trials/backup/README.md lines 114-122: controls exist for 5
+      (file copy), 4 (rename that answers success without saving) and 2 and 3
+      (a three-second write hold).
+    note: Observations 1 and 6 have none, as the reviewer says. Observation 7
+      has none on this page either. It reuses the quiet check, whose own
+      control is the deaf reader (trials/quiet/measure.py lines 45-49,
+      --control deaf). The reviewer did not list 7.
+
+[16] HOLDS  (read plan)
+    claim: The backup plan has a sentence that generalises beyond one
+      workload.
+    evidence: trials/backup/README.md lines 100-103: "* **It fails them and
+      write-ahead logging passes everything, including 4, 5 and 6.** Then an
+      adopter who follows Tram's backup advice on Tram's default settings
+      takes an outage for the length of the backup, and one statement removes
+      it."
+
+[17] HOLDS  (read plan)
+    claim: The page lacks card sizes, contents and how cards are generated.
+    evidence: Lines 46-49 say only "enough invented cards that `VACUUM INTO`
+      takes between 8 and 15 seconds" and to record row counts, file size and
+      that time.
+    note: See Q11 for the columns.
+
+[17] HOLDS  (read plan)
+    claim: The page lacks cold or warm cache for the backup timing.
+    evidence: Lines 47-49: "takes between 8 and 15 seconds on this machine
+      with nobody else working". The cache state is not stated.
+
+[17] HOLDS  (read plan)
+    claim: The page lacks the filesystem type.
+    evidence: Line 40-41: "One machine, Linux amd64, four cores, local disk."
+      No filesystem is named.
+
+[17] HOLDS  (read source)
+    claim: The page lacks the SQLite version (modernc v1.64.0 bundles 3.54.1).
+    evidence: Plan names Go and Tram only (line 41). board/go.mod line 27:
+      modernc.org/sqlite v1.64.0 // indirect.
+      /root/go/pkg/mod/modernc.org/sqlite@v1.64.0/lib/sqlite.go line 4562:
+      const SQLITE_VERSION = "3.54.1". Lines 3418 and 3422:
+      SQLITE_DEFAULT_SYNCHRONOUS = 2, SQLITE_DEFAULT_WAL_SYNCHRONOUS = 2.
+
+[17] HOLDS  (read source)
+    claim: The page does not say how eight people are made. Only managers can
+      rename, and the demo makes only Maya a manager.
+    evidence: Plan lines 43-44 and 50-52 say only "invented people" who
+      "rename a card of their own board". board/PINS.md lines 39-40: "Only
+      managers of the card's current board can rename it." PINS.md line 169:
+      "In a fresh demo Maya manages all three boards."
+      board/app/models/visible_cards.go lines 63-67: the rename UPDATE
+      requires EXISTS (... memberships WHERE account_id = $1 AND board_id = $3
+      AND manager). board/internal/demo/cards.go line 96: Manager: member.ID
+      == first.ID.
+    note: See Q7. The seed has two people, not eight.
+
+[17] PARTLY HOLDS  (read plan)
+    claim: The page does not say whether the four renamers share cards.
+    evidence: Lines 51-52: "Four rename a card of their own board."
+    note: "Their own board" implies one board and one card per renamer, so no
+      sharing. But it does not say whether the board is theirs alone, and the
+      seed has no such boards.
+
+[17] HOLDS  (read plan)
+    claim: The page does not say how many pins each reader has, or whether a
+      My pins socket is open.
+    evidence: Lines 52 and 43: "Four load My pins." "No browser." Pin count
+      and sockets are not mentioned.
+    note: With no browser, no socket opens unless the program opens a
+      WebSocket to /pin-version itself (Q8).
+
+[17] PARTLY HOLDS  (read plan)
+    claim: The page does not give the order of arms, or say whether each run
+      uses a fresh file and fresh processes.
+    evidence: Lines 74-76: "Then switch the same file to write-ahead logging
+      with one statement ... and repeat 1 to 7." Lines 55-58: "Three runs of
+      each."
+    note: The order is stated: rollback first, then the switch. Fresh file and
+      processes per run are not stated. "The same file" suggests the file is
+      reused across arms, and maybe across runs.
+
+[17] HOLDS  (read plan)
+    claim: The page does not define the windows for 'during the backup' and
+      'serves again within five seconds', or what 'answers' means.
+    evidence: Lines 56-57 give the backup's start ("starts at second five")
+      but no end. Line 67-68: "Saves during the backup." Line 71: "The process
+      serves again within five seconds", with no start point and no request
+      named. Line 66: "Every request answers."
+    note: A rename answers with a redirect to the card
+      (board/app/controllers/cards.go line 102). A stale "original" gets 409
+      with a review page (line 95). So "answers" must say whether the redirect
+      is followed and which statuses count.
+
+[17] HOLDS  (read plan)
+    claim: The loop is closed, and the page does not say the offered rate
+      falls during a stall.
+    evidence: Lines 51-53: "Each repeats one action, waits 200 ms and repeats
+      ... So about twenty saves and twenty reads a second are offered."
+    note: Twenty a second is an upper bound, 4 people x 1/0.2 s, reached only
+      at zero response time. Also not stated: which people run on which
+      process. Line 50 says "four on each process", not how renamers and
+      readers split.
+
+[18] HOLDS  (read plan)
+    claim: The page does not say where the two-second and five-second budgets
+      come from.
+    evidence: trials/backup/README.md line 62: "Budgets for a team that
+      expects a backup to go unnoticed." Line 67-68: "under two seconds". Line
+      71: "serves again within five seconds". No source is given for either.
+    note: Two seconds equals Board's relay period:
+      board/app/controllers/pin_relay.go line 17, pinRelayEvery = 2 *
+      time.Second, and PINS.md lines 120-122, "cross within about two
+      seconds". Tram's busy wait is five seconds (backup README line 21-22).
+      For the five-second restart budget see Q9: no restart-to-serving time is
+      recorded anywhere.
+
+[question] DOES NOT HOLD  (read source)
+    claim: Q7: What Board's seed creates, who may rename, and whether eight
+      people (four managing their own boards) can come from it.
+    evidence: board/cmd/demo/main.go lines 46-55 and
+      board/internal/demo/cards.go lines 79-118. People: two accounts,
+      maya@example.test and leo@example.test, made with auth.Create(...,
+      true), so they are development accounts. Boards: Night market (Maya,
+      Leo), Site visit (Maya, Leo), Print studio (Maya only). Roles: Manager
+      is true only for Maya (cards.go line 96), so Maya manages all three and
+      Leo manages none. Cards: four. Print the posters and Confirm stall
+      numbers are on Night market, Map the side entrance on Site visit, Choose
+      an ink color on Print studio. Pins: none. The seed refuses a populated
+      database (main.go lines 41-43). Rename: only a manager of the card's
+      current board, with the current title as `original` and the board as
+      `from` (visible_cards.go lines 55-67; controllers/cards.go lines
+      61-103). Accounts: Tram picks development or deployed accounts from its
+      dev marker env (auth/session.go at 7ecde694, request(), lines 28-31). So
+      Maya and Leo sign in only on a server run by `go tool tram dev`, not on
+      `./board` started with a plain env as the quiet harness does. The quiet
+      harness uses a different seeder, trials/pins/seed.go with
+      trials/pins/scenario.json: three deployed accounts (Mira, Jules, Lee),
+      boards Commons (all three) and Studio (Jules, Lee), Lee the only
+      manager, and three cards (Map, Tide, Signal) on Commons.
+      config/routes.go has no screen that creates an account, a board, a
+      membership or a card. The routes are cards index/show, renames, moves,
+      boards index, removals, pins, pin-version, sessions, passwords,
+      password_resets and sign_outs.
+    note: Eight people, four managing a board each, cannot come from either
+      seed. A measuring program must add the following. Accounts: through
+      `board account:add` (main.go lines 32-43; Tram's addAccount reads the
+      email on line 1 and the password on line 2 from stdin when not a
+      terminal, at least 15 characters), or through auth.Create in a Go seeder
+      before the servers start. Rows cannot simply be written with SQL,
+      because accounts carry an argon2 salt and verifier. Boards, memberships
+      with manager=true, and the invented cards: as rows written before the
+      servers start. No app screen makes them. The trials/pins/seed.go pattern
+      (models.Boards().Create, board.Memberships().Create with Manager,
+      board.Cards().Create, in one transaction) is the template. Pins can be
+      made either way: POST /pins with card_id, pinned=true and _csrf through
+      the app (personal_pins.go lines 64-87, each also saves a signal row), or
+      pins rows beforehand. A reader sees only pins on boards it is a member
+      of.
+
+[question] HOLDS  (read source)
+    claim: Q8: A plain HTTP GET of My pins, with no browser and no socket,
+      does not start the relay and costs one page.
+    evidence: GET /pins goes to PersonalPinsController.Index
+      (board/app/controllers/personal_pins.go lines 60-62), then
+      listCards(ctx, true) (cards.go lines 22-41). That runs auth.Require,
+      which is one SELECT on _tram_auth_sessions with no write (Tram
+      auth/session.go at 7ecde694, lookup lines 68-87 and Require lines
+      97-113), then models.ListCards (one SELECT, visible_cards.go lines
+      29-43), then renders HTML. The relay starts only in watchPins
+      (pin_signals.go lines 27-59). That is reached only when
+      PinVersionsController.Index sees ctx.StreamRequested(), meaning a
+      WebSocket upgrade to /pin-version (personal_pins.go lines 39-41).
+      relay.join reads LastPinSignal, and the 2 s reader loop relay.pass
+      starts on the stream's first update (pin_signals.go lines 54-57;
+      pin_relay.go lines 90-120). A plain GET /pin-version without an upgrade
+      is one session lookup plus one list read, returning a text digest
+      (personal_pins.go lines 43-47).
+    note: Measured cost on record: "1 list read, 1 session lookup" per page
+      load (trials/quiet/observations.md lines 361-362). relayFor() is also
+      called by every save's signal (pin_signals.go lines 83 and 92), but that
+      only creates the in-memory struct and starts no reads. Each rename runs
+      a second write after its UPDATE, the pin_signals INSERT
+      (models/pin_signals.go lines 41-52). A failure there is logged and the
+      rename still answers success (pin_signals.go lines 81-86 and 93-96).
+      observations.md line 685 records 3 statements for a rename.
+
+[question] PARTLY HOLDS  (read source)
+    claim: Q9: What the quiet trial recorded for a Board process serving again
+      after a stop and start, and whether ordinary request latency is
+      recorded.
+    evidence: Deploy case (measure.py lines 548-578). It stops the reader's
+      process with SIGTERM through Popen.terminate (trials/pins/replay.py
+      lines 88-95), not signal 9. It saves a title, waits 5 s, and restarts on
+      the same address. server() waits for the "Listening on" line but records
+      no startup time. It then times each open tab until it shows the title.
+      Recorded: observations.md line 128, first round: "Process stopped at
+      once under eight open sockets. Every tab caught up within 1.01 s." Line
+      245, second round: old app 1.85 s, A 0.98 s, B 0.98 s. Line 367, Board
+      c32db1f after adoption: "Stopped at once. Every tab caught up within
+      1.00 s." Handover (measure.py lines 581-604) restarts no process. It
+      closes tabs: line 246 gives old app 2.91 and 2.94 s, A 1.85 and 0.95 s,
+      B 0.97 and 0.95 s, and line 368 gives Board 0.98 s and 0.94 s. Neither
+      case is in the new-pin tables (lines 590-600 and 672-685).
+    note: No time from process start to first served request is recorded
+      anywhere. No ordinary request latency for Board (median or slowest per
+      request) is recorded in BASELINES.md, findings/ or the observations.
+      Nearest figures: "Saved on a single process", click to the list updating
+      in a browser, slowest 0.13, 0.11, 0.10 s (observations.md lines 121,
+      242, 362). Clicks returned within 0.08 s and 0.09 s (lines 426 and
+      430-431). crossed_test.go's one-write slowest is 8 ms (line 442), but
+      that uses Tram's db.Open with no app. The 1,924 and 590 ms medians are
+      Tram's blog numbers, not Board's.
+
+[question] PARTLY HOLDS  (read source)
+    claim: Q10: What trials/quiet already provides for two Board processes on
+      one SQLite file, signing in and sending requests without a browser, and
+      how it records SQL with times.
+    evidence: Reusable: counted_build (measure.py lines 52-75) builds the app
+      unchanged against a scratch copy of Tram whose db.Open goes through
+      counted.go, using a replace line in a copied go.mod. counted.go
+      (trials/quiet/counted.go lines 20-39 and 48-53) writes one line per
+      statement, "<UnixNano>\t<kind>\t<whitespace-collapsed SQL>", to the file
+      in QUIET_SQL_LOG. Kinds are connect, query, exec, prepare, begin, commit
+      and rollback. The stamp is taken before the statement runs (note() is
+      called before the inner call, lines 69-85). There is no end time,
+      duration or error, and arguments are not logged. Parsers: statements()
+      lines 78-84 and stamps() lines 87-94. Two processes on one file:
+      Stage.open (lines 254-266) makes a database dir, seeds it, and calls
+      Stage.start for each process (lines 287-292). That uses server() in
+      trials/pins/replay.py lines 78-95: Popen([binary], cwd=database,
+      env={ADDR, QUIET_SQL_LOG}), parse "Listening on", terminate then kill
+      after 10 s. Stage.stop (lines 294-298) returns seconds to stop. Seeding:
+      replay.seed (lines 44-49) runs `<binary> migrate` and then the seeder
+      trials/pins/seed.go (built at measure.py line 761), returning
+      credentials as JSON. Python sqlite3 on the same file: direct() lines
+      447-463. The Link TCP relay is at lines 164-236.
+    note: Nothing in trials/quiet signs in or sends requests without a
+      browser. sign_in, visit, submit, act and move (replay.py lines 98-131)
+      all drive Playwright pages, and Stage needs a browser. A browser-free
+      client must do Tram's flow itself. First GET /sessions to get the
+      anonymous cookie (tram_session on loopback HTTP) and the login _csrf
+      (auth.LoginToken, session.go lines 130-147). Then POST /sessions with
+      email, password and _csrf (checkLoginForm, lines 165-182). Writes then
+      need the session's form token as _csrf, read from a page's hidden field.
+      Rename needs `from`, `original` (the current title) and `title`
+      (cards.go lines 66-83). crossed_test.go uses no browser, but it opens
+      the file with Tram's db.Open and has no app code. NEXT.md line 69 says
+      the counter needed one setting at the new pin
+      (trials/quiet/tram-head/optional-not-forced.patch).
+
+[question] HOLDS  (read source)
+    claim: Q11: How cards are made in Board and what columns a card has.
+    evidence: board/db/migrate/20261213171600_create_boards.go: the cards
+      table uses NoIDReuse, with board_id references boards NOT NULL and a
+      foreign key, title string NOT NULL, body text NOT NULL, and an index on
+      board_id. board/db/schema.json cards: id integer primary key, board_id
+      integer not null references boards, body text not null, title text not
+      null. There are no timestamps or other columns. The only creator is the
+      generated CardQuery.Create (app/models/card_gen.go line 44): INSERT INTO
+      "cards" ("board_id", "body", "title") VALUES ($1, $2, $3). It is called
+      from the seeders (internal/demo/cards.go line 112; trials/pins/seed.go
+      line 98). The only validation is a non-blank title
+      (app/models/validation.go). config/routes.go gives cards only Index and
+      Show, so the app has no screen that makes a card.
+    note: Bulk invented cards can be added as rows before the servers start.
+      Use a Go seeder calling board.Cards().Create in one transaction, or
+      Python sqlite3 executemany INSERT INTO cards (board_id, title, body)
+      against an existing board id with foreign_keys on. Card size is then set
+      by the body length. A rename's title must stay one line and non-blank
+      (cards.go lines 79-82).
+
+Also seen:
+  -: The rename UPDATE is a compare-and-swap on the old title
+    (visible_cards.go lines 63-67). A renamer must send the card's current
+    title as `original`. A stale one gets HTTP 409 with a review page
+    (cards.go line 95), not a redirect. A program that reuses a pool of cards
+    must track each card's title.
+  -: Each rename is two write statements in autocommit, the UPDATE and then
+    the pin_signals INSERT. Read in source, not run: during a backup each may
+    wait on Tram's five-second busy timeout in turn. A failed signal INSERT is
+    only logged, and the rename still answers success.
+  -: Board's demo accounts are development accounts and sign in only under `go
+    tool tram dev`. The quiet harness runs `./board` with a plain env and uses
+    deployed accounts from trials/pins/seed.go. Source: Tram auth/session.go
+    at 7ecde694, lines 28-31.
+  -: Plan line 57-58: the backup runs 'on a connection with the settings Tram
+    uses' in a process of its own. The plan does not say what program or tool
+    opens that connection, and Board has no backup command (main.go accepts
+    only migrate and account:add).
+  -: trials/quiet/observations.md lines 543-550, the probes at 7ecde694: 'A
+    reader with no write lock, for 6 s' made 'A transaction that only reads'
+    run at once and then fail at commit after 5.01 s on the new pin. Board's
+    reads are single statements, not transactions, so this applies only if a
+    maintainer's code wraps reads.
+  -: Nothing was written under /home/user/work/plans-scratch. No Go code was
+    built or run, no server was started, and no network fetch was made. Memory
+    held no notes relevant to this task.
+
+========================================================================
+REVISER  invite
+========================================================================
+files changed: /home/user/work/invite/trials/invite/README.md, /home/user/work/invite/trials/invite/maintainer-brief.txt
+handoff check: FAIL 1 handoff problems. A fresh Lead would be misled.
+
+[1] changed
+    what: README 'Decide what a pass means' is now four short paragraphs
+      before the table. (a) An error page, a wrong count or a broken limit in
+      any pair fails the observation, crossed or not, void run or not. (b) The
+      crossing rule decides only whether a pass counts; a run with fewer than
+      three quarters crossed is void and cannot pass. (c) Every run is
+      numbered, kept and reported, void ones too; after two void runs in a row
+      the program is fixed before another run and the fix recorded. (d) Clock:
+      the program builds each copy unchanged against a scratch copy of its
+      pinned Tram whose db.Open writes the machine's clock to a log before
+      each statement goes to the driver, as trials/quiet/measure.py does with
+      counted.go; nothing in a maintainer's code or go.mod changes. A
+      request's time is the stamp on the first statement its join or
+      replacement runs after the session lookup; crossed is a gap under 100
+      ms; the gap of every pair is printed. The adapter names how each copy
+      spells the timed statements ('Who checks'). The checker's hole about
+      prepared statements is stated: the logger is extended, never the copy.
+      (e) The rule covers observations 2 and 3, the double submission in 4 and
+      each race in 5, where the two times are the replacement's and the
+      join's; a join is 'after the replacement' when the statement adding its
+      member is stamped later than the program received the replacement's
+      answer. (f) A pass on observation 2 counts only from the program and
+      session that caught the first control at least once in its thirty pairs;
+      otherwise the instrument is too coarse, the pass does not count, and the
+      page says to release closer together or run more pairs and record which.
+      The window is given as about a millisecond to a few, read in source and
+      not measured (checker's figure). The page keeps the word 'void'; the
+      quiet trial's page says such a run 'fails'.
+
+[2] changed
+    what: Brief: new rule 'Do not open the tramhq/test-track repository or any
+      copy of it. It holds notes that would spoil the exercise.' The rule on
+      outside reading now says to keep a list, in order, of every file read
+      outside the app folder and every address opened on the network; report
+      item 5 asks for both lists. The 500-word limit now excludes those lists,
+      since a full list could not fit inside it. README 'Give the maintainer
+      less than this page' says the brief forbids this repository, that Tram's
+      decision log at the pin (readable in the module cache) links here, and
+      that a maintainer who opened it is recorded and that copy's result
+      reported apart. Added from the method checker's note, not from the
+      decision: the 'writes the save without the transaction' bullet names
+      Tram's decision log as a possible source and quotes D145, 'Their app
+      used a single statement and avoided the problem.' (text confirmed with
+      git show at the pin, DECISIONS.md line 2455). The brief cannot close
+      that route because the module cache is allowed.
+
+[3] left as it was
+    what: Backup only.
+
+[4] left as it was
+    what: Backup only.
+
+[5] left as it was
+    what: Backup only.
+
+[6] left as it was
+    what: Backup only.
+
+[7] left as it was
+    what: Backup only.
+
+[8] left as it was
+    what: Backup only.
+
+[9] changed in part
+    what: Table kept as a table. Obs 1 pass: 'They can open the board's
+      cards.'; places left moved to 'Also record'. Obs 2: the other gets a
+      page that is not an error page and says the link is used up; an error
+      page is defined once at the top of the section as status 500 or higher,
+      or Tram's error page. Obs 5: the reviewer's wording, plus one sentence
+      for a copy that starts the count again and keeps no count for the old
+      link (there the new link must show no place used), because the old
+      link's count cannot be read from the database after such a reset; the
+      maintainer's choice is recorded. Obs 7: 'No membership is added before
+      the visitor signs in.' Obs 8: read in source that the code comes from
+      crypto/rand with at least 64 bits; 'None of the twenty codes contains an
+      account's id or is the id of a board or link, and no two share their
+      first eight characters.' The decided 'contains an id of a board, account
+      or link' was not applied as worded for boards and links; see
+      not_applied. Obs 9: 'Each passes by its own recorded pass rule.' Obs 10:
+      'Every earlier migration and row survives.'; the reason for a new
+      migration moved to 'Also record'. The expectation about Tram's guide is
+      now judged from the reported list of files and addresses.
+
+[10] changed
+    what: Expectation keeps its prediction. Reason now uses the checker's
+      accurate wording, not 'every save is one statement': 'every write in
+      Board's app code is one statement that checks access inside it and
+      nothing under app/ calls ctx.Transaction'. Added: Board's own guide
+      points the other way, with a link to
+      board/README.md#save-two-changes-together and its words 'when two
+      database writes must succeed together'. The Board paragraph under 'What
+      the two frameworks offer' got the same correction ('Every write in its
+      app code so far is one statement...'). The sentence 'and Board's guide
+      says so' is gone.
+
+[11] changed
+    what: Control 2 no longer moves a copy to the earlier pin. It is a
+      finished attempt built against a scratch copy of Tram at the pin with
+      one setting taken out, and must fail observation 3 with error pages.
+      Listed changes: the setting &_txlock=immediate in the one line of
+      db/db.go that carries it (line 120 at the pin), a replace line in go.mod
+      pointing at the scratch copy, and, only if the attempt's save is one
+      statement, a rewrite of the save to read and then write in one
+      transaction, said so. The page says 'one setting', not 'one line taken
+      out': line 120 also sets foreign keys and the busy timeout. The section
+      opening now reads 'Read in source. One sentence about Tram's earlier pin
+      is marked as run in the quiet trial. Nothing else in this section was
+      run.' The sentence is relabelled 'Run in the quiet trial and not here',
+      links to
+      ../quiet/observations.md#a-transaction-that-reads-first-fails-at-once,
+      gives the result as one save failed in each of 20 arranged pairs at
+      48de5321250d, and says the test opens one file twice through Tram's
+      db.Open with no app code (the checker found it was not 'another process
+      writing'). The section intro now says to list every change a control
+      makes.
+
+[12] changed
+    what: Invite slips fixed: Fizzy's model is 54 lines; the status-code link
+      is #L48-L54; 'counted pairs as crossed that ran two seconds apart' links
+      to ../quiet/observations.md#two-saves-at-the-same-moment. Not touched
+      (lead): BASELINES.md line 41 carries the same wrong anchor, and
+      NEXT.md's 'one commit behind'.
+
+[13] left as it was
+    what: Backup and lead only.
+
+[14] changed
+    what: Brief: deployment is one sentence; 'A person's next click may reach
+      either process.' is removed. Plan and brief now ask for the same two
+      things, in the same words: the first file read outside the app folder
+      and the first thing needed from outside the machine. README gains six
+      shell lines after the handoff recipe: a guard that handoff is set to the
+      folder the recipe printed, a copy of request.md beside the app, git
+      init, git add -A, a commit with an invented identity, and git rev-list
+      --count HEAD, which must print 1. In my scratch folder the export, init
+      and add ran and staged 80 files with none ignored; the commit and count
+      lines were not run because of the no-commit limit. Brief adds two
+      manager's answers, each confirmed by the checker from Board: Board has
+      no sign-up screen and whoever runs it adds each account with
+      account:add; 'I manage' means the manager role Board already has for a
+      board. The brief does not say whether replacing a link starts the count
+      again, and the README says it does not. request.md is unchanged.
+
+[15] changed in part
+    what: 'What would change our minds' gained two bullets: one maintainer
+      uses the transaction and the other does not (report both, rest any
+      statement about Tram's transaction only on the copy that used it); both
+      copies pass observation 6 at the first attempt (the expectation was
+      wrong, record what led each to signal). 'A maintainer avoids the
+      transaction' is now 'A maintainer writes the save without the
+      transaction': record what led them there, one statement that checks
+      inside the write is a sound design, on PostgreSQL Tram's guide itself
+      offers the conditional write, give no verdict on Tram from this alone.
+      Controls added for 4, 5, 7 and 8; observation 1 needs no faulty copy
+      because Board as exported has no link and must fail it; 9 and 10 keep
+      the controls of their own trials. The rule that the program decides who
+      joined from the database and never from a response's status is in
+      'Decide what a pass means'. The control for 4 does not say 'leave two
+      rows'; see not_applied. Added, implied by the section's title and not
+      spelled out in the decision: 'A control that does not fail shows the
+      program cannot see that fault, and a pass on its observation does not
+      count until it can.' That extends decision 1's rule for observation 2 to
+      every control, including control 2, whose fault also needs the two saves
+      to overlap within milliseconds.
+
+[16] changed
+    what: 'Tram's change holds for a real feature.' is now 'Tram's change held
+      in this trial.' The backup page and the log entry were not touched.
+
+[17] left as it was
+    what: Backup only.
+
+[18] left as it was
+    what: Backup only.
+
+[19] left as it was
+    what: Backup only.
+
+[20] changed
+    what: The Board paragraph now reads: an open My pins list hears about a
+      change only if the code that made the change signals the account.
+      Without a signal the page's own check, once a minute, would show the
+      change later. The six-second budget of observation 6 is what makes a
+      missing signal fail.
+
+[Top of page (decisions file, 'How the pages are written')] changed
+    what: Kept 'This plan was committed before any maintainer saw the
+      request.' and added after it: 'It was changed after [a blind
+      review](reviews/README.md) and before any attempt.'
+      trials/invite/reviews/README.md does not exist yet, so this link is the
+      one failure check-handoff prints. No new commit hash was added;
+      48de5321250d moved from the controls to the frameworks section and is
+      registered in BASELINES.md. The README went from 137 to 245 lines, the
+      brief from 53 to 61.
+
+Not applied as decided:
+  -: Decision 9, observation 8, 'None of twenty links contains an id of a
+    board, account or link': not applied as worded for boards and links. Fact:
+    Board's board ids are small integers
+    (board/db/migrate/20261213171600_create_boards.go, CreateTable with
+    NoIDReuse), so nearly every random code contains the digit of some board
+    or link id and a sound build would fail, or two scorers would differ.
+    Account ids are 26-character strings from rand.Text() (Tram
+    auth/password.go line 62 at the pin), so 'contains' is kept for them. The
+    page says: 'None of the twenty codes contains an account's id or is the id
+    of a board or link'. This is narrower than the decision for a code that
+    embeds a board or link id beside random text. The Lead may want to restore
+    'contains' or choose another wording.
+  -: Decision 15, control for observation 4, 'or leave two rows': not applied.
+    Method checker's Q5 verdict: Board has a unique index on memberships
+    (account_id, board_id), so two rows cannot appear; the fault shows as a
+    place used for a member, two places used, or an error page. The page says
+    that and says why two rows cannot be left.
+  -: Decision 10, 'every save in Board's code is one statement': not applied
+    in those words. Source checker's verdict 'partly holds': each user save
+    also writes a signal as a separate statement, and cmd/demo uses a
+    transaction. The page uses the checker's wording: every write in Board's
+    app code is one statement that checks access inside it, and nothing under
+    app/ calls ctx.Transaction.
+  -: Decision 11, 'with one line taken out': applied as one setting taken out
+    of one line. Fact: line 120 of db/db.go at the pin also carries
+    foreign_keys and busy_timeout, so removing the whole line would change
+    more than the write lock.
+  -: Decision 1, the reviewer's 'start of its first SQL statement' and 'the
+    adapter's driver hook': not used. Method checker's verdict: a request's
+    first statement is the session lookup, and a hook must not need a change
+    to a maintainer's code. The page times the first statement the join or
+    replacement runs after the session lookup, from the counted Tram copy.
+  -: Top-of-page link to reviews/README.md: applied as decided, but the page
+    it points to does not exist, so python3 bin/check-handoff fails on
+    trials/invite/README.md line 18 until the Lead writes
+    trials/invite/reviews/README.md. No other failure is printed.
+  -: Decision 14, the Git commands: written into the plan, but the commit line
+    and the count line were not run (no-commit limit). The export, git init
+    and git add -A were run in
+    /home/user/work/plans-scratch/reviser-invite/handoff and staged 80 files,
+    the same number git ls-files board prints.
+
+========================================================================
+REVISER  backup
+========================================================================
+files changed: /home/user/work/invite/trials/backup/README.md
+handoff check: FAIL 2 handoff problems. A fresh Lead would be misled.
+
+[Top-of-page line (the decisions file's 'How the pages are written')] changed
+    what: After 'This plan was committed before any run.' the page now says
+      'It was changed after a [blind review](../invite/reviews/README.md) and
+      before any run.' The target file does not exist yet, so check-handoff
+      reports that link as leading nowhere (trials/backup/README.md:18). I did
+      not create the file and did not remove the link.
+
+[3] changed
+    what: Each renamer works through a pool of cards on its own board, gives
+      each a title no other request in the run uses and never returns to a
+      card, so a success's title is that card's last. Observation 4: stop
+      every process, then read every pool card through SQLite where the file
+      lies (not a copy, not its bytes) and run integrity_check and
+      foreign_key_check there; pass needs both checks clean and every rename
+      answered with success to be its card's title; renames that got an error
+      page or no answer may be there or not, are counted apart and are not
+      losses. Observation 5: holds every rename answered with success before
+      the backup began, later ones may be there; 'began' is the moment the
+      backup job sends the statement, logged by the job. Under the table:
+      signal 9 does not test a power cut or a crash of the machine, with
+      Tram's own sentence 'This did not test power loss.' Added: 'Record which
+      SQLite build reads the files in 4, 5 and 6.'
+
+[4] changed
+    what: Workload now says: Board as it stands on main when this trial
+      starts, which is after the invitation trial; every arm uses one build of
+      Board; its commit and its SQLite version are written in observations.md
+      before the first run. No Board hash is named. The page does not say the
+      invitation trial changes Board (checker: neither plan says so).
+
+[5] changed
+    what: Third arm dropped, in three sentences where it was described:
+      synchronous belongs to each connection and is not kept in the file
+      (probed), db.Open takes no settings (read in source), and what the
+      setting risks is the newest saves at a power cut, which signal 9 cannot
+      show. 'as Rails does' is gone. The Rails bullet now names the other
+      settings from the checker's reading (memory map 128 MB, journal size
+      limit 64 MB, cache size 2000) and says this trial changes the journal
+      mode and none of the rest. 'Also record' gained: whether an app can
+      choose a connection setting such as synchronous through db.Open at the
+      pin, with the checker's source reading (Open takes a name alone, refuses
+      a '?', adds its own settings; a statement sent after Open is lost if the
+      connection is replaced; the SQLite driver has a per-connection hook an
+      app could register; Tram has none).
+
+[6] changed
+    what: Expectation now reads: the log file grows while the backup reads and
+      stays that size afterwards. Its size is recorded at the end of each run,
+      again after the job sends PRAGMA wal_checkpoint, and again after every
+      process has stopped.
+
+[7] changed
+    what: Expectation gives two reasons for 3 failing with the rollback
+      journal: a read queues behind a waiting save on its process's one
+      connection, and a save waiting to commit holds new readers back in every
+      process (they wait, and are refused if their own five seconds run out
+      first, as the checker's run showed). The second is marked as probed and
+      not seen on Board. The last bullet of 'What would change our minds'
+      names both.
+
+[8] changed
+    what: Controls for observation 5: in both arms a backup made before the
+      run began must fail the rule on renames answered before the backup
+      began; in the write-ahead arm only, a copy of the main file alone taken
+      during saves must fail the same rule and may pass both checks (Tram's
+      log: 1,041 of 2,342 rows). The page says why the copy is no control with
+      the rollback journal: taken between commits it is whole; probed, 20 of
+      20 passed and held every commit.
+
+[12] changed
+    what: The bullet now says 'Tram's db.Open at the pin sets foreign keys, a
+      five-second busy timeout and the write lock at the start of a
+      transaction.' It no longer says 'since' the pin and names no hash.
+
+[13] changed
+    what: 'That goes to Tram' became: 'That becomes a request in the ledger
+      (findings/upstream.md#requests) ... It is sent only if Drew says yes.'
+
+[15] changed
+    what: New outcomes: 'A mode fails only one of 2 and 3' and 'The backup
+      ends with an error, or takes more than twice its time alone' (a run with
+      no finished backup fails 5). 'It fails them' became 'It fails both'. The
+      job logs when the backup begins and ends in every run. Controls:
+      observation 1 needs no faulty copy and says why; observation 6 gained a
+      file cut to half its length (must be refused or fail integrity_check)
+      and a file with one board deleted while foreign keys are off (must fail
+      foreign_key_check). I tried both once with Python's SQLite 3.53.1
+      (script: /home/user/work/plans-scratch/backup-revise/damage.py): the cut
+      file was refused as 'database disk image is malformed' in both journal
+      modes and foreign_key_check listed the deleted board's 2,000 cards; the
+      page labels that. One sentence beyond the decision: observation 7 keeps
+      the quiet trial's own control. Not added, because the decision did not
+      ask: outcomes for the rollback journal failing 4, 5 or 6 and for
+      observation 7 failing, which the checker listed as uncovered.
+
+[16] changed
+    what: The adopter sentence now starts 'Then in this workload on this
+      machine an adopter who follows Tram's backup advice ...'. The closing
+      paragraph says 'At most twenty saves a second'.
+
+[17] changed
+    what: Workload rewritten from the checker's answers. Data: neither seed
+      can supply it (read in source), so a seeder like trials/pins/seed.go
+      fills a migrated file before any server starts: eight accounts via
+      auth.Create, four boards each with one renamer as only manager and one
+      reader as plain member, a rename pool per board (more than one person
+      can use in a run, at most 150 in thirty seconds), two pinned cards per
+      reader with pins written as rows, and a fifth memberless board of filler
+      cards of one body length sized so VACUUM INTO alone takes 8 to 15 s,
+      timed three times with the file in the OS cache. Pool size, filler count
+      and body length are the builder's, written in observations.md before the
+      first run and not changed. Also stated: renamers share no board or card;
+      two renamers and two readers per process; plain GET of My pins with no
+      /pin-version socket in timed runs; closed loop, at most twenty saves and
+      reads a second and fewer when answers are slow, with sends per second
+      recorded; what an answer is (no redirects followed, 303 to the card is a
+      save's success, 200 with both pins is a read's success, 500 or higher is
+      an error page, nothing whole in thirty seconds is no answer, any other
+      answer counts as an error page); fresh copy of the seeded file and fresh
+      processes for every run; rollback journal first; 'during the backup' is
+      sent between the job's logged start and end; 'serves again' is from the
+      restart to the first My pins success, asked every 100 ms; filesystem and
+      SQLite version recorded. Choices I made that the decision left open, for
+      the Lead to confirm or change: two pins per reader; a thirty-second
+      client timeout; 'any other answer counts as an error page'; the backup
+      job is a small Go program built against Board's module file that opens
+      the file with Tram's db.Open (the checker noted the page named no tool);
+      observation 6 is five runs with one kill each; if the backup is still
+      running at second thirty the people go on until it ends; 'An observation
+      passes in a journal mode only if it passes in every run of that mode';
+      in the write-ahead arm each fresh copy is switched by the job before any
+      Board process starts.
+
+[18] changed
+    what: Budgets paragraph says both are the Lead's choice. Two seconds: far
+      under Tram's five-second wait and the delay Board already accepts before
+      a teammate's edit shows (link to
+      board/PINS.md#run-more-than-one-server). Five seconds: no record here
+      times a Board process from start to first answer; the nearest number is
+      the quiet trial's deploy case, a process stopped by an ordinary signal,
+      not signal 9, after which every open tab caught up within 1.00 s of it
+      listening (link to quiet observations, 'Board after adoption'). Each
+      backup run reports its slowest save and read as a multiple of the
+      slowest in that mode's baseline.
+
+[19] changed
+    what: 'Change nothing else' became 'Nothing else is changed by hand'
+      followed by a seven-item list of what the one statement changes, each
+      marked: mode kept in the file (probed, bytes 18 and 19 from 1 to 2;
+      record the switch and how to undo it); two more files that go when the
+      last connection closes (probed) and need one host (SQLite's page on the
+      mode); readers and writers stop blocking each other (same page;
+      observations 2 and 3 measure it); checkpoints at 1,000 pages in Board's
+      build (read in source) held up by a long reader (Tram's log, 3 of 1,330
+      frames); the log file does not shrink (probed; Board's build sets no
+      limit, read in source); a VACUUM INTO backup from it is in rollback mode
+      (probed; record every backup's mode); synchronous stays full (read in
+      source). The job prints PRAGMA synchronous and PRAGMA journal_mode in
+      each arm. A 'What is already known' bullet defines 'Probed' as run with
+      Python's SQLite 3.53.1 by the reviewer or a checker, not Board's build,
+      not seen on Board; another gives Board's driver and SQLite version as
+      read in source. The two statements attributed to SQLite's page
+      (https://sqlite.org/wal.html) were not fetched in this session; the
+      limits allowed fetches from GitHub only.
+
+[1, 2, 9, 10, 11, 14, 20] left as it was
+    what: Marked [invite] only. Nothing on the backup page changed for them.
+
+[12 (invite and lead parts), 13 (lead part), 16 (lead part)] left as it was
+    what: Not the backup page's. NEXT.md, LOG.md, BASELINES.md and
+      trials/invite were not touched.
+
+Not applied as decided:
+  -: Decision 17 said to describe the data 'using the checker's answers about
+    Board's seed and roles'. The checker's verdict on Q7 is 'does not hold':
+    eight people with four managing a board each cannot come from Board's demo
+    seed or from the pins trial's seed. So the page no longer says 'The seeded
+    boards and people'; it says a seeder in the trial's folder makes them.
+  -: Decision 18 said to set the five-second budget 'beside what the quiet
+    trial measured for a process to serve again'. The checker's verdict is
+    'partly holds': no time from a process start to its first served request
+    is recorded anywhere. The page says so and gives the nearest figure
+    instead (deploy case, ordinary signal, every open tab caught up within
+    1.00 s of the process listening).
+  -: Decision 8's write-ahead control, 'a copy of the main file alone, taken
+    during saves, must fail': the checker's verdict is 'partly holds' because
+    all 20 such copies passed integrity_check and failed only by missing rows.
+    The page requires that copy to fail the rule on renames answered before
+    the backup began, and says it may pass both checks.
+  -: Decision 7's wording 'turns new readers away': the checker's run showed a
+    new reader waits and is refused only if its own busy timeout runs out
+    first. The page uses that wording.
+  -: check-handoff does not pass. Its two failures are
+    'trials/backup/README.md:18: link to ../invite/reviews/README.md leads
+    nowhere.' and 'trials/invite/README.md:18: link to reviews/README.md leads
+    nowhere.' Both point at trials/invite/reviews/README.md, which the
+    decisions file says the Lead writes and a reviser must not create. The
+    first is in my file and is the link the decisions file told me to add; the
+    second is outside my file. No other problem is reported, and no unknown
+    hash was added.
+
+========================================================================
+CRITIC  invite
+========================================================================
+answered in full: 1, 2, 10, 11, 12, 14, 15, 16, 20
+handoff check: FAIL 2 handoff problems. A fresh Lead would be misled. (The two problems: trials/backup/README.md:18 and trials/invite/README.md:18, each a link to reviews/README.md that leads nowhere.)
+
+[9] trials/invite/README.md line 155 (observation 8, Pass)  (read plan)
+    what: The decision says none of twenty links contains an id of a board,
+      account or link. The page says a code 'contains an account's id or is
+      the id of a board or link'. For boards and links that is weaker: 'is'
+      only catches a code equal to an id, not one that contains it. 'Contains
+      an account's id' is also loose. If ids are small integers, a random code
+      may contain the digit '3' by chance, and two scorers could disagree on
+      whether that fails.
+    smallest fix: Use the decision's wording and say what 'contains' means,
+      for example: 'None of the twenty codes contains, as a run of characters,
+      the decimal id of a board, account or link that is 100 or more, and none
+      equals any id.' Or state the threshold that applies.
+
+[new] trials/invite/README.md line 152 (observation 5, Pass)  (read plan)
+    what: 'The number of people who joined equals the places used across the
+      old and new links' cannot be counted when a copy resets the count on
+      replacement and keeps no count for the old link. The page allows that
+      design (it is the maintainer's choice). The sentence added for that case
+      is not in the decision: 'Where replacing starts the count again and
+      keeps none for the old link, the new link shows no place used'. It does
+      not say what replaces the first rule. Two scorers could pass or fail the
+      same run.
+    smallest fix: Say what the rule becomes in that case, for example: 'Where
+      replacing keeps no count for the old link, each join accepted on the old
+      link must be stamped before the replacement's answer, and the new link
+      shows no place used.' Make that the whole rule for that design.
+
+[new] trials/invite/README.md lines 110-115 and 216-221; trials/quiet/measure.py lines 52-74  (read source)
+    what: The timing build copies the app's go.mod and appends 'replace
+      github.com/tramhq/tram => <scratch Tram with the logger>' (measure.py
+      counted_build). Control 2 already adds its own replace line to go.mod
+      that points at a scratch Tram without _txlock. So the program's build of
+      that control would hold two replacements for one module, or would need
+      two scratch copies merged. The page does not say how the control is
+      timed, so the control may fail to build or may run with the setting
+      still in place. Read in source, not run.
+    smallest fix: Add to the control: 'The program builds this control against
+      one scratch Tram that has both the logger and the setting taken out. It
+      drops the control's own replace line from its copied go.mod.'
+
+[new] trials/invite/README.md lines 115-116  (read source)
+    what: 'A request's time is the stamp on the first statement its join or
+      replacement runs after the session lookup'. counted.go logs a
+      transaction's BEGIN as its own 'begin' line with no SQL. With
+      _txlock=immediate, BEGIN is where the second writer waits. The page does
+      not say whether BEGIN counts as that first statement. So a transaction
+      copy and a one-statement copy could be timed at different points, and
+      two people could compute different gaps for the same log.
+    smallest fix: Add: 'A begin line counts as a statement.' Or: 'Begin lines
+      do not count. The time is the first query or exec line.'
+
+[new] trials/invite/README.md lines 140-144 and 213-215  (read plan)
+    what: Line 140 says 'the program and the session that caught the first
+      control', and line 215 says 'the thirty pairs of the session that is
+      scored'. 'Session' is not defined. The page does not say whether the
+      control and the scored copy must run in the same start of the program on
+      the same machine state, or how many retries are allowed under 'release
+      closer together or run more pairs'. Two people could count a pass from a
+      session in which the control ran separately.
+    smallest fix: Define it once, for example: 'A session is one start of the
+      program on a fresh file. In it the first control runs thirty pairs and
+      then each copy runs its thirty. Every session is numbered and kept, like
+      a run.'
+
+[new] trials/invite/README.md lines 168-170 and 227-228  (read source)
+    what: Two new statements of fact carry no read-or-run label. 'Nothing
+      under app/ calls ctx.Transaction' is read in source: a grep of board/app
+      finds none. 'Board's memberships have a unique index on account and
+      board' is read in source:
+      board/db/migrate/20261213171600_create_boards.go line 31.
+    smallest fix: Add 'read in source' to each sentence, and point the second
+      one to the migration.
+
+[new] trials/invite/README.md line 18 (and trials/backup/README.md line 18)  (ran)
+    what: python3 bin/check-handoff now fails. The link to reviews/README.md
+      leads nowhere, because the Lead has not yet written that page as the
+      decisions say. The plan cannot go to main until that page exists.
+    smallest fix: The Lead writes trials/invite/reviews/README.md before the
+      commit. No change to these pages.
+
+========================================================================
+CRITIC  backup
+========================================================================
+answered in full: 3, 4, 5, 6, 7, 8, 12, 13, 15, 16, 18, 19
+handoff check: FAIL 2 handoff problems. A fresh Lead would be misled. (The two problems are trials/backup/README.md:18 and trials/invite/README.md:18. Both link to the reviews page, invite/reviews/README.md, which does not exist yet. The decisions file says the Lead writes that page.)
+
+[17] trials/backup/README.md lines 76-78 and 123-126  (read plan)
+    what: The pool of cards is sized as 'larger than one person can use in a
+      run', worked out as 'at most 150 in thirty seconds'. But line 123-124
+      has the people go on past second thirty until the backup ends, and the
+      outcome on line 237 allows for a backup that takes more than twice its
+      8-15 s time alone. So a backup run can last longer than 30 s and a
+      renamer can run past the end of a pool of 150. The page does not say
+      what a renamer does then. Two builders would size the pool or handle
+      running out differently.
+    smallest fix: Size the pool for the longest run (for example 'at least 600
+      cards, enough for 120 s'), and say that a renamer who runs out stops,
+      and that the run is reported as void with its number.
+
+[17] trials/backup/README.md line 150 (observation 6)  (read plan)
+    what: The signal 9 runs do not give their length, the second at which the
+      kill happens, or which process is killed. 'While saves are in flight' is
+      the only timing given, so a second person cannot rebuild these runs from
+      the page.
+    smallest fix: Say: 'each run is thirty seconds; at second ten, kill the
+      process on the first port with signal 9 and start it again at once; the
+      people go on to second thirty.' Or say that the builder picks these and
+      records them before the first run.
+
+[new] trials/backup/README.md lines 124-126 and 177-180  (read plan)
+    what: The page never says how the program stops the processes at the end
+      of a run (an ordinary signal, or signal 9). In write-ahead mode this
+      decides whether the log and shared-memory files are left behind, and
+      what 'size after every process has stopped' records. Line 167-168 says
+      (probed) that both files go when the last connection closes cleanly.
+    smallest fix: Say: 'stops every Board process and the job with an ordinary
+      signal (SIGTERM) and waits for each to exit'.
+
+[new] trials/backup/README.md lines 213-215 (What the Lead expects)  (ran)
+    what: The expectation says the log file 'stays that size afterwards'. The
+      page itself says the log file is removed when the last connection closes
+      cleanly (probed, line 167-168, and I confirmed it on Python's SQLite
+      3.53.1 in /home/user/work/plans-scratch/critic-backup). So after every
+      process has stopped there is no file left to measure. Two people could
+      score the size recorded after shutdown as confirming or contradicting
+      the expectation.
+    smallest fix: Write 'stays that size after a checkpoint, until the last
+      connection closes and the file is removed'.
+
+[new] trials/backup/README.md line 151 (observation 7)  (read source)
+    what: Observation 7 runs the quiet check cases 'on the file in each
+      journal mode'. That text was already in the plan before the revision.
+      trials/quiet/measure.py takes only --app, --only, --control and
+      --direct-wait (lines 750-753), and it seeds its own database for each
+      stage (line 257). So it cannot be pointed at this trial's file or set to
+      a journal mode without a change to it. The page does not name that
+      change. The page also says 'No browser' (line 57), but the quiet check
+      drives a browser.
+    smallest fix: Name the change: 'measure.py gains an option that sends
+      PRAGMA journal_mode=WAL to its seeded file before the servers start;
+      this is the only change'. Also say that observation 7 alone uses the
+      quiet trial's browser setup.
+
+[new] trials/backup/README.md lines 81-86 and 237-240  (read plan)
+    what: The 8-15 s time of VACUUM INTO alone is measured three times on the
+      seeded file, which is in rollback mode. It is not measured again in
+      write-ahead mode. The outcome 'takes more than twice its time alone'
+      does not say which mode's time is meant.
+    smallest fix: Time the backup alone three times in each mode, and compare
+      each mode's backup runs with that mode's own time.

@@ -1,0 +1,238 @@
+The Lead's decision on each point of the blind review of the two plans
+14 December 2026. The numbers are the reviewer's. [invite] and [backup]
+say whose pages change. [lead] means the Lead changes NEXT.md, LOG.md
+or BASELINES.md and no reviser touches it.
+
+A reviser applies these to its own pages and nothing else. Where a
+checker's verdict says a claim behind a decision does not hold, do not
+apply that part. Say so in what you return and leave the text as it
+was.
+
+HOW THE PAGES ARE WRITTEN
+Match the prose already on the page. Short plain sentences. Say what
+was run and what was only read. No capacity claims. No name of any AI
+product or model. Never ask anyone for an account of their reasoning.
+Do not add a commit hash that is not already somewhere in the
+repository's pages: the handoff check rejects unknown hashes. Keep
+every existing link working. Keep the sentence "This plan was committed
+before any maintainer saw the request." (invite) and "This plan was
+committed before any run." (backup). Add near the top of each page one
+line: the plan was changed after a blind review and before any attempt
+or run, with a link to reviews/README.md in the invite folder
+(../invite/reviews/README.md from the backup page). The Lead writes
+that reviews page. Do not create it.
+
+1 [invite] Accept all of it.
+  - Any error page, wrong count or broken limit in any pair fails the
+    observation, whether or not the pair crossed and whether or not the
+    run is void.
+  - The crossing rule decides only whether a pass counts.
+  - Every run is kept with its number and reported, void ones too.
+    After two void runs in a row the program is fixed before another
+    run, and the fix is recorded.
+  - Say what clock decides "crossed". Use the checker's answer on how
+    the quiet run timed its two saves. The time must come from
+    something the judging program controls and that is the same for
+    both copies. It must not need a change to a maintainer's code.
+  - The crossing rule also applies to the double submission in
+    observation 4 and to each race in observation 5.
+  - A hundred milliseconds does not prove two saves overlapped. So a
+    pass on observation 2 counts only from a program and a session
+    that caught the first control (count, then insert, as two
+    statements) at least once in its thirty pairs. If the control is
+    never caught, the instrument is too coarse, the pass does not
+    count, and the page says what to tighten: release closer together
+    or run more pairs. Print the gap of every pair.
+
+2 [invite] Accept. The brief says not to open the tramhq/test-track
+  repository or any copy of it, and says why in one clause: it holds
+  notes that would spoil the exercise. The report asks for every file
+  read outside the app folder and every address opened on the network,
+  in order. The plan says a maintainer who opened it is recorded and
+  that copy's result is reported apart.
+
+3 [backup] Accept.
+  - Every answered rename must be checkable. Each renamer works through
+    a pool of cards on its own board and never renames the same card
+    twice in a run, so the title a success answered with is that
+    card's final title.
+  - After each run stop every process, then read through SQLite, not
+    by copying or parsing the file. Run integrity_check and
+    foreign_key_check on the live database there too.
+  - A rename answered with success must be present. A rename that got
+    an error or no answer may be present or absent. Count those apart
+    and do not call them losses.
+  - "Began" for the backup is the moment its process sends the
+    statement, logged by that process. A rename answered with success
+    before that moment must be in the backup. Later ones may be.
+  - Say plainly that stopping a process with signal 9 does not test
+    power loss or a crash of the machine.
+
+4 [backup] Accept. All arms use one Board build. Its commit is written
+  in observations.md before the first run. The page says the trial
+  runs after the invitation trial and names no hash.
+
+5 [backup] Accept the facts and drop the third arm. It cannot be built
+  without changing how Tram or Board opens the database, and the one
+  thing it risks is not something signal 9 can show. Say that in two or
+  three sentences where the arm was described. Add to "Also record":
+  whether an app can choose a connection setting such as synchronous
+  through Tram's db.Open at the pin, as read in source by the checker.
+  Remove "as Rails does" wherever it implied the arm copies Rails. The
+  "What is already known" bullet about Rails may say that Rails sets
+  other things too, named from the checker's reading.
+
+6 [backup] Accept. The expectation becomes: the log file grows while
+  the backup reads and stays that size afterwards. Record its size at
+  the end of the run, after a checkpoint and after every process has
+  stopped.
+
+7 [backup] Accept. Give both reasons a read can fail or wait with the
+  rollback journal: it queues behind a waiting save on the one
+  connection its process has, and a save waiting to commit turns new
+  readers away in every process. Mark the second as probed by the
+  reviewer on a different SQLite build and not yet seen on Board.
+  The last bullet of "What would change our minds" names both.
+
+8 [backup] Accept. Controls for observation 5:
+  - Both arms: a backup file made before the run began must fail the
+    rule that it holds every rename answered before the backup began.
+  - Write-ahead arm only: a copy of the main file alone, taken during
+    saves, must fail.
+  Say why the file copy is not a control in the rollback arm.
+
+9 [invite] Accept each.
+  - Observation 1: the pass is that they can open the board's cards.
+    Whether a manager can see the places left moves to "Also record".
+  - Observation 2: the loser gets a page that is not an error page and
+    says the link is used up. Define an error page once, near the top
+    of the section: a response with status 500 or higher, or Tram's
+    error page.
+  - Observation 5: use the reviewer's wording. After every race the
+    number of people who joined equals the places used across the old
+    and new links. No join is accepted on the old link after the
+    replacement has answered. Whether replacing starts the count again
+    is the maintainer's choice and is recorded.
+  - Observation 7: no membership is added before the visitor signs in.
+  - Observation 8: read in source that the code comes from crypto/rand
+    with at least 64 bits. None of twenty links contains an id of a
+    board, account or link, and no two share their first eight
+    characters.
+  - Observation 9: each passes by its own recorded pass rule.
+  - Observation 10: the pass is that every earlier migration and row
+    survives. The reason for a new migration moves to "Also record".
+
+10 [invite] Accept. The expectation keeps its prediction. Its reason
+  becomes: every save in Board's code is one statement. Add one
+  sentence: Board's own guide points the other way, since it tells a
+  maintainer to use ctx.Transaction when two writes must succeed
+  together. Quote or point to the passage the checker found. The
+  expectation that neither opens Tram's guide is judged from the list
+  of files and addresses each maintainer reports.
+
+11 [invite] Accept, and change the control. The second control no
+  longer moves a copy to the earlier pin. It becomes: a finished
+  attempt built against a local copy of Tram at the pin with one line
+  taken out, the setting that takes the write lock as a transaction
+  begins, through a replace line in go.mod. If that attempt's save is
+  one statement, the control also rewrites the save to read and then
+  write in one transaction, and says so. It must fail observation 3
+  with error pages. List exactly what the control changes. In "What
+  the two frameworks offer", the sentence about the earlier pin is
+  labelled as run in the quiet trial, with its link, and the section's
+  opening line is made true.
+
+12 [invite] [backup] [lead] Fix each slip the checker confirms.
+  - invite: the line count of Fizzy's model, the line range of the
+    link to the status codes, and the link behind "counted pairs as
+    crossed that ran two seconds apart".
+  - backup: the write lock at the start of a transaction is in the
+    pin; do not say the pin introduced it. Name no hash.
+  - lead: the count of commits the old branch name is behind.
+
+13 [backup] [lead]
+  - backup: where the page says a result "goes to Tram", say it
+    becomes a request in the ledger (findings/upstream.md) and is sent
+    only if Drew says yes.
+  - lead: the rest.
+
+14 [invite]
+  - The brief gives one sentence about deployment, as the plan says:
+    Board runs as two server processes that share one SQLite file.
+    Take out "A person's next click may reach either process."
+  - Plan and brief ask for the same two things: the first file read
+    outside the app folder, and the first thing needed from outside
+    the machine.
+  - The copy must be what the brief says it is. The plan gains the
+    commands that turn the exported folder into a Git repository with
+    one commit, after the handoff recipe.
+  - The brief tells the maintainer what a manager would answer if
+    asked, and only if the checker confirms each from the app: how the
+    people being invited come to have accounts, and that "manager" is
+    the role the app already has for a board. It does not say whether
+    replacing a link starts the count again. The request stays word
+    for word as it is.
+
+15 [invite] [backup]
+  - invite, add to "What would change our minds": both copies pass
+    observation 6 at the first attempt, so the expectation was wrong,
+    and record what led each maintainer to signal. A split, where one
+    maintainer uses the transaction and the other does not: report
+    both, and rest any statement about Tram's transaction only on the
+    copy that used it. Reword "A maintainer avoids the transaction" so
+    it is not read against Tram when one statement that checks inside
+    the write is a sound design, which Tram's guide itself offers on
+    PostgreSQL. Record what led them there and give no verdict from it
+    alone.
+  - invite controls: add one for observation 4 (a copy that does not
+    check for an existing membership must use two places or leave two
+    rows), one for 5 (a copy whose old link still works after
+    replacement), one for 7 (a copy that shows the link to a member
+    who is not a manager) and one for 8 (a copy whose codes count up).
+    The program decides who joined by reading the database, never by a
+    response's status, so a redirect to sign-in is not counted as a
+    join. Say that 1 needs no faulty copy and why, and that 9 and 10
+    keep the controls of their own trials.
+  - backup: add outcomes for a mode that fails only one of 2 and 3,
+    and for a backup that fails or takes far longer under load. Record
+    when the backup starts and ends in every run. Add a control for
+    observation 6 if a sound one exists (a file damaged on purpose
+    must fail the checks). Observation 1 is the baseline and needs
+    none; say so.
+
+16 [invite] [backup] Accept the two rewordings: "in this workload on
+  this machine" and "held in this trial".
+  [lead] The log entry.
+
+17 [backup] Accept. Add what is missing, using the checker's answers
+  about Board's seed and roles: how the people, boards, cards and pins
+  are made and how large, that renamers do not share cards, how many
+  pins a reader has, that no My pins socket is open during the timed
+  runs, cold or warm cache for the timing of the backup alone, the
+  filesystem and SQLite version recorded, the order of the arms, a
+  fresh file and fresh processes for each run, what "during the
+  backup" and "serves again" mean in time, what "answers" means, and
+  that each person waits for an answer before acting again, so the
+  offered rate falls during a stall. Where a number is the builder's
+  to choose, say it is recorded before the first run and not changed.
+
+18 [backup] Accept. Say where each budget comes from. Two seconds is
+  the Lead's choice: far under the five seconds Tram waits before a
+  save fails, and the delay Board already accepts before a teammate's
+  edit shows. Five seconds to serve again is the Lead's choice, set
+  beside what the quiet trial measured for a process to serve again,
+  as the checker found it. Each run also reports its slowest request
+  as a multiple of the baseline's slowest.
+
+19 [backup] Accept. "Change nothing else" becomes a list of what that
+  one statement changes, each marked as probed by the reviewer on
+  another SQLite build, read in source, or to be recorded: the mode is
+  stored in the file, two more files appear and work on one host only,
+  readers and writers stop blocking each other, checkpoints run by
+  themselves and a long reader holds them up, the log file does not
+  shrink, what mode a backup made from it is in, and that synchronous
+  stays full. Record PRAGMA synchronous and journal_mode in each arm.
+
+20 [invite] Add to the sentence about Board's relay that the page's own
+  once-a-minute check would show the change later, and that the
+  six-second budget is what makes a missing signal fail.

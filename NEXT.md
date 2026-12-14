@@ -82,15 +82,30 @@ such a save and see what they write.
 
 ## In flight
 
-**The branch `pin/tram-head` is the work in flight, as pull request 3.**
-Pull request 2 merged on 14 December 2026. So did pull request 4,
-which brought the vision's new section and [the comparisons page](benchmarks/README.md).
-This branch then took a merge from `main`, and the two copies of this
-page were settled by hand. The branch does three jobs, each with a
-code commit of its own, so that a changed number can be traced to one
-of them. If you are reading
-this on `main`, all three are done and the branch is history. If you find
-it open, finish what is listed below and merge it [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
+**The branch `plan/next-trials` is the work in flight.** It holds the
+plans for the next two trials, written before either exists: [invite people with a link](trials/invite/README.md)
+and [back up Board while people work](trials/backup/README.md). A blind
+reviewer read both on 14 December 2026, and [each of its 20 points is answered](trials/invite/reviews/README.md).
+The branch left `pin/tram-head` before that branch was finished. So it
+took a merge from `main` afterwards, and the two copies of this page
+and of the log were settled by hand. If you are reading this on
+`main`, the plans are agreed and no trial has started unless the state
+above says so. Pull request 5 carries the branch, with the reviewer's
+report and the Lead's answers posted on it. An agent then tried to
+follow the plans as a Lead with no memory would, and [its ten gaps are answered too](trials/invite/reviews/README.md#a-second-check-by-an-agent-with-no-memory).
+If you find the pull request open, it needs the hosted checks on its
+last commit and the merge, [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
+
+**The invitation trial will run on `trial/invite`.** That branch does
+not exist until the plans are on `main`. It will hold the two
+attempts, the maintainers' reports, the judging program and the
+result. The Lead makes it from `main` once pull request 5 has merged
+and pushes it before exporting the app. If the remote has no branch of
+that name, no maintainer has started. Its next step is the one below.
+
+**`pin/tram-head` merged as pull request 3 on 14 December 2026.** It
+did three jobs, each with a code commit of its own, so that a changed
+number can be traced to one of them. Nothing of it is left to do.
 
 1. **Board's pin moved to Tram `7ecde694adb9`. Done at `2c4ef8b`.**
    Regeneration, two renamed names in
@@ -105,7 +120,6 @@ it open, finish what is listed below and merge it [the way AGENTS.md says](AGENT
    `477507a`.** [What was done and how each was shown](trials/quiet/reviews/README.md#what-was-done-about-the-app-code).
    The reviewer's four tests are in Board's own tests. The quiet run
    and the older replays passed afterwards.
-
 3. **A blind reviewer read the whole branch and its seven points are
    answered. The code at `672d8da`, the record in the commits after
    it.** [The report](trials/quiet/reviews/pr3/report.txt) found
@@ -116,33 +130,23 @@ it open, finish what is listed below and merge it [the way AGENTS.md says](AGENT
    nothing, and the guard beside it now has a test that fails without
    it. The quiet run and the older replays passed afterwards.
 
-**Left to do on the branch:** read pull request 3. If its last
-comment is the reviewer's report alone, post the answers from
-[the reviews page](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3)
-under it. Then merge once the hosted checks pass on the branch's last
-commit. This page cannot know whether they have.
-
-The branch is on the remote. Nothing irreplaceable lives outside the
-repository.
-
-**The branch `plan/next-trials`** holds drafts of the plans for the
-next two trials: an invitation link, and a backup of Board while
-people work. It left this branch at `340ce83`, before the answers to
-the review above and before the handoff's sentence on MySQL was
-corrected. A blind reviewer read both plans on 14 December 2026. Once
-this branch is on `main`, merge `main` into it and settle this page
-and the log by hand, keeping what `main` says wherever the two
-differ about anything but the plans. Then it becomes a pull request. No trial has started. The remote also has
-`trial/invite-plan`, the same branch under its first name and behind
-it. It holds nothing else. The Lead's session could not delete it.
+The remote also has `trial/invite-plan`. That is this branch under its
+first name and behind it. It holds nothing else. The Lead's session
+could not delete it. GitHub removed `pin/tram-head` from the remote
+when its pull request merged.
 
 ## Next step
 
-After `pin/tram-head` is on `main`, get the plans on `plan/next-trials`
-onto `main` through their own pull request before any maintainer
-starts. The invitation plan is `trials/invite/README.md` there. Then
-export the app as it stands. Run from the root using Go 1.26 or 1.27.
-Keep the Git history here.
+**Run the invitation trial.** [Its plan](trials/invite/README.md) says
+what a pass means, what the Lead expects and who checks. It must be on
+`main` before any maintainer starts. First export the app as it
+stands, with the recipe below. Run it from the root using Go 1.26 or
+1.27. The trial's own runs use Go 1.26.12, as the plan says. Keep the
+Git history here. Then follow the plan's section
+[Give the maintainer less than this page](trials/invite/README.md#give-the-maintainer-less-than-this-page).
+It turns the export into two identical copies of one commit and says
+how to fill in [the brief](trials/invite/maintainer-brief.txt), which
+is all a maintainer gets beside their copy.
 
 ```sh
 (
@@ -159,20 +163,21 @@ Keep the Git history here.
 )
 ```
 
-The request, committed on `plan/next-trials` as
-`trials/invite/request.md`: "I manage Night market and
+The request: "I manage Night market and
 three new people start on Monday. Today I have no way to let them in.
 Give me a link I can send them. Whoever opens it while signed in joins
 the board. It should stop working once the number of people I chose
 have joined. If it gets out, I need to be able to replace it."
 
+The same words are in [the trial's folder](trials/invite/request.md).
 It replaces the request this page carried before, a limit of three
 pins. [The log](LOG.md) says why. Board's guide says it has no
 invitation screen. The reference app has this feature as a join code
-with a limit, and its save takes a row lock, checks and counts. Give a
-new maintainer only the app, its guide and the request, and say that
-Board runs as two processes on one SQLite file. The quiet trial already
-showed what happens when that is left out.
+with a limit, and its save takes a row lock, checks and counts. A new
+maintainer gets only the app, its guide, the request and what the
+brief adds: that Board runs as two processes on one SQLite file, and
+the two answers a manager would give if asked. The quiet trial already
+showed what happens when the first of those is left out.
 
 ## Reviewer only
 
@@ -189,14 +194,18 @@ Decide these before reading an attempt.
   Neither may see an error page. Release the two requests together
   from a program. Clicks in a browser cross only sometimes, and the
   quiet trial [was misled by that once](trials/quiet/observations.md#two-saves-at-the-same-moment).
-  Print how far apart the two saves ran and count only the pairs that
-  crossed.
+  Print how far apart the two saves ran. A run in which fewer than
+  three quarters of the pairs crossed is void and cannot pass. A
+  failure counts whether its pair crossed or not and whether or not
+  the run is void. [The plan has the rule](trials/invite/README.md#decide-what-a-pass-means).
 * A new member is a new way to gain access. An open My pins list hears
   about it only if the code that adds the member signals the account.
   Check that a pin hidden by a removal comes back on an open list when
   its owner joins again through the other process.
-* Build a faulty copy for each check and see it fail. A copy on the
-  earlier pin must show the error page the new Tram removed.
+* Build a faulty copy for each check and see it fail. One is built
+  against Tram at the pin with the setting taken out that takes the
+  write lock as a transaction begins. It must show the error page that
+  setting removed. [The plan lists every one](trials/invite/README.md#prove-the-checks-can-fail).
 * Run two processes from the first attempt. In the quiet trial one
   process hid the failure for a whole round.
 * Make the instrument prove it can see the app before it judges. The
@@ -228,6 +237,8 @@ entry.
    which is a long read. Tram's decision log asks for a full
    application comparison before it changes the journal mode. A trial
    that backs up Board while people save would be that comparison.
+   [Its plan](trials/backup/README.md) is written and it runs after
+   the invitation trial.
 3. **Does PostgreSQL change any verdict?** Every browser trial ran on
    SQLite. Both maintainers said the relay's numbering could skip a
    signal there. The app tests passed on PostgreSQL 16 and 17 with one
@@ -265,4 +276,5 @@ entry.
   Tram team reads this public record and acted on U3 and U4 without
   being asked, so sending may add little. U7 concerns what a signed-out
   browser can still receive, so it may belong in Tram's private
-  channel.
+  channel. The backup trial may add a request. It would wait here
+  like the others.

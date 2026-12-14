@@ -1,0 +1,88 @@
+Brief for the blind reviewer of the plans for the next two trials
+Given on 14 December 2026 by the Lead of Test Track. Saved as given.
+
+You are reviewing a pull request in the public repository
+tramhq/test-track. You have not seen how it was written and nobody will
+tell you. A fresh clone is at /home/user/review/plans, on the branch
+plan/next-trials. It is built on another open branch, so its base for
+this review is origin/pin/tram-head. Write scratch files only
+under /home/user/review/plans-scratch. Do not change the clone, commit,
+push, or open or comment on anything on GitHub. Do not contact anyone.
+A read-only clone of the framework, Tram, is at /home/user/tramhq/tram.
+Do not write to it or fetch into it. Read nothing else on this machine:
+no other checkout, no other folder under /home/user or /tmp, no notes
+or memory. Go's module cache and the installed tools are fine. Public
+source on github.com and raw.githubusercontent.com is reachable.
+
+Start with AGENTS.md, VISION.md and NEXT.md in the clone. Then read the
+change:
+  git -C /home/user/review/plans diff origin/pin/tram-head...HEAD
+It adds two plans, each written before its trial exists:
+  trials/invite/README.md, with request.md and maintainer-brief.txt
+  trials/backup/README.md
+No trial has run. You are reviewing plans, so that a result measured
+against them later can be believed. Do not build the feature or the
+measuring program. Small probes to test a claim are welcome.
+
+WHAT TO ANSWER
+A. Both plans.
+ 1. Every statement of fact about Tram, the reference Rails app, Rails
+    and Board: follow the link or the source and say whether it holds
+    at the revision named. Name each one that does not, and each one
+    that says "read, not run" where it should, or should not.
+ 2. Each observation in each table: could two honest people disagree
+    about whether a run passed it? Name the ones that are not
+    decidable as written and give the smallest wording that is.
+ 3. Each control under "Prove the checks can fail": would it fail for
+    the reason given, and is there a fault the plan cares about that
+    no control would catch?
+ 4. "What the Lead expects" and "What would change our minds": is there
+    an outcome the plan does not cover, or one where every result would
+    be read as support?
+ 5. Does anything in either plan read as a claim about capacity, or
+    about anything larger than one machine and one small workload?
+B. The invitation trial.
+ 6. Compare maintainer-brief.txt and request.md with the plan. Does the
+    brief or the request give away a case, a pass rule, the Lead's
+    expectation or the way to write the save? Does it leave out
+    something a real maintainer would be told?
+ 7. Observation 6 depends on Board's own relay. Read board/PINS.md and
+    say whether a maintainer who follows Board's guide would be led to
+    signal, and whether the plan's reading of a failure there is fair.
+ 8. Is "at the same moment" defined so that a program can enforce and
+    print it? Is the void rule safe from being used to discard an
+    unwelcome run?
+C. The backup trial.
+ 9. Is the workload reproducible from the page alone: data size, the
+    people, the timing, the three arms? What is missing?
+10. Are the two-second budgets and the five-second restart budget
+    defensible, and does the page say where they come from?
+11. The plan changes the journal mode with one statement. Is "change
+    nothing else" true for that step? What else does SQLite change
+    with it that the plan should record?
+12. Would observations 4, 5 and 6 catch a lost or torn save?
+D. The record.
+13. NEXT.md and LOG.md as changed by this branch: would a new Lead with
+    only this repository know what is planned, in what order and why,
+    and what needs the owner's yes?
+
+Useful commands, from the clone's root:
+  export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
+  unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+  python3 bin/check-handoff
+The machine has four cores and someone else is timing an application
+on it now. Do not build or test Go code, start servers or browsers, or
+run anything that keeps a core busy for more than a few seconds.
+Reading, git, fetching a source file and a small probe in Python or
+the sqlite3 shell are fine.
+
+WHAT TO REPORT
+Facts and observations only.
+* Findings, most severe first. For each: where (file and line), what is
+  wrong, how you showed it (the source, the command and what it
+  printed) and the smallest fix. Say for each whether you showed it by
+  running, by reading a source, or only by reading the plan.
+* What you checked and found sound.
+* What you could not check.
+Do not include an account of how you reasoned or a journal of your
+thinking. If you find nothing wrong in a part, say so plainly.

@@ -577,6 +577,37 @@ the vision's two entries first because they reached `main` first. The
 entries are in the order they reached `main`, not the order they were
 written.
 
+## 2026-12-14 · Two plans written before their trials
+
+**Decided.** The next two trials each have a plan in the repository
+before anyone builds or measures: [an invitation link](trials/invite/README.md)
+and [a backup while people work](trials/backup/README.md). Each states
+what a pass means, what the Lead expects to see, what would change our
+minds and how each check is shown able to fail. One pull request
+carries both and one blind reviewer reads both.
+
+**Decided.** The two maintainers of the invitation trial are AI coding
+agents of two kinds, one for each copy. Every maintainer so far was of
+one kind, so two that agreed could have agreed for that reason.
+
+**Decided.** The backup trial is the first step toward the vision's
+question of how far one binary and a database go. It needs one machine
+and nothing from Drew. Tram's decision log asks for a full application
+comparison before it changes SQLite's journal mode, and Tram's guide
+recommends a long read for every backup. No trial here had measured
+either.
+
+**Rejected.** Starting with one copy against several behind a
+balancer. It needs PostgreSQL with two processes first, which nobody
+has run, and separate machines or a service need Drew's yes.
+
+**Rejected.** Writing the plans after the first attempts, when the
+cases are easier to choose. The quiet trial added an observation after
+reading both designs and had to say so.
+
+**Would reopen it.** A blind review that finds an observation two
+people could score differently, or a brief that gives a case away.
+
 ## 2026-12-14 · Tram moved again, read and not run
 
 **Seen.** Public Tram was `ef08e5aa4c76` on 14 December 2026, 29
@@ -609,6 +640,50 @@ own branch after the plans, and tries Board's tests on Tram's counter.
 
 **Would reopen it.** Tram changing `app/` or its streams, which would
 touch requests U5 to U8 and U10.
+
+## 2026-12-14 · The plans after their blind review
+
+**Done.** A blind reviewer made 20 points on the two plans. All 20
+were accepted, some with a different fix from the one proposed.
+[The review folder](trials/invite/reviews/README.md) has the report,
+the Lead's decisions as written before any change, and what every
+agent returned.
+
+**How.** The Lead wrote a decision for each point first. Four agents
+then checked the reviewer's claims against sources, two applied the
+decisions and two of another kind looked for what was still loose.
+Of 62 claims 51 held and 11 held in part. The critics found twelve
+loose places, nine of them brought by the revision itself, and the
+Lead fixed those by hand. A reviewer's report was not taken on its
+word, and neither was the revision.
+
+**Decided.** The limit's pass in the invitation trial counts only in a
+session that first caught the faulty copy. The window between a count
+and an insert is about a millisecond, and nobody knows yet whether a
+program on this machine can release two requests that close. The plan
+finds that out before it scores anyone.
+
+**Decided.** The backup trial loses its third arm, write-ahead logging
+with a looser sync setting. An app cannot choose that setting through
+Tram, and stopping a process cannot show what the setting risks. The
+page says so and records the first as something to report.
+
+**Corrected.** The Lead expected the write-ahead log to shrink after a
+backup. It does not at SQLite's defaults. The Lead also assumed
+Board's seed could supply eight people with four managers. It makes
+two people and one manager.
+
+**On the two kinds of agent.** The second kind is one Drew told the
+Lead on 14 December 2026 to use as it saw fit. Nothing new is spent.
+
+**No capacity claim.** The earlier entry called the backup trial a
+first step on the vision's question. It measures who waits behind one
+backup on one machine. It says nothing about how many people Board
+can serve.
+
+**Would reopen it.** A program that cannot catch the faulty copy in
+three tries, or a probed statement about SQLite that Board's own build
+contradicts.
 
 ## 2026-12-14 · The review of the whole branch is answered
 
@@ -701,4 +776,71 @@ list to trust.
 **Would reopen it.** A lost signal on an ordinary path. A count on
 Board's page that shows a restart with many tabs hurting a server. A
 reader left waiting at a socket that cannot open.
+
+## 2026-12-14 · An agent with no memory tried to follow the plans
+
+**Seen.** The blind reviewer had read the two plans as a critic.
+Nobody had tried to follow them. After `plan/next-trials` took `main`
+and became pull request 5, an agent of the second kind got a clean
+clone made from the remote at `819c76d` and was told to arrive as a
+Lead with no memory. The arrival steps, the export recipe and the
+invitation plan's commands all ran as written. It still named ten
+gaps. Two lines of the handoff described the trial as it was before
+the blind review changed it. The brief had two places to fill in that
+no page explained. Eight steps of the plan left the runner to guess.
+[Each gap and its answer](trials/invite/reviews/README.md#a-second-check-by-an-agent-with-no-memory).
+
+**Decided.** A session of the judging program belongs to one copy,
+and the control that shows the instrument is fine enough is built
+from that copy. Observation 4 is twenty double submissions and
+observation 6 is five returns. One of each could pass or fail by luck.
+No maintainer had started when these were written.
+
+**Decided.** The invitation trial runs on `trial/invite`. The handoff
+names the branch before it exists.
+
+**Corrected in earlier entries.** "The plans after their blind review"
+says the critics found nine loose places brought by the revision. It
+was eight: one that a critic marked new was, in the critic's own
+words, older than the revision. The same entry says the window
+between a count and an insert is about a millisecond. That was the
+Lead's guess and no source gives it. "Two branches meet" says the
+entries are in the order they reached `main`. On the plans branch the
+two entries about the plans sit before "The review of the whole
+branch is answered", which reached `main` first. They stay where they
+are, because this log is only added to. And where an entry says Drew
+told the Lead to use a second kind of agent, the message is not quoted
+in AGENTS.md because it names a product. AGENTS.md now says that.
+
+**Rejected.** Moving the log's entries into the order they reached
+`main`. An entry that moves is an entry a link or a reader can lose.
+
+**Would reopen it.** A maintainer, reviewer or Lead who has to guess
+at a step the plan now claims to give.
+
+## 2026-12-14 · The answers to that check, read once more
+
+**Seen.** One more agent read the last entry's changes against the
+report, in a fresh clone from the remote at `6410e52`. The recipe and
+the plan's commands ran again as written. [It named seven things](trials/invite/reviews/README.md#a-second-check-by-an-agent-with-no-memory),
+and each is answered there.
+
+**Corrected in the last entry.** It says the two entries about the
+plans sit before one entry that reached `main` first. There are two
+such entries. "Two plans written before their trials" also sits
+before "Tram moved again, read and not run".
+
+**Corrected.** The plan said every observation starts on a fresh file
+made the same way. Observations 9 and 10 make their files differently
+and the plan now says so. AGENTS.md said product names for agents are
+kept out of this repository. The last lines of each commit message
+this Lead writes name the tool that made the commit, so the sentence
+now speaks of pages and saved reports.
+
+**Left open on purpose.** No page can tell a later Lead which second
+kind of agent Drew named or how to start one, because no page names a
+product. The plan says so. A later Lead learns it from its own
+session.
+
+**Would reopen it.** Drew deciding that the pages may name the kinds.
 
