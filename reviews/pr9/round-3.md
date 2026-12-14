@@ -2,7 +2,7 @@
 
 [The first round](README.md) · [The second round](round-2.md) · [The check of the address check](last-check.txt) · [The check of the merge block](last-block.txt) · [The script that started both](workflow-5.txt) · [The check](../../bin/check-handoff) · [The merge block](../../AGENTS.md#how-a-change-reaches-main)
 
-Status on 14 December 2026: decided, not built. The section at the end says what has been built since.
+Status on 14 December 2026: decided and then built. The section at the end says what was built and what its checks found.
 
 Two AI coding agents of the second kind read the build of the second
 round at commit 9241937, each in its own clone made from the remote and
@@ -85,4 +85,56 @@ B9 asks, and still runs the block's own expressions.
 
 ## What has been built
 
-Nothing yet.
+Status late on 14 December 2026: both sets of decisions are built and
+on the branch. The build of the merge block has been checked by a
+second agent. The check of the address-check build is not back as
+this is written, and the section below gains it when it is.
+
+Two AI coding agents of the second kind built from this page, one the
+address check and one the merge block, each in a clone of its own at
+the commit that holds this page's decisions. [The script](workflow-6.txt)
+has their briefs and the briefs of the two agents who check them.
+The Lead applied both patches unchanged in one commit.
+
+| Return | Who | Did |
+| --- | --- | --- |
+| [build-check-3.txt](build-check-3.txt) | The builder of the address check | Built C1 to C3 and C5 to C9, added 31 tests, and took each new piece out to see its test fail |
+| [build-block-3.txt](build-block-3.txt) | The builder of the merge block | Built B1, B2, B4 and B9, reworded the rest, and added a case to the stand-in for each |
+| [verify-block-3.txt](verify-block-3.txt) | A fresh agent, given the block's patch and the builder's account as a claim to test | Applied the patch in a clone, ran the Lead's stand-in twice, built a stand-in of its own and ran the block in 37 situations under two shells |
+
+### The merge block
+
+The checker found every decision built. It marked two as claiming
+more in words than the block does, B4 and B5, and nothing as serious.
+In none of its runs was work lost, a commit pushed that had not been
+checked, or `main` moved while the block reported a failure.
+
+| The checker's point | Answer |
+| --- | --- |
+| 1. "It goes back to where it started" is false when the block is started on no branch at the commit `origin/main` names. It then ends on a branch. | **Words.** The page now says to start it on a branch, and that started on no branch it can end on one. The Lead starts it on `main`. |
+| 2. "Any other stop leaves the checkout where it began" is false for a hook that fails at `git switch`, and with Git's record of where `HEAD` has been turned off the advice to run `git checkout -` fails. | **Words.** A stop at `git switch` or after it can leave the checkout on no branch, `git status` shows whether it has, and the way back is `git merge --abort` if a merge is half made and then `git switch` to the branch you started on. The Lead tried that way back in a scratch repository with a merge half made: both commands ended with status 0 and the checkout was on its branch. |
+| 3. The Lead's stand-in shows nothing when it is run from a fresh clone today, because `main` has moved past what the branch held. | **Words in the script's opening lines.** It is run in a checkout whose `origin/main` is an ancestor of `HEAD`. The branch has since taken `main` in, and the Lead's run below is from such a checkout. |
+| 4. The question to the host compares the branch's name only. A fork's pull request with a branch of the same name, or a draft, would pass. | **Words.** The page says so. Every pull request here comes from a branch of this repository. |
+| 5. When a hook stops the block at `git checkout -`, the checkout is already back, and running `git checkout -` again leaves it on no branch. | **Covered by the answer to 2.** The page no longer tells anyone to run `git checkout -`. |
+| 6. "And so does a refused push" is followed by advice that fits only a push refused because `main` moved. | **Words.** The sentence now says that. |
+| 7. A file marked skip-worktree is not caught. No edit was lost in either run. | **Stays.** |
+
+Three things the builder could not ask GitHub, the Lead asked on
+14 December 2026 with `gh`. Pull request 11 answered `open main
+board/invite` and pull request 12 `closed main vision/demonstration`.
+A number GitHub does not know ended with status 1. The block's
+expression for check runs, given a page of two, printed `missing:
+read 2 of 5 check runs`.
+
+### What the Lead ran
+
+On the branch with both patches applied.
+
+| Command | Result |
+| --- | --- |
+| `python3 -m unittest discover -s bin` | 123 tests, OK |
+| `LC_ALL=C PYTHONUTF8=0 python3 -m unittest discover -s bin` | 123 tests, OK |
+| `unshare --uts sh -c 'hostname box.example.test && python3 -m unittest discover -s bin'` | 123 tests, OK |
+| `python3 bin/check-handoff` | PASS, 173 commits read |
+| `bash reviews/pr9/lead-standin.sh` | Status 0. With commit names and counts set aside, its 186 lines are the same as [the builder's saved run](lead-standin-3.txt). |
+| `bash reviews/pr9/lead-replay.sh` | [Every case of all three rounds](lead-replay-3.txt). Items 30 to 48 of the last check passed before and fail now. Items 79 to 81 no longer print the address. No output holds it. A first run from a work folder that another account cannot reach could not try item 81, so the saved run is from one it can. |

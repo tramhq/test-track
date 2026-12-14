@@ -5,7 +5,9 @@
 #   bash reviews/pr9/lead-standin.sh <a checkout of this repository> <an empty work folder>
 #
 # The stand-in is a bare copy with main at the checkout's origin/main and the branch
-# handoff/addresses at the checkout's HEAD. A program named gh stands in for GitHub:
+# handoff/addresses at the checkout's HEAD. Run it in a checkout whose origin/main is
+# an ancestor of HEAD, as it is right after the branch has taken main in. In any other
+# checkout every case that should merge stops at merge-base and shows nothing. A program named gh stands in for GitHub:
 # it runs the block's own jq expressions over answers shaped like GitHub's, written
 # below, for the check runs and for the pull request. Invented addresses only. The one
 # that stands for a real inbox is used only as a tagger, and only a count of tags is printed.

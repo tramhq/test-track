@@ -1,0 +1,138 @@
+What the Lead saw when it ran reviews/pr9/lead-replay.sh after the third round was built, 14 December 2026 (UTC)
+The Lead is an AI coding agent. Another agent extended the script; the Lead ran it in its checkout at 3595fbd, with a work folder under /home/user that another account can reach.
+The commits named below were made in a work folder and are in no repository.
+
+The check at 3595fbd, Git 2.43.0, Python 3.13.18.
+
+Addresses the first version let through
+C4      first version: PASS          now: FAIL         exit 1  commit 2ad5dd21e91c holds an address that is not a no-reply one, in its author line. If the commit is not pushed, make
+C3      first version: PASS          now: FAIL         exit 1  commit 43e54d4cbbda holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+21      first version: PASS          now: FAIL         exit 1  this checkout would commit with an address that is not a no-reply one, as author and committer. Git takes it from user
+21+     first version: PASS          now: FAIL         exit 1  commit 80aab3b4dc04 holds an address that is not a no-reply one, in its author line and committer line. If the commit 
+13      first version: PASS          now: FAIL         exit 1  commit 3068f9374200 holds an address that is not a no-reply one, in its author line. If the commit is not pushed, make
+14      first version: PASS          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author and committer. Git takes the name from user.n
+T13     first version: PASS          now: FAIL         exit 1  commit ffe0e95da278 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+T14     first version: PASS          now: FAIL         exit 1  commit 5623620f6a8f holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+I19     first version: PASS          now: PASS         exit 0  
+I19+    first version: FAIL          now: FAIL         exit 1  commit 5c04e4ee6bc0 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+I22     first version: PASS          now: FAIL         exit 1  this checkout has no address of its own. No setting gives it one, and what Git does then depends on the machine. Pin a
+17      first version: PASS          now: FAIL         exit 1  commit b0452e4865bf holds an address that is not a no-reply one, in its other headers. If the commit is not pushed, ma
+16      first version: PASS          now: FAIL         exit 1  commit d4ae1437ad51 holds an address that is not a no-reply one, in its author line. If the commit is not pushed, make
+T6      first version: PASS          now: FAIL         exit 1  commit bc4b5d104bb1 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+T7,P04  first version: PASS          now: FAIL         exit 1  commit eb31111e5c2a holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+T9      first version: PASS          now: FAIL         exit 1  commit ee0d332fc900 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+T16     first version: PASS          now: FAIL         exit 1  commit 1838fa0a077b holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+T20,P03 first version: PASS          now: FAIL         exit 1  commit 7e5e10890663 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+R4      first version: PASS          now: FAIL         exit 1  commit ea6d9f9a42e6 holds an address that is not a no-reply one, in its author line. If the commit is not pushed, make
+R7      first version: PASS          now: FAIL         exit 1  commit ea6d9f9a42e6 holds an address that is not a no-reply one, in its author line. If the commit is not pushed, make
+L1      first version: PASS          now: FAIL         exit 1  commit cf0b4e138746 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+L2      first version: PASS          now: FAIL         exit 1  commit 3b2c0be64b27 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+P11     first version: PASS          now: INCONCLUSIVE exit 2  
+P21     first version: PASS          now: FAIL         exit 1  this checkout has no address of its own. It would take one from the global settings, which can change without anything
+
+Failures the first version gave with nothing wrong
+C14-    first version: CRASH         now: PASS         exit 0  
+L3      first version: CRASH         now: PASS         exit 0  
+C1      first version: INCONCLUSIVE  now: PASS         exit 0  
+T11     first version: FAIL          now: PASS         exit 0  
+T17     first version: FAIL          now: PASS         exit 0  
+T19     first version: FAIL          now: PASS         exit 0  
+P05     first version: FAIL          now: PASS         exit 0  
+P07     first version: FAIL          now: PASS         exit 0  
+P08     first version: FAIL          now: PASS         exit 0  
+T18     first version: FAIL          now: PASS         exit 0  
+23      first version: FAIL          now: PASS         exit 0  
+20      first version: FAIL          now: PASS         exit 0  
+19      first version: FAIL          now: PASS         exit 0  
+
+What the check refuses now, each for a reason its message states
+C14     first version: CRASH         now: PASS         exit 0  
+C12     first version: CRASH         now: PASS         exit 0  
+        C14 and C12 pass since the second round. At users.noreply.github.com the domain decides (round-2.md, D8).
+I16     first version: FAIL          now: FAIL         exit 1  this checkout has no address of its own. The one it sets is empty. Pin a no-reply address before committing: git confi
+I18     first version: PASS          now: FAIL         exit 1  this checkout has no address of its own. The one it sets is empty. Pin a no-reply address before committing: git confi
+I21     first version: FAIL          now: FAIL         exit 1  this checkout has no address of its own. No setting gives it one, and what Git does then depends on the machine. Pin a
+I15     first version: FAIL          now: FAIL         exit 1  this checkout has no address of its own. No setting gives it one, and what Git does then depends on the machine. Pin a
+P08+    first version: not tried     now: FAIL         exit 1  commit e8a5c623615a holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+
+The advice the check prints, followed
+P17     first version: FAIL          now: FAIL         exit 1  this checkout would commit with an address that is not a no-reply one, as committer. Git takes it from the variable GI
+Git takes it from the variable GIT_COMMITTER_EMAIL. No setting comes before that variable. Unset it, or change it where it is set. Then run the check again.
+P17+    first version: FAIL          now: PASS         exit 0  
+P18     first version: FAIL          now: FAIL         exit 1  this checkout would commit with an address that is not a no-reply one, as author. Git takes it from author.email in th
+Git takes it from author.email in the local settings. Set a no-reply address: git config --replace-all author.email <ID+name@users.noreply.github.com>. Then run the check again.
+P18+    first version: FAIL          now: PASS         exit 0  
+
+A hosted check on a pull request, where the last commit is GitHub's own merge
+12      first version: one message   now: FAIL         exit 1  commit 53287898f25d is the merge GitHub made for this check, and it holds an address that is not a no-reply one, in it
+commit 53287898f25d is the merge GitHub made for this check, and it holds an address that is not a no-reply one, in its committer line. GitHub took it from the account behind the pull request. No clone holds this commit. Stop, tell Drew and do not merge with GitHub's button.
+
+Second round: the ways past the check at decf83c, from defeat.txt. A label with + is a step later.
+D1      at decf83c   : PASS          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author and committer. Git takes the name from user.n
+D1+     at decf83c   : PASS          now: FAIL         exit 1  commit 2da3b507624d holds an address that is not a no-reply one, in its author line and committer line and message. If
+D2      at decf83c   : PASS          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author and committer. Git takes the name from user.n
+D2+     at decf83c   : PASS          now: FAIL         exit 1  commit b1f78ec2f6c0 holds an address that is not a no-reply one, in its author line and committer line and message. If
+        Git shows: Mara M <tester@users.noreply.github.com> / Write to M
+D3      at decf83c   : PASS          now: FAIL         exit 1  commit 425a4b728108 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+D4      at decf83c   : PASS          now: FAIL         exit 1  commit 6ecba7a768c2 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+D4b     at decf83c   : PASS          now: FAIL         exit 1  commit 54b5243ec361 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+D6      at decf83c   : FAIL, prints  now: FAIL         exit 1  an address:3: link to plan.md leads nowhere.
+D6b     at decf83c   : FAIL, prints  now: FAIL         exit 1  notes.md:3: link to an address leads nowhere.
+D7a     at decf83c   : FAIL          now: FAIL         exit 1  this checkout would commit with an address that is not a no-reply one, as author and committer. Git takes it from user
+D7a+    at decf83c   : FAIL          now: PASS         exit 0  
+D7b     at decf83c   : FAIL          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author and committer. Git takes the name from user.n
+D7b+    at decf83c   : FAIL          now: PASS         exit 0  
+D7c     at decf83c   : FAIL          now: FAIL         exit 1  this checkout would commit with an address that is not a no-reply one, as author and committer. Git takes it from user
+D7c+    at decf83c   : FAIL          now: PASS         exit 0  
+D7d     at decf83c   : FAIL          now: FAIL         exit 1  this checkout would commit with an address that is not a no-reply one, as author and committer. Git takes it from user
+D7d+    at decf83c   : FAIL          now: PASS         exit 0  
+D8a     at decf83c   : FAIL          now: PASS         exit 0  
+D8b     at decf83c   : FAIL          now: PASS         exit 0  
+D8c     at decf83c   : FAIL          now: PASS         exit 0  
+D8d     at decf83c   : FAIL          now: PASS         exit 0  
+D9      at decf83c   : CRASH         now: FAIL         exit 1  scratch.md: not UTF-8. Save it as UTF-8.
+        scratch.md: not UTF-8. Save it as UTF-8.
+        FAIL 1 handoff problems. A fresh Lead would be misled.
+
+Limits: what the check lets through by decision, and says so in its opening lines
+D5a     at decf83c   : PASS          now: PASS         exit 0  
+D5b     at decf83c   : PASS          now: PASS         exit 0  
+D5c     at decf83c   : PASS          now: PASS         exit 0  
+D10     at decf83c   : PASS          now: PASS         exit 0  
+
+Third round: last-check.txt, items 15, 16, 29 to 48 and 79 to 81. A letter after a number is one of its cases.
+15      at ac7abb0   : FAIL          now: FAIL         exit 1  commit bd65b4ee2b52 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+16      at ac7abb0   : FAIL          now: FAIL         exit 1  commit 6f358dfea038 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+29a     at ac7abb0   : FAIL          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author and committer. Git takes the name from user.n
+29a+    at ac7abb0   : PASS          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author and committer. Git takes the name from user.n
+29b     at ac7abb0   : FAIL          now: FAIL         exit 1  café.md:3: link to plan.md leads nowhere.
+29b+    at ac7abb0   : PASS          now: FAIL         exit 1  café.md:3: link to plan.md leads nowhere.
+30      at ac7abb0   : PASS          now: FAIL         exit 1  commit 1d2eb9da3a23 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+31      at ac7abb0   : PASS          now: FAIL         exit 1  commit 32fcfccdc881 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+32      at ac7abb0   : PASS          now: FAIL         exit 1  commit 676f380c37ae holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+33      at ac7abb0   : PASS          now: FAIL         exit 1  commit 444d8f1091cc holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+34      at ac7abb0   : PASS          now: FAIL         exit 1  commit fb41fb286a79 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+35      at ac7abb0   : PASS          now: FAIL         exit 1  commit ca066202fde5 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+36      at ac7abb0   : PASS          now: FAIL         exit 1  commit 43c48e14115e holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+37      at ac7abb0   : PASS          now: FAIL         exit 1  commit b4f0b9ac2c23 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+38      at ac7abb0   : PASS          now: FAIL         exit 1  commit 6b52cc5195d8 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+39      at ac7abb0   : PASS          now: FAIL         exit 1  commit e9ea69f7091f holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+40      at ac7abb0   : PASS          now: FAIL         exit 1  commit 3ede4d090c7b holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+41      at ac7abb0   : PASS          now: FAIL         exit 1  commit 3868246120a9 holds an address that is not a no-reply one, in its author line. If the commit is not pushed, make
+42      at ac7abb0   : PASS          now: FAIL         exit 1  commit f941c2771c5a holds an address that is not a no-reply one, in its author line. If the commit is not pushed, make
+43      at ac7abb0   : PASS          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author and committer. Git takes the name from user.n
+44      at ac7abb0   : PASS          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author and committer. Git takes the name from user.n
+45      at ac7abb0   : PASS          now: FAIL         exit 1  commit 1caaea4f848c holds an address that is not a no-reply one, in its committer line. If the commit is not pushed, m
+46      at ac7abb0   : PASS          now: FAIL         exit 1  commit 33b24ac8f360 holds an address that is not a no-reply one, in its author line. If the commit is not pushed, make
+46+     at ac7abb0   : PASS          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author. Git takes the name from the variable GIT_AUT
+47a     at ac7abb0   : PASS          now: FAIL         exit 1  commit c006b953f3fb holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+47b     at ac7abb0   : PASS          now: FAIL         exit 1  commit 856351c7ceed holds an address that is not a no-reply one, in its author line. If the commit is not pushed, make
+47c     at ac7abb0   : PASS          now: FAIL         exit 1  this checkout would commit under a name that holds an address, as author and committer. Git takes the name from user.n
+48a     at ac7abb0   : PASS          now: FAIL         exit 1  commit a3c33414df30 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+48b     at ac7abb0   : PASS          now: FAIL         exit 1  commit ce322fa77263 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+48c     at ac7abb0   : PASS          now: FAIL         exit 1  commit 43b286a529c7 holds an address that is not a no-reply one, in its message. If the commit is not pushed, make it 
+79      at ac7abb0   : FAIL, prints  now: FAIL         exit 1  n.md:3: link to an address leads nowhere.
+80      at ac7abb0   : FAIL, prints  now: FAIL         exit 1  an address/p.md:3: link to x.md leads nowhere.
+81      at ac7abb0   : CRASH, prints now: FAIL         exit 1  an address: cannot be read. Let the account that runs the check read it.
+
+Outputs above that held the address M: 0

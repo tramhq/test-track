@@ -1,0 +1,174 @@
+All work is in /home/user/pr9/third/block. The clone is /home/user/pr9/third/block/repo on branch build, with three commits on top of ac7abb0: af981ac, then one that adds the C and PR3 runs under bash and dash, then one that saves the stand-in's output. Nothing was pushed: the push URL is DISABLED-no-push.
+
+1. The block
+
+```sh
+(
+  set -eux
+  number=<number>
+  branch='<branch>'
+  message="Merge pull request #$number from tramhq/$branch"
+  top=$(git rev-parse --show-toplevel)
+  cd "$top"
+  test -z "$(git status --porcelain)"
+  test -z "$(git ls-files -v | grep '^[[:lower:]]')"
+  pull=$(gh api "repos/tramhq/test-track/pulls/$number" --jq '"\(.state) \(.base.ref) \(.head.ref)"')
+  test "$pull" = "open main $branch"
+  git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+  main=refs/remotes/origin/main
+  head=$(git rev-parse --verify "refs/remotes/origin/$branch^{commit}")
+  test "$(git rev-list --count "$main..$head")" -gt 0
+  git merge-base --is-ancestor "$main" "$head"
+  checks=$(gh api "repos/tramhq/test-track/commits/$head/check-runs?per_page=100" --jq '(.check_runs[] | "\(.conclusion) \(.name)"), if .total_count == (.check_runs | length) then empty else "missing: read \(.check_runs | length) of \(.total_count) check runs" end')
+  test "$(printf '%s\n' "$checks" | cut -d' ' -f1 | sort -u)" = success
+  git switch --detach "$main"
+  git merge --no-ff "$head" -m "$message"
+  test "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$head^{tree}")"
+  python3 bin/check-handoff
+  merge=$(git rev-parse HEAD)
+  git checkout -
+  git push --no-follow-tags origin "$merge:refs/heads/main"
+  echo "Pull request $number is merged. Do not run this block for it again."
+)
+```
+
+Lines that differ from ac7abb0:
+- New `test -z "$(git ls-files -v | grep '^[[:lower:]]')"`: B2. `ls-files -v` writes a file marked assume-unchanged with a lower-case letter. Skip-worktree is an upper-case S and does not match.
+- New `pull=$(gh api ".../pulls/$number" --jq ...)` and `test "$pull" = "open main $branch"`: B9. Both come before the fetch.
+- Changed `checks=...`: the jq expression now adds a line "missing: read N of M check runs" when total_count is not the number of runs on the page. It is still one call. That line is never "success", so the test after it fails: B1.
+- New `merge=$(git rev-parse HEAD)`, and `git checkout -` moved before the push: B4.
+- Changed push line, from `HEAD:refs/heads/main` to `"$merge:refs/heads/main"`: B4.
+- The echo is now the last line, after the push: B4.
+
+2. Points
+
+Each case below is from /home/user/pr9/third/block/repo/reviews/pr9/lead-standin-3.txt.
+
+B1, built. Case C:
+  C. A hundred and one check runs, and the one past the first page failed.
+    exit 1, last line run: + test missing:
+    remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+    check runs the host reports: 101, on the page: 100
+    it said: missing: read 100 of 101 check runs
+Five reported, five read and all succeeded still goes on (case A: exit 0, merges 1). Under bash case C ends at `+ test 'missing:`, and under dash at `+ test missing:`, both with exit 1 and merges 0.
+
+B2, built. Case E2:
+  E2. README.md is marked assume-unchanged and edited.
+     Before: git status --porcelain says ''.
+    exit 1, last line run: + test -z h README.md
+    remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+     Questions gh was asked: 0. Fetched: 0.
+     The edit: 1 line still there.
+     The Lead's checkout: ## main...origin/main, at 353d200.
+Case E3, the same mark with no edit: exit 1, last line run: + test -z h README.md, merges 0.
+Case E4, a file marked skip-worktree (.github/PULL_REQUEST_TEMPLATE.md): exit 0, merges 1.
+
+B3, words only, as decided. The paragraph says: "A branch whose name holds a quote is renamed before it is merged." No case covers it. Case R still shows that `$(id)` in a name is not run: "Lines that show id was run: 0".
+
+B4, built. Case U, a post-checkout hook that fails when the block goes back:
+  exit 1, last line run: + git checkout -
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+  lines that say it is merged: 0
+   The Lead's checkout: ## main...origin/main, at 353d200.
+   Then the hook is taken out and the block is run again.
+  exit 0, last line run: + echo Pull request 9 is merged. Do not run this block for it again.
+  remote main: bf12701, parents 353d200 af981ac, merges named for pull request 9: 1
+Case Y, the remote refuses the push (a pre-receive hook):
+  exit 1, last line run: + git push --no-follow-tags origin 237c4ec:refs/heads/main
+  remote main: 353d200, parents c53c960 f483c86, merges named for pull request 9: 0
+   The Lead's checkout: ## main...origin/main, at 353d200.
+   A half-made merge: no, with 0 files staged.
+Case H, where main moves between the fetch and the push, now ends with "The Lead's checkout: ## main...origin/main, at 353d200." It used to end on no branch.
+
+B5, words only. Cases I and P show a stop after `git switch`, with `## HEAD (no branch)`, then `git merge --abort` and `git checkout -` each giving exit 0, then a rerun that merges. Cases E, E2, C, PR1-4, Y and U show the other stops ending on main.
+
+B6, words only. Case G: the line after the block gives exit 128 and leaves "[ahead 2, behind 21]".
+
+B7, words only. Case Q (`||` with a failed check) and case J (`&&` with a check still running) both give exit 0 and merges 1. The block comes first in both.
+
+B8: covered by the B3 sentence, as decided. Nothing was built.
+
+B9, built.
+  PR1. The number of another open pull request, 10, from another branch.
+    exit 1, last line run: + test open main handoff/other = open main handoff/addresses
+  PR2. A number the host does not know, 99.
+    exit 1, last line run: + pull=
+    it said: gh: Not Found (HTTP 404)
+  PR3. The pull request is closed.
+    exit 1, last line run: + test closed main handoff/addresses = open main handoff/addresses
+  PR4. The pull request is aimed at another branch, release.
+    exit 1, last line run: + test open release handoff/addresses = open main handoff/addresses
+Each case shows "remote main: 353d200, ... merges named for pull request 9: 0" and "prN fetched: 0." PR3 under bash and under dash also gives exit 1 and merges 0.
+
+B10, words only. Not shown by a case. Case x-pr8 in last-block.txt shows that the pull request's copy runs.
+
+Cases that end differently from lead-standin-2.txt, and why:
+- Every case that merges (A, B rerun, G, L, M, M control, N, N control, O, P rerun, Q, J, R, X, V, S under bash and dash): the last line run is now the echo, where it was `+ git checkout -`. This is B4. Exit codes and merge counts are unchanged.
+- A: gh was now asked about pulls/9 as well as the check runs (B9).
+- T, the branch named main: it now stops at `+ test open main handoff/addresses = open main main` (B9), where it stopped at `test 0 -gt 0`. The merge count is still 0.
+- H: the checkout now ends on main, not on no branch (B4).
+- U: exit 1 with the remote's main unmoved, where main used to move (B4).
+- R: R needs a saved pull-request answer whose head is 'handoff/x$(id)'. It ends as before.
+- The "behind" counts and the hashes differ because the stand-in's main is now 353d200.
+All the other cases (F, D, D2, K, E, I, W, P, S under bash and dash for K) end as before.
+
+3. The words
+
+- "Fill in the number and the branch, keep the quotes round the branch, and paste the block as it is." Case R.
+- "A branch whose name holds a quote is renamed before it is merged." An instruction (B3).
+- "The block stops at the first line that fails, and the last line that starts with + is the one that stopped it." Cases C, E2, PR1-4, U, Y, K, D.
+- "It goes back to where it started before it pushes, and only the closing message follows the push." Cases U and Y. In every merging case the last line run is the echo.
+- "Followed by another command with && or || it no longer stops, and piped into another program its status is lost." Cases Q and J. The pipe is not re-run here. It was shown in last-block.txt, n-pipe.
+- "Never force the push." An instruction.
+- "If your tool ends its commit messages with lines of its own, add them to message after an empty line." Case X.
+- "It asks the host for pull request number and stops unless it is open, aimed at main and comes from branch." Cases PR1-PR4 and T.
+- "The rev-list test stops it when the branch holds nothing that is not in main." Case F.
+- "Once the push has moved main, do not run the block again for that pull request." An instruction. Case F shows that a rerun stops anyway.
+- "merge-base stops it when main has moved since the branch last took it in, and so does a refused push." Case B, and cases H and Y.
+- "Merge origin/main into the branch, push, wait for the hosted checks and start again." Case B rerun: exit 0, merges 1.
+- "It reads the check runs of the branch's last commit, the kind this repository's workflow makes, and not commit statuses." Seen by reading the block: the only questions are pulls/N and commits/<head>/check-runs (case A's gh log).
+- "It stops unless it read every run the host reports and each one succeeded." Cases C, K, D, D2 and A.
+- "A check that never ran goes unnoticed." Case L.
+- "It stops before it fetches while a file is marked assume-unchanged, since the clean test cannot see an edit there." Cases E2 and E3. E2 shows status '' before the run.
+- "git update-index --no-assume-unchanged <file> takes the mark off." Git's documented option. Not run by the script.
+- "A stop after git switch and before git checkout - leaves the checkout on no branch, as git status shows." Cases I and P (`## HEAD (no branch)`).
+- "Only then run git checkout -, after git merge --abort if a merge is half made." Case P: abort exit 0, checkout - exit 0, rerun merges. Case I: checkout - exit 0.
+- "Any other stop leaves the checkout where it began, and either way you fix what stopped it and run the block again." Cases E2, H, U and Y end on main. The U rerun and the P rerun merge.
+- "An ignored file of the checkout is lost when the branch tracks a file of that name. That is Git's own rule for an ignored file." Case V.
+- "bin/check-handoff and its register come from the pull request, and that copy runs on your machine before the push, with whatever your shell can reach." Seen by reading the block: `python3 bin/check-handoff` runs in the merged tree, before `git push`. It was shown in last-block.txt, x-pr8.
+- "That is why the review of a pull request reads a change to them." An instruction.
+- "The hosted checks run once more on main after the push. A failure there is fixed by a new pull request." Unchanged. Seen by reading .github/workflows/check.yml.
+- "It stops when your local main holds commits of its own: put those on a branch and through a pull request." Case G: exit 128.
+
+The section "How a change reaches main" was 700 words (4199 characters) and is now 877 words (5292 characters), about a quarter longer. The words under the block are one paragraph and a list of eight items, each of two or three sentences.
+
+4. Commands
+
+- `bash -n reviews/pr9/lead-standin.sh`: exit 0.
+- `bash /home/user/pr9/third/block/repo/reviews/pr9/lead-standin.sh /home/user/pr9/third/block/repo /home/user/pr9/third/block/work2 > .../reviews/pr9/lead-standin-3.txt 2>&1`: exit 0. It was run in the new empty folder work2. An earlier run in work1, before the C and PR3 runs under bash and dash were added, took 22 s and gave exit 0. Neither run timed out.
+- `grep -c mara@mail.internal reviews/pr9/lead-standin-3.txt`: 0.
+- `python3 bin/check-handoff | tail -1`: "PASS 45 pages, 56 cited commits in history, 37 registered outside revisions, Tram pin 7ecde694adb9, 170 commits read and none with an address outside the kinds that pass, this checkout pins its own address". Exit 0.
+- `python3 -m unittest discover -s bin`: "Ran 92 tests ... OK".
+- `git status --short`: empty.
+- `git diff --binary ac7abb0f... HEAD > /home/user/pr9/third/block/block.patch && sha256sum ...`: exit 0. The patch covers AGENTS.md, reviews/pr9/lead-standin.sh and reviews/pr9/lead-standin-3.txt.
+- The patch holds mara@mail.internal once. It is in an unchanged context line of the script: the existing tagger in the N control.
+
+5. Not done or not verified
+
+- GitHub itself was not asked:
+  - the real shape of the pulls/N answer;
+  - whether real `gh api --jq` (gojq) handles the new expressions the same as jq 1.7;
+  - whether gh prints a JSON body to stdout on a 404. The stand-in writes only "gh: Not Found (HTTP 404)" to stderr. The block stops on the exit status either way.
+- The B9 test does not compare head.repo, so a pull request from a fork whose branch has the same name as one in origin would pass it. The fetch still comes only from origin.
+- The words say any stop other than one after `git switch` leaves the checkout where it began. A hook that fails on `git switch --detach` itself would leave it detached. Not tried.
+- `git checkout -` before the push prints Git's warning that one commit is left behind. The words do not mention it.
+- F still uses an "open" answer, so it shows that the rev-list test stops a rerun. With GitHub, a merged pull request is closed and the B9 test would stop it first.
+- The interactive paste cases (o-quote) and the piped case were not re-run. Only sh (dash), dash and bash were used; Git 2.43.0.
+- `git update-index --no-assume-unchanged` is not run by the script.
+
+6. Patch
+
+/home/user/pr9/third/block/block.patch
+sha256 31ea081c1f8244805dde7c816b8b0df0688f6459e89050f57b2054dd86a69ea6
+
+Memory: the snapshot held no notes, and nothing new was learned about the user.
