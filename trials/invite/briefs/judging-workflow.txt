@@ -1,0 +1,42 @@
+The script that started the four reviewers, one after another, so that
+nothing else ran beside a timed session. The second kind's name is
+replaced by <second kind>. An agent with no `model` runs as the kind
+the Lead's session runs as. The four briefs it points to are the files
+judge-1.txt, judge-2.txt, earlier-cases.txt and verifier.txt in this
+folder, copied unchanged to /home/user/judge/briefs.
+
+export const meta = {
+  name: 'invite-judging',
+  description: 'Blind reviewers write and run the judging program on both copies, run the earlier cases, then a verifier checks the program against the plan',
+  phases: [
+    { title: 'Judge part 1', detail: 'program frame, adapters, observations 1 to 4 and their controls' },
+    { title: 'Judge part 2', detail: 'observations 5 to 8 and 10, their controls, whole sessions' },
+    { title: 'Earlier cases', detail: 'observation 9: the earlier trials on each copy', model: '<second kind>' },
+    { title: 'Verify', detail: 'the program against the plan, reruns, faults of its own', model: '<second kind>' },
+  ],
+}
+const B = '/home/user/judge/briefs/'
+const lead = name => 'Your whole brief is the file ' + B + name + '. Read that file now and follow it exactly. It is the one file you may read under /home/user/judge/briefs.'
+
+phase('Judge part 1')
+const j1 = await agent(lead('judge-1.txt'), { label: 'judge:part-1', phase: 'Judge part 1' })
+if (!j1) return { stopped: 'judge part 1 returned nothing' }
+log('Judge part 1 returned ' + j1.length + ' characters')
+
+phase('Judge part 2')
+const J2 = { type: 'object', properties: {
+  report: { type: 'string', description: 'Your whole report, items 1 to 8, as the brief asks' },
+  rerun_commands: { type: 'string', description: 'Item 7 alone: the exact commands that run each whole session and each control again' },
+}, required: ['report', 'rerun_commands'] }
+const j2 = await agent(lead('judge-2.txt') + '\n\nThe first reviewer\'s report, which the brief says is at its end, follows here.\n\n' + j1,
+  { label: 'judge:part-2', phase: 'Judge part 2', schema: J2 })
+if (!j2) return { j1, stopped: 'judge part 2 returned nothing' }
+
+phase('Earlier cases')
+const earlier = await agent(lead('earlier-cases.txt'), { label: 'earlier-cases', phase: 'Earlier cases', model: '<second kind>' })
+
+phase('Verify')
+const verify = await agent(lead('verifier.txt') + '\n\nThe reviewers\' commands, which the brief says are at its end, follow here.\n\n' + j2.rerun_commands,
+  { label: 'verifier', phase: 'Verify', model: '<second kind>' })
+
+return { j1, j2: j2.report, rerun_commands: j2.rerun_commands, earlier, verify }
