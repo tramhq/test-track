@@ -1,0 +1,35 @@
+The script that started the fixing reviewer and then the second
+checker, one after the other, so that nothing else ran beside a timed
+session. The second kind's name is replaced by <second kind>. An agent
+with no `model` runs as the kind the Lead's session runs as. The two
+briefs it points to are judge-fix.txt and verifier-2.txt in this
+folder, copied unchanged to /home/user/judge/briefs. `args.verify` is
+the first checker's return, reports/verifier.txt. `args.commands` is
+reports/judge-2-commands.txt.
+
+export const meta = {
+  name: 'invite-judge-fix',
+  description: 'A fresh reviewer fixes the seven gaps a checker found in the judging program and runs both copies again, then a second checker tries to show a fix is incomplete',
+  phases: [
+    { title: 'Fix and rerun', detail: 'seven points, faulty copies that must now fail, whole sessions and every control' },
+    { title: 'Check the fixes', detail: 'each point against the code, fixes undone, faults of its own', model: '<second kind>' },
+  ],
+}
+const B = '/home/user/judge/briefs/'
+const lead = name => 'Your whole brief is the file ' + B + name + '. Read that file now and follow it exactly.'
+
+phase('Fix and rerun')
+const FIX = { type: 'object', properties: {
+  report: { type: 'string', description: 'Your whole report, items 1 to 8, as the brief asks' },
+  rerun_commands: { type: 'string', description: 'Item 7 alone: the exact commands that run each whole session, each control, the two faulty copies and the measurement of point 6 again' },
+}, required: ['report', 'rerun_commands'] }
+const fix = await agent(lead('judge-fix.txt') + ' It is the one file you may read under /home/user/judge/briefs.\n\nThe checker\'s report, which the brief says is at its end, follows here.\n\n' + args.verify + '\n\nThe commands that run each session and control, as the earlier reviewers gave them, follow here.\n\n' + args.commands,
+  { label: 'judge:fix', phase: 'Fix and rerun', schema: FIX })
+if (!fix) return { stopped: 'the fixing reviewer returned nothing' }
+log('The fixing reviewer returned ' + fix.report.length + ' characters')
+
+phase('Check the fixes')
+const check = await agent(lead('verifier-2.txt') + '\n\nThe first checker\'s report follows here.\n\n' + args.verify + '\n\nThe fixing reviewer\'s report follows here.\n\n' + fix.report + '\n\nThe fixing reviewer\'s commands follow here.\n\n' + fix.rerun_commands,
+  { label: 'verifier:2', phase: 'Check the fixes', model: '<second kind>' })
+
+return { fix: fix.report, rerun_commands: fix.rerun_commands, check }

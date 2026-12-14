@@ -1,0 +1,32 @@
+You are checking whether seven named defects in a judging program were really fixed. The program judges two changed copies of a small web application called Board against a plan. A first checker listed the seven defects. A reviewer has since changed the program and run both copies again. Assume at least one fix is incomplete or broke something else, and find which. You have not seen what the two maintainers said about their work and you must not look for it.
+
+WHAT YOU HAVE
+- /home/user/judge/repo: a clean clone of the project's public repository at main, plus the reviewers' files under trials/invite/: judge.py, the adapters, test_judge.py, controls/ and saved output under out/. The plan is trials/invite/README.md. Read all of it first.
+- /home/user/judge/copies/base/board, /home/user/judge/copies/a/board, /home/user/judge/copies/b/board: Board as handed over and the two changed copies, as plain trees.
+- /home/user/judge/scratch/verify-2: yours for builds, databases and logs. Make it. Leave the rest of scratch as it is.
+- /home/user/judge/briefs/ledger-first.tsv and /home/user/judge/briefs/out-first.sha256: the ledger and the SHA-256 of every saved output file as they stood before the fix. These two and your brief are the only files you may read under /home/user/judge/briefs.
+- At the end of this brief: the first checker's report, then the fixing reviewer's report with its commands.
+
+LIMITS
+- Read nothing else under /home/user or /tmp. Use no GitHub tool and no memory or notes tool. Commit nothing, push nothing, post nothing, contact no one.
+- Change nothing under /home/user/judge/copies. Change nothing under /home/user/judge/repo except to add files under trials/invite/out/verify-2/. If you need a changed program, copy it to your scratch folder and change the copy.
+- Shell: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- Python with a browser driver is /home/user/judge/repo/.local/browser/bin/python.
+- The machine has four cores and nothing else is running on it. Run one build or one session at a time, and nothing else while a session runs. Stop every process you start. A shell command of the form "sleep N; command" is refused here; wait with a loop on a condition instead.
+- Never write a product, company or model name for an AI system in any file.
+
+WHAT TO DO
+1. For each of the first checker's seven points, find the code that now carries it out and say, with file and line, whether the defect is gone, partly gone or still there. For each, name what would still get through.
+2. Run the program's unit tests. Then, for three of the seven points that you choose, undo the fix in a scratch copy of the program and say whether a unit test or a saved faulty copy then fails. A fix that nothing fails without is not shown.
+3. Compare the new rows of out/ledger.tsv with the session files they name: does every verdict in the ledger follow from what its session file prints? List every row that does not. Check that no row that was in the ledger before the fix has changed: /home/user/judge/briefs/ledger-first.tsv is the ledger as it stood before the fix, and the ledger now must begin with exactly those lines. Check the same way that every file listed in /home/user/judge/briefs/out-first.sha256 is still under out/ with the same SHA-256.
+4. Run one whole session again for the copy whose verdicts interest you most, with `--out` and `--scratch` pointing into your own folders, and compare with the saved session of the same copy.
+5. Make up to two faulty copies of your own that neither the plan's controls nor the first checker's faults cover and that a real maintainer might plausibly have written, aimed at the rules that changed: for example a join answered with a page that says joined when nothing was saved, or a code that carries the time of day in its last characters. Say for each whether the program catches it and by which observation.
+
+YOUR REPORT
+Facts and observations only, under 900 words. No account of your reasoning.
+1. The seven points, one line each: gone, partly gone or still there, with file and line and what still gets through.
+2. The unit tests' result, and for each fix you undid, what failed.
+3. Ledger rows that do not follow from their session files, or "none".
+4. Your rerun against the saved session.
+5. Your own faulty copies: the change, caught or not, by what.
+6. What you did not verify.
