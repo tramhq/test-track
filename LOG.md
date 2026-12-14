@@ -2018,3 +2018,45 @@ work later in the day than arm A's, on the same machine.
 
 **Would reopen it.** A maintainer's list of files read that names
 this repository, another copy or the kit's folder.
+
+## 2026-12-14 · Arms A and B have returned, and every agent of the session shares one scratch folder
+
+**Done.** The two maintainers of Board as it is on `main` each
+returned in about eleven minutes, and the two of Board as it was
+when pins were its only feature in about six. All four copies are
+clean, nothing was left running, and each is saved as a patch with
+its commits, [its report](trials/inheritance/reports/a1-first.txt)
+and the log of its commands. For each, the app handed over with the
+saved patch applied gives the copy's final tree. Nothing is judged.
+
+**Found.** The tool gives every agent this session starts the same
+scratch folder as the Lead and tells each it is its own. One of arm
+B's maintainers built its servers there and left them with a trial
+script, a database and its backup. A backup of one source file was
+there too. One of arm A's maintainers saw, in the machine's list of
+processes, a command of the Lead's that named this repository and
+files in that folder, and said so in its report. While arm B worked,
+the folder also held arm A's two reports, where the Lead had put
+them.
+
+**What guards the trial.** Each maintainer's own list of what it
+read, and nothing else. None of the four lists names a file of
+another copy, of the Lead or of this repository. The brief forbids
+reading under `/tmp`. It does not forbid writing there, and the tool
+invites it.
+
+**Done before arm C started.** The Lead moved arm B's files and its
+own notes out of the folder. Arm C's maintainers started with
+nothing of this trial in it. [The script arm B left](trials/inheritance/attempts/b2-first-left-outside/trial.sh)
+is kept, since it is part of how that maintainer checked its work.
+
+**Limits.** Arm B's two maintainers worked at the same time with
+that folder in common, and the two of arm C do now. Within an arm
+either could see what the other put there. The four first attempts
+resemble each other in places, as copies by agents of one kind do,
+and a likeness between the two copies of one arm cannot be told
+apart from a shared folder by the diff alone.
+
+**Would reopen it.** Two copies of one arm sharing a file's text, a
+helper or a mistake that the request, the app and the framework do
+not explain.

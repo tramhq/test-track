@@ -174,7 +174,8 @@ and how each is started. The folders are on the Lead's machine, under
 `/home/user/inherit-desk`, and go when its session does. A
 maintainer's finished copy is saved under `trials/inheritance/attempts`
 as a patch against the app handed over, with its report under
-`reports` and its commands under `logs`. Arm A's two are saved. If
+`reports` and its commands under `logs`. Arms A and B are saved, four
+copies. If
 you arrive and find fewer than six, make the missing folders again
 with the set-up's script and start fresh maintainers for those. A
 saved copy is made again by applying its patch to the app its arm was
