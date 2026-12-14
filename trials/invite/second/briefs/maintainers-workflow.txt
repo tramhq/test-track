@@ -1,0 +1,20 @@
+The script that started the second round's two maintainers. `args.brief`
+is the text of trials/invite/second/maintainer-brief.txt. The second
+kind's name is replaced by <second kind>. An agent with no `model` runs
+as the kind the Lead's session runs as.
+
+export const meta = {
+  name: 'invite-second-round',
+  description: 'Two maintainers of two kinds each inherit copy A with a report in the manager\'s words, from the brief alone',
+  phases: [{ title: 'Maintain', detail: 'one maintainer for each copy, the brief word for word' }],
+}
+const brief = args.brief
+const desks = [
+  { key: 'c', copy: '/home/user/desk-c', ports: '4300 to 4349' },
+  { key: 'd', copy: '/home/user/desk-d', ports: '4400 to 4449', model: '<second kind>' },
+]
+const fill = d => brief.split('{COPY}').join(d.copy).split('{PORTS}').join(d.ports)
+const reports = await parallel(desks.map(d => () =>
+  agent(fill(d), Object.assign({ label: 'maintainer:' + d.key, phase: 'Maintain' }, d.model ? { model: d.model } : {}))
+    .then(text => ({ copy: d.key, report: text }), e => ({ copy: d.key, error: String((e && e.message) || e) }))))
+return reports

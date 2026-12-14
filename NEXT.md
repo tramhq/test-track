@@ -120,8 +120,10 @@ step with no file to show for it has not happened.
    [this brief](trials/invite/briefs/judge-fix.txt). A second checker
    follows, by [this one](trials/invite/briefs/verifier-2.txt). Shown
    by `trials/invite/reports/judge-fix.txt` and
-   `trials/invite/reports/verifier-2.txt`. Until both exist, no pass
-   on observations 5, 7 and 8 counts.
+   `trials/invite/reports/verifier-2.txt`. Done. Copy B passes every
+   observation and copy A fails observation 5 again. The second
+   checker calls three of the seven fixes only partly done, and those
+   are not answered yet.
 5. The Lead finishes `trials/invite/observations.md`, writes a
    finding, and the branch goes through a pull request with a blind
    review.
@@ -134,9 +136,13 @@ link. [A second round is planned](trials/invite/second/README.md)
 that hands copy A, with a report in the manager's words, to two
 maintainers who have not seen it. It was written before the fixed
 program returned and runs only if that program still fails copy A.
-A step with no file to show for it has not happened: the round has
-run when `trials/invite/second/setup.txt` and two reports beside it
-exist.
+The fixed program then showed copy A doing it five times of five
+with no timing in it, so the round runs. `trials/invite/second/setup.txt`
+shows its two folders were made. The round has run when two reports
+are saved beside it. If the set-up file is there and the reports are
+not, the maintainers' session died with them: make the folders again
+by [the round's block](trials/invite/second/README.md#give-the-maintainer-less-than-this-page)
+and start two maintainers with [its brief](trials/invite/second/maintainer-brief.txt).
 
 If you arrive and the last step shown is 1, the maintainers' session
 died with them. Their folders are outside this repository and are
