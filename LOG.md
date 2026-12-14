@@ -1545,3 +1545,38 @@ a commit, never at the head of a pipe.
 
 **Would reopen it.** Nothing. The failing commit stays in the
 branch's history, as every commit does.
+
+## 2026-12-14 · The plan for Drew's question: Board's history, then an order for one's pins
+
+**Decision.** [The plan](trials/inheritance/README.md) answers Drew's
+question from two places. Part 1 reads Board's history and labels
+every hand-written piece as the product's rule, wiring Tram asks for,
+or machinery any app of that shape would need, with what each piece
+of machinery has cost since. Part 2 hands Board to two maintainers
+with [a request](trials/inheritance/request.md) to let a person put
+their pins in their own order, and judges each copy after the change,
+through an upgrade and after a rollback. Four faulty builds each
+climb a ladder of checks to see which one stops them.
+
+**Why this change.** Pins are the one feature already changed twice,
+and the second change left Board with a relay of its own. An order
+has to give every saved pin a place, which no change to Board has
+done to saved rows before. And Board's guide already promises that a
+rollback works.
+
+**Rejected.** The invite link as the trial. Its fixes were built from
+the Lead's fourteen decisions, and Drew's brief keeps a preferred
+solution from the maintainer. Its history is read in Part 1. Waiting
+for the invite link and the pin's move before the handover: pins do
+not touch either, and the copy records the commit and pin it starts
+from. A comparison with Rails from the start: the brief asks for one
+only where it could change the recommendation, so the plan fixes the
+rule that starts it and the smallest part it would repeat.
+
+**Limits.** Both maintainers will be agents of the one kind that can
+be started before 20 December 2026. The labels are judgments, checked
+by two readers' agreement. The plan is not reviewed yet.
+
+**Would reopen it.** The blind review of the plan. Drew naming
+another feature. Part 1 showing that Board's history already answers
+the question well enough that a new change adds nothing.
