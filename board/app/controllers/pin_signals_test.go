@@ -110,6 +110,7 @@ type liveApp struct {
 	context.Context
 	database *db.Database
 	otherDB  *db.Database // the second process's own handle
+	file     string       // the database file every process opens
 	url      string       // the server most requests go through
 	other    string       // a second server process on the same database
 	ran      tally        // the statements of the first process
@@ -180,6 +181,7 @@ func newLiveApp(t *testing.T) (*liveApp, *person, *person) {
 	t.Helper()
 	a := &liveApp{Context: t.Context()}
 	file := filepath.Join(t.TempDir(), "board.sqlite3")
+	a.file = file
 	for _, server := range []struct {
 		url *string
 		ran *tally

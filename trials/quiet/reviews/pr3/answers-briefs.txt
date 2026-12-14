@@ -1,0 +1,204 @@
+Briefs for the six agents that answered the blind review of pull request 3
+14 December 2026. This is the program the Lead ran. Each agent got one of the
+prompts below with the common limits. The scratch folder is written $S and the
+name of the second kind of agent is written <second kind>. Nothing else is changed.
+
+export const meta = {
+  name: 'answer-pr3-review',
+  description: 'Fix the four code points of the PR 3 blind review, audit the record, adversarially verify, then correct the record',
+  phases: [
+    { title: 'Fix', detail: 'code fixer with counts and full runs; read-only record auditor beside it' },
+    { title: 'Verify', detail: 'undo each fix in a copy and hunt for new defects', model: '<second kind>' },
+    { title: 'Repair', detail: 'only if the verifier found something' },
+    { title: 'Record', detail: 'apply the corrections to existing pages' },
+  ],
+}
+
+const W = '/home/user/work/pr3-fix'
+const P = W + '/trials/quiet/reviews/pr3'
+const S = '$S'
+
+const COMMON = `
+LIMITS THAT APPLY TO YOU
+- You are one AI coding agent helping the Lead of a small test project. The repository worktree is ${W} (branch fix/pr3-review, uncommitted work allowed). The blind reviewer's report is ${P}/report.txt. The Lead's decisions are ${S}/pr3-decisions.txt. Read both first.
+- Do not commit, push, post, open pull requests or contact anyone. Do not use any GitHub tool. Do not read or write any memory or notes tool.
+- Do not touch /home/user/test-track, /home/user/work/pin-head, /home/user/work/invite, /home/user/work/app-fix or /home/user/review/pr3*. /home/user/tramhq/tram is read-only: read Tram at the pin only with: git -C /home/user/tramhq/tram show 7ecde694adb9:<path>. Never run fetch, checkout or any writing git command there.
+- Environment for Go and browsers: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL . Python with Playwright is /home/user/test-track/.local/browser/bin/python (called $py below). Programs under trials/ are started from the worktree root or with PYTHONPATH set to a copy's root.
+- Timing discipline. The machine has 4 cores. A browser run or timing run starts only when the command  pgrep -fc "trials\\."  prints 0, and only one runs at a time. Run no Go build, Go test or other CPU-heavy command beside one. A shell command of the form "sleep N; command" is refused here; to wait, loop with: until <condition>; do sleep 5; done , with a counter so it ends.
+- Stop only programs you started, by process id. Leave nothing running.
+- Never write a product, company or model name for any AI system in any file. Write "an AI coding agent" if you must name one. Use invented data only.
+- Your return value is facts and observations only: what you changed, the commands you ran, what they printed, which files you consulted, and what you did not verify. Do not write a journal of your reasoning.
+`
+
+const FIX = {
+  type: 'object',
+  properties: {
+    files_changed: { type: 'array', items: { type: 'string' } },
+    changes: { type: 'array', items: { type: 'object', properties: {
+      id: { type: 'string' }, what: { type: 'string' }, where: { type: 'string' } }, required: ['id', 'what', 'where'] } },
+    checks: { type: 'array', items: { type: 'object', properties: {
+      command: { type: 'string' }, exit: { type: 'string' }, printed: { type: 'string' }, saved_as: { type: 'string' } }, required: ['command', 'exit', 'printed'] } },
+    counts: { type: 'array', items: { type: 'object', properties: {
+      case: { type: 'string' }, before_code_review_fix: { type: 'string' }, at_reviewed_head: { type: 'string' }, after_this_change: { type: 'string' }, source_files: { type: 'string' } }, required: ['case', 'after_this_change'] } },
+    quiet_run: { type: 'string' },
+    unverified: { type: 'array', items: { type: 'string' } },
+    surprises: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['files_changed', 'changes', 'checks', 'counts', 'quiet_run', 'unverified'],
+}
+
+const AUDIT = {
+  type: 'object',
+  properties: {
+    reviewer_read_claims: { type: 'array', items: { type: 'object', properties: {
+      point: { type: 'string' }, holds: { type: 'string', enum: ['holds', 'holds in part', 'does not hold'] }, seen: { type: 'string' } }, required: ['point', 'holds', 'seen'] } },
+    places: { type: 'array', items: { type: 'object', properties: {
+      decision: { type: 'string' }, file: { type: 'string' }, line: { type: 'string' }, present_text: { type: 'string' }, problem: { type: 'string' }, proposed_text: { type: 'string' } }, required: ['decision', 'file', 'line', 'present_text', 'problem', 'proposed_text'] } },
+    other_stale: { type: 'array', items: { type: 'object', properties: {
+      file: { type: 'string' }, line: { type: 'string' }, present_text: { type: 'string' }, problem: { type: 'string' } }, required: ['file', 'line', 'present_text', 'problem'] } },
+    not_checked: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['reviewer_read_claims', 'places', 'other_stale', 'not_checked'],
+}
+
+const VERIFY = {
+  type: 'object',
+  properties: {
+    verdicts: { type: 'array', items: { type: 'object', properties: {
+      id: { type: 'string' }, holds: { type: 'string', enum: ['yes', 'in part', 'no', 'not shown'] },
+      with_change: { type: 'string' }, with_change_undone: { type: 'string' }, commands: { type: 'string' }, saved_as: { type: 'string' } },
+      required: ['id', 'holds', 'with_change', 'with_change_undone', 'commands'] } },
+    new_defects: { type: 'array', items: { type: 'object', properties: {
+      what: { type: 'string' }, where: { type: 'string' }, shown_by: { type: 'string' }, severity: { type: 'string' }, smallest_fix: { type: 'string' } }, required: ['what', 'where', 'shown_by'] } },
+    ordinary_path: { type: 'string' },
+    board_checks: { type: 'string' },
+    diff_beyond_the_four: { type: 'string' },
+    could_not_check: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['verdicts', 'new_defects', 'ordinary_path', 'board_checks', 'diff_beyond_the_four', 'could_not_check'],
+}
+
+const WRITE = {
+  type: 'object',
+  properties: {
+    edits: { type: 'array', items: { type: 'object', properties: {
+      decision: { type: 'string' }, file: { type: 'string' }, where: { type: 'string' }, now_says: { type: 'string' } }, required: ['decision', 'file', 'where', 'now_says'] } },
+    not_applied: { type: 'array', items: { type: 'object', properties: {
+      decision: { type: 'string' }, why: { type: 'string' } }, required: ['decision', 'why'] } },
+    handoff_check: { type: 'string' },
+    numbers_used: { type: 'array', items: { type: 'object', properties: {
+      number: { type: 'string' }, from_file: { type: 'string' } }, required: ['number', 'from_file'] } },
+  },
+  required: ['edits', 'not_applied', 'handoff_check', 'numbers_used'],
+}
+
+const fixPrompt = `You are the code fixer for four small changes the Lead decided after a blind review of pull request 3.
+${COMMON}
+YOUR TASK
+1. Read the section CODE CHANGES (C1 to C4) of ${S}/pr3-decisions.txt and findings 2, 3, 5 and 7 of the report. Make exactly those four changes in ${W}/board. Files you may edit by hand: board/app/views/pages/watch_pins.html and board/app/controllers/pin_relay.go. Then run "go tool tram generate" in ${W}/board so the generated page code follows. If a Go test must change for a true reason, change it and say why. Edit no .md file and nothing outside board/ except new files under ${P}/after/. Keep the comments in the page script true and in the plain style they already have.
+2. Use a scratch folder /home/user/work/pr3-fix-scratch for copies, builds and TMPDIR. For "before" builds export the committed tree with: git -C ${W} archive 96c4205 board | tar -x -C <scratch>/before . Confirm with git that board/ did not change between 340ce83 (the commit the reviewer read) and 96c4205, and say what the command printed.
+3. Run Board's checks in ${W}/board and save what each printed under ${P}/after/ : go mod verify ; go tool tram generate --check ; go build ./... ; go vet ./... ; go tool tram test ; go test -race -count=1 ./... .
+4. Count what Board's own page asks for, with the reviewer's program ${P}/pagecount.py (read it and ${P}/chain.sh first; PYTHONPATH is the root of the tree whose trials/ you want, --app is the board folder to build). Run each case on the changed tree, one at a time, and save stdout as ${P}/after/<name>.txt : f6 --rounds 6 ; f9 --after 0.3 ; f9 --after 0 ; f9 --after 0 --watch 40 ; storm --tabs 12 --outage 1.5 ; storm --tabs 12 --outage 0 ; blocked --rounds 5 . The reviewer's own output for the build before the code review's fix and for the reviewed head is in ${P}/out/ (names ending -before.txt and -head.txt). Put the three columns side by side in your return value, quoting the printed lines.
+5. Two more counts, each with a small program you write and save under ${P}/after/ (reuse the helpers pagecount.py imports), run on the tree at 96c4205 and on the changed tree:
+   a. resubmit: on the My pins page dispatch a cancelled submit event, and a second one two seconds later; record when the page next opens a socket, measured from the first submit. Decision C4 says it must not open before three seconds after the SECOND submit.
+   b. refused-after-live: the tab has a live socket, is hidden, sockets then start being refused, a title is saved by another account, the tab is shown. Record how long until the new title is on the list. If the helpers cannot refuse sockets for a tab that had a live one, say so and do not fake it.
+6. Run from ${W}, one at a time, saving stdout and stderr under ${P}/after/ : $py -m trials.quiet.measure (the whole run, about a quarter of an hour; exit status 0 expected) ; $py -m trials.quiet.measure --only fresh --only away --only signed-out --control deaf (exit status 1 expected) ; $py trials/pins/replay.py ; $py -m trials.titles.replay ; $py -m trials.quiet.flap --app board --after 0.3 . Quote the summary lines of each in your return value under quiet_run, with every number the whole run printed for: list reads, session lookups and other statements in the quiet minute for one tab and eight tabs, edits through the other process, away and back, signed out, deploy, handover, crossed, phase.
+7. Do not commit. Leave the worktree with your edits in place. Remove your scratch servers and databases; keep the scratch folder.
+In "surprises" put anything you observed that the decisions did not expect. In "unverified" put every claim you make that you did not run.`
+
+const auditPrompt = `You are a read-only auditor of a project's written record. You run no builds, no tests, no servers and no browsers: another agent is timing things on this machine, so use only git, grep, sed -n, wc and file reads.
+${COMMON}
+YOUR TASK
+The blind reviewer's finding 6 (points a to j) and findings 1, 3 and 4 say that sentences in the record are wrong or unsupported. The Lead's decisions R1 to R6 and "ALSO IN THE RECORD" in ${S}/pr3-decisions.txt say what each must become.
+1. For every "read" claim the reviewer makes in finding 6 a to j, and for the file and line citations in findings 1, 3 and 4, open the cited file in ${W} and say whether the claim holds, with the text you saw. Line numbers moved a little after the reviewed commit; find the sentence, give today's line.
+2. For each decision R1 to R6, sweep every .md page in ${W} (not only the lines the reviewer listed: also NEXT.md, LOG.md, BASELINES.md, README.md pages, board/PINS.md, findings/*.md, trials/quiet/*.md, trials/quiet/reviews/README.md) and list EVERY place that makes the claim the decision corrects. For each give the file, the line, the present text word for word, what is wrong, and the text you propose, written in the plain short-sentence style of the page it is in. Where a number is not known until the code fixer has run (the counts after changes C1 and C2), write the proposed text with the slot named in capitals, like AFTER-BLOCKED-SECONDS.
+3. List under other_stale any other sentence you find that the saved report shows to be out of date or unsupported, which no decision covers. Do not propose text for those.
+4. Do not edit any file. List under not_checked whatever you could not open or decide.
+Note for LOG.md: it is a decision history. The Lead does not rewrite a past entry. A correction there is proposed as a new short line placed right after the wrong paragraph, starting with "**Corrected 14 December 2026.**", and the old sentence stays.`
+
+const verifyPrompt = (fix) => `You are an adversarial verifier. Another agent made four small code changes (C1 to C4 in ${S}/pr3-decisions.txt) in ${W}/board and says they work. Your job is to show where that is false. If you cannot reproduce a claim, the verdict is "not shown". 
+${COMMON}
+WHAT THE FIXER RETURNED (its claims, not facts until you see them yourself):
+${JSON.stringify(fix, null, 1)}
+
+YOUR TASK
+1. Read the change yourself: git -C ${W} diff -- board . Say under diff_beyond_the_four whether anything in it goes beyond C1 to C4 and the regenerated page code.
+2. Work only in copies under /home/user/review/pr3-verify (make it; set TMPDIR inside it). Copy the worktree with: mkdir -p /home/user/review/pr3-verify && rsync -a --exclude .git ${W}/ /home/user/review/pr3-verify/work/ . Never run a git command inside a copy, and edit nothing in ${W} except new files under ${P}/verify/ where you save your programs and what they printed.
+3. For each of C1, C2, C3, C4: make a second copy with ONLY that change undone (edit the page script or the Go file back, run "go tool tram generate" in that copy's board folder), then run the count that is supposed to show the change, on the copy with the change and on the copy with it undone. The counts: C1, ${P}/pagecount.py blocked --rounds 5 (about 3 s undone, well under 1 s with the change). C2, ${P}/pagecount.py f9 --after 0 --watch 40 and f9 --after 0.3 : with the change no wait between sockets may be shorter than the fixed schedule 0.25, 0.5, 1, 2, 4, 8, 8 ... seconds less timer tolerance, and none longer than twice it; undone, some are shorter. C3, the Go tests TestPinStreamsThatCloseOrLeaveEarlyLogNothing and TestPinChecksCutShortLogNothing pass 20 runs each with the clause gone, AND with the remaining test of reading.Err() also removed in a third copy the first of them fails (so the part that stays is proved). C4, the fixer's resubmit program under ${P}/after/ , or your own if it does not measure what C4 says.
+4. Hunt for a defect the changes introduce. At least: (a) ${P}/pagecount.py f6 --rounds 6 still prints one version read on a return to the tab and one for the page's own Unpin, and the hidden tab asks for nothing; (b) with every socket refused and the tab visible for 40 s, the number of GET /pin-version and their gaps are what they were at 96c4205 (the reviewer counted 13 in 40 s, gaps 3.00 to 3.01 s), so the owed mark does not add a check on every retry; (c) a socket that opens and is dropped at once; (d) the offline and online events, by dispatching them; (e) two returns to the tab in quick succession; (f) a return to the tab while a check is already running. Write a small program for what pagecount.py cannot do and save it under ${P}/verify/ .
+5. Run Board's checks on the copy with all four changes: go tool tram generate --check ; go vet ./... ; go tool tram test ; go test -race -count=1 ./... . Quote the result under board_checks.
+6. Under ordinary_path quote the f6 lines. Under could_not_check list what you did not run.
+Each verdict needs the printed lines for "with_change" and "with_change_undone". A new defect needs the command and the printed lines that show it; a defect seen only by reading is allowed if you say "read only".`
+
+const repairPrompt = (fix, verify) => `You are the code fixer again. An adversarial verifier checked your four changes (C1 to C4 of ${S}/pr3-decisions.txt) in ${W}/board and reports problems.
+${COMMON}
+THE VERIFIER RETURNED:
+${JSON.stringify(verify, null, 1)}
+
+YOUR TASK
+For every verdict that is not "yes" and every entry under new_defects: reproduce it first with the verifier's command (its programs are under ${P}/verify/ ). If it reproduces, make the smallest change in ${W}/board that removes it without undoing C1 to C4, run "go tool tram generate", and rerun: the verifier's command, ${P}/pagecount.py f6 --rounds 6 , blocked --rounds 5 , f9 --after 0 --watch 40 , and Board's checks (go tool tram generate --check ; go vet ./... ; go tool tram test ; go test -race -count=1 ./...). Save what each printed under ${P}/after/ with names starting repair- . If it does not reproduce, change nothing and say what you ran and saw. If the smallest honest answer is that a decision itself is wrong, change nothing for that item and say so under surprises. If you changed the page script, also rerun the whole quiet run ($py -m trials.quiet.measure from ${W}) and quote its summary under quiet_run. Do not commit.
+Return the same fields as before, covering only what you did this time. Your earlier return was:
+${JSON.stringify(fix, null, 1)}`
+
+const reverifyPrompt = (verify, repair) => `You are an adversarial verifier on a second pass. You (or an agent like you) reported problems with four code changes in ${W}/board; a fixer answered them.
+${COMMON}
+THE FIRST VERIFICATION RETURNED:
+${JSON.stringify(verify, null, 1)}
+THE FIXER'S ANSWER (claims, not facts):
+${JSON.stringify(repair, null, 1)}
+
+YOUR TASK
+Refresh your copy: rsync -a --delete --exclude .git ${W}/ /home/user/review/pr3-verify/work2/ (never run git inside a copy; edit nothing in ${W} except new files under ${P}/verify/ ). For each item that was not "yes" and each new defect, rerun the command that showed it and say whether it is gone, with the printed lines. Then rerun the whole of step 4 of the first verification (the hunt: f6 counts, version reads with every socket refused for 40 s, a socket dropped at once, offline and online, two quick returns, a return during a running check) and Board's checks, because a repair can break what held. Return the same fields as the first verification, for the tree as it is now, with a verdict for each of C1 to C4.`
+
+const writePrompt = (fix, audit, verify) => `You correct sentences in a project's written record. The Lead has decided what each must say (decisions R1 to R6 and "ALSO IN THE RECORD" in ${S}/pr3-decisions.txt). An auditor located the places. A fixer changed the code and measured; a verifier checked it.
+${COMMON}
+THE AUDITOR'S PLACES AND PROPOSED TEXT:
+${JSON.stringify(audit, null, 1)}
+
+THE CODE FIXER'S RESULT (after any repair):
+${JSON.stringify(fix, null, 1)}
+
+THE VERIFIER'S RESULT (final):
+${JSON.stringify(verify, null, 1)}
+
+YOUR TASK
+1. Apply the decisions to the .md pages in ${W}. Start from the auditor's places; open each and check the present text yourself before you change it. Write in the page's own plain style: short sentences, everyday words, no new jargon, numbers with units. Fill every number from a saved file under ${P}/out/ , ${P}/after/ or ${P}/verify/ , and open that file to read the number yourself; do not take a number from the JSON above without seeing it in a file. Where the verifier's verdict on a change is not "yes", do not describe that change as working: describe what was seen.
+2. Code change C2 moved the reconnect wait: after it the wait is the old schedule plus a random part up to as much again, so 8 to 16 seconds at the ceiling. board/PINS.md must say that and must say what the random part does not spread (decision R3). board/PINS.md must also carry R1.
+3. Pages and what belongs in each: board/PINS.md (R1, R3); findings/003-quiet-list.md (R1, R4, and its paragraph "The nine defects were answered in pull request 3" must stay true after the second review); trials/quiet/reviews/README.md (only: the sentence about the nine defects waiting, the sentence about a second blind reviewer, and the cells of rows F5, F6 and F9 in the table "What was done about the app code", and the "Not checked" sentence after that table); trials/quiet/observations.md (R5 e, f, g, i, j; and a new short subsection after "After the code review's fixes" named "After the second blind review" with a table of the page counts in three columns: before the code review's fix, at the reviewed head, after this change; link each to its saved file); BASELINES.md (R5 g; add what moved, keep old numbers with their commit; any row that cites the dropping-socket check as evidence about Board's own page); findings/upstream.md (R4 evidence for U10, R5 e); NEXT.md (R5 b ONLY: the opening paragraph and the sentence that says the pin move and the invitation trial stay first; and the State bullet on known limits gains what R1 and R3 add); LOG.md (R5 e and f only, each as a new line right after the wrong paragraph starting "**Corrected 14 December 2026.**"; never rewrite a past entry).
+4. You must NOT: add a new section to trials/quiet/reviews/README.md about the second review; add an entry to LOG.md; touch the "In flight", "Next step" or "Waiting on Drew" parts of NEXT.md; edit anything under board/ except board/PINS.md; edit VISION.md, AGENTS.md or anything under benchmarks/ or trials/invite or trials/backup. The Lead writes those parts.
+5. Relative links must resolve and anchors must exist. Any hexadecimal commit name of 7 or more characters you write must be one already cited elsewhere in the record. Then run from ${W}: python3 bin/check-handoff , and quote its last lines under handoff_check. Fix what it reports if it comes from your edits.
+6. Return every edit (decision, file, where, what it now says), every decision you could not apply and why, and every number you wrote with the file you read it from. Do not commit.`
+
+phase('Fix')
+const first = await parallel([
+  () => agent(fixPrompt, { label: 'code fixer', phase: 'Fix', schema: FIX }),
+  () => agent(auditPrompt, { label: 'record auditor', phase: 'Fix', schema: AUDIT, model: '<second kind>' }),
+])
+let fix = first[0]
+const audit = first[1]
+if (!fix) { return { error: 'the code fixer returned nothing', audit } }
+
+phase('Verify')
+let verify = await agent(verifyPrompt(fix), { label: 'adversarial verifier', phase: 'Verify', schema: VERIFY, model: '<second kind>' })
+let repair = null
+let verify2 = null
+const bad = (v) => v && (v.verdicts.some(x => x.holds !== 'yes') || v.new_defects.length > 0)
+if (bad(verify)) {
+  phase('Repair')
+  log('The verifier reported ' + verify.verdicts.filter(x => x.holds !== 'yes').length + ' verdicts short of yes and ' + verify.new_defects.length + ' new defects. One repair round follows.')
+  repair = await agent(repairPrompt(fix, verify), { label: 'code repair', phase: 'Repair', schema: FIX })
+  if (repair) {
+    verify2 = await agent(reverifyPrompt(verify, repair), { label: 'second verification', phase: 'Repair', schema: VERIFY, model: '<second kind>' })
+  }
+}
+const finalVerify = verify2 || verify
+const finalFix = repair ? { first: fix, repair: repair } : fix
+
+phase('Record')
+let write = null
+if (audit && finalVerify) {
+  write = await agent(writePrompt(finalFix, audit, finalVerify), { label: 'record writer', phase: 'Record', schema: WRITE })
+} else {
+  log('No record pass: ' + (audit ? 'the verifier returned nothing' : 'the auditor returned nothing'))
+}
+return { fix, audit, verify, repair, verify2, write }

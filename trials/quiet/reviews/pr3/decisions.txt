@@ -1,0 +1,127 @@
+The Lead's decisions on the blind review of pull request 3
+14 December 2026. The report is trials/quiet/reviews/pr3/report.txt in the
+worktree /home/user/work/pr3-fix. Finding numbers are the report's.
+
+CODE CHANGES (four, all small)
+
+C1 (finding 2). board/app/views/pages/watch_pins.html. A return to the tab,
+or the browser's `online` event, opens a socket and waits for its first
+signal to start a check. When that socket closes without ever opening, the
+page must check at once and not wait for the three-second timer. Shape:
+`reconnect()` records that a check is owed; `check()` clears it when a check
+starts; `onclose` checks when the socket had been live OR a check is still
+owed. Nothing else about the ordinary path may change: a return to the tab
+with a socket that opens must still cost one GET /pin-version, and the page's
+own Unpin one. A retry socket that closes later must not start a check by
+itself (the owed mark is already cleared).
+
+C2 (finding 3). Same file. The reconnect wait is drawn upward from the old
+value, as Tram's own element does (Tram at the pin, app/assets/streams.js
+lines 50-51: the wait plus a random part up to the wait). So an attempt is
+never sooner than it was before the random part was added: first wait 250 to
+500 ms, doubling, and at the ceiling 8 to 16 s. The comment above it says so.
+The version read a tab makes when its socket closes is NOT spread and the
+three-second checks are NOT spread; that stays, and the guide will say it.
+
+C3 (finding 5). board/app/controllers/pin_relay.go line 105: remove
+`|| ctx.Err() != nil`. `reading` is made from `ctx`, so the clause can never
+decide anything and no test can prove it.
+
+C4 (finding 7, first note). Same page script: the submit handler clears an
+earlier `resume` timer before it sets a new one.
+
+After the edits: `go tool tram generate` (the page is compiled into
+watch_pins_gen.go), `go tool tram generate --check`, `go build ./...`,
+`go vet ./...`, `go tool tram test`, `go test -race -count=1 ./...`.
+
+RECORD CHANGES (no code)
+
+R1 (finding 1). Wording, not code. Never reusing a number is a larger change
+than the fault deserves: the fault needs someone to delete rows by hand or
+restore a database under a running process, and a tab still catches up at its
+own one-minute check. board/PINS.md lines 143-148 and
+findings/003-quiet-list.md lines 155-157 and the F5 row of
+trials/quiet/reviews/README.md must say: the reader notices only when the
+newest number is still below the old one after about a minute with nothing to
+relay; a signal numbered at or below the number already passed on is never
+relayed; after deleting rows, as after a restore, restart every process. The
+reviewer's two failing tests are kept as evidence in
+trials/quiet/reviews/pr3/zz_pr3_test.go with their printed output under
+trials/quiet/reviews/pr3/out/. The look back at the real two-second pace is
+no longer "not checked": the reviewer ran it (heard after 60.0 s).
+
+R2 (finding 2). After C1, PINS.md line 91-98 needs no new cost stated; the
+F6 row of the review table gets the blocked-socket numbers before the code
+review's fix, after it, and after C1.
+
+R3 (finding 3). The two evidence cells that cite the dropping-socket check
+(trials.quiet.flap) for Board's page are wrong: that check counts Tram's
+element on /cards. Replace them with counts on Board's own page from
+trials/quiet/reviews/pr3/pagecount.py, before and after C2. PINS.md lines
+72-74 must say what the random part does and does not do: it spreads the
+socket reconnects when the server is away longer than the first waits; it
+does not spread tabs when the server is back at once, nor the version read
+each tab makes when its socket closes, nor the three-second checks. What a
+restart costs with many tabs was measured with 12 tabs once and is otherwise
+unknown; that goes to the known limits.
+
+R4 (finding 4). Keep the decision in LOG.md (Board swallows the error of a
+cancelled request on /pin-version only; doing it for every controller is
+Board writing the framework's error handling, request U10). Narrow the
+sentence in findings/003-quiet-list.md line 159-160 to /pin-version and say
+that GET /pins and GET /cards still log the line when a visitor leaves
+mid-request (102 and 119 of 400 in the reviewer's test). Add the reviewer's
+Tram-only reproduction (trials/quiet/reviews/pr3/u10_test.go, output
+out/u10.txt and out/u10-oldpin.txt) to request U10 in findings/upstream.md
+as evidence that it needs no Board code and holds on both pins.
+
+R5 (finding 6).
+ a. Already corrected in d98e386. Check the present wording against Tram's
+    own words; no other change.
+ b. NEXT.md opening paragraph and the "stay first" line: reword to what is
+    true now.
+ c. trials/quiet/reviews/README.md line 24 ("wait for the next pull
+    request") and line 77 ("A second blind reviewer then read the whole
+    branch"): line 24 says they were answered in pull request 3; line 77
+    becomes true with the report saved, and links it.
+ d. The first reviewer's browser script is now saved as
+    trials/quiet/reviews/pr3/lead-runs/browser4.py. Its printed counts were
+    not saved. The second reviewer's pagecount.py reproduced them and its
+    output is saved. Cite both, say which output exists.
+ e. "Three sightings" becomes two sightings of an abandoned request plus the
+    same log line from another cause (a session the server ended), in
+    findings/upstream.md, LOG.md and observations.md.
+ f. "nobody has recorded the line on the old pin" is false: reports
+    a-second.txt line 99 and b-second.txt line 122 record it on the old pin
+    for a database without the table. Correct it in LOG.md and
+    observations.md.
+ g. Refused sockets at the new pin: "6 or 7", in observations.md and the
+    BASELINES.md row. The commit message of 2c4ef8b cannot change; the
+    record says so.
+ h. The Lead's unsaved runs are now saved under
+    trials/quiet/reviews/pr3/lead-runs/: logging-copy.patch (what the
+    logging copy of Board added, against Board at 2c4ef8b), rounds.log and
+    wide*.log (its runs; wide.log holds the line), frozen/ (the twenty
+    repeats), teardown.py (the 700-round program), board-job-failed.log and
+    board-job-passed.log (the hosted Board job, failed and passed, as
+    downloaded). The scratch folder's path is written $S in them. Statements
+    about other hosted runs stay as the Lead's reading of the hosted page and
+    are marked so.
+ i. The record lists the line added to board/.gitattributes in the pin move
+    and says optional-not-forced.patch has two hunks, both applied.
+ j. "The look back is the one number that moved" is reworded to name every
+    number that moved.
+
+R6 (finding 7, second and third notes). No change, with reasons.
+ - Errors after the handshake are dropped except a failed session lookup. A
+   failed write to a tab cannot be told from a tab that left; the socket
+   closes either way and the page's close handler checks and reconnects. A
+   log line here would be the noise F3 removed. The underlying gap is U10.
+ - A handshake in flight at SIGTERM returns an empty 200 where it returned a
+   500. The handshake fails either way and the page retries. Recorded as a
+   known difference, not fixed.
+
+ALSO IN THE RECORD
+ - While the reviewer worked, the Lead ran a fetch in /home/user/tramhq/tram
+   that moved that clone's origin/main to ef08e5aa4c76. The reviewer read
+   Tram by pinned revision, so nothing it reports depends on it. Disclosed.

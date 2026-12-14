@@ -6,14 +6,18 @@ import (
 	"log"
 	"math/rand/v2"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"example.com/board/internal/router"
+	"example.com/board/internal/sqlcount"
 	"example.com/board/routes"
 	"github.com/coder/websocket"
+	"github.com/tramhq/tram/app"
 )
 
 // logLines keeps what the server logs during a test.
@@ -75,6 +79,62 @@ func TestPinStreamsThatCloseOrLeaveEarlyLogNothing(t *testing.T) {
 	errors, pins := strings.Count(out, "controller error"), strings.Count(out, "pins:")
 	if errors != 0 || pins != 0 {
 		t.Errorf("400 streams that closed early logged %d controller errors and %d pins lines:\n%s", errors, pins, out)
+	}
+}
+
+// A tab can also leave while its stream is reading the signals for the
+// whole process. That read then ends in an error only because its request
+// has ended. The signals can still be read, so the line for a failed read
+// may not be written.
+func TestPinStreamThatLeavesDuringASignalReadLogsNothing(t *testing.T) {
+	a, _, leo := newLiveApp(t)
+	wait := func(what string, done <-chan struct{}) {
+		t.Helper()
+		select {
+		case <-done:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("waited five seconds for %s", what)
+		}
+	}
+
+	// A third server process, whose first read of the signals waits before
+	// it runs until the test lets it go.
+	reading, held := make(chan struct{}), make(chan struct{})
+	release := sync.OnceFunc(func() { close(held) })
+	first := sync.OnceFunc(func() {
+		close(reading)
+		<-held
+	})
+	database, err := sqlcount.Open(t.Context(), a.file, func(query string) {
+		if sqlcount.Kind(query) == "signal read" {
+			first()
+		}
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { database.Close() })
+	// Its only request is the stream. The request ends once the server has
+	// seen the tab go.
+	pages, left := app.WithMailQueue(router.New(database), a), make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(left)
+		pages.ServeHTTP(w, r)
+	}))
+	t.Cleanup(server.Close)
+	t.Cleanup(release)
+
+	logged := &logLines{}
+	log.SetOutput(logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	leoTab := leo.through(server.URL).listen()
+	wait("the stream's first read of the signals", reading)
+	leoTab.conn.CloseNow()
+	wait("the server to see the tab go", left)
+	release()
+	time.Sleep(10 * relayPeriod)
+	if out := logged.String(); strings.Contains(out, "pins:") || strings.Contains(out, "controller error") {
+		t.Errorf("a stream whose tab left during a read of the signals logged:\n%s", out)
 	}
 }
 

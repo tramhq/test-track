@@ -1,0 +1,7 @@
+    u10_test.go:94: 1. visitor waits:   HTTP 200 "done", controller returned <nil>, log ""
+    u10_test.go:104: 2. visitor leaves:  client saw Get "http://127.0.0.1:40927/slow": context deadline exceeded, controller returned context canceled, log "controller error on \"GET /slow\": HTTP 500\n"
+    u10_test.go:115: 3. database failed: HTTP 500, controller returned SQL logic error: no such table: no_such_table (1), log "controller error on \"GET /broken\": HTTP 500\n"
+    u10_test.go:127: 4. reader leaves an open stream mid-snapshot: controller returned context canceled, log "controller error on \"GET /stream\" after response started\n"
+--- PASS: TestAbandonedRequestIsLoggedAsAServerError (8.66s)
+PASS
+ok  	command-line-arguments	8.661s

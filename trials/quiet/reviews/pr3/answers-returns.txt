@@ -1,0 +1,1460 @@
+What the six agents returned, as received
+14 December 2026. Keys: fix (the code fixer), audit (the record auditor), verify (the
+first verification), repair (the fixer's second pass), verify2 (the second
+verification), write (the record writer). The scratch folder is written $S.
+A return is a claim by an agent. The Lead's reading of them is in ../README.md.
+
+{
+ "fix": {
+  "files_changed": [
+   "/home/user/work/pr3-fix/board/app/views/pages/watch_pins.html (hand edit: C1, C2, C4; 20 lines added, 9 removed)",
+   "/home/user/work/pr3-fix/board/app/controllers/pin_relay.go (hand edit: C3; 1 line changed)",
+   "/home/user/work/pr3-fix/board/app/views/pages/watch_pins_gen.go (written by `go tool tram generate`; its changed lines equal the page's changed lines, checked with diff)",
+   "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/resubmit.py (new program, count 5a)",
+   "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/refused_after_live.py (new program, count 5b)",
+   "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/ (new outputs): go-mod-verify.txt, tram-generate-check.txt, go-build.txt, go-vet.txt, tram-test.txt, go-test-race.txt, checks.log, f6-after.txt, f9-drop-after.txt, f9-refuse-after.txt, f9-refuse-after-40.txt, storm15-after.txt, storm0-after.txt, blocked-after.txt, resubmit-before.txt, resubmit-after.txt, refused-after-live-before.txt, refused-after-live-after.txt, measure-full.txt, deaf.txt, pins-replay.txt, titles-replay.txt, flap.txt, one <name>.stderr.txt beside each of the 16 browser outputs (all 16 are 0 bytes), chain.log",
+   "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/run-env.sh, run-checks.sh, run-chain.sh, run-chain2.sh (copies of the scripts as run from /home/user/work/pr3-fix-scratch/progs/)",
+   "No .md file edited. No Go test edited. Nothing committed. Branch fix/pr3-review still at 96c4205 with the three board files modified and trials/quiet/reviews/pr3/ untracked (`git status --short --ignored` prints only those four lines)."
+  ],
+  "changes": [
+   {
+    "id": "C1",
+    "what": "New variable `owed`. `reconnect()` sets `owed = true` as its first statement (also when a check is in flight). `check()` sets `owed = false` where a check really starts, after the hidden/stopped guard and the `checking` guard. `onclose` now ends with `if (wasLive || owed) check()`. Comments reworded: above `reconnect()` \"Open a new socket and note that a check is owed. The socket's first signal starts that check. If the socket closes without opening, the close starts it. The quick timer covers a socket that does neither.\"; in `onclose` \"A socket that never opened sent no first signal. If a return to the tab or the network is still owed its check, make it now.\" The first `listen()` at page load does not set the mark, so a fresh page whose socket is refused still waits for its three-second timer as before.",
+    "where": "/home/user/work/pr3-fix/board/app/views/pages/watch_pins.html lines 20, 86, 141-146, 150-154"
+   },
+   {
+    "id": "C2",
+    "what": "`retry = setTimeout(listen, wait / 2 + Math.random() * wait / 2)` became `retry = setTimeout(listen, wait + Math.random() * wait)`. `wait` still starts at 250, doubles, and stops at 8000. Comment above it now reads: \"Reconnect quickly after a connection that lasted. One that keeps failing or dropping waits longer each time: a quarter of a second at first, then double, up to eight seconds. Each wait also gets a random part of up to as long again, so the first is 250 to 500 ms and the longest 8 to 16 s. No attempt comes sooner than it would without the random part. It keeps tabs from all returning at the same moment when a server has been away longer than the first waits.\" The version read on close and the three-second checks are not spread (unchanged).",
+    "where": "/home/user/work/pr3-fix/board/app/views/pages/watch_pins.html lines 130-140"
+   },
+   {
+    "id": "C3",
+    "what": "`if reading.Err() != nil || ctx.Err() != nil {` became `if reading.Err() != nil {`. The comment above it (\"A read cut short by the end of the stream is no failure.\") is unchanged.",
+    "where": "/home/user/work/pr3-fix/board/app/controllers/pin_relay.go line 105"
+   },
+   {
+    "id": "C4",
+    "what": "The submit handler calls `clearTimeout(resume)` before `hangUp()` and before it sets the new `resume` timer. One sentence added to the comment above: \"A second submission starts that wait again.\"",
+    "where": "/home/user/work/pr3-fix/board/app/views/pages/watch_pins.html lines 189, 194"
+   },
+   {
+    "id": "generated",
+    "what": "`go tool tram generate` in board/ (exit 0, printed nothing) rewrote watch_pins_gen.go. No other generated file changed.",
+    "where": "/home/user/work/pr3-fix/board/app/views/pages/watch_pins_gen.go"
+   },
+   {
+    "id": "tests",
+    "what": "No Go test needed a change. All Board tests pass unchanged.",
+    "where": "/home/user/work/pr3-fix/board"
+   }
+  ],
+  "checks": [
+   {
+    "command": "git -C /home/user/work/pr3-fix diff --stat 340ce83 96c4205 -- board ; git diff --name-only 340ce83 96c4205 -- board ; git rev-parse 340ce83:board 96c4205:board",
+    "exit": "0, 0, 0",
+    "printed": "Both diffs printed nothing. The two tree hashes are the same: 2da6999a47868e09fcb4ae283f869527af7b3454eca1fbfd9dfce9c574b86b80 twice. So board/ did not change between 340ce83 and 96c4205."
+   },
+   {
+    "command": "git -C /home/user/work/pr3-fix archive 96c4205 board | tar -x -C /home/user/work/pr3-fix-scratch/before ; diff -r /home/user/work/pr3-fix-scratch/before/board /home/user/work/pr3-fix/board (before any edit)",
+    "exit": "0",
+    "printed": "diff printed nothing."
+   },
+   {
+    "command": "go tool tram generate (in /home/user/work/pr3-fix/board, after the hand edits)",
+    "exit": "0",
+    "printed": "Nothing. `go version` printed go1.26.12 linux/amd64."
+   },
+   {
+    "command": "go mod verify",
+    "exit": "0",
+    "printed": "all modules verified",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/go-mod-verify.txt"
+   },
+   {
+    "command": "go tool tram generate --check",
+    "exit": "0",
+    "printed": "Nothing. Run again at the very end, after all runs: exit 0, nothing printed.",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/tram-generate-check.txt"
+   },
+   {
+    "command": "go build ./...",
+    "exit": "0",
+    "printed": "Nothing.",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/go-build.txt"
+   },
+   {
+    "command": "go vet ./...",
+    "exit": "0",
+    "printed": "Nothing.",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/go-vet.txt"
+   },
+   {
+    "command": "go tool tram test",
+    "exit": "0",
+    "printed": "ok example.com/board/app/controllers 28.561s ; ok example.com/board/apptest 0.169s ; every other package [no test files]",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/tram-test.txt"
+   },
+   {
+    "command": "go test -race -count=1 ./...",
+    "exit": "0",
+    "printed": "ok example.com/board/app/controllers 44.469s ; ok example.com/board/apptest 1.398s ; every other package [no test files]",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/go-test-race.txt (exit statuses and clock times of all six checks are in after/checks.log)"
+   },
+   {
+    "command": "gofmt -l app/controllers/pin_relay.go app/views/pages/watch_pins_gen.go",
+    "exit": "0",
+    "printed": "Nothing (no file listed)."
+   },
+   {
+    "command": "PYTHONPATH=/home/user/work/pr3-fix $py trials/quiet/reviews/pr3/pagecount.py, seven cases with --app /home/user/work/pr3-fix/board: f6 --rounds 6 ; f9 --after 0.3 ; f9 --after 0 ; f9 --after 0 --watch 40 ; storm --tabs 12 --outage 1.5 ; storm --tabs 12 --outage 0 ; blocked --rounds 5",
+    "exit": "0 for each of the seven",
+    "printed": "See counts. Each started with `pgrep -fc \"trials\\.\"` printing 0 (logged). Every stderr file is empty.",
+    "saved_as": "after/f6-after.txt, f9-drop-after.txt, f9-refuse-after.txt, f9-refuse-after-40.txt, storm15-after.txt, storm0-after.txt, blocked-after.txt"
+   },
+   {
+    "command": "PYTHONPATH=/home/user/work/pr3-fix $py trials/quiet/reviews/pr3/after/resubmit.py --app <board>, on /home/user/work/pr3-fix-scratch/before/board (96c4205) and on /home/user/work/pr3-fix/board",
+    "exit": "0 and 0",
+    "printed": "See counts. A first trial of this program exited 1 because of a wrong requirement of my own in it (it required one socket before the first round; the browser had reported two, one for each load of My pins during setup). I changed the requirement; nothing from that attempt is saved under after/.",
+    "saved_as": "after/resubmit-before.txt, after/resubmit-after.txt"
+   },
+   {
+    "command": "PYTHONPATH=/home/user/work/pr3-fix $py trials/quiet/reviews/pr3/after/refused_after_live.py --app <board>, on the 96c4205 export and on the changed tree",
+    "exit": "0 and 0 (run twice on each tree, four runs, all exit 0)",
+    "printed": "See counts. After the first pair of runs I extended the program to go on counting for ten seconds after the return, repeated both runs and let the new output replace the first. First-pair numbers: 96c4205 [3.02, 3.08, 3.03, 3.06, 3.06] s, changed tree [0.07, 0.06, 0.06, 0.06, 0.06] s (copies kept in /home/user/work/pr3-fix-scratch/out/*.run1.txt).",
+    "saved_as": "after/refused-after-live-before.txt, after/refused-after-live-after.txt"
+   },
+   {
+    "command": "$py -m trials.quiet.measure (from /home/user/work/pr3-fix)",
+    "exit": "0",
+    "printed": "Last line: Inside every budget run. stderr empty. Ran 06:22:40 to 06:31:18.",
+    "saved_as": "after/measure-full.txt, after/measure-full.stderr.txt"
+   },
+   {
+    "command": "$py -m trials.quiet.measure --only fresh --only away --only signed-out --control deaf",
+    "exit": "1 (expected)",
+    "printed": "observation 4: 0 of 9 within 6 s ; away and back: ... the returning list did NOT match within 12 s, ended as ['Signal', 'Tide'] against a fresh ['Tide'] ; signed out through the same process: the first tab still shows the list after 6 s ; signed out through the other process: the first tab still shows the list after 6 s ; Outside the budgets: observation 4, 7, 8",
+    "saved_as": "after/deaf.txt, after/deaf.stderr.txt"
+   },
+   {
+    "command": "$py trials/pins/replay.py",
+    "exit": "0",
+    "printed": "live.json PASS All nine observed pin lists match. ; live return, sign-in, direct reads and personal unpin passed ; restart.json PASS ... ; restart return, sign-in, direct reads and personal unpin passed ; Expected rejection: FAIL moved for Mira expected ['Map'], got ['Map', 'Signal'] ; hidden.json PASS ... ; Expected rejection: hidden Signal in three responses despite matching titles",
+    "saved_as": "after/pins-replay.txt, after/pins-replay.stderr.txt"
+   },
+   {
+    "command": "$py -m trials.titles.replay",
+    "exit": "0",
+    "printed": "Eleven lines, among them: both open lists agree with fresh pages, unrelated pins intact ; Expected rejection: a title in Jules's delayed notice despite two correct lists ; recovered from one failed list read, kept keyboard focus and unpinned ; still watching after a canceled form submission ; kept a focused button in view until the reader scrolled away",
+    "saved_as": "after/titles-replay.txt, after/titles-replay.stderr.txt"
+   },
+   {
+    "command": "$py -m trials.quiet.flap --app board --after 0.3",
+    "exit": "0",
+    "printed": "each socket dropped after 0.3 s: Tram's element tried 6 sockets and received 6 snapshots in 20 s",
+    "saved_as": "after/flap.txt, after/flap.stderr.txt"
+   },
+   {
+    "command": "End state: git status --short --ignored ; pgrep -fc \"trials\\.\" ; pgrep -fa for chrome, server and run programs ; ls /home/user/work/pr3-fix-scratch/tmp ; find scratch -name '*.sqlite3*'",
+    "exit": "0",
+    "printed": "Status: three modified board files and untracked trials/quiet/reviews/pr3/. pgrep printed 0 and no process. Scratch tmp is empty and holds no database. The scratch folder is kept (before/, out/, progs/, tmp/)."
+   }
+  ],
+  "counts": [
+   {
+    "case": "f6 --rounds 6, return to the tab, per round (GET /pin-version, GET /pins, sockets opened) in 5 s",
+    "before_code_review_fix": "[(2, 0, 1), (2, 0, 1), (2, 0, 1), (2, 0, 1), (2, 0, 1), (2, 0, 1)]",
+    "at_reviewed_head": "[(1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1)]",
+    "after_this_change": "[(1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1)]",
+    "source_files": "out/f6-before.txt, out/f6-head.txt, after/f6-after.txt"
+   },
+   {
+    "case": "f6 --rounds 6, the page's own Unpin, per round (GET /pin-version, GET /pins, sockets opened) in 5 s",
+    "before_code_review_fix": "[(2, 1, 1), (2, 1, 1), (2, 1, 1), (2, 1, 1), (2, 1, 1), (2, 1, 1)]",
+    "at_reviewed_head": "[(1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1)]",
+    "after_this_change": "[(1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1)]",
+    "source_files": "out/f6-before.txt, out/f6-head.txt, after/f6-after.txt"
+   },
+   {
+    "case": "f9 --after 0.3 (each socket dropped after 0.3 s, 20 s)",
+    "before_code_review_fix": "7 sockets reached the line and the page made 7 in 20 s, 17 GET /pin-version, 1 GET /pins ; socket attempts at [0.02, 0.57, 1.37, 2.67, 4.97, 9.28, 17.58] ; waits between attempts [0.55, 0.8, 1.3, 2.3, 4.31, 8.3]",
+    "at_reviewed_head": "8 sockets reached the line and the page made 8 in 20 s, 19 GET /pin-version, 1 GET /pins ; socket attempts at [0.02, 0.45, 1.09, 2.34, 4.57, 7.0, 14.38, 19.01] ; waits between attempts [0.43, 0.64, 1.25, 2.23, 2.43, 7.38, 4.63]",
+    "after_this_change": "6 sockets reached the line and the page made 6 in 20 s, 15 GET /pin-version, 1 GET /pins ; socket attempts at [0.03, 0.82, 1.78, 3.31, 6.07, 11.19] ; waits between attempts [0.79, 0.96, 1.53, 2.76, 5.12] ; GET /pin-version at [0.03, 0.32, 0.82, 1.12, 1.78, 2.08, 3.31, 3.61, 6.08, 6.38, 9.38, 11.19, 11.49, 14.5, 17.5] gaps [0.29, 0.5, 0.3, 0.66, 0.3, 1.23, 0.3, 2.47, 0.3, 3.0, 1.81, 0.3, 3.01, 3.0]",
+    "source_files": "out/f9-drop-before.txt, out/f9-drop-head.txt, after/f9-drop-after.txt"
+   },
+   {
+    "case": "f9 --after 0 (each socket refused, 20 s)",
+    "before_code_review_fix": "7 sockets reached the line and the page made 7 in 20 s, 6 GET /pin-version, 1 GET /pins ; socket attempts at [0.02, 0.27, 0.78, 1.78, 3.79, 7.8, 15.82] ; waits between attempts [0.25, 0.51, 1.0, 2.01, 4.01, 8.02]",
+    "at_reviewed_head": "8 sockets reached the line and the page made 8 in 20 s, 6 GET /pin-version, 1 GET /pins ; socket attempts at [0.02, 0.21, 0.62, 1.33, 2.84, 4.9, 11.8, 18.18] ; waits between attempts [0.19, 0.41, 0.71, 1.51, 2.06, 6.9, 6.38]",
+    "after_this_change": "6 sockets reached the line and the page made 6 in 20 s, 6 GET /pin-version, 1 GET /pins ; socket attempts at [0.03, 0.29, 0.92, 2.84, 5.98, 11.22] ; waits between attempts [0.26, 0.63, 1.92, 3.14, 5.24] ; GET /pin-version at [3.02, 6.02, 9.02, 12.03, 15.03, 18.03] gaps [3.0, 3.0, 3.01, 3.0, 3.0]",
+    "source_files": "out/f9-refuse-before.txt, out/f9-refuse-head.txt, after/f9-refuse-after.txt"
+   },
+   {
+    "case": "f9 --after 0 --watch 40 (each socket refused, 40 s)",
+    "before_code_review_fix": "No saved output for this case on that build.",
+    "at_reviewed_head": "11 sockets reached the line and the page made 11 in 40 s, 13 GET /pin-version, 1 GET /pins ; socket attempts at [0.02, 0.21, 0.68, 1.63, 3.49, 6.14, 10.99, 17.65, 24.15, 30.3, 34.61] ; waits between attempts [0.19, 0.47, 0.95, 1.86, 2.65, 4.85, 6.66, 6.5, 6.15, 4.31] ; GET /pin-version gaps all 3.0 or 3.01",
+    "after_this_change": "8 sockets reached the line and the page made 8 in 40 s, 13 GET /pin-version, 1 GET /pins ; socket attempts at [0.03, 0.38, 1.13, 2.22, 5.56, 11.85, 25.67, 36.65] ; waits between attempts [0.35, 0.75, 1.09, 3.34, 6.29, 13.82, 10.98] ; GET /pin-version at [3.02, 6.03, 9.03, 12.03, 15.04, 18.04, 21.04, 24.05, 27.05, 30.05, 33.06, 36.06, 39.06] gaps [3.01, 3.0, 3.0, 3.01, 3.0, 3.0, 3.01, 3.0, 3.0, 3.01, 3.0, 3.0]",
+    "source_files": "out/f9-refuse-head-40.txt, after/f9-refuse-after-40.txt"
+   },
+   {
+    "case": "storm --tabs 12 --outage 1.5",
+    "before_code_review_fix": "12 tabs, line down for 1.51 s: first socket attempt of each tab 0.254 to 0.366 s after the cut (spread 0.112 s), first attempt after the line came back 1.756 to 1.882 s (spread 0.126 s). 24 GET /pin-version in 12 s, at most 12 starting within 100 ms of each other",
+    "at_reviewed_head": "12 tabs, line down for 1.51 s: first socket attempt of each tab 0.134 to 0.257 s after the cut (spread 0.123 s), first attempt after the line came back 1.535 to 3.320 s (spread 1.785 s). 27 GET /pin-version in 12 s, at most 12 starting within 100 ms of each other",
+    "after_this_change": "12 tabs, line down for 1.51 s: first socket attempt of each tab 0.269 to 0.477 s after the cut (spread 0.208 s), first attempt after the line came back 2.003 to 3.048 s (spread 1.045 s). 25 GET /pin-version in 12 s, at most 12 starting within 100 ms of each other ; tab 0: socket attempts at [0.379, 1.026, 2.436], GET /pin-version at [0.006, 2.439]",
+    "source_files": "out/storm15-before.txt, out/storm15-head.txt, after/storm15-after.txt"
+   },
+   {
+    "case": "storm --tabs 12 --outage 0",
+    "before_code_review_fix": "12 tabs, line down for 0.01 s: first socket attempt of each tab 0.254 to 0.382 s after the cut (spread 0.128 s), first attempt after the line came back 0.254 to 0.382 s (spread 0.128 s). 24 GET /pin-version in 12 s, at most 12 starting within 100 ms of each other",
+    "at_reviewed_head": "12 tabs, line down for 0.00 s: first socket attempt of each tab 0.133 to 0.260 s after the cut (spread 0.127 s), first attempt after the line came back 0.133 to 0.260 s (spread 0.127 s). 24 GET /pin-version in 12 s, at most 12 starting within 100 ms of each other",
+    "after_this_change": "12 tabs, line down for 0.01 s: first socket attempt of each tab 0.270 to 0.488 s after the cut (spread 0.218 s), first attempt after the line came back 0.270 to 0.488 s (spread 0.218 s). 24 GET /pin-version in 12 s, at most 12 starting within 100 ms of each other ; tab 0: socket attempts at [0.362], GET /pin-version at [0.013, 0.364]",
+    "source_files": "out/storm0-before.txt, out/storm0-head.txt, after/storm0-after.txt"
+   },
+   {
+    "case": "blocked --rounds 5",
+    "before_code_review_fix": "sockets refused, tab hidden, title saved, tab shown again: new title on the list after [0.08, 0.04, 0.04, 0.04, 0.04] s",
+    "at_reviewed_head": "sockets refused, tab hidden, title saved, tab shown again: new title on the list after [3.03, 3.03, 3.06, 3.03, 3.01] s",
+    "after_this_change": "sockets refused, tab hidden, title saved, tab shown again: new title on the list after [0.05, 0.03, 0.09, 0.06, 0.06] s",
+    "source_files": "out/blocked-before.txt, out/blocked-head.txt, after/blocked-after.txt"
+   },
+   {
+    "case": "5a resubmit: two cancelled submissions of the first Unpin form 2 s apart, 3 rounds (my program; the tree at 96c4205 has the same board/ as the reviewed head)",
+    "before_code_review_fix": "Not run.",
+    "at_reviewed_head": "Tree at 96c4205. Each of 3 rounds: second submission 2.000 s (2.001 in round 0) after the first. Sockets opened at [3.001, 5.001] s after the first, which is [1.0, 3.001] s after the second. The browser reported 2 sockets. GET /pin-version at about [3.0, 5.01] s after the first. Last line: two cancelled submissions 2 s apart, 3 rounds: the page next opened a socket [1.0, 1.0, 1.0] s after the second one. Decision C4 asks for 3 s or more",
+    "after_this_change": "Each of 3 rounds: second submission 2.001, 2.001, 2.000 s after the first. Sockets opened at [5.001] s after the first, which is [3.001] s after the second. The browser reported 1 sockets. GET /pin-version at about [5.01] s after the first. Last line: two cancelled submissions 2 s apart, 3 rounds: the page next opened a socket [3.001, 3.001, 3.001] s after the second one. Decision C4 asks for 3 s or more",
+    "source_files": "after/resubmit.py, after/resubmit-before.txt, after/resubmit-after.txt. Socket moments are on the page's own clock (performance.now() in a wrapper put around the WebSocket constructor after load). Each submission is form.requestSubmit() with a one-time listener that calls preventDefault(), and the program requires that no POST was sent."
+   },
+   {
+    "case": "5b refused-after-live: live socket, tab hidden, line then refuses new sockets, title saved by another account, tab shown, 5 rounds (my program)",
+    "before_code_review_fix": "Not run.",
+    "at_reviewed_head": "Tree at 96c4205. Last line: a tab that had a live socket, hidden, sockets then refused, title saved, tab shown again: new title on the list after [3.07, 3.06, 3.05, 3.06, 3.08] s. Round 0: Until then the tab made 4 sockets, none opened, and 2 GET /pin-version at [3.0, 3.05] s ; in 10 s after the return: sockets at [0.0, 0.15, 0.63, 1.61, 3.38, 6.42] s, none opened, GET /pin-version at [3.0, 3.05, 6.05, 9.06] s. Rounds 1 to 4: sockets at [0.0, 5.74], [0.0, 5.47], [0.0, 7.36], [0.0, 6.49] s, GET /pin-version at [3.0, 3.05, 6.05, 9.05 or 9.06] s.",
+    "after_this_change": "Last line: a tab that had a live socket, hidden, sockets then refused, title saved, tab shown again: new title on the list after [0.05, 0.06, 0.06, 0.06, 0.03] s. Round 0: Until then the tab made 1 sockets, none opened, and 2 GET /pin-version at [0.01, 0.02] s ; in 10 s after the return: sockets at [0.01, 0.34, 1.26, 2.57, 4.83, 9.08] s, none opened, GET /pin-version at [0.01, 0.02, 3.02, 6.02, 9.03] s. Rounds 1 to 3: sockets at [0.0] s only, GET /pin-version at [0.01, 0.05, 3.06, 6.06, 9.06] s. Round 4: sockets at [0.0, 8.62] s, GET /pin-version at [0.01, 0.01, 3.01, 6.02, 9.02] s. So six refused sockets in round 0 came with five version reads: two at the return, then one every three seconds.",
+    "source_files": "after/refused_after_live.py, after/refused-after-live-before.txt, after/refused-after-live-after.txt. The helpers as they stand cannot change from carrying sockets to refusing them. The program adds a small subclass of Flapping (Turning) that uses Link's pump for a connection made while it carries and Flapping's refusing pump for one made after the switch. Each round the program requires: a socket that is open and has received a message before the tab is hidden; that socket closed after hiding; no socket made while hidden; every socket made after the return received no message; at least one WebSocket request reached the refusing line. All held in all four runs, so the case is not faked."
+   }
+  ],
+  "quiet_run": "WHOLE RUN ($py -m trials.quiet.measure, exit 0, stderr empty, 06:22:40 to 06:31:18, output /home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/measure-full.txt). First line: Counting /home/user/work/pr3-fix/board over tram@v0.0.0-20261214014847-7ecde694adb9. Chromium 158.0.8127.88.\nQuiet minute, one tab, three runs, each: \"1 tab(s), 60 s quiet: 1 list reads, 1 session lookups, 1 browser requests {'GET /pin-version': 1}, socket frames {}, stream events 0\" ; \"statements process 0: 1 list read, 31 other, 1 session lookup\" ; \"statements process 1: no statements\". The 31 other statements in run 1 are 30 of `SELECT \"id\", \"account_id\", \"seq\", \"server\" FROM pin_signals WHERE seq > $1 ORDER BY seq` and 1 of `SELECT COALESCE(MAX(seq), 0) FROM pin_signals`. \"observation 1: median 1 list reads in a quiet minute, budget 2\".\nEight tabs: \"run 1, 8 tab(s), 60 s quiet: 8 list reads, 8 session lookups, 8 browser requests {'GET /pin-version': 8}, socket frames {}, stream events 0\" ; \"statements process 0: 8 list read, 31 other, 8 session lookup\" (30 signal reads, 1 MAX(seq)) ; \"statements process 1: no statements\" ; \"observation 2: 8 list reads with eight tabs\".\nNo tabs: \"observation 3: 0 statements with no tabs\".\nEdits through the other process: shown after 1.96, 1.91, 1.87, 1.96, 1.89, 1.90, 1.98, 1.89, 1.86 s, each with reader requests {'GET /pin-version': 2, 'GET /pins': 1}, frames {'in': 1} ; \"observation 4: 9 of 9 within 6 s, slowest shown 1.98 s\".\nOne process: shown after 0.09, 0.08, 0.08, 0.09, 0.08, 0.08, 0.09, 0.08, 0.08 s ; \"observation 5: 9 of 9 within 6 s, slowest shown 0.09 s\".\n\"direct SQL update: NOT shown within 12 s, a fresh page shows it\" (the reviewer's head run printed the same line).\nAway and back: \"the other reader saw the latest title after 1.60 s, the returning list matched after 0.03 s, ended as ['Tide'] against a fresh ['Tide']\" ; \"titles saved after the removal reached the removed reader: nowhere\" ; \"titles saved before the removal, delivered after it: none\".\nSigned out: \"through the same process: the first tab dropped the list after 0.02 s, ended on /sessions, later title reached it: nowhere\" ; \"through the other process: the first tab dropped the list after 1.88 s, ended on /sessions, later title reached it: nowhere\".\nDeploy: \"deploy with 8 tabs open: the process stopped in 0.00 s, every tab showed the title saved meanwhile within 1.00 s, statements on the new process since its start: {'connect': 1, 'other': 6, 'job poll': 1, 'session lookup': 41, 'list read': 31}\" (the reviewer's head run printed session lookup 43).\nHandover: \"after the first tab closed the next tab showed an edit in 0.97 s, and a tab opened after every tab had closed showed one in 0.93 s\".\nCrossed: pairs 22, 20, 19, 20, 22, 18, 27, 38 ms apart ; \"crossed: 8 of 8 pairs crossed (updates within 100 ms), largest gap in any pair 38 ms, slowest among crossed pairs 1.55 s on process 0, 1.95 s on process 1, every reader current each time\".\nPhase: shown after 2.07, 2.04, 2.06, 2.03, 2.01, 2.02, 0.07, 2.05, 2.04, 2.05, 2.03, 2.01, 0.07, 2.05, 2.06, 2.03, 2.02, 2.00 s ; \"phase: 18 of 18 shown, slowest 2.07 s, 16 above 2.00 s, 18 of 18 within 6 s\".\nLast line: \"Inside every budget run\".\nDEAF CONTROL (exit 1, stderr empty, after/deaf.txt): nine times \"NOT shown within 12 s, reader requests {}, frames {}, events 0\" ; \"observation 4: 0 of 9 within 6 s\" ; \"away and back: the other reader saw the latest title after 1.62 s, the returning list did NOT match within 12 s, ended as ['Signal', 'Tide'] against a fresh ['Tide']\" ; both sign-outs \"the first tab still shows the list after 6 s, ended on /pins\" ; \"Outside the budgets: observation 4, 7, 8\".\nPINS REPLAY (exit 0, stderr empty, after/pins-replay.txt): live.json PASS, restart.json PASS, hidden.json PASS, \"live return, sign-in, direct reads and personal unpin passed\", \"restart return, sign-in, direct reads and personal unpin passed\", \"Expected rejection: FAIL moved for Mira expected ['Map'], got ['Map', 'Signal']\", \"Expected rejection: hidden Signal in three responses despite matching titles\".\nTITLES REPLAY (exit 0, stderr empty, after/titles-replay.txt): eleven lines, all passing cases plus \"Expected rejection: a title in Jules's delayed notice despite two correct lists\"; it includes \"still watching after a canceled form submission\".\nFLAP (exit 0, stderr empty, after/flap.txt): \"each socket dropped after 0.3 s: Tram's element tried 6 sockets and received 6 snapshots in 20 s\".\nEvery one of these runs, and every page count, started with `pgrep -fc \"trials\\.\"` printing 0; the value and the load average at each start are in after/chain.log. One run at a time; no Go build or test of mine ran beside any (each program's own `go build` comes before its browser starts).",
+  "surprises": [
+   "C2's ceiling is twice Tram's. Tram's script at the pin (git show 7ecde694adb9:app/assets/streams.js, lines 3-5 and 49-52) adds a random part up to the wait, as the decision says, but it stops doubling at maxRetry / 2 = 4000 ms, so its longest wait is 4 to 8 s. Board's page keeps its 8000 ms stop, so after C2 its longest wait is 8 to 16 s, as the decision wrote. I followed the decision. Seen in after/f9-refuse-after-40.txt: waits 13.82 and 10.98 s.",
+   "board/PINS.md lines 72-73 say the page waits \"up to eight seconds\". After C2 that is no longer true (up to sixteen). R3 plans to reword lines 72-74 for what the random part does, but does not mention the ceiling. I edited no .md file. The only other record line a search for the phrase found is the F9 row of trials/quiet/reviews/README.md line 69 (\"Add a random part to the wait\"). The reviewer's B6 line \"largest wait at head 7.38 s; the ceiling is 8 s by the code\" describes the head, not this change.",
+   "With the server back at once, the tabs' first reconnects were spread over 0.218 s after C2, against 0.128 s before the code review's fix and 0.127 s at the reviewed head (storm --outage 0, one run of 12 tabs each). R3's planned sentence that the random part \"does not spread tabs when the server is back at once\" should be checked against this: the first wait is now 250 to 500 ms. With the line down 1.5 s the return spread was 1.045 s (head 1.785 s, before 0.126 s), one run.",
+   "After C2 a page whose sockets keep failing tries less often than on either earlier build: 6 sockets in 20 s (7 before the fix, 8 at head) in both f9 cases, and 8 in 40 s (11 at head). Version reads on dropped sockets fell with it: 15 in 20 s (17 before, 19 at head).",
+   "A return to the tab does not reset the reconnect wait (it was so before this change; only an `online` or `offline` event or the close of a socket that lasted eight seconds resets it). In refused-after-live rounds 1 to 4 the wait had already grown, so after the refused socket at the return the next attempt came 5.47 to 7.36 s later at 96c4205 and later than 10 s (once at 8.62 s) on the changed tree. The list still came at once (C1) and then by the three-second checks.",
+   "trials.quiet.flap printed 6 sockets here; the reviewer's head runs printed 7 twice. That program counts Tram's element on /cards, which this change does not touch. From Tram's script the count in 20 s with 0.3 s sockets can be 6 to 8 (my arithmetic from the read script, not a run).",
+   "The saved pagecount.py prints a line \"GET /pin-version at ... gaps ...\" in the f9 case. The reviewer's four 20 s outputs (out/f9-drop-before.txt, f9-drop-head.txt, f9-refuse-before.txt, f9-refuse-head.txt) do not have that line; only out/f9-refuse-head-40.txt has it. So the saved program is newer than the one that produced those four files. There is also no saved 40 s output for the build before the code review's fix.",
+   "The whole quiet run took 8 minutes 38 seconds, not about a quarter of an hour.",
+   "`$py trials/pins/replay.py` writes its captures into the tree it runs from: it created /home/user/work/pr3-fix/.local/tram.z2abmrh4 (eight small JSON files, ignored by git). .local did not exist before. I removed it after the run, and also the three __pycache__ folders my runs created under trials/ (all dated from my first run). after/pins-replay.txt still names the removed folder in its first line.",
+   "The saved outputs, chain.log and the run-*.sh copies contain this machine's paths (/home/user/work/pr3-fix, /home/user/work/pr3-fix-scratch, /home/user/test-track/.local/browser/bin/python), as the reviewer's saved files do.",
+   "At the start of three steps the logged one-minute load average was above 0.5, left by the step that had just ended: titles-replay 1.20, flap 1.92, the repeated refused-after-live on 96c4205 0.98. pgrep printed 0 each time. For all other steps it was 0.33 or less.",
+   "C1 as written sets the owed mark in `reconnect()` even while a check is in flight. If the new socket then closes without opening, the page makes one more check after the one in flight. I did not run that case. On the ordinary path nothing moved: f6 printed (1, 0, 1) and (1, 1, 1) in all twelve rounds.",
+   "Small differences from the reviewer's whole run at the head, same budgets: deploy session lookups 41 (43), phase slowest 2.07 s with 16 above 2.00 s (2.06 s, 15), crossed largest gap 38 ms (40 ms)."
+  ],
+  "unverified": [
+   "The `online` event path of C1 was not run. It calls the same `reconnect()`; that is read from the script only.",
+   "C3: that `reading` is always cancelled when `ctx` is. Read at board/app/controllers/pin_signals.go line 37 (`context.WithCancel(ctx)`), not shown by a run. What I ran is that all Board tests pass with the clause removed.",
+   "The columns \"before the code review's fix\" and \"at the reviewed head\" of the seven pagecount cases are the reviewer's saved outputs under trials/quiet/reviews/pr3/out/. I did not rerun them. For counts 5a and 5b the build before the code review's fix (2c4ef8b) was not run.",
+   "Each pagecount case ran once on the changed tree. The storm spreads are single runs of 12 tabs. The 8 to 16 s ceiling was observed as two waits (13.82 s, 10.98 s) in one 40 s run.",
+   "\"A retry socket that closes later does not start a check by itself\" after a return was seen in one round with several retries (round 0 of after/refused-after-live-after.txt: six refused sockets, version reads only at the return and every three seconds) and in the f9 refused runs, where the mark is never set. Not counted more widely.",
+   "A socket that stays connecting and neither opens nor closes (the case the quick timer still covers after C1) was not run.",
+   "A check in flight at the moment of `reconnect()` with a socket that then cannot open was not run (see surprises).",
+   "Visibility was simulated as the reviewer did: `document.hidden` overridden and `visibilitychange` dispatched. No real tab switching, no real offline or online, no other browser, no HTTPS, no real proxy, no third process.",
+   "In refused-after-live the line refuses by connection, on the observation that the browser opened a new connection for each socket. The program checked this in every round (no socket made while refusing received a message, and at least one WebSocket request reached the refusing line) but a proxy that stops carrying WebSockets in the real world was not tried.",
+   "The cancelled submission in resubmit.py is `requestSubmit()` cancelled by a listener. A submission cancelled by a browser dialog or by the reader was not tried.",
+   "Tram's ceiling (4 to 8 s) and the 6-to-8 range for trials.quiet.flap are from reading Tram's script at the pin and arithmetic, not from a run.",
+   "That no other agent's browser run overlapped mine was checked only by `pgrep -fc \"trials\\.\"` at the start of each step (0 every time) and by a process listing before the first and after the last run (nothing). That pattern does not match a run started as a file path such as trials/pins/replay.py or pagecount.py.",
+   "Not run by me: python3 bin/check-handoff, ./bin/try-tram, the reviewer's Go scratch tests (zz_pr3_test.go, u10_test.go), `trials.quiet.measure --only direct --direct-wait 75`, any hosted check. Nothing was run on PostgreSQL.",
+   "No memory or notes tool was read or written; nothing in this return comes from memory. No GitHub tool was used. /home/user/tramhq/tram was read with `git show 7ecde694adb9:app/assets/streams.js` only."
+  ]
+ },
+ "audit": {
+  "reviewer_read_claims": [
+   {
+    "point": "6a. NEXT.md:191-192 'Tram now says MySQL is first class'; Tram README:9 and D147 at the pin",
+    "holds": "holds",
+    "seen": "`git show 340ce83:NEXT.md` lines 191-192: 'Tram now says MySQL is first class for new and inherited applications.' Today it is gone (fixed in d98e386); NEXT.md:210-215 now reads 'Tram's vision makes first-class MySQL a long-term commitment and its decision D147 says \"Today Tram supports SQLite and PostgreSQL\". At the pin `db.Open` refuses any URL that is not PostgreSQL.' Tram at 7ecde694adb9: README.md:9 'We're committed to [first-class MySQL](...) ... MySQL is still unsupported and outside the V1 requirements.'; DECISIONS.md:2486 'Today Tram supports SQLite and PostgreSQL.'; DECISIONS.md:2488 'Tram does not yet connect to MySQL.'; VISION.md:170 'Our long-term commitment is first-class MySQL'; db/db.go:110-111 refuses any '://' name that is not a PostgreSQL URL. The present NEXT.md and LOG.md:600-605 wording agrees with these."
+   },
+   {
+    "point": "6b. NEXT.md opening says the code points come before the question; 'The pin move and the invitation trial stay first'",
+    "holds": "holds",
+    "seen": "Today NEXT.md:8-10 'One thing comes before the question can be asked fairly: answer what a reviewer found in Board's own code.' NEXT.md:85-86 (was 75-76) '**The code reviewer's nine points are answered in Board. Done at `477507a`.**' NEXT.md:62-63 (was 52-53) 'The pin move and the invitation trial stay first.' NEXT.md:77 (was 67) '**Board's pin moved to Tram `7ecde694adb9`. Done at `2c4ef8b`.**'"
+   },
+   {
+    "point": "6c. reviews/README.md:77 claims a second blind review; line 24 says defects wait for the next PR; NEXT.md:80 lists the review as left to do",
+    "holds": "holds",
+    "seen": "trials/quiet/reviews/README.md:77 'A second blind reviewer then read the whole branch.' Line 24 'Its nine small defects wait for the next pull request.' Lines 71-97 say they were done on pin/tram-head. NEXT.md:90-91 (was 80) '**Left to do on the branch:** a blind review of all of it, the Lead's answer to every point, and the merge.' The report is now in the worktree at trials/quiet/reviews/pr3/report.txt, untracked (git status: '?? trials/quiet/reviews/pr3/')."
+   },
+   {
+    "point": "6d. F6 evidence is 'the reviewer's own browser script'; code.txt:53 names run/browser4.py, not in the repository",
+    "holds": "holds",
+    "seen": "reviews/README.md:86 'The reviewer's own browser script, run by the Lead on the build before and after, six times each.' code.txt:53 'Shown by running (`run/browser4.py`, Chrome 158 headless, both builds).' At HEAD 96c4205 no browser4.py is tracked. It now exists untracked at trials/quiet/reviews/pr3/lead-runs/browser4.py. The second reviewer's counts are saved: out/f6-before.txt '[(2, 0, 1) x6]' and '[(2, 1, 1) x6]'; out/f6-head.txt '[(1, 0, 1) x6]' and '[(1, 1, 1) x6]'."
+   },
+   {
+    "point": "6e. 'Three sightings' in upstream.md:26, LOG.md:527, observations.md:641-645; the maintainer's sighting is a stream closed for an ended session",
+    "holds": "holds",
+    "seen": "findings/upstream.md:26 'Three sightings: a maintainer at every stream closed for an ended session, a reviewer 10 and 11 times in 720 ordinary closes, and the Lead once...'. LOG.md:527 'It had three sightings from three sources'. observations.md:641-645 'It is the third sighting of one thing. A maintainer saw ... whenever a stream closed for an ended session'. trials/quiet/reports/a-first.txt:161 'The dev server log printed `controller error on \"GET /pin-version\" after response started` each time a stream closed for an ended session.'"
+   },
+   {
+    "point": "6f. 'nobody has recorded the line on the old pin' (LOG.md:502-503, observations.md:629) is contradicted by a-second.txt:99 and b-second.txt:122",
+    "holds": "holds",
+    "seen": "LOG.md:502-503 'Nobody has recorded it on the old pin.' observations.md:629 'nobody has recorded the line on the old pin'. reports/a-second.txt:99 'New build on a database without the table: the server started. Each stream request logged `controller error on \"GET /pin-version\": HTTP 500`.' reports/b-second.txt:122 \"Log: 6 x 'controller error on \\\"GET /pin-version\\\": HTTP 500'\". observations.md:326-329 already records the same for B."
+   },
+   {
+    "point": "6g. observations.md:590, BASELINES.md row and 2c4ef8b message give 6 refused sockets at the new pin; reviewer counted 7",
+    "holds": "holds",
+    "seen": "observations.md:590 '| `flap.py --app board --after 0`, every socket refused | 7 | 6 |'. BASELINES.md:43 '6 attempts when each is refused ... New pin: 7, 7 and 6 on 14 December 2026. Two agents had counted 6 and 7 in disposable copies.' 2c4ef8b message: '6 when refused'. Saved reviewer output out/flap-head.txt: 'each socket refused: Tram's element tried 7 sockets and received 0 snapshots in 20 s'; out/flap-oldpin-0.txt: 7. Not rerun by me."
+   },
+   {
+    "point": "6h. Unsaved runs: logging copy and tenth run (LOG.md:516-518, observations.md:632-634); twenty repeats and 700 rounds (LOG.md:531-536, observations.md:648-658); hosted runs (reviews/README.md:91-92, BASELINES rows)",
+    "holds": "holds in part",
+    "seen": "True of HEAD 96c4205: none of these is tracked. Cited lines are at the same numbers today. Since the review the Lead placed untracked files in trials/quiet/reviews/pr3/lead-runs/: logging-copy.patch (28 lines, diff of personal_pins.go adding a log), rounds.log, wide-1..4.log, wide.log (line 9 'DIAG pin-version stream=false context=context canceled error=*errors.errorString context canceled', line 10 'controller error on \"GET /pin-version\": HTTP 500'), frozen/ (21 files new-1..20, new-pin), teardown.py (68 lines), board-job-failed.log (line 356 'RuntimeError: Jules: no new list') and board-job-passed.log. Other hosted statements remain unsaved."
+   },
+   {
+    "point": "6i. 2c4ef8b message, NEXT.md:67-70 and observations.md:579-581 omit the board/.gitattributes line; 'the one setting of optional-not-forced.patch' though it has two hunks",
+    "holds": "holds",
+    "seen": "`git show --stat 2c4ef8b` lists 'board/.gitattributes | 1 +' (adds 'internal/router/internal/controllers/aliases_gen.go text eol=lf'); the message bullets name generate, pin_signals.go, sqlcount and crossed_test.go only. NEXT.md:78-80 today (was 67-70) 'Regeneration, two renamed names in `board/app/models/pin_signals.go` and one setting in the statement counter.' observations.md:579-581 'and the one setting of [`optional-not-forced.patch`] that keeps Board's statement counter opening SQLite'. The patch has 2 '@@' hunks: board/.gitattributes and board/internal/sqlcount/sqlcount.go."
+   },
+   {
+    "point": "6j. observations.md:682 'The look back is the one number that moved'",
+    "holds": "holds",
+    "seen": "observations.md:682 'The look back is the one number that moved, and Board's code moved it.' The same table: line 676 '`controller error` lines in a full run | 1 | 0', 677 'Version reads when the tab comes back, six runs | 2 each time | 1 each time', 678 'Version reads for the page's own Unpin ... | 2 each time | 1 each time'; timings also differ (1.97 to 1.95 s, 1.87 to 1.88 s, 38 to 44 ms, 2.07 to 2.06 s)."
+   },
+   {
+    "point": "Finding 1 citations: pin_relay.go:152-167 (test at 159); PINS.md:143-148; 003-quiet-list.md:155-157; reviews/README.md:85",
+    "holds": "holds",
+    "seen": "board/app/controllers/pin_relay.go:152-167 lookBack, line 159 'if err != nil || last >= seen {'. board/PINS.md:144-148 'A process left running when the numbering goes back stops relaying until its reading stream notices, about a minute later, and starts again from the lowest number.' findings/003-quiet-list.md:156-157 'A relay now notices within about a minute when the signal numbers start again, as after a restore.' reviews/README.md:85 F5 row '...checks that the newest signal number is not below the one it has seen. If it is, it logs a line and starts over.' Saved output out/zz-newest.txt and out/zz-own.txt show both --- FAIL lines; out/zz-slow.txt 'heard 88 bytes after 60.0 s'. Same line numbers today; board/ unmodified in the worktree."
+   },
+   {
+    "point": "Finding 3 citations: watch_pins.html:133 and 138; reviews/README.md:89; observations.md:675; PINS.md:72-74; Tram streams.js at the pin",
+    "holds": "holds",
+    "seen": "watch_pins.html:133 'retry = setTimeout(listen, wait / 2 + Math.random() * wait / 2)', :138 'if (wasLive) check()'. reviews/README.md:89 'Read. The dropping-socket check still counts 7 in 20 s. The spread across many tabs was not measured.' observations.md:675 '| `flap.py --app board --after 0.3`, sockets in 20 s | 7 and 7 | 7 |'. PINS.md:72-74 'Each wait has a random part, so tabs don't all return at the same moment after a server restarts.' Tram 7ecde694adb9 app/assets/streams.js:50-51 'const jitter = Math.floor(Math.random() * this.#delay)' / 'setTimeout(this.#start, this.#delay + jitter)'. Saved outputs f9-drop-*.txt, f9-refuse-*.txt, storm0-*.txt, storm15-*.txt match the report's figures."
+   },
+   {
+    "point": "Finding 4 citations: 003-quiet-list.md:159-160; personal_pins.go:53-58 used for /pin-version only; LOG.md:555-557",
+    "holds": "holds",
+    "seen": "findings/003-quiet-list.md:159-160 'A closed tab no longer leaves a server error in the log.' personal_pins.go:53-58 'func ended(ctx *app.Context, err error) error { if ctx.Err() != nil { return nil } return err }'; grep finds ended( only at personal_pins.go:37, :45 and pin_signals.go:34; cards.go:27-33 listCards returns err directly. LOG.md:555-557 'Board swallows the error of a cancelled request on `/pin-version` only.' Saved out/zz-own.txt: '400 GET /pins cut short: 102 controller error lines', '400 GET /cards cut short: 119', '400 GET /pin-version cut short: 0'."
+   }
+  ],
+  "places": [
+   {
+    "decision": "R1",
+    "file": "board/PINS.md",
+    "line": "143-148",
+    "present_text": "Keep the rows in `pin_signals`. Deleting the newest row hands its number out again. Restart the servers after restoring a backup. A process left running when the numbering goes back stops relaying until its reading stream notices, about a minute later, and starts again from the lowest number. Until then its pages catch up only through their own check once a minute.",
+    "problem": "Says a running process always notices within about a minute. It notices only if the newest number is still below the old one after a quiet minute. Deleting the newest row, or passing the old number within the minute, is never noticed, and signals numbered at or below the old one are never relayed. Restart is asked only after a restore.",
+    "proposed_text": "Keep the rows in `pin_signals`. Deleting rows hands their numbers out again. A process passes on each signal once, in number order. A signal numbered at or below the last number it passed on is never relayed. Its reading stream notices only when the newest number is still below that one after about a minute with nothing to relay. It then logs a line and starts again from the lowest number. If new signals reach the old number first, it never notices. So restart every server process after deleting rows, as after restoring a backup. Until then pages on a process left running catch up only through their own check once a minute."
+   },
+   {
+    "decision": "R1",
+    "file": "board/PINS.md",
+    "line": "128-130",
+    "present_text": "After about a minute of reads that find nothing new, the reading stream also checks that the numbering has not gone back.",
+    "problem": "Overstates the check: it only compares the newest number with the last one passed on, so a numbering that went back but has reached the old number is not seen.",
+    "proposed_text": "After about a minute of reads that find nothing new, the reading stream also checks whether the newest number is below the last one it passed on."
+   },
+   {
+    "decision": "R1",
+    "file": "findings/003-quiet-list.md",
+    "line": "155-159",
+    "present_text": "**The nine defects were answered in pull request 3**, after the pin move and apart from it. A relay now notices within about a minute when the signal numbers start again, as after a restore. That costs one more statement a minute on a process with a tab, so the 30 relay reads above are now 30 and one look back.",
+    "problem": "Says the relay notices within about a minute whenever the numbers start again. It notices only while the newest number is still below the old one; signals at or below the old number are never relayed.",
+    "proposed_text": "**The nine defects were answered in pull request 3**, after the pin move and apart from it. A relay now notices when the signal numbers start again from below, as after a restore, but only if the newest number is still below the old one after about a minute with nothing to relay. A signal numbered at or below the old one is never relayed. After deleting rows, as after a restore, every process must restart. The look back costs one more statement a minute on a process with a tab, so the 30 relay reads above are now 30 and one look back."
+   },
+   {
+    "decision": "R1",
+    "file": "trials/quiet/reviews/README.md",
+    "line": "85",
+    "present_text": "| F5 | After 30 reads in a row that find nothing, about once a minute, the reading stream checks that the newest signal number is not below the one it has seen. If it is, it logs a line and starts over. The guide says to keep the rows and restart after a restore. | The reviewer's test, which deletes the rows under a connected tab. Before: nothing in 5 s. After: the signal arrives and the line is logged. It costs one more statement a minute on a process with a tab. |",
+    "problem": "Does not say what the look back misses, and asks for a restart only after a restore. The second reviewer's two failing tests and the real-pace run are not cited.",
+    "proposed_text": "| F5 | After 30 reads in a row that find nothing, about once a minute, the reading stream checks whether the newest signal number is below the one it has seen. If it is, it logs a line and starts over. It notices nothing once the newest number is at or above the old one, and a signal numbered at or below the old one is never relayed. The guide says to keep the rows and to restart every process after deleting rows or restoring a backup. | The reviewer's test, which deletes the rows under a connected tab. Before: nothing in 5 s. After: the signal arrives and the line is logged. It costs one more statement a minute on a process with a tab. A second reviewer showed two cases it misses: the newest row deleted, and the old number passed within the minute. Both [tests](pr3/zz_pr3_test.go) fail ([output](pr3/out/zz-newest.txt), [output](pr3/out/zz-own.txt)). At the real two-second pace the signal arrived after 60.0 s ([output](pr3/out/zz-slow.txt)). |"
+   },
+   {
+    "decision": "R1",
+    "file": "trials/quiet/reviews/README.md",
+    "line": "95-97",
+    "present_text": "Not checked: the look back at its real one-minute pace on a running server, and any of this on PostgreSQL.",
+    "problem": "The look back at the real pace is no longer unchecked: the second reviewer ran it at the real two-second period and the signal arrived after 60.0 s.",
+    "proposed_text": "The second blind reviewer ran the look back at its real pace in the app's test harness: the signal arrived after 60.0 s and the line was logged once. Not checked: the look back on a deployed server binary, and any of this on PostgreSQL."
+   },
+   {
+    "decision": "R1",
+    "file": "trials/quiet/observations.md",
+    "line": "687-689",
+    "present_text": "Not checked: the look back at its real one-minute pace on a running server, since its test shortens the wait. How the random reconnect wait spreads many tabs. Any of it on PostgreSQL.",
+    "problem": "Both items have since been run once by the second reviewer (look back heard after 60.0 s; spread counted with 12 tabs). Also covers R3.",
+    "proposed_text": "A second blind reviewer ran the look back at its real two-second period in the app's test harness. The signal arrived after 60.0 s. It also counted how the reconnect wait spreads 12 tabs, once. Not checked: the look back on a deployed server, the spread with more tabs, and any of it on PostgreSQL."
+   },
+   {
+    "decision": "R1",
+    "file": "LOG.md",
+    "line": "549-553 (new line after 553)",
+    "present_text": "**Decided.** A relay that sees the signal numbers go back starts over by itself, and the guide also says to restart after a restore. The reviewer offered either. Both were taken, because a guide line alone fails silently for whoever does not read it. The price is one statement a minute on a process with a tab.",
+    "problem": "The relay does not see every numbering that went back, and a restart is also needed after deleting rows.",
+    "proposed_text": "**Corrected 14 December 2026.** The relay starts over only when the newest number is still below the old one after about a minute with nothing to relay. A signal numbered at or below the old one is never relayed. After deleting rows, as after a restore, every process must restart. The second blind review showed both cases."
+   },
+   {
+    "decision": "R1 and R3",
+    "file": "NEXT.md",
+    "line": "53-56",
+    "present_text": "* Known limits of the quiet list: a change made by SQL with no request shows at the one-minute check. A crash between a change and its signal waits for that check too. Nobody ran several processes on PostgreSQL, a balancer, HTTPS or a third process.",
+    "problem": "R3 puts the restart cost with many tabs in the known limits. The restart needed after deleting rows (R1) is not listed either.",
+    "proposed_text": "* Known limits of the quiet list: a change made by SQL with no request shows at the one-minute check. A crash between a change and its signal waits for that check too. After deleting rows from `pin_signals`, as after a restore, every process must restart. What a server restart costs with many tabs was measured once, with 12 tabs. Nobody ran several processes on PostgreSQL, a balancer, HTTPS or a third process."
+   },
+   {
+    "decision": "R2",
+    "file": "trials/quiet/reviews/README.md",
+    "line": "86",
+    "present_text": "| F6 | Returning to the tab and coming back online open the socket and arm the three-second timer in place of an immediate check. Submitting a form from the page stops its checks until the page leaves. | The reviewer's own browser script, run by the Lead on the build before and after, six times each. Return to the tab: 2 version reads before, 1 after. The page's own Unpin: 2 before, 1 after. |",
+    "problem": "States no cost on a tab whose socket cannot open (3 s where it was at once). Also R5d: the script is not named and its output not saved.",
+    "proposed_text": "| F6 | Returning to the tab and coming back online open the socket and wait for its first signal to check. If that socket closes without opening, the page checks at once. Submitting a form from the page stops its checks until the page leaves. | The first reviewer's script, [browser4.py](pr3/lead-runs/browser4.py), run by the Lead on the build before and after, six times each. Its printed counts were not saved. Return to the tab: 2 version reads before, 1 after. The page's own Unpin: 2 before, 1 after. The second reviewer's [pagecount.py](pr3/pagecount.py) got the same counts, saved [before](pr3/out/f6-before.txt) and [after](pr3/out/f6-head.txt). With every socket refused, a change made while the tab was hidden showed on return after 0.04 to 0.08 s before this fix ([output](pr3/out/blocked-before.txt)), 3.01 to 3.06 s after it ([output](pr3/out/blocked-head.txt)), and AFTER-C1-BLOCKED-SECONDS once the page checked at once. |"
+   },
+   {
+    "decision": "R2",
+    "file": "board/PINS.md",
+    "line": "91-92",
+    "present_text": "Without an open socket the page checks every three seconds, as the previous app always did.",
+    "problem": "At head a return to a tab whose socket cannot open waits 3 s; finding 2. Per R2 no new cost needs stating once C1 is in. Listed so the wording is kept only if C1 lands.",
+    "proposed_text": "Without an open socket the page checks every three seconds, as the previous app always did. (No change once C1 is in. If C1 does not land, add: A return to the tab then shows a change after three seconds, not at once.)"
+   },
+   {
+    "decision": "R3",
+    "file": "board/PINS.md",
+    "line": "72-74",
+    "present_text": "The page reconnects on its own, waiting a little longer after each failed attempt, up to eight seconds. Each wait has a random part, so tabs don't all return at the same moment after a server restarts.",
+    "problem": "The random part spreads reconnects only when the server is away longer than the first waits. It does not spread tabs when the server is back at once, nor the version read on close, nor the three-second checks. After C2 the ceiling is 8 to 16 s.",
+    "proposed_text": "The page reconnects on its own, waiting longer after each failed attempt. The first wait is a quarter to half a second. It doubles each time, up to 8 to 16 seconds. The random part spreads the tabs' reconnects when the server is away longer than the first waits. It does not spread tabs when the server is back at once. It does not spread the version check each tab makes when its socket closes, or the checks every three seconds."
+   },
+   {
+    "decision": "R3",
+    "file": "trials/quiet/reviews/README.md",
+    "line": "89",
+    "present_text": "| F9 | The reconnect wait is half fixed and half random, with the same eight-second ceiling. | Read. The dropping-socket check still counts 7 in 20 s. The spread across many tabs was not measured. |",
+    "problem": "The dropping-socket check (trials.quiet.flap) counts Tram's element on /cards, not Board's page. The half-random wait retried sooner. The spread was measured once with 12 tabs.",
+    "proposed_text": "| F9 | The reconnect wait has a random part. It was first drawn below the old wait, which retried sooner. It is now drawn upward from it: a quarter to half a second first, doubling, 8 to 16 s at the ceiling. | Board's own page, counted by [pagecount.py](pr3/pagecount.py) in 20 s. Each socket dropped after 0.3 s: 7 sockets and 17 version reads with no random part ([output](pr3/out/f9-drop-before.txt)), 8 and 19 drawn below ([output](pr3/out/f9-drop-head.txt)), AFTER-C2-DROP-SOCKETS and AFTER-C2-DROP-READS drawn upward. Each socket refused: 7, then 8, then AFTER-C2-REFUSED-SOCKETS. Twelve tabs, once: with the line back at once the reconnects spread 0.13 s on both earlier builds. With the line down 1.5 s they spread 0.13 s with no random part and 1.79 s with it, then AFTER-C2-SPREAD-SECONDS. The version read each tab makes when its socket closes is not spread. |"
+   },
+   {
+    "decision": "R3",
+    "file": "trials/quiet/observations.md",
+    "line": "675",
+    "present_text": "| `flap.py --app board --after 0.3`, sockets in 20 s | 7 and 7 | 7 |",
+    "problem": "In a table of Board's code changes this row cites Tram's element on /cards, which Board's page script does not touch, so it cannot show the reconnect change.",
+    "proposed_text": "| Board's own page, each socket dropped after 0.3 s, sockets and version reads in 20 s ([pagecount.py](reviews/pr3/pagecount.py)) | 7 and 17 | 8 and 19, then AFTER-C2-DROP-SOCKETS and AFTER-C2-DROP-READS with the wait drawn upward |"
+   },
+   {
+    "decision": "R4",
+    "file": "findings/003-quiet-list.md",
+    "line": "159-160",
+    "present_text": "A closed tab no longer leaves a server error in the log.",
+    "problem": "True for /pin-version only. GET /pins and GET /cards still log the line when a visitor leaves mid-request.",
+    "proposed_text": "A closed tab no longer leaves a server error in the log on `/pin-version`. `GET /pins` and `GET /cards` still log one when a visitor leaves mid-request: 102 and 119 of 400 cut-short requests in a reviewer's test. That is request U10."
+   },
+   {
+    "decision": "R4 and R5e",
+    "file": "findings/upstream.md",
+    "line": "26",
+    "present_text": "Three sightings: a maintainer at every stream closed for an ended session, a reviewer 10 and 11 times in 720 ordinary closes, and the Lead once in about ten browser runs, which took a copy that logs the error and ten runs to explain. An app can only avoid it by checking for cancellation in each controller. | Operating | [Quiet observations](../trials/quiet/observations.md#board-on-the-new-pin), [the code review](../trials/quiet/reviews/README.md#the-app-code) |",
+    "problem": "The maintainer's sighting is the same line from another cause, not an abandoned request. The second reviewer's Tram-only reproduction on both pins is missing from the evidence.",
+    "proposed_text": "Two sightings of an abandoned request: a reviewer 10 and 11 times in 720 ordinary closes, and the Lead once in about ten browser runs, which took a copy that logs the error and ten runs to explain. A maintainer saw the same line from another cause, each time a stream closed for a session the server had ended. A second reviewer reproduced it with Tram alone, on the pin and on the old pin: a visitor who leaves and a missing table log the same line. Board still logs it for `GET /pins` and `GET /cards`. An app can only avoid it by checking for cancellation in each controller. | Operating | [Quiet observations](../trials/quiet/observations.md#board-on-the-new-pin), [the code review](../trials/quiet/reviews/README.md#the-app-code), [Tram-only test](../trials/quiet/reviews/pr3/u10_test.go) with output [at the pin](../trials/quiet/reviews/pr3/out/u10.txt) and [at the old pin](../trials/quiet/reviews/pr3/out/u10-oldpin.txt) |"
+   },
+   {
+    "decision": "R4",
+    "file": "LOG.md",
+    "line": "555-557",
+    "present_text": "**Decided.** Board swallows the error of a cancelled request on `/pin-version` only. Doing it for every controller would be Board writing the framework's error handling, which is request U10.",
+    "problem": "None. Kept as decided.",
+    "proposed_text": "(No change.)"
+   },
+   {
+    "decision": "R5a",
+    "file": "NEXT.md",
+    "line": "210-215",
+    "present_text": "6. **Does Board run on MySQL?** Not yet, by reading. Tram's vision makes first-class MySQL a long-term commitment and its decision D147 says \"Today Tram supports SQLite and PostgreSQL\". At the pin `db.Open` refuses any URL that is not PostgreSQL. At `ef08e5aa4c76` it answers \"MySQL is not yet supported.\"",
+    "problem": "Checked against Tram at the pin: VISION.md:170, DECISIONS.md:2486 and db/db.go:107-111 agree. The ef08e5aa4c76 quotation was not checked (outside the pin).",
+    "proposed_text": "(No change.)"
+   },
+   {
+    "decision": "R5a",
+    "file": "LOG.md",
+    "line": "600-605",
+    "present_text": "**Corrected.** The handoff said Tram \"now says MySQL is first class\". Tram's vision calls it a long-term commitment, and its decision log says \"Today Tram supports SQLite and PostgreSQL\". `db.Open` refuses a MySQL URL at the pin and at the newer head.",
+    "problem": "Holds at the pin. The newer head was not checked.",
+    "proposed_text": "(No change.)"
+   },
+   {
+    "decision": "R5b",
+    "file": "NEXT.md",
+    "line": "6-10",
+    "present_text": "Tram changed that within hours of our finding, and Board's pin has moved to the Tram that holds the change. One thing comes before the question can be asked fairly: answer what a reviewer found in Board's own code. Then give a maintainer a feature that needs such a save and see what they write.",
+    "problem": "Says the code review answer is still ahead; it was done at 477507a.",
+    "proposed_text": "Tram changed that within hours of our finding, and Board's pin has moved to the Tram that holds the change. Board's code now answers what a reviewer found in it. What is left is the Lead's answer to a second blind review and the merge. Then give a maintainer a feature that needs such a save and see what they write."
+   },
+   {
+    "decision": "R5b",
+    "file": "NEXT.md",
+    "line": "62-63",
+    "present_text": "The pin move and the invitation trial stay first.",
+    "problem": "The pin move is done (NEXT.md:77).",
+    "proposed_text": "The pin move is done. The invitation trial still comes first."
+   },
+   {
+    "decision": "R5c",
+    "file": "trials/quiet/reviews/README.md",
+    "line": "24",
+    "present_text": "Its nine small defects wait for the next pull request.",
+    "problem": "Lines 71-97 say they were answered on pin/tram-head, which is pull request 3.",
+    "proposed_text": "Its nine small defects were answered in pull request 3."
+   },
+   {
+    "decision": "R5c",
+    "file": "trials/quiet/reviews/README.md",
+    "line": "77",
+    "present_text": "A second blind reviewer then read the whole branch.",
+    "problem": "No report was saved when this was written. It becomes true with the report saved, and should link it.",
+    "proposed_text": "A second blind reviewer then read the whole branch. [Its report](pr3/report.txt) is saved as it arrived."
+   },
+   {
+    "decision": "R5c",
+    "file": "NEXT.md",
+    "line": "90-91",
+    "present_text": "**Left to do on the branch:** a blind review of all of it, the Lead's answer to every point, and the merge.",
+    "problem": "The blind review has happened and its report is saved.",
+    "proposed_text": "**Left to do on the branch:** the Lead's answer to every point of [the second blind review](trials/quiet/reviews/pr3/report.txt), and the merge."
+   },
+   {
+    "decision": "R5d",
+    "file": "trials/quiet/observations.md",
+    "line": "677-678",
+    "present_text": "| Version reads when the tab comes back, six runs | 2 each time | 1 each time |\n| Version reads for the page's own Unpin, six runs | 2 each time | 1 each time |",
+    "problem": "No source is cited; the script that produced them was not saved and its printed counts are not saved.",
+    "proposed_text": "| Version reads when the tab comes back, six runs ([browser4.py](reviews/pr3/lead-runs/browser4.py), output not saved; repeated by [pagecount.py](reviews/pr3/pagecount.py), [before](reviews/pr3/out/f6-before.txt), [after](reviews/pr3/out/f6-head.txt)) | 2 each time | 1 each time |\n| Version reads for the page's own Unpin, six runs, the same scripts | 2 each time | 1 each time |"
+   },
+   {
+    "decision": "R5e",
+    "file": "LOG.md",
+    "line": "524-529 (new line after 529)",
+    "present_text": "It had three sightings from three sources before it was written down.",
+    "problem": "Two sightings are of an abandoned request; the maintainer's is the same log line from another cause (a session the server ended).",
+    "proposed_text": "**Corrected 14 December 2026.** Two sightings were of an abandoned request. The maintainer's was the same log line from another cause: a stream closed for a session the server had ended."
+   },
+   {
+    "decision": "R5e",
+    "file": "trials/quiet/observations.md",
+    "line": "641-645",
+    "present_text": "It is the third sighting of one thing. A maintainer saw `controller error on \"GET /pin-version\" after response started` whenever a stream closed for an ended session, and the code reviewer counted 10 and 11 such lines in 720 ordinary closes.",
+    "problem": "The maintainer's sighting is not an abandoned request; it is the same line from another cause.",
+    "proposed_text": "It is the second sighting of an abandoned request. The code reviewer counted 10 and 11 such lines in 720 ordinary closes. A maintainer saw the same line, `controller error on \"GET /pin-version\" after response started`, from another cause: each time a stream closed for a session the server had ended."
+   },
+   {
+    "decision": "R5f",
+    "file": "LOG.md",
+    "line": "500-507 (new line after 507)",
+    "present_text": "Nobody has recorded it on the old pin.",
+    "problem": "Two maintainers' reports record the line on the old pin, for a database without the table.",
+    "proposed_text": "**Corrected 14 December 2026.** The line had been recorded on the old pin. Two maintainers' reports have it there, for a database without the table: [a-second.txt](trials/quiet/reports/a-second.txt) line 99 and [b-second.txt](trials/quiet/reports/b-second.txt) line 122."
+   },
+   {
+    "decision": "R5f and R5h",
+    "file": "trials/quiet/observations.md",
+    "line": "628-630",
+    "present_text": "No budget was missed either time and nobody has recorded the line on the old pin. Six shorter runs of a copy that logs the error did not show it.",
+    "problem": "The old pin did record it (reports a-second.txt:99, b-second.txt:122, and this page at 326-329). The logging copy's runs were not saved; they now are.",
+    "proposed_text": "No budget was missed either time. On the old pin two maintainers had recorded the line, for a database without the table ([A](reports/a-second.txt), line 99; [B](reports/b-second.txt), line 122). Six shorter runs of a copy that logs the error did not show it. The copy is [logging-copy.patch](reviews/pr3/lead-runs/logging-copy.patch) and its runs are saved beside it."
+   },
+   {
+    "decision": "R5g",
+    "file": "trials/quiet/observations.md",
+    "line": "590",
+    "present_text": "| `flap.py --app board --after 0`, every socket refused | 7 | 6 |",
+    "problem": "A reviewer counted 7 at head with the same command; the new-pin count is 6 or 7.",
+    "proposed_text": "| `flap.py --app board --after 0`, every socket refused | 7 | 6 or 7 |  (and after the table: The Lead counted 6 when refused and a reviewer 7. The message of `2c4ef8b` says 6 and cannot change.)"
+   },
+   {
+    "decision": "R5g",
+    "file": "BASELINES.md",
+    "line": "43",
+    "present_text": "6 attempts when each is refused. ... New pin: 7, 7 and 6 on 14 December 2026. Two agents had counted 6 and 7 in disposable copies.",
+    "problem": "A reviewer counted 7 refused at the new pin on the branch.",
+    "proposed_text": "6 or 7 attempts when each is refused. ... New pin: 7, 7 and 6 on 14 December 2026, and 7 when refused in a second reviewer's run. Two agents had counted 6 and 7 in disposable copies. The message of `2c4ef8b` says 6 and cannot change."
+   },
+   {
+    "decision": "R5h",
+    "file": "LOG.md",
+    "line": "515-522 (new line after 522)",
+    "present_text": "A copy of Board that logs the error printed `context canceled` beside it on its tenth run.",
+    "problem": "The copy and its runs were not saved when written. They are now under trials/quiet/reviews/pr3/lead-runs/.",
+    "proposed_text": "**Corrected 14 December 2026.** The logging copy and its runs were not saved when this was written. They are now: [logging-copy.patch](trials/quiet/reviews/pr3/lead-runs/logging-copy.patch), rounds.log and wide*.log beside it. wide.log holds the line."
+   },
+   {
+    "decision": "R5h",
+    "file": "LOG.md",
+    "line": "531-536 (new line after 536)",
+    "present_text": "The Lead could not reproduce it in twenty local runs, formed a guess about the browser driver from its source and could not show the guess in 700 rounds of a test written for it.",
+    "problem": "The twenty runs, the 700-round test and the hosted job logs were not saved.",
+    "proposed_text": "**Corrected 14 December 2026.** These runs are now saved under [lead-runs](trials/quiet/reviews/pr3/lead-runs/): the twenty repeats in frozen/, the 700-round program as teardown.py, and the hosted Board job, failed and passed, as downloaded. Other statements about hosted runs are the Lead's reading of the hosted page."
+   },
+   {
+    "decision": "R5h",
+    "file": "trials/quiet/observations.md",
+    "line": "632-634",
+    "present_text": "**Explained the same day.** The tenth run of that copy printed the line again, with the error beside it: `stream=false context=context canceled error=context canceled`.",
+    "problem": "The run was not saved; it now is (wide.log). The quoted text differs from the saved log, which reads 'error=*errors.errorString context canceled'.",
+    "proposed_text": "**Explained the same day.** The tenth run of that copy printed the line again, with the error beside it: `stream=false context=context canceled error=*errors.errorString context canceled` ([wide.log](reviews/pr3/lead-runs/wide.log))."
+   },
+   {
+    "decision": "R5h",
+    "file": "trials/quiet/observations.md",
+    "line": "648-658",
+    "present_text": "The same job passed when run again on the same commit and on the next one. Twenty local repeats of that case on two cores passed. ... wrote a small test of that moment alone, and lost no request in 700 rounds. ... The replay has no recorded failure on the old pin in about ten hosted runs.",
+    "problem": "None of these runs was saved. The failed and passed Board job, the twenty repeats and the 700-round program now are. The other hosted statements are the Lead's reading of the hosted page.",
+    "proposed_text": "The same job passed when run again on the same commit, and by the Lead's reading of the hosted page on the next one. Both job logs are saved as downloaded ([failed](reviews/pr3/lead-runs/board-job-failed.log), [passed](reviews/pr3/lead-runs/board-job-passed.log)). Twenty local repeats of that case on two cores passed ([frozen/](reviews/pr3/lead-runs/frozen/)). ... wrote a small test of that moment alone ([teardown.py](reviews/pr3/lead-runs/teardown.py)), and lost no request in 700 rounds. ... By the Lead's reading of the hosted pages, the replay has no failure on the old pin in about ten hosted runs."
+   },
+   {
+    "decision": "R5h",
+    "file": "trials/quiet/reviews/README.md",
+    "line": "91-93",
+    "present_text": "After the fixes the whole quiet run ended inside every budget on the agent's machine and on the hosted check:",
+    "problem": "The hosted run is not saved.",
+    "proposed_text": "After the fixes the whole quiet run ended inside every budget on the agent's machine and, by the Lead's reading of the hosted page, on the hosted check:"
+   },
+   {
+    "decision": "R5h",
+    "file": "BASELINES.md",
+    "line": "31, 33, 35, 39, 40",
+    "present_text": "31 'and the hosted check runs it on every pull request.' 33 'in an agent's run and in the hosted check.' 35 'in an agent's run and in the hosted check. The hosted run [failed once](...) on the pin move's commit and passed when repeated.' 39 'The hosted check now runs the first part and requires it to fail.' 40 'The hosted check runs it on every pull request.'",
+    "problem": "Hosted results are not saved, except the Board job now saved under lead-runs.",
+    "proposed_text": "31 'and, by the Lead's reading of the hosted page, the hosted check runs it on every pull request.' 33 'in an agent's run and, by the Lead's reading, in the hosted check.' 35 'in an agent's run and, by the Lead's reading, in the hosted check. The hosted run [failed once](...) on the pin move's commit and passed when repeated. Both job logs are saved.' 39 'By the Lead's reading of the hosted page, the hosted check now runs the first part and requires it to fail.' 40 'By the Lead's reading of the hosted page, the hosted check runs it on every pull request.'"
+   },
+   {
+    "decision": "R5h",
+    "file": "findings/003-quiet-list.md",
+    "line": "129-131",
+    "present_text": "in one container on 13 and 14 December 2026 with SQLite and Chrome 158, and since then in the hosted check.",
+    "problem": "Hosted runs are not saved.",
+    "proposed_text": "in one container on 13 and 14 December 2026 with SQLite and Chrome 158, and since then in the hosted check, by the Lead's reading of its page."
+   },
+   {
+    "decision": "R5i",
+    "file": "trials/quiet/observations.md",
+    "line": "579-581",
+    "present_text": "The move is [`pin.patch`](tram-head/pin.patch) and the one setting of [`optional-not-forced.patch`](tram-head/optional-not-forced.patch) that keeps Board's statement counter opening SQLite as Tram does.",
+    "problem": "The patch has two hunks and both were applied; the board/.gitattributes line is not listed.",
+    "proposed_text": "The move is [`pin.patch`](tram-head/pin.patch) and both hunks of [`optional-not-forced.patch`](tram-head/optional-not-forced.patch). One keeps Board's statement counter opening SQLite as Tram does. The other adds a line to `board/.gitattributes` for the new generated file. The message of `2c4ef8b` does not list that line."
+   },
+   {
+    "decision": "R5i",
+    "file": "NEXT.md",
+    "line": "78-80",
+    "present_text": "Regeneration, two renamed names in `board/app/models/pin_signals.go` and one setting in the statement counter.",
+    "problem": "Omits the line added to board/.gitattributes.",
+    "proposed_text": "Regeneration, two renamed names in `board/app/models/pin_signals.go`, one setting in the statement counter and one line in `board/.gitattributes` for the new generated file."
+   },
+   {
+    "decision": "R5i",
+    "file": "BASELINES.md",
+    "line": "14",
+    "present_text": "The branch `pin/tram-head` then moves the pin at `2c4ef8b`, which regenerates five models and the router and changes two names in one hand-written file, and answers a code review's nine points at `477507a`.",
+    "problem": "Omits the statement-counter setting and the board/.gitattributes line.",
+    "proposed_text": "The branch `pin/tram-head` then moves the pin at `2c4ef8b`, which regenerates five models and the router, changes two names in one hand-written file, changes one setting in the statement counter and adds one line to `board/.gitattributes`. It answers a code review's nine points at `477507a`."
+   },
+   {
+    "decision": "R5i",
+    "file": "BASELINES.md",
+    "line": "45",
+    "present_text": "Board itself then moved to `7ecde694adb9`. That took regeneration and two renamed names in `app/models/pin_signals.go`, from the same rename as `46ec0ae78252`.",
+    "problem": "Omits the statement-counter setting and the board/.gitattributes line.",
+    "proposed_text": "Board itself then moved to `7ecde694adb9`. That took regeneration, two renamed names in `app/models/pin_signals.go`, from the same rename as `46ec0ae78252`, one setting in the statement counter and one line in `board/.gitattributes`."
+   },
+   {
+    "decision": "R5j",
+    "file": "trials/quiet/observations.md",
+    "line": "682",
+    "present_text": "The look back is the one number that moved, and Board's code moved it.",
+    "problem": "The table shows version reads 2 to 1 and error lines 1 to 0, timings moved slightly, and the second reviewer found two more numbers that moved and are not in the table.",
+    "proposed_text": "Board's code moved these numbers: one look back a minute was added, version reads on return and on Unpin went from 2 to 1, and error lines in a full run from 1 to 0. The times moved by 0.01 to 0.02 s and the largest crossed gap from 38 to 44 ms. A second reviewer found two more. A tab whose socket cannot open showed a change on return after about 3 s where it had shown it at once. Board's page tried 8 sockets in 20 s where it tried 7, because the random wait was drawn below the old wait. After the fixes in answer: AFTER-C1-BLOCKED-SECONDS and AFTER-C2-DROP-SOCKETS."
+   },
+   {
+    "decision": "R5j (related)",
+    "file": "findings/003-quiet-list.md",
+    "line": "161-162",
+    "present_text": "Every other number on this page came out the same on the new pin with the fixes.",
+    "problem": "Same claim as observations.md:682 in summary form; the blocked-socket return time and the reconnect count also moved.",
+    "proposed_text": "The other numbers on this page came out the same on the new pin with the fixes. Two that the page does not show moved and were answered later: a return to a tab whose socket cannot open, and how soon a failing socket retries."
+   },
+   {
+    "decision": "R6",
+    "file": "(none)",
+    "line": "-",
+    "present_text": "No .md page states that errors after the handshake are logged, or what a handshake in flight at SIGTERM returns.",
+    "problem": "Nothing to correct. R6 says the SIGTERM empty-200 case is recorded as a known difference; no page records it yet.",
+    "proposed_text": "(No correction. If recorded, a possible place is the review page's section for the second review: A handshake in flight when the server stops now gets an empty 200 where it got a 500. The handshake fails either way and the page retries. Not fixed.)"
+   },
+   {
+    "decision": "ALSO IN THE RECORD",
+    "file": "LOG.md",
+    "line": "582-585 (new line after 585)",
+    "present_text": "**Seen.** Public Tram was `ef08e5aa4c76` on 14 December 2026, 29 commits after Board's pin. The Lead read the history and ran none of it. The blind review of this branch was running and the machine was its to time on.",
+    "problem": "Does not disclose that the Lead's fetch moved the local Tram clone's origin/main while the reviewer worked.",
+    "proposed_text": "**Corrected 14 December 2026.** The Lead looked by running a fetch in the local Tram clone. That moved its `origin/main` to `ef08e5aa4c76` while the blind review ran. The review read Tram by pinned revision, so nothing it reports depends on the fetch."
+   },
+   {
+    "decision": "ALSO IN THE RECORD",
+    "file": "NEXT.md",
+    "line": "38-40",
+    "present_text": "* **Tram moved again after the pin.** Its public `main` was `ef08e5aa4c76` when the Lead looked on 14 December 2026, 29 commits on.",
+    "problem": "Same undisclosed fetch.",
+    "proposed_text": "* **Tram moved again after the pin.** Its public `main` was `ef08e5aa4c76` when the Lead looked on 14 December 2026, 29 commits on. The Lead looked by a fetch in the local Tram clone while the blind review ran. The review read Tram by pinned revision, so nothing it reports depends on it."
+   }
+  ],
+  "other_stale": [
+   {
+    "file": "LOG.md",
+    "line": "562-563",
+    "present_text": "**Would reopen it.** The second blind review showing that a fix hides a failure, or that a test passes with its fix undone.",
+    "problem": "The report's finding 5 shows exactly this: with only `|| ctx.Err() != nil` removed (pin_relay.go:105) both F3 tests passed (43 and 3 runs). Code change C3 answers it, but no record decision says the entry is reopened."
+   },
+   {
+    "file": "NEXT.md",
+    "line": "48-52",
+    "present_text": "They found defects in the measuring program and nine small ones in Board's code. All are fixed, the code ones on the branch `pin/tram-head`.",
+    "problem": "The saved report (findings 1, 3, 5) shows the F5, F9 and F3 fixes were incomplete or unproved, and a further blind review now exists that this State bullet does not mention."
+   },
+   {
+    "file": "README.md",
+    "line": "38",
+    "present_text": "* [See what two blind reviewers found wrong](trials/quiet/reviews/README.md) and what was done about each point.",
+    "problem": "A further blind review (of pull request 3) is now saved under the same page's folder; 'two' and the reviews page title 'Two blind reviews of the quiet trial' (trials/quiet/reviews/README.md:1) no longer cover it."
+   },
+   {
+    "file": "trials/quiet/reviews/README.md",
+    "line": "86 (Done cell)",
+    "present_text": "Submitting a form from the page stops its checks until the page leaves.",
+    "problem": "Report finding 7, first note: a second submit within 3 s lets the first `resume` timer restart listening early (watch_pins.html:181-188 has no clearTimeout(resume)). C4 fixes the code; no record decision covers the sentence."
+   },
+   {
+    "file": "trials/quiet/observations.md",
+    "line": "633-634",
+    "present_text": "`stream=false context=context canceled error=context canceled`",
+    "problem": "Not from the report: the now-saved lead-runs/wide.log line 9 reads 'stream=false context=context canceled error=*errors.errorString context canceled'. The quote does not match the saved log (folded into the R5h proposal above)."
+   }
+  ],
+  "not_checked": [
+   "Tram at ef08e5aa4c76: NEXT.md:213-214 'it answers \"MySQL is not yet supported.\"' and the '29 commits' count; I read Tram only at 7ecde694adb9 as instructed.",
+   "I ran no builds, tests, browsers or timing runs. Every run figure above comes from the saved files under trials/quiet/reviews/pr3/out/ and lead-runs/, not from my own runs.",
+   "Whether lead-runs/browser4.py is the script the Lead actually ran for F6, and which of wide-1..4.log and rounds.log are the 'six shorter runs'.",
+   "Whether bin/check-handoff accepts the proposed links: the report and lead-runs files are untracked in the worktree, so links to them only resolve once committed. The check was not run.",
+   "Older LOG.md entries before pull request 3 that mention hosted checks (lines 19, 48, 151, 301, 311, 321, 326) were not given proposed corrections under R5h.",
+   "VISION.md, AGENTS.md, findings/README.md, board/README.md, benchmarks/*.md and trials/pins and trials/titles pages were checked by grep for the decision claims only, not read in full; no matches were found that need a change.",
+   "The slot values AFTER-C1-BLOCKED-SECONDS, AFTER-C2-DROP-SOCKETS, AFTER-C2-DROP-READS, AFTER-C2-REFUSED-SOCKETS and AFTER-C2-SPREAD-SECONDS are not known until C1 and C2 are applied and counted.",
+   "findings/003-quiet-list.md:140 says 'a dropping socket was retried 6 times' at the new pin (disposable copies; observations.md:504 says 6 and 6, upstream.md:19 says 6 or 7). The saved report says nothing about it, so I did not decide it."
+  ]
+ },
+ "verify": {
+  "verdicts": [
+   {
+    "id": "C1",
+    "holds": "yes",
+    "with_change": "verify/c1-blocked-with.txt: \"sockets refused, tab hidden, title saved, tab shown again: new title on the list after [0.05, 0.04, 0.04, 0.04, 0.06] s\". Online path (verify/edge-network-with.txt, sockets refused, window 'online' event dispatched): \"title shown after 0.07 s ... GET /pin-version at [0.0, 0.05, 3.05], GET /pins at [0.01]\", then 0.06 s and 0.03 s in the other two rounds.",
+    "with_change_undone": "verify/c1-blocked-undone.txt (copy u1, C1 only removed): \"new title on the list after [3.07, 3.02, 3.02, 3.03, 3.06] s\". Online path at 96c4205 (verify/edge-network-base.txt, sockets refused): \"title shown after 3.05 s ... GET /pin-version at [3.0, 3.05], GET /pins at [3.0]\", then 3.07 s and 3.06 s.",
+    "commands": "PYTHONPATH=/home/user/review/pr3-verify/work $py /home/user/review/pr3-verify/work/trials/quiet/reviews/pr3/pagecount.py blocked --rounds 5 --app {work,u1}/board ; $py /home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/edge.py network --app {work,base}/board. All exit 0, stderr empty, each started when pgrep -fc \"trials\\.\" printed 0 (verify/chain.log).",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/c1-blocked-with.txt, c1-blocked-undone.txt, edge-network-with.txt, edge-network-base.txt"
+   },
+   {
+    "id": "C2",
+    "holds": "yes",
+    "with_change": "Refused, 40 s (verify/c2-refuse40-with.txt): \"8 sockets ... 13 GET /pin-version\"; \"waits between attempts [0.31, 0.78, 1.77, 2.7, 5.27, 12.57, 14.19]\". Each lies within [schedule, 2 x schedule] for schedule 0.25, 0.5, 1, 2, 4, 8, 8. Dropped after 0.3 s, 20 s (verify/c2-drop03-with.txt): \"socket attempts at [0.02, 0.77, 2.03, 3.89, 6.77, 11.34]\"; \"GET /pin-version at [0.02, 0.32, 0.77, 1.07, 2.03, 2.33, 3.89, 4.19, 6.78, 7.08, ...]\". Each close is marked by the version read 0.3 s after an attempt. Waits from close to the next attempt are 0.45, 0.96, 1.56, 2.58, 4.26 s, all within [s, 2s].",
+    "with_change_undone": "Copy u2 (C2 only reverted to wait/2 + random*wait/2). Refused, 40 s (verify/c2-refuse40-undone.txt): \"11 sockets ... 13 GET /pin-version\"; \"waits between attempts [0.22, 0.26, 0.87, 1.3, 2.89, 5.69, 7.33, 6.11, 4.41, 8.31]\". 0.22<0.25, 0.26<0.5, 0.87<1, 1.3<2, 2.89<4, 5.69<8, so some waits are shorter than the schedule. Dropped after 0.3 s (verify/c2-drop03-undone.txt): \"socket attempts at [0.03, 0.57, 1.31, 2.51, 4.68, 7.49, 15.66]\", \"GET /pin-version at [0.03, 0.32, 0.57, 0.87, 1.31, 1.61, 2.52, 2.82, 4.68, 4.98, 7.49, 7.79, ...]\". Waits from close are 0.25, 0.44, 0.9, 1.86, 2.51, 7.87 s, each at or below its schedule value.",
+    "commands": "pagecount.py f9 --after 0 --watch 40 and f9 --after 0.3 on /home/user/review/pr3-verify/{work,u2}/board, PYTHONPATH=/home/user/review/pr3-verify/work. Exit 0 each, stderr empty.",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/c2-refuse40-with.txt, c2-refuse40-undone.txt, c2-drop03-with.txt, c2-drop03-undone.txt"
+   },
+   {
+    "id": "C3",
+    "holds": "in part",
+    "with_change": "Copy work (clause gone), go test -v -count=20: \"work TestPinStreamsThatCloseOrLeaveEarlyLogNothing exit 0 pass 20 fail 0\" and \"work TestPinChecksCutShortLogNothing exit 0 pass 20 fail 0\". Third copy c3x, with the whole `if reading.Err() != nil { return }` also removed: \"c3x TestPinStreamsThatCloseOrLeaveEarlyLogNothing exit 0\", -v count \"20\" PASS \"0\" FAIL. Also 20 of 20 PASS with GOMAXPROCS=1, and 20 of 20 PASS beside 4 busy loops (verify/c3-c3x-first-busy4.txt: pass 20 fail 0). TestPinChecksCutShortLogNothing on c3x also passed (exit 0). So the first test does NOT fail with the remaining reading.Err() guard removed. The part that stays is not proved by any test I ran.",
+    "with_change_undone": "Copy u3 (clause restored): \"u3 TestPinStreamsThatCloseOrLeaveEarlyLogNothing exit 0 pass 20 fail 0\", \"u3 TestPinChecksCutShortLogNothing exit 0 pass 20 fail 0\".",
+    "commands": "cd /home/user/review/pr3-verify/{work,u3,c3x}/board && go test [-v] -count=20 -run '^<Test>$' ./app/controllers. c3x was also run as a compiled test binary with -test.count=20 beside 4 shell busy loops (stopped by pid), and once with GOMAXPROCS=1.",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/c3-*.txt (c3-exits.txt, c3-work-*-v.txt, c3-u3-*-v.txt, c3-c3x-first-v.txt, c3-c3x-first-v-gomaxprocs1.txt, c3-c3x-first-busy4.txt)"
+   },
+   {
+    "id": "C4",
+    "holds": "yes",
+    "with_change": "verify/c4-resubmit-with.txt: \"Sockets opened at [5.002] s after the first, which is [3.001] s after the second. The browser reported 1 sockets.\" Last line: \"two cancelled submissions 2 s apart, 3 rounds: the page next opened a socket [3.001, 3.001, 3.001] s after the second one.\"",
+    "with_change_undone": "Copy u4 (only clearTimeout(resume) removed), verify/c4-resubmit-undone.txt: \"Sockets opened at [3.001, 5.001] s after the first, which is [1.0, 3.001] s after the second. The browser reported 2 sockets. GET /pin-version at about [3.01, 5.01]\". Last line: \"... the page next opened a socket [1.0, 1.0, 1.0] s after the second one.\"",
+    "commands": "$py /home/user/review/pr3-verify/work/trials/quiet/reviews/pr3/after/resubmit.py --app /home/user/review/pr3-verify/{work,u4}/board (the fixer's program, read first; it measures what C4 says). Exit 0 each.",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/c4-resubmit-with.txt, c4-resubmit-undone.txt"
+   }
+  ],
+  "new_defects": [
+   {
+    "what": "Not a defect in the code. The decision says the part of the guard that stays (`if reading.Err() != nil { return }`) is proved by a test, and that is not shown. With the whole guard removed, TestPinStreamsThatCloseOrLeaveEarlyLogNothing passed 20 of 20, again 20 of 20 with GOMAXPROCS=1, and again 20 of 20 beside 4 busy loops. TestPinChecksCutShortLogNothing also passed. The reviewer's B4 only claimed `ended` and the watchPins switch as proved. The record should not say the remaining guard is covered by a test.",
+    "where": "board/app/controllers/pin_relay.go:105 (the guard) and app/controllers/pin_stream_close_test.go:40",
+    "shown_by": "cd /home/user/review/pr3-verify/c3x/board && go test -v -count=20 -run '^TestPinStreamsThatCloseOrLeaveEarlyLogNothing$' ./app/controllers printed exit 0, 20 '--- PASS', 0 '--- FAIL' (verify/c3-c3x-first-v.txt, c3-c3x-first-v-gomaxprocs1.txt, c3-c3x-first-busy4.txt)",
+    "severity": "low (record/coverage, not behaviour)",
+    "smallest_fix": "State in the record that no test proves the reading.Err() guard, or add a test that cancels the stream during a held signal read."
+   }
+  ],
+  "ordinary_path": "verify/f6-with.txt on the copy with all four changes: \"return to the tab, per round (GET /pin-version, GET /pins, sockets opened) in 5 s: [(1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1)]\" and \"the page's own Unpin, per round (GET /pin-version, GET /pins, sockets opened) in 5 s: [(1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1)]\". Exit 0. The program requires that the hidden tab asks for nothing in 3.5 s each round, so that held in all 6 rounds.\n\nRefused sockets for 40 s, tab visible (b). With change (c2-refuse40-with.txt): 13 GET /pin-version, gaps [3.0, 3.01, 3.0, 3.0, 3.01, 3.0, 3.0, 3.01, 3.0, 3.0, 3.01, 3.0]. At 96c4205 (refuse40-base.txt): 13, gaps 3.0 to 3.01. So the owed mark adds no check per retry.\n\n(c) Socket opens and is dropped right after the 101 (edge-dropped). Page load, 20 s: with change 12 GET /pin-version and 6 sockets, waits [0.36, 0.94, 1.99, 2.65, 4.44]. At 96c4205: 15 reads and 8 sockets, waits [0.2, 0.48, 0.8, 1.57, 3.91, 4.93, 6.75]. Returns: with change \"title shown after 0.07/0.06/0.03 s ... GET /pin-version at [0.0, 0.05, 3.06]\". At base 0.05/0.06/0.04 s with 3 or 4 reads.\n\n(d) Offline/online dispatched, sockets carried. With change: online costs 1 or 2 reads and shows the title in 0.01 to 0.06 s, the same as base.\n\n(e) Two returns 50 ms apart. Sockets carried, with change: reads [0.0, 0.01, 0.11], title 0.11 to 0.12 s, the same as base. Sockets refused, with change: title 0.11 to 0.14 s, reads [0.0, 0.01-0.05, 0.11, (0.11), 3.11, 6.12]. At base: 3.13 to 3.16 s, reads [3.11, 3.11-3.15, 6.12].\n\n(f) Return while a check is in flight (GET /pin-version held 1.5 s at the line, second return 0.5 s after the first). Sockets carried, with change: reads [0.0, 1.51, 3.01], title 3.02 to 3.07 s. Base: [0.0, 1.55, 3.06], 3.02 to 3.07 s. Sockets refused, with change: reads [0.0, 1.51, 3.01, 7.52], title 3.02 s. Base: reads [3.51, 5.05], title 6.53 to 6.57 s. The extra check the fixer worried about appears as the read at 3.01, but carried sockets show the same read at 3.01, so it is no extra cost against the ordinary path.",
+  "board_checks": "Run on /home/user/review/pr3-verify/work/board (all four changes), saved in verify/board-checks.txt. \"go tool tram generate --check\" exit 0, nothing printed. \"go vet ./...\" exit 0, nothing printed. \"go tool tram test\" exit 0: \"ok example.com/board/app/controllers 28.726s\", \"ok example.com/board/apptest 0.154s\", every other package \"[no test files]\". \"go test -race -count=1 ./...\" exit 0: \"ok example.com/board/app/controllers 45.094s\", \"ok example.com/board/apptest 1.419s\". \"gofmt -l app\" printed nothing. Before that, in each of work, u1, u2, u3, u4 and c3x: \"go tool tram generate\" exit 0, \"--check\" exit 0, \"go build ./...\" exit 0.",
+  "diff_beyond_the_four": "Nothing beyond C1 to C4 and the regenerated page code. git -C /home/user/work/pr3-fix diff -- board touches 3 files, 41 insertions and 19 deletions. pin_relay.go changes one line (C3). watch_pins.html has: `let owed = false`, `owed = false` in check(), `if (wasLive || owed) check()`, `owed = true` in reconnect() and reworded comments (C1); the setTimeout line and its comment (C2); `clearTimeout(resume)` and one comment sentence (C4). watch_pins_gen.go carries the same hunks inside the template string. git status --short --ignored printed only the three modified board files and `?? trials/quiet/reviews/pr3/`.",
+  "could_not_check": [
+   "Real tab switching and real network loss: visibility was simulated by overriding document.hidden, and online/offline were dispatched as events while navigator.onLine stayed true",
+   "A socket that stays connecting and neither opens nor closes",
+   "Other browsers, HTTPS, a real proxy that blocks WebSockets, PostgreSQL, a third process",
+   "Whole quiet run (trials.quiet.measure), deaf control, pins/titles replays and flap were not rerun by me; the fixer's outputs for those were not checked",
+   "Each browser case ran once per tree (3 to 6 rounds within it); the storm (many-tab) case was not rerun",
+   "The build before the code review's fix (2c4ef8b) was not run; 'base' is board/ exported from 96c4205",
+   "pgrep -fc \"trials\\.\" does not match programs started by file path (pagecount.py, edge.py), so the check only guards against module-style runs. No other runs were seen in the logged starts, but overlap with another agent's file-path run cannot be ruled out",
+   "The fixer's refused_after_live.py was not rerun",
+   "Nothing in /home/user/work/pr3-fix was edited except new files under trials/quiet/reviews/pr3/verify/ (edge.py, run-chain.sh, chain.log, outputs). Copies are at /home/user/review/pr3-verify/{work,u1,u2,u3,u4,c3x,base} and are left in place. No process is left running; all stderr files are 0 bytes"
+  ]
+ },
+ "repair": {
+  "files_changed": [
+   "/home/user/work/pr3-fix/board/app/controllers/pin_stream_close_test.go (hand edit: one new test, TestPinStreamThatLeavesDuringASignalReadLogsNothing, and four imports; 60 lines added, none removed)",
+   "/home/user/work/pr3-fix/board/app/controllers/pin_signals_test.go (hand edit: test helper only; 2 lines added: field `file` on liveApp and `a.file = file` in newLiveApp)",
+   "Not changed this round: board/app/controllers/pin_relay.go, board/app/views/pages/watch_pins.html, board/app/views/pages/watch_pins_gen.go. Their modification times are still 06:11 and `git diff --numstat -- board` prints 1/1, 20/9 and 20/9 for them as before. C1 to C4 stand as they were. `go tool tram generate` ran (exit 0, printed nothing) and rewrote nothing.",
+   "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/ (new outputs, all names start repair-): repair-reproduce-c3x-first-old-test.txt, repair-reproduce-c3x-second-old-test.txt, repair-c3x-verifier-command.txt, repair-c3x-second-old-test.txt, repair-c3x-new-test.txt, repair-c3x-new-test-gomaxprocs1.txt, repair-c3x-new-test-busy4.txt, repair-c3x-package.txt, repair-work-new-test.txt, repair-work-new-test-gomaxprocs1.txt, repair-work-new-test-busy4.txt, repair-work-first-old-test.txt, repair-work-second-old-test.txt, repair-u3-new-test.txt, repair-gotests.log, repair-tram-generate.txt, repair-go-mod-verify.txt, repair-tram-generate-check.txt, repair-go-build.txt, repair-go-vet.txt, repair-gofmt.txt, repair-tram-test.txt, repair-go-test-race.txt, repair-new-test-race.txt, repair-checks.log, repair-f6.txt, repair-blocked.txt, repair-f9-refuse-40.txt, one .stderr.txt beside each of those three (all 0 bytes), repair-chain.log",
+   "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/repair-c3x-guard-removed.diff and repair-u3-clause-restored.diff (what the two scratch copies change in pin_relay.go), repair-run-gotests.sh, repair-run-checks.sh, repair-run-chain.sh (copies of the scripts as run from /home/user/work/pr3-fix-scratch/progs/)",
+   "Scratch copies, outside the worktree and kept: /home/user/work/pr3-fix-scratch/repair/c3x/board (worktree board with the whole `if reading.Err() != nil { return }` and its comment removed), /home/user/work/pr3-fix-scratch/repair/u3/board (worktree board with `|| ctx.Err() != nil` put back). `diff -rq` of each against the worktree board lists pin_relay.go only.",
+   "Nothing committed. Branch fix/pr3-review still at 96c4205. `git status --short --ignored` prints five modified board files (pin_relay.go, pin_signals_test.go, pin_stream_close_test.go, watch_pins.html, watch_pins_gen.go) and untracked trials/quiet/reviews/pr3/. No .md file edited. Nothing under verify/ edited. Nothing under /home/user/review/pr3* read or written."
+  ],
+  "changes": [
+   {
+    "id": "C3 / new_defect (no test proves the guard that stays)",
+    "what": "Reproduced, then closed with a test. No change to pin_relay.go. New test TestPinStreamThatLeavesDuringASignalReadLogsNothing: it opens a third server process on the same database file through sqlcount.Open with its own statement callback; the callback makes that process's first statement of kind \"signal read\" wait before it runs; Leo's tab opens a stream there; once the read is waiting the test closes the tab, waits until the stream's request handler has returned (a wrapper around the handler closes a channel), lets the read go, waits 10 relay periods and requires that the log holds no \"pins:\" and no \"controller error\" line. The two waits on channels end the test with t.Fatalf after five seconds. Comment above it: \"A tab can also leave while its stream is reading the signals for the whole process. That read then ends in an error only because its request has ended. The signals can still be read, so the line for a failed read may not be written.\" With the whole guard removed the test fails 20 of 20 with \"a stream whose tab left during a read of the signals logged: ... pins: cannot read the signals saved by other server processes\"; with the guard it passes 20 of 20.",
+    "where": "/home/user/work/pr3-fix/board/app/controllers/pin_stream_close_test.go lines 9, 16-17, 20 (imports) and 85-139 (the test)"
+   },
+   {
+    "id": "test helper",
+    "what": "liveApp gained the field `file string // the database file every process opens`, set in newLiveApp by `a.file = file`. The new test needs the path to open a third handle. No other helper changed.",
+    "where": "/home/user/work/pr3-fix/board/app/controllers/pin_signals_test.go lines 113 and 184"
+   },
+   {
+    "id": "C1, C2, C4",
+    "what": "Verdict yes for each; nothing to reproduce and nothing changed.",
+    "where": "/home/user/work/pr3-fix/board/app/views/pages/watch_pins.html (untouched this round)"
+   },
+   {
+    "id": "generated",
+    "what": "`go tool tram generate` in board/ exit 0, printed nothing, changed no file. `go tool tram generate --check` exit 0 after it and again at the very end.",
+    "where": "/home/user/work/pr3-fix/board"
+   }
+  ],
+  "checks": [
+   {
+    "command": "Reproduction, before any edit. In /home/user/work/pr3-fix-scratch/repair/c3x/board (my own copy of the worktree board with the whole guard removed; the verifier's copy is under /home/user/review/pr3-verify, which I may not touch): go tool tram generate --check ; go build ./... ; go test -v -count=20 -run '^TestPinStreamsThatCloseOrLeaveEarlyLogNothing$' ./app/controllers",
+    "exit": "0, 0, 0",
+    "printed": "20 lines '--- PASS', 0 '--- FAIL', \"ok example.com/board/app/controllers 11.224s\". One line \"2026/12/14 07:08:43 pins: cannot read the signals saved by other server processes\" appeared on the test binary's own output between a '=== RUN' and its '--- PASS'. So the verifier's result reproduces: that test passes with the guard removed.",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/repair-reproduce-c3x-first-old-test.txt"
+   },
+   {
+    "command": "Same copy, before any edit: go test -v -count=20 -run '^TestPinChecksCutShortLogNothing$' ./app/controllers",
+    "exit": "0",
+    "printed": "20 '--- PASS', 0 '--- FAIL', \"ok example.com/board/app/controllers 7.104s\"",
+    "saved_as": "after/repair-reproduce-c3x-second-old-test.txt"
+   },
+   {
+    "command": "After the edit, copy c3x with the two changed test files copied in (diff -rq against the worktree board lists pin_relay.go only). The verifier's command again: go test -v -count=20 -run '^TestPinStreamsThatCloseOrLeaveEarlyLogNothing$' ./app/controllers ; and the same for TestPinChecksCutShortLogNothing",
+    "exit": "0 and 0",
+    "printed": "pass 20 fail 0 each. The first again printed one stray \"pins: cannot read the signals saved by other server processes\" line and passed. These two tests are unchanged, so they still do not see the guard.",
+    "saved_as": "after/repair-c3x-verifier-command.txt, after/repair-c3x-second-old-test.txt"
+   },
+   {
+    "command": "Copy c3x (guard removed): go test -v -count=20 -run '^TestPinStreamThatLeavesDuringASignalReadLogsNothing$' ./app/controllers ; the same with GOMAXPROCS=1 ; the same 20 runs from a compiled test binary beside 4 shell busy loops (stopped by pid)",
+    "exit": "1, 1, 1",
+    "printed": "pass 0 fail 20 in each of the three. Each failure: \"pin_stream_close_test.go:137: a stream whose tab left during a read of the signals logged: <date> pins: cannot read the signals saved by other server processes\".",
+    "saved_as": "after/repair-c3x-new-test.txt, repair-c3x-new-test-gomaxprocs1.txt, repair-c3x-new-test-busy4.txt (starts, exits and pass/fail counts in after/repair-gotests.log)"
+   },
+   {
+    "command": "Copy c3x (guard removed): go test -count=1 ./app/controllers",
+    "exit": "1",
+    "printed": "One '--- FAIL': TestPinStreamThatLeavesDuringASignalReadLogsNothing. \"FAIL example.com/board/app/controllers 28.837s\". The output also holds 75 lines \"pins: cannot read the signals saved by other server processes\" written while other tests ran; no other test failed.",
+    "saved_as": "after/repair-c3x-package.txt"
+   },
+   {
+    "command": "Worktree board (guard in place): go test -v -count=20 -run '^TestPinStreamThatLeavesDuringASignalReadLogsNothing$' ./app/controllers ; the same with GOMAXPROCS=1 ; the same beside 4 busy loops ; go test -race -count=20 of the same test",
+    "exit": "0, 0, 0, 0",
+    "printed": "pass 20 fail 0 in each of the first three (each run 0.32 to 0.41 s). Race run: \"ok example.com/board/app/controllers 12.369s\".",
+    "saved_as": "after/repair-work-new-test.txt, repair-work-new-test-gomaxprocs1.txt, repair-work-new-test-busy4.txt, repair-new-test-race.txt"
+   },
+   {
+    "command": "Worktree board: go test -v -count=20 of TestPinStreamsThatCloseOrLeaveEarlyLogNothing and of TestPinChecksCutShortLogNothing",
+    "exit": "0 and 0",
+    "printed": "pass 20 fail 0 each; no stray pins line in either output.",
+    "saved_as": "after/repair-work-first-old-test.txt, repair-work-second-old-test.txt"
+   },
+   {
+    "command": "Copy u3 (worktree board with `|| ctx.Err() != nil` put back): go test -v -count=20 -run '^TestPinStreamThatLeavesDuringASignalReadLogsNothing$' ./app/controllers",
+    "exit": "0",
+    "printed": "pass 20 fail 0. So the new test proves the guard that stays and says nothing about the removed clause, as C3 expects.",
+    "saved_as": "after/repair-u3-new-test.txt"
+   },
+   {
+    "command": "go tool tram generate (in /home/user/work/pr3-fix/board, after the test edit)",
+    "exit": "0",
+    "printed": "Nothing. go version printed go1.26.12 linux/amd64.",
+    "saved_as": "after/repair-tram-generate.txt"
+   },
+   {
+    "command": "go mod verify",
+    "exit": "0",
+    "printed": "all modules verified",
+    "saved_as": "after/repair-go-mod-verify.txt"
+   },
+   {
+    "command": "go tool tram generate --check",
+    "exit": "0",
+    "printed": "Nothing. Run again at the very end: exit 0.",
+    "saved_as": "after/repair-tram-generate-check.txt"
+   },
+   {
+    "command": "go build ./... ; go vet ./... ; gofmt -l app",
+    "exit": "0, 0, 0",
+    "printed": "Nothing from any of the three.",
+    "saved_as": "after/repair-go-build.txt, repair-go-vet.txt, repair-gofmt.txt"
+   },
+   {
+    "command": "go tool tram test",
+    "exit": "0",
+    "printed": "ok example.com/board/app/controllers 29.465s ; ok example.com/board/apptest 0.157s ; every other package [no test files]",
+    "saved_as": "after/repair-tram-test.txt"
+   },
+   {
+    "command": "go test -race -count=1 ./...",
+    "exit": "0",
+    "printed": "ok example.com/board/app/controllers 45.967s ; ok example.com/board/apptest 1.457s ; every other package [no test files]",
+    "saved_as": "after/repair-go-test-race.txt (starts and exits of all checks in after/repair-checks.log)"
+   },
+   {
+    "command": "PYTHONPATH=/home/user/work/pr3-fix $py trials/quiet/reviews/pr3/pagecount.py f6 --app /home/user/work/pr3-fix/board --rounds 6",
+    "exit": "0",
+    "printed": "return to the tab, per round (GET /pin-version, GET /pins, sockets opened) in 5 s: [(1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1)] ; the page's own Unpin, per round (GET /pin-version, GET /pins, sockets opened) in 5 s: [(1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1)]. stderr empty. Started 07:16:22 with pgrep -fc \"trials\\.\" printing 0.",
+    "saved_as": "after/repair-f6.txt"
+   },
+   {
+    "command": "PYTHONPATH=/home/user/work/pr3-fix $py trials/quiet/reviews/pr3/pagecount.py blocked --app /home/user/work/pr3-fix/board --rounds 5",
+    "exit": "0",
+    "printed": "sockets refused, tab hidden, title saved, tab shown again: new title on the list after [0.07, 0.09, 0.09, 0.09, 0.09] s. stderr empty. Started 07:18:08 with pgrep printing 0.",
+    "saved_as": "after/repair-blocked.txt"
+   },
+   {
+    "command": "PYTHONPATH=/home/user/work/pr3-fix $py trials/quiet/reviews/pr3/pagecount.py f9 --app /home/user/work/pr3-fix/board --after 0 --watch 40",
+    "exit": "0",
+    "printed": "Board's page, each socket refused: 8 sockets reached the line and the page made 8 in 40 s, 13 GET /pin-version, 1 GET /pins ; socket attempts at [0.02, 0.5, 1.04, 2.05, 4.73, 8.77, 22.85, 36.57] ; waits between attempts [0.48, 0.54, 1.01, 2.68, 4.04, 14.08, 13.72] ; GET /pin-version gaps all 3.0 or 3.01. stderr empty. Started 07:18:30 with pgrep printing 0.",
+    "saved_as": "after/repair-f9-refuse-40.txt (starts, pgrep value, load and exits of the three in after/repair-chain.log)"
+   },
+   {
+    "command": "git -C /home/user/work/pr3-fix log -L100,107:board/app/controllers/pin_relay.go --oneline",
+    "exit": "0",
+    "printed": "`if reading.Err() != nil { return }` was written in c32db1f (the first relay). 477507a (the code review's nine points) changed it to `if reading.Err() != nil || ctx.Err() != nil {` and added the comment line \"A read cut short by the end of the stream is no failure.\""
+   },
+   {
+    "command": "git -C /home/user/tramhq/tram show 7ecde694adb9:app/stream.go ; ...:app/serve.go (grep) ; read of modernc.org/sqlite v1.64.0 stmt.go in the module cache",
+    "exit": "0",
+    "printed": "Read only. stream.go 117-122: StreamUpdates takes `c.Context, c.cancelStream`, defers the cancel, and a goroutine cancels when the peer's connection ends. serve.go 283: `ctx.Context, ctx.cancelStream = context.WithCancel(req.Context())`. stmt.go 316-322: a query whose context is already done returns ctx.Err() before it runs."
+   },
+   {
+    "command": "End state: git status --short --ignored ; pgrep -fc \"trials\\.\" ; pgrep -fa for chrome, pagecount, go test, busy loops ; ls scratch tmp",
+    "exit": "0",
+    "printed": "Status: the five modified board files and untracked trials/quiet/reviews/pr3/. pgrep printed 0 and no process. /home/user/work/pr3-fix-scratch/repair/tmp is empty. My page counts created three ignored __pycache__ folders under trials/pins, trials/quiet and trials/titles at 07:16:22; I removed them."
+   }
+  ],
+  "counts": [
+   {
+    "case": "Verifier's command on a tree with the whole guard removed: TestPinStreamsThatCloseOrLeaveEarlyLogNothing, -count=20",
+    "at_reviewed_head": "Verifier's copy c3x: 20 PASS, 0 FAIL (verify/c3-c3x-first-v.txt)",
+    "after_this_change": "My copy c3x: 20 PASS, 0 FAIL before the edit and again after it (that test is unchanged). One stray pins line in each run of 20, outside the test's captured log.",
+    "source_files": "after/repair-reproduce-c3x-first-old-test.txt, after/repair-c3x-verifier-command.txt"
+   },
+   {
+    "case": "New test TestPinStreamThatLeavesDuringASignalReadLogsNothing, -count=20, tree with the whole guard removed (c3x)",
+    "at_reviewed_head": "The test did not exist.",
+    "after_this_change": "0 PASS, 20 FAIL ; GOMAXPROCS=1: 0 PASS, 20 FAIL ; beside 4 busy loops: 0 PASS, 20 FAIL ; whole controllers package once: exit 1, that test the only failure",
+    "source_files": "after/repair-c3x-new-test.txt, repair-c3x-new-test-gomaxprocs1.txt, repair-c3x-new-test-busy4.txt, repair-c3x-package.txt"
+   },
+   {
+    "case": "New test, -count=20, worktree (guard in place, clause removed as C3 decided)",
+    "at_reviewed_head": "The test did not exist.",
+    "after_this_change": "20 PASS, 0 FAIL ; GOMAXPROCS=1: 20 PASS ; beside 4 busy loops: 20 PASS ; -race -count=20: ok",
+    "source_files": "after/repair-work-new-test.txt, repair-work-new-test-gomaxprocs1.txt, repair-work-new-test-busy4.txt, repair-new-test-race.txt"
+   },
+   {
+    "case": "New test, -count=20, tree with `|| ctx.Err() != nil` put back (u3)",
+    "after_this_change": "20 PASS, 0 FAIL",
+    "source_files": "after/repair-u3-new-test.txt"
+   },
+   {
+    "case": "f6 --rounds 6, return to the tab, per round (GET /pin-version, GET /pins, sockets opened) in 5 s",
+    "before_code_review_fix": "[(2, 0, 1)] six times (reviewer's saved output, not rerun)",
+    "at_reviewed_head": "[(1, 0, 1)] six times (reviewer's saved output, not rerun)",
+    "after_this_change": "[(1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1)]",
+    "source_files": "out/f6-before.txt, out/f6-head.txt, after/repair-f6.txt"
+   },
+   {
+    "case": "f6 --rounds 6, the page's own Unpin, per round (GET /pin-version, GET /pins, sockets opened) in 5 s",
+    "before_code_review_fix": "[(2, 1, 1)] six times (reviewer's saved output, not rerun)",
+    "at_reviewed_head": "[(1, 1, 1)] six times (reviewer's saved output, not rerun)",
+    "after_this_change": "[(1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1)]",
+    "source_files": "out/f6-before.txt, out/f6-head.txt, after/repair-f6.txt"
+   },
+   {
+    "case": "blocked --rounds 5",
+    "before_code_review_fix": "[0.08, 0.04, 0.04, 0.04, 0.04] s (reviewer's saved output, not rerun)",
+    "at_reviewed_head": "[3.03, 3.03, 3.06, 3.03, 3.01] s (reviewer's saved output, not rerun)",
+    "after_this_change": "sockets refused, tab hidden, title saved, tab shown again: new title on the list after [0.07, 0.09, 0.09, 0.09, 0.09] s",
+    "source_files": "out/blocked-before.txt, out/blocked-head.txt, after/repair-blocked.txt"
+   },
+   {
+    "case": "f9 --after 0 --watch 40 (each socket refused, 40 s)",
+    "before_code_review_fix": "No saved output for this case on that build.",
+    "at_reviewed_head": "11 sockets, 13 GET /pin-version, waits [0.19, 0.47, 0.95, 1.86, 2.65, 4.85, 6.66, 6.5, 6.15, 4.31] (reviewer's saved output, not rerun)",
+    "after_this_change": "8 sockets reached the line and the page made 8 in 40 s, 13 GET /pin-version, 1 GET /pins ; socket attempts at [0.02, 0.5, 1.04, 2.05, 4.73, 8.77, 22.85, 36.57] ; waits between attempts [0.48, 0.54, 1.01, 2.68, 4.04, 14.08, 13.72] ; GET /pin-version at [3.02, 6.02, 9.02, 12.03, 15.03, 18.03, 21.04, 24.04, 27.04, 30.05, 33.05, 36.05, 39.06], gaps 3.0 or 3.01. Each wait lies between the schedule value (0.25, 0.5, 1, 2, 4, 8, 8) and twice it.",
+    "source_files": "out/f9-refuse-head-40.txt, after/repair-f9-refuse-40.txt"
+   }
+  ],
+  "quiet_run": "Not rerun this round. The page script was not changed: watch_pins.html and watch_pins_gen.go still carry their 06:11 modification times and the same 20 added and 9 removed lines each, and `go tool tram generate` rewrote nothing. This round changed two Go test files only. The whole run from the earlier round (after/measure-full.txt, last line \"Inside every budget run\") therefore still describes the page as it stands; I did not repeat it. The three page counts the task names were rerun on the worktree and printed the same shapes as before (see counts).",
+  "surprises": [
+   "The decisions file as I read it does not say that the part of the guard that stays is proved by a test. C3 reads in full: \"remove `|| ctx.Err() != nil`. `reading` is made from `ctx`, so the clause can never decide anything and no test can prove it.\" The verifier's sentence \"The decision says the part of the guard that stays ... is proved by a test\" has no counterpart there. What the verifier measured is true all the same and reproduces: before this round no Board test failed with the whole guard removed.",
+   "The guard that stays is not part of the code review's F3 fix. `if reading.Err() != nil { return }` dates from c32db1f, the first relay. The F3 fix (477507a) added only `|| ctx.Err() != nil` and the comment line above it. After C3 the comment line is all that is left of 477507a in that statement. The reviewer's finding 5 and B4 count the F3 fix as three parts (`ended`, the watchPins switch, the clause); the older guard was not among them.",
+   "Removing the guard is not harmless, so it should stay: with it removed, a tree-wide run of the controllers tests printed 75 lines \"pins: cannot read the signals saved by other server processes\" (after/repair-c3x-package.txt), and the verifier's command printed one such line per 20 runs, in the verifier's run beside busy loops and in both of mine. The old test still passed because those lines fell outside what it captured.",
+   "Why the old test cannot see the guard, by reading only: it opens one tab on each process first and keeps both open to the end, so those two streams hold the relay's turn for the whole captured time. The 400 streams that leave early wait for the turn in `pass` and return on `reading.Done()` without ever reading. The two long-lived tabs close only in the test's clean-up, after the log has been given back to standard error.",
+   "The new test adds a third server process inside one test (a third handle on the same file with its own router and listener). liveApp's comment still says two handles stand for two server processes; that remains true of newLiveApp itself. I added a field for the file path instead of asking SQLite for it.",
+   "The record is not mine to edit, and I edited none. If the review table or the log speaks of what proves the relay's guard, the test to name is TestPinStreamThatLeavesDuringASignalReadLogsNothing, with the 20-of-20 failure on a tree without the guard (after/repair-c3x-new-test.txt). My earlier return said \"No Go test needed a change\"; that is no longer the state of the tree.",
+   "`go tool tram test` now takes 29.5 s for the controllers package (28.6 s before); the new test takes about a third of a second.",
+   "The saved repair outputs, logs, script copies and the two .diff files contain this machine's paths, as the earlier ones do."
+  ],
+  "unverified": [
+   "The new test waits on two channels (the read is waiting; the stream's request handler has returned) and then sleeps 10 relay periods (200 ms) before it reads the log. If the relay's goroutine did not run within that time on a tree without the guard, the test would pass there. It failed 20 of 20 in three settings (plain, GOMAXPROCS=1, beside 4 busy loops), 60 runs; not tried under heavier load.",
+   "That the held read fails once released depends on Tram cancelling the stream's context when StreamUpdates returns and on the SQLite driver refusing a query whose context is done. Both were read at the pin (Tram app/stream.go 117-122, modernc.org/sqlite v1.64.0 stmt.go 316-322) and are borne out by the 60 failures on the copy without the guard. On another Tram revision or driver the test could pass without proving anything; nothing in the test detects that.",
+   "The reproduction ran in my own copy (/home/user/work/pr3-fix-scratch/repair/c3x/board), made from the worktree board by removing the guard and its comment line. I did not open the verifier's copy under /home/user/review/pr3-verify, so I did not compare the two copies byte for byte.",
+   "Only the first of the two cases where the guard decides was tested: a tab that leaves while a read is waiting to run. A read interrupted in the middle of SQLite's work, and the ticker and the end of the stream becoming ready in the same instant, were not run.",
+   "Whole quiet run, deaf control, pins and titles replays, flap, storm, f9 --after 0.3 and f9 --after 0 at 20 s, resubmit.py and refused_after_live.py were not rerun this round; no page script or server code changed.",
+   "Each of the three page counts ran once. Visibility was simulated as before (document.hidden overridden, visibilitychange dispatched). No real tab switching, no other browser, no HTTPS, no real proxy, no PostgreSQL.",
+   "The columns \"before the code review's fix\" and \"at the reviewed head\" are the reviewer's saved outputs under trials/quiet/reviews/pr3/out/, not rerun by me.",
+   "Not run: python3 bin/check-handoff, ./bin/try-tram, the reviewer's scratch tests, any hosted check.",
+   "That no other agent's run overlapped mine was checked by `pgrep -fc \"trials\\.\"` printing 0 at the start of every Go test step and every page count (logged in after/repair-gotests.log, repair-checks.log, repair-chain.log) and by a process listing before the page counts (nothing). That pattern does not match a run started by file path. Load average at the start of repair-f6 was 0.69, left by the Go race run that had ended 12 s earlier; 0.28 and 0.24 for the other two.",
+   "No memory or notes tool was read or written; nothing in this return comes from memory. No GitHub tool was used. /home/user/tramhq/tram was read with `git show 7ecde694adb9:<path>` and `git ls-tree 7ecde694adb9` only; the Go module cache was read for Tram's db package and the SQLite driver."
+  ]
+ },
+ "verify2": {
+  "verdicts": [
+   {
+    "id": "C1",
+    "holds": "yes",
+    "with_change": "Tree as it is now (copy work2). verify/v2-c1-blocked.txt: \"sockets refused, tab hidden, title saved, tab shown again: new title on the list after [0.05, 0.03, 0.09, 0.06, 0.12] s\". Online path (verify/v2-edge-network-with.txt, sockets refused, online event): \"title shown after 0.05 s; in 6 s: GET /pin-version at [0.01, 0.02, 3.02], GET /pins at [0.01]\", then 0.06 s and 0.04 s in the other two rounds.",
+    "with_change_undone": "Not re-made this round: the page script is byte-identical to the first verification's copy. Base 96c4205, rerun now (verify/v2-edge-network-base.txt, sockets refused): \"title shown after 3.08 s; in 6 s: GET /pin-version at [3.0, 3.05], GET /pins at [3.01]\", then 3.07 s and 3.05 s. The first pass's C1-only undo copy (u1) gave [3.07, 3.02, 3.02, 3.03, 3.06] s (verify/c1-blocked-undone.txt, not rerun).",
+    "commands": "PYTHONPATH=$S/work2 $py $S/work2/trials/quiet/reviews/pr3/pagecount.py blocked --app $S/work2/board --rounds 5 ; $py $S/work2/trials/quiet/reviews/pr3/verify/edge.py network --app $S/{work2,base}/board. All exit 0. All stderr files are 0 bytes. Each run started when pgrep -fc \"trials\\.\" printed 0 (verify/v2-chain.log).",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/v2-c1-blocked.txt, v2-edge-network-with.txt, v2-edge-network-base.txt"
+   },
+   {
+    "id": "C2",
+    "holds": "yes",
+    "with_change": "verify/v2-c2-refuse40.txt: \"8 sockets reached the line and the page made 8 in 40 s, 13 GET /pin-version, 1 GET /pins\"; \"waits between attempts [0.47, 0.81, 1.43, 2.21, 7.7, 13.16, 13.53]\". Each wait is within [s, 2s] for the schedule 0.25, 0.5, 1, 2, 4, 8, 8. verify/v2-c2-drop03.txt (sockets dropped after 0.3 s): \"socket attempts at [0.02, 0.6, 1.77, 3.17, 5.6, 11.41]\". The waits from each close to the next attempt are 0.28, 0.87, 1.1, 2.13, 5.51 s, each within [s, 2s].",
+    "with_change_undone": "Not re-made this round (page unchanged). Base 96c4205, rerun now (verify/v2-refuse40-base.txt): \"11 sockets ... 13 GET /pin-version\"; \"waits between attempts [0.13, 0.47, 0.99, 1.07, 3.8, 4.72, 5.96, 8.01, 7.19, 5.15]\". Several waits are below the schedule (0.13<0.25, 0.47<0.5, 0.99<1, 1.07<2, 3.8<4, 4.72<8).",
+    "commands": "pagecount.py f9 --after 0 --watch 40 on $S/{work2,base}/board ; pagecount.py f9 --after 0.3 on $S/work2/board. Exit 0 each, stderr empty.",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/v2-c2-refuse40.txt, v2-c2-drop03.txt, v2-refuse40-base.txt"
+   },
+   {
+    "id": "C3",
+    "holds": "yes",
+    "with_change": "The clause removal is unchanged (pin_relay.go is identical to the first pass's copy, with 1 line added and 1 removed). The gap from the first pass is closed. The new test TestPinStreamThatLeavesDuringASignalReadLogsNothing fails when the remaining guard is removed. On copy c3x (whole `if reading.Err() != nil { return }` and its comment removed), -v -count=20: exit 1, \"pass 0 fail 20\". Each failure printed \"pin_stream_close_test.go:137: a stream whose tab left during a read of the signals logged: ... pins: cannot read the signals saved by other server processes\". Also pass 0 fail 20 with GOMAXPROCS=1, and pass 0 fail 20 beside 4 busy loops. On c3x, go test -count=1 ./app/controllers exited 1 with that test as the only '--- FAIL' and 65 stray 'pins: cannot read' lines in the output. On work2 (the tree now): pass 20 fail 0 plain, with GOMAXPROCS=1, beside 4 busy loops, and under -race.",
+    "with_change_undone": "Copy u3 (`|| ctx.Err() != nil` put back; pin_relay.go then equals 96c4205's): new test pass 20 fail 0. So, as C3 says, the clause decides nothing that the tests can see. The old test TestPinStreamsThatCloseOrLeaveEarlyLogNothing still passes 20 of 20 on c3x (exit 0, and this time 0 stray pins lines). TestPinChecksCutShortLogNothing on c3x also passed 20 of 20. Both old tests passed 20 of 20 on work2.",
+    "commands": "cd $S/{c3x,work2,u3}/board && go test -v -count=20 -run '^<Test>$' ./app/controllers [GOMAXPROCS=1] [-race]. The busy-loop runs used a compiled test binary with -test.v -test.count=20 beside 4 shell busy loops, stopped by pid. Each step started at pgrep 0 (verify/v2-gotests.log).",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/v2-gotests.log, v2-c3x-old1.txt, v2-c3x-old2.txt, v2-c3x-new.txt, v2-c3x-new-gomaxprocs1.txt, v2-c3x-new-busy4.txt, v2-c3x-package.txt, v2-work2-new.txt, v2-work2-new-gomaxprocs1.txt, v2-work2-new-race.txt, v2-work2-new-busy4.txt, v2-work2-old1.txt, v2-work2-old2.txt, v2-u3-new.txt"
+   },
+   {
+    "id": "C4",
+    "holds": "yes",
+    "with_change": "verify/v2-c4-resubmit.txt, last line: \"two cancelled submissions 2 s apart, 3 rounds: the page next opened a socket [3.001, 3.001, 3.001] s after the second one.\" Each round: \"The browser reported 1 sockets.\"",
+    "with_change_undone": "Not re-made this round (page unchanged). The first pass's u4 gave [1.0, 1.0, 1.0] s and 2 sockets (verify/c4-resubmit-undone.txt, not rerun).",
+    "commands": "$py $S/work2/trials/quiet/reviews/pr3/after/resubmit.py --app $S/work2/board. Exit 0, stderr empty.",
+    "saved_as": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/v2-c4-resubmit.txt"
+   }
+  ],
+  "new_defects": [],
+  "ordinary_path": "Rerun on the tree as it is now (work2) and on base 96c4205. Outputs are in verify/v2-*.txt, all exit 0 and all stderr 0 bytes.\n\n(a) f6 (v2-f6.txt). Return to the tab: \\\"[(1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1), (1, 0, 1)]\\\". The page's own Unpin: \\\"[(1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1), (1, 1, 1)]\\\". Same as the first pass.\n\n(b) Every socket refused for 40 s. With the change: 13 GET /pin-version, gaps 3.0 or 3.01. Base: 13, gaps 3.0 or 3.01. So no extra reads.\n\n(c) Socket dropped at once. Page load, 20 s: with the change, 6 dropped sockets, 13 GET /pin-version, waits [0.43, 1.0, 1.27, 2.26, 4.73]. Base: 8 dropped sockets, 13 reads, waits [0.06, 0.15, 0.5, 0.58, 1.1, 3.6, 7.48, 5.33]. Returns with the change: title after 0.05, 0.03 and 0.04 s, with reads [0.01, 0.02, 3.02], [0.01, 0.01, 3.01] and [0.01, 0.01, 0.01, 3.02]. Base: 0.08, 0.03 and 0.06 s.\n\n(d) Offline and online. Sockets carried: with the change, online shows the title in 0.02, 0.01 and 0.06 s for 1 or 2 reads. Base: 0.02, 0.01 and 0.01 s for 1 read. Sockets refused: with the change 0.05, 0.06 and 0.04 s. Base 3.08, 3.07 and 3.05 s.\n\n(e) Two returns 50 ms apart. Sockets carried: with the change, title in 0.13, 0.11 and 0.15 s for 3 or 4 reads. Base: 0.16, 0.15 and 0.11 s for 3 or 4 reads. Sockets refused: with the change, title in 0.13, 0.14 and 0.11 s, reads e.g. [0.0, 0.01, 0.12, 3.12, 6.13]. Base: 3.13, 3.19 and 3.18 s, reads [3.11, 3.12-3.16, 6.12-6.17].\n\n(f) Return during a running check (version read held 1.5 s, second return 0.5 s later). Sockets carried: with the change, reads [0.01, 1.51-1.56, 3.02-3.06] and title in 3.02, 3.09 and 3.04 s. Base: [0.01, 1.51, 3.02] and 3.02 to 3.03 s. Sockets refused: with the change, reads [0.0, 1.51-1.55, 3.01-3.06, 7.52-7.56] and title in 3.08, 3.03 and 3.03 s. Base: reads [3.51, 5.01-5.06] and title in 6.53 to 6.57 s.\n\nEvery case matches the first pass's shapes. The repair touched only Go test files, and nothing on the ordinary path moved.",
+  "board_checks": "Run on $S/work2/board, a fresh copy of the worktree, saved in verify/v2-board-checks.txt. pgrep printed 0 at the start.\n- go version: go1.26.12 linux/amd64.\n- \\\"go tool tram generate\\\": exit 0, nothing printed. diff -rq of the copy against /home/user/work/pr3-fix/board afterwards exit 0, so it rewrote nothing.\n- \\\"go tool tram generate --check\\\": exit 0.\n- \\\"go mod verify\\\": \\\"all modules verified\\\".\n- \\\"go build ./...\\\", \\\"go vet ./...\\\" and \\\"gofmt -l app\\\": exit 0, nothing printed.\n- \\\"go tool tram test\\\": exit 0, \\\"ok example.com/board/app/controllers 28.931s\\\", \\\"ok example.com/board/apptest 0.155s\\\", the rest \\\"[no test files]\\\".\n- \\\"go test -race -count=1 ./...\\\": exit 0, \\\"ok example.com/board/app/controllers 46.561s\\\", \\\"ok example.com/board/apptest 1.479s\\\".\n- Before the tests, \\\"generate --check\\\" and \\\"go build ./...\\\" each exited 0 in c3x, work2 and u3.",
+  "diff_beyond_the_four": "git -C /home/user/work/pr3-fix diff --numstat -- board lists 5 files:\n- pin_relay.go 1/1 (C3)\n- watch_pins.html 20/9 and watch_pins_gen.go 20/9 (C1, C2, C4)\n- pin_stream_close_test.go 60/0: the new test and four imports\n- pin_signals_test.go 2/0: a `file` field on liveApp, set in newLiveApp\n\nThe two test files are the only change since the first pass. They contain test code only: no production code and no change to existing tests. watch_pins.html is byte-identical to the first verification's copy. git status --short --ignored printed the five modified board files and `?? trials/quiet/reviews/pr3/`. HEAD is still 96c4205.\n\nThe new test uses a third server process opened with sqlcount.Open on the same file, plus a channel hook that holds the first \\\"signal read\\\". It swaps the global log output for its own run and restores it in cleanup.",
+  "could_not_check": [
+   "I did not use /home/user/review/pr3-verify/work2 as the task said, because the limits forbid touching /home/user/review/pr3*. The copies are in the session scratchpad instead: $S = $S/v2, with work2, c3x, u3 and base. They were made with tar, because rsync is not installed. base is board/ from git archive 96c4205. I did run one read-only diff against the first pass's watch_pins.html under /home/user/review/pr3-verify/work, to confirm the page is unchanged. Nothing there was written.",
+   "Saved outputs and the two run scripts (verify/v2-run-gotests.sh, v2-run-chain.sh) have the scratch path replaced by $S. The scripts now take it as $1 and were not rerun in that form.",
+   "Copies that undo C1, C2 or C4 alone were not rebuilt. The page script did not change, so the undone numbers cited are the first pass's (u1, u2, u4), not rerun. Base 96c4205 was rerun.",
+   "The new test proves only one case: a tab leaving while a signal read is held before it runs. A read interrupted mid-query, and the ticker firing at the same moment the stream ends, were not tested.",
+   "The new test depends on Tram cancelling the stream context and on the SQLite driver refusing a done context. I did not read either at the pin myself. They are borne out only by the 60 failures without the guard.",
+   "Real tab switching and real network loss were not tested: visibility and online/offline were simulated as before. Also not tested: a socket that stays connecting, other browsers, HTTPS, a real proxy, PostgreSQL. Not rerun: the storm case, quiet measure, the deaf control, the replays, flap, refused_after_live.py. Each browser case ran once, with 3 to 6 rounds inside it.",
+   "pgrep -fc \"trials\\.\" does not match runs started by file path, so overlap with another agent's runs cannot be fully ruled out. Load average was below 1.4 at every start.",
+   "Nothing in /home/user/work/pr3-fix was edited except new files under trials/quiet/reviews/pr3/verify/ (v2-*). No process is left running: the busy loops were stopped by pid and the browser chain exited 0. The scratch copies are left in place."
+  ]
+ },
+ "write": {
+  "edits": [
+   {
+    "decision": "R3 (with code change C2)",
+    "file": "/home/user/work/pr3-fix/board/PINS.md",
+    "where": "Section \"Lose the connection and come back\", the paragraph that was lines 72-77. Now three paragraphs, lines 72-88.",
+    "now_says": "The page reconnects on its own. Its wait starts at a quarter of a second and doubles after each attempt that fails or drops early, up to eight seconds. A random part of up to as much again is added to each wait. So the first wait is a quarter to half a second and the longest is 8 to 16 seconds. // The random part keeps tabs from all reconnecting at the same moment when a server has been away longer than the first waits. When the server is back at once, every tab still returns within about a quarter of a second of the others. The random part does not spread the version check each tab makes when its socket closes, or the checks every three seconds while it has no socket. When a server stops, every tab it served makes that first check at the same moment. // The page also reconnects when the browser reports that the network is back and when you return to a hidden tab. A hidden tab hangs up and sends nothing. Each new connection starts with a signal, so the page checks for anything it missed. (The last paragraph is the old text, unchanged.)"
+   },
+   {
+    "decision": "R1",
+    "file": "/home/user/work/pr3-fix/board/PINS.md",
+    "where": "Section \"Run more than one server\", last sentence of the paragraph that begins \"While a process has at least one My pins page connected\" (was lines 128-130).",
+    "now_says": "After about a minute of reads that find nothing new, the reading stream also checks whether the newest number is below the highest one it has read."
+   },
+   {
+    "decision": "R1",
+    "file": "/home/user/work/pr3-fix/board/PINS.md",
+    "where": "Section \"Run more than one server\", the paragraph \"Keep the rows in pin_signals\" (was lines 143-148). Now two paragraphs.",
+    "now_says": "Keep the rows in `pin_signals`. Deleting the newest row hands its number out again, and a restored backup can number its signals again from below. A running process remembers the highest number it has read and asks only for higher ones. A signal saved at or below that number is never relayed by that process. So restart every server process after deleting rows, as after restoring a backup. // A process left running notices in one case only. After about a minute with nothing to relay, its reading stream looks at the newest number. If that is still below the one it remembers, it logs a line and starts again from the lowest number. If new signals have reached the old number by then, it notices nothing and logs nothing. Its pages catch up on what it did not relay only through their own check once a minute."
+   },
+   {
+    "decision": "R1 and R4, and keeping the paragraph true after the review of pull request 3",
+    "file": "/home/user/work/pr3-fix/findings/003-quiet-list.md",
+    "where": "Section \"After the finding\", the paragraph that begins \"**The nine defects were answered in pull request 3**\" (was lines 155-163). Still one paragraph.",
+    "now_says": "**The nine defects were answered in pull request 3**, after the pin move and apart from it. A relay with nothing to relay now looks back about once a minute. That costs one more statement a minute on a process with a tab, so the 30 relay reads above are now 30 and one look back. It notices signal numbers that start again, as after a restore, only while the newest number is still below the one it had reached. A signal numbered at or below that one is never relayed. So every process must restart after rows are deleted, as after a restore. A closed tab no longer leaves a server error in the log for `/pin-version`. `GET /pins` and `GET /cards` still log one when a visitor leaves mid-request, 102 and 119 times in 400 requests cut short in a reviewer's test. That is [request U10](upstream.md#requests). Returning to the tab and the page's own Unpin read the version once where they read it twice. Every other number on this page came out the same on the new pin with the fixes. [What changed and how it was shown](...#what-was-done-about-the-app-code). The blind reviewer of pull request 3 showed the two limits above. It also found two numbers this page does not carry that the fixes had moved. A tab whose socket cannot open showed a change about 3 s after the reader returned to it, where it had shown it at once. Board's page tried a failing socket 8 times in 20 s where it had tried 7. Both were changed in answer: the first shows at once again and the second is 6. [The counts](../trials/quiet/observations.md#after-the-second-blind-review)."
+   },
+   {
+    "decision": "R5c",
+    "file": "/home/user/work/pr3-fix/trials/quiet/reviews/README.md",
+    "where": "Line 24, last sentence of the paragraph \"What the reviews changed\".",
+    "now_says": "Its nine small defects were [answered in pull request 3](#what-was-done-about-the-app-code)."
+   },
+   {
+    "decision": "R5c",
+    "file": "/home/user/work/pr3-fix/trials/quiet/reviews/README.md",
+    "where": "Lines 77-78, end of the paragraph under \"### What was done about the app code\".",
+    "now_says": "A second blind reviewer then read the whole branch. [Its report](pr3/report.txt) is saved as it arrived."
+   },
+   {
+    "decision": "R1",
+    "file": "/home/user/work/pr3-fix/trials/quiet/reviews/README.md",
+    "where": "Table \"What was done about the app code\", row F5, both cells.",
+    "now_says": "Done: After 30 reads in a row that find nothing, about once a minute, the reading stream checks whether the newest signal number is below the highest one it has seen. If it is, it logs a line and starts over. Once the newest number has reached that one again it notices nothing, and a signal numbered at or below it is never relayed. The guide says to keep the rows and to restart every process after deleting rows or restoring a backup. // Shown by: the old text, then: The second blind reviewer showed two cases the look back misses, with [two tests](pr3/zz_pr3_test.go) that fail. With only the newest row deleted, the next rename did not reach the tab on the other process in 15 s and nothing was logged ([output](pr3/out/zz-newest.txt)). With every row deleted and the old number passed again before the look back, a rename saved in between did not reach it in 45 s ([output](pr3/out/zz-own.txt)). At the real two-second pace the tested case holds: the signal arrived after 60.0 s and the line was logged once ([output](pr3/out/zz-slow.txt))."
+   },
+   {
+    "decision": "R2 and R5d (code change C1, verifier's verdict yes)",
+    "file": "/home/user/work/pr3-fix/trials/quiet/reviews/README.md",
+    "where": "Same table, row F6, both cells.",
+    "now_says": "Done: Returning to the tab and coming back online open the socket and arm the three-second timer in place of an immediate check. The socket's first signal starts the check. Since the second blind review, if that socket closes without opening, the close starts the check at once. Submitting a form from the page stops its checks until the page leaves. // Shown by: The reviewer's own browser script, [browser4.py](pr3/lead-runs/browser4.py), run by the Lead on the build before and after, six times each. Its printed counts were not saved. Return to the tab: 2 version reads before, 1 after. The page's own Unpin: 2 before, 1 after. The second blind reviewer's [pagecount.py](pr3/pagecount.py) counted the same in six rounds each, and its output is saved: [before](pr3/out/f6-before.txt), [after](pr3/out/f6-head.txt). It also found what the fix cost a tab whose socket cannot open. With every socket refused, a title saved while the tab was hidden showed 0.04 to 0.08 s after the return before the fix ([output](pr3/out/blocked-before.txt)) and 3.01 to 3.06 s after it ([output](pr3/out/blocked-head.txt)), five rounds each. With the check made at once when the socket closes without opening, it showed after 0.03 to 0.09 s ([output](pr3/after/blocked-after.txt)). A return with a socket that opens still read the version once, and so did the page's own Unpin ([output](pr3/after/f6-after.txt))."
+   },
+   {
+    "decision": "R3 (code change C2, verifier's verdict yes)",
+    "file": "/home/user/work/pr3-fix/trials/quiet/reviews/README.md",
+    "where": "Same table, row F9, both cells. The sentence citing the dropping-socket check as evidence is gone.",
+    "now_says": "Done: The reconnect wait got a random part. It was first drawn from half the old wait up to the old wait, with the same eight-second ceiling. The second blind reviewer showed that a failing socket was then retried sooner. The wait is now the old one plus a random part of up to as much again: a quarter to half a second at first, doubling, 8 to 16 s at the ceiling. // Shown by: Counted on Board's own page with the second blind reviewer's pagecount.py, one run each. The dropping-socket check counts Tram's element on `/cards` and not this page, so it could not show the change. Each socket dropped after 0.3 s, in 20 s: 7 sockets and 17 version reads with no random part, 8 and 19 with the first random wait, 6 and 15 with the wait drawn upward. Each socket refused, in 20 s: 7 sockets, then 8, then 6, with 6 version reads each time. Refused for 40 s: 11 sockets with the first random wait and 8 with the wait drawn upward, the two longest waits 13.82 and 10.98 s. Twelve tabs with the line cut for 1.5 s: their first reconnects after it came back were spread over 0.126 s, then 1.785 s, then 1.045 s. With the line back at once: 0.128 s, 0.127 s and 0.218 s. On every build all 12 tabs began a version read within 100 ms of each other when the line was cut. (Each figure is linked to its file under pr3/out/ or pr3/after/.)"
+   },
+   {
+    "decision": "R1 (and R3 for the tabs)",
+    "file": "/home/user/work/pr3-fix/trials/quiet/reviews/README.md",
+    "where": "The \"Not checked\" sentence in the paragraph after that table (was lines 95-97). The rest of the paragraph is untouched.",
+    "now_says": "The second blind reviewer ran the look back at its real two-second pace in the app's test harness, and the signal arrived after 60.0 s. Not checked: the look back on a deployed server, the reconnect waits with more than 12 tabs or in more than one run, and any of this on PostgreSQL."
+   },
+   {
+    "decision": "R5i",
+    "file": "/home/user/work/pr3-fix/trials/quiet/observations.md",
+    "where": "Section \"Board on the new pin\", first paragraph (was lines 578-583).",
+    "now_says": "The move is [`pin.patch`](tram-head/pin.patch) and both hunks of [`optional-not-forced.patch`](tram-head/optional-not-forced.patch). One is the setting that keeps Board's statement counter opening SQLite as Tram does. The other adds a line to `board/.gitattributes` for the new generated file. The message of `2c4ef8b` does not list that line and cannot change. No app behavior was changed in that commit, so a changed number below belongs to Tram. The Lead ran each check on the branch."
+   },
+   {
+    "decision": "R5g",
+    "file": "/home/user/work/pr3-fix/trials/quiet/observations.md",
+    "where": "Section \"Board on the new pin\": the table row for refused sockets (was line 590) and a new paragraph before \"**The test was turned around.**\"",
+    "now_says": "Row: | `flap.py --app board --after 0`, every socket refused | 7 | 6 or 7 | // Paragraph: **Refused sockets are 6 or 7 at the new pin.** The Lead counted 6 on the branch. The blind reviewer of the branch counted 7 with the same command, at the new pin and at the old one ([new](reviews/pr3/out/flap-head.txt), [old](reviews/pr3/out/flap-oldpin-0.txt)). The message of `2c4ef8b` says 6 and cannot change."
+   },
+   {
+    "decision": "R5f",
+    "file": "/home/user/work/pr3-fix/trials/quiet/observations.md",
+    "where": "Paragraph \"**One error line, seen again.**\" (was lines 626-630).",
+    "now_says": "No budget was missed either time. The line had been recorded on the old pin, for another cause. Both maintainers saw it when the new build served a database without the table ([A](reports/a-second.txt), line 99, and [B](reports/b-second.txt), line 122). Six shorter runs of a copy that logs the error did not show it."
+   },
+   {
+    "decision": "R5e",
+    "file": "/home/user/work/pr3-fix/trials/quiet/observations.md",
+    "where": "Paragraph \"**Explained the same day.**\", the sentences that said \"third sighting\" (was lines 641-645).",
+    "now_says": "It is the second sighting of an abandoned request. The code reviewer counted 10 and 11 lines of `controller error on \"GET /pin-version\" after response started` in two runs of 720 ordinary closes. A maintainer saw that line from another cause, each time a stream closed for a session the server had ended. No visitor had left there. Board will stop returning the error on this path."
+   },
+   {
+    "decision": "R3 (the second of the two evidence cells the decision names). This place is not in the task's list for this page; I applied it because the decision names the cell. Revert if the Lead wants the old row kept.",
+    "file": "/home/user/work/pr3-fix/trials/quiet/observations.md",
+    "where": "Subsection \"After the code review's fixes\": the table row that cited flap.py (was line 675), and a new paragraph under the table.",
+    "now_says": "Row: | Board's own page with each socket dropped after 0.3 s, sockets and version reads in 20 s, counted later by the blind reviewer of the branch | 7 and 17 | 8 and 19 | // Paragraph: The row for a dropping socket first cited `flap.py`, which printed 7 and 7 before and 7 after. That check loads `/cards` and counts Tram's own element. Board's page script has no part in it, so it could not show this change. The row now holds [the count on Board's own page](#after-the-second-blind-review)."
+   },
+   {
+    "decision": "R5j",
+    "file": "/home/user/work/pr3-fix/trials/quiet/observations.md",
+    "where": "Subsection \"After the code review's fixes\", the sentence \"The look back is the one number that moved\" (was line 682).",
+    "now_says": "Board's code moved these numbers. A quiet minute gained one look back. Version reads on a return to the tab and for the page's own Unpin went from 2 to 1. `controller error` lines in a full run went from 1 to 0. Board's page tried a dropping socket 8 times in 20 s where it had tried 7, and read the version 19 times where it had read it 17. The blind reviewer of the branch found one more that this table never had. A tab whose socket cannot open showed a change 3.01 to 3.06 s after the reader returned to it, where it had shown it in 0.04 to 0.08 s. The times in the other rows moved by 0.01 to 0.02 s and the largest gap between two crossed saves from 38 to 44 ms, in one run each. (The sentence on 130 added and 17 removed lines follows unchanged.)"
+   },
+   {
+    "decision": "R1 and R3 (\"no longer not checked\"). Also outside the task's list for this page; needed so the paragraph does not contradict the new subsection below it.",
+    "file": "/home/user/work/pr3-fix/trials/quiet/observations.md",
+    "where": "Subsection \"After the code review's fixes\", the \"Not checked\" paragraph (was lines 687-689).",
+    "now_says": "Not checked at the time: the look back at its real pace, since its test shortens the wait, and how the random reconnect wait spreads many tabs. The blind reviewer of the branch ran each once, as the next section says. Any of it on PostgreSQL is still not checked."
+   },
+   {
+    "decision": "New subsection asked for by the task (carries R1, R2, R3 and the counts after C1 to C4)",
+    "file": "/home/user/work/pr3-fix/trials/quiet/observations.md",
+    "where": "New \"### After the second blind review\", between \"After the code review's fixes\" and \"## What each agent was given and what it reported\". Anchor #after-the-second-blind-review.",
+    "now_says": "Intro: a blind reviewer read the branch with Board as `477507a` left it; brief, report and output are linked; it wrote pagecount.py and ran it on Board `2c4ef8b` and `477507a`; the page script and relay were changed in answer; an agent ran the same counts; each count is one run with SQLite and Chrome 158. Table, columns \"Before the code review's fixes, `2c4ef8b`\" | \"At the reviewed head, `477507a`\" | \"After the changes in answer\", each figure linked to its file: return with a socket that opens, version reads per round 2 | 1 | 1; own Unpin 2 | 1 | 1; return to a hidden tab with every socket refused 0.04 to 0.08 s | 3.01 to 3.06 s | 0.03 to 0.09 s; same for a tab whose socket had been live: not run | 3.05 to 3.08 s | 0.03 to 0.06 s; dropped after 0.3 s, sockets and version reads in 20 s 7 and 17 | 8 and 19 | 6 and 15; refused 7 and 6 | 8 and 6 | 6 and 6; refused 40 s, sockets and longest wait: not run | 11, 6.66 s | 8, 13.82 s; twelve tabs, line cut 1.5 s, spread 0.126 s | 1.785 s | 1.045 s; line back at once 0.128 s | 0.127 s | 0.218 s; version reads begun within 100 ms at the cut 12 | 12 | 12; two cancelled submissions 2 s apart, time to next socket: not run | 1.0 s | 3.001 s. Then: which two rows are the agent's own programs; the three page changes and the relay change in one paragraph (new test failed 20 of 20 with the remaining guard taken out, passed 20 of 20 with it); the whole run after the changes (inside every budget, 1 list read, 1 session lookup, 30 relay reads and one look back, 9 of 9 slowest 1.98 s, 18 of 18 slowest 2.07 s, deaf control outside observations 4, 7 and 8) and the second agent's counts with one change undone at a time (0.03 to 0.12 s against 3.02 to 3.07 s; 8 sockets in 40 s against 11; 3.001 s against 1.0 s); the look back at the real pace (60.0 s, line logged once) and that the reviewer's two failing tests were not run again after the changes; a \"Not checked\" list (more than 12 tabs or a second run, a real tab switch or real loss of network, a socket that neither opens nor closes, a deployed server, PostgreSQL)."
+   },
+   {
+    "decision": "R5g",
+    "file": "/home/user/work/pr3-fix/BASELINES.md",
+    "where": "Table \"Results we rely on\", row \"Tram's stream element on a dropping socket\" (was line 43): Baseline and Last verified cells.",
+    "now_says": "Baseline: **At the new pin** 6 or 7 sockets and as many snapshots in 20 s when each socket drops 0.3 s after it opens. 6 or 7 attempts when each is refused. At the old pin 37 and 37, and 7 when refused. The check loads `/cards` and counts Tram's own element. It says nothing about Board's My pins page, which has its own script and the row below. // Last verified: Old pin: one run each on 13 December 2026, and a reviewer's on the 14th. New pin: 7, 7 and 6 on 14 December 2026, by the Lead on the branch. Two agents had counted 6 and 7 in disposable copies. The blind reviewer of pull request 3 counted 7 and 7 dropped and 7 refused at the new pin, and 37 dropped and 7 refused at the old one ([output](trials/quiet/reviews/pr3/out/)). An agent later counted 6 dropped at the new pin ([output](trials/quiet/reviews/pr3/after/flap.txt)). The message of `2c4ef8b` says 6 when refused and cannot change."
+   },
+   {
+    "decision": "R2 and R3: \"add what moved, keep old numbers with their commit\"",
+    "file": "/home/user/work/pr3-fix/BASELINES.md",
+    "where": "New row \"Board's My pins page when its socket fails\", directly under the row above.",
+    "now_says": "Baseline: **After the changes that answer the blind review of pull request 3**: 6 sockets and 15 version reads in 20 s when each socket drops 0.3 s after it opens, 6 and 6 when each is refused, and 8 sockets in 40 s of refusals. A return to a hidden tab whose sockets are refused shows a title saved meanwhile in 0.03 to 0.09 s. A return with a socket that opens reads the version once. **Board `477507a`**: 8 and 19 dropped, 8 and 6 refused, 11 sockets in 40 s, 3.01 to 3.06 s on that return, one version read. **Board `2c4ef8b`**: 7 and 17 dropped, 7 and 6 refused, 0.04 to 0.08 s on that return, two version reads. The 40 s count was not run there. // Repeat it: `PYTHONPATH=<this checkout> .local/browser/bin/python trials/quiet/reviews/pr3/pagecount.py f9 --app <this checkout>/board --after 0.3`, then `--after 0`, `--after 0 --watch 40`, and the cases `blocked --rounds 5` and `f6 --rounds 6` // Last verified: One run each on 14 December 2026: the two commits by a blind reviewer, the changed code by an agent, and three of the counts again by a second agent. [The table and the saved output](trials/quiet/observations.md#after-the-second-blind-review)."
+   },
+   {
+    "decision": "\"add what moved\": the whole run after the changes",
+    "file": "/home/user/work/pr3-fix/BASELINES.md",
+    "where": "Row \"A quiet list on two processes\" (line 40), one sentence added at the end of Last verified. Earlier text kept.",
+    "now_says": "**After the changes that answer the blind review of pull request 3**, the same day: the same counts, 9 of 9 with the slowest 1.98 s, signed out in 1.88 s, phase 18 of 18 with the slowest 2.07 s, in an agent's run ([output](trials/quiet/reviews/pr3/after/measure-full.txt))."
+   },
+   {
+    "decision": "R4 (evidence for U10) and R5e",
+    "file": "/home/user/work/pr3-fix/findings/upstream.md",
+    "where": "Table \"Requests\", row U10 (line 26): the sightings sentences and the Evidence cell. Status cell unchanged.",
+    "now_says": "Two sightings of an abandoned request: a reviewer 10 and 11 times in 720 ordinary closes, and the Lead once in about ten browser runs, which took a copy that logs the error and ten runs to explain. A maintainer saw the stream's line from another cause, each time a stream closed for a session the server had ended. A blind reviewer then showed it with Tram alone and no Board code, at the pin and at the old pin. A visitor who leaves after 100 ms logs `controller error on \"GET /slow\": HTTP 500`. A missing table with the visitor still there logs `controller error on \"GET /broken\": HTTP 500`. Nothing in the line tells one from the other. Board swallows the error on `/pin-version` only. It still logs the line for `GET /pins` and `GET /cards`, 102 and 119 times in 400 requests cut short. An app can only avoid it by checking for cancellation in each controller. // Evidence adds: [a test that uses only Tram](../trials/quiet/reviews/pr3/u10_test.go) with what it printed [at the pin](../trials/quiet/reviews/pr3/out/u10.txt) and [at the old pin](../trials/quiet/reviews/pr3/out/u10-oldpin.txt), [Board's other reads cut short](../trials/quiet/reviews/pr3/out/zz-own.txt)"
+   },
+   {
+    "decision": "R5b",
+    "file": "/home/user/work/pr3-fix/NEXT.md",
+    "where": "Opening paragraph, lines 8-11.",
+    "now_says": "Board's own code has since answered what a reviewer found in it. What is left before the question can be asked is under [In flight](#in-flight). Then give a maintainer a feature that needs such a save and see what they write."
+   },
+   {
+    "decision": "R5b",
+    "file": "/home/user/work/pr3-fix/NEXT.md",
+    "where": "Section \"State\", the bullet \"The vision gained a question\", the sentence that said the pin move and the invitation trial stay first.",
+    "now_says": "The pin move is done. The invitation trial still comes first."
+   },
+   {
+    "decision": "R1 and R3 (known limits)",
+    "file": "/home/user/work/pr3-fix/NEXT.md",
+    "where": "Section \"State\", bullet \"Known limits of the quiet list\".",
+    "now_says": "Known limits of the quiet list: a change made by SQL with no request shows at the one-minute check. A crash between a change and its signal waits for that check too. After rows are deleted from `pin_signals`, as after a restore, every process must restart. One left running never relays a signal numbered at or below the highest it has read, and notices only while the newest number is still below that. What a server restart costs with many tabs was counted once, with 12 tabs, and is otherwise unknown. Each tab reads the version at the moment its socket closes, and nothing spreads those reads. The reconnects that follow are spread only when the server is away longer than the first waits. Nobody ran several processes on PostgreSQL, a balancer, HTTPS or a third process."
+   },
+   {
+    "decision": "R5f",
+    "file": "/home/user/work/pr3-fix/LOG.md",
+    "where": "Entry \"2026-12-14 · Board's pin moves to the Tram that answered\": new paragraph right after \"**Not explained yet.**\" and before \"**Would reopen it.**\". No existing line changed.",
+    "now_says": "**Corrected 14 December 2026.** The line had been recorded on the old pin, for another cause. Both maintainers' reports have it for the new build serving a database without the table: [a-second.txt](trials/quiet/reports/a-second.txt) line 99 and [b-second.txt](trials/quiet/reports/b-second.txt) line 122. The blind review of pull request 3 found the mistake."
+   },
+   {
+    "decision": "R5e",
+    "file": "/home/user/work/pr3-fix/LOG.md",
+    "where": "Entry \"2026-12-14 · The error line explained, and one hosted failure that is not\": new paragraph right after the \"**Decided.**\" paragraph that says \"three sightings\". No existing line changed.",
+    "now_says": "**Corrected 14 December 2026.** Two of those sightings were of an abandoned request, the code reviewer's and the Lead's. The maintainer's was the same kind of line from another cause: a stream closed for a session the server had ended. No visitor had left. The blind review of pull request 3 found the mistake."
+   }
+  ],
+  "not_applied": [
+   {
+    "decision": "R3, the literal words \"it does not spread tabs when the server is back at once\"",
+    "why": "Written differently in board/PINS.md and in the new observations subsection, because the saved output after C2 shows a spread. after/storm0-after.txt: first reconnect of 12 tabs 0.270 to 0.488 s after the cut, spread 0.218 s. out/storm0-before.txt and out/storm0-head.txt: 0.128 s and 0.127 s. The page code now waits 250 to 500 ms first (watch_pins.html lines 138-140). The pages say the tabs still return within about a quarter of a second of each other, and give 0.218 s. One run of 12 tabs each."
+   },
+   {
+    "decision": "R5a",
+    "why": "No change, as decided. I read Tram at the pin with git show 7ecde694adb9: README.md line 9 (\"We're committed to first-class MySQL ... MySQL is still unsupported and outside the V1 requirements\"), DECISIONS.md D147 (\"Today Tram supports SQLite and PostgreSQL\", \"Tram does not yet connect to MySQL\"), VISION.md invariant 6 (\"Our long-term commitment is first-class MySQL\"), db/db.go lines 107-111 (any other URL returns \"expected a SQLite filename or PostgreSQL URL\"). NEXT.md question 6 and the LOG.md correction agree with these. What NEXT.md and LOG.md say about ef08e5aa4c76 was not checked; I may read Tram only at the pin."
+   },
+   {
+    "decision": "R2, board/PINS.md lines 91-98",
+    "why": "No change, as decided: C1 is in and the verifier's verdict on it is yes, so no new cost is stated there."
+   },
+   {
+    "decision": "R4, LOG.md lines 555-557",
+    "why": "Kept as decided. No change."
+   },
+   {
+    "decision": "R5c, NEXT.md \"Left to do on the branch\"",
+    "why": "It is inside \"In flight\", which the task forbids me to touch. It still says a blind review of the branch is left to do."
+   },
+   {
+    "decision": "R5d, the two version-read rows in trials/quiet/observations.md (\"After the code review's fixes\")",
+    "why": "Not in the task's list for that page. R5d is applied in the F6 row of the review page. The new observations subsection links the saved counts for both builds. The two old rows still cite no source."
+   },
+   {
+    "decision": "R5h, every place: LOG.md (after lines 522 and 536), trials/quiet/observations.md (the tenth-run quotation and the hosted-failure paragraph), trials/quiet/reviews/README.md (\"on the hosted check\"), BASELINES.md rows that cite the hosted check, findings/003-quiet-list.md Limits",
+    "why": "Not in the task's list for any page, and LOG.md is limited to R5e and R5f. It also needs facts I cannot see: which of rounds.log and wide-1 to wide-4.log are the \"six shorter runs\", and which hosted statements are the Lead's reading. Seen while checking: lead-runs/wide.log line 9 reads \"stream=false context=context canceled error=*errors.errorString context canceled\"; observations.md quotes it as \"error=context canceled\"."
+   },
+   {
+    "decision": "R5i in NEXT.md (\"In flight\", item 1) and in BASELINES.md (the Board row under Pins, and the row \"Tram source upgrades in a disposable copy\")",
+    "why": "NEXT.md: inside \"In flight\", forbidden, and the task limits NEXT.md to R5b and the known limits. BASELINES.md: the task lists R5g and what moved for that page, not R5i. R5i is applied in observations.md only."
+   },
+   {
+    "decision": "R6",
+    "why": "No change to existing text, as decided. The known difference (a handshake in flight at SIGTERM now gets an empty 200 where it got a 500) is recorded on no page. The fitting place is a section about the second review on the review page, which the task reserves for the Lead."
+   },
+   {
+    "decision": "ALSO IN THE RECORD (the fetch that moved origin/main of the local Tram clone during the review)",
+    "why": "Its two places are LOG.md, where I may add only the R5e and R5f lines, and the NEXT.md State bullet \"Tram moved again after the pin\", which is outside R5b and the known limits. Not disclosed on any page yet."
+   },
+   {
+    "decision": "Stale statements no decision in my scope covers (left as they are)",
+    "why": "LOG.md \"Would reopen it. The second blind review showing ... that a test passes with its fix undone\": report finding 5 shows that; C3 answers it; no entry says so. NEXT.md State: \"Board's code is as `477507a` left it\" and \"All are fixed\" will be stale once C1 to C4 are committed; \"both reviewers\" does not count this review. README.md line 38 and the review page's title say two blind reviews. findings/003-quiet-list.md Limits says \"Two blind reviewers\"; its item 2 says the socket code has \"the same reconnect delays Tram's element uses\", while Board's ceiling is now 8 to 16 s and Tram's script at the pin stops doubling at 4000 ms (app/assets/streams.js lines 3-5 and 50-52, read). BASELINES.md Board row names no change after `477507a`. C3, C4 and the new test TestPinStreamThatLeavesDuringASignalReadLogsNothing are described only in the new observations subsection, not in rows F3 or F6 of the review table."
+   },
+   {
+    "decision": "Not verified by me",
+    "why": "I ran no browser, no Go build or test and no timing run; every figure was read from a saved file. bin/test_check_handoff.py was not run. The links I added into trials/quiet/reviews/pr3/ resolve because that folder is on disk; it is untracked and must be committed with the pages or the check will fail on a clean clone. The command in the new BASELINES.md row was not run by me in that form; the saved run used absolute paths with PYTHONPATH set to the worktree root (after/run-chain.sh). The reviewer's two failing look-back tests and u10_test.go were not rerun after the code changes by anyone. That lead-runs/browser4.py is the script the Lead ran is the decision's statement; I saw only that code.txt line 53 names run/browser4.py and that the saved file counts the same two cases. Two saved files share their first four values: after/blocked-after.txt [0.05, 0.03, 0.09, 0.06, 0.06] and verify/v2-c1-blocked.txt [0.05, 0.03, 0.09, 0.06, 0.12]; their run logs give different times (06:19:56 and 07:25:05). No memory or notes tool and no GitHub tool was used; nothing here comes from memory. Nothing was committed; HEAD is still 96c4205. I started no process that outlives a command."
+   }
+  ],
+  "handoff_check": "Command, from /home/user/work/pr3-fix, after the last edit: python3 bin/check-handoff\nIt printed one line and exited 0:\nPASS 27 pages, 35 cited commits in history, 15 registered outside revisions, Tram pin 7ecde694adb9\nBefore any edit it printed the same line. The counts did not change, so my edits added no new commit name: the only hexadecimal names in added lines are 2c4ef8b, 477507a and c32db1f, all cited before. Nothing was reported, so nothing needed fixing. The check follows links to untracked files on disk; the new links into trials/quiet/reviews/pr3/ (report.txt, brief.txt, pagecount.py, zz_pr3_test.go, u10_test.go, out/, after/, verify/, lead-runs/browser4.py) depend on that untracked folder being committed. git status --short --ignored now lists eight modified .md files (BASELINES.md, LOG.md, NEXT.md, board/PINS.md, findings/003-quiet-list.md, findings/upstream.md, trials/quiet/observations.md, trials/quiet/reviews/README.md), the five board code and test files the fixer changed, and ?? trials/quiet/reviews/pr3/. pgrep -fc \"trials\\.\" printed 0 at the end.",
+  "numbers_used": [
+   {
+    "number": "60.0 s until the signal arrived at the real two-second pace; the line logged once",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/zz-slow.txt"
+   },
+   {
+    "number": "15 s without the rename reaching the tab, nothing logged (newest row deleted)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/zz-newest.txt"
+   },
+   {
+    "number": "45 s without the rename reaching the tab (old number passed before the look back)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/zz-own.txt"
+   },
+   {
+    "number": "102 and 119 controller error lines in 400 requests cut short, for GET /pins and GET /cards",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/zz-own.txt"
+   },
+   {
+    "number": "2 version reads per round, six rounds, return to the tab and own Unpin, Board 2c4ef8b",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/f6-before.txt"
+   },
+   {
+    "number": "1 version read per round, six rounds, at the reviewed head",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/f6-head.txt"
+   },
+   {
+    "number": "1 version read per round, six rounds, after the changes",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/f6-after.txt"
+   },
+   {
+    "number": "0.04 to 0.08 s, five rounds (return with every socket refused, Board 2c4ef8b)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/blocked-before.txt"
+   },
+   {
+    "number": "3.01 to 3.06 s, five rounds, also written as \"about 3 s\" (reviewed head)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/blocked-head.txt"
+   },
+   {
+    "number": "0.03 to 0.09 s, five rounds (after the changes)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/blocked-after.txt"
+   },
+   {
+    "number": "0.03 to 0.12 s with the changes, in the second agent's two runs",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/c1-blocked-with.txt and verify/v2-c1-blocked.txt"
+   },
+   {
+    "number": "3.02 to 3.07 s with the first change undone",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/c1-blocked-undone.txt"
+   },
+   {
+    "number": "3.05 to 3.08 s (tab whose socket had been live, export of the branch)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/refused-after-live-before.txt"
+   },
+   {
+    "number": "0.03 to 0.06 s (the same case after the changes)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/refused-after-live-after.txt"
+   },
+   {
+    "number": "7 sockets and 17 version reads in 20 s, each socket dropped after 0.3 s, Board 2c4ef8b",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/f9-drop-before.txt"
+   },
+   {
+    "number": "8 sockets and 19 version reads in 20 s, reviewed head",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/f9-drop-head.txt"
+   },
+   {
+    "number": "6 sockets and 15 version reads in 20 s, after the changes",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/f9-drop-after.txt"
+   },
+   {
+    "number": "7 sockets and 6 version reads in 20 s, each socket refused, Board 2c4ef8b",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/f9-refuse-before.txt"
+   },
+   {
+    "number": "8 sockets and 6 version reads in 20 s, refused, reviewed head",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/f9-refuse-head.txt"
+   },
+   {
+    "number": "6 sockets and 6 version reads in 20 s, refused, after the changes",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/f9-refuse-after.txt"
+   },
+   {
+    "number": "11 sockets in 40 s, longest wait 6.66 s, refused, reviewed head",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/f9-refuse-head-40.txt"
+   },
+   {
+    "number": "8 sockets in 40 s, two longest waits 13.82 and 10.98 s, refused, after the changes",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/f9-refuse-after-40.txt"
+   },
+   {
+    "number": "8 sockets in 40 s with the changes and 11 with the second change undone (second agent)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/c2-refuse40-with.txt, verify/v2-c2-refuse40.txt and verify/c2-refuse40-undone.txt"
+   },
+   {
+    "number": "0.126 s, 1.785 s, 1.045 s: spread of 12 tabs' first reconnects after a 1.5 s cut",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/storm15-before.txt, out/storm15-head.txt, after/storm15-after.txt"
+   },
+   {
+    "number": "0.128 s, 0.127 s, 0.218 s: spread with the line back at once; \"about a quarter of a second\" in PINS.md rests on the 0.218 s and on the 250 to 500 ms first wait in the page script",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/storm0-before.txt, out/storm0-head.txt, after/storm0-after.txt"
+   },
+   {
+    "number": "12 version reads begun within 100 ms of each other, on every build and both outages",
+    "from_file": "The six storm files above (each ends \"at most 12 starting within 100 ms of each other\")"
+   },
+   {
+    "number": "1.0 s from the second cancelled submission to the next socket, three rounds, export of the branch",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/resubmit-before.txt; second agent's undone copy: verify/c4-resubmit-undone.txt"
+   },
+   {
+    "number": "3.001 s, three rounds, after the changes",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/resubmit-after.txt; second agent: verify/c4-resubmit-with.txt and verify/v2-c4-resubmit.txt"
+   },
+   {
+    "number": "New relay test: failed 20 of 20 with the remaining guard taken out, passed 20 of 20 with it in place",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/verify/v2-gotests.log (lines v2-c3x-new and v2-work2-new); FAIL and PASS lines counted in verify/v2-c3x-new.txt and verify/v2-work2-new.txt"
+   },
+   {
+    "number": "Whole run after the changes: 1 list read, 1 session lookup, 30 relay reads and one look back per quiet tab-minute; 9 of 9 edits, slowest 1.98 s; signed out through the other process in 1.88 s; phase 18 of 18, slowest 2.07 s; \"Inside every budget run\"",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/measure-full.txt"
+   },
+   {
+    "number": "Deaf control outside observations 4, 7 and 8",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/deaf.txt"
+   },
+   {
+    "number": "Tram's element at the new pin: 7 and 7 sockets dropped, 7 refused (reviewer)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/flap-head.txt"
+   },
+   {
+    "number": "Tram's element at the old pin: 37 dropped, 7 refused (reviewer)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/flap-oldpin-03.txt and out/flap-oldpin-0.txt"
+   },
+   {
+    "number": "Tram's element at the new pin, later run: 6 sockets and 6 snapshots dropped",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/after/flap.txt"
+   },
+   {
+    "number": "The two log lines quoted in U10: controller error on \"GET /slow\": HTTP 500 and controller error on \"GET /broken\": HTTP 500, same at both pins",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/out/u10.txt and out/u10-oldpin.txt"
+   },
+   {
+    "number": "100 ms (the visitor who leaves, in U10)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reviews/pr3/u10_test.go line 97. Not under out/, after/ or verify/."
+   },
+   {
+    "number": "Line 99 and line 122 (the maintainers' reports that record the line on the old pin)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/reports/a-second.txt and /home/user/work/pr3-fix/trials/quiet/reports/b-second.txt. Not under out/, after/ or verify/."
+   },
+   {
+    "number": "First wait a quarter to half a second, doubling, 8 to 16 seconds at the ceiling",
+    "from_file": "/home/user/work/pr3-fix/board/app/views/pages/watch_pins.html lines 130-140 (the code and its comment). Seen in a run as waits of 13.82 and 10.98 s in after/f9-refuse-after-40.txt."
+   },
+   {
+    "number": "Carried over from text already on the pages, not from a saved output: 10 and 11 lines in 720 closes; the Lead's 6 refused; the removed flap row's 7 and 7 before and 7 after; 38 to 44 ms; the 0.01 to 0.02 s differences (worked out from the table's own cells: 1.97 to 1.95, 1.87 to 1.88, 1.96 to 1.94, 2.07 to 2.06 s)",
+    "from_file": "/home/user/work/pr3-fix/trials/quiet/observations.md as it stood, /home/user/work/pr3-fix/trials/quiet/reviews/code.txt line 38 (10 and 11 in two runs of 720), and the message of commit 2c4ef8b (6 when refused)"
+   }
+  ]
+ }
+}

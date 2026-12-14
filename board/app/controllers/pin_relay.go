@@ -102,7 +102,7 @@ func (r *pinRelay) pass(reading context.Context, ctx *app.Context) {
 		// short of its next read.
 		err := r.read(ctx)
 		// A read cut short by the end of the stream is no failure.
-		if reading.Err() != nil || ctx.Err() != nil {
+		if reading.Err() != nil {
 			return
 		}
 		// Say it once. Until a read works again, tabs on this process

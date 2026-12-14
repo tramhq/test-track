@@ -45,8 +45,9 @@ anything.
    refuses an empty snapshot, so each sent a dummy update.
 2. **Their own socket code.** `<tram-stream>` hands every message to
    Turbo and tells the page nothing. Each wrote about 80 lines with the
-   same reconnect delays Tram's element uses. The version Board runs
-   has 96.
+   same reconnect delays Tram's element uses. The version Board ran at
+   `c32db1f` had 96. Since pull request 3 Board's longest wait is 8 to
+   16 s, twice the element's.
 3. **An end to the stream when the login ends.** Sign-out, a sign-in
    that replaces a session and a password reset each signal the
    account. The stream looks its session up again before it speaks.
@@ -102,7 +103,8 @@ reads, decides and writes is.
 
 Board now owns about 450 lines and one table that exist only because of
 what Tram leaves out, and 143 more for a statement counter its tests
-use. The code review's fixes later brought the 450 to about 560.
+use. The code review's fixes later brought the 450 to about 560, and
+the answers to the review of the whole branch to about 570.
 Remove them when a newer Tram lets Board pass [the same run](../trials/quiet/README.md#run-it)
 without them.
 
@@ -124,11 +126,11 @@ Both maintainers were AI coding agents of the same kind, started by the
 Lead with no memory of the project. They chose the same query, the same
 table name and the same two seconds. Count their agreement as one
 strong case. The Lead, an agent of that kind too, wrote the plan and
-the measuring program and judged the result. Two blind reviewers,
+the measuring program and judged the result. Three blind reviewers,
 agents again, repeated the runs afterwards. No person has. Every figure
 is one run, or three for the quiet minute, in one container on 13 and
 14 December 2026 with SQLite and Chrome 158, and since then in the
-hosted check. There was no balancer and no HTTPS, and never more than
+hosted check, whose logs are read on the pull request and not kept. There was no balancer and no HTTPS, and never more than
 two processes.
 
 ## After the finding
@@ -144,7 +146,8 @@ agree, so the [ledger](upstream.md#requests) marks both verified. Tram
 offers nothing yet for the four things both maintainers built.
 [What was run](../trials/quiet/observations.md#public-tram-a-few-hours-later).
 
-**Two blind reviews corrected this page.** The first version said an
+**Two blind reviews corrected this page, and a third did again further
+down.** The first version said an
 edit arrived in under two seconds. Timed to land at the worst moment it
 takes 2.07 s. It said 48 crossed pairs. The program had not checked
 that they crossed, and some had not. It said no hosted check had run.
@@ -153,14 +156,29 @@ must fail. The reviews found nothing lost and nothing leaked in Board's
 code. They found nine small defects in it. [Every point and its answer](../trials/quiet/reviews/README.md).
 
 **The nine defects were answered in pull request 3**, after the pin
-move and apart from it. A relay now notices within about a minute when
-the signal numbers start again, as after a restore. That costs one
-more statement a minute on a process with a tab, so the 30 relay reads
-above are now 30 and one look back. A closed tab no longer leaves a
-server error in the log. Returning to the tab and the page's own Unpin
-read the version once where they read it twice. Every other number on
-this page came out the same on the new pin with the fixes.
+move and apart from it. A relay with nothing to relay now looks back
+about once a minute. That costs one more statement a minute on a
+process with a tab, so the 30 relay reads above are now 30 and one look
+back. It notices signal numbers that start again, as after a restore,
+only while the newest number is still below the one it had reached. If
+it does not notice, a signal numbered at or below that one is never
+relayed. So every process must restart after rows are deleted, as
+after a restore. A closed tab
+no longer leaves a server error in the log for `/pin-version`.
+`GET /pins` and `GET /cards` still log one when a visitor leaves
+mid-request, 102 and 119 times in 400 requests cut short in a
+reviewer's test. That is [request U10](upstream.md#requests). Returning
+to the tab and the page's own Unpin read the version once where they
+read it twice. Every other number on this page came out the same on
+the new pin with the fixes.
 [What changed and how it was shown](../trials/quiet/reviews/README.md#what-was-done-about-the-app-code).
+The blind reviewer of pull request 3 showed the two limits above. It
+also found two numbers this page does not carry that the fixes had
+moved. A tab whose socket cannot open showed a change about 3 s after
+the reader returned to it, where it had shown it at once. Board's page
+tried a failing socket 8 times in 20 s where it had tried 7. Both were
+changed in answer: the first shows at once again and the second is 6.
+[The counts](../trials/quiet/observations.md#after-the-blind-review-of-pull-request-3).
 
 Board `c32db1f`, from `3d5b09c` · Tram `48de5321250d` · Fizzy `64df0b6fdd34`
 

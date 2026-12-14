@@ -1,0 +1,275 @@
+What the two critics of the answers returned, as received
+14 December 2026. Keys: answers (the answers against the report and saved output),
+lead (the handoff as a fresh Lead would read it). A return is a claim by an agent.
+Their clone was made from the Lead's checkout, so it carried local branches the
+remote does not have, and the brief's list of remote branches was out of date.
+
+{
+ "answers": {
+  "gaps": [
+   {
+    "kind": "record contradicts code",
+    "where": "board/PINS.md:156-158; findings/003-quiet-list.md (\"After the finding\", the sentence after \"only while the newest number is still below the one it had reached\"); NEXT.md:61-63",
+    "saw": "PINS.md: \"A signal saved at or below that number is never relayed by that process.\" 003: \"A signal numbered at or below that one is never relayed.\" NEXT.md: \"One left running never relays a signal numbered at or below the highest it has read, and notices only while the newest number is still below that.\"",
+    "why_wrong": "Each says it with no condition. When the look back does notice, pin_relay.go:165-167 sets r.seen = 0 and the next read passes on every saved signal, including ones at or below the old number. pr3/out/zz-slow.txt shows exactly that: \"heard 88 bytes after 60.0 s\" for a rename numbered below the old number. Only README row F5 gets the condition right (\"Once the newest number has reached that one again ... never relayed\").",
+    "severity": "wrong detail",
+    "smallest_fix": "Begin each sentence with the condition: \"If it has not noticed, a signal ...\"."
+   },
+   {
+    "kind": "record contradicts code",
+    "where": "LOG.md:642-644 (entry \"The review of the whole branch is answered\"); NEXT.md:110-111; commit message of 672d8da",
+    "saw": "LOG: \"Four small code changes at `672d8da`. A second agent of another kind undid each alone in a copy and saw its count go back.\" NEXT: \"A second agent undid each code change alone in a copy and saw its count go back.\" 672d8da: \"Each change here was then undone alone in a copy by a second agent, and the count that shows it went back.\"",
+    "why_wrong": "The clause removal (C3) has no count that can move: with it undone, verify/c3-u3-*-v.txt show 20 of 20 PASS for both older tests. answers-returns.txt gives the verifier's verdict on C3 as \"holds\": \"in part\". reviews/README.md (How the answers were made) itself says \"Three held.\"",
+    "severity": "would mislead a fresh Lead",
+    "smallest_fix": "Say three of the four changes. The clause could not be shown either way, and the guard that stays now has a failing test (verify/v2-gotests.log)."
+   },
+   {
+    "kind": "claim without evidence",
+    "where": "trials/quiet/reviews/README.md, section \"The blind review of pull request 3\", paragraph \"What it found\"",
+    "saw": "\"It made each of the code review's fixes wrong on purpose and watched the proving test fail.\"",
+    "why_wrong": "report.txt B4: F6 was \"counted, see B6\", F7 was run by hand, F8 was \"the frame is 88 bytes\" and F9 was \"the code is as described\". No proving test was made to fail for any of these four. The report's finding 5 also shows one part of the F3 fix that no test proves.",
+    "severity": "wrong detail",
+    "smallest_fix": "\"It made the fixes of F1 to F5 wrong on purpose and watched their tests fail, all but one clause of F3.\""
+   },
+   {
+    "kind": "record contradicts code",
+    "where": "trials/quiet/reviews/README.md, row F6 of \"What was done about the app code\", Done cell",
+    "saw": "\"Submitting a form from the page stops its checks until the page leaves.\"",
+    "why_wrong": "watch_pins.html:191-199: the submit handler sets a `resume` timer that sets stopped = false and calls reconnect() after `quick` (3 s) when the page stays. after/resubmit-after.txt shows a socket 3.001 s after the second submission. The auditor flagged this sentence (answers-returns.txt, audit.other_stale) and it was left as it was.",
+    "severity": "wrong detail",
+    "smallest_fix": "\"Submitting a form stops its checks for three seconds. If the page is still there, it starts over. A second submission restarts that wait.\""
+   },
+   {
+    "kind": "stale sentence",
+    "where": "NEXT.md:86-88 (In flight)",
+    "saw": "\"The branch does three jobs in three commits, so that a changed number can be traced to one of them.\"",
+    "why_wrong": "Item 3 on the same page says \"The code at `672d8da`, the record in the commits after it\". git log shows 672d8da, 7851c63 and e1c14e5 for the third job, after 2c4ef8b and 477507a and several record commits.",
+    "severity": "wrong detail",
+    "smallest_fix": "\"three jobs, each with its own code commit\""
+   },
+   {
+    "kind": "other",
+    "where": "LOG.md, entry \"The review of the whole branch is answered\", paragraph \"What the entry before last said would reopen it, happened.\"",
+    "saw": "\"What the entry before last said would reopen it, happened. \\\"A test passes with its fix undone.\\\"\"",
+    "why_wrong": "The quoted words are in the entry \"The code review's nine points are answered\" (LOG.md:553-575). That entry is three entries before this one, with \"Two branches meet on one page\" and \"Tram moved again, read and not run\" in between. The entry before last is \"Two branches meet on one page\".",
+    "severity": "wrong detail",
+    "smallest_fix": "\"What the entry 'The code review's nine points are answered' said would reopen it, happened.\""
+   },
+   {
+    "kind": "number not in the cited file",
+    "where": "BASELINES.md:46, row \"Board's My pins page when its socket fails\", Last verified cell",
+    "saw": "\"... the changed code by an agent, and three of the counts again by a second agent.\"",
+    "why_wrong": "The saved output in verify/ holds four of this row's counts again: c2-drop03-with.txt (6 and 15 dropped), c2-refuse40-with.txt (8 in 40 s), c1-blocked-with.txt (blocked return) and f6-with.txt (one version read). A second verification repeated them (v2-c2-drop03, v2-c2-refuse40, v2-c1-blocked, v2-f6).",
+    "severity": "wording",
+    "smallest_fix": "\"four of the counts again by a second agent, and once more by a third\""
+   },
+   {
+    "kind": "pages contradict",
+    "where": "trials/quiet/reviews/README.md:19 and the 6d row (\"third blind reviewer\", \"The third reviewer's own program\") against README.md:77-78 and rows F5, F6, F9 (\"A second blind reviewer then read the whole branch\", \"The second blind reviewer showed ...\"); trials/quiet/observations.md heading \"After the second blind review\"; LOG.md:574",
+    "saw": "The reviewer of pull request 3 is called the third blind reviewer in some places and the second in others, on the same page.",
+    "why_wrong": "A reader of one page cannot tell whether \"second\" and \"third\" name the same review. The page title says three reviews.",
+    "severity": "wording",
+    "smallest_fix": "Call it \"the blind reviewer of pull request 3\" everywhere."
+   },
+   {
+    "kind": "unanswered point",
+    "where": "trials/quiet/reviews/README.md row 6h (\"Not saved, and said so where cited: ... every other hosted log\") against README.md paragraph after the F-table",
+    "saw": "\"After the fixes the whole quiet run ended inside every budget on the agent's machine and on the hosted check: 9 of 9 ...\" (the sentence report 6h named as reviews/README.md:91-92)",
+    "why_wrong": "The sentence still cites the hosted check with no note that its log is not saved, so the row's \"said so where cited\" is not true at the very place the reviewer named. findings/003-quiet-list.md Limits (\"and since then in the hosted check\") has no such note either. Only BASELINES.md defines the term.",
+    "severity": "wrong detail",
+    "smallest_fix": "Add \"(read on the checks page, log not kept)\" after \"the hosted check\" in that sentence and in 003's Limits, or link BASELINES' definition."
+   },
+   {
+    "kind": "stale sentence",
+    "where": "BASELINES.md:14, row Board",
+    "saw": "\"... and answers a code review's nine points at `477507a`. `git log -1 --format=%h -- board` names the latest.\"",
+    "why_wrong": "Board's code changed again at 672d8da, and the row does not name that commit. NEXT.md:22 names 672d8da. The auditor listed this row as stale (answers-returns.txt, write.not_applied: \"BASELINES.md Board row names no change after `477507a`\").",
+    "severity": "wording",
+    "smallest_fix": "Add \", and the four code points of the branch review at `672d8da`\"."
+   },
+   {
+    "kind": "stale sentence",
+    "where": "findings/003-quiet-list.md:46-49 (item 2)",
+    "saw": "\"Each wrote about 80 lines with the same reconnect delays Tram's element uses. The version Board runs has 96.\"",
+    "why_wrong": "Board's waits now run up to 8-16 s. Tram's element at the pin (app/assets/streams.js:3-4 and 50-52) stops doubling at maxRetry/2, so its longest wait is 4-8 s. reviews/README.md (\"Where the result differed\") and LOG.md say so. The auditor flagged this item and it was not changed. The line count \"96\" was set before 477507a and 672d8da changed the script by +26/-10 and +20/-9 lines.",
+    "severity": "wrong detail",
+    "smallest_fix": "Say that Board's version now waits up to twice as long as Tram's element, and recount its lines or drop the number."
+   },
+   {
+    "kind": "stale sentence",
+    "where": "findings/003-quiet-list.md:148",
+    "saw": "\"**Two blind reviews corrected this page.**\"",
+    "why_wrong": "The review of pull request 3 corrected this page too: the /pin-version narrowing, the look-back limits and the two moved numbers further down the same section. The Limits section of the same file now says \"Three blind reviewers\".",
+    "severity": "wording",
+    "smallest_fix": "\"Three blind reviews corrected this page.\""
+   },
+   {
+    "kind": "other",
+    "where": "trials/quiet/reviews/README.md, section \"The blind review of pull request 3\", \"What it found\" and rows 7b, 7c",
+    "saw": "\"Then it listed seven low points. All seven were accepted.\" Rows 7b and 7c: \"No change.\"",
+    "why_wrong": "Two of the three notes of point 7 were declined, with reasons. They were not accepted. LOG.md repeats \"All seven accepted.\"",
+    "severity": "wording",
+    "smallest_fix": "\"Five were acted on in full. Of point 7's three notes, one was fixed and two were kept with reasons.\""
+   },
+   {
+    "kind": "broken or wrong link",
+    "where": "trials/quiet/reviews/README.md row 6j, Shown by",
+    "saw": "\"[The table](../observations.md#after-the-second-blind-review)\" for \"The sentence now names every number that moved\"",
+    "why_wrong": "The reworded sentence (\"Board's code moved these numbers...\") is in observations.md section \"After the code review's fixes\" (#after-the-code-reviews-fixes), not in the linked section.",
+    "severity": "wording",
+    "smallest_fix": "Link #after-the-code-reviews-fixes."
+   },
+   {
+    "kind": "other",
+    "where": "trials/quiet/reviews/README.md row 6h, Shown by",
+    "saw": "\"[The observations](../observations.md#board-on-the-new-pin) link each file.\"",
+    "why_wrong": "That section links logging-copy.patch, rounds.log, wide-4.log, frozen/, teardown.py and the two board-job logs. It does not link wide.log, wide-1.log, wide-2.log or wide-3.log.",
+    "severity": "wording",
+    "smallest_fix": "\"link the files that hold each claim\", or link lead-runs/ for the whole runs."
+   },
+   {
+    "kind": "stale sentence",
+    "where": "trials/quiet/reviews/README.md:26-27 (\"What the reviews changed\")",
+    "saw": "\"Board's code lost no signal and leaked nothing in either review.\"",
+    "why_wrong": "The page now covers three reviews, and the third also found no lost signal.",
+    "severity": "wording",
+    "smallest_fix": "\"in any of the three reviews\""
+   }
+  ],
+  "checked_and_sound": [
+   "Coverage: findings 1-5, 6a-6j and 7a-7c each have a row in the new section. Each row either names a change or gives a reason. Exceptions are listed in gaps: 6h is incomplete; 'All seven accepted' does not fit 7b and 7c.",
+   "Row F5: 15 s and nothing logged (out/zz-newest.txt), 45 s (out/zz-own.txt), 60.0 s and the line logged once (out/zz-slow.txt). The constant of 30 reads is at pin_relay.go:22. The look back's test `last >= seen` matches 'below the highest one it has seen'.",
+   "Row F6 and point 2: 2/1 version reads and Unpin 2/1 (out/f6-before.txt, out/f6-head.txt, after/f6-after.txt). Blocked return: 0.04-0.08 (out/blocked-before), 3.01-3.06 (out/blocked-head), 0.03-0.09 (after/blocked-after), 3.02-3.07 (verify/c1-blocked-undone). Live-then-refused: 3.05-3.08 and 0.03-0.06 (after/refused-after-live-*). lead-runs/browser4.py exists.",
+   "Row F9 and point 3: dropped 7/17, 8/19, 6/15; refused 7, 8, 6 with 6 reads each; 40 s 11 and 8, with longest waits 13.82 and 10.98. Storm15 0.126/1.785/1.045 and storm0 0.128/0.127/0.218, with 12 tabs within 100 ms. All are printed in the cited files. The after-40 waits all lie in [schedule, 2x schedule]. In verify/c2-refuse40-undone.txt, 9 of 10 waits are below the schedule.",
+   "Point 4: 102 and 119 in out/zz-own.txt. out/u10.txt and out/u10-oldpin.txt show the /slow and /broken lines.",
+   "Point 5: the clause removed in 672d8da. `reading` comes from context.WithCancel(ctx) at pin_signals.go:37, so 'parent' is right. The new test fails 20/20 in after/repair-c3x-new-test.txt, gomaxprocs1 and busy4, and passes 20/20 in repair-work-*. The older tests pass 20/20 with the clause gone (verify/c3-work-*-v.txt). verify/v2-gotests.log matches.",
+   "Point 7a: 1.0 s before, 3.001 s after, 1.0 s undone (after/resubmit-*, verify/c4-resubmit-undone.txt). The code has clearTimeout(resume) at watch_pins.html:194.",
+   "Code against the pages: the wait is wait + random*wait, doubling and capped at 8000 (watch_pins.html:139-140), so 250-500 ms first and 8-16 s at the ceiling. The close checks when wasLive || owed (146). reconnect() sets owed (154), and check() clears it (86). Tram streams.js at the pin caps doubling at 4000, so its longest wait is 4-8 s.",
+   "observations.md 'After the second blind review': every table cell matches its linked file. Also checked: 0.03-0.12 s across c1-blocked-with and v2-c1-blocked, 8 vs 11 sockets, 3.001 vs 1.0 s, and the measure-full numbers 1.98 s, 2.07 s, 31 other statements, 1.88 s.",
+   "Line counts: git diff --numstat 2c4ef8b 477507a gives 130/17 for hand-written app lines, and 672d8da gives 21/10 (pin_relay.go 1/1, watch_pins.html 20/9). So 'about 570' agrees across 003, observations and NEXT.md.",
+   "BASELINES rows 42, 45 and 46: every number matches the saved files, except the 'three of the counts' noted in gaps. pagecount.py accepts f9/f6/blocked with --after, --watch and --rounds. verify/v2-board-checks.txt includes go test -race.",
+   "findings/upstream.md U10 row: two sightings plus the maintainer's other cause, matching the reports. 6f: a-second.txt:99 and b-second.txt:122 hold the line.",
+   "lead-runs: rounds.log has 6 rounds and wide-4.log holds the line with *errors.errorString, so 6 + 4 = tenth run. frozen/ has 20 new-*.log. Both board-job logs exist.",
+   "Every relative link in the new section and in rows F5, F6 and F9 resolves, and the markdown anchors exist. python3 bin/check-handoff: PASS 27 pages, 38 cited commits.",
+   "6a: d98e386 (05:03) comes after 340ce83 (04:57), and NEXT.md:235-240 now says MySQL is not yet supported."
+  ],
+  "could_not_check": [
+   "Whether the report reached the Lead after d98e386 (6a's 'before the report arrived'): only commit times are available.",
+   "Whether the 'before' and middle columns of the refused-after-live and resubmit rows really ran on an export of 477507a. The files only name /home/user/work/pr3-fix-scratch/before/board.",
+   "The '700 rounds' of lead-runs/teardown.py: its default is 300 rounds and no output is saved.",
+   "The '96' lines of Board's socket code in findings/003: no stated way to count them.",
+   "The hosted-check statements and the report being on the pull request (no GitHub access allowed).",
+   "Whether 'Deleting the newest row hands its number out again' holds for the pin_signals schema: the migration was not read."
+  ]
+ },
+ "lead": {
+  "gaps": [
+   {
+    "kind": "record contradicts code",
+    "where": "BASELINES.md:14 (Pins table, Board row)",
+    "saw": "\"The branch `pin/tram-head` then moves the pin at `2c4ef8b`, ... and answers a code review's nine points at `477507a`. `git log -1 --format=%h -- board` names the latest.\"",
+    "why_wrong": "Board's code was last changed at 672d8da, not 477507a. `git log -1 --format=%H -- board` returns 672d8da3ade4cd067cdc37afc26fb0eb99588aed48f24cb6ec3e9eeb1b58b1ec \"Answer the branch review in Board's page script and relay\". NEXT.md:22 gets this right (\"Board's code is as `672d8da` left it\"), so the Pins table names a commit that is out of date and disagrees with the handoff.",
+    "severity": "wrong detail",
+    "smallest_fix": "Add to the Board row: \"and answers the blind review of pull request 3 at `672d8da`\"."
+   },
+   {
+    "kind": "record contradicts code",
+    "where": "NEXT.md:121-127 (In flight, plan/next-trials)",
+    "saw": "\"holds drafts of the plans for the next two trials ... It is built on this branch. ... It becomes a pull request once this branch is on `main`.\"",
+    "why_wrong": "origin/plan/next-trials (b6d9a0d) branches from 340ce83. It does not contain d98e386, 7a752ea, 96c4205, 8f11beb, 672d8da, 7851c63 or e1c14e5. Its NEXT.md has no \"Tram moved again\" State bullet and still says \"Does Board run on MySQL? Tram now says MySQL is first class for new and inherited applications\". LOG.md:612-617 (d98e386) corrected that claim, and reviews README row 6a lists it as corrected. Nothing in the handoff says the plans branch must first take a merge from main, and that this merge will conflict on NEXT.md and LOG.md. A Lead who opens the plans PR as the handoff describes risks putting the corrected MySQL error back and dropping the Tram-moved bullet.",
+    "severity": "would mislead a fresh Lead",
+    "smallest_fix": "Say: \"It branches from `340ce83`, before the MySQL correction and the answers to the branch review. Merge main into it and keep main's MySQL wording and State before opening its pull request.\""
+   },
+   {
+    "kind": "record contradicts code",
+    "where": "NEXT.md:80-127 (In flight) compared with the branches given in the task and the clone's refs",
+    "saw": "In flight names only `pin/tram-head`, `plan/next-trials` and `trial/invite-plan`.",
+    "why_wrong": "The remote list given in the task also has `trial/quiet-list` and `vision/benchmarks`, and the handoff names neither (both are already in main: origin/trial/quiet-list ae16154 is an ancestor of origin/main). The clone's origin refs are a different set: fix/code-points (2c4ef8b), fix/pr3-review (7e7f964), main, pin/tram-head, plan/next-trials, trial/personal-pins (8360920), trial/quiet-list. No page mentions fix/pr3-review. Its commits 236c16c and 7e7f964 copy the subjects of 672d8da and 7851c63, carry the same timestamp (2026-12-14 07:56:36 +0000) and branch from 96c4205. Per benchmarks/reviews/README.md:29, fix/code-points \"was never on the remote\". Per LOG.md:300, \"The merge deleted the branch `trial/personal-pins`\". Yet this clone has both as origin refs.",
+    "severity": "would mislead a fresh Lead",
+    "smallest_fix": "In In flight, say which remote branches are merged history (trial/quiet-list, vision/benchmarks) and that fix/* are local leftovers. Record in the log that this review clone was again made from a local checkout."
+   },
+   {
+    "kind": "pages contradict",
+    "where": "benchmarks/reviews/README.md:29",
+    "saw": "\"`git ls-remote --heads origin` lists `main`, `pin/tram-head` and `vision/benchmarks`. Reviewer clones are made from the remote from now on.\"",
+    "why_wrong": "PR 2 had already merged by then (99a2919, 2026-12-14 03:54 UTC), and that list has no trial/quiet-list. The remote list given in the task does have trial/quiet-list. The promise that reviewer clones come from the remote is broken by this clone, which carries fix/code-points and lacks vision/benchmarks and trial/invite-plan.",
+    "severity": "wrong detail",
+    "smallest_fix": "Record when trial/quiet-list was deleted or recreated, or correct the listed output."
+   },
+   {
+    "kind": "pages contradict",
+    "where": "NEXT.md:110-111; LOG.md:643-644",
+    "saw": "NEXT: \"A second agent undid each code change alone in a copy and saw its count go back.\" LOG: \"A second agent of another kind undid each alone in a copy and saw its count go back.\"",
+    "why_wrong": "trials/quiet/reviews/README.md (section \"How the answers were made and checked\", the verifier bullet) says: \"It undid each change alone in a copy and ran the count that should move. Three held. For point 5 ... none did.\" A second fixer had to write the missing test afterwards. LOG.md:638-640 tells it correctly, so the summary sentences overstate.",
+    "severity": "wrong detail",
+    "smallest_fix": "\"Three of the four held at once. The fourth had no test until a second fixer wrote one, which fails without the guard.\""
+   },
+   {
+    "kind": "stale sentence",
+    "where": "NEXT.md:70-72 (State)",
+    "saw": "\"The Lead, both maintainers and all three reviewers were AI coding agents of one kind. An agent of a second kind tried to undo the answers to the third review.\"",
+    "why_wrong": "There were four blind reviewers: two on PR 2, one on PR 4 (benchmarks/reviews/README.md: \"A blind reviewer read it on 14 December 2026, an AI coding agent\") and one on PR 3. Per the reviews README, the second-kind agents were an auditor and a verifier doing mutation checks in copies. \"Tried to undo the answers\" reads as if someone attacked the branch.",
+    "severity": "wording",
+    "smallest_fix": "\"all four blind reviewers ... An auditor and a verifier of a second kind checked the answers to the third review; the verifier undid each code change in a copy.\""
+   },
+   {
+    "kind": "pages contradict",
+    "where": "trials/quiet/observations.md:729 (heading) and BASELINES.md:46 (link #after-the-second-blind-review)",
+    "saw": "\"### After the second blind review\" / \"A blind reviewer read the whole branch with Board's code as `477507a` left it.\"",
+    "why_wrong": "Every other page calls this review the third blind reviewer, or the blind review of pull request 3 (NEXT.md:54, reviews README:19 \"A third blind reviewer read pull request 3\", README.md:38 \"three blind reviewers\"). The same review is numbered differently on different pages.",
+    "severity": "wording",
+    "smallest_fix": "Rename the heading to \"After the blind review of pull request 3\" and update the links."
+   },
+   {
+    "kind": "stale sentence",
+    "where": "LOG.md:637",
+    "saw": "\"**What the entry before last said would reopen it, happened.** \\\"A test passes with its fix undone.\\\"\"",
+    "why_wrong": "The quoted reopen clause is at LOG.md:574-575, in the 553 entry \"The code review's nine points are answered\". That is three entries before 625, not the entry before last. The entry before last (577, \"Two branches meet on one page\") has no reopen clause.",
+    "severity": "wording",
+    "smallest_fix": "\"What the entry 'The code review's nine points are answered' said would reopen it, happened.\""
+   },
+   {
+    "kind": "stale sentence",
+    "where": "NEXT.md:152",
+    "saw": "\"The request, to be committed with the plan: \\\"I manage Night market ...\\\"\"",
+    "why_wrong": "The request is already committed on origin/plan/next-trials as trials/invite/request.md, with identical words. Read as written, the line tells a Lead to commit it again.",
+    "severity": "wording",
+    "smallest_fix": "\"The request, committed with the plan at trials/invite/request.md on plan/next-trials:\""
+   },
+   {
+    "kind": "pages contradict",
+    "where": "AGENTS.md:78, NEXT.md:83, LOG.md:296 versus git merge commits",
+    "saw": "\"On 14 December 2026 Drew approved the merge of pull request 1\"; \"Pull request 2 merged on 14 December 2026. So did pull request 4\"",
+    "why_wrong": "The merge commits carry 13 December dates in the committer's zone: 06a02b0 2026-12-13 18:39:40 -0700 (PR 1), 99a2919 2026-12-13 20:54:29 -0700 (PR 2), 9286c12 2026-12-13 21:57:17 -0700 (PR 4). In UTC these are 01:39, 03:54 and 04:57 on 14 December, which matches the pages. No page says that dates are UTC, while git log shows 13 December.",
+    "severity": "wording",
+    "smallest_fix": "State once (e.g. in AGENTS.md or LOG.md header) that dates are UTC."
+   },
+   {
+    "kind": "claim without evidence",
+    "where": "NEXT.md:114-116 (Left to do on the branch)",
+    "saw": "\"**Left to do on the branch:** the merge, once the hosted checks pass on its last commit. The report and the answers are on the pull request.\"",
+    "why_wrong": "Nothing in the repository records whether the hosted checks have run or passed on e1c14e5. Nothing records the Lead's merge reasoning, which AGENTS.md:58 requires in the pull request, or the PR description of what was run by hand (AGENTS.md:55). The only saved hosted logs are two Board job logs under trials/quiet/reviews/pr3/lead-runs/ from earlier commits. A fresh Lead cannot tell from the repository whether step 4 is complete.",
+    "severity": "wrong detail",
+    "smallest_fix": "Name the commit the checks last passed on, or say they have not yet run on e1c14e5."
+   }
+  ],
+  "checked_and_sound": [
+   "python3 bin/check-handoff (exit 0), last line: \"PASS 27 pages, 38 cited commits in history, 15 registered outside revisions, Tram pin 7ecde694adb9\". The BASELINES External revisions table has 15 rows.",
+   "(a) Done on the branch, per NEXT.md:91-112: pin moved at 2c4ef8b, nine code points at 477507a, branch review answered with code at 672d8da and the record after it. git log matches: 2c4ef8b, f952778, 280d3cf, 477507a, 59414dd, 9a45d2a, 340ce83 (merge of main after PR 4), d98e386, 7a752ea, 96c4205, 8f11beb, 672d8da, 7851c63, e1c14e5. The clone is not shallow.",
+   "(b) Left before merge, per NEXT.md:114: \"the merge, once the hosted checks pass on its last commit.\" Nothing else on the branch is listed as open.",
+   "(c) Next step, per NEXT.md:131-134: after the merge, put plan/next-trials on main through its own PR, then export the app. trials/invite/README.md exists on origin/plan/next-trials. board/go.mod:30 has `tool github.com/tramhq/tram/cmd/tram`. In Tram at 7ecde694adb9, cmd/tram/main.go handles `generate --check` (line 93) and `test` (line 175). The request text matches plan/next-trials:trials/invite/request.md word for word. \"Night market\" exists in board/internal/demo/cards.go:23. board/PINS.md:195 says \"There is no invitation screen\". Every Markdown anchor link in NEXT.md, README.md, BASELINES.md, findings/upstream.md, LOG.md and AGENTS.md resolves to a heading.",
+   "(d) `git log -1 --format=%H -- board` gives 672d8da3ade4..., which agrees with NEXT.md:22 (\"Board's code is as `672d8da` left it\"). It disagrees with BASELINES.md:14, which stops at 477507a (reported as a gap). board/db/migrate holds three migrations, as NEXT.md:24 says. The Tram pin is v0.0.0-20261214014847-7ecde694adb9 in board/go.mod:7 and BASELINES.md:12.",
+   "(e) Waiting on Drew, per NEXT.md:252: \"Send requests to Tram? U1, U2 and U5 to U10 are drafted and unsent.\" This matches the Status column of findings/upstream.md rows U1-U10 (U3 and U4 are answered and verified, U9 is answered in part and not sent). AGENTS.md:84-90 also lists VISION changes, contact, spending and releases as Drew's.",
+   "Seven points of the PR 3 review: report.txt numbers findings 1-7, and 6a-6j are the \"ten sentences\" of LOG.md:635. LOG.md:642 says four code changes, matching points 2, 3, 5 and 7a. The review is of 340ce83, matching LOG.md:627.",
+   "LOG entries are in date order. The U10 numbering confusion between LOG.md:498 and LOG.md:534-535 is explained in the later entry.",
+   "README.md: every link resolves (check-handoff passes). \"three blind reviewers\" (line 38) matches the quiet trial's review page title \"Three blind reviews of the quiet trial\". The nine fresh lists and the 19 requests a minute agree with BASELINES.md. Three findings exist under findings/, matching NEXT.md:17."
+  ],
+  "could_not_check": [
+   "Whether the hosted checks have passed on e1c14e5, and whether the PR 3 report and answers are actually posted on the pull request: no GitHub access.",
+   "The remote's real branch set. The clone's refs differ from the list in the task: trial/invite-plan and vision/benchmarks are absent locally, and fix/code-points, fix/pr3-review and trial/personal-pins are present. So I could not confirm NEXT.md:125-127, which says trial/invite-plan \"holds nothing else\" and is behind plan/next-trials.",
+   "The Tram facts that need more than `git show 7ecde694adb9:<path>`: ef08e5aa4c76 being 29 commits after the pin, the D144/D145/D149 contents, and the README-to-REFERENCE move.",
+   "All run results (counts, timings, Go and Chrome versions), because nothing could be run.",
+   "The ~570-line count in NEXT.md:31 and findings/003-quiet-list.md:105."
+  ]
+ }
+}
