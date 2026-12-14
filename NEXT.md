@@ -224,11 +224,10 @@ are built, and a second agent checked that build in a clone of its
 own. A last small build, two tests and four guide corrections, has
 been checked by the Lead alone. If the pull request is merged,
 nothing of it is left to do. If it is not, read its commits and its
-comments first. What stood between it and the merge when this was
-written: [the quiet run](trials/quiet/README.md#run-it) and the older
-replays on the final code, one at a time on a quiet machine, then the
-hosted checks on the final commit, then the block in [the Lead's
-instructions](AGENTS.md).
+comments first. [The quiet run](trials/quiet/README.md#run-it) and
+the older replays passed on the final code. What stood between it and
+the merge when this was written: the hosted checks on the final
+commit, then the block in [the Lead's instructions](AGENTS.md).
 
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
 It held the plans for the next two trials, written before either

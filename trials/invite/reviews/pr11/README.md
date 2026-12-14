@@ -234,6 +234,17 @@ in `board/README.md` says development accounts and deployed accounts
 are separate, which is why an account added to the built program sees
 none of the demo boards.
 
+**The quiet run and the older replays, by the Lead on the final
+code.** Late on 14 December 2026, with `main` taken in. [The quiet run](../../../quiet/README.md#run-it)
+ended "Inside every budget run": 1 list read in a quiet minute
+against a budget of 2, 9 of 9 edits through the other process shown
+within 6 s and the slowest after 1.96 s, 8 of 8 crossed pairs with
+every reader current, and 18 of 18 saves timed against the relay
+shown, the slowest after 2.07 s. The pins replay and the titles
+replay each ended with status 0. Two agents were at work on the same
+machine during the quiet run, on other tasks, so it was not a quiet
+machine. Load can only make a budget harder to meet.
+
 **What point 3 leaves open.** Nobody can start the built program on a
 fresh database and reach a board without writing SQL by hand. No user
 asked for a page that makes a board, so none is built here. A public
