@@ -21,7 +21,9 @@ such a save and see what they write.
   that Board owns.
 * Board's code is as `672d8da` left it. `477507a` answered a code
   review's nine points, and `672d8da` answered the four code points
-  of the review of the whole branch. It uses three SQLite migrations. Its pin is
+  of the review of the whole branch. Its guide, `board/PINS.md`, was
+  reworded once after that, so `git log -1 -- board` names a later
+  commit with the same code. It uses three SQLite migrations. Its pin is
   public Tram `7ecde694adb9` from the branch `pin/tram-head` on. An
   open My pins page waits on a WebSocket and reads again under its own
   login. A quiet tab costs 1 list read a minute
