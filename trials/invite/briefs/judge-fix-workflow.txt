@@ -3,9 +3,12 @@ checker, one after the other, so that nothing else ran beside a timed
 session. The second kind's name is replaced by <second kind>. An agent
 with no `model` runs as the kind the Lead's session runs as. The two
 briefs it points to are judge-fix.txt and verifier-2.txt in this
-folder, copied unchanged to /home/user/judge/briefs. `args.verify` is
-the first checker's return, reports/verifier.txt. `args.commands` is
-reports/judge-2-commands.txt.
+folder, copied unchanged to /home/user/judge/briefs. The other files
+it names there are copies too: checker-report.txt is
+../reports/verifier.txt, commands.txt is ../reports/judge-2-commands.txt,
+ledger-first.tsv is ../out/ledger.tsv as first committed, and
+out-first.sha256 lists the SHA-256 of every file under ../out as first
+committed.
 
 export const meta = {
   name: 'invite-judge-fix',
@@ -23,13 +26,13 @@ const FIX = { type: 'object', properties: {
   report: { type: 'string', description: 'Your whole report, items 1 to 8, as the brief asks' },
   rerun_commands: { type: 'string', description: 'Item 7 alone: the exact commands that run each whole session, each control, the two faulty copies and the measurement of point 6 again' },
 }, required: ['report', 'rerun_commands'] }
-const fix = await agent(lead('judge-fix.txt') + ' It is the one file you may read under /home/user/judge/briefs.\n\nThe checker\'s report, which the brief says is at its end, follows here.\n\n' + args.verify + '\n\nThe commands that run each session and control, as the earlier reviewers gave them, follow here.\n\n' + args.commands,
+const fix = await agent(lead('judge-fix.txt') + ' The checker\'s report, which the brief says is at its end, is the file ' + B + 'checker-report.txt. The commands that run each session and control, as the earlier reviewers gave them, are the file ' + B + 'commands.txt. Those three are the only files you may read under /home/user/judge/briefs.',
   { label: 'judge:fix', phase: 'Fix and rerun', schema: FIX })
 if (!fix) return { stopped: 'the fixing reviewer returned nothing' }
 log('The fixing reviewer returned ' + fix.report.length + ' characters')
 
 phase('Check the fixes')
-const check = await agent(lead('verifier-2.txt') + '\n\nThe first checker\'s report follows here.\n\n' + args.verify + '\n\nThe fixing reviewer\'s report follows here.\n\n' + fix.report + '\n\nThe fixing reviewer\'s commands follow here.\n\n' + fix.rerun_commands,
+const check = await agent(lead('verifier-2.txt') + ' The first checker\'s report, which the brief says is at its end, is the file ' + B + 'checker-report.txt. Beside the two files your brief names, that is the only other file you may read under /home/user/judge/briefs.\n\nThe fixing reviewer\'s report follows here.\n\n' + fix.report + '\n\nThe fixing reviewer\'s commands follow here.\n\n' + fix.rerun_commands,
   { label: 'verifier:2', phase: 'Check the fixes', model: '<second kind>' })
 
 return { fix: fix.report, rerun_commands: fix.rerun_commands, check }
