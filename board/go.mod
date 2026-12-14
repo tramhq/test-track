@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/coder/websocket v1.8.16
-	github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
+	github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9
 )
 
 require (

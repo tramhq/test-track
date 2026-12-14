@@ -16,6 +16,11 @@ import (
 // for one failed read before a tab has waited six.
 var pinRelayEvery = 2 * time.Second
 
+// pinRelayLooksBack is how many reads in a row that find nothing a relay
+// waits before it checks that the numbering has not gone back, as after a
+// restore. With the two-second period that is once a minute.
+const pinRelayLooksBack = 30
+
 // A pinRelay passes on the signals that other server processes saved.
 //
 // Tram's Broadcast reaches the streams of one process, and only a request
@@ -29,10 +34,19 @@ type pinRelay struct {
 	server string
 	// turn is held by the stream that is reading.
 	turn chan struct{}
+	// every is how often the reader reads.
+	every time.Duration
+	// idle counts the reads in a row that found nothing new. Only the
+	// stream holding the turn uses it.
+	idle int
 
 	mu      sync.Mutex
 	streams int
 	seen    int64 // the newest signal already passed on
+}
+
+func newPinRelay(every time.Duration) *pinRelay {
+	return &pinRelay{server: rand.Text(), turn: make(chan struct{}, 1), every: every}
 }
 
 // A server process opens one database and so has one relay. Tests open
@@ -44,7 +58,7 @@ func relayFor(ctx *app.Context) *pinRelay {
 	if relay, ok := pinRelays.Load(database); ok {
 		return relay.(*pinRelay)
 	}
-	relay, _ := pinRelays.LoadOrStore(database, &pinRelay{server: rand.Text(), turn: make(chan struct{}, 1)})
+	relay, _ := pinRelays.LoadOrStore(database, newPinRelay(pinRelayEvery))
 	return relay.(*pinRelay)
 }
 
@@ -80,13 +94,14 @@ func (r *pinRelay) pass(reading context.Context, ctx *app.Context) {
 	case <-reading.Done():
 		return
 	}
-	period := time.NewTicker(pinRelayEvery)
+	period := time.NewTicker(r.every)
 	defer period.Stop()
 	failing := false
 	for {
 		// Read at once. The stream before this one may have ended just
 		// short of its next read.
 		err := r.read(ctx)
+		// A read cut short by the end of the stream is no failure.
 		if reading.Err() != nil {
 			return
 		}
@@ -112,6 +127,10 @@ func (r *pinRelay) read(ctx *app.Context) error {
 	if err != nil {
 		return err
 	}
+	if len(signals) == 0 {
+		return r.lookBack(ctx, seen)
+	}
+	r.idle = 0
 	for _, signal := range signals {
 		seen = max(seen, signal.Seq)
 		if signal.Server != r.server {
@@ -120,6 +139,29 @@ func (r *pinRelay) read(ctx *app.Context) error {
 	}
 	r.mu.Lock()
 	r.seen = max(r.seen, seen)
+	r.mu.Unlock()
+	return nil
+}
+
+// lookBack runs after a read found nothing new. Now and then it checks that
+// the newest saved signal is not older than the newest one passed on. A
+// restored or emptied table numbers its signals again from below, and the
+// reads would find nothing until the numbers passed the old ones. Start
+// again from the beginning then. The next read passes on every saved
+// signal once, so each tab here whose account has one checks again.
+func (r *pinRelay) lookBack(ctx *app.Context, seen int64) error {
+	r.idle++
+	if r.idle < pinRelayLooksBack {
+		return nil
+	}
+	r.idle = 0
+	last, err := models.LastPinSignal(ctx)
+	if err != nil || last >= seen {
+		return err
+	}
+	log.Print("pins: the saved signals were numbered again from below, so this process starts over")
+	r.mu.Lock()
+	r.seen = 0
 	r.mu.Unlock()
 	return nil
 }

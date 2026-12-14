@@ -19,6 +19,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/board/app/controllers"
 	"example.com/board/app/models"
 	"example.com/board/db/setup"
 	"example.com/board/internal/demo"
@@ -108,10 +109,12 @@ type liveApp struct {
 	demo.Cards
 	context.Context
 	database *db.Database
-	url      string // the server most requests go through
-	other    string // a second server process on the same database
-	ran      tally  // the statements of the first process
-	otherRan tally  // and of the second
+	otherDB  *db.Database // the second process's own handle
+	file     string       // the database file every process opens
+	url      string       // the server most requests go through
+	other    string       // a second server process on the same database
+	ran      tally        // the statements of the first process
+	otherRan tally        // and of the second
 	mu       sync.Mutex
 	outbox   []mail.Message
 }
@@ -178,6 +181,7 @@ func newLiveApp(t *testing.T) (*liveApp, *person, *person) {
 	t.Helper()
 	a := &liveApp{Context: t.Context()}
 	file := filepath.Join(t.TempDir(), "board.sqlite3")
+	a.file = file
 	for _, server := range []struct {
 		url *string
 		ran *tally
@@ -187,6 +191,9 @@ func newLiveApp(t *testing.T) (*liveApp, *person, *person) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { database.Close() })
+		if a.database != nil {
+			a.otherDB = database
+		}
 		if a.database == nil {
 			a.database = database
 			if err := db.Apply(t.Context(), database); err != nil {
@@ -553,6 +560,10 @@ func TestQuietPinStreamsCostOneSmallReadEachPeriod(t *testing.T) {
 		ran, otherRan := a.ran.take(), a.otherRan.take()
 		reads := ran["signal read"]
 		delete(ran, "signal read")
+		// Now and then the reader checks that the numbering has not gone back.
+		if looks := ran["signal start"]; looks <= reads/controllers.PinRelayLooksBack+1 {
+			delete(ran, "signal start")
+		}
 		if len(ran) != 0 || len(otherRan) != 0 {
 			t.Errorf("%s: other statements %v, on the second process %v", when, ran, otherRan)
 		}

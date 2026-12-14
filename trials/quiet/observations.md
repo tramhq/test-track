@@ -551,6 +551,18 @@ reference app locks [turns on write-ahead logging](https://github.com/rails/rail
 read in source and not run. This is an open question in the
 [handoff](../../NEXT.md#open-questions), not a finding yet.
 
+**Corrected on 14 December 2026.** "Not found described" was too
+strong. The Lead read Tram again at `7ecde694adb9`. Decision D145
+says "A snapshot can also hold up a commit on SQLite" and "The busy
+timeout can still expire". The guide's section on reading before a
+write says "A waiting writer can still occupy the only connection". So
+Tram does name a reader holding up a writer and a request waiting
+behind another on one connection. What it does not
+give is the size: a reader of six seconds turns a one-statement save
+in another process into an error page after five, and an ordinary long
+read does it as well as a snapshot. Those are the two rows above, run
+on two small Tram apps and not on Board.
+
 **What the newer Tram offers for what Board built.** Read in its
 source, not run: nothing yet for a broadcast outside a request, a
 message with no content, ending a person's streams, carrying a
@@ -560,6 +572,234 @@ a migration. Requests U5 to U9 stand.
 One line stayed unexplained. `controller error on "GET /pin-version":
 HTTP 500` appeared once in a control run on the newer Tram and not in
 four repeats.
+
+## Board on the new pin
+
+Board's pin moved to Tram `7ecde694adb9` on 14 December 2026, on the
+branch `pin/tram-head`. The move is [`pin.patch`](tram-head/pin.patch)
+and both hunks of [`optional-not-forced.patch`](tram-head/optional-not-forced.patch).
+One is the setting that keeps Board's statement counter opening SQLite
+as Tram does. The other adds a line to `board/.gitattributes` for the
+new generated file. The message of `2c4ef8b` does not list that line
+and cannot change. No app behavior was changed in that commit, so a
+changed number below belongs to Tram. The Lead ran each check on the
+branch.
+
+| Check | Old pin | New pin |
+| --- | --- | --- |
+| [`crossed_test.go`](crossed_test.go), a read then a write through Tram's connections, pairs of 20 in which a save failed | 20 | 0 and 0 |
+| The same through connections opened the earlier way, the control | 20 | 20 and 20 |
+| `flap.py --app board --after 0.3`, sockets in 20 s | 37 | 7 and 7 |
+| `flap.py --app board --after 0`, every socket refused | 7 | 6 or 7 |
+| A quiet minute, one tab, three runs | 1 list read, 1 session lookup, 30 relay reads | the same |
+| Eight tabs | 8, 8 and 30 | the same |
+| Nine edits through the other process | 9 of 9, slowest 1.97 s | 9 of 9, slowest 1.97 s |
+| Signed out through the other process | list gone in 1.92 s | 1.87 s |
+| `crossed`, eight pairs of saves | 8 crossed, slowest reader 1.94 s | 8 crossed, at most 38 ms apart, slowest 1.96 s |
+| `phase`, 18 saves aimed just after a relay read | 18 shown, slowest 2.07 s | 18 shown, slowest 2.07 s |
+| Board's own checks: module verification, generation check, app tests, vet, the waiting-job test | pass | pass |
+
+Both faults of the third finding are gone on Board's own pin. Requests
+U3 and U4 in [the ledger](../../findings/upstream.md#requests) are
+verified. Nothing Board measures got slower or cost more statements.
+Board has no transaction that reads before it writes, so the lock
+change had nothing of Board's to wait on. [The probes](#public-tram-a-few-hours-later)
+show what it costs an app that has one.
+
+**Refused sockets are 6 or 7 at the new pin.** The Lead counted 6 on
+the branch. The blind reviewer of the branch counted 7 with the same
+command, at the new pin and at the old one ([new](reviews/pr3/out/flap-head.txt),
+[old](reviews/pr3/out/flap-oldpin-0.txt)). The message of `2c4ef8b` says
+6 and cannot change.
+
+**The test was turned around.** It used to pass while Tram's own
+connections failed. It now expects them not to, and keeps one shape
+that opens the file as the earlier Tram did. That shape must fail in
+every pair. Without it the test would pass just as well if it stopped
+crossing the two saves.
+
+**The rename was one rename.** The handoff written before this move
+called it the second upgrade to rename a generated name under
+hand-written code. That was wrong. Tram renamed its generated row
+readers once, on 13 December 2026. Board met that rename first in a
+[disposable upgrade](../titles/observations.md#rollback-has-two-parts),
+at `scanBoard`. It met it again here because a maintainer, working on
+the old pin after the rename was already public, wrote a new query
+with the old names `pin_signalColumns` and `scanPinSignal`. Nothing on
+the old pin could have told them. Tram's guide at the new pin names
+the new pair, `readPinSignalProjection` and `pin_signalProjection`
+here, as what a hand-written query should call. The old pair was in no
+guide. So this stays [friction F3](../../findings/upstream.md#friction-with-no-request-yet)
+and is not a request.
+
+**One error line, seen again.** `controller error on "GET /pin-version":
+HTTP 500` was printed once in the full run on the branch, as it was
+once in the agent's control run on the same Tram. No budget was missed
+either time. The line had been recorded on the old pin, for another
+cause. Both maintainers saw it when the new build served a database
+without the table ([A](reports/a-second.txt), line 99, and
+[B](reports/b-second.txt), line 122). Six shorter runs of a copy that
+logs the error did not show it.
+
+**Explained the same day.** The tenth run of that copy printed the
+line again, with the error beside it: `stream=false context=context
+canceled error=*errors.errorString context canceled`. It is the page's
+plain version check, not its socket. The copy is Board at `2c4ef8b`
+with [one log line added](reviews/pr3/lead-runs/logging-copy.patch).
+The [six shorter runs](reviews/pr3/lead-runs/rounds.log) came first,
+then four whole runs, and [the fourth](reviews/pr3/lead-runs/wide-4.log)
+holds the line. The first version of this paragraph left the error's
+type out of the quotation and saved none of these files. The run was closing its tabs. One tab closed
+while its `GET /pin-version` was in flight, the request's context was
+cancelled, the query returned `context canceled`, Board's controller
+returned that error and Tram logged it as HTTP 500. Nobody was served
+an error. Tram reports every error it does not recognise that way and
+[the code is the same](https://github.com/tramhq/tram/blob/7ecde694adb97a70bc272eeed1f4463cb93c98f6/app/http.go#L292-L318)
+on the old pin, so this is not something the move brought. It is the
+second sighting of an abandoned request. The code reviewer counted 10
+and 11 lines of `controller error on "GET /pin-version" after response
+started` in two runs of 720 ordinary closes. A maintainer saw that
+line from another cause, each time a stream closed for a session the
+server had ended. No visitor had left there. Board will stop returning
+the error on this path. The wider point is request U10 in [the ledger](../../findings/upstream.md#requests).
+
+**One hosted failure, not explained.** On the commit that moved the
+pin, the hosted delayed-titles replay stopped once in its `frozen`
+case with `Jules: no new list`. Jules's open list had changed as it
+should and the browser driver had recorded no request for it. The
+same job passed when run again on the same commit and on the next
+one. [Twenty local repeats](reviews/pr3/lead-runs/frozen/) of that
+case on two cores passed. The Lead read the driver's source and found
+a moment where it turns request interception off just as the page
+asks for its list, wrote [a small test of that moment alone](reviews/pr3/lead-runs/teardown.py),
+and lost no request in 700 rounds. That program's printed count was
+not saved. The hosted job's log is saved for [the run that failed](reviews/pr3/lead-runs/board-job-failed.log)
+and [the repeat that passed](reviews/pr3/lead-runs/board-job-passed.log). So the
+cause is not shown. A second failure would reopen it. The replay has
+no recorded failure on the old pin in about ten hosted runs.
+
+### After the code review's fixes
+
+The second job on the branch, at `477507a`, changed Board's code to
+answer [the code review's nine points](reviews/README.md#what-was-done-about-the-app-code).
+An AI coding agent made the change and ran the whole trial on its
+result. The Lead ran Board's checks and the browser count.
+
+| Check | Before the fixes, new pin | After |
+| --- | --- | --- |
+| A quiet minute, one tab | 1 list read, 1 session lookup, 30 relay reads | 1, 1, 30 and one look back at the newest signal number |
+| Nine edits through the other process | 9 of 9, slowest 1.97 s | 9 of 9, slowest 1.95 s |
+| Signed out through the other process | 1.87 s | 1.88 s |
+| `crossed`, eight pairs of saves | 8 crossed, at most 38 ms apart, slowest 1.96 s | 8 crossed, at most 44 ms apart, slowest 1.94 s |
+| `phase`, 18 saves | 18 shown, slowest 2.07 s | 18 shown, slowest 2.06 s |
+| The control with a deaf reader | outside observations 4, 7 and 8 | the same |
+| Board's own page with each socket dropped after 0.3 s, sockets and version reads in 20 s, counted later by the blind reviewer of the branch | 7 and 17 | 8 and 19 |
+| `controller error` lines in a full run | 1 | 0 |
+| Version reads when the tab comes back, six runs. Counted by the Lead with [the code reviewer's script](reviews/pr3/lead-runs/browser4.py), output not saved, and again by the blind reviewer of the branch: [before](reviews/pr3/out/f6-before.txt), [after](reviews/pr3/out/f6-head.txt) | 2 each time | 1 each time |
+| Version reads for the page's own Unpin, six runs, counted the same two ways | 2 each time | 1 each time |
+| Statements for a pin, unpin, rename, move or removal | 3 | 3 |
+| Board's checks, with the race detector on the app tests | pass | pass |
+
+Board's code moved these numbers. A quiet minute gained one look back.
+Version reads on a return to the tab and for the page's own Unpin went
+from 2 to 1. `controller error` lines in a full run went from 1 to 0.
+Board's page tried a dropping socket 8 times in 20 s where it had tried
+7, and read the version 19 times where it had read it 17. The blind
+reviewer of the branch found one more that this table never had. A tab
+whose socket cannot open showed a change 3.01 to 3.06 s after the
+reader returned to it, where it had shown it in 0.04 to 0.08 s. The
+times in the other rows moved by 0.01 to 0.02 s and the largest gap
+between two crossed saves from 38 to 44 ms, in one run each.
+Hand-written app lines outside generated files, tests and guides grew
+by 130 added and 17 removed, so the relay and its signal now cost
+Board about 560 lines where the finding counted about 450. The answers
+to the review of the whole branch added 21 and removed 10, which makes
+about 570.
+
+The row for a dropping socket first cited `flap.py`, which printed 7
+and 7 before and 7 after. That check loads `/cards` and counts Tram's
+own element. Board's page script has no part in it, so it could not
+show this change. The row now holds [the count on Board's own page](#after-the-blind-review-of-pull-request-3).
+
+Not checked at the time: the look back at its real pace, since its
+test shortens the wait, and how the random reconnect wait spreads many
+tabs. The blind reviewer of the branch ran each once, as the next
+section says. Any of it on PostgreSQL is still not checked.
+
+### After the blind review of pull request 3
+
+A blind reviewer read the whole branch with Board's code as `477507a`
+left it. Its [brief](reviews/pr3/brief.txt), its [report](reviews/pr3/report.txt)
+and [what its runs printed](reviews/pr3/out/) are saved. It wrote
+[pagecount.py](reviews/pr3/pagecount.py) to count what Board's own My
+pins page asks for, and ran it on Board `2c4ef8b` and on Board
+`477507a`. Board's page script and relay were then changed in answer.
+An AI coding agent made the changes and ran the same counts on the
+result, and [its output](reviews/pr3/after/) is saved. Each count is
+one run with SQLite and Chrome 158.
+
+| Board's own page | Before the code review's fixes, `2c4ef8b` | At the reviewed head, `477507a` | After the changes in answer |
+| --- | --- | --- | --- |
+| Return to the tab with a socket that opens, version reads in each of six rounds | [2](reviews/pr3/out/f6-before.txt) | [1](reviews/pr3/out/f6-head.txt) | [1](reviews/pr3/after/f6-after.txt) |
+| The page's own Unpin, version reads in each of six rounds | [2](reviews/pr3/out/f6-before.txt) | [1](reviews/pr3/out/f6-head.txt) | [1](reviews/pr3/after/f6-after.txt) |
+| Return to a hidden tab with every socket refused, time until a title saved meanwhile shows, five rounds | [0.04 to 0.08 s](reviews/pr3/out/blocked-before.txt) | [3.01 to 3.06 s](reviews/pr3/out/blocked-head.txt) | [0.03 to 0.09 s](reviews/pr3/after/blocked-after.txt) |
+| The same for a tab whose socket had been live before the line refused, five rounds | not run | [3.05 to 3.08 s](reviews/pr3/after/refused-after-live-before.txt) | [0.03 to 0.06 s](reviews/pr3/after/refused-after-live-after.txt) |
+| Each socket dropped after 0.3 s, sockets and version reads in 20 s | [7 and 17](reviews/pr3/out/f9-drop-before.txt) | [8 and 19](reviews/pr3/out/f9-drop-head.txt) | [6 and 15](reviews/pr3/after/f9-drop-after.txt) |
+| Each socket refused, sockets and version reads in 20 s | [7 and 6](reviews/pr3/out/f9-refuse-before.txt) | [8 and 6](reviews/pr3/out/f9-refuse-head.txt) | [6 and 6](reviews/pr3/after/f9-refuse-after.txt) |
+| Each socket refused, sockets in 40 s and the longest wait between two | not run | [11, 6.66 s](reviews/pr3/out/f9-refuse-head-40.txt) | [8, 13.82 s](reviews/pr3/after/f9-refuse-after-40.txt) |
+| Twelve tabs, line cut for 1.5 s, spread of their first reconnects after it came back | [0.126 s](reviews/pr3/out/storm15-before.txt) | [1.785 s](reviews/pr3/out/storm15-head.txt) | [1.045 s](reviews/pr3/after/storm15-after.txt) |
+| Twelve tabs, line back at once, spread of their first reconnects | [0.128 s](reviews/pr3/out/storm0-before.txt) | [0.127 s](reviews/pr3/out/storm0-head.txt) | [0.218 s](reviews/pr3/after/storm0-after.txt) |
+| Twelve tabs, version reads begun within 100 ms of each other when the line was cut, in both runs above | 12 | 12 | 12 |
+| Two cancelled submissions 2 s apart, time from the second to the page's next socket, three rounds | not run | [1.0 s](reviews/pr3/after/resubmit-before.txt) | [3.001 s](reviews/pr3/after/resubmit-after.txt) |
+
+Two rows are not the reviewer's. The agent counted the tab whose
+socket had been live, and the two submissions, with programs of its
+own: [refused_after_live.py](reviews/pr3/after/refused_after_live.py)
+and [resubmit.py](reviews/pr3/after/resubmit.py). For those rows the
+middle column is an export of the branch, where Board is as `477507a`
+left it.
+
+Three changes to the page script answer the review. First, when a
+socket opened on a return to the tab or to the network closes without
+opening, the page checks at once. Second, the reconnect wait is the
+earlier wait plus a random part of up to as much again. At the
+reviewed head it was drawn from half the earlier wait up to all of it,
+which is why a failing socket was tried sooner there. Third, a second
+form submission starts the three-second pause again. The random part
+spreads tabs when the line is away longer than the first waits. With
+the line back at once the 12 tabs still returned within 0.218 s of
+each other. Nothing spreads the version read each tab makes when its
+socket closes. A fourth change removed a clause in the relay that
+could decide nothing. A new test in Board's tests covers the guard
+that stays beside it: with that guard taken out it failed 20 times of
+20, and with it in place it passed 20 of 20 ([log](reviews/pr3/verify/v2-gotests.log)).
+
+After the changes the whole quiet run ended inside every budget, in
+one run by the agent ([output](reviews/pr3/after/measure-full.txt)). A
+quiet tab-minute was 1 list read, 1 session lookup, 30 relay reads and
+one look back. Nine of 9 edits through the other process showed, the
+slowest in 1.98 s, and 18 of 18 saves aimed just after a relay read,
+the slowest in 2.07 s. The control with a deaf reader ended outside
+observations 4, 7 and 8 ([output](reviews/pr3/after/deaf.txt)). A
+second agent then counted again in copies, with the changes and with
+one change undone at a time ([output](reviews/pr3/verify/)). The
+refused tab showed the title after 0.03 to 0.12 s with the changes and
+3.02 to 3.07 s without the first. The page made 8 sockets in 40 s with
+them and 11 without the second. Its next socket came 3.001 s after the
+second submission with them and 1.0 s without the third.
+
+The reviewer also ran the look back at the real two-second pace, in
+the app's test harness. The signal arrived after 60.0 s and the line
+was logged once ([output](reviews/pr3/out/zz-slow.txt)). Its [two tests](reviews/pr3/zz_pr3_test.go)
+of what the look back misses failed at the reviewed head. That limit
+was answered in the guide and not in code, and nobody ran the two
+tests again after the changes. [The review page](reviews/README.md#what-was-done-about-the-app-code)
+has them under F5.
+
+Not checked: more than 12 tabs or a second run of them, a real tab
+switch or a real loss of network, since the programs set the page's
+hidden state themselves, a socket that neither opens nor closes, the
+look back on a deployed server, and any of it on PostgreSQL.
 
 ## What each agent was given and what it reported
 

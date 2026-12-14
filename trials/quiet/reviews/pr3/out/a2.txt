@@ -1,0 +1,47 @@
+=== unchanged, branch head, run 1
+    crossed_test.go:148: write only, opened by Tram: a save failed in 0 of 20 pairs, errors map[]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 789µs, slowest 1ms
+    crossed_test.go:148: read then write, opened by Tram: a save failed in 0 of 20 pairs, errors map[]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 844µs, slowest 1ms
+    crossed_test.go:148: read then write, opened the earlier way: a save failed in 20 of 20 pairs, errors map[database is locked (5) (SQLITE_BUSY):20]. In 0 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 416µs, slowest 2ms
+--- PASS: TestCrossedSaves (13.28s)
+PASS
+ok  	command-line-arguments	13.283s
+exit status of go test for unchanged, branch head, run 1: 0
+=== unchanged, branch head, run 2
+    crossed_test.go:148: write only, opened by Tram: a save failed in 0 of 20 pairs, errors map[]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 844µs, slowest 1ms
+    crossed_test.go:148: read then write, opened by Tram: a save failed in 0 of 20 pairs, errors map[]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 883µs, slowest 1ms
+    crossed_test.go:148: read then write, opened the earlier way: a save failed in 20 of 20 pairs, errors map[database is locked (5) (SQLITE_BUSY):20]. In 0 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 397µs, slowest 2ms
+--- PASS: TestCrossedSaves (13.28s)
+PASS
+ok  	command-line-arguments	13.285s
+exit status of go test for unchanged, branch head, run 2: 0
+7:	github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
+=== the branch's test against Tram 48de5321250d
+    crossed_test.go:148: write only, opened by Tram: a save failed in 0 of 20 pairs, errors map[]. In 0 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 1.438ms, slowest 2ms
+    crossed_test.go:148: read then write, opened by Tram: a save failed in 20 of 20 pairs, errors map[database is locked (5) (SQLITE_BUSY):20]. In 0 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 325µs, slowest 2ms
+    crossed_test.go:157: read then write, opened by Tram: a save failed in 20 of 20 pairs, recorded behavior is fails=false, so 0. In 0 pairs one side wrote before the other was ready. Only a side that takes the write lock as it begins should do that
+    crossed_test.go:148: read then write, opened the earlier way: a save failed in 20 of 20 pairs, errors map[database is locked (5) (SQLITE_BUSY):20]. In 0 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 455µs, slowest 2ms
+--- FAIL: TestCrossedSaves (0.08s)
+FAIL
+FAIL	command-line-arguments	0.085s
+FAIL
+exit status of go test for the branch's test against Tram 48de5321250d: 0
+=== the control opened with _txlock=immediate
+    crossed_test.go:148: write only, opened by Tram: a save failed in 0 of 20 pairs, errors map[]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 795µs, slowest 1ms
+    crossed_test.go:148: read then write, opened by Tram: a save failed in 0 of 20 pairs, errors map[]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 810µs, slowest 1ms
+    crossed_test.go:148: read then write, opened the earlier way: a save failed in 0 of 20 pairs, errors map[]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 839µs, slowest 1ms
+    crossed_test.go:157: read then write, opened the earlier way: a save failed in 0 of 20 pairs, recorded behavior is fails=true, so 20. In 20 pairs one side wrote before the other was ready. Only a side that takes the write lock as it begins should do that
+--- FAIL: TestCrossedSaves (19.89s)
+FAIL
+FAIL	command-line-arguments	19.889s
+FAIL
+exit status of go test for the control opened with _txlock=immediate: 0
+=== no waiting for the other side (patience 0)
+    crossed_test.go:148: write only, opened by Tram: a save failed in 0 of 20 pairs, errors map[]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 362µs, slowest 1ms
+    crossed_test.go:148: read then write, opened by Tram: a save failed in 0 of 20 pairs, errors map[]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 359µs, slowest 1ms
+    crossed_test.go:148: read then write, opened the earlier way: a save failed in 19 of 20 pairs, errors map[database is locked (5) (SQLITE_BUSY):19]. In 20 pairs one side wrote before the other was ready. From the write to the end of a transaction: median 284µs, slowest 2ms
+    crossed_test.go:157: read then write, opened the earlier way: a save failed in 19 of 20 pairs, recorded behavior is fails=true, so 20. In 20 pairs one side wrote before the other was ready. Only a side that takes the write lock as it begins should do that
+--- FAIL: TestCrossedSaves (0.08s)
+FAIL
+FAIL	command-line-arguments	0.079s
+FAIL
+exit status of go test for no waiting for the other side (patience 0): 0

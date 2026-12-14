@@ -1,0 +1,11 @@
+--- /home/user/work/pr3-fix/board/app/controllers/pin_relay.go	2026-12-14 06:11:12.045190594 +0000
++++ /home/user/work/pr3-fix-scratch/repair/u3/board/app/controllers/pin_relay.go	2026-12-14 07:11:46.663461809 +0000
+@@ -102,7 +102,7 @@
+ 		// short of its next read.
+ 		err := r.read(ctx)
+ 		// A read cut short by the end of the stream is no failure.
+-		if reading.Err() != nil {
++		if reading.Err() != nil || ctx.Err() != nil {
+ 			return
+ 		}
+ 		// Say it once. Until a read works again, tabs on this process

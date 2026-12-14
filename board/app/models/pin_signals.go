@@ -60,6 +60,24 @@ func SignalCardPins(ctx db.Context, server string, cardID, from, to int64) ([]st
 	})
 }
 
+// CardPinAccounts lists the accounts SignalCardPins would signal, without
+// saving anything. Use it when that save fails.
+func CardPinAccounts(ctx db.Context, cardID, from, to int64) ([]string, error) {
+	rows, err := ctx.DB().QueryContext(ctx, `
+		SELECT DISTINCT m.account_id
+		FROM memberships m
+		JOIN pins p ON p.account_id = m.account_id AND p.card_id = $1
+		WHERE m.board_id IN ($2, $3)`, cardID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	return db.Collect(rows, func(row db.Scanner) (string, error) {
+		var accountID string
+		err := row.Scan(&accountID)
+		return accountID, err
+	})
+}
+
 // LastPinSignal returns the number of the newest signal, or zero.
 func LastPinSignal(ctx db.Context) (int64, error) {
 	var seq int64
@@ -70,9 +88,9 @@ func LastPinSignal(ctx db.Context) (int64, error) {
 // PinSignalsAfter lists the signals saved after that number, oldest first.
 func PinSignalsAfter(ctx db.Context, seq int64) ([]PinSignal, error) {
 	rows, err := ctx.DB().QueryContext(ctx,
-		`SELECT `+pin_signalColumns+` FROM pin_signals WHERE seq > $1 ORDER BY seq`, seq)
+		`SELECT `+pin_signalProjection+` FROM pin_signals WHERE seq > $1 ORDER BY seq`, seq)
 	if err != nil {
 		return nil, err
 	}
-	return db.Collect(rows, scanPinSignal)
+	return db.Collect(rows, readPinSignalProjection)
 }

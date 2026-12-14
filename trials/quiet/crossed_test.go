@@ -24,15 +24,17 @@ import (
 // begins keeps the other from beginning at all. The first side waits out
 // its patience, saves alone and the second follows.
 //
-// The test passes while the pinned Tram behaves as recorded in the quiet
-// trial's observations. If the second case stops failing on a newer Tram,
-// this test fails and the record needs a dated update. Then change fails
-// for that shape.
+// At Tram 48de5321250d the second shape failed in every pair. Tram then
+// changed db.Open to take the write lock as a transaction begins, and from
+// 7ecde694adb9 the test expects no failure through Tram's connections. The
+// third shape opens the file the way the earlier Tram did and must still
+// fail in every pair. If it stops failing, this test can no longer see the
+// fault and its first two shapes prove nothing.
 func TestCrossedSaves(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "crossed.sqlite3")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	var processes, immediate [2]*sql.DB
+	var processes, earlier [2]*sql.DB
 	for n := range processes {
 		database, err := db.Open(ctx, file)
 		if err != nil {
@@ -40,15 +42,15 @@ func TestCrossedSaves(t *testing.T) {
 		}
 		defer database.Close()
 		processes[n] = database.DB
-		// The same driver and settings, with one more: take the write lock
-		// when the transaction begins.
-		pool, err := sql.Open("sqlite", file+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate")
+		// The driver and settings of the earlier Tram. A transaction takes
+		// no lock until its first statement.
+		pool, err := sql.Open("sqlite", file+"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)")
 		if err != nil {
 			t.Fatal(err)
 		}
 		defer pool.Close()
 		pool.SetMaxOpenConns(1)
-		immediate[n] = pool
+		earlier[n] = pool
 	}
 	if _, err := processes[0].ExecContext(ctx, `CREATE TABLE cards (id INTEGER PRIMARY KEY, title TEXT NOT NULL)`); err != nil {
 		t.Fatal(err)
@@ -107,8 +109,8 @@ func TestCrossedSaves(t *testing.T) {
 		fails     bool
 	}{
 		{"write only, opened by Tram", processes, false, false},
-		{"read then write, opened by Tram", processes, true, true},
-		{"read then write, begun immediate", immediate, true, false},
+		{"read then write, opened by Tram", processes, true, false},
+		{"read then write, opened the earlier way", earlier, true, true},
 	}
 	for _, shape := range shapes {
 		var took []time.Duration
@@ -153,7 +155,7 @@ func TestCrossedSaves(t *testing.T) {
 		}
 		if failed != want {
 			t.Errorf("%s: a save failed in %d of %d pairs, recorded behavior is fails=%v, so %d. "+
-				"In %d pairs one side wrote before the other was ready. Only begun immediate should do that",
+				"In %d pairs one side wrote before the other was ready. Only a side that takes the write lock as it begins should do that",
 				shape.name, failed, rounds, shape.fails, want, alone)
 		}
 	}

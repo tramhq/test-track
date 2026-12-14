@@ -31,16 +31,20 @@ func watchPins(ctx *app.Context, opened auth.Session) error {
 	// between the relay's starting point and the tab's first check.
 	relay := relayFor(ctx)
 	if err := relay.join(ctx); err != nil {
-		return err
+		return ended(ctx, err)
 	}
 	defer relay.leave()
 	reading, stop := context.WithCancel(ctx)
 	defer stop()
 	open := false
+	var failed error // a session lookup that failed while the tab was still there
 	err := ctx.StreamUpdates(pinsTopic(opened.ID), func() ([]app.Update, error) {
 		// A socket can outlive its sign-in. Stop once that session ends.
 		session, err := auth.Current(ctx)
 		if err != nil {
+			if ctx.Err() == nil {
+				failed = err
+			}
 			return nil, err
 		}
 		if session.ID != opened.ID {
@@ -53,7 +57,14 @@ func watchPins(ctx *app.Context, opened auth.Session) error {
 		}
 		return []app.Update{{Target: pinsSignal}}, nil
 	})
-	if errors.Is(err, errSessionEnded) {
+	switch {
+	case failed != nil:
+		return failed
+	case errors.Is(err, errSessionEnded):
+		return nil
+	case err != nil && ctx.Err() != nil:
+		// The tab closed or its connection dropped, perhaps while a lookup
+		// or a write was in flight. That is how every stream ends.
 		return nil
 	}
 	return err
@@ -79,6 +90,11 @@ func signalPins(ctx *app.Context, accountID string) {
 // see it on either board.
 func signalCardPins(ctx *app.Context, cardID, from, to int64) {
 	accounts, err := models.SignalCardPins(ctx, relayFor(ctx).server, cardID, from, to)
+	if err != nil {
+		// Tell this process's tabs all the same, as signalPins does.
+		log.Printf("pins: the signals for card %d were not saved for the other server processes", cardID)
+		accounts, err = models.CardPinAccounts(ctx, cardID, from, to)
+	}
 	if err != nil {
 		log.Printf("pins: no live signal after a change to card %d", cardID)
 		return

@@ -5,6 +5,7 @@ package models
 import "github.com/tramhq/tram/db"
 
 type Pin struct {
+	_         struct{} // Use named fields. Migrations can change their order.
 	ID        int64
 	AccountID string
 	CardID    int64
@@ -17,12 +18,14 @@ type PinQuery struct {
 func (p Card) Pins() PinQuery { return PinQuery{cardID: p.ID} }
 
 type PinParams struct {
+	_         struct{} // Use named fields. Migrations can change their order.
 	AccountID string
 }
 
-const pinColumns = `"id", "account_id", "card_id"`
+// Use pinProjection with readPinProjection. SELECT * can return a different column order.
+const pinProjection = `"id", "account_id", "card_id"`
 
-func scanPin(row db.Scanner) (Pin, error) {
+func readPinProjection(row db.Scanner) (Pin, error) {
 	var p Pin
 	err := row.Scan(&p.ID, &p.AccountID, &p.CardID)
 	return p, err
@@ -35,20 +38,20 @@ func (q PinQuery) Create(ctx db.Context, params PinParams) (Pin, error) {
 	if err := db.ValidateText(params.AccountID); err != nil {
 		return Pin{}, err
 	}
-	return scanPin(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "pins" ("account_id", "card_id") VALUES ($1, $2) RETURNING `+pinColumns, params.AccountID, q.cardID))
+	return readPinProjection(ctx.DB().QueryRowContext(ctx,
+		`INSERT INTO "pins" ("account_id", "card_id") VALUES ($1, $2) RETURNING `+pinProjection, params.AccountID, q.cardID))
 }
 
 func (q PinQuery) Last(ctx db.Context) (Pin, error) {
-	return scanPin(ctx.DB().QueryRowContext(ctx,
-		`SELECT `+pinColumns+` FROM "pins" WHERE "card_id" = $1 ORDER BY id DESC LIMIT 1`, q.cardID))
+	return readPinProjection(ctx.DB().QueryRowContext(ctx,
+		`SELECT `+pinProjection+` FROM "pins" WHERE "card_id" = $1 ORDER BY id DESC LIMIT 1`, q.cardID))
 }
 
 func (q PinQuery) All(ctx db.Context) ([]Pin, error) {
 	rows, err := ctx.DB().QueryContext(ctx,
-		`SELECT `+pinColumns+` FROM "pins" WHERE "card_id" = $1 ORDER BY id`, q.cardID)
+		`SELECT `+pinProjection+` FROM "pins" WHERE "card_id" = $1 ORDER BY id`, q.cardID)
 	if err != nil {
 		return nil, err
 	}
-	return db.Collect(rows, scanPin)
+	return db.Collect(rows, readPinProjection)
 }

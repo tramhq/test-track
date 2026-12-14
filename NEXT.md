@@ -1,12 +1,13 @@
 # Next assignment · a save that reads before it writes
 
 **Can a Board maintainer add a rule that must read before it saves, and
-keep it correct on two server processes?** At Board's pin such a save
-[fails at once](trials/quiet/observations.md#a-transaction-that-reads-first-fails-at-once)
-when another process is writing. Tram changed that within hours of our
-finding. Two things come before the question can be asked fairly. Move
-Board to the Tram that holds the change, and answer what a reviewer
-found in Board's own code. Then give a maintainer a feature that needs
+keep it correct on two server processes?** On the Tram Board used
+until 14 December 2026 such a save [failed at once](trials/quiet/observations.md#a-transaction-that-reads-first-fails-at-once)
+when another process was writing. Tram changed that within hours of
+our finding, and Board's pin has moved to the Tram that holds the
+change. Board's own code has since answered what a reviewer found in
+it. What is left before the question can be asked is under
+[In flight](#in-flight). Then give a maintainer a feature that needs
 such a save and see what they write.
 
 [Lead instructions](AGENTS.md) · [Why we got here](LOG.md) · [Baselines](BASELINES.md) · [Asked of Tram](findings/upstream.md)
@@ -18,79 +19,130 @@ such a save and see what they write.
   checks the responses and the final screen independently. [The quiet list](findings/003-quiet-list.md)
   keeps My pins current across two processes with a signal and a relay
   that Board owns.
-* Board is `c32db1f`. It uses three SQLite migrations and public Tram
-  `48de5321250d`. An open My pins page waits on a WebSocket and reads
-  again under its own login. A quiet tab costs 1 list read a minute
+* Board's code is as `672d8da` left it. `477507a` answered a code
+  review's nine points, and `672d8da` answered the four code points
+  of the review of the whole branch. Its guide, `board/PINS.md`, was
+  reworded once after that, so `git log -1 -- board` names a later
+  commit with the same code. It uses three SQLite migrations. Its pin is
+  public Tram `7ecde694adb9` from the branch `pin/tram-head` on. An
+  open My pins page waits on a WebSocket and reads again under its own
+  login. A quiet tab costs 1 list read a minute
   where it cost 19. An edit through the other process shows in about
-  two seconds, 2.07 s at worst. Every earlier case still passes. Keep
-  the [rollback check](trials/titles/README.md#repeat-the-rollback).
-* Board carries about 450 lines and one table only because of what Tram
+  two seconds, 2.07 s at worst. [The same numbers](trials/quiet/observations.md#board-on-the-new-pin)
+  came out on the new pin. Keep the [rollback check](trials/titles/README.md#repeat-the-rollback).
+* Board carries about 570 lines and one table only because of what Tram
   leaves out. [Requests U5 to U8](findings/upstream.md#requests) say
-  what would let Board delete them. None has been sent.
+  what would let Board delete them. None has been sent. U10 is new: a
+  visitor who closes a tab mid-request is logged as a server error.
 * **Tram answered two requests that nobody sent.** Its team read the
   third finding in this public repository and changed both faults it
-  reported, U3 and U4, the same night. Disposable copies of Board on
-  Tram `7ecde694adb9` no longer show either fault. Board's pin has not
-  moved yet.
+  reported, U3 and U4, the same night. Board on its new pin shows
+  neither. Both are [verified in the ledger](findings/upstream.md#requests),
+  the first rows to run the whole course.
+* **Tram moved again after the pin.** Its public `main` was
+  `ef08e5aa4c76` when the Lead looked on 14 December 2026, 29 commits
+  on. All of this is read and none of it run. It answers part of U9
+  with a count of SQL calls for controller tests. Its guide moved from
+  `README.md` to `REFERENCE.md`. Its vision now says a team should be
+  able to run more copies of the same binary on a shared database, and
+  names requests, jobs and uploaded files as what may land on
+  different machines. It does not name live updates, which is what
+  Board met first. Tram's `app/` folder did not change, so U5 to U8
+  and U10 stand as written.
 * Two blind reviewers read the third trial on 14 December 2026. Their
   [reports and the Lead's answers](trials/quiet/reviews/README.md) are
-  with the trial. They found defects in the measuring program, which
-  are fixed, and nine small ones in Board's code, which are not yet.
+  with the trial. They found defects in the measuring program and nine
+  small ones in Board's code. All are fixed, the code ones on the
+  branch `pin/tram-head`. A third blind reviewer then read that whole
+  branch. It found nothing lost and nothing leaked, and seven low
+  points. [All seven are answered](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3)
+  on the branch.
 * Known limits of the quiet list: a change made by SQL with no request
   shows at the one-minute check. A crash between a change and its
-  signal waits for that check too. Nobody ran several processes on
+  signal waits for that check too. After rows are deleted from
+  `pin_signals`, as after a restore, every process must restart. One
+  left running notices only while the newest number is still below
+  the highest it has read. If it does not notice, it never relays a
+  signal numbered at or below that. What a server restart costs with many tabs was counted once,
+  with 12 tabs, and is otherwise unknown. Each tab reads the version
+  at the moment its socket closes, and nothing spreads those reads.
+  The reconnects that follow are spread only when the server is away
+  longer than the first waits. Nobody ran several processes on
   PostgreSQL, a balancer, HTTPS or a third process.
-* The Lead, both maintainers and both reviewers were AI coding agents
-  of one kind. No person has repeated a run.
+* The Lead, both maintainers and the four blind reviewers of pull
+  requests 2, 3 and 4 were AI coding agents of one kind. An auditor
+  and a verifier of a second kind checked the answers to the review
+  of pull request 3. No person has repeated a run.
 * **The vision gained a question on 14 December 2026**, from Drew:
   [how far can one binary and a database take us?](VISION.md#how-far-can-one-binary-and-a-database-take-us)
   [benchmarks/](benchmarks/README.md) holds the method and a proposed
-  first trial. Nothing there has run. The pin move and the invitation
-  trial stay first. The open questions below on the slow read, on
-  PostgreSQL and on several copies are where it lands.
+  first trial. Nothing there has run. The pin move is done. The
+  invitation trial still comes first. The open questions below on the
+  slow read, on PostgreSQL and on several copies are where it lands.
 
 ## In flight
 
-**Pull request 2 merged on 14 December 2026.** Two branches are in
-flight. `vision/benchmarks` is pull request 4 and brought this
-paragraph, the vision's new section and [the comparisons page](benchmarks/README.md).
-If you are reading this on `main`, it has merged. `pin/tram-head` is
-pull request 3. It carries a newer copy of this page. If the two
-disagree, that branch is right about the pin move and this one about
-the vision. Whichever merges second takes a merge from `main` and
-settles both by hand.
+**The branch `pin/tram-head` is the work in flight, as pull request 3.**
+Pull request 2 merged on 14 December 2026. So did pull request 4,
+which brought the vision's new section and [the comparisons page](benchmarks/README.md).
+This branch then took a merge from `main`, and the two copies of this
+page were settled by hand. The branch does three jobs, each with a
+code commit of its own, so that a changed number can be traced to one
+of them. If you are reading
+this on `main`, all three are done and the branch is history. If you find
+it open, finish what is listed below and merge it [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
 
-**The branch `pin/tram-head`.** It does two jobs in two commits, so
-that a changed number can be traced to one of them.
+1. **Board's pin moved to Tram `7ecde694adb9`. Done at `2c4ef8b`.**
+   Regeneration, two renamed names in
+   `board/app/models/pin_signals.go`, one setting in the statement
+   counter and one line in `board/.gitattributes` for the new
+   generated file. [What was run there](trials/quiet/observations.md#board-on-the-new-pin)
+   is recorded: both faults are gone, nothing else moved.
+   [`crossed_test.go`](trials/quiet/crossed_test.go) now expects no
+   failure through Tram's connections and keeps a control that must
+   fail.
+2. **The code reviewer's nine points are answered in Board. Done at
+   `477507a`.** [What was done and how each was shown](trials/quiet/reviews/README.md#what-was-done-about-the-app-code).
+   The reviewer's four tests are in Board's own tests. The quiet run
+   and the older replays passed afterwards.
 
-1. **Move Board's pin to Tram `7ecde694adb9`.** A disposable copy
-   showed what it takes. `go tool tram generate` rewrites the generated
-   models. Then `board/app/models/pin_signals.go` no longer builds,
-   because the upgrade renamed two generated helpers it uses:
-   `pin_signalColumns` is now `pin_signalProjection` and
-   `scanPinSignal` is now `readPinSignalProjection`. That is the second
-   upgrade to rename a generated name under hand-written code. The
-   first is [friction F3](findings/upstream.md#friction-with-no-request-yet),
-   and a second case promotes it to a request. Then set the expected
-   results in [`crossed_test.go`](trials/quiet/crossed_test.go) for the
-   new Tram, keep a case that opens SQLite the earlier way and must
-   still fail, repeat [the quiet run](trials/quiet/README.md#run-it)
-   and `flap.py`, and mark U3 and U4 verified in the
-   [ledger](findings/upstream.md#requests) if they pass.
-2. **Answer the code reviewer's nine points in Board.** They are listed
-   with the Lead's answer to each in [the review folder](trials/quiet/reviews/README.md#the-app-code).
-   The reviewer's [four tests](trials/quiet/reviews/code-tests/) prove
-   the points and belong in Board's own tests once they pass.
+3. **A blind reviewer read the whole branch and its seven points are
+   answered. The code at `672d8da`, the record in the commits after
+   it.** [The report](trials/quiet/reviews/pr3/report.txt) found
+   nothing lost, nothing leaked and no run outside a budget.
+   [Every point and its answer](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3).
+   A second agent undid each code change alone in a copy. For three
+   the count went back. The fourth removed a clause that decides
+   nothing, and the guard beside it now has a test that fails without
+   it. The quiet run and the older replays passed afterwards.
+
+**Left to do on the branch:** read pull request 3. If its last
+comment is the reviewer's report alone, post the answers from
+[the reviews page](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3)
+under it. Then merge once the hosted checks pass on the branch's last
+commit. This page cannot know whether they have.
 
 The branch is on the remote. Nothing irreplaceable lives outside the
 repository.
 
+**The branch `plan/next-trials`** holds drafts of the plans for the
+next two trials: an invitation link, and a backup of Board while
+people work. It left this branch at `340ce83`, before the answers to
+the review above and before the handoff's sentence on MySQL was
+corrected. A blind reviewer read both plans on 14 December 2026. Once
+this branch is on `main`, merge `main` into it and settle this page
+and the log by hand, keeping what `main` says wherever the two
+differ about anything but the plans. Then it becomes a pull request. No trial has started. The remote also has
+`trial/invite-plan`, the same branch under its first name and behind
+it. It holds nothing else. The Lead's session could not delete it.
+
 ## Next step
 
-After `pin/tram-head` is on `main`, write the plan and its budgets in
-`trials/invite/README.md` and get it onto `main` before any maintainer
-starts. Then export the app as it stands. Run from the root using Go
-1.26 or 1.27. Keep the Git history here.
+After `pin/tram-head` is on `main`, get the plans on `plan/next-trials`
+onto `main` through their own pull request before any maintainer
+starts. The invitation plan is `trials/invite/README.md` there. Then
+export the app as it stands. Run from the root using Go 1.26 or 1.27.
+Keep the Git history here.
 
 ```sh
 (
@@ -107,7 +159,8 @@ starts. Then export the app as it stands. Run from the root using Go
 )
 ```
 
-The request, to be committed with the plan: "I manage Night market and
+The request, committed on `plan/next-trials` as
+`trials/invite/request.md`: "I manage Night market and
 three new people start on Monday. Today I have no way to let them in.
 Give me a link I can send them. Whoever opens it while signed in joins
 the board. It should stop working once the number of people I chose
@@ -135,7 +188,7 @@ Decide these before reading an attempt.
   at the same moment through both processes. Exactly one may join.
   Neither may see an error page. Release the two requests together
   from a program. Clicks in a browser cross only sometimes, and the
-  quiet trial [was misled by that once](trials/quiet/observations.md#a-stall-that-belonged-to-the-measuring-program).
+  quiet trial [was misled by that once](trials/quiet/observations.md#two-saves-at-the-same-moment).
   Print how far apart the two saves ran and count only the pairs that
   crossed.
 * A new member is a new way to gain access. An open My pins list hears
@@ -160,50 +213,54 @@ Decide these before reading an attempt.
 Ordered by the decision each could change. Reorder with a [log](LOG.md)
 entry.
 
-1. **Does Tram's own fix hold for Board?** `pin/tram-head`, above. It
-   decides whether U3 and U4 are verified or reopened.
-2. **The save that reads first**, above. It decides whether Tram's
+1. **The save that reads first**, above. It decides whether Tram's
    change is enough for a feature a maintainer writes unprompted, and
    whether its guide leads them to it.
-3. **What does one slow read do to everyone else on SQLite?** Tram
+2. **What does one slow read do to everyone else on SQLite?** Tram
    keeps SQLite's rollback journal. The Rails that the reference app
    locks turns on write-ahead logging, read in its source and not run.
    In [probes](trials/quiet/observations.md#public-tram-a-few-hours-later)
    on two small Tram apps at `7ecde694adb9`, a read held open for six
    seconds in one process made a save in the other fail after five
-   with an error page. Tram's guide
+   with an error page. Tram's log says a snapshot can hold up a commit
+   and that the wait can run out. It gives no size. Tram's guide
    tells an adopter to back up a running database with `VACUUM INTO`,
    which is a long read. Tram's decision log asks for a full
    application comparison before it changes the journal mode. A trial
    that backs up Board while people save would be that comparison.
-4. **Does PostgreSQL change any verdict?** Every browser trial ran on
+3. **Does PostgreSQL change any verdict?** Every browser trial ran on
    SQLite. Both maintainers said the relay's numbering could skip a
    signal there. The app tests passed on PostgreSQL 16 and 17 with one
    process. Nobody ran two.
-5. **Does the relay hold with three processes, a balancer and HTTPS?**
+4. **Does the relay hold with three processes, a balancer and HTTPS?**
    Each process was reached on its own port. [Compare one copy with
    several](benchmarks/README.md#start-with-my-pins) after the PostgreSQL
    check above. How much more work can they finish at the same standard
    of service? What does Board have to own?
-6. **What can an adopter pin?** Every upgrade so far moved between
-   untagged Tram commits made hours apart, and two of them renamed
-   generated names that hand-written code used. Repeat the saved-state
-   upgrade when Tram publishes a release candidate.
-7. **Does Board run on MySQL?** Tram now says MySQL is first class for
-   new and inherited applications. The reference app ships a MySQL
-   configuration. Board has never run on it.
-8. **Can pins move from Fizzy to Board and back?** The vision asks for a
+5. **What can an adopter pin?** Every upgrade so far moved between
+   untagged Tram commits made hours apart. One of them renamed
+   generated names, and that one rename stopped Board's build twice,
+   the second time under code a maintainer wrote on the old pin after
+   the rename was public. Repeat the saved-state upgrade when Tram
+   publishes a release candidate.
+6. **Does Board run on MySQL?** Not yet, by reading. Tram's vision
+   makes first-class MySQL a long-term commitment and its decision D147
+   says "Today Tram supports SQLite and PostgreSQL". At the pin
+   `db.Open` refuses any URL that is not PostgreSQL. At `ef08e5aa4c76`
+   it answers "MySQL is not yet supported." The reference app ships a
+   MySQL configuration. Ask again when Tram opens a MySQL URL.
+7. **Can pins move from Fizzy to Board and back?** The vision asks for a
    reversible handoff from Rails with accepted writes intact. Needs a
    machine with Ruby 4.0.10.
-9. **Would a person inherit as these agents did?** Every maintainer so
+8. **Would a person inherit as these agents did?** Every maintainer so
    far whose kind is recorded was an AI coding agent. Try one handoff
    to a person.
-10. **Which pins should survive a round trip?** A product choice for
-    Board, parked. It gives Tram nothing to change.
+9. **Which pins should survive a round trip?** A product choice for
+   Board, parked. It gives Tram nothing to change.
 
 ## Waiting on Drew
 
-* **Send requests to Tram?** [U1, U2 and U5 to U9](findings/upstream.md#requests)
+* **Send requests to Tram?** [U1, U2 and U5 to U10](findings/upstream.md#requests)
   are drafted and unsent. The Lead may not contact the Tram team. The
   Tram team reads this public record and acted on U3 and U4 without
   being asked, so sending may add little. U7 concerns what a signed-out

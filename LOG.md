@@ -1,7 +1,7 @@
 # Lead's log
 
-Append-only, oldest first. Add one dated entry for each decision, handoff
-or correction. Say what was decided, why, what was rejected and what
+Append-only, oldest first. Dates are UTC, so `git log` can show the day
+before. Add one dated entry for each decision, handoff or correction. Say what was decided, why, what was rejected and what
 would reopen it. [NEXT.md](NEXT.md) holds the current state. This file
 holds how we got there. Fix an earlier entry by adding a new one.
 
@@ -466,3 +466,239 @@ And the check of the command was the Lead's own, on `main` at
 review also changed the comparisons page in five places, each adding a
 guard: freshness across copies now rules out a capacity claim, since a
 copy that tells only its own readers would otherwise look faster.
+
+## 2026-12-14 · Board's pin moves to the Tram that answered
+
+**Decided.** Board's pin moves from Tram `48de5321250d` to
+`7ecde694adb9`, on the branch `pin/tram-head`, in a commit that changes
+nothing else about the app. That Tram holds both changes made in
+answer to the third finding. An agent and a blind reviewer had each
+run it in disposable copies first, as [the baselines](BASELINES.md#pins)
+ask. The next trial asks what a maintainer writes when a save must
+read first. On the old pin it could only find the fault again.
+
+**Rejected.** Staying on the old pin until Tram tags a release. Tram
+has no tags, and Board would then test a Tram nobody will adopt.
+Moving to the newest public commit instead. Nobody has run it.
+
+**Verified.** Requests U3 and U4, on Board's own pin and with our own
+reproductions. [The numbers](trials/quiet/observations.md#board-on-the-new-pin)
+for everything else came out the same. `crossed_test.go` was turned
+around. It expects no failure through Tram's connections and keeps a
+control that opens SQLite the earlier way and must fail in every pair.
+
+**Corrected.** The handoff on `main` says this move met the second
+upgrade to rename a generated name under hand-written code, and that
+a second case makes friction F3 a request. The Lead wrote that without
+dating the two renames. Tram's history shows one rename, made on
+13 December 2026. Board met it twice, the second time under code a
+maintainer wrote on the old pin with the old names. Tram's guide at
+the new pin names the new pair as what a hand-written query should
+call. One rename met twice is not a second case. F3 stays friction and
+no request U10 exists.
+
+**Not explained yet.** `controller error on "GET /pin-version": HTTP
+500` appeared once more, in the Lead's full quiet run on the branch.
+An agent had seen it once on the same Tram. Nobody has recorded it on
+the old pin. Nothing the run measures failed. A copy of Board that
+logs the error is being run until it shows. The likeliest cause, read
+in Board's code and not shown: a tab that leaves while its socket is
+still opening cancels the relay's first read. That would be the code
+reviewer's third point and not Tram's.
+
+**Would reopen it.** A Tram on which either of the first two shapes of
+`crossed_test.go` fails, or the control stops failing. The logging
+copy showing that the error line comes from Tram.
+
+## 2026-12-14 · The error line explained, and one hosted failure that is not
+
+**Learned.** The unexplained `HTTP 500` line of the entry above is a
+tab that closed while its plain version check was in flight. A copy of
+Board that logs the error printed `context canceled` beside it on its
+tenth run. The Lead's guess in that entry, the socket's handshake, was
+wrong about the path and right about the kind. Tram logs every error
+it does not recognise as a server error, and it does so on the old pin
+as well. [The observations](trials/quiet/observations.md#board-on-the-new-pin)
+have the detail.
+
+**Decided.** Board stops returning that error on `/pin-version`, with
+the code reviewer's third point. The wider cost goes to the ledger as
+request U10: an operator cannot tell a visitor who left from a
+database that failed. It had three sightings from three sources before
+it was written down. The entry above says no request U10 exists. It
+meant the rename. The number now belongs to this request.
+
+**Not explained.** The hosted delayed-titles replay failed once on the
+commit that moved the pin and passed when run again on the same
+commit. The Lead could not reproduce it in twenty local runs, formed a
+guess about the browser driver from its source and could not show the
+guess in 700 rounds of a test written for it. The instrument is left
+as it is. Changing it on a guess would hide the next failure.
+
+**Would reopen it.** A second `no new list` on any run. An error line
+that still appears after Board's change.
+
+## 2026-12-14 · The code review's nine points are answered
+
+**Done.** Board's code answers all nine points of the blind code
+review, in one commit after the pin move. [The review page](trials/quiet/reviews/README.md#what-was-done-about-the-app-code)
+says what was done for each and how it was shown. An AI coding agent
+wrote the change to the Lead's brief. The Lead read the diff, ran the
+checks and counted the page's requests before and after.
+
+**Decided.** A relay that sees the signal numbers go back starts over
+by itself, and the guide also says to restart after a restore. The
+reviewer offered either. Both were taken, because a guide line alone
+fails silently for whoever does not read it. The price is one
+statement a minute on a process with a tab.
+
+**Decided.** Board swallows the error of a cancelled request on
+`/pin-version` only. Doing it for every controller would be Board
+writing the framework's error handling, which is request U10.
+
+**Rejected.** Folding the fixes into the pin-move commit. A number
+that moved could then belong to Tram or to Board.
+
+**Would reopen it.** The second blind review showing that a fix hides
+a failure, or that a test passes with its fix undone.
+
+## 2026-12-14 · Two branches meet on one page
+
+**Done.** Pull request 4 merged first. `pin/tram-head` then took a
+merge from `main`. The handoff and this log had changed on both sides
+and were settled by hand.
+
+**Kept from each.** The pin branch had dropped the question the pin
+move answered and corrected the one about renamed names. The vision
+branch had moved the question about several copies up, to follow
+PostgreSQL. The open questions now carry both: the pin branch's
+numbers and wording, with several copies as question 4. This log keeps
+the vision's two entries first because they reached `main` first. The
+entries are in the order they reached `main`, not the order they were
+written.
+
+## 2026-12-14 · Tram moved again, read and not run
+
+**Seen.** Public Tram was `ef08e5aa4c76` on 14 December 2026, 29
+commits after Board's pin. The Lead read the history and ran none of
+it. The blind review of this branch was running and the machine was
+its to time on.
+
+* Tram's decision D149 adds a count of SQL calls to controller tests.
+  That is part of request U9, which nobody sent, and its log does not
+  name this record. It counts one request's handler. Board's counter
+  also counts a background reader, so Board may still need its own.
+* Tram's vision gained "Scale horizontally" the same day Drew added
+  the same question to ours. Tram lists requests, jobs and uploaded
+  files as what several copies must share. Board's third finding met
+  something else first: a live update sent through one process never
+  reached a reader on the other. Requests U5 to U8 are that evidence
+  and are unsent.
+* Tram's guide moved from `README.md` to `REFERENCE.md`. Our links
+  name a revision, so none broke.
+
+**Corrected.** The handoff said Tram "now says MySQL is first class".
+Tram's vision calls it a long-term commitment, and its decision log
+says "Today Tram supports SQLite and PostgreSQL". `db.Open` refuses a
+MySQL URL at the pin and at the newer head. The open question now says
+so. The Lead's earlier wording came from Tram's vision and not from
+its code.
+
+**Decided.** No second pin move on this branch. The next one is its
+own branch after the plans, and tries Board's tests on Tram's counter.
+
+**Would reopen it.** Tram changing `app/` or its streams, which would
+touch requests U5 to U8 and U10.
+
+## 2026-12-14 · The review of the whole branch is answered
+
+**Seen.** A blind reviewer read `pin/tram-head` at `340ce83` and ran
+nearly every claim on it again. Nothing lost, nothing leaked, no error
+page, no run outside a budget. [Seven low points](trials/quiet/reviews/README.md#the-blind-review-of-pull-request-3).
+Three were about the code review's own fixes. The look back missed two
+cases the guide said it noticed. Reading the version once on a return
+made a tab behind a blocked socket wait three seconds. The random
+reconnect wait retried sooner than before, and the evidence the Lead
+cited for it measured Tram's element and not Board's page. Ten
+sentences in the record were wrong or leaned on runs nobody saved.
+
+**What an earlier entry said would reopen it, happened.** The entry
+"The code review's nine points are answered" named this: "a test
+passes with its fix undone." One clause of the F3 fix was proved by no
+test. The clause is gone. A verifier then showed the guard that stays
+had no test either, and Board has one now that fails without it.
+
+**Decided.** Every point taken as true. Five acted on in full, the
+sixth in its ten parts, and one of the three notes in the seventh. The
+other two notes stay as they are, with reasons on the reviews page.
+Four small code changes at `672d8da`. A second agent of another kind
+undid each alone in a copy. For three the count went back. The fourth
+is the removed clause, which has no count that can move.
+
+**Decided.** The look back is not widened. The guide now says what a
+running process cannot notice and to restart every process after
+deleting rows. Never handing a number out twice would cost a table
+rebuild, for a fault that needs rows deleted by hand under a running
+server and still heals at the page's one-minute check.
+
+**Decided.** The reconnect wait is the old wait plus a random part of
+up to as much again, 8 to 16 s at the ceiling. That is twice the
+ceiling of Tram's own element. No attempt now comes sooner than before
+the random part existed. A tab without a socket checks every three
+seconds, so the price is a socket that returns later.
+
+**Decided.** Board still swallows a cancelled request's error on
+`/pin-version` only. The reviewer's test shows the line with Tram
+alone on both pins, which is better evidence for request U10 than
+Board's own.
+
+**Rejected.** Spreading the version read each tab makes when its
+socket closes, or the three-second checks. It would slow the sign-out
+that now shows in 0.02 s, for a load nobody has measured. It is a
+known limit. What a restart costs with many tabs is one run of 12.
+
+**Rejected.** Adding the reviewer's two failing tests to Board. A test
+that asserts a known limit fails forever or asserts the fault. They
+are kept as evidence with what they printed.
+
+**Corrected, two earlier entries.** "Board's pin moves to the Tram
+that answered" says nobody had recorded the error line on the old pin.
+Both maintainers had, for another cause: the new build serving a
+database without the table ([a-second.txt](trials/quiet/reports/a-second.txt)
+line 99, [b-second.txt](trials/quiet/reports/b-second.txt) line 122).
+"The error line explained" counts three sightings of an abandoned
+request. Two were that, the code reviewer's and the Lead's. The
+maintainer's was the same kind of line from a stream closed for a
+session the server had ended, and no visitor had left.
+
+**Corrected.** Four mistakes of the Lead's own, beyond the sentences
+the review named. The decision said the new wait copies Tram's
+element; Tram's stops doubling at four seconds. The decision said the
+random part does nothing when the server is back at once; twelve tabs
+then spread over 0.218 s. The verifier's brief said a test proved the
+guard that stays; none did. And during the review the Lead ran a fetch
+in the shared clone of Tram that moved its `origin/main`. The reviewer
+read Tram by pinned revision, so its report does not depend on it.
+
+**Saved late.** The logging copy's patch and its ten runs, the twenty
+repeats, the 700-round program and two hosted job logs are under
+`trials/quiet/reviews/pr3/lead-runs`. From now on a run the record
+cites is saved in the commit that cites it.
+
+**Checked once more, and one rule broken.** Two more agents read the
+answers against the report, the saved output and the handoff, and
+named 27 places, some of them twice. The Lead changed all but two.
+Among them: three pages said a stale signal is never relayed without
+saying "unless the process notices", and this entry said every code
+change had a count that went back. The two left alone came from the
+Lead's set-up and not from the record. Their clone was made from the Lead's checkout and not from
+the remote, against the rule written after pull request 4. So it
+carried two local branches the remote never had, and the list of
+remote branches in their brief named two that GitHub had removed when
+their pull requests merged. `git ls-remote --heads origin` is the
+list to trust.
+
+**Would reopen it.** A lost signal on an ordinary path. A count on
+Board's page that shows a restart with many tabs hurting a server. A
+reader left waiting at a socket that cannot open.
+

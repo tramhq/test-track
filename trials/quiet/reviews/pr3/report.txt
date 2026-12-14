@@ -1,0 +1,118 @@
+Report of the blind reviewer of pull request 3
+Received by the Lead on 14 December 2026. Saved as received. The paths
+are on the machine it ran on.
+
+BLIND REVIEW OF PULL REQUEST 3 (tramhq/test-track, branch pin/tram-head at 340ce83, base origin/main)
+
+CONDITIONS
+- Every run was in copies under /home/user/review/pr3-scratch (a `git clone --no-hardlinks` of the review clone at work/, plus exported copies of board/). At the end `git -C /home/user/review/pr3 status --short` printed nothing, HEAD 340ce83. /home/user/tramhq/tram is unchanged; its working tree is at 8851fe5, so Tram at the pin was read with `git show 7ecde694adb9:<path>` and from the Go module cache.
+- Environment as in the brief, plus TMPDIR=/home/user/review/pr3-scratch/tmp. Go 1.26.12, Chrome for Testing 158.0.8127.88.
+- Browser and timing runs ran one at a time, each started with `pgrep -fc "trials\."` printing 0. No CPU-heavy work ran beside any of them. Busy loops of my own (4 or 8) ran only beside the Go test runs where stated, and I stopped them by pid. Nothing I started is still running.
+- Nothing was committed, pushed or posted. No memory or notes were read; nothing here comes from them.
+- I found no lost signal on an ordinary path, no private title or signal reaching a signed-out or removed reader, no request served an error page, and no run outside a budget. Every finding below is low severity.
+
+FINDINGS, MOST SEVERE FIRST
+
+1. The look back misses a numbering that went back and has reached or passed the old number. The guide says it notices. (Shown by running.)
+Where: /home/user/review/pr3/board/app/controllers/pin_relay.go:152-167 (the test `last >= seen`, line 159); /home/user/review/pr3/board/PINS.md:143-148; /home/user/review/pr3/findings/003-quiet-list.md:155-157; /home/user/review/pr3/trials/quiet/reviews/README.md:85.
+What: PINS.md says a process left running "stops relaying until its reading stream notices, about a minute later". Two cases are never noticed, no line is logged, and the tab on the other process waits for its own one-minute check:
+ (a) Only the newest row is deleted, the case PINS.md:143 itself names, and one change is saved. The new signal gets the number the reader already passed on.
+ (b) All rows are deleted or restored, and enough signals are saved to pass the old number before 30 empty reads in a row. Those numbered at or below the old one are never relayed.
+How: scratch tests in /home/user/review/pr3-scratch/mut/zz_pr3_test.go, run in a copy of board/ at head: `cd /home/user/review/pr3-scratch/mut/own/board && go test -count=1 -v -run 'TestZZNewestRowDeletedThenOneChange' ./app/controllers` printed "the rename's signal for Leo is numbered 2", "Leo's tab on the other process: 0 bytes, err failed to get reader: context deadline exceeded; log \"\"", `--- FAIL` (15 s at a 100 ms period, so five look backs). `-run TestZZNumberingGoesBackAndPassesTheOldNumber` printed "the rename saved after the numbering went back never reached the tab in 45 s (the look back comes after 30 s here)", `--- FAIL`.
+The case the branch tests (all rows deleted, one rename) works. At the real two-second period (`-run TestZZLookBackAtTheRealPeriod`, ZZ_SLOW=1) it printed "heard 88 bytes after 60.0 s", statements meanwhile "session lookup:1 signal read:30 signal start:1", and the log line once. The record lists that pace as not checked.
+Smallest fix: wording. In PINS.md:143-148 and finding 003:155-157 say the reader notices only if the newest number is still below the old one after a quiet minute, that signals numbered at or below the old one are not relayed, and that deleting rows needs a restart as a restore does. A code fix means never reusing a number, which is larger.
+
+2. Returning to a tab whose socket cannot open now shows a change after 3 s where it showed at once. (Shown by running.)
+Where: /home/user/review/pr3/board/app/views/pages/watch_pins.html:144-149, used at 161-164 and 168-171. PINS.md:91-92 says "as the previous app always did".
+How: /home/user/review/pr3-scratch/browser/pagecount.py `blocked --rounds 5` (every socket refused, tab hidden, title saved by another account, tab shown). Build at 2c4ef8b: new title after [0.08, 0.04, 0.04, 0.04, 0.04] s. Head: [3.03, 3.03, 3.06, 3.03, 3.01] s. Inside the 6 s budget. The same code path serves the `online` event (read only). This is the path behind a proxy that blocks WebSockets, after a rollback, or on a database without the table. The record does not state this cost.
+Smallest fix: in `reconnect()` check at once when the last socket closed without ever opening (a flag set in `onclose` from `!wasLive`, cleared in `onopen`). Or state the three seconds in PINS.md:91-98 and in the F6 row.
+
+3. The random reconnect wait: the evidence cited cannot see it, it retries sooner and more often, and it does not spread tabs when the server is back at once. (Shown by running, except the read noted.)
+Where: watch_pins.html:133 and 138; reviews/README.md:89 ("The dropping-socket check still counts 7 in 20 s"); /home/user/review/pr3/trials/quiet/observations.md:675; PINS.md:72-74.
+What and how:
+ - `trials.quiet.flap` loads /cards and counts Tram's `<tram-stream>` element; its own output says "Tram's element tried 7 sockets". Board's page script is not involved, so that count cannot move with this change.
+ - Board's own page (`pagecount.py f9`, 20 s, one run each): each socket dropped after 0.3 s: before 7 sockets, waits [0.55, 0.8, 1.3, 2.3, 4.31, 8.3], 17 GET /pin-version; head 8 sockets, waits [0.43, 0.64, 1.25, 2.23, 2.43, 7.38, 4.63], 19 GET /pin-version. Each socket refused: before 7, waits [0.25, 0.51, 1.0, 2.01, 4.01, 8.02]; head 8, waits [0.19, 0.41, 0.71, 1.51, 2.06, 6.9, 6.38]. Head over 40 s refused: 11 sockets, later waits 4.85, 6.66, 6.5, 6.15, 4.31. The wait is drawn from half the old wait up to the old wait, so a socket that keeps failing retries every 4 to 8 s where it was 8 s. On a database without the table each attempt is also a logged error (PINS.md:163-165).
+ - Spread (`pagecount.py storm --tabs 12`, one run each). Line cut and back at once: first reconnect of the 12 tabs 0.254-0.382 s after the cut before (spread 0.128 s), 0.133-0.260 s at head (spread 0.127 s). Line down 1.5 s: return spread 0.126 s before, 1.785 s at head. The version read on close (line 138) is not spread: 12 of 12 tabs started GET /pin-version within 100 ms of the cut on both builds.
+Smallest fix: replace the two evidence cells with a count on Board's page and say in PINS.md:72-74 that the spread applies when the server is away longer than the first waits. If sooner retries are unwanted, draw the wait upward from the old value, as Tram's element does (read in Tram's script at the pin).
+
+4. A closed tab still leaves a server error line on the page's list read. (Shown by running.)
+Where: findings/003-quiet-list.md:159-160 ("A closed tab no longer leaves a server error in the log"); /home/user/review/pr3/board/app/controllers/personal_pins.go:53-58 is applied to /pin-version only.
+How: `-run TestZZOtherReadsCutShort` (400 GETs each, abandoned after 0 to 3 ms) printed "400 GET /pins cut short: 102 controller error lines, first: controller error on \"GET /pins\" after response started", "400 GET /cards cut short: 119 controller error lines, first: controller error on \"GET /cards\": HTTP 500", "400 GET /pin-version cut short: 0 controller error lines". GET /pins is what the page fetches after a signal. LOG.md:555-557 records the limit to /pin-version as a decision; the finding's sentence is wider than that.
+Smallest fix: add "on `/pin-version`" to the sentence, or pass the errors of the list read through `ended` too.
+
+5. One part of the F3 fix is proved by no test. (Shown by running; the reason is read.)
+Where: /home/user/review/pr3/board/app/controllers/pin_relay.go:105 (`|| ctx.Err() != nil`). LOG.md:562-563 names "a test passes with its fix undone" as what would reopen the entry.
+How: with only that clause removed (/home/user/review/pr3-scratch/mut/f3c), `TestPinStreamsThatCloseOrLeaveEarlyLogNothing` passed 43 runs and `TestPinChecksCutShortLogNothing` 3. `reading` is made by `context.WithCancel(ctx)` at pin_signals.go:37, so it is already cancelled whenever `ctx` is. The other two parts are proved (see B4).
+Smallest fix: remove the clause, or say in the table that it is not covered.
+
+6. Statements in the record that the repository or a repeatable run does not support.
+ a. /home/user/review/pr3/NEXT.md:191-192 "Tram now says MySQL is first class for new and inherited applications". Tram README:9 at the pin: "We're committed to first-class MySQL ... MySQL is still unsupported and outside the V1 requirements"; DECISIONS D147: "Tram does not yet connect to MySQL". Fix: "Tram now commits to first-class MySQL and does not yet connect to it." (Read.)
+ b. NEXT.md:8-10 says answering the reviewer's code points "comes before the question"; NEXT.md:75-76 says that is done. NEXT.md:52-53 "The pin move and the invitation trial stay first"; line 67 says the pin move is done. Fix: reword both. (Read.)
+ c. reviews/README.md:77 "A second blind reviewer then read the whole branch." No such report is in the repository, and NEXT.md:80 lists that review as left to do. reviews/README.md:24 "Its nine small defects wait for the next pull request" contradicts lines 71-97. Fix: write line 77 when a report is saved; update line 24. (Read.)
+ d. reviews/README.md:86: the F6 evidence is "the reviewer's own browser script". code.txt:53 names it `run/browser4.py`; it is not in the repository. My own script reproduced the counts (see B6). Fix: save the script or cite a saved one. (Read.)
+ e. /home/user/review/pr3/findings/upstream.md:26 "Three sightings", LOG.md:527, observations.md:641-645. The maintainer's sighting (trials/quiet/reports/a-first.txt:161) is the line logged "each time a stream closed for an ended session", an error the controller returned for a session the server ended. No visitor had left. Two sightings are of abandoned requests. Fix: say two, or name the third as the same line from another cause. (Read.)
+ f. LOG.md:502-503 and observations.md:629 "nobody has recorded the line on the old pin". trials/quiet/reports/a-second.txt:99 and b-second.txt:122 record the same line on the old pin, for a database without the table. (Read.)
+ g. observations.md:590, the BASELINES.md row "Tram's stream element on a dropping socket" and the message of 2c4ef8b give 6 for refused sockets at the new pin. `$py -m trials.quiet.flap --app board --after 0` printed "tried 7 sockets and received 0 snapshots in 20 s" at head, and 7 on the old pin. BASELINES already says two agents counted 6 and 7; the cells could say 6 or 7. (Run.)
+ h. Not saved anywhere, so not repeatable from the repository: the copy of Board that logs the error and its tenth run (LOG.md:516-518, observations.md:632-634); the twenty local repeats and the 700-round test (LOG.md:531-536, observations.md:648-658); every statement about a hosted run, including reviews/README.md:91-92 and the BASELINES rows that cite the hosted check. My runs reproduce the mechanism of the error line (C8).
+ i. The message of 2c4ef8b, NEXT.md:67-70 and observations.md:579-581 do not list the line added to board/.gitattributes. observations.md:580 says "the one setting of optional-not-forced.patch"; that patch has two hunks and both were applied. (Run, A1.)
+ j. observations.md:682 "The look back is the one number that moved". The same table shows version reads 2 to 1 and error lines 1 to 0, and findings 2 and 3 are numbers that moved and are not in it.
+
+7. Read only, not run.
+ - watch_pins.html:181-188: the submit handler does not clear an earlier `resume` timer, so a second submit within 3 s lets the first timer restart listening early. Fix: `clearTimeout(resume)` at the top of the handler.
+ - pin_signals.go:65: Tram's StreamUpdates cancels the stream's context before it returns, so after the handshake every error except a failed session lookup is dropped, including a failed write to a tab that is still there.
+ - personal_pins.go:53-58 with Tram's internal/serve: Tram cancels the context of Upgrade requests at SIGTERM. A handshake in flight then returns nil with nothing written, so the client gets an empty 200 where it got a 500. The handshake fails either way.
+
+CHECKED AND FOUND SOUND
+
+A1. The first commit is what it says, apart from the unlisted .gitattributes line (6i). From the parent of 2c4ef8b: `go get github.com/tramhq/tram@7ecde694adb97a70bc272eeed1f4463cb93c98f6` and `go mod tidy` gave the commit's go.mod and go.sum. `go tool tram generate --check` listed five models and router_gen.go to update and aliases_gen.go to create. After `go tool tram generate` the build stopped at exactly `app/models/pin_signals.go:73:13: undefined: pin_signalColumns` and `:77:26: undefined: scanPinSignal`. After those two renames and `go tool tram db:migrate` (which rewrites db/schema.json), `diff -r` against the commit's board/ left only the .gitattributes line and the sqlcount setting. The setting equals Tram's `&_txlock=immediate`. Applying the two saved patches to the parent reproduces board/ and bin/try-tram byte for byte. The pin is in board/go.mod, bin/try-tram and BASELINES.md. Board's checks at 2c4ef8b passed (controllers 6.06 s).
+
+A2. The test can still fail. Unchanged at head, eight runs (four beside 8 busy loops, one with GOMAXPROCS=1): "0 of 20", "0 of 20", control "20 of 20 ... database is locked (5) (SQLITE_BUSY):20", PASS in 13.3-13.5 s. Three changes each failed it: Board on Tram 48de5321250d ("read then write, opened by Tram: a save failed in 20 of 20 pairs, recorded behavior is fails=false, so 0"); the control opened with `_txlock=immediate` ("0 of 20 ... recorded behavior is fails=true, so 20"); `patience = 0` (control 19 of 20, FAIL).
+
+A3. U3: `$py -m trials.quiet.flap --app board --after 0.3` at head, twice: "tried 7 sockets and received 7 snapshots in 20 s". On Board c32db1f at the old pin: 37 and 37. U4: the crossed test as in A2, and 20 of 20 failing through Tram's own connections on the old pin. Both rows hold.
+
+B4. Each point is answered as the table says, with the exceptions in findings 1, 3 and 5.
+ - F1: `TestStatementsPerWrite` at head counts first sign-in 6, pin 3, unpin 3, rename 3, move 3, removal 3, replaced sign-in 7, sign-out 4, password reset 6. In a copy of Board 3d5b09c it FAILS with 5, 2, 2, 2, 2, 2, 5, 2, 5. That matches PINS.md:132-136 and the table.
+ - F2: reset on every stream: converge test FAILED twice (lost 4 of 30, then 1 of 30) and the new test FAILED. Never reset: converge passed, new test FAILED ("got an unexpected signal ... about a pin saved before the process had a stream"). Delayed first read: new test FAILED ("did not pass on Maya's pin within half a period"). Real code: both passed 3 of 3, and beside 4 busy loops on 1 and 4 CPUs (converge 4 runs, new test 12).
+ - F3: all undone: streams test logged 136, 141, 141 controller errors, cut-short test 143, 116, 178. `ended` undone: 57, 57, 58 and 124, 222, 210. The watchPins switch undone: 72, 79, 66. Real code: none. A session lookup that fails under an open tab logs exactly one "after response started" line, as the table says.
+ - F4: fallback removed: FAILED ("Leo's tab ... heard nothing in 2s", same for Maya). The fallback selects the same accounts as the saving statement (read).
+ - F5: look back removed: restore test FAILED. `TestQuietPinStreamsCostOneSmallReadEachPeriod` still passes without it, so no Go test pins the extra statement; the browser run does.
+ - F6: counted, see B6.
+ - F7: head `migrate` exit 0 twice. The old build's `migrate` on that database printed "this build lacks an applied migration. ..." and exit 1. The old build served GET /sessions 200 and GET /pins 303. `go tool tram db:status` lists 20261213231000 applied.
+ - F8: the frame is 88 bytes in every test and run.
+ - F9: the code is as described; see finding 3.
+
+B5. Whole quiet run at head (`$py -m trials.quiet.measure`, exit 0, stderr empty): quiet minute with one tab, three runs: 1 list read, 1 session lookup, 31 other statements on the reader's process (30 signal reads and one `SELECT COALESCE(MAX(seq), 0)`), 1 GET /pin-version, nothing on the other process. Eight tabs: 8, 8, 31. No tabs: 0. Edits through the other process 9 of 9, slowest 1.96 s. Away and back: other reader 1.61 s, returning list matched after 0.06 s, removed reader received nothing. Signed out: same process 0.01 s, other process 1.88 s. Deploy with 8 tabs: within 1.00 s (session lookups 43, list reads 31). Handover 0.96 s and 0.93 s. Crossed 8 of 8, largest gap 40 ms. Phase 18 of 18, slowest 2.06 s. "Inside every budget run", no controller error line. Write statement counts did not rise in the fix commit. What rose is in findings 2 and 3 and the one look back a minute.
+Deaf control: exit 1, "Outside the budgets: observation 4, 7, 8". Old-app control (Board 3d5b09c, `--only quiet`): 19 list reads in each of three minutes, exit 1, "Outside the budgets: observation 1". `$py trials/pins/replay.py` and `$py -m trials.titles.replay`: exit 0, all cases passed, both faulty copies rejected.
+Board's checks at head: `go mod verify` all verified, `go tool tram generate --check` 0, `go tool tram test` ok (controllers 28.6 s), `go vet` 0, `go test -race -count=1 ./...` ok (44.9 s). `python3 bin/check-handoff`: "PASS 27 pages, 35 cited commits in history, 12 registered outside revisions, Tram pin 7ecde694adb9". `./bin/try-tram`: "Starter passed."
+
+B6. PINS.md, by running unless marked.
+ - Version reads, six rounds each (`pagecount.py f6`, per round GET /pin-version, GET /pins, sockets): return to the tab (2, 0, 1) before, (1, 0, 1) at head. The page's own Unpin (2, 1, 1) before, (1, 1, 1) at head. The hidden tab asked for nothing in 3.5 s in all 12 rounds. Visibility was simulated by overriding `document.hidden` and dispatching `visibilitychange`.
+ - Once a minute (79): 1 GET /pin-version per quiet tab-minute. Direct SQL write (85-87): "shown after 59.99 s".
+ - Every three seconds without a socket (91): 13 reads in 40 s, gaps 3.00-3.01 s.
+ - Up to eight seconds (72-73): largest wait at head 7.38 s; the ceiling is 8 s by the code.
+ - About two seconds across processes (118-122): 1.96 s, 2.06 s at worst.
+ - One read every two seconds however many pages, none with no page, a look back about once a minute (124-130): 30 + 1 for one and eight tabs, 0 with none.
+ - Statement costs (132-136): as F1; seven writes cost one more and two cost two more.
+ - Upgrade and rollback (150-161): as F7.
+ - 143-148: not true in two cases (finding 1). 73-74: true only for a longer outage (finding 3).
+ - Eight-hour session (88): Tram auth/session.go:118, read.
+
+C7. Supported: Tram renamed its generated readers once. The only commit that changes those names through Tram origin/main is 97d9d50, 2026-12-13T20:04:37Z, inside registered 46ec0ae78252. Board's pin_signals.go with the old names was written at c32db1f, 2026-12-13T23:52Z. Tram's README:176 at the pin names the new pair; the README at the old pin names neither. Also supported: D144 and D145 cite this repository, merged at fe6b963 and 4cae230 after the finding commit a0b715e; the D145 and guide quotations; `VACUUM INTO`; Tram has no tags; 130 added and 17 removed hand-written lines (`git diff --numstat 2c4ef8b 477507a`); the saved raw output under trials/quiet/tram-head/out agrees with the tables, including the 1.93 s and 5.01 s probe figures; U9's drift (at the new pin without the sqlcount setting every Board test passes); the reviewer's four tests are in Board's tests; three migrations; pull requests 2 and 4 merged on 14 December in UTC; the "Next step" recipe in NEXT.md runs and names Board 477507a.
+
+C8. U10 is shown, on both pins. /home/user/review/pr3-scratch/u10/u10_test.go uses only Tram. At 7ecde694adb9 and at 48de5321250d it printed: visitor waits, HTTP 200, log empty; visitor leaves after 100 ms, controller returned `context canceled`, log `controller error on "GET /slow": HTTP 500`; a missing table with the visitor present, the same line shape for "GET /broken"; a reader leaving a stream mid-snapshot, `controller error on "GET /stream" after response started`. An operator cannot tell the first from the second by the log.
+
+C9. Yes for done, in flight and next: State, In flight and Next step in NEXT.md agree with the repository, the handoff check passes and the recipe runs. The exceptions are 6b and 6c: the opening paragraph and line 52 read as if work were still ahead, and the reviews page says the second blind review has happened while NEXT.md:80 says it has not.
+
+COULD NOT CHECK
+- Any hosted run, and the one hosted failure.
+- PostgreSQL, other browsers, a balancer, HTTPS, a proxy, a third process.
+- The reference app and Rails claims (join code, MySQL configuration, write-ahead logging).
+- The Lead's unsaved runs (6h) and the reviewer's browser4.py.
+- The probes under trials/quiet/tram-head/probe: saved output read, not rerun.
+- PINS.md:93-103 (what a rolled-back server answers, the 404 reload, the Origin refusal): not rerun, unchanged by this branch.
+- Real offline and online events, real tab switching, Back and the page cache, trials/pins/history.py.
+- The look back on deployed server binaries; I ran it in the app's test harness at the real two-second period.
+- VISION.md and benchmarks/ were not reviewed, as instructed.
+
+SCRATCH FILES
+/home/user/review/pr3-scratch/mut/zz_pr3_test.go, /home/user/review/pr3-scratch/mut/setup.sh and run.sh, /home/user/review/pr3-scratch/a2/run.sh, /home/user/review/pr3-scratch/u10/u10_test.go, /home/user/review/pr3-scratch/f17/run.sh, /home/user/review/pr3-scratch/browser/pagecount.py and chain.sh. All printed output is under /home/user/review/pr3-scratch/out/.

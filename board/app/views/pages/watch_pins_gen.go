@@ -35,6 +35,7 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
     let socket = null
     let live = false
     let doubted = false
+    let owed = false
     let retry = 0
     let wait = 250
 
@@ -100,6 +101,7 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
       }
       clearTimeout(timer)
       checking = true
+      owed = false
       let settled = false
       try {
         const version = await read(current.check)
@@ -144,15 +146,34 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
         socket = null
         live = false
         // Reconnect quickly after a connection that lasted. One that keeps
-        // failing or dropping waits longer each time, up to eight seconds.
+        // failing or dropping waits longer each time: a quarter of a second
+        // at first, then double, up to eight seconds. Each wait also gets a
+        // random part of up to as long again, so the first is 250 to 500 ms
+        // and the longest 8 to 16 s. No attempt comes sooner than it would
+        // without the random part. It keeps tabs from all returning at the
+        // same moment when a server has been away longer than the first
+        // waits.
         if (wasLive && Date.now() - since >= 8000) wait = 250
-        retry = setTimeout(listen, wait)
+        retry = setTimeout(listen, wait + Math.random() * wait)
         wait = Math.min(2 * wait, 8000)
         // The server also closes the socket of a session that has ended.
         // A check then finds the sign-in page. Otherwise it starts the
-        // quick checks that cover the time without a signal.
-        if (wasLive) check()
+        // quick checks that cover the time without a signal. A socket that
+        // never opened sent no first signal. If a return to the tab or the
+        // network is still owed its check, make it now.
+        if (wasLive || owed) check()
       }
+    }
+
+    // Open a new socket and note that a check is owed. The socket's first
+    // signal starts that check. If the socket closes without opening, the
+    // close starts it. The quick timer covers a socket that does neither.
+    function reconnect() {
+      owed = true
+      listen()
+      if (checking || stopped || document.hidden) return
+      clearTimeout(timer)
+      timer = setTimeout(check, quick, true)
     }
 
     function hangUp() {
@@ -167,23 +188,39 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
     // A hidden tab neither listens nor checks. Catch up on return.
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) return hangUp()
-      listen()
-      check()
+      reconnect()
     })
     // The browser reports a network change. The old socket can look open
     // long after the network went away, so start over either way. Offline,
     // the failed check shows the retry message at once.
-    for (const type of ["online", "offline"]) {
-      addEventListener(type, () => {
-        wait = 250
-        listen()
-        check()
-      })
-    }
+    addEventListener("online", () => {
+      wait = 250
+      reconnect()
+    })
+    addEventListener("offline", () => {
+      wait = 250
+      listen()
+      check()
+    })
+    // A form sent from this page, such as Unpin, leaves it. Don't answer the
+    // signal the change itself sends. If the page stays, as after a canceled
+    // submission, start over. A second submission starts that wait again.
+    let resume = 0
+    addEventListener("submit", () => {
+      stopped = true
+      clearTimeout(timer)
+      clearTimeout(resume)
+      hangUp()
+      resume = setTimeout(() => {
+        stopped = false
+        reconnect()
+      }, quick)
+    })
     // A canceled form submission leaves the same page open.
     addEventListener("pagehide", () => {
       stopped = true
       clearTimeout(timer)
+      clearTimeout(resume)
       hangUp()
     })
     listen()

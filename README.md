@@ -35,7 +35,7 @@ Board runs as two server processes on one database. An open My pins page asked f
 * [Read how an open list stays current](board/PINS.md) and what it costs.
 * [Count the database work of a quiet tab on two processes](trials/quiet/README.md#run-it).
 * [Inspect both rounds, the saved attempts and the two faults](trials/quiet/observations.md).
-* [See what two blind reviewers found wrong](trials/quiet/reviews/README.md) and what was done about each point.
+* [See what three blind reviewers found wrong](trials/quiet/reviews/README.md) and what was done about each point.
 
 ## Run the two starting checks
 

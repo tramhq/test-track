@@ -5,6 +5,7 @@ package models
 import "github.com/tramhq/tram/db"
 
 type Board struct {
+	_    struct{} // Use named fields. Migrations can change their order.
 	ID   int64
 	Name string
 }
@@ -14,12 +15,14 @@ type BoardQuery struct{}
 func Boards() BoardQuery { return BoardQuery{} }
 
 type BoardParams struct {
+	_    struct{} // Use named fields. Migrations can change their order.
 	Name string
 }
 
-const boardColumns = `"id", "name"`
+// Use boardProjection with readBoardProjection. SELECT * can return a different column order.
+const boardProjection = `"id", "name"`
 
-func scanBoard(row db.Scanner) (Board, error) {
+func readBoardProjection(row db.Scanner) (Board, error) {
 	var b Board
 	err := row.Scan(&b.ID, &b.Name)
 	return b, err
@@ -32,22 +35,22 @@ func (BoardQuery) Create(ctx db.Context, params BoardParams) (Board, error) {
 	if err := db.ValidateText(params.Name); err != nil {
 		return Board{}, err
 	}
-	return scanBoard(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "boards" ("name") VALUES ($1) RETURNING `+boardColumns, params.Name))
+	return readBoardProjection(ctx.DB().QueryRowContext(ctx,
+		`INSERT INTO "boards" ("name") VALUES ($1) RETURNING `+boardProjection, params.Name))
 }
 
 func (BoardQuery) Find(ctx db.Context, id int64) (Board, error) {
-	return scanBoard(ctx.DB().QueryRowContext(ctx, `SELECT `+boardColumns+` FROM "boards" WHERE id = $1`, id))
+	return readBoardProjection(ctx.DB().QueryRowContext(ctx, `SELECT `+boardProjection+` FROM "boards" WHERE id = $1`, id))
 }
 
 func (BoardQuery) Last(ctx db.Context) (Board, error) {
-	return scanBoard(ctx.DB().QueryRowContext(ctx, `SELECT `+boardColumns+` FROM "boards" ORDER BY id DESC LIMIT 1`))
+	return readBoardProjection(ctx.DB().QueryRowContext(ctx, `SELECT `+boardProjection+` FROM "boards" ORDER BY id DESC LIMIT 1`))
 }
 
 func (BoardQuery) All(ctx db.Context) ([]Board, error) {
-	rows, err := ctx.DB().QueryContext(ctx, `SELECT `+boardColumns+` FROM "boards" ORDER BY id DESC`)
+	rows, err := ctx.DB().QueryContext(ctx, `SELECT `+boardProjection+` FROM "boards" ORDER BY id DESC`)
 	if err != nil {
 		return nil, err
 	}
-	return db.Collect(rows, scanBoard)
+	return db.Collect(rows, readBoardProjection)
 }
