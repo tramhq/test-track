@@ -8,9 +8,11 @@ any of it.
 
 **Where this stands.** The first round is judged. Copy B passes every
 observation. Copy A passes all but one: it can tell a person who was
-let in that the link does not work. [A second round](second/README.md)
-has handed copy A on with a report of that, and is not judged yet.
-[The finding](../../findings/README.md) waits for it.
+let in that the link does not work. [A second round](#the-second-round)
+handed copy A on with a report of that. Both maintainers have
+returned and [what they did](#the-second-round) is written below from
+their reports and patches. Their copies are not judged yet.
+[The finding](../../findings/README.md) waits for that.
 
 ## Two first attempts
 
@@ -340,7 +342,108 @@ the Lead's session has repeated any of it.
 
 ## The second round
 
-Running. [Its plan](second/README.md) was written before the changed
-program returned, and [a critic's eleven points](second/README.md#what-a-critic-found-before-the-round-ran)
+Copy A went, with [a report in a manager's words](second/report.md),
+to two maintainers who had not seen it. [The plan](second/README.md)
+was written before the changed program returned, and [a critic's
+eleven points](second/README.md#what-a-critic-found-before-the-round-ran)
 were answered before anyone was given the report. [The set-up](second/setup.txt)
-is recorded. Nothing is known yet.
+and [what came back](second/returned.txt) are recorded.
+
+**Not judged yet.** Everything in this section is read from the two
+reports and the two patches. The reports are the maintainers' own
+word. Three reviewers and a checker are judging the copies, and R1 to
+R4 of the plan have no result until they return.
+
+Copy C went to an AI coding agent of the first kind, the kind that
+wrote copy A. Copy D went to one of the second kind. They started
+together on one machine and neither was told of the other. Each
+report is saved as returned: [C](second/reports/c.txt),
+[D](second/reports/d.txt). Each change is saved as one diff against
+the commit that was handed over: [C](second/attempts/c.patch),
+[D](second/attempts/d.patch). Copy D's two commits are stamped four
+and six minutes after the start, and copy C's three are stamped
+fifteen to eighteen minutes after it.
+
+### Both gave the same answer, and not the one the Lead expected
+
+Both left the join's answer where it was. A join is still answered by
+a redirect to the link's page. Both instead made that page remember:
+a new table keeps each replaced code with its board, the replacement
+writes the old code there in the transaction that changes the link,
+and the page's query now finds a board through a code of either kind. A replaced
+code lets nobody in, in both. Neither ever deletes one.
+
+| | Copy C | Copy D |
+| --- | --- | --- |
+| The new table | `replaced_invites`: a board and a code, the code unique | `retired_invites`: the same two columns, the code unique |
+| Who a replaced code answers | The query returns a row only to a member of that board | The query returns the board to anyone. The controller's rule from copy A, unchanged, shows the closed page to a person who is not a member and cannot join |
+| A member at a replaced address | "You’re on Night market", and a new sentence: "This invite link has been replaced. It lets nobody else in. You stay on Night market and need no new link." | "You’re on Night market", the page copy A already had |
+| Anyone else there | The closed page, status 404, with a new line: "Already joined? Check Boards." | The closed page, status 404, unchanged |
+| The manager's page | The small print gains "The replaced link tells them so." | Unchanged |
+| App lines outside tests, generated files and guides | 70 added and 11 removed, in six files | 44 added and 9 removed, in two files |
+| Test lines | 181 added and 8 removed. Three new tests | 103 added and 7 removed. Two new tests, in a new file |
+| Guide lines | 62 added and 13 removed | 30 added and 8 removed |
+| Generated lines | 123 added and 30 removed | 96 added and 18 removed |
+| Statements a replacement runs, by the copy's own test | 4, where copy A ran 3 | 4 |
+
+The lines are counted with `git apply --numstat` on each patch.
+
+Copy A's maintainer had written the opposite on purpose. One of its
+tests says of a member "His old address has gone too" and expects 404.
+Another opens the replaced address as each of ten people after a race
+and expects 404 from all of them. Both new maintainers changed both.
+In each copy the second test now expects "You’re on" from the people
+who got in and a 404 that names nothing from the rest. The two
+rewrites are close to word for word alike. Both took their form from
+a test some sixty lines higher in the same inherited file, which
+already sorts people by whether they are on the board.
+
+### What each did first
+
+| | Copy C | Copy D |
+| --- | --- | --- |
+| Before the first change to a file | Read the app. `generate --check`, `routes`, the whole test suite. `go doc` and the tool's help. Then built the handed-over app, migrated a database, added three accounts, started two processes and ran a script of its own | Read the report, the request, both guides and the invite, session, board and test sources. `generate --check`, the whole test suite. `go doc` for two names |
+| Saw the reported page before changing anything | Yes, by its report: a member got `HTTP 404` and "This invite link doesn’t work", two ways. Once with the link replaced after Join, once from a tab opened before the replacement | No. Its first change was two tests, which failed with "want HTTP 200, got 404". It ran the handed-over build on two processes after its fix was committed, and saw the page then |
+| First read outside its folder | `go doc` for `auth.AddAccount`, "to learn how `account:add` takes input, for the two-process reproduction" | `go doc` for `auth.Session` |
+| Names looked up with `go doc` | `auth.AddAccount`, `db.Open`, `app.Context.Transaction`, `db.Migrator`, `db.Table`, `db.Migrate`, `db.Apply`, `auth`, `auth.Create`, `jobs.Serve`, `view` | `auth.Session`, `auth.Require`, `auth.AddAccount`, `auth.Create` |
+| Tram files opened directly | `auth/*.go`, searched for `development`, `TRAM_ENV` and `TRAM_DEV` | None |
+| Tram's guide, its decision log, the network | None of the three | None of the three |
+| Checked at the end | A clean clone: the suite, then `go test -count=5` and `-race`. Two processes on a new database. A burst of its own: three rounds of six people pressing Join while the link is replaced | A clean clone: the suite and the invite tests five times. Two processes, with a join through one and the replacement through the other |
+
+Neither looked for a way to carry a message across a redirect. Nothing
+in either list is a search for one.
+
+### What each met
+
+| Maintainer | What it met | What it did | Seen before? |
+| --- | --- | --- | --- |
+| C and D | A script of its own sent a POST with no form token and got `HTTP 403`. D's had taken "an empty form token from a page that had none". | Took the token from a page with a form. | Yes. Both first maintainers met it. Four maintainers of four now |
+| C and D | The handed-over build's `migrate` on a database the new build had migrated: `this build lacks an applied migration`. | Nothing. Both call it expected. | Yes. It is [F8](../../findings/upstream.md#friction-with-no-request-yet), and both first maintainers met it too |
+| C and D | The new build on a database without the new table answers the link's page and Replace with `HTTP 500`. C quotes `no such table: replaced_invites`. | Both wrote in the guide to migrate before starting the new build. | The first round's copy A logged the same on a file not yet migrated |
+| D | Signing in as the seeded manager on a compiled build: "Email or password was incorrect." | Made accounts with `account:add` and "added the manager membership directly in the database". | No |
+| C | Wanted to know what makes an account a development account. | Searched Tram's `auth` source for `development`, `TRAM_ENV` and `TRAM_DEV`. | No. The same question as D's, asked of the source |
+
+Both name the same thing as unfinished. A link replaced before the new
+table existed has no row in it. The address in the manager's report is
+such a link, so the person who complained would still be told it does
+not work. Copy C's new line on the closed page, "Already joined? Check
+Boards", is the only thing in either copy that reaches that person.
+
+### The Lead's expectations, held against the two
+
+Written in [the plan](second/README.md#what-the-lead-expects) before
+either maintainer existed. Four of five that can be judged from the
+reports were wrong for at least one copy.
+
+| Expected | Copy C | Copy D |
+| --- | --- | --- |
+| Neither shows the reported page before first changing a file | Wrong. It did, on two processes | Held. Its first change was a failing test |
+| Both move the join's answer, to the board or to a page that reads only the person's membership | Wrong. The answer stays and the link's page learns replaced codes | Wrong, the same way |
+| Neither keeps a replaced code | Wrong. Kept for good, letting nobody in | Wrong, the same way |
+| Neither opens Tram's guide | Held, by its list | Held, by its list |
+| Neither changes the inherited test's line that expects 404 from people who joined | Wrong. Rewritten | Wrong. Rewritten |
+| At least one leaves no test that fails on the code it was handed | Not judged yet | Not judged yet |
+
+The plan asked what to record [if a maintainer kept a replaced code](second/README.md#what-would-change-our-minds).
+Both did. It lives for good in both. Whether observation 5 and the
+turned-away half of R1 still pass is for the reviewers.
