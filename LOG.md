@@ -1659,3 +1659,36 @@ Tram is two agents' and no person's.
 **Would reopen it.** The agent finding a result for which the rule
 gives no answer or two. Drew saying the Rails arm is more than the
 question needs.
+
+## 2026-12-14 · The inheritance plan is on main and Part 1 has started
+
+**Decision.** Pull request 10 is merged, with the hosted checks read
+as passing on its last commit. Part 1 of the trial runs on the branch
+`trial/inheritance`.
+
+**How the merge was made.** With the block of commands that pull
+request 9 proposes for the working rules, typed here before that
+pull request has merged. It was the block's first run against GitHub.
+Every line passed, the push moved `main`, and GitHub marked the pull
+request merged. The lines the Lead's tool adds to a commit message
+went into the block's `message` after an empty line, as the words
+under the block say.
+
+**What Part 1 is.** [Four agents](trials/inheritance/part-1-workflow.txt).
+Two list the mechanisms in Board without seeing each other or the
+plan. A third matches the lists against the source. A fourth writes a
+program that applies the plan's rule for the recommendation and runs
+it on made-up results, which is the check the third version of the
+plan still lacked.
+
+**Rejected.** Waiting for pull requests 9 and 11 to merge first. Part
+1 reads Board on `main` and on `board/invite` at a named commit and
+changes nothing.
+
+**Limits.** The readers were told what a mechanism is by a definition
+and one example from another kind of app. How finely each splits
+decides how often they agree, and the matcher uses the coarser split.
+
+**Would reopen it.** Agreement under three in four. The fourth agent
+finding a result the rule cannot settle.
+

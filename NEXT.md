@@ -144,14 +144,17 @@ new pin. [Next step](#next-step) has the first of the three.
 
 ## In flight
 
-**`plan/inheritance` holds a new question from Drew and a read of
-Tram that a second agent has checked and nobody has run.** On 14 December 2026 Drew
+**`trial/inheritance` holds the run for Drew's question on what
+inheriting a feature costs. Part 1 is running and nothing has
+returned.** On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
 is saved unchanged and [the Lead's plan](trials/inheritance/README.md)
 is beside it, with [the request](trials/inheritance/request.md) a
-maintainer will get. The plan first writes down what Tram's source
+maintainer will get. The plan is on `main` in its third version, after
+two blind reviews and a check of the answers, with [every point answered](trials/inheritance/reviews/README.md).
+It first writes down what Tram's source
 already settles: a migration step only adds and only goes forward,
 the app may run its own SQL at an upgrade through an installer that
 runs every time, and Tram tests an older build on upgraded data for
@@ -160,16 +163,23 @@ Board's team already maintains, read from Board's history. Part 2 is
 one more change to personal pins, an order of one's own, made three
 times by two maintainers each: in Board as it is, in Board when pins
 were its only feature, and in a small Rails app. Each copy is judged
-after the change, through an upgrade and after a rollback. Two blind
-reviewers read the first version, a third agent checked the answers
-against the second, and [each point of all three is answered](trials/inheritance/reviews/README.md)
-in the third. Nothing has run. Next: the pull request merges and
-Part 1 starts, which builds nothing. Beside it one agent applies the
-plan's rule for the recommendation to made-up results, because
-nobody has read the third version afresh. Drew asked that the three steps under
-[Next step](#next-step) keep moving, so this comes beside them. The same branch holds [what three agents read](findings/upstream-tram-9c17d6c.json)
-in the 61 commits public Tram gained from the pin to `9c17d6c287c3`,
-for step 2. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
+after the change, through an upgrade and after a rollback.
+**Part 1 was started on 14 December 2026:** two readers who do not
+see each other list the mechanisms, a third matches the lists against
+the source, and one more agent applies the plan's rule for the
+recommendation to made-up results, because nobody has read the third
+version afresh. [The script](trials/inheritance/part-1-workflow.txt)
+has all four briefs. If you arrive and `trials/inheritance/machinery.md`
+does not exist, Part 1 did not come back: start the script again from
+an empty folder. Part 2 starts after it: a builder moves Board at
+`5a639c1` to the current pin, another builds the Rails app, and the
+judging program is written before any maintainer starts. Drew asked that the three steps under
+[Next step](#next-step) keep moving, so this comes beside them.
+
+**For step 2, `main` holds [what three agents read](findings/upstream-tram-9c17d6c.json)
+in the 61 commits public Tram gained from the pin to `9c17d6c287c3`.**
+Tram has moved on since: a reviewer on 14 December 2026 counted 133
+commits from the pin to Tram's public `main`, so about 72 are unread. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
 says how. A fresh agent then tried to refute each claim of each
 reader against Tram's diff. Of 32 claims, 25 were confirmed and 7
 were called overstated, each with a correction in the same file. No
