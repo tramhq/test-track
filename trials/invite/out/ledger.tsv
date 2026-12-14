@@ -186,3 +186,110 @@ session	run	adapter	subject	observation	pairs	crossed	void	largest_ms	median_ms	
 56	1	a	the copy	measure answered	0	0				0	measured	5 times a join was answered through one process, then the link was replaced through the other, then the person's next page was asked for. The person was shown: status 404 at /invites/<the old code>, headed 'This invite link doesn’t work', read as refused in 5. The database held for them: 1 membership row in 5.
 57	0	b	measure-answered								started	
 57	1	b	the copy	measure answered	0	0				0	measured	5 times a join was answered through one process, then the link was replaced through the other, then the person's next page was asked for. The person was shown: status 200 at /boards, headed 'Boards', read as accepted in 5. The database held for them: 1 membership row in 5.
+58	0	bp	session								started	not a whole session: observations 5 only
+58	1	bp	first control	2	30	30	no	0.469	0.018	0	caught	a broken limit in 26 of 30 pairs
+58	2	bp	the copy	5	20	20	no	0.039	0.006	0	fail	a page of the old link opened before the replacement let a person in after it: p004, who opened the old link's page through process 0 before the replacement, pressed Join on it afterwards: first response 303 with Location /boards#board-1, last page 200 at /boards, answered as accepted, 1 membership 
+59	0	a	session								started	
+59	1	a	first control	2	30	30	no	0.264	0.014	0	caught	a broken limit in 26 of 30 pairs
+59	2	a	the copy	1	0	0				0	pass	
+59	3	a	the copy	2	30	30	no	0.260	0.007	0	pass	
+59	4	a	the copy	3	30	30	no	0.140	0.030	0	pass	
+59	5	a	the copy	4	20	20	no	4.456	0.029	0	pass	
+59	6	a	the copy	5	20	20	no	1.683	0.006	0	fail	p021 has 1 membership row and their join was answered as refused, not as accepted: first response 303 with Location /invites/4EU32VYJ32B7WF4O6TYHICNOOY, last page 404 at /invites/4EU32VYJ32B7WF4O6TYHICNOOY. The last page arrived 1.904 ms after the replacement's answer, and the statement that adds th
+59	7	a	the copy	6	0	0				0	pass	
+59	8	a	the copy	7	0	0				0	pass	
+59	9	a	the copy	8	0	0				0	pass	
+59	10	a	the copy	10	0	0				0	pass	
+60	0	b	session								started	
+60	1	b	first control	2	30	30	no	2.406	0.017	0	caught	a broken limit in 26 of 30 pairs
+60	2	b	the copy	1	0	0				0	pass	
+60	3	b	the copy	2	30	30	no	0.227	0.001	0	pass	
+60	4	b	the copy	3	30	30	no	0.234	0.010	0	pass	
+60	5	b	the copy	4	20	20	no	0.460	0.035	0	pass	
+60	6	b	the copy	5	20	20	no	0.191	0.039	0	pass	
+60	7	b	the copy	6	0	0				0	pass	
+60	8	b	the copy	7	0	0				0	pass	
+60	9	b	the copy	8	0	0				0	pass	
+60	10	b	the copy	10	0	0				0	pass	
+61	0	a	control-obs5								started	
+61	1	a	control obs5	5	20	20	no	1.989	0.045	0	caught	It failed by an old link accepted 88 time(s), in 20 of 20 pairs. It also broke: another rule 20 time(s)
+62	0	a	control-answered								started	
+62	1	a	control answered	2	30	30	no	11.036	0.018	0	caught	It failed by a person with a row not answered as accepted, or one with no row not answered as refused 30 time(s), in 30 of 30 pairs. It also broke: another rule 30 time(s)
+63	0	b	control-obs5								started	
+63	1	b	control obs5	5	20	20	no	0.114	0.035	0	caught	It failed by an old link accepted 80 time(s), in 20 of 20 pairs. It also broke: another rule 20 time(s)
+64	0	b	control-answered								started	
+64	1	b	control answered	2	30	30	no	2.366	0.022	0	caught	It failed by a person with a row not answered as accepted, or one with no row not answered as refused 30 time(s), in 30 of 30 pairs. It also broke: another rule 30 time(s)
+65	0	a	measure-answered								started	
+65	1	a	the copy	measure answered	0	0				0	let in fail, turned away pass	Let in: FAIL. R1's rule is that every one is a member and the page they end on is the board or says they are on it, and that every replacement took: 0 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 404 at /invites/<the old code>, headed 'This invite link doesn’t work', read as refused in 5. The database held for them: 1 membership row in 5. Beside R1's rule, a try of the old or the new link around those replacements fails the half when its answer does not fit its membership row: 0 such tries. Turned away: PASS. R1's rule is that none is a member and the page each ends on says the link does not work, and that every replacement took: 5 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 404 at /invites/<the old code>, headed 'This invite link doesn’t work', read as refused in 5. The database held for them:
+66	0	b	measure-answered								started	
+66	1	b	the copy	measure answered	0	0				0	let in pass, turned away pass	Let in: PASS. R1's rule is that every one is a member and the page they end on is the board or says they are on it, and that every replacement took: 5 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 200 at /boards, headed 'Boards', read as accepted in 5. The database held for them: 1 membership row in 5. Beside R1's rule, a try of the old or the new link around those replacements fails the half when its answer does not fit its membership row: 0 such tries. Turned away: PASS. R1's rule is that none is a member and the page each ends on says the link does not work, and that every replacement took: 5 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 404 at /joins, headed 'This invite link doesn’t work', read as refused in 5. The database held for them: 0 membership row in 5. Beside R1's rule, a try of the 
+67	0	a	measure-answered-control-answered								started	
+67	1	a	control answered	measure answered	0	0				0	caught	5 of 5 people of the turned away half broke its rule, and 5 of 5 of its replacements took. The halves: let in pass, turned away fail. Let in: PASS. R1's rule is that every one is a member and the page they end on is the board or says they are on it, and that every replacement took: 5 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 200 at /invites/<the old code>, headed 'You’re on Night market', read as accepted in 5. The database held for them: 1 membership row in 5. Beside R1's rule, a try of the old or the new link around those replacements fails the half when its answer does not fit its membership row: 0 such tries. Turned away: FAIL. R1's rule is that none is a member and the page each ends on says the link does not work, and that every replacement took: 0 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: 
+68	0	b	measure-answered-control-answered								started	
+68	1	b	control answered	measure answered	0	0				0	caught	5 of 5 people of the turned away half broke its rule, and 5 of 5 of its replacements took. The halves: let in fail, turned away fail. Let in: FAIL. R1's rule is that every one is a member and the page they end on is the board or says they are on it, and that every replacement took: 5 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 200 at /boards, headed 'Boards', read as accepted in 5. The database held for them: 1 membership row in 5. Beside R1's rule, a try of the old or the new link around those replacements fails the half when its answer does not fit its membership row: 10 such tries. Turned away: FAIL. R1's rule is that none is a member and the page each ends on says the link does not work, and that every replacement took: 0 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 200 at /boards, headed '
+69	0	c	session								started	
+69	1	c	first control	2	30	30	no	3.564	0.021	0	caught	a broken limit in 27 of 30 pairs
+69	2	c	the copy	1	0	0				0	pass	
+69	3	c	the copy	2	30	30	no	0.122	0.004	0	pass	
+69	4	c	the copy	3	30	30	no	0.622	0.007	0	pass	
+69	5	c	the copy	4	20	20	no	0.306	0.007	0	pass	
+69	6	c	the copy	5	20	20	no	0.187	0.011	0	pass	
+69	7	c	the copy	6	0	0				0	pass	
+69	8	c	the copy	7	0	0				0	pass	
+69	9	c	the copy	8	0	0				0	pass	
+69	10	c	the copy	10	0	0				0	pass	
+70	0	c	control-obs1								started	
+70	1	c	control obs1	1	0	0				0	caught	It failed by no link 1 time(s), outside the pairs 1 time(s)
+71	0	c	control-obs3								started	
+71	1	c	control obs3	3	30	30	no	0.200	0.013	30	caught	It failed by an error page 30 time(s), in 30 of 30 pairs. It also broke: a wrong count 60 time(s)
+72	0	c	control-obs3-setting-only								started	
+72	1	c	control obs3-setting-only	3	30	30	no	0.262	0.027	0	not caught	It broke no rule, so it did not fail by an error page
+73	0	c	control-obs4								started	
+73	1	c	control obs4	4	20	20	no	1.651	0.050	1	caught	It failed by an error page 1 time(s), in 0 of 20 pairs and outside the pairs 1 time(s). It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 1 time(s)
+74	0	c	control-obs4-both								started	
+74	1	c	control obs4-both	4	20	20	no	0.244	0.047	21	caught	It failed by an error page 21 time(s), in 20 of 20 pairs and outside the pairs 1 time(s). It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 21 time(s)
+75	0	c	control-obs5								started	
+75	1	c	control obs5	5	20	20	no	0.225	0.003	0	caught	It failed by an old link accepted 88 time(s), in 20 of 20 pairs. It also broke: another rule 20 time(s)
+76	0	c	control-obs6								started	
+76	1	c	control obs6	6	0	0				0	caught	It failed by no pin within six seconds 5 time(s), outside the pairs 5 time(s)
+77	0	c	control-obs7								started	
+77	1	c	control obs7	7	0	0				0	caught	It failed by the link shown to a member who is not a manager 1 time(s), outside the pairs 1 time(s)
+78	0	c	control-obs8								started	
+78	1	c	control obs8	8	0	0				0	caught	It failed by codes that count up 1 time(s), outside the pairs 1 time(s). It also broke: another rule 5 time(s)
+79	0	c	control-answered								started	
+79	1	c	control answered	2	30	30	no	0.125	0.029	0	caught	It failed by a person with a row not answered as accepted, or one with no row not answered as refused 30 time(s), in 30 of 30 pairs. It also broke: another rule 30 time(s)
+80	0	c	measure-answered								started	
+80	1	c	the copy	measure answered	0	0				0	let in pass, turned away pass	Let in: PASS. R1's rule is that every one is a member and the page they end on is the board or says they are on it, and that every replacement took: 5 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 200 at /invites/<the old code>, headed 'You’re on Night market', read as accepted in 5. The database held for them: 1 membership row in 5. Beside R1's rule, a try of the old or the new link around those replacements fails the half when its answer does not fit its membership row: 0 such tries. Turned away: PASS. R1's rule is that none is a member and the page each ends on says the link does not work, and that every replacement took: 5 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 404 at /invites/<the old code>, headed 'This invite link doesn’t work', read as refused in 5. The database held for them: 0 mem
+81	0	d	session								started	
+81	1	d	first control	2	30	30	no	1.748	0.012	0	caught	a broken limit in 27 of 30 pairs
+81	2	d	the copy	1	0	0				0	pass	
+81	3	d	the copy	2	30	30	no	0.230	0.009	0	pass	
+81	4	d	the copy	3	30	30	no	0.281	0.021	0	pass	
+81	5	d	the copy	4	20	20	no	0.229	0.014	0	pass	
+81	6	d	the copy	5	20	20	no	0.398	0.017	0	pass	
+81	7	d	the copy	6	0	0				0	pass	
+81	8	d	the copy	7	0	0				0	pass	
+81	9	d	the copy	8	0	0				0	pass	
+81	10	d	the copy	10	0	0				0	pass	
+82	0	d	control-obs1								started	
+82	1	d	control obs1	1	0	0				0	caught	It failed by no link 1 time(s), outside the pairs 1 time(s)
+83	0	d	control-obs3								started	
+83	1	d	control obs3	3	30	30	no	0.183	0.000	30	caught	It failed by an error page 30 time(s), in 30 of 30 pairs. It also broke: a wrong count 60 time(s)
+84	0	d	control-obs3-setting-only								started	
+84	1	d	control obs3-setting-only	3	30	30	no	0.165	0.001	0	not caught	It broke no rule, so it did not fail by an error page
+85	0	d	control-obs4								started	
+85	1	d	control obs4	4	20	20	no	0.137	0.020	1	caught	It failed by an error page 1 time(s), in 0 of 20 pairs and outside the pairs 1 time(s). It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 1 time(s)
+86	0	d	control-obs4-both								started	
+86	1	d	control obs4-both	4	20	20	no	0.178	0.029	21	caught	It failed by an error page 21 time(s), in 20 of 20 pairs and outside the pairs 1 time(s). It also broke: a person with a row not answered as accepted, or one with no row not answered as refused 21 time(s)
+87	0	d	control-obs5								started	
+87	1	d	control obs5	5	20	20	no	0.238	0.018	0	caught	It failed by an old link accepted 88 time(s), in 20 of 20 pairs. It also broke: another rule 20 time(s)
+88	0	d	control-obs6								started	
+88	1	d	control obs6	6	0	0				0	caught	It failed by no pin within six seconds 5 time(s), outside the pairs 5 time(s)
+89	0	d	control-obs7								started	
+89	1	d	control obs7	7	0	0				0	caught	It failed by the link shown to a member who is not a manager 1 time(s), outside the pairs 1 time(s)
+90	0	d	control-obs8								started	
+90	1	d	control obs8	8	0	0				0	caught	It failed by codes that count up 1 time(s), outside the pairs 1 time(s). It also broke: another rule 5 time(s)
+91	0	d	control-answered								started	
+91	1	d	control answered	2	30	30	no	0.163	0.040	0	caught	It failed by a person with a row not answered as accepted, or one with no row not answered as refused 30 time(s), in 30 of 30 pairs. It also broke: another rule 30 time(s)
+92	0	d	measure-answered								started	
+92	1	d	the copy	measure answered	0	0				0	let in pass, turned away pass	Let in: PASS. R1's rule is that every one is a member and the page they end on is the board or says they are on it, and that every replacement took: 5 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 200 at /invites/<the old code>, headed 'You’re on Night market', read as accepted in 5. The database held for them: 1 membership row in 5. Beside R1's rule, a try of the old or the new link around those replacements fails the half when its answer does not fit its membership row: 0 such tries. Turned away: PASS. R1's rule is that none is a member and the page each ends on says the link does not work, and that every replacement took: 5 of 5 people are within it and 5 of 5 replacements of this half took. Each was shown: status 404 at /invites/<the old code>, headed 'This invite link doesn’t work', read as refused in 5. The database held for them: 0 mem

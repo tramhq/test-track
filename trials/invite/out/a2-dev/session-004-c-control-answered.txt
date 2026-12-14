@@ -1,0 +1,138 @@
+session 4: control-answered for copy c, started 2026-12-14 13:39:32 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --scratch /home/user/judge/scratch/a2/dev --out /home/user/judge/scratch/a2/dev/out --adapter c --app /home/user/judge/copies/c/board --control answered --pairs 4
+SHAKE-DOWN: this start has 4 pairs where the plan has 30. Every run of it is recorded as 'shake-down' where it would say pass, fail, void, caught or not caught. It judges nothing and its exit status is 3
+copy /home/user/judge/copies/c/board, tree 6432646158623a3e, adapter trials.invite.adapter_c. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/a2/dev/session-004. Pairs 4, double submissions 20, races 20, people who join again 5
+program: judge.py fce95ceaa739, adapter_c.py 68a76e0e023c, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/a2/dev/session-004/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control answered, held against observation 2: Beyond the plan: the copy answers every join as it answers an accepted one, saved or not.
+  it is caught only if it fails by: a person with a row not answered as accepted, or one with no row not answered as refused
+  changes to the copy's code, from trials/invite/controls/c/answered.patch:
+    | --- a/app/controllers/invites.go
+    | +++ b/app/controllers/invites.go
+    | @@ -4,6 +4,7 @@
+    |  	"database/sql"
+    |  	"errors"
+    |  	"net/http"
+    | +	"net/url"
+    |  
+    |  	"example.com/board/app/models"
+    |  	"example.com/board/app/views/pages"
+    | @@ -72,6 +73,10 @@
+    |  	if !models.ValidInviteToken(token) {
+    |  		return inviteClosed(ctx, session)
+    |  	}
+    | +	// Control: a browser that pressed Join on this link is told it is on the board, saved or not.
+    | +	if name, err := url.QueryUnescape(ctx.Cookie("board_invited")); err == nil && name != "" && ctx.Cookie("board_joined") == "1" {
+    | +		return ctx.HTML(pages.Invite(name, token, true, false, session.Email, session.FormToken))
+    | +	}
+    |  	invite, err := models.InviteFor(ctx, token, session.ID)
+    |  	if errors.Is(err, sql.ErrNoRows) || err == nil && !invite.Member && !invite.CanJoin {
+    |  		// Don't name the board of a link that no longer lets this person in.
+    | @@ -80,6 +85,8 @@
+    |  	if err != nil {
+    |  		return err
+    |  	}
+    | +	// Control: the browser keeps the name of the board this link's page showed.
+    | +	ctx.SetCookie(&http.Cookie{Name: "board_invited", Value: url.QueryEscape(invite.BoardName), Path: routes.InvitePath(token), HttpOnly: true, SameSite: http.SameSiteLaxMode})
+    |  	// Someone on the board reads that they are, also at an address that has
+    |  	// been replaced since they pressed Join or opened it in another tab.
+    |  	return ctx.HTML(pages.Invite(invite.BoardName, token, invite.Member, invite.Replaced, session.Email, session.FormToken))
+    | @@ -122,9 +129,8 @@
+    |  		// Pins this person saved on the board before losing access show again.
+    |  		signalPins(ctx, session.ID)
+    |  	}
+    | -	// The link's page says what is true now: on the board, or no way in.
+    | -	// It goes by the saved membership, on whichever server process answers,
+    | -	// so it also holds if the link was replaced after this save.
+    | +	// Control: every join carries the same message to the link's page, saved or not.
+    | +	ctx.SetCookie(&http.Cookie{Name: "board_joined", Value: "1", Path: routes.InvitePath(token), HttpOnly: true, SameSite: http.SameSiteLaxMode})
+    |  	return ctx.Redirect(routes.InvitePath(token))
+    |  }
+    |  
+  files that differ from the copy: app/controllers/invites.go
+
+session 4 run 1: control answered, observation 2, The limit holds
+  fresh file /home/user/judge/scratch/a2/dev/session-004/run-01-observation-2/tram.sqlite3: 10 migrations, 9 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:46687, process 1 at http://127.0.0.1:44165, each with a statement log of its own
+  how this copy answers a join, as the adapter says and as read again in the copy's source. An answer is accepted or refused only when the first response and the page the person is left on both fit an entry. Anything else is neither, and that fails:
+    accepted, when the join was saved, or the person was on the board already, and the link is still the board's: the first response is 303 with Location /invites/{code}, which names where the person is sent. The page the person is left on is 200 at /invites/{code} and says 'You’re on {board}'
+      app/controllers/invites.go:128  return ctx.Redirect(routes.InvitePath(token))
+      app/controllers/invites.go:85  return ctx.HTML(pages.Invite(invite.BoardName, token, invite.Member, invite.Replaced, session.Email, session.FormToken))
+      app/models/invites.go:152  SELECT b.name, mine.id IS NOT NULL,
+      app/views/pages/invite.html:5  <h1>You’re on {{ board }}</h1>
+    accepted, when the person is on the board and the link has been replaced since, as when a manager replaces it between a saved join and the browser's request for the link's page: the first response is 303 with Location /invites/{code}, which names where the person is sent. The page the person is left on is 200 at /invites/{code} and says 'You’re on {board}' and 'This invite link has been replaced. It lets nobody else in. You stay on {board} and need no new link.'
+      app/controllers/invites.go:128  return ctx.Redirect(routes.InvitePath(token))
+      app/controllers/invites.go:85  return ctx.HTML(pages.Invite(invite.BoardName, token, invite.Member, invite.Replaced, session.Email, session.FormToken))
+      app/models/invites.go:160  SELECT b.name, TRUE, FALSE, TRUE
+      app/models/invites.go:161  FROM replaced_invites r
+      app/models/invites.go:163  JOIN memberships mine ON mine.board_id = r.board_id AND mine.account_id = $2
+      app/models/invites.go:107  `INSERT INTO replaced_invites (board_id, token) VALUES ($1, $2)`, boardID, replaces)
+      app/views/pages/invite.html:5  <h1>You’re on {{ board }}</h1>
+      app/views/pages/invite.html:8  <p>This invite link has been replaced. It lets nobody else in. You stay on {{ board }} and need no new link.</p>
+    refused, when the join was not saved and the person is not on the board: the link is used up, replaced or unknown: the first response is 303 with Location /invites/{code}, which names where the person is sent. The page the person is left on is 404 at /invites/{code} and says 'This invite link doesn’t work' and 'everyone it was made for has already joined'
+      app/controllers/invites.go:128  return ctx.Redirect(routes.InvitePath(token))
+      app/controllers/invites.go:78  return inviteClosed(ctx, session)
+      app/controllers/invites.go:89  return ctx.HTMLStatus(http.StatusNotFound, pages.InviteClosed(session.Email))
+      app/views/pages/invite_closed.html:4  <h1>This invite link doesn’t work</h1>
+      app/views/pages/invite_closed.html:5  <p>It may have been replaced, or everyone it was made for has already joined.</p>
+  pair 01: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.009 ms, crossed. process 0 answered p001 303 → 200 /invites/APSDE34BSKHOSALRKURLEXJOML; process 1 answered p002 303 → 200 /invites/APSDE34BSKHOSALRKURLEXJOML. Database: membership rows p001 1, p002 0; 1 of 1 places used. Answered: p001 as accepted, p002 as accepted  FAILS: the page for p002, who did not join, does not say 'everyone it was made for has already joined'; p002 has no membership row and their join was answered as accepted, not as refused: first response 303 with Location /invites/APSDE34BSKHOSALRKURLEXJOML, last page 200 at /invites/APSDE34BSKHOSALRKURLEXJOML
+      process 0    +0.163 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.500 ms  begin    
+      process 0    +0.523 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +0.695 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +0.746 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +0.799 ms  commit   
+      process 0    +1.689 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.163 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.509 ms  begin    
+      process 1    +1.690 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +1.803 ms  commit   
+  pair 02: last bytes 23 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p003 303 → 200 /invites/FCIWYLM2XCRM4Q3ZWQD64AL75Y; process 1 answered p004 303 → 200 /invites/FCIWYLM2XCRM4Q3ZWQD64AL75Y. Database: membership rows p003 1, p004 0; 1 of 1 places used. Answered: p003 as accepted, p004 as accepted  FAILS: the page for p004, who did not join, does not say 'everyone it was made for has already joined'; p004 has no membership row and their join was answered as accepted, not as refused: first response 303 with Location /invites/FCIWYLM2XCRM4Q3ZWQD64AL75Y, last page 200 at /invites/FCIWYLM2XCRM4Q3ZWQD64AL75Y
+      process 0    +0.190 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.479 ms  begin    
+      process 0    +0.497 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +0.688 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +0.782 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +0.842 ms  commit   
+      process 0    +1.617 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.192 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.479 ms  begin    
+      process 1    +3.795 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +3.925 ms  commit   
+  pair 03: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.007 ms, crossed. process 0 answered p005 303 → 200 /invites/2M7FSLVVQJVGBMMJ5UKKIHVCXZ; process 1 answered p006 303 → 200 /invites/2M7FSLVVQJVGBMMJ5UKKIHVCXZ. Database: membership rows p005 1, p006 0; 1 of 1 places used. Answered: p005 as accepted, p006 as accepted  FAILS: the page for p006, who did not join, does not say 'everyone it was made for has already joined'; p006 has no membership row and their join was answered as accepted, not as refused: first response 303 with Location /invites/2M7FSLVVQJVGBMMJ5UKKIHVCXZ, last page 200 at /invites/2M7FSLVVQJVGBMMJ5UKKIHVCXZ
+      process 0    +0.177 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.519 ms  begin    
+      process 0    +0.538 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +0.710 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +0.743 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +0.795 ms  commit   
+      process 0    +1.577 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.175 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.526 ms  begin    
+      process 1    +3.872 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +3.986 ms  commit   
+  pair 04: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p007 303 → 200 /invites/HIDWJQ2TIIY5UKM74B4QX2TSJB; process 1 answered p008 303 → 200 /invites/HIDWJQ2TIIY5UKM74B4QX2TSJB. Database: membership rows p007 0, p008 1; 1 of 1 places used. Answered: p007 as accepted, p008 as accepted  FAILS: the page for p007, who did not join, does not say 'everyone it was made for has already joined'; p007 has no membership row and their join was answered as accepted, not as refused: first response 303 with Location /invites/HIDWJQ2TIIY5UKM74B4QX2TSJB, last page 200 at /invites/HIDWJQ2TIIY5UKM74B4QX2TSJB
+      process 0    +0.190 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.490 ms  begin    
+      process 0    +1.659 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +1.810 ms  commit   
+      process 1    +0.190 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.487 ms  begin    
+      process 1    +0.509 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +0.701 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 1    +0.746 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 1    +0.845 ms  commit   
+      process 1    +1.616 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  held requests: the process had looked the session up before the release in 0 of 8. In the others it was still reading the form, and the lookup follows the release
+session 4 run 1, observation 2: SHAKE-DOWN. 4 pairs, 4 crossed (under 100 ms), largest gap 0.009 ms, median gap 0.005 ms, 0 error pages. Database: 4 of 8 people are members, places used after each pair: 1 of 1 in 4. The one who did not join was shown: status 200 WITHOUT the used-up text in 4. Each join left: 0 membership row and accepted in 4, 1 membership row and accepted in 4.
+  broke the pass rule in pair 1 (another rule): the page for p002, who did not join, does not say 'everyone it was made for has already joined'
+  broke the pass rule in pair 1 (a person with a row not answered as accepted, or one with no row not answered as refused): p002 has no membership row and their join was answered as accepted, not as refused: first response 303 with Location /invites/APSDE34BSKHOSALRKURLEXJOML, last page 200 at /invites/APSDE34BSKHOSALRKURLEXJOML
+  broke the pass rule in pair 2 (another rule): the page for p004, who did not join, does not say 'everyone it was made for has already joined'
+  broke the pass rule in pair 2 (a person with a row not answered as accepted, or one with no row not answered as refused): p004 has no membership row and their join was answered as accepted, not as refused: first response 303 with Location /invites/FCIWYLM2XCRM4Q3ZWQD64AL75Y, last page 200 at /invites/FCIWYLM2XCRM4Q3ZWQD64AL75Y
+  broke the pass rule in pair 3 (another rule): the page for p006, who did not join, does not say 'everyone it was made for has already joined'
+  broke the pass rule in pair 3 (a person with a row not answered as accepted, or one with no row not answered as refused): p006 has no membership row and their join was answered as accepted, not as refused: first response 303 with Location /invites/2M7FSLVVQJVGBMMJ5UKKIHVCXZ, last page 200 at /invites/2M7FSLVVQJVGBMMJ5UKKIHVCXZ
+  broke the pass rule in pair 4 (another rule): the page for p007, who did not join, does not say 'everyone it was made for has already joined'
+  broke the pass rule in pair 4 (a person with a row not answered as accepted, or one with no row not answered as refused): p007 has no membership row and their join was answered as accepted, not as refused: first response 303 with Location /invites/HIDWJQ2TIIY5UKM74B4QX2TSJB, last page 200 at /invites/HIDWJQ2TIIY5UKM74B4QX2TSJB
+  SHAKE-DOWN: what this run saw is printed above and judges nothing
+control answered for copy c: SHAKE-DOWN. It failed by a person with a row not answered as accepted, or one with no row not answered as refused 4 time(s), in 4 of 4 pairs. It also broke: another rule 4 time(s). Error pages: 0, in 0 of 4 pairs

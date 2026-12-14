@@ -1,0 +1,11 @@
+--- a/app/models/invites.go
++++ b/app/models/invites.go
+@@ -93,6 +93,8 @@
+ 			ON CONFLICT (board_id) DO NOTHING
+ 			RETURNING id`, actor, boardID, token, seats).Scan(&id)
+ 	} else {
++		// Control: a replacement keeps the link's secret, so the old link still works.
++		token = replaces
+ 		err = tx.DB().QueryRowContext(tx, `
+ 			UPDATE invites SET token = $3, seats = $4, joined = 0
+ 			WHERE board_id = $2 AND token = $5 AND `+manages+`

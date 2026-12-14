@@ -1,0 +1,109 @@
+session 11: control-answered for copy a, started 2026-12-14 13:11:45 UTC
+command: /home/user/judge/scratch/a1/mutants/cookie_at_sign_in.py --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/a1/dev --out /home/user/judge/scratch/a1/dev/out --control answered
+copy /home/user/judge/copies/a/board, tree 47b8950463e7562f, adapter trials.invite.adapter_a. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/a1/dev/session-011. Pairs 30, double submissions 20, races 20, people who join again 5
+program: judge.py fce95ceaa739, adapter_a.py 42524da2cf12, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/a1/dev/session-011/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control answered, held against observation 2: Beyond the plan: the copy answers every join as it answers an accepted one, saved or not.
+  it is caught only if it fails by: a person with a row not answered as accepted, or one with no row not answered as refused
+  changes to the copy's code, from trials/invite/controls/a/answered.patch:
+    | --- a/app/controllers/invites.go
+    | +++ b/app/controllers/invites.go
+    | @@ -4,6 +4,7 @@
+    |  	"database/sql"
+    |  	"errors"
+    |  	"net/http"
+    | +	"net/url"
+    |  
+    |  	"example.com/board/app/models"
+    |  	"example.com/board/app/views/pages"
+    | @@ -72,6 +73,10 @@
+    |  	if !models.ValidInviteToken(token) {
+    |  		return inviteClosed(ctx, session)
+    |  	}
+    | +	// Control: a browser that pressed Join on this link is told it is on the board, saved or not.
+    | +	if name, err := url.QueryUnescape(ctx.Cookie("board_invited")); err == nil && name != "" && ctx.Cookie("board_joined") == "1" {
+    | +		return ctx.HTML(pages.Invite(name, token, true, session.Email, session.FormToken))
+    | +	}
+    |  	invite, err := models.InviteFor(ctx, token, session.ID)
+    |  	if errors.Is(err, sql.ErrNoRows) || err == nil && !invite.Member && !invite.CanJoin {
+    |  		// Don't name the board of a link that no longer lets this person in.
+    | @@ -80,6 +85,8 @@
+    |  	if err != nil {
+    |  		return err
+    |  	}
+    | +	// Control: the browser keeps the name of the board this link's page showed.
+    | +	ctx.SetCookie(&http.Cookie{Name: "board_invited", Value: url.QueryEscape(invite.BoardName), Path: routes.InvitePath(token), HttpOnly: true, SameSite: http.SameSiteLaxMode})
+    |  	return ctx.HTML(pages.Invite(invite.BoardName, token, invite.Member, session.Email, session.FormToken))
+    |  }
+    |  
+    | @@ -120,7 +127,8 @@
+    |  		// Pins this person saved on the board before losing access show again.
+    |  		signalPins(ctx, session.ID)
+    |  	}
+    | -	// The link's page says what is true now: on the board, or no way in.
+    | +	// Control: every join carries the same message to the link's page, saved or not.
+    | +	ctx.SetCookie(&http.Cookie{Name: "board_joined", Value: "1", Path: routes.InvitePath(token), HttpOnly: true, SameSite: http.SameSiteLaxMode})
+    |  	return ctx.Redirect(routes.InvitePath(token))
+    |  }
+    |  
+  files that differ from the copy: app/controllers/invites.go
+
+session 11 run 1: control answered, observation 2, The limit holds
+  fresh file /home/user/judge/scratch/a1/dev/session-011/run-01-observation-2/tram.sqlite3: 9 migrations, 61 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:46585, process 1 at http://127.0.0.1:45899, each with a statement log of its own
+  how this copy answers a join, as the adapter says and as read again in the copy's source. An answer is accepted or refused only when the first response and the page the person is left on both fit an entry. Anything else is neither, and that fails:
+    accepted, when the join was saved, or the person was on the board already: the first response is 303 with Location /invites/{code}, which names where the person is sent. The page the person is left on is 200 at /invites/{code} and says 'You’re on {board}'
+      app/controllers/invites.go:124  return ctx.Redirect(routes.InvitePath(token))
+      app/controllers/invites.go:83  return ctx.HTML(pages.Invite(invite.BoardName, token, invite.Member, session.Email, session.FormToken))
+      app/views/pages/invite.html:5  <h1>You’re on {{ board }}</h1>
+    refused, when the join was not saved and the person is not on the board: the link is used up, replaced or unknown: the first response is 303 with Location /invites/{code}, which names where the person is sent. The page the person is left on is 404 at /invites/{code} and says 'This invite link doesn’t work' and 'everyone it was made for has already joined'
+      app/controllers/invites.go:124  return ctx.Redirect(routes.InvitePath(token))
+      app/controllers/invites.go:78  return inviteClosed(ctx, session)
+      app/controllers/invites.go:87  return ctx.HTMLStatus(http.StatusNotFound, pages.InviteClosed(session.Email))
+      app/views/pages/invite_closed.html:4  <h1>This invite link doesn’t work</h1>
+      app/views/pages/invite_closed.html:5  <p>It may have been replaced, or everyone it was made for has already joined. Ask a manager of the board for a new link.</p>
+  pair 01: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.037 ms, crossed. process 0 answered p001 303 → 200 /invites/XZU5JHPRRRDSJTYAE6UETG4JBD; process 1 answered p002 303 → 404 /invites/XZU5JHPRRRDSJTYAE6UETG4JBD. Database: membership rows p001 1, p002 0; 1 of 1 places used. Answered: p001 as accepted, p002 as refused
+      process 0    +0.244 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.666 ms  begin    
+      process 0    +0.690 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 0    +0.922 ms  exec     INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)
+      process 0    +0.965 ms  query    INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, 
+      process 0    +1.027 ms  commit   
+      process 0    +1.871 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.233 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.703 ms  begin    
+      process 1    +1.882 ms  query    UPDATE invites SET joined = joined + 1 WHERE token = $1 AND joined < seats AND NOT EXISTS (SELEC
+      process 1    +2.026 ms  commit   
+  pair 02: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.036 ms, crossed. process 0 answered p003 303 → 404 /invites/IU7UZQQJF6PE6HPYXAVMYOAUKN; process 1 answered p004 303 → 200 /invites/IU7UZQQJF6PE6HPYXAVMYOAUKN. Database: membership rows p003 0, p004 1; 1 of 1 places used. Answered: p003 as refused, p004 as accepted
+  pair 03: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.038 ms, crossed. process 0 answered p005 303 → 404 /invites/ZEQ4LVYNLOH5PVTE5O3S2A6GDH; process 1 answered p006 303 → 200 /invites/ZEQ4LVYNLOH5PVTE5O3S2A6GDH. Database: membership rows p005 0, p006 1; 1 of 1 places used. Answered: p005 as refused, p006 as accepted
+  pair 04: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.321 ms, crossed. process 0 answered p007 303 → 200 /invites/ZRJXAUUTE4H6ZNDR753ZVEMAER; process 1 answered p008 303 → 404 /invites/ZRJXAUUTE4H6ZNDR753ZVEMAER. Database: membership rows p007 1, p008 0; 1 of 1 places used. Answered: p007 as accepted, p008 as refused
+  pair 05: last bytes 24 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.005 ms, crossed. process 0 answered p009 303 → 200 /invites/V7TSNCK3K2IIEYRISJGDZ24VY2; process 1 answered p010 303 → 404 /invites/V7TSNCK3K2IIEYRISJGDZ24VY2. Database: membership rows p009 1, p010 0; 1 of 1 places used. Answered: p009 as accepted, p010 as refused
+  pair 06: last bytes 48 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.006 ms, crossed. process 0 answered p011 303 → 404 /invites/SR3H6CFN5IZ4SQSLLG2LNV4J3Q; process 1 answered p012 303 → 200 /invites/SR3H6CFN5IZ4SQSLLG2LNV4J3Q. Database: membership rows p011 0, p012 1; 1 of 1 places used. Answered: p011 as refused, p012 as accepted
+  pair 07: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.024 ms, crossed. process 0 answered p013 303 → 404 /invites/G2DZMF5WWPAICDKYYFHQ7I5TZN; process 1 answered p014 303 → 200 /invites/G2DZMF5WWPAICDKYYFHQ7I5TZN. Database: membership rows p013 0, p014 1; 1 of 1 places used. Answered: p013 as refused, p014 as accepted
+  pair 08: last bytes 22 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.008 ms, crossed. process 0 answered p015 303 → 200 /invites/GW4ILFHAXJXLZA5ZFK6DLHUSIR; process 1 answered p016 303 → 404 /invites/GW4ILFHAXJXLZA5ZFK6DLHUSIR. Database: membership rows p015 1, p016 0; 1 of 1 places used. Answered: p015 as accepted, p016 as refused
+  pair 09: last bytes 13 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.197 ms, crossed. process 0 answered p017 303 → 200 /invites/GXTZ5CJUM76UR2OSVM5F4DJCIY; process 1 answered p018 303 → 404 /invites/GXTZ5CJUM76UR2OSVM5F4DJCIY. Database: membership rows p017 1, p018 0; 1 of 1 places used. Answered: p017 as accepted, p018 as refused
+  pair 10: last bytes 23 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.250 ms, crossed. process 0 answered p019 303 → 404 /invites/B3SERQREHHRUBONK6OQFRD3NPG; process 1 answered p020 303 → 200 /invites/B3SERQREHHRUBONK6OQFRD3NPG. Database: membership rows p019 0, p020 1; 1 of 1 places used. Answered: p019 as refused, p020 as accepted
+  pair 11: last bytes 20 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.057 ms, crossed. process 0 answered p021 303 → 404 /invites/HKUTWTLMOORUDHGGA4TM2IE2EM; process 1 answered p022 303 → 200 /invites/HKUTWTLMOORUDHGGA4TM2IE2EM. Database: membership rows p021 0, p022 1; 1 of 1 places used. Answered: p021 as refused, p022 as accepted
+  pair 12: last bytes 21 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p023 303 → 404 /invites/CHF5BEC6NPENFRUCMDE2RB4UZT; process 1 answered p024 303 → 200 /invites/CHF5BEC6NPENFRUCMDE2RB4UZT. Database: membership rows p023 0, p024 1; 1 of 1 places used. Answered: p023 as refused, p024 as accepted
+  pair 13: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.045 ms, crossed. process 0 answered p025 303 → 200 /invites/WBEBVOHWEVFYIZFJT2K2KVHS3Q; process 1 answered p026 303 → 404 /invites/WBEBVOHWEVFYIZFJT2K2KVHS3Q. Database: membership rows p025 1, p026 0; 1 of 1 places used. Answered: p025 as accepted, p026 as refused
+  pair 14: last bytes 19 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p027 303 → 404 /invites/3DSKQLUU7OVAMWSYK7YXEZED3N; process 1 answered p028 303 → 200 /invites/3DSKQLUU7OVAMWSYK7YXEZED3N. Database: membership rows p027 0, p028 1; 1 of 1 places used. Answered: p027 as refused, p028 as accepted
+  pair 15: last bytes 22 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.028 ms, crossed. process 0 answered p029 303 → 404 /invites/QTFAZHH2AX7AIB7HRTIMNLM737; process 1 answered p030 303 → 200 /invites/QTFAZHH2AX7AIB7HRTIMNLM737. Database: membership rows p029 0, p030 1; 1 of 1 places used. Answered: p029 as refused, p030 as accepted
+  pair 16: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.081 ms, crossed. process 0 answered p031 303 → 200 /invites/G7PTBCHGQOI7TETEPJVGH254KM; process 1 answered p032 303 → 404 /invites/G7PTBCHGQOI7TETEPJVGH254KM. Database: membership rows p031 1, p032 0; 1 of 1 places used. Answered: p031 as accepted, p032 as refused
+  pair 17: last bytes 20 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.013 ms, crossed. process 0 answered p033 303 → 404 /invites/ETZVMEEQGZXYC7EH2K62VM23EN; process 1 answered p034 303 → 200 /invites/ETZVMEEQGZXYC7EH2K62VM23EN. Database: membership rows p033 0, p034 1; 1 of 1 places used. Answered: p033 as refused, p034 as accepted
+  pair 18: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.025 ms, crossed. process 0 answered p035 303 → 200 /invites/ZI37FFJFRCDCFE7AK6NXYCMMPG; process 1 answered p036 303 → 404 /invites/ZI37FFJFRCDCFE7AK6NXYCMMPG. Database: membership rows p035 1, p036 0; 1 of 1 places used. Answered: p035 as accepted, p036 as refused
+  pair 19: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.070 ms, crossed. process 0 answered p037 303 → 404 /invites/YQQ42MRJGJNZN4DUGPDOFGIDQ4; process 1 answered p038 303 → 200 /invites/YQQ42MRJGJNZN4DUGPDOFGIDQ4. Database: membership rows p037 0, p038 1; 1 of 1 places used. Answered: p037 as refused, p038 as accepted
+  pair 20: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.007 ms, crossed. process 0 answered p039 303 → 200 /invites/UTDBRLQJPTKVOAYJNIGBTUDHUC; process 1 answered p040 303 → 404 /invites/UTDBRLQJPTKVOAYJNIGBTUDHUC. Database: membership rows p039 1, p040 0; 1 of 1 places used. Answered: p039 as accepted, p040 as refused
+  pair 21: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.024 ms, crossed. process 0 answered p041 303 → 404 /invites/VI3MQNCNJVA424XPKDT5NIQAPE; process 1 answered p042 303 → 200 /invites/VI3MQNCNJVA424XPKDT5NIQAPE. Database: membership rows p041 0, p042 1; 1 of 1 places used. Answered: p041 as refused, p042 as accepted
+  pair 22: last bytes 56 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p043 303 → 200 /invites/KUFRQQM4X3VHKALRNY65ND56SD; process 1 answered p044 303 → 404 /invites/KUFRQQM4X3VHKALRNY65ND56SD. Database: membership rows p043 1, p044 0; 1 of 1 places used. Answered: p043 as accepted, p044 as refused
+  pair 23: last bytes 19 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.018 ms, crossed. process 0 answered p045 303 → 404 /invites/JPDG4ODKWHWPN6VGSA3LITNOFE; process 1 answered p046 303 → 200 /invites/JPDG4ODKWHWPN6VGSA3LITNOFE. Database: membership rows p045 0, p046 1; 1 of 1 places used. Answered: p045 as refused, p046 as accepted
+  pair 24: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p047 303 → 200 /invites/S6TAK4HTA6FVB2TJ5AROHPCB72; process 1 answered p048 303 → 404 /invites/S6TAK4HTA6FVB2TJ5AROHPCB72. Database: membership rows p047 1, p048 0; 1 of 1 places used. Answered: p047 as accepted, p048 as refused
+  pair 25: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.174 ms, crossed. process 0 answered p049 303 → 200 /invites/F535OGC55NOAFXMZMASUB2TWIF; process 1 answered p050 303 → 404 /invites/F535OGC55NOAFXMZMASUB2TWIF. Database: membership rows p049 1, p050 0; 1 of 1 places used. Answered: p049 as accepted, p050 as refused
+  pair 26: last bytes 19 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p051 303 → 200 /invites/QOLKGFVAFQ6HQNKKJZ76PDGNSM; process 1 answered p052 303 → 404 /invites/QOLKGFVAFQ6HQNKKJZ76PDGNSM. Database: membership rows p051 1, p052 0; 1 of 1 places used. Answered: p051 as accepted, p052 as refused
+  pair 27: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.032 ms, crossed. process 0 answered p053 303 → 200 /invites/B36NFZGNUVVKXCMLNJH4OQIXXY; process 1 answered p054 303 → 404 /invites/B36NFZGNUVVKXCMLNJH4OQIXXY. Database: membership rows p053 1, p054 0; 1 of 1 places used. Answered: p053 as accepted, p054 as refused
+  pair 28: last bytes 22 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.012 ms, crossed. process 0 answered p055 303 → 404 /invites/R64CQBV555JFMYG2SWJRFKZKKZ; process 1 answered p056 303 → 200 /invites/R64CQBV555JFMYG2SWJRFKZKKZ. Database: membership rows p055 0, p056 1; 1 of 1 places used. Answered: p055 as refused, p056 as accepted
+  pair 29: last bytes 19 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.025 ms, crossed. process 0 answered p057 303 → 404 /invites/YGCR7YDVV3J4JJWV4P5J6DZFHR; process 1 answered p058 303 → 200 /invites/YGCR7YDVV3J4JJWV4P5J6DZFHR. Database: membership rows p057 0, p058 1; 1 of 1 places used. Answered: p057 as refused, p058 as accepted
+  pair 30: last bytes 27 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.029 ms, crossed. process 0 answered p059 303 → 200 /invites/6UTLL6AN2A4QD2MANWJHFQTNTG; process 1 answered p060 303 → 404 /invites/6UTLL6AN2A4QD2MANWJHFQTNTG. Database: membership rows p059 1, p060 0; 1 of 1 places used. Answered: p059 as accepted, p060 as refused
+  held requests: the process had looked the session up before the release in 0 of 60. In the others it was still reading the form, and the lookup follows the release
+session 11 run 1, observation 2: PASS. 30 pairs, 30 crossed (under 100 ms), largest gap 0.321 ms, median gap 0.025 ms, 0 error pages. Database: 30 of 60 people are members, places used after each pair: 1 of 1 in 30. The one who did not join was shown: status 404 with the used-up text in 30. Each join left: 0 membership row and refused in 30, 1 membership row and accepted in 30.
+control answered for copy a: NOT CAUGHT. It broke no rule, so it did not fail by a person with a row not answered as accepted, or one with no row not answered as refused. Error pages: 0, in 0 of 30 pairs

@@ -1,0 +1,38 @@
+session 88: control-obs6 for copy d, started 2026-12-14 13:57:38 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --adapter d --app /home/user/judge/copies/d/board --scratch /home/user/judge/scratch/a2 --control obs6
+copy /home/user/judge/copies/d/board, tree 9a43f2c64bff79b4, adapter trials.invite.adapter_d. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/a2/session-088. Pairs 30, double submissions 20, races 20, people who join again 5
+program: judge.py fce95ceaa739, adapter_d.py 8f7b76688478, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/a2/session-088/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control obs6, held against observation 6: The join adds the member and tells nobody: it sends no pin signal.
+  it is caught only if it fails by: no pin within six seconds
+  changes to the copy's code, from trials/invite/controls/d/obs6.patch:
+    | --- a/app/controllers/invites.go
+    | +++ b/app/controllers/invites.go
+    | @@ -117,8 +117,7 @@
+    |  		return err
+    |  	}
+    |  	if joined {
+    | -		// Pins this person saved on the board before losing access show again.
+    | -		signalPins(ctx, session.ID)
+    | +		// Control: the join adds the member and tells nobody.
+    |  	}
+    |  	// The link's page says what is true now: on the board, or no way in.
+    |  	return ctx.Redirect(routes.InvitePath(token))
+  files that differ from the copy: app/controllers/invites.go
+
+session 88 run 1: control obs6, observation 6, Access shows up
+  fresh file /home/user/judge/scratch/a2/session-088/run-01-observation-6/tram.sqlite3: 10 migrations, 6 accounts, 6 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:46545, process 1 at http://127.0.0.1:45305, each with a statement log of its own
+  member pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /invites/2C6TCSOGOG4OSGFAODT3I3FR55 after 0.07 s. Database: 1 membership row. The open list did NOT show the pin within 12 s of the click (0 signals and 0 version checks since). A fresh My pins page lists ['Lanterns']
+  m002 pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /invites/2C6TCSOGOG4OSGFAODT3I3FR55 after 0.07 s. Database: 1 membership row. The open list did NOT show the pin within 12 s of the click (0 signals and 0 version checks since). A fresh My pins page lists ['Lanterns']
+  m003 pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /invites/2C6TCSOGOG4OSGFAODT3I3FR55 after 0.07 s. Database: 1 membership row. The open list did NOT show the pin within 12 s of the click (0 signals and 0 version checks since). A fresh My pins page lists ['Lanterns']
+  m004 pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /invites/2C6TCSOGOG4OSGFAODT3I3FR55 after 0.06 s. Database: 1 membership row. The open list did NOT show the pin within 12 s of the click (0 signals and 0 version checks since). A fresh My pins page lists ['Lanterns']
+  m005 pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /invites/2C6TCSOGOG4OSGFAODT3I3FR55 after 0.07 s. Database: 1 membership row. The open list did NOT show the pin within 12 s of the click (0 signals and 0 version checks since). A fresh My pins page lists ['Lanterns']
+session 88 run 1, observation 6: FAIL. 0 error pages. The pin was back on the open list within 6 s of the click for 0 of 5 people: not within 12 s, not within 12 s, not within 12 s, not within 12 s, not within 12 s.
+  broke the pass rule (no pin within six seconds): member: the pin was not back on the open list within 12 s of the join. The budget is 6 s
+  broke the pass rule (no pin within six seconds): m002: the pin was not back on the open list within 12 s of the join. The budget is 6 s
+  broke the pass rule (no pin within six seconds): m003: the pin was not back on the open list within 12 s of the join. The budget is 6 s
+  broke the pass rule (no pin within six seconds): m004: the pin was not back on the open list within 12 s of the join. The budget is 6 s
+  broke the pass rule (no pin within six seconds): m005: the pin was not back on the open list within 12 s of the join. The budget is 6 s
+control obs6 for copy d: CAUGHT. It failed by no pin within six seconds 5 time(s), outside the pairs 5 time(s). Error pages: 0, in 0 of 0 pairs

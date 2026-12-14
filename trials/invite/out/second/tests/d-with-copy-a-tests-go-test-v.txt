@@ -1,0 +1,182 @@
+?   	example.com/board	[no test files]
+=== RUN   TestPinsVersionTracksWhatTheSessionCanSee
+--- PASS: TestPinsVersionTracksWhatTheSessionCanSee (0.00s)
+=== RUN   TestManagerMovesCardWithoutChangingPins
+--- PASS: TestManagerMovesCardWithoutChangingPins (0.12s)
+=== RUN   TestMoveChecksBothBoardsAtWriteTime
+--- PASS: TestMoveChecksBothBoardsAtWriteTime (0.09s)
+=== RUN   TestRemovalIsLimitedToMembersOfOneManagedBoard
+--- PASS: TestRemovalIsLimitedToMembersOfOneManagedBoard (0.09s)
+=== RUN   TestReplacedLinkTellsAPersonOnTheBoardTheyAreOn
+--- PASS: TestReplacedLinkTellsAPersonOnTheBoardTheyAreOn (0.21s)
+=== RUN   TestMemberWhoPressesJoinOnAReplacedLinkIsToldTheyAreOn
+--- PASS: TestMemberWhoPressesJoinOnAReplacedLinkIsToldTheyAreOn (0.11s)
+=== RUN   TestInviteLinkLetsInAsManyPeopleAsTheManagerChose
+--- PASS: TestInviteLinkLetsInAsManyPeopleAsTheManagerChose (0.20s)
+=== RUN   TestReplacedInviteLinkStopsWorking
+    invites_test.go:176: want HTTP 404, got 200
+--- FAIL: TestReplacedInviteLinkStopsWorking (0.14s)
+=== RUN   TestOnlyAManagerOfTheBoardSetsItsInviteLink
+--- PASS: TestOnlyAManagerOfTheBoardSetsItsInviteLink (0.09s)
+=== RUN   TestJoinNeedsSignInAFormTokenAndALinkThatWorks
+--- PASS: TestJoinNeedsSignInAFormTokenAndALinkThatWorks (0.09s)
+=== RUN   TestRemovedPersonCannotComeBackThroughTheSameLink
+--- PASS: TestRemovedPersonCannotComeBackThroughTheSameLink (0.13s)
+=== RUN   TestGuestReturnsToTheInviteLinkAfterSignIn
+--- PASS: TestGuestReturnsToTheInviteLinkAfterSignIn (0.15s)
+=== RUN   TestJoiningBringsBackPinsHiddenByLostAccess
+--- PASS: TestJoiningBringsBackPinsHiddenByLostAccess (0.08s)
+=== RUN   TestInviteLimitHoldsWhenTwoServerProcessesSaveAtOnce
+--- PASS: TestInviteLimitHoldsWhenTwoServerProcessesSaveAtOnce (0.70s)
+=== RUN   TestInviteReplacedWhilePeopleJoinKeepsItsCount
+    invites_two_servers_test.go:214: 2 of 10 joined before the link was replaced
+    invites_two_servers_test.go:217: the replaced address answered HTTP 200
+    invites_two_servers_test.go:217: the replaced address answered HTTP 200
+--- FAIL: TestInviteReplacedWhilePeopleJoinKeepsItsCount (0.65s)
+=== RUN   TestStatementsPerInviteWrite
+    invites_two_servers_test.go:263: a replaced link answered HTTP 303 after 4 statements, want 3
+--- FAIL: TestStatementsPerInviteWrite (0.12s)
+=== RUN   TestForgotPassword
+=== PAUSE TestForgotPassword
+=== RUN   TestUnknownAddressGetsResetInstructions
+=== PAUSE TestUnknownAddressGetsResetInstructions
+=== RUN   TestRecoveryFormsRequireToken
+=== PAUSE TestRecoveryFormsRequireToken
+=== RUN   TestPersonalPinsAcrossSessions
+--- PASS: TestPersonalPinsAcrossSessions (0.11s)
+=== RUN   TestPinVisibilityFollowsMovesAndMembership
+--- PASS: TestPinVisibilityFollowsMovesAndMembership (0.09s)
+=== RUN   TestPinWriteRequiresSessionTokenAndAccessibleCard
+--- PASS: TestPinWriteRequiresSessionTokenAndAccessibleCard (0.10s)
+=== RUN   TestPinRelayStartsOverWhenTheNumberingGoesBack
+2026/12/14 14:13:48 pins: the saved signals were numbered again from below, so this process starts over
+--- PASS: TestPinRelayStartsOverWhenTheNumberingGoesBack (0.74s)
+=== RUN   TestTabsConvergeAcrossProcessesWhileTheReaderChanges
+    pin_relay_test.go:207: rounds 30, lost 0, slow 0
+    pin_relay_test.go:222: goroutines before 12, after 9
+--- PASS: TestTabsConvergeAcrossProcessesWhileTheReaderChanges (18.80s)
+=== RUN   TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave
+--- PASS: TestPinRelayKeepsSignalsWhileStreamsJoinAndLeave (1.77s)
+=== RUN   TestTabsOnTheSavingProcessHearWhenTheSignalSaveFails
+2026/12/14 14:14:09 pins: a signal was not saved for the other server processes
+    pin_signal_save_fails_test.go:25: own pin with a failing save: Leo's tab on the same process got 88 bytes
+2026/12/14 14:14:09 pins: the signals for card 1 were not saved for the other server processes
+    pin_signal_save_fails_test.go:32: rename with a failing save: Leo's tab got 88 bytes
+    pin_signal_save_fails_test.go:37: rename with a failing save: Maya's tab got 88 bytes
+--- PASS: TestTabsOnTheSavingProcessHearWhenTheSignalSaveFails (0.14s)
+=== RUN   TestPinSignalsAreSavedForAccountsWhoCanSeeTheCardTheyPinned
+--- PASS: TestPinSignalsAreSavedForAccountsWhoCanSeeTheCardTheyPinned (0.11s)
+=== RUN   TestPinStreamNeedsSignInAndTheSameOrigin
+--- PASS: TestPinStreamNeedsSignInAndTheSameOrigin (0.09s)
+=== RUN   TestPinSignalsReachOnlyAccountsWhoseListCanChange
+--- PASS: TestPinSignalsReachOnlyAccountsWhoseListCanChange (0.75s)
+=== RUN   TestPinStreamEndsWithItsSession
+--- PASS: TestPinStreamEndsWithItsSession (0.54s)
+=== RUN   TestPinSignalsCrossToAnotherServerProcess
+--- PASS: TestPinSignalsCrossToAnotherServerProcess (1.12s)
+=== RUN   TestPinStreamEndsWhenAnotherServerProcessEndsItsSession
+--- PASS: TestPinStreamEndsWhenAnotherServerProcessEndsItsSession (0.60s)
+=== RUN   TestPinsWorkWithoutTheSignalsTable
+2026/12/14 14:14:12 controller error on "GET /pin-version": HTTP 500
+2026/12/14 14:14:12 pins: the signals for card 1 were not saved for the other server processes
+2026/12/14 14:14:12 pins: a signal was not saved for the other server processes
+--- PASS: TestPinsWorkWithoutTheSignalsTable (0.12s)
+=== RUN   TestQuietPinStreamsCostOneSmallReadEachPeriod
+--- PASS: TestQuietPinStreamsCostOneSmallReadEachPeriod (1.75s)
+=== RUN   TestPinStreamsThatCloseOrLeaveEarlyLogNothing
+--- PASS: TestPinStreamsThatCloseOrLeaveEarlyLogNothing (0.53s)
+=== RUN   TestPinStreamThatLeavesDuringASignalReadLogsNothing
+--- PASS: TestPinStreamThatLeavesDuringASignalReadLogsNothing (0.34s)
+=== RUN   TestPinChecksCutShortLogNothing
+--- PASS: TestPinChecksCutShortLogNothing (0.37s)
+=== RUN   TestDelayedPinRefreshReadsLatestVisibleTitle
+--- PASS: TestDelayedPinRefreshReadsLatestVisibleTitle (0.12s)
+=== RUN   TestRenameRequiresCurrentManagerAndCurrentCard
+--- PASS: TestRenameRequiresCurrentManagerAndCurrentCard (0.10s)
+=== RUN   TestSignInForm
+=== PAUSE TestSignInForm
+=== RUN   TestSessionControls
+=== PAUSE TestSessionControls
+=== RUN   TestStatementsPerWrite
+COUNT sign-in (fresh browser)      6 statements
+      1x DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2
+      1x INSERT INTO _tram_auth_sessions (digest, development, account_id, expi
+      2x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THE
+      1x UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND 
+COUNT pin                          3 statements
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x INSERT INTO pins (account_id, card_id) SELECT $1, c.id FROM cards c JO
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT unpin                        3 statements
+      1x DELETE FROM pins WHERE account_id = $1 AND card_id IN (SELECT c.id FRO
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT rename                       3 statements
+      1x INSERT INTO pin_signals (account_id, seq, server) SELECT DISTINCT m.ac
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE cards SET title = $5 WHERE id = $2 AND board_id = $3 AND title 
+COUNT move                         3 statements
+      1x INSERT INTO pin_signals (account_id, seq, server) SELECT DISTINCT m.ac
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE cards SET board_id = $3 WHERE id = $4 AND board_id = $2 AND $3 
+COUNT removal                      3 statements
+      1x DELETE FROM memberships WHERE board_id = $2 AND account_id = $3 AND NO
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT replaced sign-in             7 statements
+      1x DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2
+      1x INSERT INTO _tram_auth_sessions (digest, development, account_id, expi
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      2x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THE
+      1x UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND 
+COUNT sign-out                     4 statements
+      1x DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      2x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT password reset               6 statements
+      1x DELETE FROM _tram_auth_resets WHERE account_id=$1 AND digest=$2 AND ex
+      1x DELETE FROM _tram_auth_sessions WHERE account_id=$1
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x SELECT a.id, a.email FROM _tram_auth_accounts a JOIN _tram_auth_resets
+      1x UPDATE _tram_auth_accounts SET salt=$1, verifier=$2, attempts=0, retry
+--- PASS: TestStatementsPerWrite (0.22s)
+=== CONT  TestForgotPassword
+=== CONT  TestSignInForm
+=== CONT  TestSessionControls
+=== CONT  TestRecoveryFormsRequireToken
+--- PASS: TestSignInForm (0.01s)
+=== CONT  TestUnknownAddressGetsResetInstructions
+--- PASS: TestUnknownAddressGetsResetInstructions (0.00s)
+--- PASS: TestRecoveryFormsRequireToken (0.04s)
+--- PASS: TestSessionControls (0.06s)
+--- PASS: TestForgotPassword (0.11s)
+FAIL
+FAIL	example.com/board/app/controllers	31.571s
+?   	example.com/board/app/mailers	[no test files]
+?   	example.com/board/app/models	[no test files]
+?   	example.com/board/app/views/layouts	[no test files]
+?   	example.com/board/app/views/pages	[no test files]
+?   	example.com/board/app/views/password_resets	[no test files]
+?   	example.com/board/app/views/passwords	[no test files]
+?   	example.com/board/app/views/sessions	[no test files]
+=== RUN   TestSwitchAccounts
+=== PAUSE TestSwitchAccounts
+=== CONT  TestSwitchAccounts
+--- PASS: TestSwitchAccounts (0.13s)
+PASS
+ok  	example.com/board/apptest	0.139s
+?   	example.com/board/cmd/demo	[no test files]
+?   	example.com/board/cmd/migrate	[no test files]
+?   	example.com/board/config	[no test files]
+?   	example.com/board/db/migrate	[no test files]
+?   	example.com/board/db/setup	[no test files]
+?   	example.com/board/internal/demo	[no test files]
+?   	example.com/board/internal/router	[no test files]
+?   	example.com/board/internal/router/internal/controllers	[no test files]
+?   	example.com/board/internal/sqlcount	[no test files]
+?   	example.com/board/routes	[no test files]
+FAIL
+exit 1

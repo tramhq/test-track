@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from trials.invite import adapter_a, adapter_b
+from trials.invite import adapter_a, adapter_b, adapter_c, adapter_d
 # The classes from OldLink down reach what they test through the module, so that each of those tests
 # fails by itself against a judge.py that lacks the rule it breaks.
 from trials.invite import judge
@@ -200,19 +200,21 @@ class SavedData(unittest.TestCase):
 
 
 class Answered(unittest.TestCase):
+    """Changed with the rule: the first response now has to send the person where the adapter says."""
+
     def stage(self, adapter):
         stage = Stage.__new__(Stage)
-        stage.adapter = adapter
+        stage.adapter, stage.board = adapter, 1
         return stage
 
-    def page(self, status, path, body, kind="text/html; charset=utf-8"):
-        return Answer(status, {"content-type": kind}, body, 0, path)
+    def page(self, status, path, body, kind="text/html; charset=utf-8", to=None):
+        return Answer(status, {"content-type": kind} | ({"location": to} if to else {}), body, 0, path)
 
     def test_copy_a_is_accepted_only_on_the_links_own_page_saying_the_person_is_on_the_board(self):
-        stage, redirect = self.stage(adapter_a), self.page(303, "/joins", "")
+        stage, redirect = self.stage(adapter_a), self.page(303, "/joins", "", to="/invites/CODE")
         on = self.page(200, "/invites/CODE", f"<h1>You&rsquo;re on {BOARD}</h1>")
-        closed = self.page(404, "/invites/CODE", "<p>It may have been replaced, or everyone it was made for has "
-                                                 "already joined.</p>")
+        closed = self.page(404, "/invites/CODE", "<h1>This invite link doesn&rsquo;t work</h1><p>It may have been "
+                                                 "replaced, or everyone it was made for has already joined.</p>")
         self.assertEqual(stage.answered([redirect, on], "CODE"), "accepted")
         self.assertEqual(stage.answered([redirect, closed], "CODE"), "refused")
         self.assertEqual(stage.answered([redirect, on], "OTHER"), "neither")
@@ -220,10 +222,11 @@ class Answered(unittest.TestCase):
                          "an error page")
 
     def test_copy_b_is_accepted_only_on_the_boards_page_that_heads_a_section_with_the_board(self):
-        stage, redirect = self.stage(adapter_b), self.page(303, "/joins", "")
+        stage, redirect = self.stage(adapter_b), self.page(303, "/joins", "", to="/boards#board-1")
         boards = self.page(200, "/boards", f"<section><h2>{BOARD}</h2></section>")
         none = self.page(200, "/boards", "<p>You don’t belong to any boards yet.</p>")
-        closed = self.page(404, "/joins", "<p>It may have been replaced, or everyone it was meant for has joined.</p>")
+        closed = self.page(404, "/joins", "<h1>This invite link doesn’t work</h1><p>It may have been replaced, or "
+                                          "everyone it was meant for has joined.</p>")
         self.assertEqual(stage.answered([redirect, boards], "CODE"), "accepted")
         self.assertEqual(stage.answered([redirect, none], "CODE"), "neither")
         self.assertEqual(stage.answered([closed], "CODE"), "refused")
@@ -267,7 +270,8 @@ class OldLink(unittest.TestCase):
             judge.old_link_kept({0: (False, 0, "refused")})
 
     def test_every_race_has_a_person_for_the_race_and_one_for_each_process_afterwards(self):
-        self.assertEqual(judge.OBSERVATIONS[5].people(SimpleNamespace(races=20)), 60)
+        # Changed with the rule: two more people for each race, who open the old link's page before the replacement.
+        self.assertEqual(judge.OBSERVATIONS[5].people(SimpleNamespace(races=20)), 100)
 
 
 class JoinTimed(unittest.TestCase):
@@ -335,9 +339,11 @@ class AnswerShown(unittest.TestCase):
         self.assertEqual(judge.status_and_location(first), "303 with Location /invites/CODE")
 
     def test_the_measurement_is_no_observation_and_seeds_five_people(self):
+        # Changed with the rule: five people for each half, two more for each replacement, and one member.
         measured = judge.MEASUREMENTS["answered"]
         self.assertNotIn(measured.function, [chosen.function for chosen in judge.OBSERVATIONS.values()])
-        self.assertEqual(measured.people(SimpleNamespace()), 5)
+        self.assertEqual(measured.people(SimpleNamespace()), 30)
+        self.assertEqual(measured.members(SimpleNamespace()), 1)
 
     def test_a_pages_heading_is_read_as_a_person_reads_it(self):
         page = Answer(404, {}, "<main>\n<h1 class=\"x\">This invite link doesn&rsquo;t\n work</h1></main>", 0)
@@ -391,7 +397,9 @@ class ControlsCaught(unittest.TestCase):
             "obs4": (judge.MEMBER_PLACE, judge.TWO_PLACES, judge.ERROR_PAGE),
             "obs4-both": (judge.MEMBER_PLACE, judge.TWO_PLACES, judge.ERROR_PAGE),
             "obs5": (judge.OLD_ACCEPTED,), "obs6": (judge.NO_PIN,), "obs7": (judge.SHOWN_TO_MEMBER,),
-            "obs8": (judge.COUNT_UP,)})
+            "obs8": (judge.COUNT_UP,),
+            # Added with the rule about answers: a control of its own.
+            "answered": (judge.MISTOLD,)})
 
     def test_a_control_that_fails_some_other_way_is_not_caught(self):
         for name, control in judge.CONTROLS.items():
@@ -666,6 +674,416 @@ class Routes(unittest.TestCase):
     def test_both_adapters_say_where_the_links_own_page_is(self):
         for adapter in (adapter_a, adapter_b):
             self.assertEqual(adapter.LINK_PATH.count("{code}"), 1)
+
+
+def browser_cookie(name, value, path="/", domain="127.0.0.1", expires=-1, **more):
+    """One cookie as Chrome lists it through the driver."""
+    return {"name": name, "value": value, "domain": domain, "path": path, "expires": expires, "httpOnly": True,
+            "secure": False, "sameSite": "Lax", **more}
+
+
+class Browser:
+    """Stands for one person's browser context: what it holds, how often it was asked and what it was given."""
+
+    def __init__(self, *cookies):
+        self.holds, self.asked, self.given, self.cleared = list(cookies), 0, [], []
+
+    def cookies(self):
+        self.asked += 1
+        return [dict(cookie) for cookie in self.holds]
+
+    def add_cookies(self, cookies):
+        self.given += cookies
+        self.holds = judge.cookies_after(self.holds, cookies)
+
+    def clear_cookies(self, **which):
+        self.cleared.append(which)
+        self.holds = [cookie for cookie in self.holds if any(cookie[key] != value for key, value in which.items())]
+
+
+def someone(*cookies):
+    browser = Browser(*cookies)
+    return judge.Person("p001", "ID", 0, SimpleNamespace(context=browser)), browser
+
+
+ORIGIN = "http://127.0.0.1:4100"
+
+
+class Cookies(unittest.TestCase):
+    """Every request the program sends for a person carries the cookies their browser holds at that moment."""
+
+    def test_a_request_carries_what_the_browser_holds_at_that_moment_not_what_it_held_at_sign_in(self):
+        person, browser = someone(browser_cookie("tram_session", "S"))
+        self.assertEqual(person.cookie(ORIGIN + "/joins"), "tram_session=S")
+        # After sign-in the browser opens a page, and the page's answer sets a cookie for the join.
+        browser.holds.append(browser_cookie("offered", "night-market", "/joins"))
+        self.assertEqual(person.cookie(ORIGIN + "/joins"), "offered=night-market; tram_session=S")
+        head, body = judge.prepared(ORIGIN, "/joins", [["_csrf", "T"], ["invite", "CODE"]], person.cookie(ORIGIN + "/joins"))
+        self.assertIn(b"\r\nCookie: offered=night-market; tram_session=S\r\n", head)
+        self.assertEqual(body, b"_csrf=T&invite=CODE")
+        # The browser signs in again and loses the other cookie: the next request follows it.
+        browser.holds[:] = [browser_cookie("tram_session", "S2")]
+        self.assertEqual(person.cookie(ORIGIN + "/joins"), "tram_session=S2")
+        self.assertEqual(browser.asked, 4)
+
+    def test_a_cookie_goes_only_where_its_host_and_path_match_and_while_it_lasts(self):
+        held = [browser_cookie("tram_session", "S"), browser_cookie("board_invite", "CODE", "/sessions"),
+                browser_cookie("gone", "1", expires=99.0), browser_cookie("elsewhere", "1", domain="example.test"),
+                browser_cookie("wide", "1", domain=".0.0.1"), browser_cookie("locked", "1", secure=True)]
+        self.assertEqual(judge.cookie_header(held, ORIGIN + "/joins", 100.0), "tram_session=S; wide=1")
+        self.assertEqual(judge.cookie_header(held, ORIGIN + "/sessions", 100.0),
+                         "board_invite=CODE; tram_session=S; wide=1")
+        self.assertEqual(judge.cookie_header(held, ORIGIN + "/sessions/new?x=1", 100.0),
+                         "board_invite=CODE; tram_session=S; wide=1")
+        self.assertEqual(judge.cookie_header(held, ORIGIN + "/sessionsx", 100.0), "tram_session=S; wide=1")
+        self.assertEqual(judge.cookie_header(held, "http://127.0.0.1:4200/joins", 100.0), "tram_session=S; wide=1")
+        self.assertEqual(judge.cookie_header(held, "https://127.0.0.1/joins", 50.0),
+                         "tram_session=S; gone=1; wide=1; locked=1")
+        self.assertEqual(judge.cookie_header([], ORIGIN + "/joins", 100.0), "")
+        self.assertTrue(judge.path_matches("/invites/CODE", "/invites/CODE"))
+        self.assertTrue(judge.path_matches("/invites/CODE", "/invites"))
+        self.assertTrue(judge.path_matches("/invites/CODE", "/"))
+        self.assertFalse(judge.path_matches("/invites", "/invites/CODE"))
+
+    def test_what_an_answer_asks_a_browser_to_keep(self):
+        kept = judge.cookies_set([
+            "board_joined=1; Path=/invites/CODE; HttpOnly; SameSite=Lax",
+            "plain=x",
+            "tram_session=S3; Path=/; Max-Age=28800; HttpOnly; SameSite=Lax",
+            "board_invite=; Path=/sessions; Max-Age=0; HttpOnly",
+            "old=1; Expires=Thu, 01 Jan 1970 00:00:10 GMT",
+            "no equals sign"], ORIGIN + "/invites/CODE", 1000.0)
+        self.assertEqual([(cookie["name"], cookie["value"], cookie["path"], cookie["expires"]) for cookie in kept], [
+            ("board_joined", "1", "/invites/CODE", -1), ("plain", "x", "/invites", -1),
+            ("tram_session", "S3", "/", 29800.0), ("board_invite", "", "/sessions", 0), ("old", "1", "/invites", 0)])
+        self.assertEqual({cookie["domain"] for cookie in kept}, {"127.0.0.1"})
+        self.assertEqual((kept[0]["httpOnly"], kept[0]["sameSite"], kept[1]["httpOnly"]), (True, "Lax", False))
+        self.assertEqual(judge.cookies_set(["a=1"], ORIGIN + "/joins", 0.0)[0]["path"], "/")
+        after = judge.cookies_after([browser_cookie("tram_session", "S"), browser_cookie("board_invite", "CODE", "/sessions")],
+                                    kept)
+        self.assertEqual(sorted((cookie["name"], cookie["value"]) for cookie in after),
+                         [("board_joined", "1"), ("plain", "x"), ("tram_session", "S3")])
+
+    def test_what_an_answer_sets_reaches_the_browser_and_the_next_request(self):
+        person, browser = someone(browser_cookie("tram_session", "S"), browser_cookie("board_invite", "CODE", "/sessions"))
+        person.keep(ORIGIN + "/joins", [])
+        self.assertEqual((browser.given, browser.asked), ([], 0))
+        person.keep(ORIGIN + "/joins", ["board_joined=1; Path=/invites/CODE; HttpOnly", "board_invite=; Path=/sessions; Max-Age=0"])
+        self.assertEqual([(cookie["name"], cookie["path"]) for cookie in browser.given], [("board_joined", "/invites/CODE")])
+        self.assertEqual(browser.cleared, [{"name": "board_invite", "domain": "127.0.0.1", "path": "/sessions"}])
+        self.assertEqual(person.cookie(ORIGIN + "/invites/CODE"), "board_joined=1; tram_session=S")
+        self.assertEqual(person.cookie(ORIGIN + "/sessions"), "tram_session=S")
+
+    def test_a_thread_that_cannot_ask_the_browser_uses_what_was_held_and_what_the_answers_set(self):
+        import threading
+        person, browser = someone(browser_cookie("tram_session", "S"))
+        self.assertEqual(person.cookie(ORIGIN + "/joins"), "tram_session=S")
+        browser.holds.append(browser_cookie("later", "1"))
+        seen = []
+
+        def read():
+            person.keep(ORIGIN + "/joins", ["board_joined=1; Path=/invites/CODE"])
+            seen.append(person.cookie(ORIGIN + "/invites/CODE"))
+
+        thread = threading.Thread(target=read)
+        thread.start()
+        thread.join()
+        # The thread asked nothing of the browser and gave it nothing: it used what was held when the request was prepared.
+        self.assertEqual(seen, ["board_joined=1; tram_session=S"])
+        self.assertEqual((browser.asked, browser.given), (1, []))
+        person.settle()
+        self.assertEqual([cookie["name"] for cookie in browser.given], ["board_joined"])
+        self.assertEqual(person.cookie(ORIGIN + "/invites/CODE"), "board_joined=1; tram_session=S; later=1")
+
+    def test_a_prepared_request_names_no_cookie_when_the_browser_holds_none(self):
+        head, _ = judge.prepared(ORIGIN, "/joins", [["invite", "CODE"]], "")
+        self.assertNotIn(b"Cookie", head)
+        self.assertIn(b"POST /joins HTTP/1.1\r\nHost: 127.0.0.1:4100\r\nOrigin: http://127.0.0.1:4100\r\n", head)
+        self.assertTrue(head.endswith(b"Content-Length: 11\r\nConnection: close\r\n\r\n"))
+
+
+def hops(first, to=None, last=None, path="/joins", body=""):
+    """A join's answer: its first response, and the page asked for next if it sends the person somewhere."""
+    answers = [Answer(first, {"content-type": "text/html", **({"location": to} if to else {})},
+                      body if last is None else "", 0, path)]
+    if last is not None:
+        answers.append(Answer(last, {"content-type": "text/html"}, body, 0, to.split("#")[0]))
+    return answers
+
+
+class JoinAnswered(unittest.TestCase):
+    """An answer is accepted or refused only when all of an adapter's entry fits. Anything else is neither, and fails."""
+
+    values = {"code": "CODE", "board": BOARD, "board_id": 1}
+    on = f"<h1>You&rsquo;re on {BOARD}</h1>"
+    closed_a = "<h1>This invite link doesn’t work</h1><p>It may have been replaced, or everyone it was made for has already joined.</p>"
+    closed_b = "<h1>This invite link doesn’t work</h1><p>It may have been replaced, or everyone it was meant for has joined.</p>"
+    boards = f"<h1>Boards</h1><section id=\"board-1\"><h2>{BOARD}</h2></section>"
+    no_boards = "<h1>Boards</h1><p>You don’t belong to any boards yet.</p>"
+
+    def read(self, adapter, answers):
+        return judge.join_answer(adapter.JOIN_ANSWERED, answers, self.values)
+
+    def test_copy_a_sends_every_join_to_the_links_page_and_that_page_decides(self):
+        self.assertEqual(self.read(adapter_a, hops(303, "/invites/CODE", 200, body=self.on)), "accepted")
+        self.assertEqual(self.read(adapter_a, hops(303, "/invites/CODE", 404, body=self.closed_a)), "refused")
+
+    def test_copy_b_sends_a_saved_join_to_the_boards_page_and_draws_every_other_answer_itself(self):
+        self.assertEqual(self.read(adapter_b, hops(303, "/boards#board-1", 200, body=self.boards)), "accepted")
+        self.assertEqual(self.read(adapter_b, hops(200, body=self.on)), "accepted")
+        self.assertEqual(self.read(adapter_b, hops(404, body=self.closed_b)), "refused")
+
+    def test_an_answer_that_looks_like_success_with_nothing_behind_it_is_neither(self):
+        # Copy B's redirect of an accepted join, landing on a Boards page without the board.
+        self.assertEqual(self.read(adapter_b, hops(303, "/boards#board-1", 200, body=self.no_boards)), "neither")
+        # The same redirect for a board the person was not sent to.
+        self.assertEqual(self.read(adapter_b, hops(303, "/boards#board-0", 200, body=self.boards)), "neither")
+        # Copy A's page for a member, reached from somewhere the copy does not send a join.
+        self.assertEqual(self.read(adapter_a, hops(303, "/boards", 200, body=self.on)), "neither")
+        self.assertEqual(self.read(adapter_a, hops(303, "/invites/OTHER", 200, body=self.on)), "neither")
+        # The right place with the wrong status, a page that says nothing, and a page that says both.
+        self.assertEqual(self.read(adapter_a, hops(303, "/invites/CODE", 404, body=self.on)), "neither")
+        self.assertEqual(self.read(adapter_a, hops(303, "/invites/CODE", 200, body="<h1>Join</h1>")), "neither")
+        self.assertEqual(self.read(adapter_a, hops(303, "/invites/CODE", 200, body=self.on + self.closed_a)), "neither")
+        self.assertEqual(self.read(adapter_a, hops(303, "/invites/CODE", 404, body=self.on + self.closed_a)), "neither")
+        # Copy A never draws a page in the answer itself, and copy B never sends a refused join anywhere.
+        self.assertEqual(self.read(adapter_a, hops(200, body=self.on)), "neither")
+        self.assertEqual(self.read(adapter_a, hops(404, body=self.closed_a)), "neither")
+        self.assertEqual(self.read(adapter_b, hops(303, "/join/CODE", 404, body=self.closed_b)), "neither")
+        self.assertEqual(self.read(adapter_b, hops(400, body="Submit one invite link.")), "neither")
+
+    def test_an_error_page_is_named_as_that(self):
+        failed = [Answer(500, {"content-type": "text/plain; charset=utf-8"}, "Internal Server Error\n", 0, "/joins")]
+        self.assertEqual(self.read(adapter_a, failed), "an error page")
+        self.assertEqual(self.read(adapter_b, failed), "an error page")
+
+    def test_no_row_and_anything_but_refused_fails_and_a_row_and_anything_but_accepted_fails(self):
+        self.assertIsNone(judge.mistold("p001", 0, "refused"))
+        self.assertIsNone(judge.mistold("p001", 1, "accepted"))
+        for answer in ("accepted", "neither", "an error page"):
+            self.assertIn(f"no membership row and their join was answered as {answer}", judge.mistold("p001", 0, answer))
+        for answer in ("refused", "neither", "an error page"):
+            self.assertIn(f"1 membership row and their join was answered as {answer}", judge.mistold("p001", 1, answer))
+        self.assertIsNotNone(judge.mistold("p001", 2, "refused"))
+
+    def test_each_adapter_says_what_both_answers_look_like_and_where_each_was_read(self):
+        for adapter in (adapter_a, adapter_b):
+            self.assertEqual(set(adapter.JOIN_ANSWERED), {"accepted", "refused"})
+            for kind, looks in adapter.JOIN_ANSWERED.items():
+                self.assertTrue(looks, kind)
+                for look in looks:
+                    self.assertEqual(set(look), {"when", "first", "sends_to", "page", "says", "read"})
+                    self.assertTrue(look["says"] and look["read"])
+                    for file, line, text in look["read"]:
+                        self.assertTrue(file.startswith(("app/controllers/", "app/views/")) and line > 0 and text)
+                    # An answer that sends the person somewhere else names where. One that does not is itself the page.
+                    self.assertEqual(look["sends_to"] is None, look["first"] not in judge.REDIRECTS)
+                    if look["sends_to"] is None:
+                        self.assertEqual(look["page"][0], look["first"])
+            # The page for a refused join is the one that says the link is used up, which observation 2 asks for.
+            for look in adapter.JOIN_ANSWERED["refused"]:
+                self.assertIn(adapter.USED_UP_SAYS, look["says"])
+        self.assertEqual(adapter_a.JOIN_ANSWERED["accepted"][0]["sends_to"], "/invites/{code}")
+        self.assertEqual(adapter_b.JOIN_ANSWERED["accepted"][0]["sends_to"], "/boards#board-{board_id}")
+
+    def test_the_rule_about_answers_has_a_control_of_its_own_that_only_it_catches(self):
+        observed, _, patched, expected, _ = judge.CONTROLS["answered"]
+        self.assertEqual((observed, patched, expected), (2, True, (judge.MISTOLD,)))
+        for copy in ("a", "b"):
+            self.assertTrue((judge.HERE / "controls" / copy / "answered.patch").is_file())
+        result = Result(2, pairs=[pair(1, 1.0)])
+        result.fail(1, "the page for p002, who did not join, does not say the link is used up")
+        self.assertEqual(judge.control_verdict(result.failures, result.kinds, expected)[0], "failed another way")
+        result.fail(1, judge.mistold("p002", 0, "accepted"), judge.MISTOLD)
+        self.assertEqual(judge.control_verdict(result.failures, result.kinds, expected)[:2], ("caught", [1]))
+
+
+class OpenedBefore(unittest.TestCase):
+    """Observation 5: a page of the old link opened before the replacement lets nobody in after it."""
+
+    def test_a_membership_row_for_either_person_is_an_old_link_accepted(self):
+        self.assertEqual(judge.opened_before({0: 0, 1: 0}), [])
+        self.assertEqual(judge.opened_before({0: 1, 1: 0}), [0])
+        self.assertEqual(judge.opened_before({0: 0, 1: 1}), [1])
+        self.assertEqual(judge.opened_before({1: 1, 0: 1}), [0, 1])
+
+    def test_pressing_through_one_process_alone_stops_the_program(self):
+        for presses in ({0: 0}, {1: 1}, {}):
+            with self.assertRaises(RuntimeError):
+                judge.opened_before(presses)
+
+    def test_every_race_has_two_people_who_open_the_old_links_page_before_the_replacement(self):
+        self.assertEqual(judge.OBSERVATIONS[5].people(SimpleNamespace(races=20)), 5 * 20)
+        self.assertEqual(judge.OBSERVATIONS[5].people(SimpleNamespace(races=1)), 5)
+
+    def test_what_chrome_got_on_the_way_is_read_first_response_first(self):
+        def response(status, url, headers, text="", before=None):
+            got = SimpleNamespace(status=status, url=url, headers=headers, text=lambda: text)
+            got.request = SimpleNamespace(redirected_from=before, response=lambda: got)
+            return got
+        posted = response(303, ORIGIN + "/joins", {"Location": "/invites/CODE"})
+        landed = response(404, ORIGIN + "/invites/CODE", {"Content-Type": "text/html"}, "<h1>Closed</h1>", posted.request)
+        answers = judge.chrome_hops(landed)
+        self.assertEqual([(answer.status, answer.path) for answer in answers], [(303, "/joins"), (404, "/invites/CODE")])
+        self.assertEqual((answers[0].headers["location"], answers[1].body), ("/invites/CODE", "<h1>Closed</h1>"))
+        self.assertEqual(judge.first_and_last(answers),
+                         "first response 303 with Location /invites/CODE, last page 404 at /invites/CODE")
+        alone = judge.chrome_hops(response(404, ORIGIN + "/joins", {}, "<h1>Closed</h1>"))
+        self.assertEqual([(answer.status, answer.path) for answer in alone], [(404, "/joins")])
+
+
+class Measured(unittest.TestCase):
+    """The measurement a second round calls R1: two halves, three checks and a verdict for each half."""
+
+    def test_let_in_wants_a_member_who_ends_on_the_board_or_on_a_page_that_says_they_are_on_it(self):
+        self.assertIsNone(judge.let_in_broken("p001", 1, "accepted"))
+        for rows, answer in ((1, "refused"), (1, "neither"), (1, "an error page"), (0, "accepted"), (0, "refused")):
+            self.assertIn(f"p001 has {rows} membership row", judge.let_in_broken("p001", rows, answer))
+
+    def test_turned_away_wants_nobody_let_in_on_a_page_that_says_the_link_does_not_work(self):
+        self.assertIsNone(judge.turned_away_broken("p016", 0, "refused"))
+        for rows, answer in ((0, "accepted"), (0, "neither"), (0, "an error page"), (1, "accepted"), (1, "refused")):
+            self.assertIn(f"read as {answer}", judge.turned_away_broken("p016", rows, answer))
+
+    def test_a_replacement_took_only_if_the_old_link_let_nobody_in_and_the_new_one_let_a_person_in_through_both(self):
+        self.assertEqual(judge.not_taken({0: 0, 1: 0}, {0: 1, 1: 1}), [])
+        self.assertEqual(len(judge.not_taken({0: 1, 1: 0}, {0: None, 1: 1})), 2)
+        self.assertIn("through process 1 the old link let a person in", judge.not_taken({0: 0, 1: 1}, {0: 1, 1: 1})[0])
+        self.assertIn("through process 0 the new link let nobody in", judge.not_taken({0: 0, 1: 0}, {0: 0, 1: 1})[0])
+        self.assertIn("through process 1 the new link was not tried", judge.not_taken({0: 0, 1: 0}, {0: 1, 1: None})[0])
+        for old, new in (({0: 0}, {0: 1, 1: 1}), ({0: 0, 1: 0}, {1: 1})):
+            with self.assertRaises(RuntimeError):
+                judge.not_taken(old, new)
+
+    def test_a_half_passes_only_when_nobody_broke_its_rule_and_every_one_of_its_replacements_took(self):
+        took = [True] * 5
+        self.assertEqual(judge.half_verdict([], took), "pass")
+        self.assertEqual(judge.half_verdict(["p003 has 1 membership row and the page they end on is read as refused"], took),
+                         "fail")
+        self.assertEqual(judge.half_verdict([], [True, True, False, True, True]), "fail")
+        self.assertEqual(judge.half_verdict([], []), "fail")
+        self.assertEqual(judge.half_verdict([], took, ["p005 has no membership row and their join was answered as neither"]),
+                         "fail")
+        self.assertEqual((judge.LET_IN, judge.TURNED_AWAY, judge.TIMES), ("let in", "turned away", 5))
+
+    def test_an_answer_that_is_itself_a_page_is_what_the_person_is_shown_and_there_is_no_later_page(self):
+        page = [Answer(404, {"content-type": "text/html"}, "<h1>This invite link doesn’t work</h1>", 0, "/joins")]
+        said = judge.shown_by(page, 1)
+        self.assertIn("itself a page and no redirect", said)
+        self.assertIn("no later page to ask for", said)
+        self.assertIn("A reload would send the form again", said)
+        sent = hops(303, "/invites/CODE", 404, body="<h1>This invite link doesn’t work</h1>")
+        said = judge.shown_by(sent, 1)
+        self.assertIn("asked process 1 for /invites/CODE: 303 → 404 /invites/CODE", said)
+        self.assertNotIn("no later page", said)
+
+    def test_the_measurement_can_be_made_on_the_copy_or_on_the_control_for_the_rule_about_answers(self):
+        self.assertEqual(judge.MEASURED_CONTROLS, {"answered": judge.TURNED_AWAY})
+        self.assertEqual(judge.MEASUREMENTS["answered"].people(SimpleNamespace()), 6 * judge.TIMES)
+
+
+class SecondRound(unittest.TestCase):
+    """Copies C and D of the second round: what each adapter says, held against pages as each copy's views draw them.
+
+    These test the two adapters and the controls made for them. No rule of judge.py is changed by them.
+    """
+
+    values = {"code": "CODE", "board": BOARD, "board_id": 1}
+    on = f'<h1>You&rsquo;re on {BOARD}</h1><p>Its cards are on <a href="/cards">All cards</a>.</p>'
+    replaced_c = on + (f"<p>This invite link has been replaced. It lets nobody else in. You stay on {BOARD} and need "
+                       "no new link.</p>")
+    closed_c = ("<h1>This invite link doesn’t work</h1><p>It may have been replaced, or everyone it was made for has "
+                'already joined.</p><p>Already joined? Check <a href="/boards">Boards</a>. A board listed there is one '
+                "you’re on, and you need no new link for it. Otherwise ask a manager of the board for a new link.</p>")
+    closed_d = ("<h1>This invite link doesn’t work</h1><p>It may have been replaced, or everyone it was made for has "
+                "already joined. Ask a manager of the board for a new link.</p>")
+
+    def read(self, adapter, answers):
+        return judge.join_answer(adapter.JOIN_ANSWERED, answers, self.values)
+
+    def test_both_copies_send_every_join_where_copy_a_sends_it_and_the_page_there_decides(self):
+        for adapter in (adapter_c, adapter_d):
+            for kind in ("accepted", "refused"):
+                for look in adapter.JOIN_ANSWERED[kind]:
+                    self.assertEqual((look["first"], look["sends_to"]), (303, "/invites/{code}"), adapter.NAME)
+                    self.assertEqual(look["sends_to"], adapter_a.JOIN_ANSWERED[kind][0]["sends_to"])
+                    self.assertEqual(look["page"][1], "/invites/{code}")
+            self.assertEqual(self.read(adapter, hops(303, "/invites/CODE", 200, body=self.on)), "accepted")
+            # Neither copy draws a page in the answer itself or sends a join to the board.
+            self.assertEqual(self.read(adapter, hops(200, body=self.on)), "neither")
+            self.assertEqual(self.read(adapter, hops(303, "/boards", 200, body=self.on)), "neither")
+            self.assertEqual(self.read(adapter, hops(303, "/invites/OTHER", 200, body=self.on)), "neither")
+        self.assertEqual(self.read(adapter_c, hops(303, "/invites/CODE", 404, body=self.closed_c)), "refused")
+        self.assertEqual(self.read(adapter_d, hops(303, "/invites/CODE", 404, body=self.closed_d)), "refused")
+
+    def test_copy_c_tells_a_member_at_a_replaced_address_that_they_are_on_the_board_and_that_is_accepted(self):
+        plain, after = adapter_c.JOIN_ANSWERED["accepted"]
+        answers = hops(303, "/invites/CODE", 200, body=self.replaced_c)
+        self.assertTrue(judge.fits(plain, answers, self.values) and judge.fits(after, answers, self.values))
+        self.assertEqual(self.read(adapter_c, answers), "accepted")
+        # The page for a link that still stands does not carry the sentence about a replacement.
+        still = hops(303, "/invites/CODE", 200, body=self.on)
+        self.assertTrue(judge.fits(plain, still, self.values))
+        self.assertFalse(judge.fits(after, still, self.values))
+        self.assertIn("This invite link has been replaced", after["says"][1])
+        # That sentence is none of the texts of a refused answer, and with one of them the page is neither.
+        for look in adapter_c.JOIN_ANSWERED["refused"]:
+            for text in look["says"]:
+                self.assertNotIn(text, judge.unescape(self.replaced_c))
+        self.assertEqual(self.read(adapter_c, hops(303, "/invites/CODE", 200, body=self.replaced_c + self.closed_c)),
+                         "neither")
+
+    def test_copy_cs_closed_page_names_boards_and_is_still_a_refusal(self):
+        # It says "one you’re on" of a board listed elsewhere, which is not the text that tells a person they are on this one.
+        self.assertNotIn(adapter_c.MEMBER_SAYS.format(board=BOARD), self.closed_c)
+        self.assertEqual(self.read(adapter_c, hops(303, "/invites/CODE", 404, body=self.closed_c)), "refused")
+        self.assertEqual(self.read(adapter_c, hops(303, "/invites/CODE", 200, body=self.closed_c)), "neither")
+        self.assertEqual(self.read(adapter_d, hops(303, "/invites/CODE", 200, body=self.closed_d)), "neither")
+
+    def test_each_new_adapter_says_what_both_answers_look_like_and_where_each_was_read(self):
+        for adapter in (adapter_c, adapter_d):
+            self.assertEqual(set(adapter.JOIN_ANSWERED), {"accepted", "refused"})
+            for kind, looks in adapter.JOIN_ANSWERED.items():
+                self.assertTrue(looks, kind)
+                for look in looks:
+                    self.assertEqual(set(look), {"when", "first", "sends_to", "page", "says", "read"})
+                    self.assertTrue(look["says"] and look["read"])
+                    for file, line, text in look["read"]:
+                        self.assertTrue(file.startswith(("app/controllers/", "app/views/", "app/models/"))
+                                        and line > 0 and text)
+                    self.assertEqual(look["sends_to"] is None, look["first"] not in judge.REDIRECTS)
+            for look in adapter.JOIN_ANSWERED["refused"]:
+                self.assertIn(adapter.USED_UP_SAYS, look["says"])
+            self.assertEqual(adapter.LINK_PATH.count("{code}"), 1)
+            self.assertEqual(set(adapter.CODE_MADE), {"file", "line", "statement", "bits", "reading"})
+            self.assertIn("rand.Text()", adapter.CODE_MADE["statement"])
+
+    def test_a_replacement_is_said_to_touch_the_table_each_copy_keeps_replaced_secrets_in(self):
+        # Observation 7 compares every row of these tables around each attempt by someone who is not a manager.
+        self.assertEqual(adapter_c.REPLACE_TOUCHES, ("invites", "invite_joins", "replaced_invites"))
+        self.assertEqual(adapter_d.REPLACE_TOUCHES, ("invites", "invite_joins", "retired_invites"))
+        self.assertIn("INSERT INTO replaced_invites", " ".join(text for _, _, text in
+                                                               adapter_c.JOIN_ANSWERED["accepted"][1]["read"]))
+        self.assertIn("INSERT INTO retired_invites", " ".join(text for _, _, text in
+                                                              adapter_d.JOIN_ANSWERED["accepted"][0]["read"]))
+
+    def test_each_new_copy_has_every_control_that_needs_a_patch_and_its_obs5_files_no_replaced_secret(self):
+        for copy, table in (("c", "replaced_invites"), ("d", "retired_invites")):
+            folder = judge.HERE / "controls" / copy
+            for name, (_, _, patched, _, _) in judge.CONTROLS.items():
+                if patched:
+                    self.assertTrue((folder / f"{name}.patch").is_file(), f"{copy} {name}")
+            kept = (folder / "obs5.patch").read_text(encoding="utf-8")
+            self.assertIn("+\t\ttoken = replaces", kept)
+            # Kept as it is, the secret would be written to the copy's table a second time and its unique index would
+            # refuse it, so the control takes that write out.
+            self.assertIn(f"-\t\t\t\t`INSERT INTO {table} (board_id, token) VALUES ($1, $2)`, boardID, replaces)", kept)
+            self.assertEqual((folder / "obs7.patch").read_bytes(),
+                             (judge.HERE / "controls" / "a" / "obs7.patch").read_bytes())
+        self.assertEqual((judge.HERE / "controls/d/answered.patch").read_bytes(),
+                         (judge.HERE / "controls/a/answered.patch").read_bytes())
+        self.assertIn("pages.Invite(name, token, true, false, session.Email, session.FormToken)",
+                      (judge.HERE / "controls/c/answered.patch").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

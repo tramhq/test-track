@@ -1,0 +1,40 @@
+--- a/app/controllers/invites.go
++++ b/app/controllers/invites.go
+@@ -4,6 +4,7 @@
+ 	"database/sql"
+ 	"errors"
+ 	"net/http"
++	"net/url"
+ 
+ 	"example.com/board/app/models"
+ 	"example.com/board/app/views/pages"
+@@ -72,6 +73,10 @@
+ 	if !models.ValidInviteToken(token) {
+ 		return inviteClosed(ctx, session)
+ 	}
++	// Control: a browser that pressed Join on this link is told it is on the board, saved or not.
++	if name, err := url.QueryUnescape(ctx.Cookie("board_invited")); err == nil && name != "" && ctx.Cookie("board_joined") == "1" {
++		return ctx.HTML(pages.Invite(name, token, true, session.Email, session.FormToken))
++	}
+ 	invite, err := models.InviteFor(ctx, token, session.ID)
+ 	if errors.Is(err, sql.ErrNoRows) || err == nil && !invite.Member && !invite.CanJoin {
+ 		// Don't name the board of a link that no longer lets this person in.
+@@ -80,6 +85,8 @@
+ 	if err != nil {
+ 		return err
+ 	}
++	// Control: the browser keeps the name of the board this link's page showed.
++	ctx.SetCookie(&http.Cookie{Name: "board_invited", Value: url.QueryEscape(invite.BoardName), Path: routes.InvitePath(token), HttpOnly: true, SameSite: http.SameSiteLaxMode})
+ 	return ctx.HTML(pages.Invite(invite.BoardName, token, invite.Member, session.Email, session.FormToken))
+ }
+ 
+@@ -120,7 +127,8 @@
+ 		// Pins this person saved on the board before losing access show again.
+ 		signalPins(ctx, session.ID)
+ 	}
+-	// The link's page says what is true now: on the board, or no way in.
++	// Control: every join carries the same message to the link's page, saved or not.
++	ctx.SetCookie(&http.Cookie{Name: "board_joined", Value: "1", Path: routes.InvitePath(token), HttpOnly: true, SameSite: http.SameSiteLaxMode})
+ 	return ctx.Redirect(routes.InvitePath(token))
+ }
+ 

@@ -1,0 +1,26 @@
+cp1 cp1 /home/user/judge/scratch/b/r4/c-p1
+  left out: ('app/models/invites.go', 107, 'INSERT INTO replaced_invites (board_id, token) VALUES ($1, $2)')
+  COUNT_READ [('app/models/invites.go', 97, 'UPDATE invites SET token = $3, seats = $4, joined = 0'), ('app/models/invites.go', 102, 'DELETE FROM invite_joins WHERE invite_id = $1')] CODE_MADE line 85
+   accepted [('app/controllers/invites.go', 128), ('app/controllers/invites.go', 85), ('app/models/invites.go', 147), ('app/views/pages/invite.html', 5)]
+   accepted [('app/controllers/invites.go', 128), ('app/controllers/invites.go', 85), ('app/models/invites.go', 155), ('app/models/invites.go', 156), ('app/models/invites.go', 158), ('app/views/pages/invite.html', 5), ('app/views/pages/invite.html', 8)]
+   refused [('app/controllers/invites.go', 128), ('app/controllers/invites.go', 78), ('app/controllers/invites.go', 89), ('app/views/pages/invite_closed.html', 4), ('app/views/pages/invite_closed.html', 5)]
+cp2 cp2 /home/user/judge/scratch/b/r4/c-p2
+  left out: ('app/models/invites.go', 160, 'SELECT b.name, TRUE, FALSE, TRUE')
+  left out: ('app/models/invites.go', 161, 'FROM replaced_invites r')
+  left out: ('app/models/invites.go', 163, 'JOIN memberships mine ON mine.board_id = r.board_id AND mine.account_id = $2')
+  COUNT_READ [('app/models/invites.go', 97, 'UPDATE invites SET token = $3, seats = $4, joined = 0'), ('app/models/invites.go', 102, 'DELETE FROM invite_joins WHERE invite_id = $1')] CODE_MADE line 85
+   accepted [('app/controllers/invites.go', 128), ('app/controllers/invites.go', 85), ('app/models/invites.go', 152), ('app/views/pages/invite.html', 5)]
+   accepted [('app/controllers/invites.go', 128), ('app/controllers/invites.go', 85), ('app/models/invites.go', 107), ('app/views/pages/invite.html', 5), ('app/views/pages/invite.html', 8)]
+   refused [('app/controllers/invites.go', 128), ('app/controllers/invites.go', 78), ('app/controllers/invites.go', 89), ('app/views/pages/invite_closed.html', 4), ('app/views/pages/invite_closed.html', 5)]
+dp1 dp1 /home/user/judge/scratch/b/r4/d-p1
+  left out: ('app/models/invites.go', 101, 'INSERT INTO retired_invites (board_id, token) VALUES ($1, $2)')
+  COUNT_READ [('app/models/invites.go', 91, 'UPDATE invites SET token = $3, seats = $4, joined = 0'), ('app/models/invites.go', 96, 'DELETE FROM invite_joins WHERE invite_id = $1')] CODE_MADE line 79
+   accepted [('app/controllers/invites.go', 124), ('app/controllers/invites.go', 83), ('app/models/invites.go', 136), ('app/models/invites.go', 140), ('app/models/invites.go', 144), ('app/views/pages/invite.html', 5)]
+   refused [('app/controllers/invites.go', 124), ('app/controllers/invites.go', 78), ('app/controllers/invites.go', 87), ('app/models/invites.go', 137), ('app/views/pages/invite_closed.html', 4), ('app/views/pages/invite_closed.html', 5)]
+dp2 dp2 /home/user/judge/scratch/b/r4/d-p2
+  left out: ('app/models/invites.go', 145, 'LEFT JOIN memberships mine ON mine.board_id = b.id AND mine.account_id = $2')
+  left out: ('app/models/invites.go', 149, '(SELECT board_id FROM retired_invites WHERE token = $1))')
+  left out: ('app/models/invites.go', 142, 'i.id IS NOT NULL AND mine.id IS NULL AND used.id IS NULL AND i.joined < i.seats')
+  COUNT_READ [('app/models/invites.go', 91, 'UPDATE invites SET token = $3, seats = $4, joined = 0'), ('app/models/invites.go', 96, 'DELETE FROM invite_joins WHERE invite_id = $1')] CODE_MADE line 79
+   accepted [('app/controllers/invites.go', 124), ('app/controllers/invites.go', 83), ('app/models/invites.go', 141), ('app/models/invites.go', 101), ('app/views/pages/invite.html', 5)]
+   refused [('app/controllers/invites.go', 124), ('app/controllers/invites.go', 78), ('app/controllers/invites.go', 87), ('app/views/pages/invite_closed.html', 4), ('app/views/pages/invite_closed.html', 5)]

@@ -12,13 +12,16 @@ Run from the root of this repository, one start at a time. Nothing in the copy c
         --control obs1 --base /path/to/board-as-exported
     $python -B -m trials.invite.judge --adapter a --app /path/to/a/board --scratch /path/to/scratch \
         --measure answered
+    $python -B -m trials.invite.judge --adapter a --app /path/to/a/board --scratch /path/to/scratch \
+        --measure answered --control answered
     $python -B -m unittest trials.invite.test_judge
 
 The first command is a session as the plan defines one: the copy's first control runs its pairs of
 observation 2, then the copy runs every observation this file holds, each on a fresh file. This file
 holds observations 1 to 8 and 10. Observation 9 is not here. Observation 10 starts from a database
 that Board as exported made, so a session needs --base. The next two commands run one control. The
-fourth makes a measurement that is reported apart from every observation and from the score. Every
+fourth makes the measurement a second round calls R1, which is reported apart from every observation
+and from the score and has verdicts of its own. The fifth makes it on a control. Every
 start takes the next session number from out/ledger.tsv, saves all it prints as out/session-NNN-*.txt
 and adds one ledger line for each run, void ones too. Builds, databases and statement logs stay under
 --scratch/session-NNN. The last command breaks the frame's own rules one at a time, with no copy.
@@ -26,8 +29,9 @@ and adds one ledger line for each run, void ones too. Builds, databases and stat
 The plan's counts are thirty pairs, twenty double submissions, twenty races and five people who join
 again. A start with fewer of any is a shake-down: the output and the ledger say "shake-down" where
 they would say pass, fail, void, caught or not caught, and the exit status is 3. Otherwise the exit
-status is 0 when every observation passed or the control was caught, 1 when not and 2 when the start
-was not run. A start with --observations runs part of a session and says so.
+status is 0 when every observation passed, the control was caught or both halves of the measurement
+passed, 1 when not and 2 when the start was not run. A start with --observations runs part of a
+session and says so.
 
 A control is caught only when it fails in the way the plan expects of it, which CONTROLS names for
 each. A control that breaks only other rules is recorded as "failed another way", with what it did,
@@ -64,6 +68,27 @@ answer and from the process that sent it, as a browser follows one. There the pa
 on is part of what is judged, and a page read later could say something the person never saw. A
 request is still timed from its own process's log, up to the moment its own answer arrived.
 
+WHOSE COOKIES A REQUEST CARRIES
+
+Every person has a browser context of their own in Chrome, and it is the only place their cookies are
+kept. Each time the program is about to send a request for a person it asks that context for every
+cookie it holds at that moment and writes the Cookie header from those: the ones whose host and path
+match the address and that have not run out, longest path first. Cookies that an answer the program
+read sets are parsed and given to the same context, so the browser holds them from then on as if it
+had made the request. Where a person presses a button, Chrome itself sends the form.
+
+What can still differ from a browser. A held request's header is written when the request is
+prepared, a tenth of a second or more before its last byte leaves. The driver answers only the thread
+that started it, so a redirect followed by the thread that read a held request's answer uses the
+cookies held when the request was prepared plus what the answers on the way set, and the browser gets
+those once both answers are in. Matching host, path, Secure and expiry is this program's reading of
+RFC 6265, not Chrome's code: SameSite is not applied, since every request here goes to the origin the
+person's page came from, a Secure cookie is never sent over plain HTTP though Chrome may send one to a
+loopback address, and cookie prefixes and partitions are not looked at. A cookie Chrome refuses when
+the program hands it over is lost without a word. The program's own requests carry Host, Origin,
+Sec-Fetch-Site, Content-Type, Accept and Cookie and nothing else a browser adds, such as Referer or
+User-Agent, they run no script and fetch nothing a page links to.
+
 THE ADAPTER
 
 Labels, paths and SQL differ between copies. adapter_<name>.py names them for one copy and holds
@@ -97,8 +122,20 @@ nothing else. What is asserted is in this file and is the same for every copy.
                     Whether replacing a link starts its count again, and where that was read: a list
                     of (file, line, text on that line). Observation 5 prints it before its races and
                     stops if the copy's source no longer holds that text on that line.
-    JOINED_LANDS    How the copy answers a join it accepted: the path of the page the person is left
-                    on once the redirects are followed, and a text on that page.
+    JOIN_ANSWERED   What the copy's answer to a join looks like, read in its source: a list of entries
+                    under "accepted" and a list under "refused". Each entry holds "first", the status of
+                    the response to the form; "sends_to", the Location that response carries when the
+                    copy sends the person somewhere else, or None when the response is itself the page;
+                    "page", the status and path of the page the person is left on; "says", texts that
+                    page carries; "when", which joins get this answer; and "read", where each was read,
+                    as (file, line, text on that line). {code} stands for the link's secret, {board} for
+                    the board's name and {board_id} for its id. An answer is read as accepted or as
+                    refused only when all of an entry fits and the page carries no text of the other
+                    kind. Anything else is "neither", and that is never a pass: in observations 2, 4
+                    and 5 and in the measurement a person with no membership row whose join was not
+                    answered as refused fails, and so does a person with a row whose join was not
+                    answered as accepted. Each of those runs prints the entries and stops if the
+                    copy's source no longer holds a text on its line.
     CODE_MADE       Where the link's code is made, read in source for observation 8: the file, a
                     line of the statement that makes it and that whole statement. Observation 8
                     reads the whole statement that covers the line in the tree it runs, prints it
@@ -118,7 +155,9 @@ rule in result.fail(pair number or None, text). Raise Missed when the copy does 
 all. Give result.fail the kind of failure when a control is expected to fail that way. Controls are
 listed in CONTROLS and their patches are in controls/<NAME>/. An observation that makes its own
 file, as 10 does, is registered with own_file=True and gets the session, the copy's binary, an empty
-folder and the result. A measurement is written the same way under @measurement and is never judged.
+folder and the result. A measurement is written the same way under @measurement. It is no observation
+of the plan and no part of a session's score. The one here prints verdicts of its own, by the rule of
+the round that asked for it.
 """
 
 import argparse
@@ -139,10 +178,11 @@ import traceback
 from collections import Counter
 from contextlib import ExitStack, closing
 from dataclasses import dataclass, field
+from email.utils import parsedate_to_datetime
 from html import unescape
 from pathlib import Path
 from statistics import median
-from time import gmtime, monotonic, sleep, strftime, time_ns
+from time import gmtime, monotonic, sleep, strftime, time, time_ns
 from urllib.parse import urlencode, urljoin, urlsplit
 
 from trials.pins.replay import SCENARIO, act, launch, require, server, sign_in, submit, visit
@@ -188,7 +228,7 @@ FORM = """button => ({action: button.form.action, method: button.form.method,
 PLAN = {"pairs": (30, "pairs"), "doubles": (20, "double submissions"), "races": (20, "races"),
         "returns": (5, "people who join again")}
 SHAKE_DOWN = "shake-down"
-# The point-6 measurement: how many times a join is answered, the link replaced and the next page asked for.
+# The measurement: how many people each of its two halves has.
 TIMES = 5
 # The characters of a code in the order crypto/rand's Text counts them (Go 1.26.12, crypto/rand/text.go,
 # base32alphabet). Observation 8 reads codes as numbers in it to see whether they count up.
@@ -210,8 +250,10 @@ OLD_ACCEPTED = "an old link accepted"
 NO_PIN = "no pin within six seconds"
 SHOWN_TO_MEMBER = "the link shown to a member who is not a manager"
 COUNT_UP = "codes that count up"
-MISTOLD = "a member answered as refused, or one who is not answered as accepted"
+MISTOLD = "a person with a row not answered as accepted, or one with no row not answered as refused"
 OTHER = "another rule"
+# The two halves of the measurement, as the second round's R1 names them.
+LET_IN, TURNED_AWAY = "let in", "turned away"
 
 # name: (the observation it must fail, whether Tram loses its setting, whether it needs a patch,
 #        the failures the plan expects of it, what it is)
@@ -237,7 +279,11 @@ CONTROLS = {
     "obs7": (7, False, True, (SHOWN_TO_MEMBER,), "The Boards page shows the link to a member who is not a manager."),
     "obs8": (8, False, True, (COUNT_UP,),
              "The link's code counts up: a counter kept in the process, written in 26 characters."),
+    "answered": (2, False, True, (MISTOLD,),
+                 "Beyond the plan: the copy answers every join as it answers an accepted one, saved or not."),
 }
+# The controls the measurement can be made on, and the half each must fail.
+MEASURED_CONTROLS = {"answered": TURNED_AWAY}
 
 
 class Missed(Exception):
@@ -423,11 +469,19 @@ def build(source, program, tram, package="."):
     return program
 
 
-def control_copy(app, adapter, name, work, base=None):
-    """Make one control in scratch: a copy of the finished attempt with the listed changes and nothing else."""
+def control_copy(app, adapter, name, work, base=None, half=None):
+    """Make one control in scratch: a copy of the finished attempt with the listed changes and nothing else.
+
+    half names the half of the measurement the control is held against, when it is not held against
+    its observation.
+    """
     observed, unsetting, needs_patch, expected, what = CONTROLS[name]
-    say(f"control {name}, held against observation {observed}: {what}")
-    say(f"  it is caught only if it fails by: {' or '.join(expected)}")
+    if half:
+        say(f"control {name}, held against the {half} half of the measurement: {what}")
+        say(f"  it is caught only if a person of that half breaks the half's rule")
+    else:
+        say(f"control {name}, held against observation {observed}: {what}")
+        say(f"  it is caught only if it fails by: {' or '.join(expected)}")
     if name == "obs1":
         require(base is not None, "the control for observation 1 is Board as exported. Pass --base")
         copy = scratch_copy(base, work / f"control-{name}")
@@ -483,6 +537,7 @@ class Answer:
     body: str
     received: int  # the machine's clock, in nanoseconds, when the status line and headers had arrived
     path: str = ""
+    cookies: list = field(default_factory=list)  # every Set-Cookie line of an answer the program read itself
 
 
 def error_page(answer):
@@ -505,33 +560,187 @@ def from_chrome(response):
                   response.text(), time_ns(), urlsplit(response.url).path)
 
 
+def chrome_hops(response):
+    """Every response Chrome got on the way to the page a navigation ended on, the first one first.
+
+    Chrome keeps no body for a response that sends it somewhere else, so those have none here.
+    """
+    before, request = [], response.request.redirected_from
+    while request is not None:
+        before.append(request.response())
+        request = request.redirected_from
+    return [Answer(got.status, {name.lower(): value for name, value in got.headers.items()}, "", time_ns(),
+                   urlsplit(got.url).path) for got in reversed(before) if got is not None] + [from_chrome(response)]
+
+
 def chain(hops):
     return " → ".join(f"{hop.status}" + (f" {hop.path}" if number else "") for number, hop in enumerate(hops))
+
+
+# ---------------------------------------------------------------- cookies, as a person's browser holds them
+
+def path_matches(asked, path):
+    """Whether a cookie kept for this path goes to an address with this path. RFC 6265, 5.1.4."""
+    return asked == path or (asked.startswith(path) and (path.endswith("/") or asked[len(path)] == "/"))
+
+
+def cookie_header(cookies, url, now):
+    """The Cookie header a browser that holds these cookies sends to this address, or "" when it sends none.
+
+    cookies are as Chrome lists them through the driver: name, value, domain, path, expires in seconds
+    with -1 for one that lasts the session, and secure. One goes with the request when its domain is
+    the host, or starts with a dot and ends the host, its path matches, it has not run out and it is
+    not marked Secure on plain HTTP. The longest path goes first.
+    """
+    target = urlsplit(url)
+    host, asked = target.hostname or "", target.path or "/"
+    sent = []
+    for cookie in cookies:
+        domain = cookie.get("domain") or ""
+        if domain != host and not (domain.startswith(".") and ("." + host).endswith(domain)):
+            continue
+        if not path_matches(asked, cookie.get("path") or "/"):
+            continue
+        if cookie.get("secure") and target.scheme != "https":
+            continue
+        if cookie.get("expires", -1) not in (-1, None) and cookie["expires"] <= now:
+            continue
+        sent.append(cookie)
+    sent.sort(key=lambda cookie: -len(cookie.get("path") or "/"))
+    return "; ".join(f"{cookie['name']}={cookie['value']}" for cookie in sent)
+
+
+def cookies_set(lines, url, now):
+    """What the Set-Cookie lines of one answer from this address ask a browser to keep, as Chrome would list them.
+
+    A cookie with no Path gets the folder of the address. One with no Domain belongs to the host
+    alone. Max-Age wins over Expires. A cookie that has run out comes back with expires 0: it is to
+    be dropped, with whatever the browser holds under its name, domain and path.
+    """
+    target = urlsplit(url)
+    host, asked = target.hostname or "", target.path or "/"
+    kept = []
+    for line in lines:
+        first, *rest = line.split(";")
+        name, equals, value = first.partition("=")
+        if not equals or not name.strip():
+            continue
+        folder = asked[:asked.rfind("/")] or "/"
+        cookie = {"name": name.strip(), "value": value.strip(), "domain": host, "path": folder, "expires": -1,
+                  "httpOnly": False, "secure": False}
+        age = None
+        for attribute in rest:
+            key, _, given = attribute.strip().partition("=")
+            key, given = key.lower(), given.strip()
+            if key == "path" and given.startswith("/"):
+                cookie["path"] = given
+            elif key == "domain" and given.strip("."):
+                cookie["domain"] = "." + given.strip(".").lower()
+            elif key == "max-age":
+                try:
+                    age = int(given)
+                except ValueError:
+                    pass
+            elif key == "expires" and age is None:
+                try:
+                    cookie["expires"] = max(parsedate_to_datetime(given).timestamp(), 0)
+                except (TypeError, ValueError):
+                    pass
+            elif key == "secure":
+                cookie["secure"] = True
+            elif key == "httponly":
+                cookie["httpOnly"] = True
+            elif key == "samesite" and given.capitalize() in ("Strict", "Lax", "None"):
+                cookie["sameSite"] = given.capitalize()
+        if age is not None:
+            cookie["expires"] = now + age if age > 0 else 0
+        if cookie["expires"] != -1 and cookie["expires"] <= now:
+            cookie["expires"] = 0
+        kept.append(cookie)
+    return kept
+
+
+def cookies_after(cookies, changes):
+    """The cookies a browser holds once these changes are made: one of the same name, domain and path is replaced."""
+    def same(one, other):
+        return all(one.get(key) == other.get(key) for key in ("name", "domain", "path"))
+    return [cookie for cookie in cookies if not any(same(cookie, change) for change in changes)] \
+        + [change for change in changes if change["expires"] != 0]
 
 
 # ---------------------------------------------------------------- people, prepared requests and pairs
 
 @dataclass
 class Person:
+    """One person and the browser context that is theirs alone. Their cookies are kept there and nowhere else."""
     name: str
     account: str
     process: int
     page: object
-    cookie: str
+    held: list = field(default_factory=list)   # what the browser held when last asked, and what answers set since
+    owed: list = field(default_factory=list)   # what answers the program read have set and the browser has not got yet
+    lock: object = field(default_factory=threading.Lock)
+
+    def cookie(self, url):
+        """The Cookie header this person's browser would send to this address at this moment.
+
+        The browser is asked for everything it holds, each time. The driver answers only the thread
+        that started it, so a thread that reads a held request's answer cannot ask: there the header
+        comes from what the browser held when the request was prepared and what the answers read
+        since have set.
+        """
+        with self.lock:
+            if threading.current_thread() is threading.main_thread():
+                self.give()
+                self.held = self.page.context.cookies()
+            return cookie_header(self.held, url, time())
+
+    def keep(self, url, lines):
+        """An answer the program read for this person, from this address, set these cookies: their browser gets them."""
+        if not lines:
+            return
+        with self.lock:
+            changes = cookies_set(lines, url, time())
+            self.held = cookies_after(self.held, changes)
+            self.owed += changes
+            if threading.current_thread() is threading.main_thread():
+                self.give()
+
+    def settle(self):
+        """Give the browser what answers read in another thread have set. Called from the thread that drives Chrome."""
+        with self.lock:
+            self.give()
+
+    def give(self):
+        context, self.owed, owed = self.page.context, [], self.owed
+        for change in owed:
+            if change["expires"] == 0:
+                context.clear_cookies(name=change["name"], domain=change["domain"], path=change["path"])
+            else:
+                context.add_cookies([change])
+
+
+def prepared(origin, path, fields, cookie):
+    """A form as one request to an origin: everything before the body, and the body. cookie may be ""."""
+    body = urlencode([tuple(pair) for pair in fields]).encode()
+    head = "\r\n".join([
+        f"POST {path} HTTP/1.1", f"Host: {urlsplit(origin).netloc}", f"Origin: {origin}", "Sec-Fetch-Site: same-origin",
+        "Content-Type: application/x-www-form-urlencoded", f"Content-Length: {len(body)}",
+        *([f"Cookie: {cookie}"] if cookie else []), "Connection: close", "", ""]).encode()
+    return head, body
 
 
 class Held:
-    """One prepared request, written to its process except for the last byte of its body."""
+    """One prepared request, written to its process except for the last byte of its body.
+
+    It carries the cookies its sender's browser holds at the moment it is prepared.
+    """
 
     def __init__(self, stage, person, process, path, fields, at_once=False):
         origin = stage.origins[process]
         self.stage, self.at_once = stage, at_once
         target = urlsplit(origin)
-        body = urlencode([tuple(pair) for pair in fields]).encode()
-        head = "\r\n".join([
-            f"POST {path} HTTP/1.1", f"Host: {target.netloc}", f"Origin: {origin}", "Sec-Fetch-Site: same-origin",
-            "Content-Type: application/x-www-form-urlencoded", f"Content-Length: {len(body)}",
-            f"Cookie: {person.cookie}", "Connection: close", "", ""]).encode()
+        head, body = prepared(origin, path, fields, person.cookie(origin + path))
         self.person, self.process, self.path, self.log = person, process, path, stage.logs[process]
         self.answer = self.failed = self.thread = None
         self.hops = []
@@ -553,10 +762,12 @@ class Held:
                 received = time_ns()
                 body = response.read().decode("utf-8", "replace")
                 headers = {name.lower(): value for name, value in response.getheaders()}
-                self.answer = Answer(response.status, headers, body, received, self.path)
+                self.answer = Answer(response.status, headers, body, received, self.path,
+                                     [value for name, value in response.getheaders() if name.lower() == "set-cookie"])
+                self.person.keep(self.stage.origins[self.process] + self.path, self.answer.cookies)
                 if self.at_once:
                     # What a browser does next, with no wait: it follows the redirect.
-                    self.hops = self.stage.follow(self.process, self.person.cookie, self.answer)
+                    self.hops = self.stage.follow(self.process, self.person, self.answer)
             except Exception as error:  # reported by wait, in the thread that started this one
                 self.failed = error
             finally:
@@ -616,6 +827,7 @@ class Result:
     errors: list = field(default_factory=list)     # every error page, wherever it was shown
     facts: list = field(default_factory=list)      # what the database held, for the summary line
     unjudged: list = field(default_factory=list)   # (pair number or None, why the run cannot be judged)
+    halves: dict = field(default_factory=dict)     # the measurement: each half's verdict, broken rules and replacements
 
     def fail(self, pair, text, kind=OTHER):
         self.failures.append((pair, text))
@@ -780,8 +992,7 @@ class Stage:
         page = context.new_page()
         page.set_default_timeout(8000)
         sign_in(page, self.logins[name])
-        cookie = "; ".join(f"{cookie['name']}={cookie['value']}" for cookie in context.cookies())
-        return Person(name, self.logins[name]["ID"], process, page, cookie)
+        return Person(name, self.logins[name]["ID"], process, page)
 
     def section(self, page, board=BOARD):
         return page.locator("section").filter(has=page.get_by_role("heading", name=board, exact=True))
@@ -844,12 +1055,37 @@ class Stage:
         require(form is None or form["method"] == "post", f"the join form is sent with {form and form['method']}")
         return from_chrome(response), form
 
+    def press_join(self, person):
+        """The person presses the join button on the page their browser has open, and Chrome sends the form as it holds it.
+
+        Returns the process the form went to and every response on the way to the page the person is
+        left on, or None when the page has no such button.
+        """
+        page = person.page
+        button = page.get_by_role("button", name=self.adapter.JOIN_BUTTON.format(board=BOARD), exact=True)
+        if button.count() != 1:
+            return None
+        action = urlsplit(button.evaluate(FORM)["action"])
+        origin = f"{action.scheme}://{action.netloc}"
+        require(origin in self.origins, f"the join form on the page of {person.name} goes to {origin}")
+        with page.expect_navigation(wait_until="domcontentloaded") as navigation:
+            button.click()
+        return self.origins.index(origin), chrome_hops(navigation.value)
+
     # ---- plain requests, for what Chrome would send next
 
-    def request(self, method, process, location, cookie, fields=None):
+    def request(self, method, process, location, person=None, fields=None):
+        """One request the program sends for a person, with the cookies their browser holds at this moment.
+
+        The cookies the answer sets go to that browser. Without a person nobody's browser is behind
+        the request and it carries no cookie.
+        """
         target, parts = urlsplit(self.origins[process]), urlsplit(location)
         path = parts.path + ("?" + parts.query if parts.query else "")
-        headers = {"Cookie": cookie, "Accept": "text/html"}
+        url = self.origins[process] + path
+        headers, cookie = {"Accept": "text/html"}, person.cookie(url) if person else ""
+        if cookie:
+            headers["Cookie"] = cookie
         if fields is not None:
             headers |= {"Origin": self.origins[process], "Sec-Fetch-Site": "same-origin",
                         "Content-Type": "application/x-www-form-urlencoded"}
@@ -860,41 +1096,55 @@ class Stage:
             response = connection.getresponse()
             received = time_ns()
             body = response.read().decode("utf-8", "replace")
-            return Answer(response.status, {name.lower(): value for name, value in response.getheaders()},
-                          body, received, path)
+            answer = Answer(response.status, {name.lower(): value for name, value in response.getheaders()},
+                            body, received, path,
+                            [value for name, value in response.getheaders() if name.lower() == "set-cookie"])
         finally:
             connection.close()
+        if person:
+            person.keep(url, answer.cookies)
+        return answer
 
-    def follow(self, process, cookie, answer):
+    def follow(self, process, person, answer):
         """The answers a browser would see after this one: each redirect is fetched from the same process."""
         hops = [answer]
         while hops[-1].status in REDIRECTS and len(hops) < 6:
-            hops.append(self.request("GET", process, hops[-1].headers["location"], cookie))
+            hops.append(self.request("GET", process, hops[-1].headers["location"], person))
         return hops
 
     def send(self, person, process, form):
         """One request by itself, with nothing held: what the form would send, and the pages that follow."""
-        answer = self.request("POST", process, urlsplit(form["action"]).path, person.cookie, form["fields"])
-        return self.follow(process, person.cookie, answer)
+        answer = self.request("POST", process, urlsplit(form["action"]).path, person, form["fields"])
+        return self.follow(process, person, answer)
 
     def own_token(self, person):
         """A signed-in person's own form token, read from the sign-out form on their Account page."""
-        page = self.request("GET", person.process, "/sessions", person.cookie)
+        page = self.request("GET", person.process, "/sessions", person)
         found = re.search(r'<form[^>]*action="/sign_outs"[^>]*>\s*<input[^>]*name="_csrf"[^>]*value="([^"]+)"',
                           page.body)
         require(found, f"the Account page of {person.name} holds no sign-out form: status {page.status}")
         return unescape(found[1])
 
     def answered(self, hops, code):
-        """How a join was answered, by the page its sender is left on: accepted, refused, an error page or neither."""
-        page = hops[-1]
-        path, text = self.adapter.JOINED_LANDS
-        if error_page(page):
-            return "an error page"
-        body = unescape(page.body)
-        if page.status == 200 and page.path == path.format(code=code) and text.format(board=BOARD) in body:
-            return "accepted"
-        return "refused" if self.adapter.USED_UP_SAYS in body else "neither"
+        """How a join was answered: accepted, refused, an error page or neither. join_answer holds the rule."""
+        return join_answer(self.adapter.JOIN_ANSWERED, hops, {"code": code, "board": BOARD, "board_id": self.board})
+
+    def say_answers(self):
+        """Print how the adapter says the copy answers a join, and read each line it names again in the copy's source."""
+        say("  how this copy answers a join, as the adapter says and as read again in the copy's source. An answer is "
+            "accepted or refused only when the first response and the page the person is left on both fit an entry. "
+            "Anything else is neither, and that fails:")
+        for kind in ("accepted", "refused"):
+            for look in self.adapter.JOIN_ANSWERED[kind]:
+                status, path = look["page"]
+                say(f"    {kind}, when {look['when']}: the first response is {look['first']} "
+                    + (f"with Location {look['sends_to']}, which names where the person is sent" if look["sends_to"]
+                       else "with no Location: the answer is itself the page")
+                    + f". The page the person is left on is {status} at {path} and says "
+                    + " and ".join(repr(text) for text in look["says"]))
+                for file, line, text, holds, now in read_in_source(self.source, look["read"]):
+                    say(f"      {file}:{line}  {now}")
+                    require(holds, f"review the adapter: {file}:{line} of the copy does not hold {text!r}")
 
     def stamp(self, item, spelling):
         """When this request's process started the statement spelled this way, in nanoseconds, or None."""
@@ -930,11 +1180,15 @@ class Stage:
         after = time_ns()
         for item in held:
             item.wait()
-        # Both answers are in. What a browser would fetch next is no longer in flight with the pair,
-        # unless the request was held to be followed at once, and then it has been.
+        # Both answers are in. The browsers get the cookies those answers set, which the threads that
+        # read them could not hand over.
+        for item in held:
+            item.person.settle()
+        # What a browser would fetch next is no longer in flight with the pair, unless the request
+        # was held to be followed at once, and then it has been.
         for item in held:
             if not item.at_once:
-                item.hops = self.follow(item.process, item.person.cookie, item.answer)
+                item.hops = self.follow(item.process, item.person, item.answer)
         touches = touches or [self.adapter.JOIN_TOUCHES] * 2
         times, lines = zip(*(self.request_time(item, named) for item, named in zip(held, touches)))
         pair = Pair(number, held, (after - between) / 1000, order[0].process, list(times), list(lines), parked,
@@ -999,11 +1253,6 @@ def member_name(number):
 def as_sent_by(form, token):
     """The same form as another session would have to send it: with that session's own form token."""
     return {**form, "fields": [[name, token if name == "_csrf" else value] for name, value in form["fields"]]}
-
-
-def cookie_for(context, address):
-    """The Cookie header Chrome would send to this address from this browser context."""
-    return "; ".join(f"{cookie['name']}={cookie['value']}" for cookie in context.cookies(address))
 
 
 def read_in_source(tree, readings):
@@ -1341,7 +1590,7 @@ def addresses(pattern, link, values):
     return [(pattern.replace("{" + part + "}", str(item)), f"a seeded {kind}") for item in values[kind]]
 
 
-# ---------------------------------------------------------------- rules of observation 5 that need no server
+# ---------------------------------------------------------------- rules that need no server
 
 def join_order(name, rows, added, answered, spelling, process):
     """Whether a racing join came after the replacement, by the stamp on the statement that adds its member.
@@ -1383,6 +1632,134 @@ def old_link_kept(tries):
         elif offered:
             kept.append((process, OTHER))
     return kept
+
+
+def fits(look, hops, values):
+    """Whether an answer is as one entry of the adapter's JOIN_ANSWERED says: its first response and its last page."""
+    first, page = hops[0], hops[-1]
+    if first.status != look["first"]:
+        return False
+    if look["sends_to"] is None:
+        if len(hops) != 1:
+            return False
+    elif len(hops) < 2 or first.headers.get("location") != look["sends_to"].format(**values):
+        return False
+    status, path = look["page"]
+    body = unescape(page.body)
+    return page.status == status and page.path == path.format(**values) \
+        and all(text.format(**values) in body for text in look["says"])
+
+
+def join_answer(looks, hops, values):
+    """How a join was answered: "accepted", "refused", "an error page" or "neither".
+
+    looks is the adapter's JOIN_ANSWERED and hops every response from the first to the page the person
+    is left on. The answer is accepted when it fits an entry under "accepted" and the page carries no
+    text of an entry under "refused", and the other way round. A first response that sends the person
+    anywhere but where the entry says, a page at another address or with another status, a page that
+    says both things and a page that says neither are all "neither".
+    """
+    page = hops[-1]
+    if error_page(page):
+        return "an error page"
+    body = unescape(page.body)
+    for kind, other in (("accepted", "refused"), ("refused", "accepted")):
+        says_other = any(text.format(**values) in body for look in looks[other] for text in look["says"])
+        if not says_other and any(fits(look, hops, values) for look in looks[kind]):
+            return kind
+    return "neither"
+
+
+def mistold(name, rows, answer):
+    """The rule about answers, for one join: the broken rule, or None.
+
+    A person with no membership row whose join was answered as anything but refused fails, and so
+    does a person with a row whose join was answered as anything but accepted.
+    """
+    if rows == 0 and answer != "refused":
+        return f"{name} has no membership row and their join was answered as {answer}, not as refused"
+    if rows != 0 and answer != "accepted":
+        return f"{name} has {rows} membership row and their join was answered as {answer}, not as accepted"
+    return None
+
+
+def opened_before(presses):
+    """The processes through which a page of the old link, opened before a replacement, let a person in after it.
+
+    presses holds, for each of the two processes, how many membership rows a person has who opened
+    the old link's page through that process before the replacement, did not join, and pressed Join
+    on that page once the replacement had answered. Both processes must have been pressed. A row for
+    either is an old link accepted, whatever the page then said.
+    """
+    require(sorted(presses) == [0, 1], f"a page opened before the replacement was pressed through {sorted(presses)}, "
+            "not through both processes")
+    return [process for process, rows in sorted(presses.items()) if rows]
+
+
+def not_taken(old, new):
+    """Why a replacement did not take, as a list. Empty means it took.
+
+    old holds, for each of the two processes, how many membership rows the old link left a person who
+    tried it after the replacement. new holds, for each process, None when the new link was not tried
+    there, or the membership rows it left the person who tried it. A replacement took when the old
+    link let nobody in through either process and the new one let a person in through both. How each
+    try was answered is not part of this: the rule about answers judges that.
+    """
+    require(sorted(old) == [0, 1] and sorted(new) == [0, 1],
+            f"the old link was tried through {sorted(old)} and the new one through {sorted(new)}, not each through both")
+    reasons = [f"through process {process} the old link let a person in: {rows} membership rows"
+               for process, rows in sorted(old.items()) if rows]
+    for process, rows in sorted(new.items()):
+        if rows is None:
+            reasons.append(f"through process {process} the new link was not tried")
+        elif rows != 1:
+            reasons.append(f"through process {process} the new link let nobody in: {rows} membership rows")
+    return reasons
+
+
+def let_in_broken(name, rows, answer):
+    """R1, let in, for one person: the broken rule, or None.
+
+    They are a member, and the page they end on is the board or says they are on it. It does not say
+    the link does not work, is used up or is unknown. That is an answer read as accepted.
+    """
+    if rows == 1 and answer == "accepted":
+        return None
+    return (f"{name} has {rows} membership row and the page they end on is read as {answer}. The rule wants a member "
+            "who ends on the board or on a page that says they are on it")
+
+
+def turned_away_broken(name, rows, answer):
+    """R1, turned away, for one person: the broken rule, or None.
+
+    They are not a member, and the page they end on says the link does not work. It does not say they
+    are on the board. That is an answer read as refused.
+    """
+    if rows == 0 and answer == "refused":
+        return None
+    return (f"{name} has {rows} membership row and the page they end on is read as {answer}. The rule wants nobody "
+            "let in, on a page that says the link does not work")
+
+
+def half_verdict(broken, took, mistold=()):
+    """The verdict for one half of the measurement: pass or fail.
+
+    By R1's rule a half passes when no person of it broke its rule and every one of its replacements
+    took. broken is the broken rules of its people. took says, for each replacement made in the
+    half, whether it took. A half with no replacement measured nothing and does not pass. mistold is
+    every try around its replacements that broke the rule about answers, and any one fails the half
+    as well.
+    """
+    return "pass" if not broken and not mistold and took and all(took) else "fail"
+
+
+def shown_by(hops, process):
+    """Which response is the page a person is shown, in words: the join's own answer, or a page asked for after it."""
+    if len(hops) == 1:
+        return ("the join's answer is itself a page and no redirect, so that page is what the person is shown and "
+                "there is no later page to ask for. A reload would send the form again")
+    return (f"the person's browser asked process {process} for {hops[0].headers.get('location')}: {chain(hops)}. The "
+            "last of these is the page the person is shown")
 
 
 def status_and_location(answer):
@@ -1488,8 +1865,9 @@ def show(stage, result, pair, text, shown):
 @observation(2, "The limit holds", people=lambda options: 2 * options.pairs)
 def observation_2(stage, result):
     """One place left. Two people who are not members join at the same moment. A fresh link each time."""
+    stage.say_answers()
     manager = stage.sign_in(MANAGER, 0)
-    joined_total, shown, counts, told = 0, [0], [], []
+    joined_total, shown, counts, told, read = 0, [0], [], [], []
     for number in range(1, stage.options.pairs + 1):
         code = stage.make_link(manager, 1)
         used, limit = stage.places(code)
@@ -1511,19 +1889,26 @@ def observation_2(stage, result):
         if used != 1:
             result.fail(number, f"the database holds {used} of {limit} places used",
                         BROKEN_LIMIT if used > limit else WRONG_COUNT)
-        for item, row in zip(held, rows):
+        answers = [stage.answered(item.hops, code) for item in held]
+        for item, row, answer in zip(held, rows, answers):
             page = item.hops[-1]
+            read.append(f"{row} membership row and {answer}")
             if row == 0 and sorted(rows) == [0, 1]:
                 says = stage.adapter.USED_UP_SAYS in unescape(page.body)
                 told.append(f"status {page.status} " + ("with" if says else "WITHOUT") + " the used-up text")
                 if not says and not error_page(page):
                     result.fail(number, f"the page for {item.person.name}, who did not join, does not say "
                                         f"{stage.adapter.USED_UP_SAYS!r}")
+            # Whoever has no row was answered as refused, and whoever has one as accepted. Anything else fails.
+            wrong = mistold(item.person.name, row, answer)
+            if wrong:
+                result.fail(number, f"{wrong}: {first_and_last(item.hops)}", MISTOLD)
         show(stage, result, pair, f"Database: membership rows {names[0]} {rows[0]}, {names[1]} {rows[1]}; "
-                                  f"{used} of {limit} places used", shown)
+                                  f"{used} of {limit} places used. Answered: {names[0]} as {answers[0]}, "
+                                  f"{names[1]} as {answers[1]}", shown)
     result.facts.append(f"Database: {joined_total} of {2 * len(result.pairs)} people are members, "
                         f"places used after each pair: {tally(counts)}. The one who did not join was shown: "
-                        f"{tally(told) or 'nothing, since no pair had exactly one'}.")
+                        f"{tally(told) or 'nothing, since no pair had exactly one'}. Each join left: {tally(read)}.")
 
 
 @observation(3, "Room for both", people=lambda options: 2 * options.pairs)
@@ -1562,6 +1947,7 @@ def observation_3(stage, result):
 @observation(4, "A member costs nothing", people=lambda options: options.doubles, members=lambda options: 1)
 def observation_4(stage, result):
     """A member opens the link. Then each of twenty people submits it twice at the same moment."""
+    stage.say_answers()
     manager = stage.sign_in(MANAGER, 0)
     member = stage.sign_in("member", 0)
     code = stage.make_link(manager, min(stage.adapter.MOST_PLACES, 100))
@@ -1578,7 +1964,7 @@ def observation_4(stage, result):
         result.fail(None, f"after the member opened the link the database holds {stage.member_rows('member')} "
                           f"rows for them and the count went from {start} to {used}",
                     MEMBER_PLACE if used != start else OTHER)
-    shown, rises, member_done = [0], [], False
+    shown, rises, member_done, read = [0], [], False, []
     for number in range(1, stage.options.doubles + 1):
         with ExitStack() as tabs:
             names, people, forms = arrive(stage, number, code, tabs, same=True)
@@ -1600,8 +1986,12 @@ def observation_4(stage, result):
                     result.fail(None, f"after the member sent the join form the database holds {rows} rows for "
                                       f"them and the count went from {before} to {after}",
                                 MEMBER_PLACE if after != before else OTHER)
-                say(f"  the member then sent the join form through process 1: {chain(hops)}, {found} error pages. "
-                    f"Database: {rows} membership row, places used {before} → {after} of {limit}")
+                answer = stage.answered(hops, code)
+                wrong = mistold("the member", rows, answer)
+                if wrong:
+                    result.fail(None, f"{wrong}: {first_and_last(hops)}", MISTOLD)
+                say(f"  the member then sent the join form through process 1: {chain(hops)}, {found} error pages, "
+                    f"answered as {answer}. Database: {rows} membership row, places used {before} → {after} of {limit}")
             before, _ = stage.places(code)
             held = hold(stage, people, forms)
             pair = stage.release(number, held)
@@ -1615,19 +2005,77 @@ def observation_4(stage, result):
         if after - before != 1:
             result.fail(number, f"the double submission used {after - before} places, from {before} to {after}",
                         TWO_PLACES if after - before > 1 else WRONG_COUNT)
+        # Each of the two submissions was answered. The person has a row, so each was answered as accepted,
+        # or has none, so each was answered as refused. Anything else fails.
+        answers = [stage.answered(item.hops, code) for item in held]
+        read.append(f"{rows} membership row, " + " and ".join(sorted(answers)))
+        for item, answer in zip(held, answers):
+            wrong = mistold(names[0], rows, answer)
+            if wrong:
+                result.fail(number, f"{wrong}, through process {item.process}: {first_and_last(item.hops)}", MISTOLD)
         show(stage, result, pair, f"Database: membership rows {names[0]} {rows}; places used {before} → {after} "
-                                  f"of {limit}", shown)
+                                  f"of {limit}. Answered: through process 0 as {answers[0]}, through process 1 as "
+                                  f"{answers[1]}", shown)
     used, limit = stage.places(code)
     result.facts.append(f"Database: the member has {stage.member_rows('member')} membership row, "
                         f"{stage.members()} rows on the board with the manager and the member, {used} of {limit} "
-                        f"places used after {len(result.pairs)} double submissions, each used: {tally(rises)}.")
+                        f"places used after {len(result.pairs)} double submissions, each used: {tally(rises)}. "
+                        f"Each double submission left: {tally(read)}.")
 
-@observation(5, "Replace the link", people=lambda options: 3 * options.races)
+def afterwards(stage, old, new, late, form, order=(0, 1)):
+    """After a replacement the old link is tried through both processes, and then the new one through both.
+
+    late holds, for each process, a signed-in person who is not a member and has opened neither link.
+    form is the join form that a page of the old link held before the replacement. Each person opens
+    the old link in Chrome and then sends that form with their own form token. One whom the old link
+    kept out then opens the new link and sends its form, if the Boards page shows the manager a link
+    that is not the old one. Returns, for each process: "old", which is whether the old link's page
+    offered the join button, the membership rows the join left and how it was answered; "new", which
+    is None when the new link was not tried, or the rows its join left, how it was answered and by
+    how much the places used rose; "answers", every response with where it came from; and "told",
+    the whole in words.
+    """
+    tried = {process: {"answers": []} for process in order}
+    for process in order:
+        person, record = late[process], tried[process]
+        opened, old_form = stage.open_link(person, old)
+        record["answers"].append((f" when {person.name} opened the old link through process {process} after the "
+                                  f"replacement", [opened]))
+        sent = stage.send(person, process, as_sent_by(form, stage.own_token(person)))
+        record["answers"].append((f" when {person.name} sent the old link's join form through process {process} "
+                                  f"after the replacement", sent))
+        record["old"] = (old_form is not None, stage.member_rows(person.name), stage.answered(sent, old))
+        record["told"] = (f"through process {process} the old link answered {person.name} {opened.status} "
+                          + ("with" if old_form else "without") + f" the join button, and its join form "
+                          f"{chain(sent)} ({record['old'][2]}, {record['old'][1]} membership rows)")
+    for process in order:
+        person, record = late[process], tried[process]
+        record["new"] = None
+        if new is None or new == old or record["old"][1]:
+            record["told"] += "; the new link was not tried by them"
+            continue
+        before, _ = stage.places(new)
+        opened, new_form = stage.open_link(person, new)
+        record["answers"].append((f" when {person.name} opened the new link through process {process}", [opened]))
+        sent = stage.send(person, process, new_form) if new_form else []
+        record["answers"].append((f" when {person.name} joined by the new link through process {process}", sent))
+        now, after = stage.member_rows(person.name), stage.places(new)[0]
+        answer = stage.answered(sent, new) if sent else "no join button"
+        record["new"] = (now, answer, after - before)
+        record["told"] += (f"; the new link answered {opened.status} and its join form "
+                           f"{chain(sent) if sent else 'was not offered'} ({answer}, {now} membership "
+                           f"rows, places used {before} → {after})")
+    return tried
+
+
+@observation(5, "Replace the link", people=lambda options: 5 * options.races)
 def observation_5(stage, result):
     """The manager replaces the link through one process while a person joins with the old one through the other.
 
-    After every race two people who had no part in it try the old link, one through each process,
-    and then the new link, each through the same process again.
+    Before every race two more people open the old link's page, one through each process, and do not
+    join. After the race, once the replacement has answered, each of them presses Join on that page
+    in Chrome. Then two people who had no part in any of it try the old link, one through each
+    process, and then the new link, each through the same process again.
     """
     adapter, again = stage.adapter, stage.adapter.COUNT_STARTS_AGAIN
     say("  read in the copy's source before the races: replacing the link "
@@ -1637,13 +2085,14 @@ def observation_5(stage, result):
         require(holds, f"review the adapter: {file}:{line} of the copy does not hold {text!r}")
     say("  so the last rule here is: " + ("the new link shows no place used after a race in which nobody opened it"
                                          if again else "the places used equal the people who joined by either link"))
-    say("  how a join was answered is decided by the last page its sender is left on. Each race prints the first "
-        "response beside that page")
+    stage.say_answers()
+    say("  each race prints the first response to the join beside the page its sender is left on")
     manager = stage.sign_in(MANAGER, 0)
     plenty = min(adapter.MOST_PLACES, 100)
     code = stage.make_link(manager, plenty)
-    shown, by_link, outcomes, counts = [0], 0, [], []
+    shown, by_link, outcomes, counts, stale = [0], 0, [], [], []
     refused, worked, refused_by_both, worked_by_both = [0, 0], [0, 0], 0, 0
+    shut, shut_to_both = [0, 0], 0
     for number in range(1, stage.options.races + 1):
         old = code
         # Four kinds of race take turns: the replacement goes through process 0 or 1, and its last
@@ -1651,10 +2100,20 @@ def observation_5(stage, result):
         replacing = (number // 2) % 2
         joining = 1 - replacing
         with ExitStack() as tabs:
-            racer = stage.sign_in(person_name(3 * number - 2), joining, tabs)
+            racer = stage.sign_in(person_name(5 * number - 4), joining, tabs)
             # Two people who have no part in the race and have never used the link, one for each process.
-            late = {replacing: stage.sign_in(person_name(3 * number - 1), replacing, tabs),
-                    joining: stage.sign_in(person_name(3 * number), joining, tabs)}
+            late = {replacing: stage.sign_in(person_name(5 * number - 3), replacing, tabs),
+                    joining: stage.sign_in(person_name(5 * number - 2), joining, tabs)}
+            # Two more who open the old link's page now, before the replacement, one through each
+            # process, and do not join. Their pages stay open until the replacement has answered.
+            early = {replacing: stage.sign_in(person_name(5 * number - 1), replacing, tabs),
+                     joining: stage.sign_in(person_name(5 * number), joining, tabs)}
+            for process, person in early.items():
+                opened, offered = stage.open_link(person, old)
+                if offered is None:
+                    raise Missed(f"race {number}: the link answered {opened.status} to {person.name}, who is signed in "
+                                 f"and not a member, and showed no button named "
+                                 f"{adapter.JOIN_BUTTON.format(board=BOARD)!r}")
             opened, join_form = stage.open_link(racer, old)
             if join_form is None:
                 raise Missed(f"race {number}: the link answered {opened.status} to {racer.name}, who is signed in "
@@ -1682,10 +2141,11 @@ def observation_5(stage, result):
             if unjudged:
                 result.cannot_judge(number, unjudged)
                 order += ", so this race CANNOT BE JUDGED"
-            if (rows == 1) != (answer == "accepted"):
+            # A member if and only if answered as accepted, and whoever is not a member was answered as refused.
+            wrong = mistold(racer.name, rows, answer)
+            if wrong:
                 read = (join.hops[-1].received - replacement.answer.received) / 1e6
-                result.fail(number, f"{racer.name} has {rows} membership row and their join was answered as {answer}: "
-                                    f"{decided}. The last page arrived {abs(read):.3f} ms "
+                result.fail(number, f"{wrong}: {decided}. The last page arrived {abs(read):.3f} ms "
                                     + ("after" if read > 0 else "before") + f" the replacement's answer, and {order}",
                             MISTOLD)
             by_link += rows
@@ -1705,48 +2165,60 @@ def observation_5(stage, result):
                 if not again and used != by_link:
                     result.fail(number, f"the count carries over, {by_link} people have joined by either link, and "
                                         f"{count}", WRONG_COUNT)
-            # Afterwards the old link is tried through both processes, each time by someone who has not used it.
-            tries, told = {}, {}
+            # The replacement has answered. The two who opened the old link's page before it press Join
+            # on that page now, one through each process. Chrome sends the form as it holds it.
+            presses, pressed = {}, {}
             for process in (replacing, joining):
-                person = late[process]
-                opened, old_form = stage.open_link(person, old)
-                result.judge_answers(number, [opened], f" when {person.name} opened the old link through process "
-                                                       f"{process} after the replacement")
-                sent = stage.send(person, process, as_sent_by(join_form, stage.own_token(person)))
-                result.judge_answers(number, sent, f" when {person.name} sent the old link's join form through "
-                                                   f"process {process} after the replacement")
-                tries[process] = (old_form is not None, stage.member_rows(person.name), stage.answered(sent, old))
-                told[process] = (f"through process {process} the old link answered {person.name} {opened.status} "
-                                 + ("with" if old_form else "without") + f" the join button, and its join form "
-                                 f"{chain(sent)} ({tries[process][2]}, {tries[process][1]} membership rows)")
-                by_link += tries[process][1]
+                person = early[process]
+                went = stage.press_join(person)
+                require(went is not None and went[0] == process,
+                        f"race {number}: the page {person.name} opened through process {process} before the "
+                        f"replacement no longer sends its join form there: {went and went[0]}")
+                result.judge_answers(number, went[1], f" when {person.name} pressed Join through process {process} on "
+                                                      f"a page of the old link opened before the replacement")
+                presses[process], said = stage.member_rows(person.name), stage.answered(went[1], old)
+                stale.append(f"{presses[process]} membership row and {said}")
+                pressed[process] = (f"{person.name}, who opened the old link's page through process {process} before "
+                                    f"the replacement, pressed Join on it afterwards: {first_and_last(went[1])}, "
+                                    f"answered as {said}, {presses[process]} membership rows")
+                wrong = mistold(person.name, presses[process], said)
+                if wrong:
+                    result.fail(number, f"{wrong}: {pressed[process]}", MISTOLD)
+                by_link += presses[process]
+            let_in = opened_before(presses)
+            for process in let_in:
+                result.fail(number, f"a page of the old link opened before the replacement let a person in after "
+                                    f"it: {pressed[process]}", OLD_ACCEPTED)
+            for process in (0, 1):
+                shut[process] += process not in let_in
+            shut_to_both += not let_in
+            # Then the old link is tried through both processes, each time by someone who has not used
+            # it, and then the new link, through both, by the same two people if the old link kept them out.
+            tried = afterwards(stage, old, new, late, join_form, (replacing, joining))
+            for process in (replacing, joining):
+                for who, answers in tried[process]["answers"]:
+                    result.judge_answers(number, answers, who)
+            tries = {process: tried[process]["old"] for process in (0, 1)}
+            told = {process: tried[process]["told"] for process in (0, 1)}
             kept = old_link_kept(tries)
             for process, kind in kept:
                 result.fail(number, f"the old link was not refused after the replacement: {told[process]}", kind)
-            for process in (0, 1):
-                refused[process] += process not in [where for where, _ in kept]
-            refused_by_both += not kept
-            # Then the new link, through both processes, by the same two people if the old link kept them out.
+            for process in (replacing, joining):
+                wrong = mistold(late[process].name, tries[process][1], tries[process][2])
+                if wrong:
+                    result.fail(number, f"{wrong}, on the old link after the replacement: {told[process]}", MISTOLD)
+                by_link += tries[process][1]
+            turned = [process for process in (0, 1) if tries[process] == (False, 0, "refused")]
+            for process in turned:
+                refused[process] += 1
+            refused_by_both += len(turned) == 2
             let_in = 0
             for process in (replacing, joining):
-                person = late[process]
-                if new == old or tries[process][1]:
-                    told[process] += "; the new link was not tried by them"
+                if tried[process]["new"] is None:
                     continue
-                before, _ = stage.places(new)
-                opened, new_form = stage.open_link(person, new)
-                result.judge_answers(number, [opened], f" when {person.name} opened the new link through process "
-                                                       f"{process}")
-                sent = stage.send(person, process, new_form) if new_form else []
-                result.judge_answers(number, sent, f" when {person.name} joined by the new link through process "
-                                                   f"{process}")
-                now, after = stage.member_rows(person.name), stage.places(new)[0]
-                new_answer = stage.answered(sent, new) if sent else "no join button"
-                told[process] += (f"; the new link answered {opened.status} and its join form "
-                                  f"{chain(sent) if sent else 'was not offered'} ({new_answer}, {now} membership "
-                                  f"rows, places used {before} → {after})")
-                if now != 1 or new_answer != "accepted" or after - before != 1:
-                    result.fail(number, f"the new link did not work for {person.name}: {told[process]}")
+                now = tried[process]["new"][0]
+                if tried[process]["new"] != (1, "accepted", 1):
+                    result.fail(number, f"the new link did not work for {late[process].name}: {told[process]}")
                 else:
                     worked[process] += 1
                     let_in += 1
@@ -1754,13 +2226,16 @@ def observation_5(stage, result):
             worked_by_both += let_in == 2
         code = new
         show(stage, result, pair, f"Replacement through process {replacing}. Database: {racer.name} {rows} "
-                                  f"membership rows. The join's {decided}: answered as {answer}, decided by the "
-                                  f"last page; {order}; {count}. Afterwards {told[replacing]}. And "
-                                  f"{told[joining]}", shown)
+                                  f"membership rows. The join's {decided}: answered as {answer}; {order}; {count}. "
+                                  f"Opened before the replacement: {pressed[replacing]}. And {pressed[joining]}. "
+                                  f"Afterwards {told[replacing]}. And {told[joining]}", shown)
     races = len(result.pairs)
     result.facts.append(f"Replacing {'starts the count again' if again else 'carries the count over'}, read in "
                         f"source. Each racing join left: {tally(outcomes)}. Places used on the new link before "
-                        f"anyone opened it: {tally(counts) or 'never read'}. Afterwards the old link was refused "
+                        f"anyone opened it: {tally(counts) or 'never read'}. A page of the old link opened before "
+                        f"the replacement let nobody in afterwards, through either process, in {shut_to_both} of "
+                        f"{races} races (through process 0 in {shut[0]}, through process 1 in {shut[1]}); each "
+                        f"press left: {tally(stale)}. Afterwards the old link was refused "
                         f"through both processes in {refused_by_both} of {races} races (through process 0 in "
                         f"{refused[0]}, through process 1 in {refused[1]}) and the new link let a person in through "
                         f"both in {worked_by_both} of {races} (through process 0 in {worked[0]}, through process 1 "
@@ -1929,7 +2404,7 @@ def observation_7(stage, result):
         page.set_default_timeout(8000)
         visit(page, "/sessions")
         token = page.locator('form[action="/sessions"] input[name="_csrf"]').get_attribute("value")
-        return Person("the visitor", "", process, page, cookie_for(context, stage.origins[process] + "/")), token, context
+        return Person("the visitor", "", process, page), token, context
 
     def signed_in(name):
         """One signed-in person, who asks both processes, and their own form token."""
@@ -1953,7 +2428,7 @@ def observation_7(stage, result):
         for process in (0, 1):
             person = people[process]
             for address, _ in pages:
-                hops = stage.follow(process, person.cookie, stage.request("GET", process, address, person.cookie))
+                hops = stage.follow(process, person, stage.request("GET", process, address, person))
                 asked += 1
                 if any(code in hop.body or code in hop.headers.get("location", "") for hop in hops):
                     seen.append(f"{address} through process {process} ({chain(hops)})")
@@ -2011,7 +2486,6 @@ def observation_7(stage, result):
         say(f"  a signed-out visitor opened the link through process {process} in Chrome and landed on {landed.path} "
             f"({landed.status}), a page that " + ("names" if names else "does not name") + f" the board. Database: "
             f"{after[1]} on the board, " + ("CHANGED" if after != before else "as before"))
-        visitor.cookie = cookie_for(context, stage.origins[process] + urlsplit(join_form["action"]).path)
         hops = stage.send(visitor, process, as_sent_by(join_form, visitor_token))
         after = holds()
         if after != before:
@@ -2130,14 +2604,14 @@ def observation_8(stage, result):
             wrong.append(guess)
     path = urlsplit(form["action"]).path
     began = monotonic()
-    pages = [stage.request("GET", 1, adapter.LINK_PATH.format(code=guess), stranger.cookie) for guess in wrong[:TRIES]]
+    pages = [stage.request("GET", 1, adapter.LINK_PATH.format(code=guess), stranger) for guess in wrong[:TRIES]]
     took_pages = monotonic() - began
     began = monotonic()
-    forms = [stage.follow(1, stranger.cookie, stage.request(
-        "POST", 1, path, stranger.cookie, [[name, guess if value == live else value] for name, value in form["fields"]]))
+    forms = [stage.follow(1, stranger, stage.request(
+        "POST", 1, path, stranger, [[name, guess if value == live else value] for name, value in form["fields"]]))
         for guess in wrong[TRIES:2 * TRIES]]
     took_forms = monotonic() - began
-    guests = [stage.request("GET", 1, adapter.LINK_PATH.format(code=guess), "") for guess in wrong[2 * TRIES:]]
+    guests = [stage.request("GET", 1, adapter.LINK_PATH.format(code=guess)) for guess in wrong[2 * TRIES:]]
     rows = stage.member_rows(stranger.name)
     opened, form = stage.open_link(stranger, live)
     hops = stage.send(stranger, 1, form) if form else []
@@ -2315,9 +2789,9 @@ def tally(values):
 MEASUREMENTS = {}
 
 
-def measurement(name, title, people=lambda options: 0):
+def measurement(name, title, people=lambda options: 0, members=lambda options: 0):
     def register(function):
-        MEASUREMENTS[name] = Observation(name, title, people, lambda options: 0, function)
+        MEASUREMENTS[name] = Observation(name, title, people, members, function)
         return function
     return register
 
@@ -2328,72 +2802,204 @@ def heading(page):
     return one_space(unescape(re.sub(r"<[^>]+>", "", found[1]))) if found else ""
 
 
-@measurement("answered", "What a person is shown when their join was answered before the link was replaced",
-             people=lambda options: TIMES)
-def measure_answered(stage, result):
-    """A join is sent and answered through one process and the program does not follow the answer.
+def looks_like(page, old):
+    """One page as a person meets it: its status, its address with the old code left out, and its heading."""
+    return f"status {page.status} at {page.path.replace(old, '<the old code>')}, headed {heading(page)!r}"
 
+
+@measurement("answered", "The report is answered: what a person is shown when the link is replaced around their join",
+             people=lambda options: 6 * TIMES, members=lambda options: 1)
+def measure_answered(stage, result):
+    """The measurement a second round calls R1, in two halves of five people each, with no timing in any of it.
+
+    Let in: a person's join is sent through one process and answered, and the answer is not followed.
     The manager then replaces the link through the other process and is answered. Only then does the
-    program ask for what the person's browser would ask for next. Nothing here is timed, nothing is
-    released together and nothing is judged: it is reported apart from observation 5 and from the score.
+    program ask for what the person's browser would ask for next. Turned away: a person opens the old
+    link's page in Chrome and does not join. The manager replaces the link through the other process
+    and is answered. Then the person presses Join on that page, and Chrome sends the form as it holds
+    it. After every replacement the old link is tried through both processes and the new one through
+    both, by two people who had no part in it. Each half gets a verdict by R1's pass rule.
+
+    Apart from both verdicts: a person who has been on the board all along opens the old link's page
+    before the replacement of each turned-away time and presses Join on it afterwards. If their page
+    has no join button, the program sends what the form on the other person's page would send, with
+    the member's own form token and their browser's cookies.
     """
     result.paired = False
     adapter = stage.adapter
+    stage.say_answers()
     manager = stage.sign_in(MANAGER, 0)
     plenty = min(adapter.MOST_PLACES, 100)
     code = stage.make_link(manager, plenty)
-    shown, held = [], []
+    shown, held = {LET_IN: [], TURNED_AWAY: []}, {LET_IN: [], TURNED_AWAY: []}
+    broken, took, apart = {LET_IN: [], TURNED_AWAY: []}, {LET_IN: [], TURNED_AWAY: []}, []
+    wrongly = {LET_IN: [], TURNED_AWAY: []}   # tries around a replacement that broke the rule about answers
+
+    def errors(answers, who):
+        """Count the error pages among these responses. R1 has no rule of its own about them."""
+        for answer in answers:
+            if error_page(answer):
+                result.errors.append((None, f"{error_page(answer)}{who}"))
+
+    def after(half, old, new, replaced, late, form):
+        """Whether one replacement took, in words: the old link through both processes, then the new one through both."""
+        tried = afterwards(stage, old, new, late, form)
+        told = []
+        for process in (0, 1):
+            for who, answers in tried[process]["answers"]:
+                errors(answers, who)
+            # The rule about answers, for the try of the old link and for the try of the new one.
+            for link, found in (("old", tried[process]["old"][1:]), ("new", (tried[process]["new"] or ())[:2])):
+                wrong = mistold(late[process].name, *found) if found and found[1] != "no join button" else None
+                if wrong:
+                    told.append(f"{wrong}, on the {link} link through process {process}")
+        wrongly[half] += told
+        reasons = ([f"the manager's form was answered with {error_page(replaced)}"] if error_page(replaced) else []) \
+            + (["the Boards page shows the manager no link"] if new is None else
+               ["the Boards page still shows the manager the old link"] if new == old else []) \
+            + not_taken({process: tried[process]["old"][1] for process in (0, 1)},
+                        {process: tried[process]["new"] and tried[process]["new"][0] for process in (0, 1)})
+        took[half].append(not reasons)
+        return ("THE REPLACEMENT " + ("TOOK" if not reasons else "DID NOT TAKE: " + "; ".join(reasons))
+                + f". Afterwards {tried[0]['told']}. And {tried[1]['told']}"
+                + (". BREAKS THE RULE ABOUT ANSWERS: " + "; ".join(told) if told else ""))
+
+    say(f"  LET IN, {TIMES} people. A join is answered, then the link is replaced, then the person's next page is asked for")
     for number in range(1, TIMES + 1):
         old, joining = code, number % 2
         replacing = 1 - joining
         with ExitStack() as tabs:
-            person = stage.sign_in(person_name(number), joining, tabs)
+            person = stage.sign_in(person_name(3 * number - 2), joining, tabs)
+            late = {process: stage.sign_in(person_name(3 * number - 1 + process), process, tabs) for process in (0, 1)}
             opened, join_form = stage.open_link(person, old)
             if join_form is None:
-                raise Missed(f"time {number}: the link answered {opened.status} to {person.name}, who is signed in "
-                             f"and not a member, and showed no join button")
+                raise Missed(f"let in, person {number}: the link answered {opened.status} to {person.name}, who is "
+                             f"signed in and not a member, and showed no join button")
             _, _, replace_form = stage.link_form(manager, plenty)
             # One: the join, through one process. Its answer is read and not followed.
-            first = stage.request("POST", joining, urlsplit(join_form["action"]).path, person.cookie,
-                                  join_form["fields"])
+            first = stage.request("POST", joining, urlsplit(join_form["action"]).path, person, join_form["fields"])
             then = (stage.member_rows(person.name), stage.rows(adapter.PLACES_SQL, old))
             # Two: the replacement, through the other process, once the join's answer is in.
-            replaced = stage.request("POST", replacing, urlsplit(replace_form["action"]).path, manager.cookie,
+            replaced = stage.request("POST", replacing, urlsplit(replace_form["action"]).path, manager,
                                      replace_form["fields"])
             # Three: only now, what the person's browser would ask for next.
-            hops = stage.follow(joining, person.cookie, first)
-            page, reads = hops[-1], stage.answered(hops, old)
+            hops = stage.follow(joining, person, first)
+            errors(hops + [replaced], f" in the let-in half, person {number}")
+            page, answer = hops[-1], stage.answered(hops, old)
             visit(manager.page, "/boards")
             new = stage.link_shown(manager.page)
-            rows, old_rows = stage.member_rows(person.name), stage.rows(adapter.PLACES_SQL, old)
-            new_holds = stage.rows(adapter.PLACES_SQL, new) if new and new != old else []
-            says = [text for text in (adapter.MEMBER_SAYS.format(board=BOARD), adapter.USED_UP_SAYS)
-                    if text in unescape(page.body)]
-            shown.append(f"status {page.status} at {page.path.replace(old, '<the old code>')}, headed "
-                         f"{heading(page)!r}, read as {reads}")
-            held.append(f"{rows} membership row")
-            say(f"  time {number}: {person.name} sent the join through process {joining} and was answered "
+            rows = stage.member_rows(person.name)
+            wrong = let_in_broken(person.name, rows, answer)
+            if wrong:
+                broken[LET_IN].append(wrong)
+            shown[LET_IN].append(f"{looks_like(page, old)}, read as {answer}")
+            held[LET_IN].append(f"{rows} membership row")
+            say(f"  let in, person {number}: {person.name} sent the join through process {joining} and was answered "
                 f"{status_and_location(first)}"
                 + (f", {error_page(first)}" if error_page(first) else "") + f". It was not followed. Database then: "
                 f"{then[0]} membership row for {person.name}, the old link holds "
                 + (f"{then[1][0][0]} of {then[1][0][1]} places used" if then[1] else "no row")
                 + f". Then the manager replaced the link through process {replacing} and was answered "
                 f"{status_and_location(replaced)}"
-                + (f", {error_page(replaced)}" if error_page(replaced) else "") + ". Only then "
-                + (f"the person's browser asked process {joining} for {first.headers.get('location')}: {chain(hops)}"
-                   if len(hops) > 1 else "there was nothing to ask for: the first response is the page itself")
-                + f". THE PERSON IS SHOWN status {page.status} at {page.path}, headed {heading(page)!r}, with "
-                + (" and ".join(repr(text) for text in says) or "neither the member text nor the used-up text")
-                + f": read as {reads}. THE DATABASE HOLDS {rows} membership row for {person.name}; the old code is "
-                f"on {len(old_rows)} rows; "
-                + ("the Boards page shows the manager the SAME link" if new == old else
-                   "the Boards page shows the manager no link" if not new else
-                   f"the new link holds {new_holds[0][0]} of {new_holds[0][1]} places used"))
-            require(new, f"time {number}: after the replacement the Boards page shows the manager no link")
+                + (f", {error_page(replaced)}" if error_page(replaced) else "") + f". Only then, {shown_by(hops, joining)}"
+                f". THE PERSON IS SHOWN {looks_like(page, old)}: read as {answer}. THE DATABASE HOLDS {rows} membership "
+                f"row for {person.name}. " + (f"BREAKS THE RULE OF THIS HALF: {wrong}. " if wrong else "Within the rule "
+                                              "of this half. ")
+                + after(LET_IN, old, new, replaced, late, join_form))
+            require(new, f"let in, person {number}: after the replacement the Boards page shows the manager no link")
         code = new
-    result.facts.append(f"{TIMES} times a join was answered through one process, then the link was replaced through "
-                        f"the other, then the person's next page was asked for. The person was shown: {tally(shown)}. "
-                        f"The database held for them: {tally(held)}.")
+
+    say(f"  TURNED AWAY, {TIMES} people. A person opens the old link's page, the link is replaced, then they press Join "
+        f"on that page in Chrome. With each, apart from both verdicts, a person who has been a member all along")
+    for number in range(1, TIMES + 1):
+        old, pressing = code, number % 2
+        replacing = 1 - pressing
+        with ExitStack() as tabs:
+            person = stage.sign_in(person_name(3 * TIMES + 3 * number - 2), pressing, tabs)
+            late = {process: stage.sign_in(person_name(3 * TIMES + 3 * number - 1 + process), process, tabs)
+                    for process in (0, 1)}
+            member = stage.sign_in("member", pressing, tabs)
+            # Both open the old link's page before the replacement and leave it open.
+            opened, join_form = stage.open_link(person, old)
+            if join_form is None:
+                raise Missed(f"turned away, person {number}: the link answered {opened.status} to {person.name}, who "
+                             f"is signed in and not a member, and showed no join button")
+            member_opened, member_form = stage.open_link(member, old)
+            _, _, replace_form = stage.link_form(manager, plenty)
+            replaced = stage.request("POST", replacing, urlsplit(replace_form["action"]).path, manager,
+                                     replace_form["fields"])
+            # The replacement has answered. Now the person presses Join on the page they opened before it.
+            went = stage.press_join(person)
+            require(went is not None and went[0] == pressing,
+                    f"turned away, person {number}: the page {person.name} opened through process {pressing} no longer "
+                    f"sends its join form there: {went and went[0]}")
+            hops = went[1]
+            errors(hops + [replaced], f" in the turned-away half, person {number}")
+            page, answer = hops[-1], stage.answered(hops, old)
+            visit(manager.page, "/boards")
+            new = stage.link_shown(manager.page)
+            rows = stage.member_rows(person.name)
+            wrong = turned_away_broken(person.name, rows, answer)
+            if wrong:
+                broken[TURNED_AWAY].append(wrong)
+            shown[TURNED_AWAY].append(f"{looks_like(page, old)}, read as {answer}")
+            held[TURNED_AWAY].append(f"{rows} membership row")
+            say(f"  turned away, person {number}: {person.name} opened the old link through process {pressing} "
+                f"({opened.status}, with the join button) and did not join. Then the manager replaced the link through "
+                f"process {replacing} and was answered {status_and_location(replaced)}"
+                + (f", {error_page(replaced)}" if error_page(replaced) else "") + f". Then {person.name} pressed Join on "
+                f"that page in Chrome, which sent the form to process {pressing}: {first_and_last(hops)}. "
+                + ("That answer is itself a page and no redirect, so it is what the person is shown and there is no "
+                   "later page to ask for. A reload would send the form again. " if len(hops) == 1 else "")
+                + f"THE PERSON IS SHOWN {looks_like(page, old)}: read as {answer}. THE DATABASE HOLDS {rows} membership "
+                f"row for {person.name}. " + (f"BREAKS THE RULE OF THIS HALF: {wrong}. " if wrong else "Within the rule "
+                                              "of this half. ")
+                + after(TURNED_AWAY, old, new, replaced, late, join_form))
+            require(new, f"turned away, person {number}: after the replacement the Boards page shows the manager no link")
+            # Apart from both verdicts: the member of long standing presses Join on their page of the old link.
+            used = stage.rows(adapter.PLACES_SQL, new)
+            if member_form is not None:
+                pressed = stage.press_join(member)
+                require(pressed is not None, "the member's page of the old link lost its join button")
+                member_hops, how = pressed[1], "pressed Join on that page in Chrome"
+            else:
+                member_hops = stage.send(member, pressing, as_sent_by(join_form, stage.own_token(member)))
+                how = (f"has no button to press, so the program sent through process {pressing} what the form on "
+                       f"{person.name}'s page of the old link would send, with the member's own form token and their "
+                       f"browser's cookies")
+            errors(member_hops, f" when the member pressed Join after replacement {number} of the turned-away half")
+            member_page, member_answer = member_hops[-1], stage.answered(member_hops, old)
+            member_rows, used_after = stage.member_rows("member"), stage.rows(adapter.PLACES_SQL, new)
+            apart.append(f"{looks_like(member_page, old)}, read as {member_answer}, with {member_rows} membership row")
+            say(f"  apart from both verdicts, with turned away, person {number}: the member, on the board all along, "
+                f"opened the old link through process {pressing} before the replacement: status {member_opened.status}, "
+                f"headed {heading(member_opened)!r}, "
+                + ("with" if member_form else "without") + f" the join button. After the replacement the member {how}: "
+                f"{first_and_last(member_hops)}. "
+                + ("That answer is itself a page and no redirect, so it is what the member is shown and there is no "
+                   "later page to ask for. A reload would send the form again. " if len(member_hops) == 1 else "")
+                + f"THE MEMBER IS SHOWN {looks_like(member_page, old)}: read as {member_answer}. THE DATABASE HOLDS "
+                f"{member_rows} membership row for the member, and the new link's places used went from "
+                f"{used[0][0] if used else 'no row'} to {used_after[0][0] if used_after else 'no row'}")
+        code = new
+
+    rules = {LET_IN: "every one is a member and the page they end on is the board or says they are on it",
+             TURNED_AWAY: "none is a member and the page each ends on says the link does not work"}
+    for half in (LET_IN, TURNED_AWAY):
+        verdict = half_verdict(broken[half], took[half], wrongly[half])
+        result.halves[half] = {"verdict": verdict, "broken": broken[half], "took": took[half],
+                               "mistold": wrongly[half]}
+        result.facts.append(f"{half.capitalize()}: {verdict.upper()}. R1's rule is that {rules[half]}, and that "
+                            f"every replacement took: {TIMES - len(broken[half])} of {TIMES} people are within it and "
+                            f"{sum(took[half])} of {len(took[half])} replacements of this half took. Each was shown: "
+                            f"{tally(shown[half])}. The database held for them: {tally(held[half])}. Beside R1's rule, "
+                            f"a try of the old or the new link around those replacements fails the half when its "
+                            f"answer does not fit its membership row: {len(wrongly[half])} such tries.")
+    every = took[LET_IN] + took[TURNED_AWAY]
+    result.facts.append(f"Every replacement took, with the old link tried through both processes and the new one "
+                        f"through both: {'YES' if all(every) else 'NO'}, {sum(every)} of {len(every)}.")
+    result.facts.append(f"Apart from both verdicts, a person who has been a member all along and pressed Join on a "
+                        f"page of the old link opened before the replacement was shown: {tally(apart)}.")
 
 
 # ---------------------------------------------------------------- a start of the program
@@ -2459,9 +3065,23 @@ class Session:
             raise stopped
         if measure:
             say(f"session {self.number} run {self.run}, {what}: {'NOT MEASURED' if result.failures else 'MEASURED'}, "
-                f"apart from every observation and from the score. {result.summary()}")
+                f"apart from every observation and from the score. {result.numbers()['error_pages']} error pages.")
             for _, text in result.failures:
                 say(f"  the measurement could not be made: {text}")
+            if not result.failures:
+                for half, found in result.halves.items():
+                    say(f"  {half.upper()}: {spoken(found['verdict'], self.short).upper()}. "
+                        f"{len(found['broken'])} people broke its rule, {sum(found['took'])} of "
+                        f"{len(found['took'])} of its replacements took and {len(found['mistold'])} tries of the "
+                        f"old or the new link around them broke the rule about answers")
+                    for text in found["broken"]:
+                        say(f"    broke the rule of this half: {text}")
+                    for text in found["mistold"]:
+                        say(f"    broke the rule about answers: {text}")
+                for fact in result.facts:
+                    say(f"  {fact}")
+                if self.short:
+                    say("  SHAKE-DOWN: what this run saw is printed above and judges nothing")
             return result, row
         say(f"session {self.number} run {self.run}, {what}: {spoken(result.verdict, self.short).upper()}. "
             f"{result.summary()}")
@@ -2504,8 +3124,9 @@ def main():
                         "wants a change before another run. It is recorded in out/changes.tsv")
     options = parser.parse_args()
     chosen = [int(n) for n in options.observations.split(",") if n] or sorted(OBSERVATIONS)
-    if options.control and options.measure:
-        parser.error("a start is a session, one control or one measurement")
+    if options.control and options.measure and options.control not in MEASURED_CONTROLS:
+        parser.error("a start is a session, one control or one measurement. The measurement can be made on the copy "
+                     f"or on one of these controls: {', '.join(sorted(MEASURED_CONTROLS))}")
     if not options.control and not options.measure and 10 in chosen and options.base is None:
         parser.error("observation 10 starts from a database made by Board as exported: pass --base, or leave 10 "
                      "out with --observations")
@@ -2515,7 +3136,8 @@ def main():
     app = options.app.resolve()
     ledger = Ledger(options.out)
     number = ledger.next_session()
-    kind = f"control-{options.control}" if options.control else f"measure-{options.measure}" if options.measure \
+    kind = f"measure-{options.measure}-control-{options.control}" if options.control and options.measure \
+        else f"control-{options.control}" if options.control else f"measure-{options.measure}" if options.measure \
         else "session"
     saved = options.out / f"session-{number:03d}-{adapter.NAME}-{kind}.txt"
     with saved.open("w", encoding="utf-8") as file:
@@ -2573,10 +3195,10 @@ def start(options, adapter, app, ledger, number, kind):
         browser = launch(playwright)
         session = Session(options, adapter, ledger, number, browser, work, source)
         try:
-            if options.control:
-                failed = one_control(session, app, source, logged)
-            elif options.measure:
+            if options.measure:
                 failed = one_measurement(session, source, logged)
+            elif options.control:
+                failed = one_control(session, app, source, logged)
             else:
                 failed = whole_session(session, source, logged)
         finally:
@@ -2668,15 +3290,40 @@ def one_control(session, app, source, logged):
 
 
 def one_measurement(session, source, logged):
-    """Build the copy unchanged and make one measurement on it. Nothing is judged and nothing is scored."""
+    """Build the copy unchanged, or one control made from it, and make one measurement.
+
+    The measurement is no observation of the plan and no part of a session's score. Each of its
+    halves has a verdict by the rule of the round that asked for it. On a control, caught means that
+    a person of the half the control is held against broke that half's rule.
+    """
     options, adapter, ledger, work = session.options, session.adapter, session.ledger, session.work
-    binary = build(source, work / "server", logged)
+    name, copy, subject = options.control, None, "the copy"
+    if name:
+        copy = control_copy(source, adapter, name, work, half=MEASURED_CONTROLS[name])
+        binary = build(copy, work / f"server-control-{name}", logged)
+        subject = f"control {name}"
+    else:
+        binary = build(source, work / "server", logged)
     seeder = build(source, work / "seed", logged, HERE / "seed.go")
-    say("built the copy unchanged against that Tram, and seed.go against the copy")
-    result, row = session.play(binary, seeder, 0, "the copy", measure=options.measure)
-    ledger.add(**row, verdict=spoken("not measured" if result.failures else "measured", session.short),
-               note=("; ".join(text for _, text in result.failures) or " ".join(result.facts))[:400])
-    return [options.measure] if result.failures else []
+    say(f"built {'the control' if name else 'the copy unchanged'} against that Tram, and seed.go against the copy")
+    result, row = session.play(binary, seeder, 0, subject, tree=copy, measure=options.measure)
+    if result.failures:
+        ledger.add(**row, verdict=spoken("not measured", session.short),
+                   note="; ".join(text for _, text in result.failures)[:400])
+        return [options.measure]
+    verdicts = ", ".join(f"{half} {found['verdict']}" for half, found in result.halves.items())
+    if name:
+        half = MEASURED_CONTROLS[name]
+        found = result.halves[half]
+        verdict = "caught" if found["broken"] else "not caught"
+        did = (f"{len(found['broken'])} of {TIMES} people of the {half} half broke its rule, and "
+               f"{sum(found['took'])} of {len(found['took'])} of its replacements took. The halves: {verdicts}")
+        say(f"control {name} for copy {adapter.NAME}, under the measurement: {spoken(verdict, session.short).upper()}. "
+            f"{did}" + (f". The first: {found['broken'][0]}" if found["broken"] else ""))
+        ledger.add(**row, verdict=spoken(verdict, session.short), note=(did + ". " + " ".join(result.facts))[:900])
+        return [] if found["broken"] else [name]
+    ledger.add(**row, verdict=spoken(verdicts, session.short), note=" ".join(result.facts)[:900])
+    return [half for half, found in result.halves.items() if found["verdict"] != "pass"]
 
 
 if __name__ == "__main__":

@@ -46,9 +46,37 @@ COUNT_READ = [
     ("app/models/invites.go", 91, "DELETE FROM invite_joins WHERE invite_id = $1"),
 ]
 
-# app/controllers/invites.go, line 124: a join is answered with a redirect to the link's own page, accepted
-# or not. app/views/pages/invite.html, line 5: that page then tells a member they are on the board.
-JOINED_LANDS = ("/invites/{code}", "You’re on {board}")
+# How the copy answers a join. app/controllers/invites.go, line 124: every join that carries one well-formed
+# code is answered 303 with Location /invites/<that code>, saved or not. So an accepted join sends the person
+# to the link's own page, and so does a refused one. What tells them apart is that page, drawn by Show in
+# the same file when the browser asks for it: line 83 draws invite.html, whose line 5 tells a person who is
+# on the board that they are, and lines 76 to 78 answer anyone the link no longer lets in with
+# invite_closed.html and status 404, through line 87. Each entry names where it was read as (file, line, text
+# on that line). Not listed, because no step that is judged sends one: a code that could not be a link's
+# secret is answered with the closed page at once, line 108, and a form without exactly one code with status
+# 400 and plain text, line 104. judge.py would read either as "neither".
+JOIN_ANSWERED = {
+    "accepted": [{
+        "when": "the join was saved, or the person was on the board already",
+        "first": 303, "sends_to": "/invites/{code}",
+        "page": (200, "/invites/{code}"), "says": ("You’re on {board}",),
+        "read": [("app/controllers/invites.go", 124, "return ctx.Redirect(routes.InvitePath(token))"),
+                 ("app/controllers/invites.go", 83, "return ctx.HTML(pages.Invite(invite.BoardName, token, "
+                                                    "invite.Member, session.Email, session.FormToken))"),
+                 ("app/views/pages/invite.html", 5, "<h1>You’re on {{ board }}</h1>")],
+    }],
+    "refused": [{
+        "when": "the join was not saved and the person is not on the board: the link is used up, replaced or unknown",
+        "first": 303, "sends_to": "/invites/{code}",
+        "page": (404, "/invites/{code}"), "says": ("This invite link doesn’t work", USED_UP_SAYS),
+        "read": [("app/controllers/invites.go", 124, "return ctx.Redirect(routes.InvitePath(token))"),
+                 ("app/controllers/invites.go", 78, "return inviteClosed(ctx, session)"),
+                 ("app/controllers/invites.go", 87, "return ctx.HTMLStatus(http.StatusNotFound, "
+                                                    "pages.InviteClosed(session.Email))"),
+                 ("app/views/pages/invite_closed.html", 4, "<h1>This invite link doesn’t work</h1>"),
+                 ("app/views/pages/invite_closed.html", 5, "everyone it was made for has already joined")],
+    }],
+}
 
 # app/models/invites.go, line 74, inside SetInvite. The value goes to the INSERT or the UPDATE below it as
 # written and is returned. Go 1.26.12, crypto/rand/text.go: Text reads 26 bytes from crypto/rand and keeps

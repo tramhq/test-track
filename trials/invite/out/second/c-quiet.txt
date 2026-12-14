@@ -1,0 +1,18 @@
+Counting /home/user/judge/scratch/b/earlier-c/board over tram@v0.0.0-20261214014847-7ecde694adb9
+Chromium 158.0.8127.88
+run 1, 1 tab(s), 60 s quiet: 1 list reads, 1 session lookups, 1 browser requests {'GET /pin-version': 1}, socket frames {}, stream events 0
+  statements process 0: 1 list read, 31 other, 1 session lookup
+  statements process 1: no statements
+    process 0    30  SELECT "id", "account_id", "seq", "server" FROM pin_signals WHERE seq > $1 ORDER BY seq
+    process 0     1  SELECT COALESCE(MAX(seq), 0) FROM pin_signals
+    process 0     1  SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development =
+    process 0     1  SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND
+run 2, 1 tab(s), 60 s quiet: 1 list reads, 1 session lookups, 1 browser requests {'GET /pin-version': 1}, socket frames {}, stream events 0
+  statements process 0: 1 list read, 31 other, 1 session lookup
+  statements process 1: no statements
+run 3, 1 tab(s), 60 s quiet: 1 list reads, 1 session lookups, 1 browser requests {'GET /pin-version': 1}, socket frames {}, stream events 0
+  statements process 0: 1 list read, 31 other, 1 session lookup
+  statements process 1: no statements
+observation 1: median 1 list reads in a quiet minute, budget 2
+Inside every budget run
+exit code: 0

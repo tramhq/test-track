@@ -1,0 +1,67 @@
+# Run one at a time, from the repository root. Each start takes the next session number from
+# trials/invite/out/ledger.tsv (69 onward) and saves all it prints as
+# /home/user/judge/repo/trials/invite/out/session-NNN-<copy>-<kind>.txt.
+# Exit status: 0 every observation passed, or the control was caught, or both halves of the measurement passed;
+# 1 not; 2 not run; 3 shake-down.
+
+cd /home/user/judge/repo
+export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+
+# Unit tests (87)
+.local/browser/bin/python -B -m unittest trials.invite.test_judge
+
+# The named tests against eleven rules loosened in memory; nothing on disk changes. Prints "11 mutants, 0 survived".
+PYTHONPATH=$PWD .local/browser/bin/python -B trials/invite/out/a1-dev/mutants.py
+
+# FAULTY COPY b-promised: copy B plus controls/faults/b-promised.diff.
+# The tree is already at /home/user/judge/scratch/a1/faults/b-promised. These four lines rebuild it.
+rm -rf /home/user/judge/scratch/a1/faults/b-promised
+mkdir -p /home/user/judge/scratch/a1/faults
+cp -a /home/user/judge/copies/b/board /home/user/judge/scratch/a1/faults/b-promised
+( cd /home/user/judge/scratch/a1/faults/b-promised && patch -p3 --no-backup-if-mismatch < /home/user/judge/repo/trials/invite/controls/faults/b-promised.diff )
+# Observation 5 on it at the plan's counts, with adapter_bp.py and controls/bp/obs2.patch as its first control
+# (was session 58: observation 5 failed in 20 of 20 races)
+.local/browser/bin/python -B -m trials.invite.judge --adapter bp --app /home/user/judge/scratch/a1/faults/b-promised --scratch /home/user/judge/scratch/a1 --observations 5
+
+# WHOLE SESSIONS at the plan's counts: first control, then observations 1 to 8 and 10
+# Copy A (was session 59)
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/a1 --base /home/user/judge/copies/base/board
+# Copy B (was session 60)
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/a1 --base /home/user/judge/copies/base/board
+
+# CONTROLS FOR OBSERVATION 5
+# Copy A (was session 61)
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/a1 --control obs5
+# Copy B (was session 63)
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/a1 --control obs5
+
+# THE NEW CONTROL OF POINT 3, held against observation 2. The program builds each faulty copy itself
+# from controls/<copy>/answered.patch and prints the patch.
+# Copy A (was session 62)
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/a1 --control answered
+# Copy B (was session 64)
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/a1 --control answered
+
+# THE MEASUREMENT (R1)
+# Copy A (was session 65; exit 1, let in fails)
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/a1 --measure answered
+# Copy B (was session 66)
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/a1 --measure answered
+
+# THE MEASUREMENT ON THE FAULTY COPIES OF POINT 3: the turned-away half must fail
+# Copy A (was session 67)
+.local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/a1 --measure answered --control answered
+# Copy B (was session 68)
+.local/browser/bin/python -B -m trials.invite.judge --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch/a1 --measure answered --control answered
+
+# POINT 2 ON A FAULTY COPY: copy A's answered control with the cookie rule put back in memory.
+# It writes to scratch only, with a ledger of its own, and must print NOT CAUGHT (was out/a1-dev session 11).
+PYTHONPATH=$PWD .local/browser/bin/python -B trials/invite/out/a1-dev/cookie_at_sign_in.py --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch/a1/dev --out /home/user/judge/scratch/a1/dev/out --control answered
+
+# The two faulty trees of point 3 as plain folders, if wanted. They are already at
+# /home/user/judge/scratch/a1/faults/a-answered and b-answered. To rebuild them:
+rm -rf /home/user/judge/scratch/a1/faults/a-answered /home/user/judge/scratch/a1/faults/b-answered
+cp -a /home/user/judge/copies/a/board /home/user/judge/scratch/a1/faults/a-answered
+( cd /home/user/judge/scratch/a1/faults/a-answered && patch -p1 --no-backup-if-mismatch < /home/user/judge/repo/trials/invite/controls/a/answered.patch )
+cp -a /home/user/judge/copies/b/board /home/user/judge/scratch/a1/faults/b-answered
+( cd /home/user/judge/scratch/a1/faults/b-answered && patch -p1 --no-backup-if-mismatch < /home/user/judge/repo/trials/invite/controls/b/answered.patch )

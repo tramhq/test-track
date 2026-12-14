@@ -1,0 +1,14 @@
+--- a/app/controllers/invitations.go
++++ b/app/controllers/invitations.go
+@@ -100,9 +100,8 @@
+ 		return err
+ 	}
+ 	if status != models.InviteOpen {
+-		// The link was replaced or filled up, or the visitor joined in
+-		// another tab. Say which instead of failing silently.
+-		return invitePage(ctx, http.StatusOK, board, status, token, session)
++		// Control: a join that was not saved is answered as a saved one is.
++		return ctx.Redirect(routes.BoardsPath() + "#board-" + formatID(board.ID))
+ 	}
+ 	// Pins this account kept from an earlier membership show again.
+ 	signalPins(ctx, session.ID)

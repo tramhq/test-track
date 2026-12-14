@@ -1,0 +1,61 @@
+--- FAIL: TestReplacedInviteLinkStopsWorking (0.14s)
+    invites_test.go:176: want HTTP 404, got 200
+--- FAIL: TestStatementsPerInviteWrite (0.14s)
+    invites_two_servers_test.go:263: a replaced link answered HTTP 303 after 4 statements, want 3
+2026/12/14 14:35:40 pins: the saved signals were numbered again from below, so this process starts over
+2026/12/14 14:35:46 pins: cannot read the signals saved by other server processes
+2026/12/14 14:36:01 pins: a signal was not saved for the other server processes
+2026/12/14 14:36:01 pins: the signals for card 1 were not saved for the other server processes
+2026/12/14 14:36:04 controller error on "GET /pin-version": HTTP 500
+2026/12/14 14:36:04 pins: the signals for card 1 were not saved for the other server processes
+2026/12/14 14:36:04 pins: a signal was not saved for the other server processes
+COUNT sign-in (fresh browser)      6 statements
+      1x DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2
+      1x INSERT INTO _tram_auth_sessions (digest, development, account_id, expi
+      2x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THE
+      1x UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND 
+COUNT pin                          3 statements
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x INSERT INTO pins (account_id, card_id) SELECT $1, c.id FROM cards c JO
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT unpin                        3 statements
+      1x DELETE FROM pins WHERE account_id = $1 AND card_id IN (SELECT c.id FRO
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT rename                       3 statements
+      1x INSERT INTO pin_signals (account_id, seq, server) SELECT DISTINCT m.ac
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE cards SET title = $5 WHERE id = $2 AND board_id = $3 AND title 
+COUNT move                         3 statements
+      1x INSERT INTO pin_signals (account_id, seq, server) SELECT DISTINCT m.ac
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE cards SET board_id = $3 WHERE id = $4 AND board_id = $2 AND $3 
+COUNT removal                      3 statements
+      1x DELETE FROM memberships WHERE board_id = $2 AND account_id = $3 AND NO
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT replaced sign-in             7 statements
+      1x DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2
+      1x INSERT INTO _tram_auth_sessions (digest, development, account_id, expi
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      2x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THE
+      1x UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND 
+COUNT sign-out                     4 statements
+      1x DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      2x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT password reset               6 statements
+      1x DELETE FROM _tram_auth_resets WHERE account_id=$1 AND digest=$2 AND ex
+      1x DELETE FROM _tram_auth_sessions WHERE account_id=$1
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x SELECT a.id, a.email FROM _tram_auth_accounts a JOIN _tram_auth_resets
+      1x UPDATE _tram_auth_accounts SET salt=$1, verifier=$2, attempts=0, retry
+FAIL
+FAIL	example.com/board/app/controllers	31.568s
+ok  	example.com/board/apptest	0.139s
+FAIL
+tram: exit status 1
+exit 1
