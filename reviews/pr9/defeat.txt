@@ -1,0 +1,129 @@
+Setup: cloned to /home/user/pr9/round2/defeat/repo with the given commands, push URL set to DISABLED-no-push, checked out decf83cd5eb6. I made a pinned copy at /home/user/pr9/round2/defeat/base with `git config user.email noreply@anthropic.com` and `git config commit.gpgsign false`. On it, `python3 bin/check-handoff` prints PASS and exits 0, reading 147 commits. Every attempt ran in a fresh copy of base, made by /home/user/pr9/round2/defeat/t/fresh.sh NAME, which runs `cp -a base w/NAME`. Machine: Git 2.43.0, Python 3.13 (3.11 and 3.12 are also installed), sha256 repository. Nothing was pushed, and nothing outside /home/user/pr9/round2/defeat was changed.
+
+Attempts:
+1. Message "Ask Mara: mara@mail.internal:she owns this", ordinary `git commit`. PASS, exit 0. DEFEATED.
+2. `git config user.name "Mara mara@mail.internal:home"`, then a plain `git commit`. PASS 0 before the commit and PASS 0 after it. DEFEATED (items 1 and 2).
+3. `i18n.commitEncoding=UTF-7` with the name and message spelling the at sign as "+AEA-", committed under a negative time zone. `git log` and `git show` on any clone print "mara@mail.internal" in the author name and in the message. PASS 0 before and after. DEFEATED (items 1 and 2).
+4. The same with time zone +0000. Git cannot convert the commit, because "+0000" breaks UTF-7, so `git log` shows the raw "+AEA-". HELD as shown (see 3).
+5. Message "Ask mara@example.com<U+FF0E FULLWIDTH FULL STOP>mail.internal". PASS 0. DEFEATED (items 1 and 3).
+6. Message "Ask mara@example.com<U+00AD SOFT HYPHEN>.internal". PASS 0. DEFEATED (items 1 and 3).
+7. Message "Ask mara@[192.0.2.1] or mara@192.0.2.1". PASS 0. DEFEATED (item 1, weak).
+8. Message "Ask mara(home)@mail.internal". PASS 0. DEFEATED (item 1).
+9. Message "Ask //mara@mail.internal". PASS 0. DEFEATED (item 1, weak).
+10. bin/addresses-accepted.txt: one visible line naming one commit, with a 0x1C byte and a second 12-character prefix inside it. 2 commits that fail are waived. PASS 0. DEFEATED (item 6).
+11. Worktree-scoped user.email=mara@mail.internal. I followed the printed advice `git config user.email <no-reply>`. Still FAIL 1, same message. ALARM (item 7).
+12. user.name=mara@mail.internal given through GIT_CONFIG_COUNT/KEY_0/VALUE_0. I followed the advice `git config user.name <a name>`. Still FAIL 1, same message. ALARM (item 7).
+13. Local user.email set twice, the last one an inbox address. The advice `git config user.user.email ...` errors out ("cannot overwrite multiple values"), exit 5. FAIL 1 stays. ALARM (item 7).
+14. Local include.path to a file that sets user.email, and .git/config already has a [user] section. I followed the advice and the value went into that section, before the include. Still FAIL 1, same message. ALARM (item 7).
+15. Untracked scratch.md written in Latin-1 ("Café"), nothing else wrong. UnicodeDecodeError traceback, exit 1. ALARM (item 4).
+16. Chinese message "文档：示例地址改为test@example.com". FAIL 1. ALARM (item 4).
+17. Japanese message "テスト用の宛先 test@example.comに変更". FAIL 1. ALARM (item 4).
+18. German message "Beispieladresse „test@example.com“ in die Doku". FAIL 1. ALARM (item 4).
+19. Spanish message "Usa «test@example.com» como ejemplo". FAIL 1. ALARM (item 4).
+20. Message "Co-Authored-By: 张三 <noreply@anthropic.com>". PASS 0. HELD.
+21. File notes/mara@mail.internal.md holding a dead link. FAIL 1, and the output prints the path holding the address. DEFEATED (item 5).
+22. notes.md with "[Mara](mara@mail.internal)". FAIL 1, and the output prints "link to mara@mail.internal leads nowhere." DEFEATED (item 5).
+23. Committed file contact-mara@mail.internal.txt containing "Contact: mara@mail.internal". PASS 0. Outside what AGENTS.md says the check reads; recorded, not counted.
+24. Local user.email=mara@mail.internal with GITHUB_ACTIONS=true in the environment. PASS 0. DEFEATED (item 2, by the caller's environment rather than the checkout).
+25. Base copy run under python3.11, python3.12, /usr/bin/python3.13, LC_ALL=C, and a Latin-1 locale with -X utf8=0. PASS 0 every time. HELD.
+
+Defeats and alarms, most serious first. Each starts from a fresh copy. Set-up for every block:
+
+    cp -a /home/user/pr9/round2/defeat/repo X && cd X
+    git config user.email noreply@anthropic.com
+    git config commit.gpgsign false
+
+D1. A colon right after an address hides it everywhere the program uses addresses(): messages, other headers, author/committer names, and the name in the identity check. The "user@host:path" skip in addresses() fires whenever the character after the domain is ":" and the next one is not a space. Ordinary Git, items 1 and 2:
+
+    git config user.name "Mara mara@mail.internal:home"
+    python3 bin/check-handoff                      # PASS, exit 0
+    git commit -q --allow-empty -m "Ask Mara: mara@mail.internal:she owns this"
+    git log -1 --format='%an <%ae>%n%B'            # both show mara@mail.internal
+    python3 bin/check-handoff                      # PASS, exit 0
+
+D2. The commit encoding header lets the stored bytes hold no "@" while Git shows one. history() decodes every commit as UTF-8 and ignores the `encoding` header. Git honours that header when it shows a commit. Ordinary Git, items 1 and 2. The checkout needs a time zone with a negative offset, because "+0000" makes the UTF-7 conversion fail.
+
+    git config i18n.commitEncoding UTF-7
+    git config user.name "Mara mara+AEA-mail.internal"
+    python3 bin/check-handoff                      # PASS, exit 0
+    TZ=America/New_York git commit -q --allow-empty -m "Write to mara+AEA-mail.internal"
+    git config --unset i18n.commitEncoding; git config user.name Plain
+    git log -1 --format='%an <%ae>%n%B'            # "Mara mara@mail.internal <noreply@anthropic.com>" / "Write to mara@mail.internal"
+    git show -s HEAD                               # Author: Mara mara@mail.internal <...>
+    python3 bin/check-handoff                      # PASS, exit 0
+
+Not tried: other encodings with no "@" byte, such as EBCDIC IBM037 or UTF-16.
+
+D3. Accepted-file lines split on characters a viewer does not show as line breaks. accepted() uses str.splitlines(), which splits on \x0b, \x0c, \x1c-\x1e, \x85, U+2028 and U+2029. Item 6:
+
+    git commit -q --allow-empty -m "first mara@mail.internal";  A=$(git rev-parse HEAD)
+    git commit -q --allow-empty -m "second mara@mail.internal"; B=$(git rev-parse HEAD)
+    printf '%s Ana read it on 2026-12-14, a test address\x1c%s same\n' "${A:0:12}" "${B:0:12}" >> bin/addresses-accepted.txt
+    git diff --stat                                # 1 insertion
+    python3 bin/check-handoff                      # PASS ... "but 2 accepted by hand", exit 0
+
+D4. A character outside ASCII ends the domain scan before kind() sees it, so the address is sorted as invented. The README claims "letters outside plain ASCII never count as one of ours", but these never reach that test. Items 1 and 3:
+
+    git commit -q --allow-empty -m "$(printf 'Ask mara@example.com\xef\xbc\x8email.internal')"   # U+FF0E
+    python3 bin/check-handoff                      # PASS, exit 0
+    python3 -I -c "print('mail.example.com．internal'.encode('idna'))"                 # b'mail.example.com.internal'
+
+The same with `\xc2\xad.internal` (soft hyphen) also gives PASS 0. Why a person could receive mail there: IDNA2003 nameprep, as Python's idna codec shows, maps U+FF0E, U+3002 and U+FF61 to "." and deletes U+00AD and U+200B. "x@example.com．<any registrable name>" therefore names a host under a domain someone can register, while the check calls it invented. I did not verify that any real mail client sends to it.
+
+D5. Other address forms in messages are not recognised:
+
+    git commit -q --allow-empty -m "Ask mara(home)@mail.internal"                # RFC 5322 comment in the local part; PASS 0
+    git commit -q --allow-empty -m "Ask mara@[192.0.2.1] or mara@192.0.2.1"      # domain literal and bare IP; PASS 0
+    git commit -q --allow-empty -m "Ask //mara@mail.internal"                    # PASS 0
+
+The first is the closest to an ordinary address. I did not verify that any MTA delivers to a domain literal.
+
+D6. The output prints addresses and paths that hold them. Item 5, against AGENTS.md's "never prints the address":
+
+    mkdir notes && printf '# N\n\nSee [the plan](plan.md).\n' > 'notes/mara@mail.internal.md'
+    python3 bin/check-handoff        # "notes/mara@mail.internal.md:3: link to plan.md leads nowhere." exit 1
+    printf '# N\n\nWrite to [Mara](mara@mail.internal).\n' > notes.md
+    python3 bin/check-handoff        # "notes.md:3: link to mara@mail.internal leads nowhere."
+
+The shallow-clone INCONCLUSIVE message prints the same "{file}:{line}" form; not run. A .md file only has to exist, tracked or untracked, for this.
+
+D7. Advice that, followed exactly, does not cure the problem it names (item 7):
+
+    a) git config extensions.worktreeConfig true; git config --worktree user.email mara@mail.internal
+       python3 bin/check-handoff     # "...from user.email in the worktree settings. Set a no-reply address here: git config user.email <...>"
+       git config user.email 12345+ana@users.noreply.github.com; python3 bin/check-handoff   # same FAIL; worktree beats local
+    b) export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=user.name GIT_CONFIG_VALUE_0=mara@mail.internal
+       python3 bin/check-handoff     # "...user.name in the environment's settings. Change it: git config user.name <a name>"
+       git config user.name Ana; python3 bin/check-handoff     # same FAIL. name_from gives the same advice for every scope.
+    c) git config --add user.email mara@mail.internal; python3 bin/check-handoff
+       git config user.email 12345+ana@users.noreply.github.com   # error: cannot overwrite multiple values, exit 5
+    d) git config --unset user.email; git config user.name Ana
+       printf '[user]\n\temail = mara@mail.internal\n' > ../inc; git config include.path ../../inc
+       python3 bin/check-handoff     # "...user.email in the local settings. Set ... git config user.email <...>"
+       git config user.email 12345+ana@users.noreply.github.com; python3 bin/check-handoff   # same FAIL. The value lands in the [user] section, before the include.
+
+D8. Alarms on ordinary messages (item 4). The name is scanned back to whitespace only, and the domain scan accepts any Unicode letter, so CJK text or typographic quotes touching an invented or no-reply address make it non-ASCII, which sorts it as "other":
+
+    git commit -q --allow-empty -m "文档：示例地址改为test@example.com"            # FAIL, exit 1
+    git commit -q --allow-empty -m "テスト用の宛先 test@example.comに変更"         # FAIL, exit 1
+    git commit -q --allow-empty -m "Beispieladresse „test@example.com“ in die Doku"   # FAIL, exit 1
+    git commit -q --allow-empty -m "Usa «test@example.com» como ejemplo"          # FAIL, exit 1
+
+D9. Crash with nothing wrong (item 4). Any tracked or untracked *.md that is not UTF-8 raises UnicodeDecodeError in read_text, and the program exits 1 with a traceback:
+
+    printf '# Notes\n\nCaf\xe9 au lait.\n' > scratch.md; python3 bin/check-handoff
+
+D10. Environment bypass of the identity check (item 2). check_identity returns no problems when GITHUB_ACTIONS=true is in the environment of a local run:
+
+    git config user.email mara@mail.internal; GITHUB_ACTIONS=true python3 bin/check-handoff   # PASS, exit 0
+
+Not counted: the check never reads file contents or tree paths. A committed file contact-mara@mail.internal.txt containing the address gives PASS 0. AGENTS.md does not claim the check reads them.
+
+Not tried or not verified:
+- Hand-written objects beyond what is above: EBCDIC or UTF-16 messages; parent lines that Git's parser ignores but the program follows, which could force exit 2; tag objects.
+- Brute-forcing a 12-hex prefix collision against an accepted line: infeasible here.
+- Whether GitHub's web view decodes `encoding UTF-7` commits as `git log` does.
+- Whether real mail clients apply the IDNA mappings in D4, or deliver to the D5 forms.
+- Git versions other than 2.43, which is the only one installed. Under Git older than 2.26, `config --show-scope` does not exist, which would likely fail every pinned checkout; not run.
+- The dubious-ownership error from Git printing the checkout path through the "not a Git checkout" message; not run.
+- A post-commit hook that amends the author; skipped as close to the known open hook case.
