@@ -445,6 +445,82 @@ shape fails, so it will say when a newer Tram changes this.
 go -C board test -count=1 -v ../trials/quiet/crossed_test.go
 ```
 
+## Public Tram a few hours later
+
+The third finding was pushed late on 13 December 2026. By the next
+morning public Tram had changed both faults it reported. Tram's
+decision log names this record for each, as D144 and D145. Nobody from
+Test Track sent them or spoke to the Tram team.
+
+An agent the Lead started moved a disposable copy of Board to Tram
+`7ecde694adb9` and ran everything again, with the pinned Tram as a
+control in the same hour. Its [report](tram-head/report.txt) and
+[raw output](tram-head/out/) are saved. A blind reviewer repeated the
+two fault checks apart from it and got the same.
+
+| Check | Pinned Tram `48de5321250d` | Tram `7ecde694adb9` |
+| --- | --- | --- |
+| Read then write on two connections, failures of 400, three runs | 192, 194, 197 | 0, 0, 0 |
+| `<tram-stream>`, each socket dropped after 0.3 s, sockets in 20 s | 37 | 6 and 6 |
+| `<tram-stream>`, each socket refused | 7 | 7 and 7 |
+| Quiet minute, one tab | 1 list read, 30 relay reads | the same |
+| Edit through the other process | 9 of 9, slowest 1.97 s | 9 of 9, slowest 1.97 s |
+| The whole quiet run and the four older replays | pass | pass, one run |
+
+**What the move takes.** `go tool tram generate` rewrites five
+generated models and the router and adds one generated file. Then the
+build stops at `app/models/pin_signals.go:73:13: undefined:
+pin_signalColumns` and `:77:26: undefined: scanPinSignal`. The upgrade
+renamed both. A maintainer's hand-written query used them. With those
+two names changed, every app check passes and a database migrated by
+the old build opens. [`pin.patch`](tram-head/pin.patch) is the whole
+move. It is not applied here. Board's pin moves in the next pull
+request.
+
+**Board's statement counter has already drifted.** `internal/sqlcount`
+repeats the settings `db.Open` uses, by hand. The new Tram added one
+and nothing told Board. Its test still opens SQLite the old way.
+
+**What the lock change costs.** Tram's log says a transaction that only
+reads now waits for writers. The [probes](tram-head/probe/) put two
+Tram apps on one SQLite file and measured it. The newer Tram ran
+twice and the pinned one once.
+
+| One process holds | The other process tries | Pinned | Newer |
+| --- | --- | --- | --- |
+| A write for 2 s | A transaction that reads then writes | Fails at once | Waits 2.03 s, then saves |
+| A write for 6 s | The same | Fails at once | Fails after 5.01 s. Its code never ran. |
+| A write for 2 s | A transaction that only reads | Reads at once | Waits 2.03 s |
+| A write for 6 s | The same | Reads at once | Fails after 5.01 s |
+| A read-only transaction for 6 s | A transaction that only reads | Reads at once | Fails after 5.01 s |
+| A reader with no write lock, for 6 s | A one-statement save | Fails after 5.01 s | The same |
+| A reader with no write lock, for 6 s | A transaction that only reads | Reads at once | Runs at once, then fails at commit after 5.01 s |
+
+Every failure is an error page with `database is locked (5)
+(SQLITE_BUSY)`. A single query outside a transaction, and Tram's new
+`Snapshot`, never waited. While one request waited two seconds for the
+lock, a second request to the same process that ran one query waited
+1.93 s behind it, because each process holds one connection.
+
+Two rows were not found described in Tram's guide or its log. A long
+reader fails a one-statement save in the other process, on both
+versions. And on the newer Tram a transaction that only reads can fail
+at commit behind another process's reader. The file is in SQLite's
+rollback-journal mode, as `db.Open` leaves it. The Rails that the
+reference app locks [turns on write-ahead logging](https://github.com/rails/rails/blob/439aad5ac9b0af1c24ef0aa0ff05b0d07c9da9a7/activerecord/lib/active_record/connection_adapters/sqlite3_adapter.rb#L149-L156),
+read in source and not run. This is an open question in the
+[handoff](../../NEXT.md#open-questions), not a finding yet.
+
+**What the newer Tram offers for what Board built.** Read in its
+source, not run: nothing yet for a broadcast outside a request, a
+message with no content, ending a person's streams, carrying a
+broadcast to other processes, counting SQL in a test or running SQL in
+a migration. Requests U5 to U9 stand.
+
+One line stayed unexplained. `controller error on "GET /pin-version":
+HTTP 500` appeared once in a control run on the newer Tram and not in
+four repeats.
+
 ## What each agent was given and what it reported
 
 Every builder and reviewer in this trial was an AI coding agent started
@@ -460,3 +536,4 @@ in copies that are gone. The [saved patches](attempts/) hold the code.
 | Maintainers A and B, second round | [To A](briefs/second-round-a.txt), [to B](briefs/second-round-b.txt) | [A](reports/a-second.txt), [B](reports/b-second.txt) |
 | Blind reviewer of everything outside `board/` | [Brief](reviews/brief-evidence.txt) and a clean clone at `863b5b6` | [Report](reviews/evidence.txt) |
 | Blind reviewer of `board/` | [Brief](reviews/brief-code.txt) and a clean clone at `863b5b6` | [Report](reviews/code.txt), [the tests that prove its points](reviews/code-tests/) |
+| Verifier of Board on a newer Tram | [Brief](tram-head/brief.txt) and a clean clone at `863b5b6` | [Report](tram-head/report.txt), [its raw output](tram-head/out/), [its probes](tram-head/probe/) and [the patch that moves the pin](tram-head/pin.patch) |

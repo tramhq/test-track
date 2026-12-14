@@ -1,0 +1,24 @@
+diff --git a/board/.gitattributes b/board/.gitattributes
+index 498c064..e6e6b17 100644
+--- a/board/.gitattributes
++++ b/board/.gitattributes
+@@ -3,5 +3,6 @@ app/views/**/*.html text eol=lf
+ app/views/**/*_gen.go text eol=lf
+ app/models/*_gen.go text eol=lf
+ internal/router/router_gen.go text eol=lf
++internal/router/internal/controllers/aliases_gen.go text eol=lf
+ routes/paths_gen.go text eol=lf
+ apptest/app_gen.go text eol=lf
+diff --git a/board/internal/sqlcount/sqlcount.go b/board/internal/sqlcount/sqlcount.go
+index 04e53a4..d85d2b6 100644
+--- a/board/internal/sqlcount/sqlcount.go
++++ b/board/internal/sqlcount/sqlcount.go
+@@ -14,7 +14,7 @@ import (
+ 
+ // db.Open adds these to a SQLite filename and keeps one connection.
+ // Keep both the same here, or the counts describe another database setup.
+-const settings = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"
++const settings = "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate"
+ 
+ // Open works like db.Open for a SQLite file and calls each with the text
+ // of every statement before it runs. Transactions begin and end uncounted.

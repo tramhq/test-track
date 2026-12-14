@@ -1,0 +1,75 @@
+=== pinned control: (cd /home/user/review/tram-head-scratch/pinned/board && go test -count=1 -v -timeout 20m /home/user/review/tram-head-scratch/probe/probe_test.go)
+github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d
+=== RUN   TestTwoReadersAtOnce
+    probe_test.go:245: journal_mode delete, busy_timeout 5000 ms, as db.Open left them
+    probe_test.go:268: (a) read only in Transaction, on both connections at once, nothing held: 400 transactions in 200 pairs, median 18µs, slowest 2ms, failures map[]
+    probe_test.go:268: (a) read in BeginTx with sql.TxOptions{ReadOnly: true}, on both connections at once, nothing held: 400 transactions in 200 pairs, median 13µs, slowest 820µs, failures map[]
+    probe_test.go:301: (a) read only in Transaction, each staying 100 ms inside: 5 pairs took 101ms to 102ms, the longest wait to get inside was 70µs, failures map[]
+    probe_test.go:301: (a) read in BeginTx with sql.TxOptions{ReadOnly: true}, each staying 100 ms inside: 5 pairs took 101ms to 101ms, the longest wait to get inside was 60µs, failures map[]
+--- PASS: TestTwoReadersAtOnce (1.04s)
+=== RUN   TestHeldOpen
+    probe_test.go:316: journal_mode delete, busy_timeout 5000 ms, as db.Open left them
+    probe_test.go:341: (b) process 0 holds a write transaction for 200ms. Process 1, one statement write, no transaction: entered after 230ms, done after 230ms, HTTP 200. The holder finished after 201ms.
+2026/12/14 02:10:47 controller error on "POST /": HTTP 500
+    probe_test.go:341: (b) process 0 holds a write transaction for 200ms. Process 1, read then write in Transaction: entered after 20µs, done after 140µs, HTTP 500, FAILED at the write: database is locked (5) (SQLITE_BUSY). The holder finished after 202ms.
+    probe_test.go:341: (b) process 0 holds a write transaction for 200ms. Process 1, one query, no transaction: entered after 80µs, done after 80µs, HTTP 200. The holder finished after 202ms.
+    probe_test.go:341: (b) process 0 holds a write transaction for 200ms. Process 1, read only in Transaction: entered after 20µs, done after 90µs, HTTP 200. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds a write transaction for 200ms. Process 1, read in BeginTx with sql.TxOptions{ReadOnly: true}: entered after 10µs, done after 70µs. The holder finished after 202ms.
+    probe_test.go:341: (b) process 0 holds a write transaction for 2s. Process 1, one statement write, no transaction: entered after 2.035s, done after 2.035s, HTTP 200. The holder finished after 2.002s.
+2026/12/14 02:10:50 controller error on "POST /": HTTP 500
+    probe_test.go:341: (b) process 0 holds a write transaction for 2s. Process 1, read then write in Transaction: entered after 50µs, done after 160µs, HTTP 500, FAILED at the write: database is locked (5) (SQLITE_BUSY). The holder finished after 2.002s.
+    probe_test.go:341: (b) process 0 holds a write transaction for 2s. Process 1, one query, no transaction: entered after 70µs, done after 70µs, HTTP 200. The holder finished after 2.002s.
+    probe_test.go:341: (b) process 0 holds a write transaction for 2s. Process 1, read only in Transaction: entered after 20µs, done after 100µs, HTTP 200. The holder finished after 2.002s.
+    probe_test.go:341: (b) process 0 holds a write transaction for 2s. Process 1, read in BeginTx with sql.TxOptions{ReadOnly: true}: entered after 10µs, done after 70µs. The holder finished after 2.002s.
+2026/12/14 02:11:03 controller error on "POST /": HTTP 500
+    probe_test.go:341: (b) process 0 holds a write transaction for 6s. Process 1, one statement write, no transaction: entered after 5.009s, done after 5.009s, HTTP 500, FAILED at the write: database is locked (5) (SQLITE_BUSY). The holder finished after 6.004s.
+2026/12/14 02:11:04 controller error on "POST /": HTTP 500
+    probe_test.go:341: (b) process 0 holds a write transaction for 6s. Process 1, read then write in Transaction: entered after 20µs, done after 120µs, HTTP 500, FAILED at the write: database is locked (5) (SQLITE_BUSY). The holder finished after 6.001s.
+    probe_test.go:341: (b) process 0 holds a write transaction for 6s. Process 1, one query, no transaction: entered after 60µs, done after 60µs, HTTP 200. The holder finished after 6.001s.
+    probe_test.go:341: (b) process 0 holds a write transaction for 6s. Process 1, read only in Transaction: entered after 20µs, done after 70µs, HTTP 200. The holder finished after 6.006s.
+    probe_test.go:341: (b) process 0 holds a write transaction for 6s. Process 1, read in BeginTx with sql.TxOptions{ReadOnly: true}: entered after 10µs, done after 100µs. The holder finished after 6.006s.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 200ms. Process 1, one statement write, no transaction: entered after 230ms, done after 230ms, HTTP 200. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 200ms. Process 1, read then write in Transaction: entered after 10µs, done after 230ms, HTTP 200. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 200ms. Process 1, one query, no transaction: entered after 30µs, done after 30µs, HTTP 200. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 200ms. Process 1, read only in Transaction: entered after 10µs, done after 40µs, HTTP 200. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 200ms. Process 1, read in BeginTx with sql.TxOptions{ReadOnly: true}: entered after 10µs, done after 30µs. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 2s. Process 1, one statement write, no transaction: entered after 2.035s, done after 2.035s, HTTP 200. The holder finished after 2s.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 2s. Process 1, read then write in Transaction: entered after 20µs, done after 2.032s, HTTP 200. The holder finished after 2s.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 2s. Process 1, one query, no transaction: entered after 30µs, done after 30µs, HTTP 200. The holder finished after 2.001s.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 2s. Process 1, read only in Transaction: entered after 10µs, done after 30µs, HTTP 200. The holder finished after 2.001s.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 2s. Process 1, read in BeginTx with sql.TxOptions{ReadOnly: true}: entered after 10µs, done after 30µs. The holder finished after 2.001s.
+2026/12/14 02:11:44 controller error on "POST /": HTTP 500
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 6s. Process 1, one statement write, no transaction: entered after 5.007s, done after 5.007s, HTTP 500, FAILED at the write: database is locked (5) (SQLITE_BUSY). The holder finished after 6.001s.
+2026/12/14 02:11:50 controller error on "POST /": HTTP 500
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 6s. Process 1, read then write in Transaction: entered after 10µs, done after 5.006s, HTTP 500, FAILED at commit, after its callback returned: database is locked (5) (SQLITE_BUSY). The holder finished after 6.002s.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 6s. Process 1, one query, no transaction: entered after 70µs, done after 70µs, HTTP 200. The holder finished after 6.007s.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 6s. Process 1, read only in Transaction: entered after 10µs, done after 40µs, HTTP 200. The holder finished after 6.005s.
+    probe_test.go:341: (b) process 0 holds read only in Transaction for 6s. Process 1, read in BeginTx with sql.TxOptions{ReadOnly: true}: entered after 0s, done after 30µs. The holder finished after 6.005s.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 200ms. Process 1, one statement write, no transaction: entered after 231ms, done after 231ms, HTTP 200. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 200ms. Process 1, read then write in Transaction: entered after 30µs, done after 230ms, HTTP 200. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 200ms. Process 1, one query, no transaction: entered after 40µs, done after 40µs, HTTP 200. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 200ms. Process 1, read only in Transaction: entered after 40µs, done after 70µs, HTTP 200. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 200ms. Process 1, read in BeginTx with sql.TxOptions{ReadOnly: true}: entered after 30µs, done after 120µs. The holder finished after 201ms.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 2s. Process 1, one statement write, no transaction: entered after 2.033s, done after 2.033s, HTTP 200. The holder finished after 2.001s.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 2s. Process 1, read then write in Transaction: entered after 40µs, done after 2.032s, HTTP 200. The holder finished after 2.002s.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 2s. Process 1, one query, no transaction: entered after 50µs, done after 50µs, HTTP 200. The holder finished after 2.001s.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 2s. Process 1, read only in Transaction: entered after 40µs, done after 70µs, HTTP 200. The holder finished after 2.001s.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 2s. Process 1, read in BeginTx with sql.TxOptions{ReadOnly: true}: entered after 10µs, done after 30µs. The holder finished after 2.001s.
+2026/12/14 02:12:25 controller error on "POST /": HTTP 500
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 6s. Process 1, one statement write, no transaction: entered after 5.007s, done after 5.007s, HTTP 500, FAILED at the write: database is locked (5) (SQLITE_BUSY). The holder finished after 6.001s.
+2026/12/14 02:12:31 controller error on "POST /": HTTP 500
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 6s. Process 1, read then write in Transaction: entered after 50µs, done after 5.008s, HTTP 500, FAILED at commit, after its callback returned: database is locked (5) (SQLITE_BUSY). The holder finished after 6s.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 6s. Process 1, one query, no transaction: entered after 50µs, done after 50µs, HTTP 200. The holder finished after 6.005s.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 6s. Process 1, read only in Transaction: entered after 60µs, done after 90µs, HTTP 200. The holder finished after 6.005s.
+    probe_test.go:341: (b) process 0 holds read in BeginTx with sql.TxOptions{ReadOnly: true} for 6s. Process 1, read in BeginTx with sql.TxOptions{ReadOnly: true}: entered after 0s, done after 30µs. The holder finished after 6.001s.
+    probe_test.go:358: (b) rows at the end, each dot one committed write: [Signal plus 15 Tide plus 10]
+--- PASS: TestHeldOpen (123.40s)
+=== RUN   TestBystander
+    probe_test.go:363: journal_mode delete, busy_timeout 5000 ms, as db.Open left them
+    probe_test.go:378: (c) process 0 holds a write transaction for 2s. Process 1, one statement write, no transaction: entered after 2.034s, done after 2.034s, HTTP 200. A second request to process 1, 100 ms later, one query, no transaction: entered after 1.933s, done after 1.933s, HTTP 200. The holder: entered after 60µs, done after 2.002s, HTTP 200
+2026/12/14 02:12:52 controller error on "POST /": HTTP 500
+    probe_test.go:378: (c) process 0 holds a write transaction for 2s. Process 1, read then write in Transaction: entered after 20µs, done after 100µs, HTTP 500, FAILED at the write: database is locked (5) (SQLITE_BUSY). A second request to process 1, 100 ms later, one query, no transaction: entered after 220µs, done after 230µs, HTTP 200. The holder: entered after 90µs, done after 2.002s, HTTP 200
+--- PASS: TestBystander (4.04s)
+PASS
+ok  	command-line-arguments	128.493s
+exit 0

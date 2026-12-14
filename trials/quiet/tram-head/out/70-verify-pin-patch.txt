@@ -1,0 +1,84 @@
+++ python3 bin/check-handoff
+PASS 24 pages, 29 cited commits in history, 9 registered outside revisions, Tram pin 7ecde694adb9
+++ echo 'exit 0'
+exit 0
+++ go -C board mod verify
+all modules verified
+++ echo 'exit 0'
+exit 0
+++ go -C board tool tram generate --check
+++ echo 'exit 0'
+exit 0
+++ go -C board tool tram test
+?   	example.com/board	[no test files]
+ok  	example.com/board/app/controllers	6.043s
+?   	example.com/board/app/mailers	[no test files]
+?   	example.com/board/app/models	[no test files]
+?   	example.com/board/app/views/layouts	[no test files]
+?   	example.com/board/app/views/pages	[no test files]
+?   	example.com/board/app/views/password_resets	[no test files]
+?   	example.com/board/app/views/passwords	[no test files]
+?   	example.com/board/app/views/sessions	[no test files]
+ok  	example.com/board/apptest	0.153s
+?   	example.com/board/cmd/demo	[no test files]
+?   	example.com/board/cmd/migrate	[no test files]
+?   	example.com/board/config	[no test files]
+?   	example.com/board/db/migrate	[no test files]
+?   	example.com/board/db/setup	[no test files]
+?   	example.com/board/internal/demo	[no test files]
+?   	example.com/board/internal/router	[no test files]
+?   	example.com/board/internal/router/internal/controllers	[no test files]
+?   	example.com/board/internal/sqlcount	[no test files]
+?   	example.com/board/routes	[no test files]
+++ echo 'exit 0'
+exit 0
+++ go -C board vet ./...
+++ echo 'exit 0'
+exit 0
+++ go -C board test -race -count=1 ./...
+?   	example.com/board	[no test files]
+ok  	example.com/board/app/controllers	12.393s
+?   	example.com/board/app/mailers	[no test files]
+?   	example.com/board/app/models	[no test files]
+?   	example.com/board/app/views/layouts	[no test files]
+?   	example.com/board/app/views/pages	[no test files]
+?   	example.com/board/app/views/password_resets	[no test files]
+?   	example.com/board/app/views/passwords	[no test files]
+?   	example.com/board/app/views/sessions	[no test files]
+ok  	example.com/board/apptest	1.431s
+?   	example.com/board/cmd/demo	[no test files]
+?   	example.com/board/cmd/migrate	[no test files]
+?   	example.com/board/config	[no test files]
+?   	example.com/board/db/migrate	[no test files]
+?   	example.com/board/db/setup	[no test files]
+?   	example.com/board/internal/demo	[no test files]
+?   	example.com/board/internal/router	[no test files]
+?   	example.com/board/internal/router/internal/controllers	[no test files]
+?   	example.com/board/internal/sqlcount	[no test files]
+?   	example.com/board/routes	[no test files]
+++ echo 'exit 0'
+exit 0
+++ go -C board test -count=1 -v ../trials/titles/queue_test.go
+=== RUN   TestWaitingJob
+--- PASS: TestWaitingJob (0.07s)
+PASS
+ok  	command-line-arguments	0.078s
+++ echo 'exit 0'
+exit 0
+++ go -C board tool tram generate --check
+++ echo 'exit 0'
+exit 0
+++ git status --short
+ M BASELINES.md
+ M bin/try-tram
+ M board/app/models/board_gen.go
+ M board/app/models/card_gen.go
+ M board/app/models/membership_gen.go
+ M board/app/models/pin_gen.go
+ M board/app/models/pin_signal_gen.go
+ M board/app/models/pin_signals.go
+ M board/db/schema.json
+ M board/go.mod
+ M board/go.sum
+ M board/internal/router/router_gen.go
+?? board/internal/router/internal/

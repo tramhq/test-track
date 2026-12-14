@@ -1,0 +1,218 @@
+REPORT: Board on Tram head 7ecde694adb97a70bc272eeed1f4463cb93c98f6 (resolves as v0.0.0-20261214014847-7ecde694adb9) against pin 48de5321250d
+
+Abbreviations: C = /home/user/review/tram-head (the clone, branch trial/quiet-list at 863b5b6). S = /home/user/review/tram-head-scratch. "Head copy" = S/head/board. Environment as given (GOTOOLCHAIN=go1.26.12, GOWORK=off, GOFLAGS=-buildvcs=false, CHROME=/usr/bin/google-chrome, three database variables unset). Chrome reported 158.0.8127.88. Everything below was run unless marked "read in source". Memory held no notes; nothing in this report comes from memory.
+
+SUMMARY OF RESULTS
+- Fault 1 (read-then-write transaction fails with `database is locked`): gone at head. 0 of 400 saves failed in each of three runs; pinned control the same hour: 192, 194, 197 of 400. `crossed_test.go` therefore FAILS at head, because it asserts the fault exists.
+- Fault 2 (stream element reconnects four times a second): gone at head. Socket dropped after 0.3 s: 6 sockets and 6 snapshots in 20 s (pinned control: 37 and 37).
+- Board at head needs one hand edit (two identifiers in board/app/models/pin_signals.go) plus regeneration. No trial program needed an edit; `measure.py` is unchanged.
+- Whole quiet measurement on head: exit 0, "Inside every budget run". The four older replays: exit 0.
+- Cost of Tram's change, measured: at head every `ctx.Transaction` on SQLite takes the write reservation at begin, so read-only Transactions on two connections run one at a time, wait behind any writer, and fail after 5 s with HTTP 500 when the wait is longer. A read-only Transaction at head is also held at commit by another connection's open reader (failed after 5 s under a 6 s reader). `ctx.Snapshot` and `BeginTx` with `sql.TxOptions{ReadOnly: true}` never waited.
+- None of the six things Board built itself has a replacement at head (read in source).
+
+STEP 1. Disposable copy moved to head
+Copy: `git -C C archive HEAD` extracted to S/head (and S/pinned as a control). Commands run in S/head/board.
+1. `go get github.com/tramhq/tram@7ecde694adb97a70bc272eeed1f4463cb93c98f6` -> `go: upgraded github.com/tramhq/tram v0.0.0-20261213164257-48de5321250d => v0.0.0-20261214014847-7ecde694adb9`. `go mod tidy`; `go mod verify` -> `all modules verified`. PASS. The proxy's module tree equals `git archive` of /home/user/tramhq/tram at origin/main except the nested `blog/` module.
+2. `go tool tram generate --check` -> exit 1:
+   `tram: generated files are out of date` / `update app/models/board_gen.go` / `update app/models/card_gen.go` / `update app/models/membership_gen.go` / `update app/models/pin_gen.go` / `update app/models/pin_signal_gen.go` / `create internal/router/internal/controllers/aliases_gen.go` / `update internal/router/router_gen.go` / `run go tool tram generate`
+   `go tool tram generate` -> exit 0; `generate --check` -> exit 0.
+3. `go build ./...` -> exit 1 (same two lines from `go vet ./...`):
+   `app/models/pin_signals.go:73:13: undefined: pin_signalColumns`
+   `app/models/pin_signals.go:77:26: undefined: scanPinSignal`
+   Edit: `pin_signalColumns` -> `pin_signalProjection`, `scanPinSignal` -> `readPinSignalProjection`. Then build exit 0, vet exit 0.
+4. Fresh database: `go tool tram db:migrate` exit 0; `db:status` -> `applied "20261213171600"`, `applied "20261213172300"`, `applied "20261213231000"`; second `db:migrate` exit 0. PASS. `db:migrate` rewrote `db/schema.json` (`"$tram": 2`, columns reordered); `generate --check` exit 0 afterwards.
+5. `go tool tram test` -> `ok example.com/board/app/controllers 5.816s`, `ok example.com/board/apptest 0.145s`, exit 0. PASS.
+6. `go vet ./...` exit 0. PASS.
+7. `go test -race -count=1 ./...` -> `ok example.com/board/app/controllers 11.905s`, `ok example.com/board/apptest 1.393s`, exit 0. PASS.
+8. Extra: `go test -count=1 -v ../trials/titles/queue_test.go` -> PASS TestWaitingJob. Extra: head build against a database migrated by the pinned build (S/existing/pinned-migrated.sqlite3, `DATABASE_URL` set for those commands only): `db:status` three applied, `db:migrate` exit 0. PASS.
+
+Edits the move forced, with the first message that showed each:
+| Edit | First message |
+| --- | --- |
+| go.mod and go.sum: tram version and its two checksum lines | none; this is the move |
+| Regenerate: 5 `app/models/*_gen.go`, `internal/router/router_gen.go` (one import changed), new `internal/router/internal/controllers/aliases_gen.go` | `tram: generated files are out of date` |
+| `board/app/models/pin_signals.go` lines 73 and 77, two identifiers (the only hand edit) | `app/models/pin_signals.go:73:13: undefined: pin_signalColumns` |
+| `board/db/schema.json` | no error; rewritten by `db:migrate` |
+Whole difference between head copy and the clone's board: 11 files (S/out/12-head-copy-vs-clone-board.diff).
+
+STEP 2. Crossed saves and what the change costs
+Command, in S/head/board, three times: `go test -count=1 -v ../trials/quiet/crossed_test.go`. Every run exit 1. Run 1 prints exactly:
+```
+=== RUN   TestCrossedSaves
+    crossed_test.go:118: write only, opened by Tram: 400 saves in 200 crossed pairs. median 1.545ms, slowest 2ms, 0 took half a second or more, failures map[]
+    crossed_test.go:118: read then write, opened by Tram: 400 saves in 200 crossed pairs. median 1.58ms, slowest 2ms, 0 took half a second or more, failures map[]
+    crossed_test.go:122: read then write, opened by Tram: failures map[], recorded behavior is fails=true
+    crossed_test.go:118: read then write, begun immediate: 400 saves in 200 crossed pairs. median 1.581ms, slowest 2ms, 0 took half a second or more, failures map[]
+--- FAIL: TestCrossedSaves (1.03s)
+FAIL
+FAIL	command-line-arguments	1.036s
+FAIL
+```
+Run 2: medians 1.596 ms, 1.499 ms, 1.476 ms; slowest 2, 6, 4 ms; `failures map[]` on all three lines; same line 122; FAIL (1.06s). Run 3: medians 1.543, 1.604, 1.558 ms; slowest 4, 13, 2 ms; `failures map[]`; same line 122; FAIL (1.06s).
+Pinned control (S/pinned/board), three runs, all PASS: `read then write, opened by Tram: ... median 429µs ... failures map[database is locked (5) (SQLITE_BUSY):192]`, then 194 (median 337µs), then 197 (median 629µs).
+Scratch copy of the test with line 71 `true` -> `false` (S/crossed-flipped/crossed_test.go), on head, three runs: PASS each. `crossed_test.go` in the clone was not edited.
+At head the read-then-write median rose from 0.34-0.63 ms (pinned, half failing) to 1.5-1.6 ms, the same as a write-only save.
+
+Probe: S/probe/probe_test.go and S/probe/snapshot_head_test.go, run from a copy's board directory with `go test -count=1 -v -timeout 20m <files>`. Two Tram apps (`db.Open` each, one connection each) on one SQLite file; journal_mode delete, busy_timeout 5000. Head twice (204 s each, exit 0), pinned once without the Snapshot file (128 s, exit 0). Head's read-only offers used: `ctx.Snapshot` (app/transaction.go:59) and `app.BeginTx` with `sql.TxOptions{ReadOnly: true}` (app/transaction.go:193).
+
+(a) Two read-only transactions on two connections at once
+| Shape | Pin | Head |
+| --- | --- | --- |
+| read-only `Transaction`, 200 pairs, nothing held | median 18 µs, slowest 2 ms, 0 failures | median 38 and 22 µs, slowest 3 and 4 ms, 0 failures |
+| read-only `Transaction`, each staying 100 ms inside, 5 pairs | pairs took 101-102 ms, longest wait to enter 70 µs | pairs took 204-205 ms, longest wait to enter 104 ms (one at a time) |
+| `BeginTx` ReadOnly, 100 ms inside | 101 ms, no wait | 101 ms, wait 70 µs |
+| `Snapshot`, 100 ms inside | not in pin | 101 ms, wait 110 µs |
+
+(b) One connection holds for 200 ms / 2 s / 6 s; the other acts once. "ok N" = succeeded after waiting N. All failures are HTTP 500 with `database is locked (5) (SQLITE_BUSY)`. The holder never failed.
+| Holder | Other connection | Pin | Head |
+| --- | --- | --- | --- |
+| write transaction | one-statement write | ok 230 ms / ok 2.03 s / fails at the write after 5.009 s | same |
+| write transaction | read-then-write `Transaction` | fails at once (120-160 µs) at the write, all three holds | ok 229 ms / ok 2.032 s / `never entered, done after 5.009s, HTTP 500, FAILED at begin, its callback never ran` |
+| write transaction | read-only `Transaction` | ok at once (70-100 µs) | ok 230 ms / ok 2.032 s / fails at begin after 5.007 s |
+| write transaction | single query, `BeginTx` ReadOnly, `Snapshot` | at once | at once (280 µs at most) |
+| read-only `Transaction` | read-only `Transaction` | at once (30-40 µs) | ok 229 ms / ok 2.031 s / fails at begin after 5.008 s |
+| read-only `Transaction` | one-statement write | ok 230 ms / ok 2.03 s / fails after 5.007-5.011 s | same |
+| read-only `Transaction` | read-then-write `Transaction` | waits at commit: ok 230 ms / ok 2.032 s / fails at commit after 5.006 s | waits at begin: same times / fails at begin after 5.01 s |
+| `BeginTx` ReadOnly or `Snapshot` (a reader) | read-only `Transaction` | at once (70-90 µs) | enters at once, done after 229 ms / 2.031-2.036 s; at 6 s `entered after 30µs, done after 5.006s, HTTP 500, FAILED at commit, after its callback returned` |
+| a reader | read-then-write `Transaction` | waits and fails at commit as at head | `entered after 40µs, done after 5.006s, HTTP 500, FAILED at commit, after its callback returned` |
+| a reader | one-statement write | fails at the write after about 5.007 s at 6 s | same |
+Head's README.md:612-627 and D145 describe waiting for writers; the wait of a read-only `Transaction` behind another connection's reader was observed, not found described.
+
+(c) Bystander on the waiting process (2 s hold): at head, while a read-then-write `Transaction` waited 2.032 s, a second request to the same process 100 ms later running one SELECT waited 1.933 s (one connection per process). At pin the transaction failed at once and the SELECT took 230 µs. With a waiting one-statement write the SELECT waited 1.933 s at both.
+Snapshot refuses writes (head): `a write through the snapshot: ... HTTP 500, FAILED at the write: attempt to write a readonly database (8)`; the same text for a write through the request while its snapshot is open; a later write on that connection succeeded.
+
+STEP 3. flap.py against a copy built on head
+Copies: Board 3d5b09c plus trials/quiet/attempts/a-first.patch, generated: S/flap-pinned (pinned Tram) and S/flap-head (moved to head; no hand edit needed). Command from C: `python -m trials.quiet.flap --app <copy>/board --after 0 | 0.3 | 5`.
+| Case | Head run 1 | Head run 2 | Pinned control |
+| --- | --- | --- | --- |
+| each socket refused | `tried 7 sockets and received 0 snapshots in 20 s` | 7 and 0 | 7 and 0 |
+| dropped after 0.3 s | `tried 6 sockets and received 6 snapshots in 20 s` | 6 and 6 | `tried 37 sockets and received 37 snapshots in 20 s` |
+| dropped after 5 s | `tried 4 sockets and received 4 snapshots in 20 s` | 4 and 4 | 4 and 4 |
+Extras on head, 60 s watch: 7 s socket life 7 sockets and 7 snapshots; 9 s life 7 and 7.
+Waits between a socket ending and the next attempt (S/probe/gaps.py, a scratch variant of flap.py): head, 0.3 s drop, 60 s: 13 sockets, waits 0.34, 0.51, 1.92, 3.25, 5.78, 4.01, 4.77, 6.27, 7.92, 5.43, 6.36, 5.93 s. Head, refused, 60 s: 13 sockets, 0.42, 0.53, 1.73, 3.30, 6.34, 5.76, 7.35, 7.06, 6.36, 7.38, 5.70, 8.05 s. Pinned, 0.3 s drop, 20 s: 37 sockets, every wait 0.25 s. Pinned, refused, 60 s: 12 sockets, 0.25, 0.50, 1.00, 2.00, 4.00, then 8.01-8.30 s.
+Read in source: head's app/assets/streams.js starts at 250 ms, doubles, adds jitter, and resets only after a socket stayed open 8,000 ms (D144, README.md:1080). Board's own page uses its own WebSocket code (board/app/views/pages/watch_pins.html:116), not `<tram-stream>`, so this change does not reach Board's page.
+
+STEP 4. Quiet measurement and older replays on head
+`measure.py` needed no change: `git -C C diff -- trials` is empty. Its counter patched head's Tram without edit: `Counting /home/user/review/tram-head-scratch/head/board over tram@v0.0.0-20261214014847-7ecde694adb9`.
+Command from C: `python -m trials.quiet.measure --app S/head/board` -> exit 0 in 7m34s, last line `Inside every budget run`. One run; no timing failure occurred, so no rerun. Lines:
+- `observation 1: median 1 list reads in a quiet minute, budget 2` (each of 3 runs: `statements process 0: 1 list read, 30 other, 1 session lookup`, `process 1: no statements`)
+- `observation 2: 8 list reads with eight tabs` (8 list read, 30 other, 8 session lookup)
+- `observation 3: 0 statements with no tabs`
+- `observation 4: 9 of 9 within 6 s, slowest shown 1.97 s`
+- `observation 5: 9 of 9 within 6 s, slowest shown 0.10 s`
+- `direct SQL update: NOT shown within 12 s, a fresh page shows it`
+- `away and back: the other reader saw the latest title after 1.63 s, the returning list matched after 0.03 s`; reached the removed reader: nowhere
+- `signed out through the same process: the first tab dropped the list after 0.03 s`; `through the other process: ... after 1.90 s`; later title reached it: nowhere
+- `deploy with 8 tabs open: the process stopped in 0.00 s, every tab showed the title saved meanwhile within 1.00 s, statements on the new process since its start: {'connect': 1, 'other': 5, 'job poll': 1, 'session lookup': 48, 'list read': 32}`
+- `handover: ... 0.97 s ... 0.94 s`
+- `crossed: 8 pairs of saves a few milliseconds apart through both processes, slowest 3.55 s on process 0, 2.12 s on process 1, every reader current each time` (pairs 1, 2, 4 and 7 show clicks returning after 1-2 s, the measuring program's stall already recorded in the baseline)
+Further runs:
+- `--only direct --direct-wait 75` on head: `shown after 60.01 s`, exit 0.
+- Control `--only fresh --only away --control deaf` on head: 0 of 9, `Outside the budgets: observation 4, 7`, exit 1, as intended.
+- Instrument control, Board 3d5b09c moved to head (S/old-3d5b09c-head, no hand edit needed), `--only quiet`: 19, 19, 19 list reads and session lookups, `Outside the budgets: observation 1`, exit 1, as intended.
+- Pinned control `--only deploy --only empty` (S/pinned/board): 0 statements with no tabs; the same deploy dictionary; 1.02 s.
+Older replays, all with `BOARD_APP=S/head/board`, from C:
+| Replay | Result on head |
+| --- | --- |
+| `trials/pins/replay.py` | exit 0. live.json PASS, restart.json PASS, both faulty copies rejected |
+| `trials/pins/history.py` | exit 0. 5 lines "restored and refreshed" and 3 lines "/pins fresh navigation". Pinned control today: the same 5 and 3 |
+| `trials/pins/history.py --no-javascript` | 8 stale, exit 1, as intended |
+| `python -m trials.titles.replay` | exit 0. Ten cases pass, frozen sender rejected, "earlier title briefly displayed: True" |
+| `python -m trials.titles.upgrade S/older-5a639c1/board` | exit 0. Upgrade, rollback and restart lines all present (old build on pinned Tram, new build on head) |
+| `python -m trials.titles.idle` | exit 0. 1, 1, 1 requests in 60 s; edits matched a fresh page |
+| `read_test.go` allocation, GOMAXPROCS=1, three runs each | 11,296 B with 64 KiB bodies on pinned and on head |
+| `python3 -m unittest discover -s trials/pins -v` | 5 tests OK |
+
+STEP 5. What head offers for what Board built itself (read in source at head, not run)
+| Board built | At head | Where |
+| --- | --- | --- |
+| Broadcast outside a request | not found | app/stream.go:46 is only `func (c *Context) Broadcast`; app/stream.go is byte-identical to the pin; `app.Router` exports only `Handle` (app/http.go:277) |
+| Stream message with no content, or a page hook | not found | app/stream.go:71 writes only `action="update"`; :74-75 reject an empty snapshot, :80-81 an empty target; streams.js dispatches no event and hands the socket to Turbo (line 42) |
+| End a person's streams when login ends | not found | `auth/` has no difference between pin and head; no stream reference in it |
+| Carry a broadcast to other processes | not found | README.md:1090 "The blog broadcasts within one process."; DECISIONS.md:819 "Private streams, multi-process fan-out and large discussions need separate evidence." |
+| Count SQL statements in a test | not found | apptest's only new export is `Response.Body()` (apptest/session.go:263); Tram's own jobs/claim_test.go:17-41 wraps the driver by hand |
+| Run SQL in a migration | not found | Migrator methods: CreateTable db/table.go:61, AddString :141, AddInteger :147, AddBoolean :156, AddIndex :184, AddIndexAs :191 (new), AddUniqueIndex :202, NoIDReuse db/id.go:18 (new). README.md:439: triggers on application tables can stay; custom triggers on tram_migrations are refused |
+New exported API between pin and head: `Context.Snapshot` and the `Snapshot` type (app/transaction.go:59), `app.BeginTx` / `app.Transaction` (app/transaction.go:193), `Tx.IsPostgres`, `jobs.Drain` (jobs/cron.go:39), `Job.Remaining` (jobs/job.go:60), `Migrator.AddIndexAs`, `Migrator.NoIDReuse`, `Response.Body`.
+New testable promises in head's README and DECISIONS:
+- D145 (README.md:612-627): a SQLite transaction reserves the writer at begin (db/db.go:120 adds `_txlock=immediate`); `Snapshot` reads without it. Tested here in step 2.
+- D144 (README.md:1080): reconnect waits and the 8 s reset. Tested here in step 3.
+- D131 and D142: model field order, `"$tram": 2` in the schema dump, router aliases as "one new file and one changed import". Observed in step 1 exactly so.
+- D147 (README.md:9): MySQL commitment; still unsupported, `db.Open` has no MySQL path.
+- D135 and D121 (README.md:455): `NoIDReuse`. D126: history-trigger refusal. D141: `Response.Body()`. D138: scaffold index and `AddIndexAs`. D124: `jobs.Drain` and `Remaining`. D127: schedules. D128: first page waits up to 30 s. D129: maintenance mode (blog only, not in the starter). D146: backfill pacing. D132: PostgreSQL mail with SKIP LOCKED. None of these was run.
+
+STEP 6. Files left, and the patch
+S/pin.patch: 480 lines, 13 files, equal to `git -C C diff` now. Nothing committed, nothing pushed, no LOG.md entry.
+Check of the patch: applied to a fresh `git clone` of the clone at 863b5b6 (S/verify; `git apply --check` clean):
+- `python3 bin/check-handoff` -> `PASS 24 pages, 29 cited commits in history, 9 registered outside revisions, Tram pin 7ecde694adb9` (before the edits: 8 registered, pin 48de5321250d)
+- `go -C board mod verify` all modules verified; `generate --check` exit 0; `tram test` ok (6.043s, 0.153s); vet exit 0; race ok (12.393s, 1.431s); queue_test PASS
+- `./bin/try-tram` -> `Generated app uses github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9`, `Starter passed.`, exit 0 in 3.9 s (module cache warm)
+
+EVERY EDIT MADE
+In the clone C (uncommitted; all in pin.patch):
+| File | Change | Reason |
+| --- | --- | --- |
+| board/go.mod | tram `v0.0.0-20261213164257-48de5321250d` -> `v0.0.0-20261214014847-7ecde694adb9` | the pin; check-handoff reads it |
+| board/go.sum | the two tram lines | follows go.mod |
+| board/app/models/board_gen.go, card_gen.go, membership_gen.go, pin_gen.go, pin_signal_gen.go | regenerated | `generate --check` fails otherwise |
+| board/internal/router/router_gen.go | regenerated, one import | same |
+| board/internal/router/internal/controllers/aliases_gen.go | new, generated; added with `git add -N` only, so that `git diff` carries it | same |
+| board/app/models/pin_signals.go | lines 73 and 77, two identifiers renamed | `undefined: pin_signalColumns`, `undefined: scanPinSignal` |
+| board/db/schema.json | rewritten by `db:migrate` at head | head's dump format |
+| bin/try-tram | `revision=7ecde694adb97a70bc272eeed1f4463cb93c98f6` | check-handoff requires the three places to agree |
+| BASELINES.md | "Tram pin" row to `7ecde694adb9`; External revisions gains the head row ("The pin. Public `main` on 14 December 2026.") and the old row reads "The pin before that" | check-handoff requires it |
+No file under trials/ changed. Results rows in BASELINES.md were not changed.
+In scratch only: the same Board edits in S/head/board; line 71 flipped in S/crossed-flipped/crossed_test.go; S/flap-head and S/old-3d5b09c-head moved to head by go.mod and regeneration alone.
+Two edits no error forced, kept out of pin.patch, in S/optional-not-forced.patch (applies on top of pin.patch; generate --check, vet and race pass with it in S/verify):
+- board/internal/sqlcount/sqlcount.go: its `settings` constant repeats db.Open's DSN without `&_txlock=immediate`; its comment says "Keep both the same here, or the counts describe another database setup." Board's own Go test (board/app/controllers/pin_signals_test.go:185) opens SQLite through it, so that test still uses the pinned locking.
+- board/.gitattributes: head's starter has a line for `internal/router/internal/controllers/aliases_gen.go text eol=lf`; `generate` did not add it to Board.
+/home/user/tramhq/tram was read only. /home/user/test-track: only its Python was used.
+
+HEAD AGAINST BASELINES.md
+| Result | Baseline (pin) | Head | Verdict |
+| --- | --- | --- | --- |
+| Evaluator controls | five pass | five pass | same |
+| Fresh app from the pin | passes, 38 s | `Starter passed.` on head, 3.9 s warm cache | pass |
+| Board on SQLite | all pass | all pass after one hand edit and regeneration | pass |
+| Nine fresh pin lists | match, two rejections | same | same |
+| Back after access changes | "Eight real restores"; stale without scripts | exit 0, printed as 5 restores and 3 fresh navigations, on head and on the pinned control alike; 8 stale without scripts | same as pinned today; the wording "eight real restores" does not match what either prints |
+| Delayed titles | ten pass, one rejection, brief earlier title | same | same |
+| Waiting job | one reader | PASS | same |
+| Heap per list read, 64 KiB bodies | 11,296 B | 11,296 B three times | same |
+| Quiet visible tab, Board c32db1f | 1, 1, 1 | 1, 1, 1 | same |
+| Quiet tab counted, old app 3d5b09c | 19 and 19, outside budget 1 | 19, 19, 19, outside budget 1 | same |
+| Quiet list, two processes | 1 / 1 / 30; 8 / 8 / 30; none with no tabs | identical counts | same |
+| Saved through other process | 9 of 9, slowest 1.97 s | 9 of 9, slowest 1.97 s | same |
+| Signed out through other process | 1.92 s | 1.90 s | same |
+| Direct SQL write | at the one-minute check | shown after 60.01 s | same |
+| Two saves at once, browser | slowest 3.61 s over 48 pairs | 8 pairs, slowest 3.55 s, none stale | same |
+| Two saves at once, Tram's connection | 155, 192, 199 of 400 failed; test passes | 0, 0, 0 of 400 failed; test FAILS at its assertion | fault gone; the row's command now fails by design |
+| Stream element, 0.3 s drop | 37 sockets, 37 snapshots | 6 and 6, twice | fault gone |
+| Stream element, refused | 7 attempts | 7 and 0, twice | same |
+| Binary rollback with an open tab | passes | exit 0, old 5a639c1 build on pinned Tram and new build on head | pass |
+
+NOT RUN OR NOT VERIFIED
+- PostgreSQL; Go 1.27.5; Firefox and WebKit; the Fizzy comparisons; the manual saved-state recipe.
+- The whole measure run ran once on head.
+- One line `controller error on "GET /pin-version": HTTP 500` appeared once in the head deaf-control run (S/out/42-measure-head-deaf-control.txt), during its away case. It did not appear in two more head and two pinned repeats of `--only away --control deaf` (S/out/44-away-deaf-pinned-and-head.txt). Cause not established.
+- D144 on Board's own page: not applicable, Board does not use Tram's element there.
+- New promises listed under step 5 other than D145, D144, D131 and D142 were read, not run.
+- Left for the Lead: the assertion in trials/quiet/crossed_test.go (`fails=true`), the BASELINES.md result rows, LOG.md, NEXT.md and the observations pages are untouched.
+- Unrelated to Tram, found while checking the patch: `python3 -m unittest bin/test_check_handoff.py` fails intermittently, 3 of 20 runs in the clone and 3 of 20 in an unmodified export. `test_recipe_in_a_code_block_cites_a_stranded_commit` and `test_commit_left_on_an_unmerged_branch` find 0 problems when the test commit's 7-character hash has no letter a-f (check-handoff skips tokens lacking both a letter and a digit). Reproduced by forcing commit times: 4 of 150, hashes 9545199, 7249609, 8962958, 2536025. Output: S/out/60-*, 61-*, 62-checker-test-flake.txt.
+
+FILES LEFT
+- /home/user/review/tram-head : 13 uncommitted files as listed above; no ignored leftovers (`.local/` captures moved to scratch, `__pycache__` removed).
+- /home/user/review/tram-head-scratch/pin.patch
+- /home/user/review/tram-head-scratch/optional-not-forced.patch
+- /home/user/review/tram-head-scratch/env.sh
+- /home/user/review/tram-head-scratch/probe/probe_test.go, probe/snapshot_head_test.go, probe/gaps.py
+- /home/user/review/tram-head-scratch/crossed-flipped/crossed_test.go
+- Copies: /home/user/review/tram-head-scratch/head, pinned, flap-head, flap-pinned, old-3d5b09c-head, older-5a639c1, verify, tram-src (head's source as read), existing/pinned-migrated.sqlite3, pristine and flake (bin/ exports for the checker-test finding)
+- Raw output, /home/user/review/tram-head-scratch/out/ :
+  - Step 1: 01-go-get.txt, 02-mod-tidy-verify.txt, 03-generate-check-before.txt, 04-generate.txt, 05-build-vet-first.txt, 06-build-vet-second.txt, 07-migrate-fresh.txt, 08-tram-test.txt, 09-vet-race-queue.txt, 10-pinned-control-migrate.txt, 11-head-on-pinned-database.txt, 12-head-copy-vs-clone-board.diff
+  - Step 2: 20-crossed-head.txt, 21-crossed-pinned-control.txt, 22-probe-head-run1.txt, 23-probe-head-run2.txt, 24-probe-pinned-control.txt, 25-crossed-head-expectation-flipped.txt (run 1 of the probe uses older wording, "begin or commit", for the failure stage; run 2 and the pinned run name the stage)
+  - Step 3: 30-flap-pinned-setup.txt, 31-flap-head-setup.txt, 32-flap-head.txt, 33-flap-pinned-control.txt, 34-flap-head-second-and-extras.txt, 35-flap-gaps-head-and-pinned.txt
+  - Step 4: 40-measure-head.txt, 41-measure-head-direct-75.txt, 42-measure-head-deaf-control.txt, 43-measure-pinned-deploy-empty.txt, 44-away-deaf-pinned-and-head.txt, 45-old-app-on-head-setup.txt, 46-measure-old-app-on-head-quiet.txt, 50-pins-replay-head.txt, 51-pins-history-head.txt, 52-pins-history-head-no-javascript.txt, 53-pins-history-pinned-control.txt, 54-titles-replay-head.txt, 55-titles-upgrade-head.txt, 56-titles-idle-head.txt, 57-read-allocation-pinned-and-head.txt, 58-evaluator-controls.txt, captures/tram.onspfvny (pins replay captures)
+  - Step 6: 70-verify-pin-patch.txt, 71-try-tram-head.txt, 72-verify-optional-patch.txt; checker-test finding: 60-checker-tests-run1..6.txt, 61-checker-tests-pristine-run1..8.txt, 62-checker-test-flake.txt
+
+PROCESSES
+No process started by this work is running (`pgrep` for chrome, the Board servers, go test and the trial modules returns none).
