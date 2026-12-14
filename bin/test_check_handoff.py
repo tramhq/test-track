@@ -448,7 +448,7 @@ class Handoff(unittest.TestCase):
 
     def test_checkout_pinned_to_nothing(self):
         self.git("config", "user.email", "")
-        self.assert_one("this checkout has no address of its own. The one in the local settings is empty.")
+        self.assert_one("this checkout has no address of its own. The one it sets is empty.")
 
     def test_checkout_that_leans_on_the_machine(self):
         machine = tempfile.NamedTemporaryFile("w", suffix=".gitconfig")
@@ -459,6 +459,41 @@ class Handoff(unittest.TestCase):
         with mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": machine.name}):
             self.assert_one("this checkout has no address of its own. It would take one from the global settings")
             self.assertNotIn(machine.name, self.problems()[0])
+            self.assertNotIn("As things stand", self.problems()[0])
+
+    def test_machine_set_to_an_inbox_address(self):
+        machine = tempfile.NamedTemporaryFile("w", suffix=".gitconfig")
+        self.addCleanup(machine.close)
+        machine.write(f"[user]\n\temail = {INBOX}\n")
+        machine.flush()
+        self.git("config", "--unset", "user.email")
+        with mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": machine.name}):
+            self.assert_one("As things stand it would commit with one that is not a no-reply one, which Git "
+                            "takes from user.email in the global settings. Pin a no-reply address")
+            self.assertIn(INBOX, self.as_this_checkout_is_set())
+
+    def test_machine_that_would_make_an_address_up(self):
+        # Git does this from the account and the machine's name where the machine has a full one.
+        self.git("config", "--unset", "user.email")
+        with mock.patch.object(check_handoff, "would_write", return_value="runner <runner@box.mail.internal> 1 +0000"):
+            self.assert_one("No setting gives it one, and what Git does then depends on the machine. As things "
+                            "stand it would commit with one that is not a no-reply one, which Git takes from "
+                            "the machine's own name. Pin a no-reply address")
+
+    def test_setting_given_in_the_environment(self):
+        given = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "user.email"}
+        with mock.patch.dict(os.environ, dict(given, GIT_CONFIG_VALUE_0=QUIET.replace("tester", "other"))):
+            self.assertEqual(self.problems(), [])
+        with mock.patch.dict(os.environ, dict(given, GIT_CONFIG_VALUE_0=INBOX)):
+            self.assert_one("as author and committer. Git takes it from user.email in the environment's "
+                            "settings. Those come before the checkout's own.")
+            self.assertIn(INBOX, self.as_this_checkout_is_set())
+
+    def test_checkout_that_leans_on_the_environment(self):
+        self.git("config", "--unset", "user.email")
+        given = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "user.email", "GIT_CONFIG_VALUE_0": QUIET}
+        with mock.patch.dict(os.environ, given):
+            self.assert_one("no address of its own. It would take one from the environment's settings")
 
     def test_checkout_pinned_to_an_inbox_address(self):
         self.git("config", "user.email", INBOX)
@@ -499,16 +534,27 @@ class Handoff(unittest.TestCase):
             self.assertEqual(self.problems(), [])
             self.assertEqual(self.as_this_checkout_is_set(), f"Test <{QUIET}> | Test <{QUIET}>")
             self.git("config", "--unset", "user.email")
-            found = self.problems()
-            self.assertEqual(len(found), 2, found)
-            self.assertIn("has no address of its own", found[0])
-            self.assertIn("as author and committer. Git takes it from the variable EMAIL", found[1])
+            self.assert_one("has no address of its own. No setting gives it one, and what Git does then depends "
+                            "on the machine. As things stand it would commit with one that is not a no-reply "
+                            "one, which Git takes from the variable EMAIL. Pin a no-reply address")
             self.assertIn(INBOX, self.as_this_checkout_is_set())
 
     def test_name_that_is_an_address(self):
         self.git("config", "user.name", INBOX)
-        self.assert_one("would commit with an address that is not a no-reply one, as author and committer")
+        self.assert_one("would commit under a name that holds an address, as author and committer. Git takes "
+                        "the name from user.name in the local settings. Change it: git config user.name")
         self.assertIn(INBOX, self.as_this_checkout_is_set())
+
+    def test_name_set_for_the_author_alone(self):
+        self.git("config", "author.name", INBOX)
+        self.assert_one("as author. Git takes the name from author.name in the local settings. Change it: "
+                        "git config author.name")
+
+    def test_name_from_a_variable(self):
+        with mock.patch.dict(os.environ, {"GIT_AUTHOR_NAME": INBOX}):
+            self.assert_one("under a name that holds an address, as author. Git takes the name from the "
+                            "variable GIT_AUTHOR_NAME. Unset it")
+            self.assertEqual(self.as_this_checkout_is_set(), f"{INBOX} <{QUIET}> | Test <{QUIET}>")
 
     def test_address_in_brackets_is_what_git_strips(self):
         self.git("config", "user.email", f"<{QUIET}>")

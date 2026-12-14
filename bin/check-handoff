@@ -34,6 +34,8 @@ INVENTED_ENDINGS = ("test", "example", "invalid", "localhost")
 INVENTED_SITES = ("example.com", "example.net", "example.org")
 # A pushed commit cannot be made again. One that someone has read and accepted is listed here.
 ACCEPTED = "bin/addresses-accepted.txt"
+# Where a setting counts as the checkout's own.
+OWN = ("local", "worktree")
 ACCEPTED_LINE = re.compile(r"^([0-9a-f]{12,64})\s+\S")
 
 
@@ -336,56 +338,97 @@ def check_addresses(root):
     return problems, count, waived
 
 
+def would_write(root, role):
+    """The line Git would write for the author or the committer of a commit made here now."""
+    told = git(root, "var", f"GIT_{role.upper()}_IDENT")
+    # Git refuses to commit when it cannot say who. Then nothing is written.
+    return told.stdout.strip() if told.returncode == 0 else None
+
+
 def check_identity(root):
     """Say so before the next commit made in this checkout would publish an address."""
     if os.environ.get("GITHUB_ACTIONS") == "true":
         return [], "not asked in a hosted check, which makes no commit"
 
-    def setting(key):
-        found = git(root, "config", "--show-scope", "--get", key)
-        scope, _, value = found.stdout.rstrip("\n").partition("\t")
-        return (scope, value.strip()) if found.returncode == 0 else None
+    def settings(key):
+        # Every value Git holds for the key, each with where it is set. The last one wins.
+        found = git(root, "config", "--show-scope", "--get-all", key)
+        return [tuple(line.split("\t", 1)) for line in found.stdout.splitlines() if "\t" in line]
 
-    def would_write(role):
-        told = git(root, "var", f"GIT_{role.upper()}_IDENT")
-        # Git refuses to commit when it cannot say who. Then nothing is written.
-        return told.stdout.strip() if told.returncode == 0 else None
+    def wins(key):
+        found = settings(key)
+        return (found[-1][0], found[-1][1].strip()) if found else None
 
-    def source(role):
-        # Git takes the first of these that is set.
+    def said(scope):
+        return "the environment's settings" if scope == "command" else f"the {scope} settings"
+
+    def address_from(role):
+        # Git takes the first of these that is set. The last answer says whether a pin would cure it.
         variable = f"GIT_{role.upper()}_EMAIL"
         if os.environ.get(variable, "").strip():
             return (f"the variable {variable}", "No setting comes before that variable. Unset it, or change "
-                    "it where it is set.")
+                    "it where it is set.", False)
         for key in (f"{role}.email", "user.email"):
-            found = setting(key)
-            if found and found[1]:
-                return (f"{key} in the {found[0]} settings",
-                        f"Set a no-reply address here: git config {key} <ID+name@users.noreply.github.com>")
-        where = "the variable EMAIL" if os.environ.get("EMAIL", "").strip() else "the machine's own name"
-        return where, "Set a no-reply address here: git config user.email <ID+name@users.noreply.github.com>"
+            found = wins(key)
+            if not found or not found[1]:
+                continue
+            if found[0] == "command":
+                return (f"{key} in the environment's settings", "Those come before the checkout's own. Take "
+                        "it out of GIT_CONFIG_COUNT or GIT_CONFIG_PARAMETERS.", False)
+            if key == "user.email" and found[0] not in OWN:
+                return f"user.email in the {found[0]} settings", "", True
+            return (f"{key} in the {found[0]} settings",
+                    f"Set a no-reply address here: git config {key} <ID+name@users.noreply.github.com>", False)
+        return ("the variable EMAIL" if os.environ.get("EMAIL", "").strip() else "the machine's own name"), "", True
 
-    problems, pinned = [], setting("user.email")
-    if not pinned or pinned[0] not in ("local", "worktree") or not pinned[1]:
-        if not pinned:
-            why = "No setting gives it one, and what Git does then depends on the machine."
-        elif not pinned[1]:
-            why = f"The one in the {pinned[0]} settings is empty."
+    def name_from(role):
+        variable = f"GIT_{role.upper()}_NAME"
+        if os.environ.get(variable, "").strip():
+            return f"the variable {variable}", "Unset it, or change it where it is set."
+        for key in (f"{role}.name", "user.name"):
+            found = wins(key)
+            if found and found[1]:
+                return f"{key} in {said(found[0])}", f"Change it: git config {key} <a name>"
+        return "the machine's account", "Set one here: git config user.name <a name>"
+
+    addresses_wrong, names_wrong, pin_would_cure = {}, {}, set()
+    for role in ("author", "committer"):
+        line = would_write(root, role)
+        if line is None:
+            continue
+        name, _, rest = line.rpartition("<")
+        address = rest.partition(">")[0].strip()
+        local, _, domain = address.rpartition("@")
+        if address and (not local or kind(local, domain) != "no-reply"):
+            where, advice, cured = address_from(role)
+            if cured:
+                pin_would_cure.add(where)
+            else:
+                addresses_wrong.setdefault((where, advice), []).append(role)
+        if any(kind(*found) != "no-reply" for found in addresses(name)):
+            names_wrong.setdefault(name_from(role), []).append(role)
+
+    problems, held = [], settings("user.email")
+    own = [value.strip() for scope, value in held if scope in OWN]
+    if not own or not own[-1]:
+        if own:
+            why = "The one it sets is empty."
+        elif held:
+            why = f"It would take one from {said(held[-1][0])}, which can change without anything here changing."
         else:
-            why = (f"It would take one from the {pinned[0]} settings, which can change without anything "
-                   "here changing.")
+            why = "No setting gives it one, and what Git does then depends on the machine."
+        if pin_would_cure:
+            why += (" As things stand it would commit with one that is not a no-reply one, which Git takes "
+                    f"from {' and '.join(sorted(pin_would_cure))}.")
         problems.append(f"this checkout has no address of its own. {why} Pin a no-reply address before "
                         "committing: git config user.email <ID+name@users.noreply.github.com>. AGENTS.md "
                         "has a line that pins the one a tool already brings.")
-    sources = {}
-    for role in ("author", "committer"):
-        line = would_write(role)
-        if line is not None and names_someone(line):
-            sources.setdefault(source(role), []).append(role)
-    for (where, advice), roles in sources.items():
+    for (where, advice), roles in addresses_wrong.items():
         problems.append(f"this checkout would commit with an address that is not a no-reply one, as "
-                        f"{' and '.join(roles)}. Git takes it from {where}, or from the name set beside it. "
-                        f"{advice}")
+                        f"{' and '.join(roles)}. Git takes it from {where}. {advice}")
+    for (where, advice), roles in names_wrong.items():
+        problems.append(f"this checkout would commit under a name that holds an address, as "
+                        f"{' and '.join(roles)}. Git takes the name from {where}. {advice}")
     return problems, "this checkout pins its own address"
 
 
