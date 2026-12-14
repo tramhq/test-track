@@ -150,4 +150,5 @@ On the branch with both patches applied.
 | `unshare --uts sh -c 'hostname box.example.test && python3 -m unittest discover -s bin'` | 123 tests, OK |
 | `python3 bin/check-handoff` | PASS, 173 commits read |
 | `bash reviews/pr9/lead-standin.sh` | Status 0. With commit names and counts set aside, its 186 lines are the same as [the builder's saved run](lead-standin-3.txt). |
+| `python3 reviews/pr9/lead-breaks.py bin/check-handoff` | [114 breaks, none survived and none had nothing to change](lead-breaks-3.txt). The builder's run ended with the same line. |
 | `bash reviews/pr9/lead-replay.sh` | [Every case of all three rounds](lead-replay-3.txt). Items 30 to 48 of the last check passed before and fail now. Items 79 to 81 no longer print the address. No output holds it. A first run from a work folder that another account cannot reach could not try item 81, so the saved run is from one it can. |
