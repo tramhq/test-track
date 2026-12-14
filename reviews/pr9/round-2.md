@@ -78,4 +78,53 @@ Each point is numbered as in [merge.txt](merge.txt).
 
 ## What has been built
 
-Nothing yet.
+Everything decided above, by 14 December 2026.
+
+**Who built it.** Two AI coding agents, one for the address check and
+one for the merge block, each in a clone of its own. [The first start](workflow-3.txt)
+was stopped when the machine restarted. Its agents had committed
+work in their clones and returned nothing. [A second pair](workflow-4.txt)
+was told to treat that work as a stranger's draft, check it, finish
+it and hand back a patch. The Lead applied both patches unchanged.
+[The return on the check](build-check.txt) and [the return on the block](build-merge.txt)
+are saved as returned.
+
+**What the Lead ran on the result,** in this checkout and in a clone
+of it:
+
+| Command | Result |
+| --- | --- |
+| `python3 -m unittest discover -s bin` | 92 tests pass |
+| The same under `LC_ALL=C PYTHONUTF8=0` | 92 pass |
+| The same on a machine name with a dot in it, through `unshare --uts` | 92 pass |
+| `python3 reviews/pr9/lead-breaks.py bin/check-handoff` | [84 breaks, none survived](lead-breaks-2.txt) |
+| `bash reviews/pr9/lead-replay.sh` | [Every case of both rounds](lead-replay-2.txt). D1 to D4 now fail. D6 prints "an address". The advice of D7, followed, ends in a pass. D8's four false alarms pass. D9 gives one problem line. D5 and D10 pass and are limits. No output holds the test's address. |
+| `bash reviews/pr9/lead-standin.sh` | [The block in 24 situations](lead-standin-2.txt) against a stand-in for GitHub. Each stop leaves the stand-in's `main` unmoved. |
+| `python3 bin/check-handoff` | PASS |
+
+These are self-checks: the builders wrote the tests and the Lead ran
+them. One more agent reads both rounds' answers against the build
+before the merge.
+
+**Where the build departs from this page.** Each was the builder's
+choice and each is accepted.
+
+| Departure | Why it stands |
+| --- | --- |
+| D2. A commit is read as UTF-8 and also in the encoding it names, not in the named one alone. | Git shows the stored bytes when it cannot convert them. Reading both can only add a failure. |
+| D2. The name a checkout would commit under is also read in the encoding its settings give the next commit. | Without it the first step of the reviewer's case, before any commit exists, still passed. |
+| D8. A domain is cut where a letter of another script follows the plain letters of its last part, as in an address followed at once by Japanese text. | The two changes decided above left that case failing. The cut is a limit too: an address whose real domain goes on in another script after a plain ending is read as its plain part. That takes a person setting out to hide one. |
+| The block's `cd` is two lines, `top=$(git rev-parse --show-toplevel)` and `cd "$top"`. | As one line, a failure inside the brackets did not stop the block. The builder ran it under sh and bash from outside any checkout, and both went on. As an assignment it stops. |
+
+**What went wrong on the way.** The check's builder ran the replay
+with a relative folder name. The script lost its place and its Git
+commands wrote to the settings of the builder's own clone. The
+builder restored them, and the script now makes the folder's path
+absolute and stops when a folder is missing. Nothing outside that
+clone was touched and the patch holds none of it.
+
+**Not verified.** Git other than 2.43.0. GitHub's side of the block:
+a real answer with more than 100 check runs, and whether the push
+marks the pull request merged. That the block loses its status in a
+pipe is the reviewer's run and not repeated. The block's first real
+use is the merge of this pull request.

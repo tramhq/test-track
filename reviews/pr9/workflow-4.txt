@@ -1,0 +1,142 @@
+The script that started the build of the second round's decisions a second time, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent, the name is replaced here by
+<second kind>. Nothing else is changed. It was given the commit ac1cd75.
+The first start (workflow-3.txt) was stopped when the machine restarted. Its two
+agents had committed work in their clones and returned nothing. The two agents
+started here were told to treat that work as a stranger's draft, check it, finish
+it, and hand back one patch and a return each. Those returns are build-check.txt
+and build-merge.txt.
+
+export const meta = {
+  name: 'pr9-second-round-build-again',
+  description: 'Two agents build what the Lead decided on the second round of pull request 9: one the address check and its tests, one the merge block, its words and its stand-in script; each hands back a patch',
+  phases: [
+    { title: 'Check', detail: 'an agent of the second kind builds the decisions on the ten ways past the check, with a test for each fix', model: '<second kind>' },
+    { title: 'Block', detail: 'an agent of the second kind rewrites the merge block and the words under it, and extends the stand-in script that runs it', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+
+const COMMON = `Rules.
+* Push nothing and write nothing to github.com. Reading public pages of the repository is fine.
+* Use invented people and addresses only. The stand-in for an address that could reach an inbox is mara@mail.internal, as the existing tests and scripts use it. Nothing the check prints may hold it.
+* Write code and pages in the style already there: short functions, comments that say why, plain short sentences, no slogans. A message the check prints never holds an address.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in the public repository as you wrote it, so name no AI product, model or vendor in it. Say "an AI coding agent".
+* Another agent is working on the same machine in another folder. Leave every folder but your own alone. If a run fails on a timeout, run it once more before you believe it, and say that you did.`
+
+const CHECK = `You are changing a Python program in the public repository https://github.com/tramhq/test-track. The program is bin/check-handoff. Among other things it reads every commit of the history and fails when one holds an address that could reach someone's inbox, and it asks who the checkout would commit as. Two reviewers went at it. The project's Lead has decided what to do about each of the ten ways one of them found past it. You build those decisions.
+
+Work only inside /home/user/pr9/round3/check. That folder already exists. An earlier agent was given this same task and was stopped by a restart of the machine before it returned anything. Its clone is /home/user/pr9/round3/check/repo, on the branch build, with two commits of its own on top of ${COMMIT} and a clean working tree (\`git log --oneline ${COMMIT}..HEAD\` and \`git diff ${COMMIT} HEAD\` show them). Beside the clone are outputs it saved. Nobody has checked any of that work and it left no account of it. Treat it as a draft by a stranger: read every line of the diff, keep, change or throw away what you judge, and run everything yourself. You answer for the whole patch you return. Do not clone again. Start like this:
+
+  cd /home/user/pr9/round3/check/repo
+  git remote get-url --push origin     # must print DISABLED-no-push
+  git status --short && git log --oneline ${COMMIT}..HEAD
+  python3 -m unittest discover -s bin 2>&1 | tail -3
+  python3 bin/check-handoff
+
+If you want the tree as it was before the earlier agent changed it, \`git worktree add /home/user/pr9/round3/check/base ${COMMIT}\` gives it. In part 5 of your return say how much of the earlier agent's work you kept and what you changed in it.
+
+Read these first: reviews/pr9/round-2.md (the decisions; the table "The ten ways past the check" and the paragraph on limits under it are yours), reviews/pr9/defeat.txt (the reviewer's return, with the exact inputs for each of D1 to D10), bin/check-handoff, bin/test_check_handoff.py, reviews/pr9/lead-breaks.py and reviews/pr9/lead-replay.sh.
+
+Build decisions D1, D2, D3, D4, D6, D7 (all four parts), D8 and D9 as that page states them. D5 and D10 get no code. Put the limits the page lists into the program's opening lines, in a few plain sentences.
+
+You may change these four files and no other: bin/check-handoff, bin/test_check_handoff.py, reviews/pr9/lead-breaks.py, reviews/pr9/lead-replay.sh.
+
+What must hold when you are done.
+* Every fix has at least one test in bin/test_check_handoff.py that fails without it. For each, take the fix out, run the test, keep the last lines of the failure, put the fix back.
+* Each input in defeat.txt for a point that gets a fix now ends as the decision says: D1 to D4 fail the check, D6 prints no address, each advice of D7 followed to the letter ends in a pass, the false alarms of D8 pass, D9 gives one problem line and no Python error. Each address the check accepted before your change and should still accept, it still accepts: run the whole existing test file.
+* Nothing in your change opens a way that was shut. In particular after D8: a name that is not plain at a domain that is neither no-reply nor invented still fails, and a look-alike letter in "noreply" at one of the two paired sites still fails. Test both.
+* reviews/pr9/lead-breaks.py gains an entry for each guard you add, and \`python3 reviews/pr9/lead-breaks.py bin/check-handoff\` ends with no break that survived and no entry without a match. An entry whose piece of the program you changed is changed to match.
+* reviews/pr9/lead-replay.sh gains a section for the second round with one line per input of defeat.txt, D1 to D10 with their sub-cases, saying what the check at decf83c did and what it does now. The two limits D5 and D10 are replayed too and shown as passing, under a heading that calls them limits. Run it as its first lines say, with a new empty work folder under /home/user/pr9/round3/check, and keep its whole output in /home/user/pr9/round3/check/replay.out.
+* The tests pass in three settings. Run each and keep the last lines:
+    python3 -m unittest discover -s bin
+    LC_ALL=C PYTHONUTF8=0 python3 -m unittest discover -s bin
+    unshare --uts sh -c 'hostname box.example.test && python3 -m unittest discover -s bin'
+  The third stands in for a machine with a full host name, where Git makes up an address that this machine refuses to. An earlier version of the check gave a different answer there.
+* \`python3 bin/check-handoff\` in your clone ends in PASS.
+* Python's standard library only.
+
+${COMMON}
+
+When done, commit in your clone and write the change as one patch:
+
+  cd /home/user/pr9/round3/check/repo && git diff --binary ${COMMIT} HEAD > /home/user/pr9/round3/check/check.patch && sha256sum /home/user/pr9/round3/check/check.patch
+
+Return plain text in these parts.
+1. "Built": one entry for each of D1 to D10. What the program now does, and the lines of bin/check-handoff that do it. Where you built something differently from the page, say what and why.
+2. "Tests": each test added or changed, the fix it guards, how you took the fix out, and the last lines of the failure.
+3. "Replay": for each input of defeat.txt, what the check does now, from replay.out.
+4. "Commands": what you ran at the end, the last lines and the exit codes, including the count the breaks script printed.
+5. "Not done or not verified".
+6. The patch's path and its sha256.`
+
+const BLOCK = `You are changing one section of a page in the public repository https://github.com/tramhq/test-track, and a script that tests it. The page is AGENTS.md, the project's working rules. Step 6 under "How a change reaches main" holds a block of shell commands that merges a reviewed pull request by making the merge commit in a checkout and pushing it. A reviewer ran that block against a stand-in remote and returned twelve points. The project's Lead has decided what to do about each. You build those decisions.
+
+Work only inside /home/user/pr9/round3/merge. That folder already exists. An earlier agent was given this same task and was stopped by a restart of the machine before it returned anything. Its clone is /home/user/pr9/round3/merge/repo, on the branch build, with two commits of its own on top of ${COMMIT} and a clean working tree (\`git log --oneline ${COMMIT}..HEAD\` and \`git diff ${COMMIT} HEAD\` show them). Beside the clone are a patch and outputs it saved, and work folders of its runs. Nobody has checked any of that work and it left no account of it. Treat it as a draft by a stranger: read every line of the diff, keep, change or throw away what you judge, and run the script yourself in a new empty work folder. You answer for the whole patch you return. Do not clone again. Start like this:
+
+  cd /home/user/pr9/round3/merge/repo
+  git remote get-url --push origin     # must print DISABLED-no-push
+  git status --short && git log --oneline ${COMMIT}..HEAD
+
+In part 5 of your return say how much of the earlier agent's work you kept and what you changed in it.
+
+Read these first: reviews/pr9/round-2.md (the decisions; the table "The merge block" is yours), reviews/pr9/merge.txt (the reviewer's return, with what it ran for each point), the section "How a change reaches main" of AGENTS.md, reviews/pr9/lead-standin.sh and its saved output reviews/pr9/lead-standin.txt.
+
+You may change these and nothing else: in AGENTS.md, the block under step 6 and the paragraph and list beneath it, down to and not including the line that starts "The Lead may use other agents freely"; reviews/pr9/lead-standin.sh; reviews/pr9/lead-standin.txt, which is that script's output.
+
+The block the Lead has in mind is below. Build it, run it, and change it only where a run shows it wrong. Say what you changed and what showed it.
+
+(
+  set -eux
+  number=<number>
+  branch='<branch>'
+  message="Merge pull request #$number from tramhq/$branch"
+  cd "$(git rev-parse --show-toplevel)"
+  test -z "$(git status --porcelain)"
+  git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+  main=refs/remotes/origin/main
+  head=$(git rev-parse --verify "refs/remotes/origin/$branch^{commit}")
+  test "$(git rev-list --count "$main..$head")" -gt 0
+  git merge-base --is-ancestor "$main" "$head"
+  checks=$(gh api "repos/tramhq/test-track/commits/$head/check-runs?per_page=100" --jq '.check_runs[] | "\\(.conclusion) \\(.name)"')
+  test "$(printf '%s\\n' "$checks" | cut -d' ' -f1 | sort -u)" = success
+  git switch --detach "$main"
+  git merge --no-ff "$head" -m "$message"
+  test "$(git rev-parse 'HEAD^{tree}')" = "$(git rev-parse "$head^{tree}")"
+  python3 bin/check-handoff
+  git push --no-follow-tags origin HEAD:refs/heads/main
+  echo "Pull request $number is merged. Do not run this block for it again."
+  git checkout -
+)
+
+What must hold.
+* It stays one block in parentheses under \`set -eux\` that a person pastes after filling in the number and the branch. It runs the same under sh, dash and bash.
+* Every line before the push that fails stops it with \`main\` on the remote unchanged. Nothing after the push can leave the person believing the merge did not happen: if the last line fails, the line before it has already said the pull request is merged.
+* Points 1, 2, 3, 4, 5, 7 and 9 of the table are met by the block itself. Show each with a run.
+* The variable \`message\` is there so that someone whose tool ends its commit messages with lines of its own can add them after an empty line. The words under the block say so in one sentence.
+* The words under the block are rewritten to be true of the new block, covering points 3, 4, 5, 6, 7, 8 and 10 of the table. Keep them short: this is a page of working rules, read by someone about to merge. One short paragraph and a list of at most seven items, each one or two sentences. After the block and the list, one line of shell brings a local \`main\` up to date, and that line may use \`&&\`.
+* reviews/pr9/lead-standin.sh is extended as point 12 says. Its stand-in for \`gh\` runs the block's own jq expression over saved answers shaped like GitHub's real ones (an object with total_count and check_runs, each run with name, status and conclusion). Write those answers from inside the script, so that it needs no network. Keep the cases it has, changed where the new block changes what they should show, and add: a failed check; one check missing (this passes, and the script says that it is a known limit); a local branch named origin/main at an old commit; push.followTags set with an annotated tag on the branch's commit whose tagger line holds mara@mail.internal; a run from a folder inside the checkout; a commit that cannot be signed (commit.gpgsign true with a signing program that fails), followed by what the words under the block tell the person to do, followed by a second run that succeeds; a second run after a successful merge; a local \`main\` that holds a commit of its own; the block joined with \`||\`; a branch name that holds \`$(id)\`. For each case the script prints the exit status, the last line run, what the remote's \`main\` holds afterwards and how many merges of the pull request it has.
+* Run the script as its first lines say, in a new empty work folder under /home/user/pr9/round3/merge, and save its whole output as reviews/pr9/lead-standin.txt. Nothing in that output may hold mara@mail.internal except where the script itself shows the remote's tag list for the followTags case; there, say the count of tags and not the tagger.
+* \`python3 bin/check-handoff\` in your clone ends in PASS after your change. It checks links and anchors of the page.
+
+${COMMON}
+
+When done, commit in your clone and write the change as one patch:
+
+  cd /home/user/pr9/round3/merge/repo && git diff --binary ${COMMIT} HEAD > /home/user/pr9/round3/merge/merge.patch && sha256sum /home/user/pr9/round3/merge/merge.patch
+
+Return plain text in these parts.
+1. "The block": the block as it now stands, and each difference from the one above with the run that showed the need.
+2. "Points": one entry for each of points 1 to 12. What was built and the case of the script that shows it, with that case's printed lines.
+3. "The words": each sentence under the block, and the case or the command that shows it true.
+4. "Commands": what you ran at the end, the last lines and the exit codes.
+5. "Not done or not verified".
+6. The patch's path and its sha256.`
+
+const [check, block] = await parallel([
+  () => agent(CHECK, { label: 'build the check decisions', phase: 'Check', model: '<second kind>' }),
+  () => agent(BLOCK, { label: 'build the merge block decisions', phase: 'Block', model: '<second kind>' }),
+])
+return { check, block }

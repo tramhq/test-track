@@ -1664,3 +1664,41 @@ request says what it showed.
 **Would reopen it.** A test of the check that passes on one machine
 and fails on another. Find what the machine supplies and stand in
 for it in the test.
+
+## 2026-12-14 · The second round on pull request 9 is built
+
+**Decision.** The address check and the merge block now hold what
+[the Lead decided on the second round](reviews/pr9/round-2.md). One
+more agent reads both rounds' answers against the build, and then
+the pull request merges with the new block, which is that block's
+first real use.
+
+**What was built.** Eight of the ten ways past the check are shut and
+two are written down as limits. The check reads a commit in the
+encoding it names as well as in UTF-8, ends a line of its register at
+the newline alone, takes a remote for a remote only when a path
+follows the colon, prints no address it would refuse, and gives
+advice that ends in a pass when followed. The merge block names its
+refs in full, stops when the branch holds nothing new, pushes no tag,
+shows the name of a check that did not succeed, and after its push
+only prints a line and goes back to where it started.
+
+**How.** Two builders, started twice. The machine restarted during
+the first start, and the second pair was told to check the first
+pair's committed work as a stranger's draft. The Lead applied both
+patches unchanged and ran the tests, the breaks script, the replay
+and the stand-in itself. [The page](reviews/pr9/round-2.md#what-has-been-built)
+has each result.
+
+**Rejected.** Holding the builders to the page where they departed
+from it. Each of the four departures closes something the page's
+wording left open, and each is listed there with why it stands.
+
+**Limits.** The tests are the builders' and the runs are the Lead's.
+The cut of a domain at a change of script is a new limit. Nothing
+here has met GitHub yet.
+
+**Would reopen it.** The last agent finding a decision that is not
+built or an answer that claims more than the build does. The block
+misbehaving on its first real merge.
+

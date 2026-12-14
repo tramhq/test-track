@@ -153,7 +153,9 @@ merge is now made](AGENTS.md#how-a-change-reaches-main) are in the
 working rules, and [the log](LOG.md) has what was found. Two agents
 reviewed the first version and got past it, and the check and the
 merge commands were written again. [The page on that review](reviews/pr9/README.md)
-answers every point and says what stayed open. If you arrive and that
+answers every point and says what stayed open. Two more agents then
+went at the second version, and [the Lead's decision on each point and what was built](reviews/pr9/round-2.md)
+are on a page of their own. If you arrive and that
 branch is on the remote and not merged, read its pull request. If it
 is merged, nothing of it is left to do. **Either way, the check fails
 in a new checkout until it has pinned an address.** [The arrival

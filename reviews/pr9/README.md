@@ -78,6 +78,10 @@ outside that folder.
 | [lead-breaks.py](lead-breaks.py) | [lead-breaks.txt](lead-breaks.txt) | 53 one-line breaks of the second version's address checks. The tests catch all 53 |
 | [lead-standin.sh](lead-standin.sh) | [lead-standin.txt](lead-standin.txt) | The merge block from the working rules, taken from the page as written, in ten situations against a stand-in for GitHub |
 
+The table is the first round. The second round extended all three
+scripts, and [its page](round-2.md#what-has-been-built) links what
+they printed afterwards.
+
 The break script's first run was against 45 breaks and 8 survived.
 Each of the 8 got a test, or the line it broke was removed. The
 stand-in caught a fault in the Lead's own second draft of the merge
