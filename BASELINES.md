@@ -60,5 +60,6 @@ check rejects a hash that is neither a commit here nor on this list.
 | Tram | `46ec0ae782523ee2c692a02406829f187d874391` | Upgrade that renamed a generated reader |
 | Tram | `35023b1de938c6636b8f5ca13e0ccdaf684c0bdc` | Upgrade repeated later the same day |
 | Tram | `8851fe55dd8914d69ce0b699757a9b8822379d12` | Public `main` when the Lead changed. Upgrade repeated. |
+| Tram | `7ecde694adb97a70bc272eeed1f4463cb93c98f6` | Public `main` on 14 December 2026. Read in source after finding 003. Not yet run. |
 | [Fizzy](https://github.com/basecamp/fizzy) | `64df0b6fdd348923989161c127be383ab020779c` | Rails reference |
 | Rails | `439aad5ac9b0` | Locked by Fizzy at that revision |

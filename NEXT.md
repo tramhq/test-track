@@ -34,23 +34,30 @@ then sees and whether Tram's guide would have warned them.
 
 ## In flight
 
-Nothing is running. Nothing lives only in a container. Both maintainers
-finished, and every version they built is saved as a patch under
-`trials/quiet/attempts/`.
+Both maintainers finished, and every version they built is saved as a
+patch under `trials/quiet/attempts/`. Nothing of the trial lives only in
+a container.
 
-**`main` holds the first handoff, not this one.** Pull request 1 was
-merged at `06a02b0` on 14 December 2026, with Drew's approval and a
-merge commit. The merge deleted its branch, `trial/personal-pins`.
-Every commit of it is in `main`.
+**Pull request 2 carries this handoff to `main`.** It is
+`trial/quiet-list`, opened on 14 December 2026 after Drew
+[widened the brief](AGENTS.md#who-decides-what). It holds the quiet
+trial, this page, finding 003 and Board `c32db1f`. Its hosted checks
+pass. Two blind reviewers were reading it when this was written. Their
+reports go on the pull request with the Lead's answers. If you find it
+open, look there first. Post any report that is missing, answer what is
+unanswered and merge it [the way AGENTS.md says](AGENTS.md#how-a-change-reaches-main).
+If you find it merged, this paragraph is history.
 
-`trial/quiet-list` is ahead of `main` and merges into it cleanly. It
-holds the quiet trial, this page, finding 003 and Board `c32db1f`. It
-has no pull request, so no hosted check has run on it.
-[Baselines](BASELINES.md#results-we-rely-on) lists what was run by
-hand. The Lead may not open a pull request without being asked.
+Pull request 1 was merged at `06a02b0` on 14 December 2026 with a merge
+commit. The merge deleted its branch, `trial/personal-pins`. Every
+commit of it is in `main`.
 
-Until this branch lands, the `NEXT.md` on `main` still says pull
-request 1 is waiting. That is out of date. Read this branch.
+**Next branch: `pin/tram-head`.** Public Tram moved after our third
+finding was published and [changed both faults it reported](#open-questions).
+The branch moves Board's pin, repeats the two reproductions and marks
+the ledger. It does not exist until this pull request is merged. Work
+done for it so far is a disposable copy in a container and can be
+repeated from open question 4.
 
 ## Next step
 
@@ -118,9 +125,15 @@ entry.
 3. **What does one slow read do to everyone else on SQLite?** Tram
    opens one connection per process. Two writers are now measured. A
    slow reader is not.
-4. **Does the quiet list hold on a newer Tram?** Run the quiet
-   measurement and `crossed_test.go` on public `main` in a disposable
-   copy. A change in either is news for the ledger.
+4. **Does the quiet list hold on a newer Tram?** Public Tram at
+   `7ecde694adb9` slows its stream element after a short-lived
+   connection and begins a SQLite transaction with the write lock. Its
+   decision log names our finding for both, as D144 and D145. That was
+   read in source and not run. Nobody sent it to them. Run the quiet
+   measurement, `flap.py` and `crossed_test.go` there in a disposable
+   copy. `crossed_test.go` passes only while the fault exists, so
+   expect it to fail and rewrite it when the pin moves. Then say in the
+   [ledger](findings/upstream.md#requests) what was verified.
 5. **What can an adopter pin?** Every upgrade so far moved between
    untagged Tram commits made hours apart. Repeat the saved-state
    upgrade when Tram publishes a release candidate.
@@ -139,14 +152,8 @@ entry.
 
 ## Waiting on Drew
 
-* **Bring `trial/quiet-list` to `main`?** It needs a pull request to
-  get hosted checks. The Lead opens none without being asked. Until
-  then `main` describes a state that has passed.
 * **Send requests to Tram?** [U1 to U9](findings/upstream.md#requests)
-  are drafted and unsent. The Lead may not contact the Tram team. U3
-  and U4 are faults with a reproduction. U7 concerns what a signed-out
-  browser can still receive, so it may belong in Tram's private
-  channel.
-* **May the Lead open pull requests here without asking each time?**
-  Hosted checks run only on pull requests and on `main`. Until you say
-  yes, new work goes to a branch named under **In flight**.
+  are drafted and unsent. The Lead may not contact the Tram team. The
+  Tram team reads this public record and has already acted on U3 and
+  U4 without being asked. U7 concerns what a signed-out browser can
+  still receive, so it may belong in Tram's private channel.
