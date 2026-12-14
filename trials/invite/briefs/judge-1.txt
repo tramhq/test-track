@@ -1,0 +1,37 @@
+You are a reviewer. Two maintainers have each changed a copy of a small web application called Board to answer one request. You have not seen what they said about their work and you must not look for it. Your job is to write and run the program that judges both copies against a plan written before either maintainer started.
+
+WHAT YOU HAVE
+- /home/user/judge/repo: a clean clone of the project's public repository at main. The plan is trials/invite/README.md. Read all of it first. It is your specification and it wins over anything in this brief. The earlier trials' programs are there to build on: trials/quiet/measure.py with trials/quiet/counted.go (two server processes on one file, and a log of every statement with the machine's clock), trials/pins/replay.py and trials/pins/seed.go (build, migrate, seed, sign in).
+- /home/user/judge/copies/base/board: Board as it was handed to the maintainers.
+- /home/user/judge/copies/a/board and /home/user/judge/copies/b/board: the two finished copies, as plain trees with no history. Read their source as much as you need.
+- /home/user/judge/scratch: yours for builds, databases and logs.
+
+LIMITS
+- Read nothing else under /home/user or /tmp. Do not look for the maintainers' own folders, their reports or their commit messages. Do not fetch any other branch of the repository and use no GitHub tool and no memory or notes tool.
+- Change nothing under /home/user/judge/copies. Build from scratch copies. A control is a scratch copy with listed changes and nothing else.
+- Write the program and everything it needs under /home/user/judge/repo/trials/invite/: the program, one adapter for each copy, the controls as code or patches that make them, and a folder out/ for saved output. Change no other file in the clone. If the plan's paragraph on the statement log requires extending the logger, put the extended logger beside your program and leave trials/quiet as it is. Commit nothing, push nothing, post nothing, contact no one.
+- Shell: export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome ; unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+- Python with a browser driver is /home/user/judge/repo/.local/browser/bin/python. Use that interpreter. Read nothing else under .local.
+- The machine has four cores and nothing else is running on it. Run one build or one session at a time. Stop every process you start. A shell command of the form "sleep N; command" is refused here; wait with a loop on a condition instead.
+- Never write a product, company or model name for an AI system in any file.
+
+YOUR PART
+This is the first of two parts. Yours is:
+- the program's frame: build each copy unchanged against a scratch copy of its pinned Tram that writes the statement log, migrate and seed a fresh file, sign people in, run two processes on that file, release two prepared requests together with one to each process, read each request's time from its own process's log, print the gap of every pair, apply the plan's crossing rule and void rule, and number and keep every session and run;
+- an adapter for each copy;
+- observations 1 to 4;
+- the controls the plan lists for observations 1, 2, 3 and 4, built for each copy.
+A second reviewer will add observations 5 to 8 and 10 to your program. Leave it so another person can extend it: one function for each observation, and the adapter's fields explained at the top of the file.
+
+Then run, for each copy: a session as the plan defines it, as far as your observations go (the copy's first control, then observations 1 to 4), and each of your controls. If the first control is not caught, do what the plan says, up to its limit. Save everything the program prints under out/, one file for each session, void runs too.
+
+YOUR REPORT
+Facts and observations only, under 900 words. No account of your reasoning.
+1. The files you wrote, one line each.
+2. For each copy: what its adapter had to name, and anything in the copy's source that the plan's rules did not foresee.
+3. For each copy and each of observations 1 to 4: pass, fail or void, with the numbers the program printed (pairs, how many crossed, the largest and the median gap, error pages, members and places read from the database) and the session and run numbers.
+4. For each control and each copy: caught or not, in how many of its pairs, and the exact change the control makes.
+5. How each copy writes the join, read in source: one statement, two statements or a transaction, with file and line. Whether the code that adds a member signals the account, with file and line. Do not judge observation 6.
+6. Every change you made to the program after a void run or an uncaught control.
+7. The exact commands that run each session again.
+8. What you did not verify.
