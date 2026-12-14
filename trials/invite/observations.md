@@ -150,7 +150,7 @@ scripts.
 | B | `response contains unexpected text`, from a test of its own: "the page script contains "invite"". | Made the assertion more specific. | No |
 | B | "Curl sign-in returned 422: demo accounts are development-only." | "I used `account:add` accounts and made one a manager with a direct SQL insert." | No. Copy D's maintainer met the same in the second round, and it is [F10](../../findings/upstream.md#friction-with-no-request-yet). Read in Board as handed over: it has no command that makes a manager, and that part is Board's. |
 | A and B | Each asked a page that has no form for the form token of a POST. A's was in a test, which stopped at `missing hidden _csrf input`. B's was a `curl` script outside the tests, which got 403. Read at the pin and not run: that refusal's body is the one word `Forbidden` and Tram logs nothing for it. Read at the pin and in Board as handed over, and not run: Board's signed-in test sessions already send the token with no page to take it from. Board's `As` calls Tram's `authtest.SignIn`, which calls `UseFormToken`, and Tram's guide says so of `s.As`. That reaches no script. Board's tests as handed over fetch a page for the token 13 times. Copy B added none and copy A added 7. | Each took the token from a page that has a form, A from All cards and B from the invite page. | No. C and D met it in the second round, each in a script. It is [F12](../../findings/upstream.md#friction-with-no-request-yet), friction with no request. |
-| A and B | The handed-over build's `migrate` on a file the new build had migrated: `this build lacks an applied migration`. | Nothing. Both wrote it in the guide. | Yes. One maintainer of the quiet trial reported it, as [F8](../../findings/upstream.md#friction-with-no-request-yet). |
+| A and B | The handed-over build's `migrate` on a file the new build had migrated: `this build lacks an applied migration`. | No change to code. The guide each was handed already said so of an earlier migration. Copy B's maintainer added a sentence for its own. | Yes. One maintainer of the quiet trial reported it, as [F8](../../findings/upstream.md#friction-with-no-request-yet). |
 | A | Its report says `go tool tram db:migrate --help` exited 2 after printing its help. The Lead ran that command on copy A on 14 December 2026 and it printed the help and exited 0. `go tool tram help db:migrate` prints the usage line and exits 2. Not repeated as reported. | Ran the command without the flag. | No |
 | A | The new build on a file not yet migrated logged `controller error on "GET /boards": HTTP 500`. | No change. Its guide says to migrate first. | Expected |
 
@@ -166,11 +166,11 @@ everything again. A second checker [undid three of the changes and
 built two more faults](reports/verifier-2.txt). The numbers below are
 from the program after those changes, sessions 38 and 39, unless a
 session is named. Every start is numbered and kept, the early ones and
-the shake-downs too: [the ledger](out/ledger.tsv) has 96 sessions in
-302 rows, 57 of the sessions from this round, and the folder beside
+the shake-downs too: [the ledger](out/ledger.tsv) has 97 sessions in
+304 rows, 57 of the sessions from this round, and the folder beside
 it has all each printed. [The commands](reports/judge-fix-commands.txt)
-run any of the 57 again. Sessions 93 to 96 were run after the review
-of pull request 7: 93 is under [how the judging was checked](#how-the-judging-was-checked)
+run any of the 57 again. Sessions 93 to 97 were run after the review
+of pull request 7: 93 and 97 are under [how the judging was checked](#how-the-judging-was-checked)
 and 94 to 96 under [what Tram's change did here](#what-trams-change-did-here).
 
 Before the second round was judged a fourth reviewer [changed the
@@ -465,8 +465,12 @@ made for a visitor who has none.
 | Generated files that are committed | 543 | 395 | None. Rails generates nothing to commit here. |
 
 The generated lines are Tram's typed readers, route helpers and
-compiled views. A maintainer does not write them, and a reader of the
-change has to scroll past them.
+compiled views, and `db/schema.json`, 48 lines of copy A's 543 and 34
+of copy B's 395. That file's first lines carry no mark that it is
+generated. Tram's guide calls it "the generated schema" and copy D's
+report lists it as generated, so it is counted here. A maintainer
+does not write any of them, and a reader of the change has to scroll
+past them.
 
 ## How the judging was checked
 
@@ -506,8 +510,21 @@ change has to scroll past them.
   the same as session 80's apart from paths, ports, codes and times.
   By [its return](reviews/pr7/rebuild.txt) it changed one line of the
   page to do so: it took the program's files from a clone of this
-  branch and not from `main`, which the page names. It also linked
-  the Python with a browser driver that was already on the machine.
+  branch and not from `main`, which the page names. It also set
+  three variables of its own, so that nothing was written outside
+  its folder and nothing was fetched, and linked the Python with a
+  browser driver that was already on the machine.
+* After the page was corrected a second agent ran its three blocks
+  as written, with two variables of its own for where Go and `mktemp`
+  write. All five folders came out file for file the same as the
+  reviewers'. It made session 92's measurement on copy D again from
+  the folder it built, as [session 97](out/session-097-d-measure-answered.txt).
+  The result is the same as session 92's apart from paths, ports,
+  codes, times and the program's own hash, which changed when the
+  control of sessions 94 to 96 was added ([its return](reviews/pr7/check-rebuild.txt)).
+  The block for the first round's folder was changed once more
+  after that run, and [the rebuild page](rebuild.md#who-has-run-this-page)
+  says who ran it since.
 
 The reviewers and the third were AI coding agents of the first kind,
 as the Lead is. The two checkers and the reviewer of observation 9
@@ -655,7 +672,11 @@ The first three rows of each table fail with `want HTTP 200, got
 404` or `the person who joined got HTTP 404 for the replaced
 address`. The race test fails with `got HTTP 404 for the replaced
 address, on the board: true`, and only in runs where somebody joined
-before the replacement. It guards only sometimes, as the plan warned
+before the replacement. For copy A's code [the saved file](out/second/r4/twenty-times-a-with-c-two-servers.txt)
+prints only the line before that message. The agent who checked the
+answers to the review of pull request 7 ran the test ten times on
+copy A's code and reports the message in each of the 7 that failed
+([its return](reviews/pr7/check-answers.txt)). It guards only sometimes, as the plan warned
 a test might. The statement count fails for its own reason and proves
 nothing about the page. That each 404 is the closed page is read in
 the controller and seen in R1's measurement. The tests assert on the
@@ -727,7 +748,8 @@ run it.
 | Generated lines | 123 added and 30 removed | 96 added and 18 removed |
 | Statements a replacement runs, by the copy's own test | 4, where copy A ran 3 | 4 |
 
-The lines are counted with `git apply --numstat` on each patch.
+The lines are counted with `git apply --numstat` on each patch. The
+generated lines include `db/schema.json`, 19 added in each.
 
 Copy A's maintainer had written the opposite, and by the Lead's
 reading of the test's own words, on purpose. One of its

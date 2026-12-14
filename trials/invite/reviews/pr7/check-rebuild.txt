@@ -1,0 +1,75 @@
+All three blocks on trials/invite/rebuild.md ran exactly as written. Each exited 0 and none needed a change. All five copies came out identical to the ones the reviewers judged. The unit tests passed, and the session 92 measurement taken again (it ran as session 97) matches, with one expected difference: the judge.py hash.
+
+Clone: /home/user/review/pr7-rebuild-2/repo, at commit 453891fb59bb ("Answer every point of the review of pull request 7").
+Environment for every block: GOCACHE=/home/user/review/pr7-rebuild-2/gocache, TMPDIR=/home/user/review/pr7-rebuild-2/tmp, DATABASE_URL, SOURCE_DATABASE_URL and TRAM_TEST_POSTGRES_URL unset, judge=/home/user/review/pr7-rebuild-2/judge.
+
+A. Blocks
+1. "Export Board as the maintainers got it": ran as written, exit 0.
+   - First line printed: "Board 5ffaaf27dfb5b3b21eee1421e599a624c1ec71d7194ff3b316029687f9afa021 in /home/user/review/pr7-rebuild-2/tmp/tmp.0AmZqg6gUZ. Add the request beside it."
+   - Tests: "ok example.com/board/app/controllers 29.237s" and "ok example.com/board/apptest 0.164s". The other packages printed "[no test files]".
+   - Last line printed: "? example.com/board/routes [no test files]".
+   - Log: /home/user/review/pr7-rebuild-2/block1.log.
+2. "The reviewers' folder, first round": ran as written, exit 0, printed nothing.
+   - Set beforehand: handoff=/home/user/review/pr7-rebuild-2/tmp/tmp.0AmZqg6gUZ.
+   - It cloned test-track over the network from github.com.
+3. "The reviewers' folder, second round": ran as written, exit 0, printed nothing.
+
+B. Steps 2, 3 and 4
+- Step 2: `diff -r` of /home/user/review/pr7-rebuild-2/judge/copies/{base,a,b,c,d}/board against /home/user/judge/copies/<name>/board gives exit 0 for all five. Identical.
+- Step 3: the reviewers' clone at /home/user/review/pr7-rebuild-2/judge/repo is at 8a0a05781511975609dac4ace3bdd1a67a8d39967b094666bbe7b02009a47d12 ("Merge pull request #5: plans for the invitation and backup trials, reviewed before either runs"). That is the commit the page names.
+  - Absent: trials/invite/reports, trials/invite/second/reports, trials/invite/observations.md, findings/004-invite-link.md.
+  - trials/invite holds:
+    - from the commit: README.md, maintainer-brief.txt, request.md, reviews/ (README.md, brief-fresh-lead.txt, brief-plans.txt, checks.txt, decisions.txt, fresh-lead-recheck.txt, fresh-lead.txt, plans.txt)
+    - copied in and untracked: adapter_a.py, adapter_b.py, adapter_bc.py, adapter_bp.py, adapter_c.py, adapter_d.py, judge.py, seed.go, test_judge.py, waits.py, controls/, out/
+  - out/ has 106 entries: sessions 001 to 096, ledger.tsv (last session 96), a1-dev, a2-dev, fix-dev, control-logs, earlier, second, verify, verify-2, verify-3. So this clone also holds every session result of both rounds, including round two's.
+  - A grep of the copied program files, controls/ and out/ for "observations.md", "004-invite-link", "trials/invite/reports" and "second/reports" found nothing.
+  - /home/user/review/pr7-rebuild-2/judge/briefs holds 16 files: the 6 from block 2 and the 10 from block 3.
+- Step 4: run in the reviewers' clone with the system python3: `python3 -B -m unittest trials.invite.test_judge` printed "Ran 93 tests in 0.024s" and "OK", exit 0.
+
+C. Step 5
+- I linked the existing Python: `ln -s /home/user/judge/repo/.local /home/user/review/pr7-rebuild-2/judge/repo/.local`.
+- Source: line 42 of trials/invite/second/reports/judge-a2-commands.txt, under "# R1's measurement (was session 92)".
+- Environment set, as the file's line 5 sets it: GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome, with the three database variables unset. GOCACHE and TMPDIR were my own, as above.
+- `pgrep -fc "trials\."` printed 0 before the start.
+- Command, run from /home/user/review/pr7-rebuild-2/judge/repo:
+  `.local/browser/bin/python -B -m trials.invite.judge --adapter d --app /home/user/review/pr7-rebuild-2/judge/copies/d/board --scratch /home/user/review/pr7-rebuild-2/judge/scratch/a2 --measure answered`
+- It ran from 16:17:19 to 16:17:35 UTC, exit 0.
+- It took session 97. The commands file says numbering starts at 93, but the copied ledger already ended at 96.
+- File written: /home/user/review/pr7-rebuild-2/judge/repo/trials/invite/out/session-097-d-measure-answered.txt (51 lines). It also added two rows for session 97 to out/ledger.tsv in that clone. Console output: /home/user/review/pr7-rebuild-2/measure.log.
+- Result lines, the same in both files apart from the session number:
+  - "session 92 run 1, measurement answered: MEASURED, apart from every observation and from the score. 0 error pages." / "session 97 run 1, ..." (rest identical)
+  - "LET IN: PASS. 0 people broke its rule, 5 of 5 of its replacements took and 0 tries of the old or the new link around them broke the rule about answers"
+  - "TURNED AWAY: PASS." followed by the same wording
+  - "Every replacement took, with the old link tried through both processes and the new one through both: YES, 10 of 10."
+- Comparison: I compared it with repo/trials/invite/out/session-092-d-measure-answered.txt (also 51 lines). Both files went through the same substitutions (sed script /home/user/review/pr7-rebuild-2/norm.sed): my folder's path to /home/user/judge, ports, 26-character invite codes, timestamps, session 92/97. After that exactly one line differs:
+  - 092: "program: judge.py fce95ceaa739, adapter_d.py 8f7b76688478, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3"
+  - 097: "program: judge.py 26128c58daee, adapter_d.py 8f7b76688478, seed.go c8ea8d893d7e, counted.go 9807bfa8d9f3"
+  - The judge.py copied in now is not the one that printed sessions 69 to 92 (the commands file's line 66 gives fce95ceaa739 for that one). adapter_c, adapter_d and adapter_a have the same hashes as listed there.
+  - Every other line is the same, including the copy's tree hash 9a43f2c64bff79b4, Tram 7ecde694adb9, "go version go1.26.12 linux/amd64" and "Chromium 158.0.8127.88".
+
+D. Step 6: sentences in rebuild.md that are false, unclear or describe a block otherwise than it is
+1. Line 142, "Nobody has yet run the blocks as they stand after this correction." This is no longer true after this run.
+2. Lines 12-13, "the four copies as the reviewers judged them". The blocks build five folders (base, a, b, c, d) and the reviewers' copies folder also has five. The page does not say which four it means or whether base is counted.
+3. Lines 96-98 say the second-round block "makes copies C and D from copy A and the two patches and puts the briefs' files in place". The block also copies the program files (`*.py`, seed.go, controls, out) into the clone again, which those lines do not mention.
+4. Lines 79-82 say the clone is checked out at 8a0a057 so that it lacks what the briefs keep from a reviewer. Both blocks then copy in today's trials/invite/out: every session's result to 96, the second round's out/second and verify-3, and a ledger ending at 96. The page does not say a reviewer of either round will find later results in the clone. Lines 144-149 talk only about "the program".
+5. Lines 88-90 say only that the program needs a Python with Playwright at .local/browser. The commands that start sessions (judge-a2-commands.txt line 5) also set CHROME=/usr/bin/google-chrome, and the page does not mention Chrome.
+6. Line 21, "the last commit that touched board/ when the trial began": I could not check the "when the trial began" part. setup.txt line 11 does show the recipe printing 5ffaaf27…a021, and the commit exists in the clone.
+7. Lines 40-46 and 84-86 (the Lead's earlier runs) I could not verify. My results agree with them: two test packages ok, every copy identical.
+
+Every link on the page resolves in the clone. The section anchors give-the-maintainer-less-than-this-page exist in README.md and second/README.md. `git log --oneline -- trials/invite/judge.py` lists 4 commits (3f4d0b5, 10b4859, d2078d7, 6eeee83). The "ten brief files" count for block 3 matches what it copies. Session 93 in the ledger is copy C, answered measurement, consistent with lines 140-141.
+
+E. What I left on the machine, and what I could not check
+- Everything is under /home/user/review/pr7-rebuild-2:
+  - the clone, repo/ (unchanged; its `git status` shows no changes)
+  - judge/: copies, repo with the added files, the .local symlink, the session 97 file and ledger rows, briefs, and scratch/a2/session-097
+  - gocache (228M)
+  - tmp/tmp.0AmZqg6gUZ: the export, including any build output `go tool tram test` may have left
+  - block1.log, block2.log, block3.log, measure.log, norm.sed, n092.txt, n097.txt
+- Nothing was pushed and nothing outside my folder was changed. The only thing made that points outside it is the symlink to /home/user/judge/repo/.local.
+- No program from the run is left: `pgrep -fc "trials\."` printed 0 afterwards.
+- Not checked:
+  - Whether the briefs I built match what the reviewers were given; I am not allowed to read /home/user/judge/briefs.
+  - Whether a reviewer could actually be started from this folder.
+  - Whether the linked .local/browser Python was built as trials/pins/README.md says.
+  - That 5ffaaf2 was the last commit to touch board/ when the trial began.
+  - Whether "MEASURED" depends on the change in judge.py beyond this one run.

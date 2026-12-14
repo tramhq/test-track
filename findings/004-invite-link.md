@@ -160,9 +160,12 @@ now says so.
 ## What the feature cost
 
 Lines added, from each saved patch. A generated file counts as
-generated wherever it lies. Fizzy's are counted from its own files
-for the same feature, read at `64df0b6fdd34` outside this repository
-and not run, and its feature does more.
+generated wherever it lies. `db/schema.json` is counted with them,
+48, 34, 19 and 19 of the lines in the last row: Tram's guide calls it
+the generated schema, though the file carries no such mark. Fizzy's
+are counted from its own files for the same feature, read at
+`64df0b6fdd34` outside this repository and not run, and its feature
+does more.
 
 | | Copy A | Copy B | Copy C on top of A | Copy D on top of A | Fizzy |
 | --- | --- | --- | --- | --- | --- |
@@ -205,7 +208,7 @@ says which copy it takes.
 
 The judging program, its adapters and every faulty copy are in
 [the trial's folder](../trials/invite), with [all it printed](../trials/invite/out)
-in 96 numbered sessions. Sessions 94 to 96 are a control beyond the
+in 97 numbered sessions. Sessions 94 to 96 are a control beyond the
 plan, run after the review. The program gained that one control and
 none of its rules changed. Its 93 unit tests run in the hosted check:
 
@@ -256,9 +259,11 @@ blocking the merge. Each was right and each named sentences here, and
 lists them and what changed. An agent followed [the rebuild page](../trials/invite/rebuild.md),
 with changes of its own that [its return](../trials/invite/reviews/pr7/rebuild.txt)
 lists, and made session 80's measurement again with the same result
-(session 93).
+(session 93). After the page was corrected a second agent ran its
+blocks as written and made session 92's measurement again with the
+same result (session 97).
 
-Each session of the plan ran once. Session 93 repeats one
+Each session of the plan ran once. Sessions 93 and 97 each repeat one
 measurement and the control beyond the plan ran three times. Twenty
 races that fail one time in twenty
 would pass about one time in three, which is why the measurement with

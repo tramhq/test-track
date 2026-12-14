@@ -1,0 +1,121 @@
+Clone: /home/user/review/pr7-numbers-2/repo, at 453891fb59bb (trial/invite). The scratch folder is /home/user/review/pr7-numbers-2/scratch. Nothing was changed outside it. Nothing was pushed.
+
+I listed the added lines with `git diff -U0 8fc0326 HEAD -- '*.md'`, turned into path:line through awk (/home/user/review/pr7-numbers-2/scratch/added.txt). That gives 896 added lines in 11 files, and 363 of them hold a digit or a quotation. Abbreviations: inv = trials/invite, ledger = inv/out/ledger.tsv, T = the pinned Tram.
+
+## A. Table (DOES NOT HOLD first)
+
+| Sentence or number, path:line | Verdict | Evidence |
+|---|---|---|
+| "No expectation was written down before the control ran." LOG.md:1244-1245 | DOES NOT HOLD (on the reviewer's word) | inv/reviews/pr7/control.txt:111: "The brief predicted 29 or 30 error-page pairs of 30 based on the obs3 results." The brief itself is not saved in the repository: a grep of reviews/pr7 finds no control brief. |
+| Generated lines 543 / 395 / 123 / 96. findings/004-invite-link.md:171; inv/observations.md:465 (543, 395); inv/observations.md:727 (123, 96); inv/reviews/pr7/README.md:101-103 | DOES NOT HOLD under the brief's rule (a file is generated if its first lines say so). HOLDS only if db/schema.json counts as generated | Each figure includes db/schema.json: A 48, B 34, C 19, D 19. Its first lines are `{ "$tram": 2, "boards": [` and carry no marker (head of /home/user/judge/copies/a/board/db/schema.json). Without it: A 495, B 361, C 104, D 77. T README.md:382 calls the file "the generated schema", and inv/second/reports/d.txt:11 lists it as generated. The pages never say that schema.json is counted. inv/observations.md:467 describes the generated lines as "typed readers, route helpers and compiled views", which leaves the dump out. "Generated outnumber app lines in all four" (004:173) holds either way. |
+| "copy D's report, which has 49" inv/reviews/pr7/README.md:108 | DOES NOT HOLD | inv/second/reports/d.txt has 50 lines. The last has no newline, so `wc -l` prints 49 and `awk 'END{print NR}'` prints 50. Line 50 is the "un-upgraded process" sentence that fix-finding.txt cites. "line 30" for the migrate message holds (d.txt:30). |
+| Copy B: 240 arranged pairs, limit in the 120 with one place left, count right in 240, no error page. 004:10, 42-43; obs:305-309; BASELINES:47; upstream U4 (l.20) | HOLDS | ledger sessions 5, 35, 39, 60: obs 2 and obs 3 each 30/30 crossed, 0 error pages, pass |
+| "Internal Server Error" in 29 or 30 of 30, three sessions; "30, 30 and 29"; only one joined. 004:46-47; obs:313-315; BASELINES:47; U4 | HOLDS | ledger 10/32/50 error_pages 30/30/29. Result lines: "+1 in 30", "+1 in 30", "+1 in 29, +2 in 1" |
+| Sessions 94-96: 90 crossed pairs, limit held in 90, exactly one joined, "Internal Server Error" in 30/29/28 = 87 of 90, used-up page in 3. 004:50-57; obs:324-334; BASELINES:47; NEXT:31-32; LOG:1239-1240; U4; reviews README:54 | HOLDS | Each file has 30 pair lines, 30 "crossed", "1 of 1 place" in 30. Error-page pairs 30/29/28. A 404 "with the used-up text" in 0/1/2 (session-095 pair 14; session-096 pairs 13 and 15). The "(an error page): error page: status 500 'Internal Server Error'" lines number 30/29/28. ledger rows 94-96 agree. |
+| "176 of 180 pairs" 004:63 | HOLDS | 30+30+29 (sessions 10/32/50) + 87 = 176 |
+| 87 log lines, each `controller error on "POST /joins": HTTP 500`, nothing else. U10 (upstream:26); LOG:1284-1285; reviews README:125-126 | HOLDS | `cat inv/out/control-logs/*.err`: 87 lines, all that text. Per session 14+16, 13+16, 15+13. |
+| Reviewer, not the Lead, ran 94-96; one control added and no rule changed; no new test. 004:50, 208-210; obs:335-336, 488-490 | HOLDS (reviewer's word) | control.txt:1-28 (diff adds one CONTROLS entry and one test-table row); sessions 94-96 print judge.py 26128c58daee = sha256 of HEAD judge.py |
+| Quotes "in a transaction that reserves the writer" / "reserves the writer before calling work". 004:68-71; obs:115-121 | HOLDS | b-first.patch:726-728; T app/transaction.go:65 |
+| Waits: 147 at 3.2-3.8 ms, 61 at 1.1-1.3, 32 under 0.04; 147/61/32 by ≥2 / 0.1-2 / <0.1; longest 3.77; median 3.3-3.4 in 7 of 8, 1.2 in A obs 2. 004:79-83; obs:350-362 | HOLDS | Ran waits.py on inv/out/second/waits-logs/{a,b,c,d}. The output equals out/second/waits.txt after paths are stripped (diff empty). My count of the 240 times: 147 in [3.270, 3.770], 61 in [1.120, 1.295], 32 under 0.0364, 0 outside. Max 3.770265. |
+| Waits logs "24 files and 3.7 MB" LOG:1270 | HOLDS (approximately) | find: 24 files; 3,760,738 bytes (du -h 3.7M) |
+| Copy A fails obs 5 in 1, 3, 3 races of 20 (numbered); 1 and 3 (checkers). 004:92-93 | HOLDS | distinct failing races in run 6: session 34 = 1, 38 = 3, 59 = 3; out/verify/session-001 = 1; out/verify-2/session-004 = 3 |
+| First control broke the limit in 26 to 30 of 30 (numbered), as few as 23 (checker); 23 and 25. 004:230-231; reviews README:62 | HOLDS | ledger first-control obs-2 rows at 30 pairs: 26-30. out/verify-2/ledger.tsv:13 "23 of 30", :10 "25 of 30" |
+| Answered-as-accepted control caught 30 of 30 on all four, sessions 62, 64, 79, 91. 004:231-232; obs:392-395 | HOLDS | ledger notes "in 30 of 30 pairs" for each |
+| Let in / turned away 5 of 5; member apart: A/B "doesn't work", C/D "You're on". 004:130, 138-142; BASELINES:48; NEXT:252-255; obs:565 | HOLDS | Shown-lines in sessions 065, 066, 080, 092 (and 093) counted 5/5 per half and per "apart" line |
+| Session 93 = session 80 apart from paths, ports, codes, times. 004:258-259; obs:504-506; rebuild.md:139-141 | HOLDS | Digit-stripped diff differs only in paths and invite codes; ledger verdicts identical; same program hashes (fce95ceaa739) |
+| Rebuild agent "changed one line of the page"; "one line changed"; linked the Python. obs:507-510; rebuild.md:133 | HOLDS as to page lines; incomplete | rebuild.txt:9 and :49 also list "MY CHANGE" exports of TMPDIR, GOCACHE and GOPROXY=off before block 1 and the measurement. No page mentions them. |
+| Blocks lacked adapter_bp/c/d.py and waits.py; branch at 426f8b2; clone checkout 8a0a057. rebuild.md:63, 79, 136-138; reviews README:23 | HOLDS | rebuild.txt:1, 36-41; `git log -1 8a0a057` = "Merge pull request #5: plans ..." |
+| R4 counts: C on P1 20,20,20,12,20,0; on P2 20,20,20,15,0,0; on A 20,12,20; own all 0. D on A 20,20,20,16,20; d-p1 20,20,20,14,20; d-p2 20,20,20,11,0. obs:629-652; 004:133; obs:572 | HOLDS | out/second/r4/twenty-times-*.txt "failed N of 20" lines |
+| Copy A's 41 tests: 38 pass, 3 fail (names). 004:132; obs:19-23, 829-831 | HOLDS | tests/c-with-copy-a-tests-go-test-v.txt 38 PASS / 3 FAIL (StopsWorking, KeepsItsCount, StatementsPerInviteWrite); d: 40/3, same three |
+| Cost: app 468/353/70/44; tests 651/307/181/103; guides 116/32; C 70 in six files, D 44 in two; LOG "512 app lines to copy B's 353". 004:169-170; obs:461-464, 810-811; LOG:1254 | HOLDS | see B(a); 468+44 = 512 |
+| FormToken: Board 13, A added 7, B none. upstream U12 (l.28); obs:152; LOG:1228-1229 | HOLDS | see B(b) |
+| 96 sessions, 302 rows; 96 numbered sessions; 93 unit tests. obs:169-170; 004:208, 210 | HOLDS | see B(c); unittest "Ran 93 tests" |
+| 65 rows (36-57) and 107 rows (58-92) compared by checkers. obs:482, 496 | HOLDS (count); the comparison itself is the checkers' word | ledger: 65 and 107 rows; verifier-2.txt:17; verifier-3.txt:39 |
+| Fourth reviewer: "three things ... and the measurement"; "closed three ... two under point 1 and one under point 6"; "closed two of the three"; "Four older points stand". obs:176-179, 374-378, 420; 004:247-249 | HOLDS | verifier-2.txt:2-8 (points 1, 2, 6 partly gone; leftovers under 1, 2, 4, 5, 6, 7; cookie gap under point 1); second/reports/judge-a1.txt:4-7 |
+| go doc: B 13 names; A route + four more, about 20 files, a sixth go doc; C eleven, D four; C searched auth source once and read command help. obs:109; 004:147-150 | HOLDS (maintainers' word) | b-first.txt:37; a-first.txt:21-45; c.txt:33-37 (11 names), :36; d.txt:36 (4) |
+| Error messages and quotes (Segment..., Path requires..., else, int64, apptest, unexpected text, 422, 403) and "Four things copy A's report lists are not". obs:135-152; upstream F11 (l.85) | HOLDS | b-first.txt:40-48; a-first.txt:55-62 (gofmt, WALK FAILED, console 404, Copy link = 4) |
+| "the link for 5 counts 9, records 9 people"; "9 joined, 1 refused, 9 new members, 9 counted; want 3 places". obs:128-130 | HOLDS | a-first.txt:15; b-first.txt:29 |
+| F8 words "Documented", "as documented", "expected; documented", D none. upstream:82; obs:770 | HOLDS | a-first.txt:60; b-first.txt:34; c.txt:51; d.txt:30 |
+| F9 three met HTTP 500; `no such table: replaced_invites`. upstream:83; 004:197-198 | HOLDS | a-first.txt:59; c.txt:19, 48; d.txt:25 |
+| F10 quotes; "Two report"; "Three maintainers ... met it". upstream:84; 004:198-201; obs:772 | Quotes and "two" HOLD. "Three met it" rests on the Lead's reading of C | b-first.txt:47; d.txt:42. c.txt:36 shows only a search for development/TRAM_ENV, no refused sign-in, and the row says so |
+| F12 / 004:185-191: B, C, D got 403 in scripts, A's test stopped at `missing hidden _csrf input`; A, B, D took the token from a page with a form; C "fixed" | HOLDS | a-first.txt:56; b-first.txt:48; c.txt:49; d.txt:43 |
+| 403 body "Forbidden"; guide says `s.As` supplies the token; guide says a signed-in write with a bad token gets 403. 004:194-195; U12; LOG:1230 | HOLDS (read) | T app/http.go:303-304, :52; T README.md:780, :525 |
+| 60-second cookie; sign-in page reads and clears; Board has the code; A and B set their own. 004:105-111; second/README.md:9-14 | HOLDS (read) | T internal/generate/seed/auth/.../password_resets.go.tmpl:35, 48-50; board password_resets.go:43, 56-60; sessions.go:50 (-1); a invites.go:129-132; b invitations.go:39-42 |
+| U11: pins "first error the generator gave"; renames. upstream:27; 004:181-182 | HOLDS | trials/pins/observations.md:117-118; b-first.txt:42 |
+| Back case: return says six; saved five restored, three fresh on all four. obs:213-215 | HOLDS | reports/earlier-cases.txt:14; out/earlier/{a,b}-back.txt and out/second/{c,d}-back.txt: 5 "restored", 3 "fresh navigation" each |
+| R3 quiet: one list read a minute against a budget of two. obs:570 | HOLDS | out/second/{c,d}-quiet.txt tail |
+| B's two commits only as one diff, named "the feature" and "docs and wording". NEXT:220-223 | HOLDS | b-first.txt:1 |
+| Review points: three BLOCKS (1.1, 2.1, 3.2); eighteen to fix; eleven pages. reviews README:21, 25; LOG:1201, 1207 | HOLDS | report.txt:5; 18 "SHOULD FIX" lines (1.2-1.7, 2.2-2.3, 3.3-3.6, 4.2-4.4, 7.1-7.3) |
+| Agent correcting the finding found three of seven passages wrong. LOG:1292-1300; reviews README:43-45 | HOLDS for "three" | fix-finding.txt:3-9 (X1-X3). "Seven passages" not counted |
+| Five of six expectations wrong; D's first change two failing tests; C saw page first. 004:275-276, 135; obs:789 | HOLDS | d.txt:19; c.txt:13-15 (item 6 before the first change) |
+
+## B. My own counts
+
+(a) Method: I wrote a parser of the four patches (/home/user/review/pr7-numbers-2/scratch/count.py) giving added and removed lines per file. I cross-checked the totals with `git apply --numstat`, run from the scratch folder on copies of the patches: A 1778/94, B 1087/42, C 436/62, D 273/42. A file counts as generated if its first lines, in the patch or in /home/user/judge/copies/X/board, read "// Code generated by Tram. DO NOT EDIT." Tests are *_test.go, plus B's apptest/auth.go as the pages say. Guides are *.md. Everything else is app code.
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| App | 468 | 353 | 70 (6 files, −11) | 44 (2 files, −9) |
+| Tests | 651 | 307 (302 + auth.go 5) | 181 | 103 |
+| Generated (marker) | 495 | 361 | 104 (−30) | 77 (−18) |
+| db/schema.json (no marker) | 48 | 34 | 19 | 19 |
+| Guides | 116 | 32 | 62 | 30 |
+
+The pages' generated figures equal marker + schema.json. App and tests match both tables.
+
+(b) Occurrences of `FormToken()` in *_test.go (`grep -rho | wc -l`): Board as handed over (copies/base) 13, in 4 files. A 20 (+7, invites_test.go 5 + others unchanged... A's own files total 7). B 13 (+0). C 21 (+8 over base; +1 over A). D 22 (+9 over base; +2 over A, in invites_already_on_test.go).
+
+(c) Ledger: 303 lines = header + 302 rows. 96 distinct sessions, 1-96 with no gap. Rows for 58-92: 107. Rows for 36-57: 65. Every page count agrees: obs:169-170 "96 sessions in 302 rows", 004:208 "96 numbered sessions", obs:496, obs:482.
+
+(d) Sessions 94/95/96 (pair lines counted with grep):
+
+| | 94 | 95 | 96 |
+|---|---|---|---|
+| Pairs | 30 | 30 | 30 |
+| Crossed | 30 | 30 | 30 |
+| Error page | 30 | 29 | 28 |
+| Limit broke | 0 | 0 | 0 |
+| Shown to the one who did not join | 500 in 30 | 500 in 29, 404 used-up in 1 | 500 in 28, 404 used-up in 2 |
+
+Totals: 90, 90, 87, 0, 3. Every page agrees: 004, obs, BASELINES, NEXT, LOG, U4, reviews README.
+
+## C. numbers.txt entries
+
+- DNH "B's comment repeats the sentence" → corrected. 004:68-71: 'Copy B's comment on its join says to run it "in a transaction that reserves the writer". The sentence Tram added to `go doc` with the change says a transaction "reserves the writer before calling work".'
+- DNH "What each took from Tram was one migration ... and go doc" (C) → corrected. 004:147-150: "...eleven for copy C and four for copy D. Copy C's maintainer also searched Tram's `auth` source once and read the help of its commands."
+- DNH "None of the four found UseFormToken" → corrected. 004:191-193: "We drafted a request, U12, and withdrew it before it was sent: Board's signed-in test sessions already send the token, and Tram's guide says so." LOG:1219-1222 corrects the earlier entry.
+- DNH U12 "20 and 13" → corrected. upstream:28: "Board as handed over already fetched a page for the token 13 times in its tests, copy A's maintainer added 7 and copy B's none."
+- DNH F8 "two called it expected" → corrected. upstream:82: 'Copy A's report says "Documented", copy B's "as documented" and copy C's "expected; documented". Copy D's gives the message and no word on it.'
+- DNH fourth reviewer "on four of the second checker's points" → corrected. obs:177-179: "on three things the second checker had left open and on the measurement the second round needs".
+- DNH "The second checker left five things" → corrected. obs:374-378: "Under six of the first checker's seven points ... points 1, 2, 4, 5, 6 and 7. The fourth reviewer closed three of those things, two under point 1 and one under point 6".
+- DNH 004 "closed those" → corrected. 004:247-249: "A fourth reviewer closed two of the three. The other is a later statement that could change a code after it is made".
+- DNH README "The join has to read before it writes" → corrected. README.md:28: "One reads the link and then writes inside a transaction."
+- DNH README "kept its limit in 240 crossed pairs" → corrected. README.md:28: "Two separate implementations both kept the limit on two server processes." No pair count is given there.
+- Partly: D's tests "a signed-in person" → corrected. 004:151-153: "Copy D's two new tests run in one app, through Board's test package and the test support of Tram's that it wraps: signed-in people, pages and their status."
+- Partly (cost rule) → corrected to C/D's rule. 004:162-163: "A generated file counts as generated wherever it lies." obs:449-452 gives the same rule. The schema.json issue under A remains.
+- Partly (F9 "every page") → corrected. upstream:83: "on the pages that need the new table that each report names".
+- CBC narrow wait ranges → now checkable, and they hold (see A). obs:352-361: "The reviewer reports narrower ranges ... Run on the saved logs by the Lead ... puts every one inside the reviewer's three ranges: 147, 61 and 32."
+- CBC "tried that name first" → reworded. upstream:27: "In the pins trial it was the first error the generator gave." 004:182: "builders in two trials each tried that name." Both hold.
+- CBC "Read at Tram eac4f7b90da0 ... unchanged" → not changed. upstream:27: "Read at Tram `eac4f7b90da0` and not run: the message is unchanged." The row does not name a reader. reviews README:76 (3.9) points to findings/upstream-tram-eac4f7b-check.txt.
+- CBC 004:135 "Each found the token on a page with a form" → corrected. 004:189-191: "By their reports those of copies A, B and D then took the token from a page with a form, and copy C's says only that its script was fixed."
+- CBC I5 "Tram's vision at ef08e5aa4c76" → not changed. upstream:97 has the same sentence with no attribution.
+- CBC LOG "a program changed a third time" → not changed (LOG:1069, older entry, no attribution). It is consistent with four judge.py hashes.
+- CBC "75 commits", D166/D167 → not changed. LOG:990, 1111; NEXT:9, 96. LOG:990 says the Lead "fetched public Tram"; NEXT gives no source.
+- CBC Fizzy column → now attributed. 004:163-165: "read at `64df0b6fdd34` outside this repository and not run". obs:453-456: "Who counted, and in which checkout, is not recorded. Fizzy's source is not in this repository, so its column cannot be checked from here."
+
+## Step 4
+
+`python3 -B -m unittest trials.invite.test_judge` from the clone root: exit 0, last line "OK" (preceded by "Ran 93 tests in 0.021s"). `grep -c "^    def test_"` = 93.
+
+## D. Not checked
+
+- What the control's brief said: it is not saved, so LOG:1245 can only be weighed against control.txt:111.
+- Fizzy figures; anything at Tram eac4f7b90da0, ef08e5aa4c76 or f43e7fb; the 75-commit count; D103, D145, D166, D167.
+- Statements that the Lead or a reviewer ran something with no saved output (rebuild.md:40-41, 84-85, 125-128; the Lead's `db:migrate --help` check, obs:153).
+- Agent "kinds".
+- That checkers compared every row (only the row counts were checked).
+- The verifiers' claims that hashes are unchanged.
+- No session or Go test was run. Only waits.py on the saved logs and the unit tests.
+- I did not re-read every unchanged sentence around the added lines, nor added lines without a number or quotation (for example AGENTS.md:9 and README.md:15-19, which hold no trial figure).
+
+Memory: no notes existed and nothing here came from memory.

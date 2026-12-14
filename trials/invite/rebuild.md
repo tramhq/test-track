@@ -10,7 +10,8 @@ while the trial ran and were moved here when it was done, on 14
 December 2026.
 
 Some of it exists only on the machine that ran the trial and is not
-saved here: the four copies as the reviewers judged them, the rest of
+saved here: the five folders the reviewers judged from, which are
+Board as handed over and the four copies, the rest of
 `/home/user/judge`, the maintainers' folders `/home/user/desk-a` to `desk-d`,
 and the Python with Playwright at `.local/browser`, which git ignores.
 The statement logs behind [the waits](out/second/waits.txt) were
@@ -19,8 +20,9 @@ there too and are [saved now](out/second/waits-logs).
 ## Export Board as the maintainers got it
 
 The trial handed over Board at `5ffaaf2`, the last commit that touched
-`board/` when the trial began. The recipe names that commit, so it
-gives the same app after Board has moved on.
+`board/` when the trial began: `git log -1 --format=%h 8a0a057 -- board`
+prints it, `8a0a057` being the merge of the plans. The recipe names
+that commit, so it gives the same app after Board has moved on.
 
 ```sh
 (
@@ -59,8 +61,10 @@ then make the maintainers' folders.
   : "${handoff:?set it to the folder the export above printed}"
   here=$PWD
   mkdir -p "$judge/copies/base" "$judge/copies/a" "$judge/copies/b" "$judge/scratch" "$judge/briefs"
-  git clone -q https://github.com/tramhq/test-track "$judge/repo"
-  git -C "$judge/repo" checkout -q 8a0a05781511975609dac4ace3bdd1a67a8d39967b094666bbe7b02009a47d12
+  plans=8a0a05781511975609dac4ace3bdd1a67a8d39967b094666bbe7b02009a47d12
+  git init -q --object-format=sha256 "$judge/repo"
+  git -C "$judge/repo" fetch -q https://github.com/tramhq/test-track "$plans"
+  git -C "$judge/repo" checkout -q "$plans"
   cp -r trials/invite/*.py trials/invite/seed.go trials/invite/controls trials/invite/out \
     "$judge/repo/trials/invite/"
   cp -a "$handoff/board" "$judge/copies/base/board"
@@ -76,10 +80,26 @@ then make the maintainers' folders.
 )
 ```
 
-The clone is checked out at `8a0a057`, the merge of the plans, where
-the reviewers' clone stood. A clone of `main` after the trial merged
-would hold the maintainers' reports, the observations and finding 004,
-which the briefs keep from a reviewer.
+The folder fetches one commit, `8a0a057`, the merge of the plans,
+and the 91 before it. That is where the reviewers' clone stood, and
+theirs held the same 92 commits. The folder holds no later commit and
+names no remote. A clone of `main` after the trial merged would hold
+the maintainers' reports, the observations and finding 004, which the
+briefs keep from a reviewer.
+
+The block then copies in the program and everything it has printed,
+as this repository holds them now. So the folder also holds the
+output of every session of both rounds and of the sessions after the
+review. It is a folder to repeat a measurement in. It is not one to
+start a new reviewer in who must not know how a copy fared: for that,
+take those files from an earlier commit, as [the end of this page](#the-program-is-copied-as-it-is-now)
+says.
+
+The block puts in place the brief files of the two reviewers who
+fixed the program and of the second checker. The briefs of the
+reviewers before them, `judge-1.txt`, `judge-2.txt`, `verifier.txt`
+and `earlier-cases.txt`, are under [briefs](briefs) and are not
+copied.
 
 The Lead ran this block on 14 December 2026, as it stood in the
 handoff before it was moved here, with `handoff` set to the exported
@@ -87,15 +107,17 @@ app. Each copy came out the same as the one the reviewers judged.
 Nobody has started a reviewer from the folder it makes. The
 briefs name `/home/user/judge`, so either use that path or change it
 in them. The program needs a Python with Playwright at
-`.local/browser` in the clone, made as [the pins trial says](../pins/README.md).
+`.local/browser` in the folder, made as [the pins trial says](../pins/README.md),
+and Chrome. [The saved commands](reports/judge-fix-commands.txt) set
+`CHROME=/usr/bin/google-chrome` before they start a session.
 [The script that started the two reviewers](briefs/judge-fix-workflow.txt)
 is saved with the briefs.
 
 ## The reviewers' folder, second round
 
 Run this after the block above, with `judge` set to the same folder.
-It makes copies C and D from copy A and the two patches and puts the
-briefs' files in place.
+It copies the program's files in again, makes copies C and D from
+copy A and the two patches and puts the briefs' files in place.
 
 ```sh
 (
@@ -129,17 +151,44 @@ out the same as those the reviewers were given.
 [The script that started the four](second/briefs/judging-workflow.txt)
 is saved with the briefs. Start it from an empty folder.
 
+## Who has run this page
+
 On 14 December 2026 an agent of the second kind followed this page
 from a fresh clone, with one line changed because its brief forbade a
-network clone: it cloned its own clone in place of `main`. It built
-all five copies file for file the same as the reviewers'. It found
-that the blocks did not copy `adapter_bp.py`, `adapter_c.py`,
-`adapter_d.py` or `waits.py`, so in a folder cloned from `main` the
-unit tests and the adapters of copies C and D could not be imported.
-Both blocks now copy every program file. It made session 80's
-measurement again as session 93, with the same result apart from
-paths, ports, codes and times ([its return](reviews/pr7/rebuild.txt)).
-Nobody has yet run the blocks as they stand after this correction.
+network clone: it cloned its own clone in place of `main`. It also
+set three variables of its own, `TMPDIR`, `GOCACHE` and `GOPROXY=off`,
+so that nothing was written outside its folder and nothing was
+fetched. It built all five folders file for file the same as the
+reviewers'. It found that the blocks did not copy `adapter_bp.py`,
+`adapter_c.py`, `adapter_d.py` or `waits.py`, so in a folder cloned
+from `main` the unit tests and the adapters of copies C and D could
+not be imported. Both blocks now copy every program file. It made
+session 80's measurement again as session 93, with the same result
+apart from paths, ports, codes and times ([its return](reviews/pr7/rebuild.txt)).
+
+After that correction two more agents ran all three blocks as they
+then stood, each with `TMPDIR` and `GOCACHE` of its own, and one with
+`GOPROXY=off` as well: [one of the first kind, checking the answers
+to the review](reviews/pr7/check-answers.txt), and [one of the second
+kind, following this page](reviews/pr7/check-rebuild.txt). For both,
+every block exited 0 and all five folders came out file for file the
+same as the reviewers'. The second made session 92's measurement
+again as session 97, with the same result apart from paths, ports,
+codes, times and the program's own hash, which changed when the
+control of sessions 94 to 96 was added.
+
+The block for the first round's folder changed once more after those
+two runs. It cloned the whole repository and checked the plans'
+commit out, which left every later commit in the folder. It now
+fetches that one commit. The Lead ran it and the block for the second
+round as they now stand on 14 December 2026, with `handoff` set to a
+folder made by the export block's `git archive` line alone. Both
+exited 0,
+the five folders came out the same as the reviewers', the folder held
+92 commits, no later one and no remote, and the unit tests passed in
+it. Nobody else has run the changed block yet.
+
+## The program is copied as it is now
 
 Both blocks copy the program as this repository holds it now, which
 is the program as the last reviewer left it. The briefs of each round

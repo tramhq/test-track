@@ -1315,3 +1315,85 @@ this one says how they went.
 For U12: a maintainer stopped by the form token inside a signed-in
 test session. For the control: a run of copy B without the setting
 that breaks the limit.
+
+## 2026-12-14 · The answers to that review were checked, and what the check changed
+
+**Who.** Three more AI coding agents, started by the Lead from an
+empty folder, each with a brief and a fresh clone of the branch at
+`453891f`. None had seen the answers made. One of the first kind held
+each answer against the files and looked for new faults in the added
+lines. One of the second kind recomputed every number in those lines.
+One of the second kind ran the rebuild page's blocks as written and
+made one measurement again. [Their returns and the answer to each
+thing they found](trials/invite/reviews/pr7/README.md#the-check-of-the-answers)
+are with the trial. The Lead made the corrections itself.
+
+**Seen.** None of the three marked anything as blocking the merge. Of
+the answers to the reviewer's 42 points, 38 held and four held in
+part. The first agent listed six more things to fix and eleven notes.
+Of 42 groups of numbers and quotations, three did not hold. The
+rebuild page's three blocks ran as written, twice, and all five
+folders came out file for file the same as the reviewers'. Session
+92's measurement, made again from the rebuilt folder as session 97,
+gave the same result.
+
+**Corrects the entry above, "The review of pull request 7, and what
+it changed".** Four sentences of it.
+
+* "No expectation was written down before the control ran" is false.
+  The control's entry in the program says it is caught only if it
+  fails by an error page, and the brief predicted one in 29 or 30
+  pairs of 30. Nothing was written about the limit, which is the part
+  that surprised. The run showed 30, 29 and 28.
+* "The entry above this one said copy C's verdict" names the wrong
+  entry. `main`'s entry on the front page had come between. The
+  sentence is in "The invitation trial is judged, and what Board does
+  next".
+* "87 error pages from a database the other process held" gives a
+  cause that nothing saved shows. Each of the 87 left a log line with
+  the route and no cause, and the statement logs show the write
+  followed by a rollback. That the other process held the database is
+  the Lead's reading, from [row U4](findings/upstream.md#requests): before
+  Tram had that setting, a transaction that read before it wrote
+  failed at once with `database is locked` when another process was
+  writing.
+* "An entry after this one says how they went." This is that entry.
+
+**Corrects "The invitation trial is judged" once more.** "Five of six
+in the second" should say five of six for at least one copy, as the
+finding does.
+
+**Corrected on the pages, each caught by the check.** The ledger's
+row F10 said three maintainers met a refused sign-in, and two report
+one. The front page's row gave copy C's verdict with no mark, the one
+place the last entry's search had missed, and that entry's answer
+said the row gave no verdict. Row F9 said each maintainer wrote in
+the guide to migrate first, and two of the three were handed that
+sentence. The generated lines in both cost tables include
+`db/schema.json`, and no page said so.
+
+**Decided: the reviewers' folder fetches one commit.** The last
+entry's fix cloned the whole repository and checked the plans' commit
+out. Every later commit was still in the folder, so the reports the
+briefs keep from a reviewer were one command away. The block now
+starts an empty repository and fetches `8a0a057` alone. The folder
+holds 92 commits, as the reviewers' own did, no later one and no
+remote. The page also says that the block copies in every session's
+output, so the folder is for repeating a measurement and not for
+starting a reviewer who must not know how a copy fared.
+
+**Decided: session 97 is in the ledger.** It is the rebuild
+follower's measurement of copy D, with the program as the control
+left it. The ledger has 97 sessions in 304 rows.
+
+**Decided: where the checking stops.** Each round of checking has
+found less: three points that blocked, then none and six to fix. The
+corrections above are small and one of them changes a block, so one
+more agent runs the block and holds these corrections against the
+files. After that the pull request merges unless that agent finds a
+false sentence or a block that fails. Anything smaller goes under
+[what stayed open](trials/invite/reviews/pr7/README.md#what-stayed-open).
+
+**Would reopen it.** A sentence of these pages shown false against
+the saved files. A reviewers' folder built by the page that holds a
+later commit.

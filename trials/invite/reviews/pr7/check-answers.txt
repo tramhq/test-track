@@ -1,0 +1,108 @@
+CHECK OF THE ANSWERS TO THE REVIEW OF PULL REQUEST 7
+
+Clone: /home/user/review/pr7-answers/repo at 453891fb59bb. Paths are relative to it unless absolute. "answers" = trials/invite/reviews/pr7/README.md, "report" = trials/invite/reviews/pr7/report.txt, "obs" = trials/invite/observations.md, "finding" = findings/004-invite-link.md, "ledger" = findings/upstream.md. Tram = /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9. Copies = /home/user/judge/copies. Every point 1.1 to 7.6 has a row on the answers page (lines 53-91; 5.1 to 5.4 share line 84). Nothing outside /home/user/review/pr7-answers was changed, nothing was pushed, and `git status --short` in the clone is empty.
+
+A. ONE LINE PER POINT
+
+1.1 HOLDS. finding:105-114; trials/invite/second/README.md:9-14 (banner). Read: Tram internal/generate/seed/auth/app/controllers/password_resets.go.tmpl:47-53; copies/base/board/app/controllers/password_resets.go:43,55-60, sessions.go:51-53; copies/a/board/app/controllers/invites.go:66,129-134; copies/b/board/app/controllers/invitations.go:37-44. No other page repeats the false sentence.
+1.2 PARTLY. The corrected sentences are in finding:8-12 and 36-64, ledger:20, BASELINES.md:47 and NEXT.md:29-32 and match out/session-094, 095, 096 (30, 29, 28 error pages; "1 of 1 in 30" each; 404 in 0, 1, 2) and sessions 10, 32, 50 (30, 30, 29). What is wrong is the answer row itself, answers:54: it says the handoff and the front page "give the limit for the 120 pairs where it was at stake". NEXT.md:29-32 gives 90 pairs of 90 and no 120. README.md:28 gives no count and does not say what Tram's change protects.
+1.3 HOLDS. finding:3-5, 138-145; sessions 65, 66, 80, 92 (the "Apart from both verdicts" line of each).
+1.4 HOLDS. finding:116, 130, 142-145; no page outside the plans and the log's quotation says the report "is answered".
+1.5 HOLDS. finding:133; obs:572, 614-650; out/second/r4/twenty-times-*.txt (c-p1 20,20,20,12,20,0; c-p2 20,20,20,15,0,0; a-with-c-two-servers 12,20,20; a-with-d-tests 20,20,20,16,20; c-own and d-own all 0). See B12.
+1.6 HOLDS. finding:135-136, 147-150; obs:104-112, 752, 789.
+1.7 HOLDS. finding and obs:570; trials/invite/reports/earlier-cases.txt:32-33.
+1.8 HOLDS. finding:68-71; obs:118-119; Tram app/transaction.go:64-65.
+1.9 HOLDS. I ran `python3 -B trials/invite/waits.py` on the 24 files of trials/invite/out/second/waits-logs: exit 0, output equal to out/second/waits.txt once folder names are masked. My count of the 240 times: 147 in 3.2 to 3.8 ms, 61 in 1.1 to 1.3 ms, 32 under 0.04 ms, none outside.
+1.10 HOLDS. finding:226-231, 274-276; obs:275-278, 784-785. See B10.
+2.1 PARTLY. The finding, obs (five places), NEXT.md:33-36 and BASELINES.md:48 carry the mark, and LOG.md:1215-1218 corrects the false sentence. What is wrong: answers:63 says "The front page's row gives no verdict". README.md:28 says "Two maintainers who were each given that version and a user's report changed it, and it then told the person they were in each time it was measured", of both changed copies, with no clause on the Lead's reading and no word that the link was replaced after the change. BASELINES.md:48 gives the same outcome with the clause, and report:31 counted the then unmarked BASELINES sentence as the verdict given unmarked. Copy C's page carries the sentence the reading is about (copies/c/board/app/views/pages/invite.html:8). The row's only link is to the finding, whose first paragraph (finding:16-19) has the mark.
+2.2 HOLDS. obs:682-688; out/session-080-c-measure-answered.txt:53; out/a2-dev/session-010-c-measure-answered.txt.
+2.3 HOLDS. obs:19-25, 607-612, 827-832.
+2.4 HOLDS. obs:648-652; out/second/r4/twenty-times-d-p1.txt, d-p2.txt.
+2.5 HOLDS. obs:208-215; out/earlier/a-back.txt, b-back.txt, out/second/c-back.txt, d-back.txt (5 restored, 3 fresh each).
+3.1 HOLDS. ledger:27; trials/invite/reports/b-first.txt:42; trials/pins/observations.md:117-118.
+3.2 HOLDS. ledger:28 (withdrawn), ledger:86 (F12); `FormToken()` counted in the copies: base 13, A 20, B 13, C 21, D 22; a-first.patch adds 7, b-first.patch 0; copies/base/board/apptest/auth.go:23-27; Tram apptest/authtest/account.go:34-48, README.md:525, 780.
+3.3 HOLDS for what the row of answers claims (ledger:83; Tram app/http.go:316-317; second/reports/c.txt:48). The same row's next column is B5.
+3.4 PARTLY. The first-round case and Board's missing command are in ledger:84. What is wrong: ledger:84 says "Three maintainers of the invitation trial met it" and answers:71 says "each as its report gives it". Copy C's report lists no refused sign-in (trials/invite/second/reports/c.txt:33-36, 46-52), and the row itself says "Copy C's quotes no refused sign-in". finding:198-200 says "Two report that the seeded accounts ... could not sign in", and obs:151 and the F10 line of obs's second-round table name copies B and D only. reviews/pr7/fix-ledger.txt:88: "'Met it' for C rests on the Lead's count of three."
+3.5 HOLDS. ledger:82; a-first.txt:60, b-first.txt:34, c.txt:51, d.txt:30. See B15.
+3.6 HOLDS. ledger:85; obs:142-155; b-first.txt:40-48.
+3.7 HOLDS on the correcting agent's word (reviews/pr7/fix-ledger.txt:94-95). Not checked by me, see D.
+3.8 HOLDS, with 1.2.
+3.9 HOLDS. The rows changed in commits bb9ecf5, 70ef866, 61a39cd, 8e8b12e, before 8fc0326. See B14 for the link.
+4.1 HOLDS. Nothing to answer; report:62-67 is a dry run that passed.
+4.2 PARTLY. trials/invite/rebuild.md:62-63 clone and check out 8a0a057, and the working tree there holds no report, observations or finding. What is wrong: the clone is a whole clone. I ran the block as written into my scratch folder; in the folder it made, `git branch -a` lists remotes/origin/main, origin/trial/invite and origin/trial/invite-plan, and `git cat-file -e origin/trial/invite:trials/invite/reports/a-first.txt` exits 0, as it does for trials/invite/observations.md and findings/004-invite-link.md. After a merge origin/main will hold them too. So the folder that rebuild.md:79-82 says keeps them from a reviewer still holds them one `git show` away. The line it replaced had `--single-branch --branch main`. "Where the reviewers' clone stood" I could not check (D).
+4.3 HOLDS. rebuild.md:40-42, 84-86, 125-127, 132-142; LOG.md:1124-1130. See C for my run of the blocks and B13.
+4.4 HOLDS. NEXT.md:211, 220-223; b-first.txt:1 names the two commits only as "the feature" and "docs and wording".
+4.5 HOLDS. rebuild.md:12-17.
+4.6 HOLDS. BASELINES.md:47; session 5 has runs 1 to 5 only; sessions 32 and 35 print judge.py de80ffe4f9b4, session 50 prints 51b1344ad630.
+4.7 HOLDS. Nothing to answer.
+5.1 HOLDS. My own search is in C.
+5.2 HOLDS. The row does not say whether the session link in commit messages opens for others; report:86 left that unchecked and so did I.
+5.3 HOLDS.
+5.4 HOLDS. The saved files' machine paths that I saw lie under /home/user, /root/go, /opt and /tmp and carry no person's name.
+6 HOLDS. report:88-93 lists four commands, all exit 0. I ran the same four at 453891f: all exit 0 (C).
+7.1 HOLDS. README.md:28 says neither. The plan, trials/invite/README.md:11-13, still says "The save behind it has to read before it writes"; that page is marked as the plan as it stood before any attempt, and obs:446-448 says only one copy reads before it writes.
+7.2 HOLDS. LOG.md:1247-1259; NEXT.md:334-338; 468 + 44 = 512 against 353 by the cost tables; sessions 66 and 92 for the member's case.
+7.3 HOLDS, with 1.5.
+7.4 HOLDS. obs:135-140, 142-155.
+7.5 HOLDS. finding:20-21.
+7.6 HOLDS. finding:9-10.
+
+B. NEW PROBLEMS FROM THE ADDED LINES
+
+BLOCKS MERGE: none found.
+
+SHOULD FIX
+B1. ledger:84, "Three maintainers of the invitation trial met it". Evidence under 3.4. It contradicts finding:198-200.
+B2. README.md:28, the front page's sentence on copies C and D. Evidence under 2.1.
+B3. rebuild.md:62-63 and 79-82. Evidence under 4.2.
+B4. LOG.md:1244-1245, "No expectation was written down before the control ran." trials/invite/judge.py:271 gives the control an expected failure, an error page. out/session-094-b-control-obs2-setting-only.txt:8 prints "it is caught only if it fails by: an error page". reviews/pr7/control.txt:111 says "The brief predicted 29 or 30 error-page pairs of 30 based on the obs3 results." No expectation about the limit is written anywhere I read. LOG.md is append-only, so this needs a later entry.
+B5. ledger:83, second column: "Each wrote in the app's guide to migrate before starting the new build." For copies C and D that sentence is a context line of the guide they were handed (trials/invite/second/attempts/c.patch:19, d.patch:25); copy A's maintainer added it (trials/invite/attempts/a-first.patch:44). The corrected line of obs's second-round table says "Copy A's guide already said to migrate before starting the new build. Both added to it what the missing table does." The two pages disagree.
+B6. At 453891f no file holds the briefs of the four correcting agents or of the control's reviewer, nor the eight decisions that answers:30-31 says the Lead wrote down. The returns cite "D1" to "D8" and "text (b)" to "(i)" (reviews/pr7/fix-finding.txt:5-11). reviews/pr7/workflow.txt holds the three reviewers' briefs only. AGENTS.md:47 and :60 say what an agent was given and its brief belong with the trial. The kinds given at answers:31 and :40, LOG.md:1195-1198 and obs:325 rest on the Lead's word at this commit (reviews/pr7/fix-observations.txt:266). Seen while running the rebuild block: the remote branch now stands one commit later, e531c46 "Save the scripts that started the control, the fixes and the check of the answers", which adds control-workflow.txt, fix-workflow.txt and check-workflow.txt under reviews/pr7 and changes no .md file. In it fix-workflow.txt:39-47 has D1 to D8 and :147-150 two agents of each kind; control-workflow.txt:11 and :48 give the second kind, and :27 says "expected failure an error page". I did not read check-workflow.txt.
+
+NOTE
+B7. answers:54 lists two pages that do not say what it says they say. Evidence under 1.2.
+B8. answers:36-37, "corrected what those returns listed as still wrong". Every item listed as not fixed in fix-finding.txt and in fix-observations.txt (its PART 4, items 1 to 7) is corrected in the pages. Left as listed: fix-ledger.txt:88 (B1), fix-ledger.txt:109 (B15), fix-handoff.txt:57 (NEXT.md:103, the sentence on decisions D166 and D167, which the saved reading findings/upstream-tram-eac4f7b.txt:39-40 gives as two different subjects), fix-handoff.txt:58.
+B9. LOG.md:1204-1206, "The entry above this one said copy C's verdict ...". The entry above is LOG.md:1153, on the front page. The sentence is at LOG.md:1088-1089, in the entry at 1063. LOG.md:1215 names the right entry.
+B10. LOG.md:1117-1118, in the older entry, still says "five of six in the second" without "for at least one copy". The new entry lists three wrong sentences of that entry (LOG.md:1215-1226) and not this one.
+B11. ledger:26 and LOG.md:1283-1285 give the cause of the 87 error pages as "a database (that) the other process held". control.txt:104 and :110 say no database error is logged and "I could not see the cause of the 500s beyond the one-line log". The saved statement lines show the losing process's UPDATE followed by a rollback (control.txt:80-92). The 87 log lines I counted in out/control-logs name the route and nothing else.
+B12. obs:651-653 and finding:133 give the reason copy C's race test fails on copy A's code. out/second/r4/twenty-times-a-with-c-two-servers.txt:2-4 prints for it only "invites_two_servers_test.go:214: 3 of 10 joined before the link was replaced". My own run: copy A copied into my scratch, copy C's invites_two_servers_test.go laid over it, built with exit 0, `TestInviteReplacedWhilePeopleJoinKeepsItsCount` ten times: 7 failed, each with "invites_two_servers_test.go:229: ... got HTTP 404 for the replaced address, on the board: true"; the 3 that passed were runs where 0 of 10 joined. That agrees with the pages; the saved file does not show it.
+B13. rebuild.md:132-134 and obs:506-510, "with one line changed". reviews/pr7/rebuild.txt marks "MY CHANGE" three times (lines 6, 17, 52): the clone line, and TMPDIR, GOCACHE and GOPROXY=off exported before the export block and before the measurement.
+B14. answers:76 links findings/upstream-tram-eac4f7b-check.txt, which names rows U3, U4, U8, U9, U10 and I4. Rows U2, U5 and U6 are named only in findings/upstream-tram-f43e7fb-check.txt, which the answer does not link.
+B15. Not an added line: obs:153 says of copies A and B "Nothing. Both wrote it in the guide." and ledger:82 says "none changed anything for it". b-first.patch:43 adds the sentence on the refused `migrate`; in a-first.patch:49-52 it is a context line, already in the guide copy A was handed.
+B16. LOG.md:1311-1312, "an entry after this one says how they went". At 453891f the file ends at line 1317 and no entry follows.
+B17. LOG.md diff since 8fc0326: `git diff --numstat` gives 166 added and 0 removed, one hunk at the end. No line of LOG.md was changed or removed.
+
+C. COMMANDS
+
+From the clone root at 453891f:
+- `python3 bin/check-handoff`: exit 0. Last line: "PASS 37 pages, 45 cited commits in history, 21 registered outside revisions, Tram pin 7ecde694adb9".
+- `python3 -m unittest discover -s bin`: exit 0. "Ran 16 tests in 0.409s", last line "OK".
+- `python3 -B -m unittest trials.invite.test_judge`: exit 0. "Ran 93 tests in 0.022s", last line "OK".
+- Also `python3 -B -m unittest discover -s trials/pins`: exit 0, "Ran 5 tests", "OK".
+
+Step 4. `git diff 8fc0326 HEAD` adds 20,937 lines, 896 of them in .md files. Searched case-insensitively for about 45 names of AI products, models and vendors and for "co-authored", "generated with", "noreply", "no-reply", "LLM", "subagent". Hits in .md files: 0. Hits elsewhere: reviews/pr7/report.txt:84 and :86, the reviewer quoting its own search terms, and reviews/pr7/workflow.txt:23, the path of a browser binary. No AI product, model or vendor is named in any added line. workflow.txt has `model: '<second kind>'` at lines 102 and 105.
+
+The rebuild page's three blocks as they stand, which answers:5-7 and rebuild.md:142 say nobody had run. I ran them from the clone root with TMPDIR, GOCACHE and GOPROXY=off exported first so that nothing was written outside my folder, and with `judge` and `handoff` set inside /home/user/review/pr7-answers/scratch/rb.
+- Export block: exit 0. First line "Board 5ffaaf27... in /home/user/review/pr7-answers/scratch/rb/tmp/tmp.6ApO2ZQSx3. Add the request beside it."; "ok example.com/board/app/controllers 28.898s".
+- First reviewers' block, as written, network clone included: exit 0, printed nothing. HEAD of the clone 8a0a0578 "Merge pull request #5". Six brief files.
+- Second reviewers' block: exit 0, printed nothing. Sixteen brief files, ten of them added by this block.
+- `diff -r -x .git` of each of base, a, b, c, d against /home/user/judge/copies: exit 0, five times.
+- `diff -r` of judge.py, the six adapters, seed.go, test_judge.py, waits.py, controls and out against the clone: exit 0 each.
+- In the rebuilt clone: `python3 -B -m unittest trials.invite.test_judge` exit 0, "Ran 93 tests", "OK"; adapter_c, adapter_d, adapter_bp and waits import.
+- Not done there: no `.local/browser`, no session of judge.py.
+
+D. NOT CHECKED
+
+- The pull request's description, comments and hosted checks. I read nothing on the hosting site. The one network act was the clone inside the rebuild block; in that clone I listed branches, tested three paths per remote ref, read the one new commit's subject and file list, and read lines of control-workflow.txt and fix-workflow.txt.
+- Anything under /home/user/judge outside copies/. So: where the reviewers' clone stood (rebuild.md:79-80 rests on fix-handoff.txt:5), that the saved waits-logs and control-logs equal the originals, and the per-run files behind the twenty-times outputs.
+- Tram at any revision but the pin: row I5's sentence on the vision at ef08e5aa4c76, U11's "the message is unchanged", the rows of 3.9, decisions D166 and D167.
+- The reference app: the cost table's last column and "by the Lead's reading Fizzy's join does not use one" (finding:113).
+- What any maintainer in fact opened or ran. Only their own lists are saved.
+- Sessions 93 to 96 were read from saved output. I started no session of judge.py and no browser.
+- What the Lead says it ran or did: rebuild.md:40-45, 84-86, 125-128; "The Lead ran none"; "The Lead wrote every one of those pages alone" (LOG.md:1210-1211); "The Lead read every changed line" (answers:36).
+- The rebuild blocks without TMPDIR, GOCACHE and GOPROXY set, and the handoff's next-step block.
+- Whether the session link in commit messages opens for others.
+- check-workflow.txt at e531c46, and whether any page at e531c46 links the three new files.
+- Memory: no note existed, none was used, and nothing here comes from memory.
+
+Left in my folder: /home/user/review/pr7-answers/scratch (the diffs, my waits output, the copy of copy A with copy C's test and its ten race outputs under r4/, and rb/ with the rebuilt folders, the exported app and a Go build cache, 235 MB).
