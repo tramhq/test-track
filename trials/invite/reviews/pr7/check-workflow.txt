@@ -1,0 +1,100 @@
+The script that started the three agents who checked the answers to the review of pull request 7, 14 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent of the second kind, the name
+is replaced here by <second kind>, in 2 places. An agent with no model
+named is of the first kind, as the Lead is. The names of two folders of the
+Lead's session, which carry a product's name, are replaced by
+<two folders of the Lead's session>, in 1 place. Nothing else is changed.
+It was given the commit to check and the commit the first reviewers read. Their returns are check-answers.txt, check-rebuild.txt and check-numbers.txt.
+
+export const meta = {
+  name: 'pr7-check-answers',
+  description: 'Three agents who did not see the answers made check them: every point of the review, every number in the changed lines, and the rebuild page as it now stands',
+  phases: [
+    { title: 'Check', detail: 'blind check of the answers, check of numbers, a second follower of the rebuild page' },
+  ],
+}
+
+const HEAD = args.head
+const READ = args.read
+
+const SHARED = `Report facts and observations only: what you read, the commands you ran, what they printed, what you could not verify. Do not write an account of how you reasoned. Never name an AI product, model or vendor in what you write.
+
+You may read: your own clone, the four copies of Board the trial judged at /home/user/judge/copies/{base,a,b,c,d}/board (read-only), and Tram at the pinned revision at /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9 (read-only). Do not read anything under /home/user/work, /home/user/test-track, <two folders of the Lead's session>, and do not read any other agent's notes. Change nothing outside your own folder. Push nothing.`
+
+const ANSWERS = `You are a reviewer with no part in the work you are checking. A public repository, Test Track, builds one web application (Board) on a Go framework (Tram) and writes down what it finds. Its branch trial/invite is pull request 7. A blind review of that pull request returned a report with numbered points, 1.1 to 7.6. The team's Lead then changed the pages and wrote a page that claims to answer every point. Your job is to find where an answer does not hold.
+
+${SHARED}
+
+SET UP
+mkdir -p /home/user/review/pr7-answers && cd /home/user/review/pr7-answers && git clone -q --single-branch --branch trial/invite https://github.com/tramhq/test-track repo && cd repo && git checkout -q ${HEAD}
+Work in that clone. The review's report is trials/invite/reviews/pr7/report.txt. The page of answers is trials/invite/reviews/pr7/README.md. The reviewer read the branch at commit ${READ}; "git diff ${READ} HEAD" shows everything changed since.
+
+WHAT TO DO
+1. For each point of report.txt, 1.1 to 7.6, find its answer on the page of answers. An answer is a fix or a reason. For a fix: is the corrected sentence in the pages now, and is it true when you hold it against the saved output (trials/invite/out), the saved reports (trials/invite/reports, trials/invite/second/reports), the saved patches (trials/invite/attempts, trials/invite/second/attempts), the copies and Tram's source? Is the same false thing still said somewhere else in the repository's .md files? Search for it. For a reason: is the reason true, and is it enough? A point with no answer is a failure of the page.
+2. Read every line that "git diff ${READ} HEAD -- '*.md'" adds. Report any added sentence that is false, that says more than the saved output shows, that states as observed what rests only on someone's word, or that contradicts another page. LOG.md is append-only: report any line of it that was changed or removed rather than added.
+3. Run, from the clone's root, and report each exit status and last line: python3 bin/check-handoff ; python3 -m unittest discover -s bin ; python3 -B -m unittest trials.invite.test_judge
+4. The pages must not name any AI product, model or vendor (they say "an AI coding agent", "first kind", "second kind"). Search the added lines and report any hit.
+
+WHAT TO RETURN (plain text)
+A. One line per point 1.1 to 7.6: the number; HOLDS, DOES NOT HOLD, PARTLY or NO ANSWER; and for anything but HOLDS, what is wrong, with path:line for the page and for the evidence.
+B. New problems from step 2, each marked BLOCKS MERGE (a false statement a reader would act on), SHOULD FIX or NOTE, with path:line and the evidence.
+C. The three commands of step 3 with exit status and last line, and the result of step 4.
+D. What you could not check.`
+
+const NUMBERS = `You are a checker of numbers with no part in the work you are checking. A public repository, Test Track, builds one web application (Board) on a Go framework (Tram) and writes down what it finds. Its branch trial/invite is pull request 7. After a review, the pages were corrected. Your job is to hold every number in the corrected lines against the saved output, and to find any that does not hold.
+
+${SHARED}
+
+SET UP
+mkdir -p /home/user/review/pr7-numbers-2 && cd /home/user/review/pr7-numbers-2 && git clone -q --single-branch --branch trial/invite https://github.com/tramhq/test-track repo && cd repo && git checkout -q ${HEAD}
+Work in that clone. An earlier checker's return is trials/invite/reviews/pr7/numbers.txt; it read the branch at ${READ}.
+
+WHAT TO DO
+1. List every line that "git diff ${READ} HEAD -- '*.md'" adds and that holds a number, a count, a session number, a quoted message or a quoted sentence of an application. For each, find the saved file that should bear it out and say whether it does: trials/invite/out/ledger.tsv and the session files beside it (sessions 93 to 96 are new), trials/invite/out/second (the waits and the tests of R4), the reports under trials/invite/reports and trials/invite/second/reports, the returns under trials/invite/reviews/pr7 (control.txt and rebuild.txt among them), the patches under trials/invite/attempts and trials/invite/second/attempts, the copies and Tram's source.
+2. Count again yourself, and give your method: (a) the lines each of the four patches adds to app code, to tests and to generated files, counting a generated file as generated wherever it lies (a file is generated if its first lines say so); compare with the cost tables in findings/004-invite-link.md and trials/invite/observations.md. (b) How many times the tests of each copy and of Board as handed over call FormToken(). (c) The rows and the sessions of trials/invite/out/ledger.tsv, against every place the pages give those counts. (d) For sessions 94, 95 and 96: pairs, crossed pairs, pairs with an error page, pairs where the limit broke, and what the one who did not join was shown, against every place the pages give them.
+3. Go through numbers.txt. For each entry it marked DOES NOT HOLD, Partly or CANNOT BE CHECKED: is the sentence now corrected, or does it now say whose word it rests on? Quote the sentence as it now stands.
+4. Run from the clone's root and report exit status and last line: python3 -B -m unittest trials.invite.test_judge
+
+WHAT TO RETURN (plain text)
+A. A table: the sentence or number, path:line; HOLDS, DOES NOT HOLD or CANNOT BE CHECKED; the evidence as path:line or as the command you ran and what it printed. List every DOES NOT HOLD first.
+B. Your own counts from step 2 with the method.
+C. Step 3, entry by entry.
+D. What you could not check.`
+
+const REBUILD = `You are following a page of instructions to see whether it works as written. A public repository, Test Track, ran a trial whose reviewers worked in folders outside the repository. One page, trials/invite/rebuild.md, says how to build those folders again from what the repository saves. An earlier agent followed it and found files missing; the page was corrected. Nobody has run it as it now stands. You are the first.
+
+${SHARED}
+(For you, "your own folder" is /home/user/review/pr7-rebuild-2 and everything you make under it.)
+
+SET UP
+mkdir -p /home/user/review/pr7-rebuild-2 && cd /home/user/review/pr7-rebuild-2 && git clone -q --single-branch --branch trial/invite https://github.com/tramhq/test-track repo && cd repo && git checkout -q ${HEAD}
+Before any Go command: unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL. Use a GOCACHE and TMPDIR of your own under /home/user/review/pr7-rebuild-2 if the page does not say otherwise. The network is open for git clone from github.com; Go modules are already in the module cache.
+
+WHAT TO DO
+1. Read trials/invite/rebuild.md from top to bottom. Then run its blocks exactly as written, in order, from the clone's root, with the variables it asks for set as it says (use /home/user/review/pr7-rebuild-2/judge for the reviewers' folder). Change no line of a block. If a block fails, give the command, the message and the exit status, then make the smallest change that lets you go on, say exactly what you changed, and go on.
+2. Compare what the blocks built with what the reviewers judged: diff -r each of base, a, b, c, d under your folder against /home/user/judge/copies/<name>/board. Report each as identical or list what differs.
+3. Is the reviewers' clone that the page builds at the commit the page names? Does it hold any of: trials/invite/reports, trials/invite/second/reports, trials/invite/observations.md, findings/004-invite-link.md? (The page says a reviewer must not find those in it.) List what trials/invite holds in that clone.
+4. In the reviewers' clone the page built, run the program's unit tests as the page or the finding says (python3 -B -m unittest trials.invite.test_judge) and report the result line.
+5. Make one measurement again. The page says the program needs a Python with Playwright at .local/browser in the reviewers' clone. Do not build one: link the existing one with   ln -s /home/user/judge/repo/.local <the reviewers' clone>/.local   and say that you did. Then find, in trials/invite/second/reports/judge-a2-commands.txt of YOUR clone, the command that made the measurement of session 92 on copy D, and run it from the reviewers' clone with its paths changed to your folder (copy D under your judge folder, a scratch folder of your own). Set the environment that file sets. Before you start it,   pgrep -fc "trials\\."   must print 0; run it once, alone, and start nothing heavy while it runs. Then compare the file it writes with trials/invite/out/session-092-d-measure-answered.txt line by line, after replacing paths, ports, invite codes, times and session numbers. Report the result lines of both and every line that still differs.
+6. Read the page once more as someone with no memory of the project. List every sentence that is false, that you could not follow, or that describes a block otherwise than the block now does.
+
+WHAT TO RETURN (plain text)
+A. Each block: ran as written or not, exit status, what it printed last, and any change you had to make.
+B. Steps 2, 3 and 4.
+C. Step 5: the command as you ran it, its exit status, the session number it took, the file it wrote, the comparison.
+D. Step 6.
+E. What you left on the machine, and what you could not check.`
+
+phase('Check')
+const jobs = [
+  { key: 'answers', prompt: ANSWERS, model: undefined },
+  { key: 'rebuild', prompt: REBUILD, model: '<second kind>' },
+  { key: 'numbers', prompt: NUMBERS, model: '<second kind>' },
+]
+const results = await parallel(jobs.map(j => () => {
+  const opts = { label: `check:${j.key}`, phase: 'Check' }
+  if (j.model) opts.model = j.model
+  return agent(j.prompt, opts).then(r => ({ key: j.key, result: r }), e => ({ key: j.key, error: String(e && e.message || e) }))
+}))
+return { results }
