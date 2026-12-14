@@ -154,6 +154,11 @@ review](trials/invite/reviews/pr7/README.md) says where the answers
 stand. Everything the trial's agents worked in was outside this
 repository. [One page](trials/invite/rebuild.md) makes it again.
 
+**`board/invite` is the next branch and may have begun.** [Next step](#next-step)
+says what it is for and how it starts. If that branch is on the
+remote when you arrive, it is that work: read its commits, and its
+pull request if it has one, before you do anything to it.
+
 **`plan/next-trials` merged as pull request 5 on 14 December 2026.**
 It held the plans for the next two trials, written before either
 exists: [invite people with a link](trials/invite/README.md) and
