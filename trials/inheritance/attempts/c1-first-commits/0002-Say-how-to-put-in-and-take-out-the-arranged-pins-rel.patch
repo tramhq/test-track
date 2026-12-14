@@ -1,0 +1,138 @@
+From a90866d3c0ef1c5b9c089bbd1051028db387757c Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 23:09:15 +0000
+Subject: [PATCH 2/2] Say how to put in and take out the arranged pins release
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016iL16aPuWCzyULpnG3zvG2
+---
+ README.md | 81 ++++++++++++++++++++++++++++++++++++++++++++++++-------
+ 1 file changed, 71 insertions(+), 10 deletions(-)
+
+diff --git a/README.md b/README.md
+index 1f7337c..4e44846 100644
+--- a/README.md
++++ b/README.md
+@@ -4,8 +4,11 @@ A small Rails app for personal pins on cards.
+ 
+ People sign in with an email address and a password. Each person belongs to
+ boards; some members are managers. Cards sit on one board. A person can open
+-any card on a board they belong to, pin it, and find it again on **My pins**,
+-newest first. My pins shows only cards the person can still open: if a card
++any card on a board they belong to, pin it, and find it again on **My pins**.
++A new pin goes first. Each person can put their own pins in the order they
++want with Top, Up and Down on My pins; the order is kept on the server, so it
++is the same after signing in again and on every device, and it is each
++person's own. My pins shows only cards the person can still open: if a card
+ moves to a board they are not on, or they are removed from its board, the card
+ drops out of the list. The pin itself is kept, so it shows again if access
+ comes back. One person's pins never change another person's list.
+@@ -22,17 +25,23 @@ There is no sign-up screen. Accounts come from the seed or the console.
+ | `/session/new` | Sign in. |
+ | `/` and `/cards` | The cards you can open, by board. Managers also see the board's members, with a Remove button for each member who is not a manager. |
+ | `/cards/:id` | One card. Pin or Unpin. Managers see "Move to" with the other boards they manage. |
+-| `/pins` | My pins, newest first. Each has an Unpin button. |
++| `/pins` | My pins, in the person's own order. Each has Top, Up, Down (where they apply) and Unpin buttons. |
+ 
+ ## Code map
+ 
+-- `app/models/user.rb`: `visible_cards` (cards on the person's boards) and
+-  `visible_pins` (the My pins query).
++- `app/models/user.rb`: `visible_cards` (cards on the person's boards),
++  `visible_pins` (the My pins query), `pin!` (a new pin goes first) and
++  `move_pin!` (Top, Up, Down).
++- `app/models/pin.rb`: `Pin.arranged`, the order of My pins: `pins.position`
++  ascending; pins with no position (made by the previous release) come first,
++  newest first.
+ - `app/controllers/cards/pins_controller.rb`: pin and unpin.
++- `app/controllers/pins/moves_controller.rb`: Top, Up and Down on My pins.
+ - `app/controllers/cards/moves_controller.rb`: a manager's move.
+ - `app/controllers/boards/memberships_controller.rb`: a manager's removal of a member.
+ - Tables: `users`, `sessions`, `boards`, `memberships` (with `manager`),
+-  `cards`, `pins` (one per person and card).
++  `cards`, `pins` (one per person and card, with `position` for the person's
++  order).
+ 
+ ## Set up with invented data
+ 
+@@ -71,7 +80,8 @@ and one private window, or two different browsers.
+    Pin. Open Kitchen's "Bread" and press Pin. My pins shows Bread, then Seeds.
+ 2. Window 2: sign in as `ada@example.test`. Pin "Seeds" too. My pins shows Seeds.
+ 3. Window 2: on My pins press Unpin on Seeds. Window 1's My pins still shows it.
+-4. Window 1: sign out and sign in again. Both pins are still there.
++4. Window 1: on My pins press Up on Seeds. My pins shows Seeds, then Bread.
++   Sign out and sign in again: both pins are still there, in that order.
+ 5. Sign window 2 in as `cleo@example.test` (a manager). Open "Seeds" and move
+    it to Kitchen. Ada can no longer open it. Bruno still sees it (he is on
+    Kitchen).
+@@ -86,7 +96,8 @@ bin/rails test
+ 
+ The tests use fixtures in `test/fixtures` (Mira, Jules and Lee at
+ example.test, password `password`). They cover the My pins query, pin and
+-unpin, two people in separate sessions, signing in again, moves and removals.
++unpin, arranging My pins, two people in separate sessions, signing in again,
++moves and removals.
+ 
+ ## Run in production: one process, one SQLite file
+ 
+@@ -126,5 +137,55 @@ In this order, with the same environment variables as above:
+ 6. `bin/rails db:migrate`
+ 7. Start the server again: `bin/rails server -b 127.0.0.1 -p 3000`.
+ 
+-Every migration can be taken back with `bin/rails db:rollback` if a release
+-has to be undone; restore the backup if data was lost.
++Keep `SECRET_KEY_BASE` the same, so people stay signed in and pages they
++already have open keep working. While the server is stopped, people get an
++error from the proxy instead of a page, so nothing they press is taken
++silently.
++
++## Release: arranged pins (migration 20261215090000)
++
++This release adds `pins.position`. The migration gives every existing pin the
++place it has today, newest first, per person, so everybody's My pins looks the
++same as before until they arrange it. The column may be empty: pins made by
++the previous release have no position and show first, newest first.
++
++### Put it in
++
++Follow "Put in a new version" above. Step 6 prints
++`AddPositionToPins: migrated`. Then check, for example with a seeded account:
++My pins shows the same pins in the same order as before, with Top, Up and Down
++buttons.
++
++### Take it out again
++
++Do **not** run `bin/rails db:rollback` for this release: it drops
++`pins.position` and everybody loses the order they set. The previous release
++works on the migrated database as it is.
++
++1. Back up the SQLite file.
++2. Get the previous release's code (for example `git checkout <previous
++   commit>`, or unpack the previous release in place).
++3. `bundle install`
++4. `bin/rails assets:precompile`
++5. Stop the running server.
++6. Do not migrate.
++7. Start the server again.
++
++With the previous release, My pins is newest first again and has no Top, Up
++or Down; pin and unpin work as before. Someone who still has a page from the
++new release open and presses Top, Up or Down gets the "page you were looking
++for doesn't exist" error page and the pin is not moved; reloading My pins
++shows the previous release's page.
++
++`bin/rails db:migrate:status` on the previous release lists
++`20261215090000 ********** NO FILE **********`. That is expected.
++
++### Put it back in
++
++Follow "Put in a new version" again. Step 6 does nothing, because the column
++is already there. People find the order they had set; pins they made while the
++previous release ran come first, newest first, and pins they unpinned are
++gone.
++
++If a backup has to be restored, restore the one taken just before the step
++that failed; a restore loses whatever people did after it was taken.
+-- 
+2.43.0
+

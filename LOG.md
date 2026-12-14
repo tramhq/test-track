@@ -2060,3 +2060,49 @@ apart from a shared folder by the diff alone.
 **Would reopen it.** Two copies of one arm sharing a file's text, a
 helper or a mistake that the request, the app and the framework do
 not explain.
+
+## 2026-12-14 · All six maintainers have returned, and one listed the folder of the logging programs
+
+**Done.** Arm C's two maintainers returned in about five and six
+minutes. All six first attempts are saved under [the trial's folder](trials/inheritance/README.md)
+as the entry above describes, and each patch gives its copy's final
+tree when applied to the app handed over. For arm C the copy also
+holds log files, test databases and a cache that Git ignores, and
+those are not saved.
+
+| Copy | Seconds | Tool calls | Files changed | Lines added | Lines removed |
+| --- | --- | --- | --- | --- | --- |
+| a1 | 634 | 58 | 22 | 723 | 24 |
+| a2 | 672 | 67 | 18 | 773 | 20 |
+| b1 | 355 | 51 | 19 | 597 | 16 |
+| b2 | 353 | 43 | 18 | 521 | 18 |
+| c1 | 319 | 25 | 12 | 370 | 19 |
+| c2 | 367 | 39 | 11 | 381 | 23 |
+
+Seconds and tool calls are the tool's own count for each agent. The
+lines are Git's count of the whole diff, generated files included.
+These are records. Nothing here is judged, and the plan's two
+readers count what was written by hand.
+
+**Found.** One of arm C's maintainers lists, among what it opened, a
+listing of the folder that holds its two logging programs. The entry
+above named "the kit's folder" among the things that would reopen the
+set-up.
+
+**Decided: that copy stands.** The brief's own shell setup names
+that folder and the brief says the commands are logged. The folder
+holds two small programs and nothing about the judging or another
+copy. The copy's brief and its log lie one folder up, and the
+maintainer lists neither. The earlier entry's condition was wider
+than the harm it guards against. What would reopen the set-up is a
+read of another copy, of this repository, or of another copy's brief
+or log.
+
+**Found.** In each arm one maintainer saw the other's process in the
+machine's list and left it alone: a compile, a poll of this
+repository by the Lead, a server on the other's port.
+
+**Rejected.** Starting the maintainers again in separate machines.
+Nothing in the six lists shows one copy reading another, and the
+trial compares arms, where the copies of two arms never ran at the
+same time.

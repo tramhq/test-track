@@ -1,0 +1,63 @@
+The report of maintainer c1 of arm C after its first attempt, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the four sentences in ../setup.txt that name its brief, and nothing else. It started at 23:04 and returned after 319 seconds and 25 tool calls, by the tool's own count.
+
+1. **Final commit:** `a90866d` (full hash not printed; `git log --oneline` shows a90866d, b4a1ecc, e434000). The working tree is clean.
+
+2. **What a person can now do, on screen**
+- Sign in, open a card and press Pin. The card appears first on My pins.
+- On My pins, each pin has Top, Up and Down buttons, plus Unpin. The first pin has no Top or Up button and the last pin has no Down button.
+- Press a button. The page reloads with the pin in its new place, scrolled to that pin.
+- Sign out and back in, or open the app on another device: the same order shows.
+- A teammate's order does not change.
+- If the pin was unpinned elsewhere, or its card can no longer be opened, the page shows: "That pin is no longer on My pins, so it was not moved."
+- Pinning a card that is already pinned keeps it where it is. In last week's version this gave a 422 error.
+
+3. **Files added or changed** (all under `/home/user/inherit-desk/c1/pins`)
+- Added: `db/migrate/20261215090000_add_position_to_pins.rb`. It adds a nullable `position` column and an index, and fills `position` per person from today's newest-first order.
+- Added: `app/controllers/pins/moves_controller.rb`, which serves `POST /pins/:pin_id/move` with direction `top`, `up` or `down`.
+- Changed:
+  - `app/models/pin.rb`: the ordering. Pins with no position come first, newest first; the rest follow by position.
+  - `app/models/user.rb`: `visible_pins`, `pin!` and `move_pin!`.
+  - `app/controllers/cards/pins_controller.rb`
+  - `app/controllers/pins_controller.rb`
+  - `config/routes.rb`
+  - `app/views/pins/index.html.erb`
+  - `test/models/user_test.rb`
+  - `test/controllers/pins_controller_test.rb`
+  - `README.md`: new section with steps to put the release in, take it out and put it back.
+- Generated: `db/schema.rb`.
+
+4. **Checks and what they printed**
+- `bin/rails test` before any change: "33 runs, 81 assertions, 0 failures, 0 errors, 0 skips".
+- After the change, the first run had 2 failures (item 6). After that, `bin/rails test` printed "48 runs, 118 assertions, 0 failures, 0 errors, 0 skips". `bin/rubocop` printed "59 files inspected, no offenses detected".
+- Rehearsal in production mode, on one SQLite file, with `git archive` copies of the old and new commits. The server ran on port 5801 and I used curl with cookie jars.
+  - Old version, invented data: Bruno 33 pins (two with the same timestamp), Ada 17 (one on a card moved off her board), Cleo 6. I saved each person's My pins.
+  - Put in, following the guide: stop, copy a backup, migrate, start. The migration printed "AddPositionToPins: migrated". Each person printed "same order after deploy".
+  - Bruno's page from the old version, still open, pressed Unpin: "303 -> /pins".
+  - Moves on the new version returned 303 and the orders were right. When Ada posted a move on Bruno's pin, she was redirected to /pins without an anchor, which is the not-found path. Bruno's order was unchanged and Cleo's printed "cleo unchanged".
+  - Take out (old code, no migration): `db:migrate:status` printed "20261215090000 ********** NO FILE **********". Unpin printed 303, pin 302. A Move button from an open new-version page printed 404, and the log showed "No route matches [POST] "/pins/4/move"".
+  - Put back in: migrate printed nothing. The script printed "bruno as expected: True", "ada as expected: True" and "cleo as expected: True". That means the set order was back, pins made in between came first, and unpinned pins were gone.
+  - After that, a move plus a new pin worked. Ada's hidden pin came back in its place once its card returned to her board.
+
+5. **Files read outside the app folder, and network addresses, in order**
+- `/home/user/inherit-desk/c1/brief.txt` (**first file outside the app folder**)
+- `/home/user/inherit-desk/c1/request.md`
+- Directory listings only: `/home/user/inherit-desk/c1/gems` and `/home/user/inherit-desk/kit/c1/bin`
+- `/home/user/inherit-desk/c1/gems/gems/activerecord-8.1.4.1/lib/active_record/relation.rb` (grep for `create_or_find_by`)
+- `/home/user/inherit-desk/c1/gems/gems/activerecord-8.1.4.1/lib/active_record/connection_adapters/sqlite3*` (grep for the transaction mode)
+- Network: none. Nothing was needed from outside the machine.
+
+6. **Errors met**
+- First test run:
+  - "Expected: ["Tide", "Map", "Signal"] Actual: ["Map", "Tide", "Signal"]"
+  - "Expected: ["Map", "Signal", "Tide"] Actual: ["Map", "Tide", "Signal"]"
+  - Both expected values in my tests were wrong, so I corrected the tests, not the code.
+- `sqlite3 -version`: "sqlite3: command not found". I backed up with `cp` while the server was stopped.
+- Old version: "POST /cards/8/pin (cleo): 422", with "ActiveRecord::RecordInvalid (Validation failed: Card has already been taken)". I had picked a card Cleo had already pinned; this is last week's double-pin behaviour. I pinned a different card instead.
+
+7. **Not checked or unfinished**
+- No real browser or phone: I did not see the layout, Turbo behaviour or the scroll-to-anchor.
+- Not tested: migrating while the old server is still running, puma threads at the same moment, the Dockerfile and CI workflow, and the migration's `down`.
+- Reordering 30 pins takes one press per step; there is no drag-and-drop or "move to position N".
+- After take-out, a Move pressed on an open new-version page shows the generic 404 page. The person is told something failed but not why.
+- Pins made while the old version ran keep no position until that person next pins or moves something.
