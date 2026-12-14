@@ -1,0 +1,34 @@
+--- a/app/controllers/invitations.go
++++ b/app/controllers/invitations.go
+@@ -89,13 +89,8 @@
+ 		return ctx.TextStatus(http.StatusBadRequest, "Submit one invite link.")
+ 	}
+ 	token := form.Get("token")
+-	var board models.Board
+-	var status models.InviteStatus
+-	err = ctx.Transaction(func(tx *app.Tx) error {
+-		var err error
+-		board, status, err = models.JoinWithInvite(tx, session.ID, session.Email, token)
+-		return err
+-	})
++	// Control: no transaction. Each statement of the join is saved by itself.
++	board, status, err := models.JoinWithInvite(ctx, session.ID, session.Email, token)
+ 	if err != nil {
+ 		return err
+ 	}
+--- a/app/models/invitations.go
++++ b/app/models/invitations.go
+@@ -104,11 +104,11 @@
+ 	if err != nil || status != InviteOpen {
+ 		return board, status, err
+ 	}
+-	// Recheck the limit and the token in the write itself.
++	// Control: the places were counted by the read above. The write does not look again.
+ 	var boardID int64
+ 	err = ctx.DB().QueryRowContext(ctx, `
+ 		UPDATE invitations SET joins = joins + 1
+-		WHERE token = $1 AND board_id = $2 AND joins < max_joins
++		WHERE token = $1 AND board_id = $2
+ 		RETURNING board_id`, token, board.ID).Scan(&boardID)
+ 	if errors.Is(err, sql.ErrNoRows) {
+ 		return Board{}, InviteUnusable, nil

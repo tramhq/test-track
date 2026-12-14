@@ -1,0 +1,51 @@
+--- a/app/controllers/invites.go
++++ b/app/controllers/invites.go
+@@ -107,12 +107,8 @@
+ 	if !models.ValidInviteToken(token) {
+ 		return inviteClosed(ctx, session)
+ 	}
+-	joined := false
+-	err = ctx.Transaction(func(tx *app.Tx) error {
+-		var err error
+-		joined, err = models.JoinBoard(tx, token, session.ID, session.Email)
+-		return err
+-	})
++	// Control: no transaction. Each statement of the join is saved by itself.
++	joined, err := models.JoinBoard(ctx, token, session.ID, session.Email)
+ 	if err != nil {
+ 		return err
+ 	}
+--- a/app/models/invites.go
++++ b/app/models/invites.go
+@@ -144,23 +144,27 @@
+ // while joined is below seats, and no other save can run between its check
+ // and its count. Reading the count first and saving afterwards would let
+ // two server processes both see the last free place.
+-func JoinBoard(tx *app.Tx, token, accountID, displayName string) (bool, error) {
++func JoinBoard(tx db.Context, token, accountID, displayName string) (bool, error) {
+ 	if err := db.ValidateText(token, accountID, displayName); err != nil {
+ 		return false, err
+ 	}
+ 	var invite Invite
++	// Control: count the places in one statement and save in the next ones.
+ 	err := tx.DB().QueryRowContext(tx, `
+-		UPDATE invites SET joined = joined + 1
++		SELECT id, board_id FROM invites
+ 		WHERE token = $1 AND joined < seats
+ 		  AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = invites.board_id AND m.account_id = $2)
+-		  AND NOT EXISTS (SELECT 1 FROM invite_joins j WHERE j.invite_id = invites.id AND j.account_id = $2)
+-		RETURNING id, board_id`, token, accountID).Scan(&invite.ID, &invite.BoardID)
++		  AND NOT EXISTS (SELECT 1 FROM invite_joins j WHERE j.invite_id = invites.id AND j.account_id = $2)`,
++		token, accountID).Scan(&invite.ID, &invite.BoardID)
+ 	if errors.Is(err, sql.ErrNoRows) {
+ 		return false, nil
+ 	}
+ 	if err != nil {
+ 		return false, err
+ 	}
++	if _, err := tx.DB().ExecContext(tx, `UPDATE invites SET joined = joined + 1 WHERE id = $1`, invite.ID); err != nil {
++		return false, err
++	}
+ 	// A failure below rolls the count back with the rest.
+ 	if _, err := tx.DB().ExecContext(tx,
+ 		`INSERT INTO invite_joins (invite_id, account_id) VALUES ($1, $2)`, invite.ID, accountID); err != nil {

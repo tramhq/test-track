@@ -1,0 +1,13 @@
+Only in ./app/models: invite_suffix.go
+diff -ru /home/user/judge/copies/a/board/app/models/invites.go ./app/models/invites.go
+--- /home/user/judge/copies/a/board/app/models/invites.go	2026-12-14 09:20:41.000000000 +0000
++++ ./app/models/invites.go	2026-12-14 10:54:57.512000975 +0000
+@@ -71,7 +71,7 @@
+ 		return "", err
+ 	}
+ 	const manages = `EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)`
+-	token := rand.Text()
++	token := rand.Text() + boardSuffix(boardID)
+ 	var id int64
+ 	var err error
+ 	if replaces == "" {

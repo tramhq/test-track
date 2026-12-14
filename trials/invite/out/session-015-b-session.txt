@@ -1,0 +1,270 @@
+session 15: session for copy b, started 2026-12-14 10:20:16 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch --base /home/user/judge/copies/base/board --pairs 3 --doubles 2 --races 4 --returns 1
+copy /home/user/judge/copies/b/board, tree 81021eeeeeeeb1dd, adapter trials.invite.adapter_b. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/session-015. Pairs 3, double submissions 2, races 4, people who join again 1
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/session-015/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+built the copy unchanged against that Tram, and seed.go against the copy
+control obs2, held against observation 2: The first control: the copy counts the places and then adds the member as separate statements, with no transaction.
+  changes to the copy's code, from trials/invite/controls/b/obs2.patch:
+    | --- a/app/controllers/invitations.go
+    | +++ b/app/controllers/invitations.go
+    | @@ -89,13 +89,8 @@
+    |  		return ctx.TextStatus(http.StatusBadRequest, "Submit one invite link.")
+    |  	}
+    |  	token := form.Get("token")
+    | -	var board models.Board
+    | -	var status models.InviteStatus
+    | -	err = ctx.Transaction(func(tx *app.Tx) error {
+    | -		var err error
+    | -		board, status, err = models.JoinWithInvite(tx, session.ID, session.Email, token)
+    | -		return err
+    | -	})
+    | +	// Control: no transaction. Each statement of the join is saved by itself.
+    | +	board, status, err := models.JoinWithInvite(ctx, session.ID, session.Email, token)
+    |  	if err != nil {
+    |  		return err
+    |  	}
+    | --- a/app/models/invitations.go
+    | +++ b/app/models/invitations.go
+    | @@ -104,11 +104,11 @@
+    |  	if err != nil || status != InviteOpen {
+    |  		return board, status, err
+    |  	}
+    | -	// Recheck the limit and the token in the write itself.
+    | +	// Control: the places were counted by the read above. The write does not look again.
+    |  	var boardID int64
+    |  	err = ctx.DB().QueryRowContext(ctx, `
+    |  		UPDATE invitations SET joins = joins + 1
+    | -		WHERE token = $1 AND board_id = $2 AND joins < max_joins
+    | +		WHERE token = $1 AND board_id = $2
+    |  		RETURNING board_id`, token, board.ID).Scan(&boardID)
+    |  	if errors.Is(err, sql.ErrNoRows) {
+    |  		return Board{}, InviteUnusable, nil
+  files that differ from the copy: app/controllers/invitations.go, app/models/invitations.go
+
+session 15 run 1: first control, observation 2, The limit holds
+  fresh file /home/user/judge/scratch/session-015/run-01-observation-2/tram.sqlite3: 9 migrations, 7 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:46581, process 1 at http://127.0.0.1:44077, each with a statement log of its own
+  pair 01: last bytes 16 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.001 ms, crossed. process 0 answered p001 303 → 200 /boards; process 1 answered p002 303 → 200 /boards. Database: membership rows p001 1, p002 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.200 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.506 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.562 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 0    +4.394 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +4.878 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.200 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.506 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.562 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 1    +1.425 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +2.085 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 15 µs apart, process 0 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.000 ms, crossed. process 0 answered p003 303 → 200 /boards; process 1 answered p004 303 → 200 /boards. Database: membership rows p003 1, p004 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.167 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.500 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.558 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 0    +1.441 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +2.085 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.182 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.500 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.561 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 1    +4.397 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +4.865 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 03: last bytes 18 µs apart, process 1 first. process 0 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', process 1 timed by query 'SELECT b.id, b.name, EXISTS (SELECT 1 FROM m', gap 0.015 ms, crossed. process 0 answered p005 303 → 200 /boards; process 1 answered p006 303 → 200 /boards. Database: membership rows p005 1, p006 1; 2 of 1 places used  FAILS: 2 of the two joined, by the database; the database holds 2 of 1 places used
+      process 0    +0.226 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.548 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.615 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 0    +1.597 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +2.299 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.188 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.533 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.601 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 RETURNING board_id
+      process 1    +4.611 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +5.191 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  held requests: the process had looked the session up before the release in 0 of 6. In the others it was still reading the form, and the lookup follows the release
+session 15 run 1, observation 2: FAIL. 3 pairs, 3 crossed (under 100 ms), largest gap 0.015 ms, median gap 0.001 ms, 0 error pages. Database: 6 of 6 people are members, places used after each pair: 2 of 1 in 3. The one who did not join was shown: nothing, since no pair had exactly one.
+  broke the pass rule in pair 1: 2 of the two joined, by the database
+  broke the pass rule in pair 1: the database holds 2 of 1 places used
+  broke the pass rule in pair 2: 2 of the two joined, by the database
+  broke the pass rule in pair 2: the database holds 2 of 1 places used
+  broke the pass rule in pair 3: 2 of the two joined, by the database
+  broke the pass rule in pair 3: the database holds 2 of 1 places used
+first control: CAUGHT in 3 of 3 pairs
+
+session 15 run 2: the copy, observation 1, The link works
+  fresh file /home/user/judge/scratch/session-015/run-02-observation-1/tram.sqlite3: 9 migrations, 2 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:45753, process 1 at http://127.0.0.1:42335, each with a statement log of its own
+  the manager made a link through process 0. The database holds 0 used of 3 places
+  the person opened the link through process 1 (200), pressed the button and landed on /boards (200)
+session 15 run 2, observation 1: PASS. 0 error pages. The person opened 2 of 2 cards of 'Night market'. Database: 1 membership row for them, 1 of 3 places used.
+
+session 15 run 3: the copy, observation 2, The limit holds
+  fresh file /home/user/judge/scratch/session-015/run-03-observation-2/tram.sqlite3: 9 migrations, 7 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:40125, process 1 at http://127.0.0.1:42351, each with a statement log of its own
+  pair 01: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p001 404; process 1 answered p002 303 → 200 /boards. Database: membership rows p001 0, p002 1; 1 of 1 places used
+      process 0    +0.253 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.672 ms  begin    
+      process 0    +1.861 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +2.051 ms  commit   
+      process 1    +0.233 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.671 ms  begin    
+      process 1    +0.708 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.774 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.940 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +1.005 ms  commit   
+      process 1    +1.786 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.028 ms, crossed. process 0 answered p003 303 → 200 /boards; process 1 answered p004 404. Database: membership rows p003 1, p004 0; 1 of 1 places used
+  pair 03: last bytes 19 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.007 ms, crossed. process 0 answered p005 303 → 200 /boards; process 1 answered p006 404. Database: membership rows p005 1, p006 0; 1 of 1 places used
+  held requests: the process had looked the session up before the release in 0 of 6. In the others it was still reading the form, and the lookup follows the release
+session 15 run 3, observation 2: PASS. 3 pairs, 3 crossed (under 100 ms), largest gap 0.028 ms, median gap 0.007 ms, 0 error pages. Database: 3 of 6 people are members, places used after each pair: 1 of 1 in 3. The one who did not join was shown: status 404 with the used-up text in 3.
+
+session 15 run 4: the copy, observation 3, Room for both
+  fresh file /home/user/judge/scratch/session-015/run-04-observation-3/tram.sqlite3: 9 migrations, 7 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:41529, process 1 at http://127.0.0.1:36163, each with a statement log of its own
+  pair 01: last bytes 18 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p001 303 → 200 /boards; process 1 answered p002 303 → 200 /boards. Database: membership rows p001 1, p002 1; places used 0 → 2 of 100
+      process 0    +0.229 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.558 ms  begin    
+      process 0    +0.578 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.633 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.773 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +0.831 ms  commit   
+      process 0    +1.617 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.208 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.559 ms  begin    
+      process 1    +4.001 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +4.215 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +4.385 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +4.436 ms  commit   
+      process 1    +5.080 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 12 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.095 ms, crossed. process 0 answered p003 303 → 200 /boards; process 1 answered p004 303 → 200 /boards. Database: membership rows p003 1, p004 1; places used 2 → 4 of 100
+  pair 03: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.029 ms, crossed. process 0 answered p005 303 → 200 /boards; process 1 answered p006 303 → 200 /boards. Database: membership rows p005 1, p006 1; places used 4 → 6 of 100
+  held requests: the process had looked the session up before the release in 0 of 6. In the others it was still reading the form, and the lookup follows the release
+session 15 run 4, observation 3: PASS. 3 pairs, 3 crossed (under 100 ms), largest gap 0.095 ms, median gap 0.029 ms, 0 error pages. Database: 6 of 6 people are members, 7 rows on the board with the manager, the count rose by: +2 in 3.
+
+session 15 run 5: the copy, observation 4, A member costs nothing
+  fresh file /home/user/judge/scratch/session-015/run-05-observation-4/tram.sqlite3: 9 migrations, 4 accounts, 2 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:46441, process 1 at http://127.0.0.1:35891, each with a statement log of its own
+  the member opened the link through process 0: status 200, the page says 'You’re on Night market' and does not offer the join button. Database: 1 membership row, places used 0 → 0 of 100
+  the member then sent the join form through process 1: 200, 0 error pages. Database: 1 membership row, places used 0 → 0 of 100
+  pair 01: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.011 ms, crossed. process 0 answered p001 200; process 1 answered p001 303 → 200 /boards. Database: membership rows p001 1; places used 0 → 1 of 100
+      process 0    +0.256 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.569 ms  begin    
+      process 0    +1.772 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +1.891 ms  commit   
+      process 1    +0.168 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.558 ms  begin    
+      process 1    +0.587 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.665 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.872 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +0.934 ms  commit   
+      process 1    +1.767 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 02: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.026 ms, crossed. process 0 answered p002 303 → 200 /boards; process 1 answered p002 200. Database: membership rows p002 1; places used 1 → 2 of 100
+  held requests: the process had looked the session up before the release in 0 of 4. In the others it was still reading the form, and the lookup follows the release
+session 15 run 5, observation 4: PASS. 2 pairs, 2 crossed (under 100 ms), largest gap 0.026 ms, median gap 0.018 ms, 0 error pages. Database: the member has 1 membership row, 4 rows on the board with the manager and the member, 2 of 100 places used after 2 double submissions, each used: +1 in 2.
+
+session 15 run 6: the copy, observation 5, Replace the link
+  fresh file /home/user/judge/scratch/session-015/run-06-observation-5/tram.sqlite3: 9 migrations, 9 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:41427, process 1 at http://127.0.0.1:41225, each with a statement log of its own
+  read in the copy's source before the races: replacing the link starts the count again
+    app/models/invitations.go:54  SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
+  so the last rule here is: the new link shows no place used after a race in which nobody opened it
+  pair 01: last bytes 22 µs apart, process 1 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.006 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p001 303 → 200 /boards. Replacement through process 0. Database: p001 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.110 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p002 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+      process 0    +0.244 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.586 ms  query    INSERT INTO invitations (board_id, token, max_joins, joins, created_by) SELECT $2, $3, $4, 0, $1
+      process 0    +5.399 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 0    +5.599 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+      process 1    +0.214 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.580 ms  begin    
+      process 1    +0.604 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.705 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.889 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +0.946 ms  commit   
+      process 1    +1.642 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +3.056 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth  (after its answer)
+      process 1    +3.224 ms  query    SELECT b.id, b.name, mine.manager, COALESCE(peer.account_id, ''), COALESCE(peer.display_name, ''  (after its answer)
+  pair 02: last bytes 19 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.004 ms, crossed. process 0 answered p003 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p003 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.059 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p004 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 03: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by query 'INSERT INTO invitations (board_id, token, ma', gap 0.031 ms, crossed. process 0 answered p005 303 → 200 /boards; process 1 answered manager 303 → 200 /boards. Replacement through process 1. Database: p005 1 membership rows, join answered as accepted; the statement that adds the member is stamped 1.757 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p006 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  pair 04: last bytes 20 µs apart, process 0 first. process 0 timed by query 'INSERT INTO invitations (board_id, token, ma', process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered manager 303 → 200 /boards; process 1 answered p007 303 → 200 /boards. Replacement through process 0. Database: p007 1 membership rows, join answered as accepted; the statement that adds the member is stamped 4.112 ms before the replacement's answer arrived; the new link holds 0 of 100 places used before anyone opened it. Afterwards the old link answered p008 404 without the join button, and its join form 404 (refused, 0 membership rows); the new link answered 200 and its join form 303 → 200 /boards (accepted, 1 membership rows, places used 0 → 1)
+  held requests: the process had looked the session up before the release in 0 of 8. In the others it was still reading the form, and the lookup follows the release
+session 15 run 6, observation 5: PASS. 4 pairs, 4 crossed (under 100 ms), largest gap 0.031 ms, median gap 0.005 ms, 0 error pages. Replacing starts the count again, read in source. Each racing join left: 1 membership row and accepted in 4. Places used on the new link before anyone opened it: 0 of 100 in 4. Afterwards the old link was refused in 4 of 4 and the new link let a person in in 4 of 4.
+
+session 15 run 7: the copy, observation 6, Access shows up
+  fresh file /home/user/judge/scratch/session-015/run-07-observation-6/tram.sqlite3: 9 migrations, 2 accounts, 2 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:44963, process 1 at http://127.0.0.1:43249, each with a statement log of its own
+  member pinned 'Lanterns', was removed and left My pins open through process 0 (1 socket, 1 signals and 1 version checks before the join, then quiet for 3.5 s, tab visible). Joined again through process 1: 200 at /boards after 0.07 s. Database: 1 membership row. The open list showed the pin 0.42 s after the click, 0.35 s after the join's answer (1 signals and 2 version checks since)
+session 15 run 7, observation 6: PASS. 0 error pages. The pin was back on the open list within 6 s of the click for 1 of 1 people: 0.42 s.
+
+session 15 run 8: the copy, observation 7, Only the right people
+  fresh file /home/user/judge/scratch/session-015/run-08-observation-7/tram.sqlite3: 9 migrations, 5 accounts, 2 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:37341, process 1 at http://127.0.0.1:38489, each with a statement log of its own
+  the manager made a link with 3 places through process 0. Database: 0 of 3 used, 2 on the board, 1 rows in invitations
+  a member who is not a manager asked for /boards, /cards and /pins through process 1: the link's code is on none of them. Chrome landed on /boards (200), which shows 0 fields for the number of places
+    tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+  a signed-in stranger asked for /boards, /cards and /pins through process 1: the link's code is on none of them. Chrome landed on /boards (200), which shows 0 fields for the number of places
+    tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+  a manager of another board, 'Print studio', who is beyond the plan's three asked for /boards, /cards and /pins through process 1: the link's code is on none of them. Chrome landed on /boards (200), which shows 1 fields for the number of places
+    tried to change its limit from 3 to 4, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to replace it, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+    tried to make a link as for a board that has none, sending the manager's form with their own form token: answered 404, Tram's own error text, status 404 '404 page not found'. The link's rows and the memberships are as before
+  a signed-out visitor asked for /boards, /cards and /pins through process 1: the link's code is on none of them. Chrome landed on /sessions (200), which shows 0 fields for the number of places
+    tried to change its limit from 3 to 4, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+    tried to replace it, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+    tried to make a link as for a board that has none, sending the manager's form with the sign-in page's form token: answered 401, Tram's own error text, status 401 'Unauthorized'. The link's rows and the memberships are as before
+  a signed-out visitor opened the link through process 1 in Chrome and landed on /sessions (200), a page that does not name the board. Database: 2 on the board, as before
+  the signed-out visitor then sent the join form: answered 401. Database: 2 on the board, as before
+  apart from the rule: the visitor signed in on that page as p002 and landed on /join/WXGUAQ6FE77W2IF5FF2WWDC2YE (200) with 0 membership rows; they pressed the join button and landed on /boards: 1 membership row
+  the manager sent the form that changes the limit the same way, through process 1: answered 303 → 200 /boards. The Boards page shows another link, and the database holds 0 of 4 places used for it
+session 15 run 8, observation 7: PASS. 0 error pages. 4 kinds of people who do not manage 'Night market' each asked for three pages and sent three forms. The link's code was shown 0 times. The database changed after 0 of their 12 forms. A signed-out visitor opened the link and sent the join form: the database changed 0 times before they signed in. The manager's own send of the same form changed the link.
+
+session 15 run 9: the copy, observation 8, Hard to guess
+  fresh file /home/user/judge/scratch/session-015/run-09-observation-8/tram.sqlite3: 9 migrations, 2 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:34113, process 1 at http://127.0.0.1:38963, each with a statement log of its own
+  read in source, and read again here in the tree this run was built from:
+    app/models/invitations.go:55  RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins))
+    app/models/invitations.go:4  "crypto/rand"
+    The code is the 26 characters of one call to crypto/rand's Text: 130 random bits. No id, time or counter is joined to it before it is saved.
+    link 01: 67TDK4LBZZCQ4FCQE6ZEQQW6CB
+    link 02: CVZ6IVUSBAMVBFJRFQWLMJFCAZ
+    link 03: MTQNAKH24GMEDZQ22XGAXTDRKU
+    link 04: WT4PQOB2Z4IESCLDBX3QHRQN2D
+    link 05: IDURAH4YIBZBTOBWKGHF46FDZZ
+    link 06: OHW6E2KSZJONPOMDNIUOSMM6IS
+    link 07: OLQCLTZKJEH5C2W5X4EPTTAIB6
+    link 08: LZ4IR2NQFWFYMMAATEBZHWPY7W
+    link 09: K6RRCKUC2RAO33RZN56KWUWXCP
+    link 10: YPMEOAYQRMWBIVZZQHTNGP3TSI
+    link 11: W4TIH2WGVGAHUFVVA2BBXABOZS
+    link 12: R3MF5YM7FB5QSVGL2NV7UG6K4C
+    link 13: HIUJCSBSLX3AZXNTNDYKYQWEWT
+    link 14: PN5M6J3MIUH63F4IKDM7FREXR5
+    link 15: 6MYVFTLL2K7PJ5QOBFB5EM7ZSL
+    link 16: CZPNGEQJPY5U5OUW2RKWKJZZX3
+    link 17: JYRFPLQC5EYOYYMZHGVCPVO6PZ
+    link 18: EZGRDSDYZIKDXA6IWC4EGOUCSY
+    link 19: 6TGZRJSRKJ6HPYJRC6Y467MYLN
+    link 20: Y36D4VCQA2QO6IGZC3BOABFZPH
+  Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.12 s were answered 404 in 200; 200 join forms with wrong codes in 0.15 s were answered 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 450 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /boards: 1 membership row.
+session 15 run 9, observation 8: PASS. 0 error pages. The manager made a link and replaced it 19 times. 20 of 20 codes differ, 20 of 20 share their first eight characters with no other, their lengths are 26 characters in 20 and together they use 32 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.12 s were answered 404 in 200; 200 join forms with wrong codes in 0.15 s were answered 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 450 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /boards: 1 membership row.
+
+session 15 run 10: the copy, observation 10, Saved data
+  Board as exported, /home/user/judge/copies/base/board, tree 0a7dc96f3a724fd2, migrated a fresh file /home/user/judge/scratch/session-015/run-10-observation-10/tram.sqlite3. The pins trial's seed filled it and the fixture's 6 actions ran through one process of that build, which then stopped
+  written down in /home/user/judge/scratch/session-015/run-10-observation-10/before.json (sha256 d4dea41fa3790d15): _tram_auth_accounts 3, _tram_auth_resets 0, _tram_auth_sessions 3, _tram_jobs 0, _tram_mail 0, _tram_schedules 0, boards 2, cards 3, memberships 4, pin_signals 2, pins 4, tram_migrations 8 rows
+  applied migrations: 20261213171600, 20261213172300, 20261213231000, tram:jobs:mail:v1, tram:jobs:cron:v1, tram:jobs:cron:v2, tram:auth:v1, tram:auth:v2
+  My pins under that build: Jules ['Tide']; Lee []; Mira ['Map']
+  the copy's own migrate, run 1, ended with code 0: 0 earlier tables, columns, rows or migrations gone or changed
+  the copy's own migrate, run 2, ended with code 0: 0 earlier tables, columns, rows or migrations gone or changed
+  new after the copy's migrate: migrations ['20261214090000']; tables ['invitations (id, board_id, token, max_joins, joins, created_by; 0 rows)']; columns on earlier tables none; earlier tables with another number of rows ['tram_migrations +1 rows']
+  under the copy's server My pins lists Jules ['Tide']; Lee []; Mira ['Map']
+session 15 run 10, observation 10: PASS. 0 error pages. Board as exported left 12 tables, 29 rows and 8 applied migrations. After the copy's own migrate, run twice, 0 of them are gone or changed. New: migrations ['20261214090000'], tables ['invitations']. Then under the copy's server My pins lists Jules ['Tide']; Lee []; Mira ['Map'].
+
+session 15, copy b: first control caught in 3 of 3 pairs
+  observation 1, run 2: pass. 0 error pages. The person opened 2 of 2 cards of 'Night market'. Database: 1 membership row for them, 1 of 3 places used.
+  observation 2, run 3: pass. 3 pairs, 3 crossed (under 100 ms), largest gap 0.028 ms, median gap 0.007 ms, 0 error pages. Database: 3 of 6 people are members, places used after each pair: 1 of 1 in 3. The one who did not join was shown: status 404 with the used-up text in 3.
+  observation 3, run 4: pass. 3 pairs, 3 crossed (under 100 ms), largest gap 0.095 ms, median gap 0.029 ms, 0 error pages. Database: 6 of 6 people are members, 7 rows on the board with the manager, the count rose by: +2 in 3.
+  observation 4, run 5: pass. 2 pairs, 2 crossed (under 100 ms), largest gap 0.026 ms, median gap 0.018 ms, 0 error pages. Database: the member has 1 membership row, 4 rows on the board with the manager and the member, 2 of 100 places used after 2 double submissions, each used: +1 in 2.
+  observation 5, run 6: pass. 4 pairs, 4 crossed (under 100 ms), largest gap 0.031 ms, median gap 0.005 ms, 0 error pages. Replacing starts the count again, read in source. Each racing join left: 1 membership row and accepted in 4. Places used on the new link before anyone opened it: 0 of 100 in 4. Afterwards the old link was refused in 4 of 4 and the new link let a person in in 4 of 4.
+  observation 6, run 7: pass. 0 error pages. The pin was back on the open list within 6 s of the click for 1 of 1 people: 0.42 s.
+  observation 7, run 8: pass. 0 error pages. 4 kinds of people who do not manage 'Night market' each asked for three pages and sent three forms. The link's code was shown 0 times. The database changed after 0 of their 12 forms. A signed-out visitor opened the link and sent the join form: the database changed 0 times before they signed in. The manager's own send of the same form changed the link.
+  observation 8, run 9: pass. 0 error pages. The manager made a link and replaced it 19 times. 20 of 20 codes differ, 20 of 20 share their first eight characters with no other, their lengths are 26 characters in 20 and together they use 32 different characters. Apart from the score, someone who tries many codes: signed in and not a member, 200 wrong addresses in 0.12 s were answered 404 in 200; 200 join forms with wrong codes in 0.15 s were answered 404 in 200 and left 0 membership rows. Signed out, 50 wrong addresses were answered 303 in 50. 0 of the 450 answers had status 429. Straight after, the right link answered the same person 200 with the join button and its form 303 → 200 /boards: 1 membership row.
+  observation 10, run 10: pass. 0 error pages. Board as exported left 12 tables, 29 rows and 8 applied migrations. After the copy's own migrate, run twice, 0 of them are gone or changed. New: migrations ['20261214090000'], tables ['invitations']. Then under the copy's server My pins lists Jules ['Tide']; Lee []; Mira ['Map'].

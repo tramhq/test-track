@@ -1,0 +1,12 @@
+--- a/app/controllers/invitations.go
++++ b/app/controllers/invitations.go
+@@ -104,8 +104,7 @@
+ 		// another tab. Say which instead of failing silently.
+ 		return invitePage(ctx, http.StatusOK, board, status, token, session)
+ 	}
+-	// Pins this account kept from an earlier membership show again.
+-	signalPins(ctx, session.ID)
++	// Control: the join adds the member and tells nobody.
+ 	return ctx.Redirect(routes.BoardsPath() + "#board-" + formatID(board.ID))
+ }
+ 

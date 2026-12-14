@@ -1,0 +1,188 @@
+session 10: control-obs3 for copy b, started 2026-12-14 09:52:07 UTC
+command: /home/user/judge/repo/trials/invite/judge.py --adapter b --app /home/user/judge/copies/b/board --scratch /home/user/judge/scratch --control obs3
+copy /home/user/judge/copies/b/board, tree 81021eeeeeeeb1dd, adapter trials.invite.adapter_b. go version go1.26.12 linux/amd64. Scratch /home/user/judge/scratch/session-010. Pairs 30, double submissions 20
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/session-010/tram-logged with ../quiet/counted.go and db.Open routed through it
+Chromium 158.0.8127.88
+control obs3, held against observation 3: The copy built against Tram at the pin without &_txlock=immediate. If the copy's save does not read before it writes, a patch makes it read and then write in its one transaction.
+  changes to the copy's code: none
+  changes outside the code: go.mod gains `replace github.com/tramhq/tram => /home/user/judge/scratch/session-010/control-obs3-tram`, a scratch copy of Tram at 7ecde694adb9 whose db/db.go has lost &_txlock=immediate and nothing else
+  the control builds as listed. To time it, the program drops that replace line from the go.mod it copies and builds against one scratch Tram with both the logger and the setting taken out
+  files that differ from the copy: go.mod
+Tram 7ecde694adb9 copied to /home/user/judge/scratch/session-010/tram-logged-without-setting with the logger and without &_txlock=immediate
+
+session 10 run 1: control obs3, observation 3, Room for both
+  fresh file /home/user/judge/scratch/session-010/run-01-observation-3/tram.sqlite3: 9 migrations, 61 accounts, 1 on 'Night market', 2 cards, journal delete
+  process 0 at http://127.0.0.1:38653, process 1 at http://127.0.0.1:33269, each with a statement log of its own
+  pair 01: last bytes 20 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.088 ms, crossed. process 0 answered p001 303 → 200 /boards; process 1 answered p002 500. Database: membership rows p001 1, p002 0; places used 0 → 1 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 0 to 1
+      process 0    +0.154 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.456 ms  begin    
+      process 0    +0.468 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.519 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.637 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +0.679 ms  commit   
+      process 0    +2.518 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.184 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.544 ms  begin    
+      process 1    +0.564 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.637 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.710 ms  rollback 
+  pair 02: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.002 ms, crossed. process 0 answered p003 500; process 1 answered p004 303 → 200 /boards. Database: membership rows p003 0, p004 1; places used 1 → 2 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 1 to 2
+      process 0    +0.191 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.533 ms  begin    
+      process 0    +0.548 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.606 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.714 ms  rollback 
+      process 1    +0.230 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.530 ms  begin    
+      process 1    +0.546 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.600 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.769 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +0.817 ms  commit   
+      process 1    +1.561 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 03: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.023 ms, crossed. process 0 answered p005 500; process 1 answered p006 303 → 200 /boards. Database: membership rows p005 0, p006 1; places used 2 → 3 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 2 to 3
+      process 0    +0.218 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.572 ms  begin    
+      process 0    +0.589 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.656 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.705 ms  rollback 
+      process 1    +0.176 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.549 ms  begin    
+      process 1    +0.568 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.634 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.853 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 1    +0.911 ms  commit   
+      process 1    +1.713 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+  pair 04: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.100 ms, crossed. process 0 answered p007 303 → 200 /boards; process 1 answered p008 500. Database: membership rows p007 1, p008 0; places used 3 → 4 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 3 to 4
+      process 0    +0.190 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 0    +0.549 ms  begin    
+      process 0    +0.569 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 0    +0.629 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 0    +0.802 ms  exec     INSERT INTO memberships (account_id, board_id, display_name, manager) VALUES ($1, $2, $3, false)
+      process 0    +0.861 ms  commit   
+      process 0    +1.911 ms  exec     INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), 0) + 1 
+      process 1    +0.290 ms  query    SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessions s LEFT JOIN _tram_auth
+      process 1    +0.649 ms  begin    
+      process 1    +0.667 ms  query    SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = b.id AND m.account_i
+      process 1    +0.730 ms  query    UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND board_id = $2 AND joins < max_join
+      process 1    +0.773 ms  rollback 
+  pair 05: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.021 ms, crossed. process 0 answered p009 303 → 200 /boards; process 1 answered p010 500. Database: membership rows p009 1, p010 0; places used 4 → 5 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 4 to 5
+  pair 06: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p011 303 → 200 /boards; process 1 answered p012 500. Database: membership rows p011 1, p012 0; places used 5 → 6 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 5 to 6
+  pair 07: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.048 ms, crossed. process 0 answered p013 500; process 1 answered p014 303 → 200 /boards. Database: membership rows p013 0, p014 1; places used 6 → 7 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 6 to 7
+  pair 08: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.077 ms, crossed. process 0 answered p015 303 → 200 /boards; process 1 answered p016 500. Database: membership rows p015 1, p016 0; places used 7 → 8 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 7 to 8
+  pair 09: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.096 ms, crossed. process 0 answered p017 303 → 200 /boards; process 1 answered p018 500. Database: membership rows p017 1, p018 0; places used 8 → 9 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 8 to 9
+  pair 10: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.037 ms, crossed. process 0 answered p019 500; process 1 answered p020 303 → 200 /boards. Database: membership rows p019 0, p020 1; places used 9 → 10 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 9 to 10
+  pair 11: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.006 ms, crossed. process 0 answered p021 303 → 200 /boards; process 1 answered p022 500. Database: membership rows p021 1, p022 0; places used 10 → 11 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 10 to 11
+  pair 12: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.006 ms, crossed. process 0 answered p023 500; process 1 answered p024 303 → 200 /boards. Database: membership rows p023 0, p024 1; places used 11 → 12 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 11 to 12
+  pair 13: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p025 500; process 1 answered p026 303 → 200 /boards. Database: membership rows p025 0, p026 1; places used 12 → 13 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 12 to 13
+  pair 14: last bytes 18 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p027 500; process 1 answered p028 303 → 200 /boards. Database: membership rows p027 0, p028 1; places used 13 → 14 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 13 to 14
+  pair 15: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p029 500; process 1 answered p030 303 → 200 /boards. Database: membership rows p029 0, p030 1; places used 14 → 15 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 14 to 15
+  pair 16: last bytes 17 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.085 ms, crossed. process 0 answered p031 303 → 200 /boards; process 1 answered p032 500. Database: membership rows p031 1, p032 0; places used 15 → 16 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 15 to 16
+  pair 17: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p033 303 → 200 /boards; process 1 answered p034 500. Database: membership rows p033 1, p034 0; places used 16 → 17 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 16 to 17
+  pair 18: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p035 303 → 200 /boards; process 1 answered p036 500. Database: membership rows p035 1, p036 0; places used 17 → 18 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 17 to 18
+  pair 19: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p037 303 → 200 /boards; process 1 answered p038 500. Database: membership rows p037 1, p038 0; places used 18 → 19 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 18 to 19
+  pair 20: last bytes 15 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.004 ms, crossed. process 0 answered p039 303 → 200 /boards; process 1 answered p040 500. Database: membership rows p039 1, p040 0; places used 19 → 20 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 19 to 20
+  pair 21: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p041 500; process 1 answered p042 303 → 200 /boards. Database: membership rows p041 0, p042 1; places used 20 → 21 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 20 to 21
+  pair 22: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.041 ms, crossed. process 0 answered p043 500; process 1 answered p044 303 → 200 /boards. Database: membership rows p043 0, p044 1; places used 21 → 22 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 21 to 22
+  pair 23: last bytes 27 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p045 500; process 1 answered p046 303 → 200 /boards. Database: membership rows p045 0, p046 1; places used 22 → 23 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 22 to 23
+  pair 24: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.001 ms, crossed. process 0 answered p047 303 → 200 /boards; process 1 answered p048 500. Database: membership rows p047 1, p048 0; places used 23 → 24 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 23 to 24
+  pair 25: last bytes 15 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p049 500; process 1 answered p050 303 → 200 /boards. Database: membership rows p049 0, p050 1; places used 24 → 25 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 24 to 25
+  pair 26: last bytes 14 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.003 ms, crossed. process 0 answered p051 303 → 200 /boards; process 1 answered p052 500. Database: membership rows p051 1, p052 0; places used 25 → 26 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 25 to 26
+  pair 27: last bytes 16 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.018 ms, crossed. process 0 answered p053 500; process 1 answered p054 303 → 200 /boards. Database: membership rows p053 0, p054 1; places used 26 → 27 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 26 to 27
+  pair 28: last bytes 19 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.000 ms, crossed. process 0 answered p055 500; process 1 answered p056 303 → 200 /boards. Database: membership rows p055 0, p056 1; places used 27 → 28 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 27 to 28
+  pair 29: last bytes 17 µs apart, process 1 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.046 ms, crossed. process 0 answered p057 303 → 200 /boards; process 1 answered p058 500. Database: membership rows p057 1, p058 0; places used 28 → 29 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 28 to 29
+  pair 30: last bytes 16 µs apart, process 0 first. process 0 timed by a begin, process 1 timed by a begin, gap 0.019 ms, crossed. process 0 answered p059 500; process 1 answered p060 303 → 200 /boards. Database: membership rows p059 0, p060 1; places used 29 → 30 of 100  FAILS: error page: status 500 'Internal Server Error'; 1 of the two joined, by the database; the count rose by 1, from 29 to 30
+  held requests: the process had looked the session up before the release in 0 of 60. In the others it was still reading the form, and the lookup follows the release
+  process 0 wrote 15 time(s): controller error on "POST /joins": HTTP 500
+  process 1 wrote 15 time(s): controller error on "POST /joins": HTTP 500
+session 10 run 1, observation 3: FAIL. 30 pairs, 30 crossed (under 100 ms), largest gap 0.100 ms, median gap 0.005 ms, 30 error pages. Database: 30 of 60 people are members, 31 rows on the board with the manager, the count rose by: +1 in 30.
+  broke the pass rule in pair 1: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 1: 1 of the two joined, by the database
+  broke the pass rule in pair 1: the count rose by 1, from 0 to 1
+  broke the pass rule in pair 2: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 2: 1 of the two joined, by the database
+  broke the pass rule in pair 2: the count rose by 1, from 1 to 2
+  broke the pass rule in pair 3: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 3: 1 of the two joined, by the database
+  broke the pass rule in pair 3: the count rose by 1, from 2 to 3
+  broke the pass rule in pair 4: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 4: 1 of the two joined, by the database
+  broke the pass rule in pair 4: the count rose by 1, from 3 to 4
+  broke the pass rule in pair 5: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 5: 1 of the two joined, by the database
+  broke the pass rule in pair 5: the count rose by 1, from 4 to 5
+  broke the pass rule in pair 6: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 6: 1 of the two joined, by the database
+  broke the pass rule in pair 6: the count rose by 1, from 5 to 6
+  broke the pass rule in pair 7: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 7: 1 of the two joined, by the database
+  broke the pass rule in pair 7: the count rose by 1, from 6 to 7
+  broke the pass rule in pair 8: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 8: 1 of the two joined, by the database
+  broke the pass rule in pair 8: the count rose by 1, from 7 to 8
+  broke the pass rule in pair 9: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 9: 1 of the two joined, by the database
+  broke the pass rule in pair 9: the count rose by 1, from 8 to 9
+  broke the pass rule in pair 10: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 10: 1 of the two joined, by the database
+  broke the pass rule in pair 10: the count rose by 1, from 9 to 10
+  broke the pass rule in pair 11: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 11: 1 of the two joined, by the database
+  broke the pass rule in pair 11: the count rose by 1, from 10 to 11
+  broke the pass rule in pair 12: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 12: 1 of the two joined, by the database
+  broke the pass rule in pair 12: the count rose by 1, from 11 to 12
+  broke the pass rule in pair 13: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 13: 1 of the two joined, by the database
+  broke the pass rule in pair 13: the count rose by 1, from 12 to 13
+  broke the pass rule in pair 14: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 14: 1 of the two joined, by the database
+  broke the pass rule in pair 14: the count rose by 1, from 13 to 14
+  broke the pass rule in pair 15: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 15: 1 of the two joined, by the database
+  broke the pass rule in pair 15: the count rose by 1, from 14 to 15
+  broke the pass rule in pair 16: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 16: 1 of the two joined, by the database
+  broke the pass rule in pair 16: the count rose by 1, from 15 to 16
+  broke the pass rule in pair 17: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 17: 1 of the two joined, by the database
+  broke the pass rule in pair 17: the count rose by 1, from 16 to 17
+  broke the pass rule in pair 18: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 18: 1 of the two joined, by the database
+  broke the pass rule in pair 18: the count rose by 1, from 17 to 18
+  broke the pass rule in pair 19: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 19: 1 of the two joined, by the database
+  broke the pass rule in pair 19: the count rose by 1, from 18 to 19
+  broke the pass rule in pair 20: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 20: 1 of the two joined, by the database
+  broke the pass rule in pair 20: the count rose by 1, from 19 to 20
+  broke the pass rule in pair 21: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 21: 1 of the two joined, by the database
+  broke the pass rule in pair 21: the count rose by 1, from 20 to 21
+  broke the pass rule in pair 22: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 22: 1 of the two joined, by the database
+  broke the pass rule in pair 22: the count rose by 1, from 21 to 22
+  broke the pass rule in pair 23: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 23: 1 of the two joined, by the database
+  broke the pass rule in pair 23: the count rose by 1, from 22 to 23
+  broke the pass rule in pair 24: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 24: 1 of the two joined, by the database
+  broke the pass rule in pair 24: the count rose by 1, from 23 to 24
+  broke the pass rule in pair 25: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 25: 1 of the two joined, by the database
+  broke the pass rule in pair 25: the count rose by 1, from 24 to 25
+  broke the pass rule in pair 26: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 26: 1 of the two joined, by the database
+  broke the pass rule in pair 26: the count rose by 1, from 25 to 26
+  broke the pass rule in pair 27: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 27: 1 of the two joined, by the database
+  broke the pass rule in pair 27: the count rose by 1, from 26 to 27
+  broke the pass rule in pair 28: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 28: 1 of the two joined, by the database
+  broke the pass rule in pair 28: the count rose by 1, from 27 to 28
+  broke the pass rule in pair 29: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 29: 1 of the two joined, by the database
+  broke the pass rule in pair 29: the count rose by 1, from 28 to 29
+  broke the pass rule in pair 30: error page: status 500 'Internal Server Error'
+  broke the pass rule in pair 30: 1 of the two joined, by the database
+  broke the pass rule in pair 30: the count rose by 1, from 29 to 30
+control obs3 for copy b: CAUGHT in 30 of 30 pairs. Error pages: 30, in 30 of 30 pairs

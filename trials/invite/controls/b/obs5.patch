@@ -1,0 +1,17 @@
+--- a/app/models/invitations.go
++++ b/app/models/invitations.go
+@@ -46,12 +46,13 @@
+ 	if err := db.ValidateText(actor); err != nil {
+ 		return Invitation{}, err
+ 	}
++	// Control: a replacement keeps the link's secret, so the old link still works.
+ 	return readInvitationProjection(ctx.DB().QueryRowContext(ctx, `
+ 		INSERT INTO invitations (board_id, token, max_joins, joins, created_by)
+ 		SELECT $2, $3, $4, 0, $1
+ 		WHERE EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)
+ 		ON CONFLICT (board_id) DO UPDATE
+-		SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
++		SET max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
+ 		RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins))
+ }
+ 

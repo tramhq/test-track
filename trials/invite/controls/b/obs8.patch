@@ -1,0 +1,38 @@
+--- a/app/models/invitations.go
++++ b/app/models/invitations.go
+@@ -1,9 +1,9 @@
+ package models
+ 
+ import (
+-	"crypto/rand"
+ 	"database/sql"
+ 	"errors"
++	"sync/atomic"
+ 
+ 	"github.com/tramhq/tram/db"
+ )
+@@ -52,7 +52,7 @@
+ 		WHERE EXISTS (SELECT 1 FROM memberships WHERE board_id = $2 AND account_id = $1 AND manager)
+ 		ON CONFLICT (board_id) DO UPDATE
+ 		SET token = excluded.token, max_joins = excluded.max_joins, joins = 0, created_by = excluded.created_by
+-		RETURNING `+invitationProjection, actor, boardID, rand.Text(), maxJoins))
++		RETURNING `+invitationProjection, actor, boardID, countingToken(), maxJoins))
+ }
+ 
+ // InviteStatus says what a signed-in visitor can do with a link.
+@@ -123,3 +123,15 @@
+ 	}
+ 	return board, InviteOpen, nil
+ }
++
++// Control: a link's code counts up. It is a counter kept in the process,
++// written in the same 26 characters as before.
++var inviteCodes atomic.Uint64
++
++func countingToken() string {
++	code := []byte("AAAAAAAAAAAAAAAAAAAAAAAAAA")
++	for n, i := inviteCodes.Add(1), len(code)-1; n > 0; n, i = n/32, i-1 {
++		code[i] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"[n%32]
++	}
++	return string(code)
++}

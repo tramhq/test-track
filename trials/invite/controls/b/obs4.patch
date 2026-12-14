@@ -1,0 +1,13 @@
+--- a/app/models/invitations.go
++++ b/app/models/invitations.go
+@@ -101,6 +101,10 @@
+ 		return Board{}, InviteUnusable, err
+ 	}
+ 	board, status, err := InviteForVisitor(ctx, visitor, token)
++	if status == InviteMember {
++		// Control: the save does not check for an existing membership.
++		status = InviteOpen
++	}
+ 	if err != nil || status != InviteOpen {
+ 		return board, status, err
+ 	}

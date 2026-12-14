@@ -1,0 +1,55 @@
+REPORT, reviewer 1. Paths are under /home/user/judge/repo/trials/invite/.
+
+1. FILES WRITTEN
+- judge.py: the program (frame, one function per observation 1-4, controls, ledger); adapter fields explained in its docstring.
+- adapter_a.py, adapter_b.py: what the program must name in each copy.
+- seed.go: seeds a fresh database.
+- controls/a/obs2.patch, obs3.patch, obs4.patch, obs4-both.patch; controls/b/obs2.patch, obs4.patch.
+- test_judge.py: 17 unit tests of the crossing, void, error-page, request-time and ledger rules.
+- out/ledger.tsv: every session and run. out/session-001 to session-013 (*.txt): everything each start printed.
+No extended logger: trials/quiet/counted.go is used unchanged (no log holds a prepare line).
+
+2. ADAPTERS
+Each names: places-field label, link button, most places (A 1000, B 100), where the link shows (A a[data-invite] href; B input[data-invite-link] value), link path (A /invites/{code}; B /join/{code}), join button, member text, used-up text, SQL reading places (A invites.joined, seats; B invitations.joins, max_joins), tables the join touches (A invites, invite_joins, memberships; B invitations, memberships).
+Not foreseen by the plan:
+- Both: opening the link joins nobody; the join is a POST from a button there. Observation 4 therefore also sends the member's own join form.
+- Both: a used-up link gets status 404 and one text covering replaced and used-up.
+- Both: the router reads the form before the session lookup, so a held request waits before its lookup.
+- A: the join transaction's first statement is the write.
+- A: table invite_joins (unique invite + account): a person a link let in once cannot join by that link again.
+- B: replacing a link is one statement outside any transaction.
+
+3. OBSERVATIONS
+A is session 4, B session 5; runs 2-5 are observations 1-4. No void run; 0 error pages in all eight. Figures: pairs, crossed, largest/median gap in ms.
+- Obs 1: A PASS, B PASS. Each: 2 of 2 cards opened; 1 membership row; 1 of 3 places.
+- Obs 2: A PASS 30, 30, 0.081/0.004. B PASS 30, 30, 0.163/0.020. Each: 30 of 60 people members; 1 of 1 places in 30 pairs; the other person got 404 with the used-up text in 30.
+- Obs 3: A PASS 30, 30, 0.188/0.016. B PASS 30, 30, 0.303/0.011. Each: 60 of 60 members; places +2 in 30 pairs.
+- Obs 4: A PASS 20, 20, 0.365/0.032. B PASS 20, 20, 0.047/0.023. Each: member opening the link got 200, no button, places 0 to 0; member's sent form (A 303 then 200; B 200) 0 to 0; double submissions +1 member, +1 place in 20 pairs; 20 of 100 places.
+
+4. CONTROLS (every control pair crossed)
+- Obs 2, first control. A (session 4 run 1): transaction removed; the conditional UPDATE...RETURNING becomes a SELECT with the same conditions, then an unconditional UPDATE. CAUGHT 30 of 30 (0.088/0.002; 60 of 60 members, 2 of 1 places). B (session 5 run 1): transaction removed; "AND joins < max_joins" removed. CAUGHT 29 of 30 (0.183/0.021; 59 of 60 members).
+- Obs 1: base Board with each adapter. A session 6, B session 7: CAUGHT (no places field on the Boards page); no pairs.
+- Obs 3. A session 8: Tram without "_txlock=immediate" plus a SELECT of the count before the UPDATE: CAUGHT 29 of 30, 29 error pages. A session 9, setting only, as the plan lists: NOT CAUGHT, 0 of 30. B session 10, setting only: CAUGHT 30 of 30, 30 error pages.
+- Obs 4. A session 11: NOT EXISTS (memberships) removed from the UPDATE: CAUGHT at the member's sent form (500), 0 of 20 pairs. A session 12, beyond the plan, both NOT EXISTS removed: CAUGHT 20 of 20, 21 error pages. B session 13: a member's status reset to open in JoinWithInvite: CAUGHT 20 of 20, 21 error pages, largest gap 4.282.
+
+5. THE JOIN IN SOURCE
+- A: a transaction. app/controllers/invites.go:111-115 calls app/models/invites.go:147-174: conditional UPDATE...RETURNING (152-157), INSERT invite_joins (165-166), membership insert (170). No read first. Signals: signalPins(ctx, session.ID), app/controllers/invites.go:121, after commit, only when joined.
+- B: a transaction. app/controllers/invitations.go:94-98 calls app/models/invitations.go:99-125: SELECT (103), conditional UPDATE...RETURNING (109-112), INSERT memberships (119-121). Signals: signalPins, app/controllers/invitations.go:108, after commit, when the link was open to the visitor.
+
+6. PROGRAM CHANGES
+No void run and no uncaught first control occurred. Nothing changed after session 9. Others: after session 1 (stopped, TypeError encoding form fields): fields encoded as tuples, traceback saved. After session 2: a 2-second wait for held requests became a 0.1 s settle. After session 3: output adds what the non-joiner was shown. After session 8: server stderr grouping. After session 13: docstring only.
+
+7. COMMANDS (in /home/user/judge/repo, after the brief's export and unset line)
+- .local/browser/bin/python -B -m trials.invite.judge --adapter a --app /home/user/judge/copies/a/board --scratch /home/user/judge/scratch
+- The same with --adapter b --app /home/user/judge/copies/b/board
+- Controls: add --control obs1 --base /home/user/judge/copies/base/board, or --control obs3, obs3-setting-only (A), obs4, obs4-both (A).
+- Sessions 1-3 were shake-downs: add --pairs 3 --doubles 2.
+
+8. NOT VERIFIED
+- Observations 5-10; the copies' own tests.
+- A real void run, a real uncaught first control, --changed: unit tests only.
+- Whether paired statements overlapped: the log stamps starts only.
+- Repeatability: one full session per copy.
+- Paired requests came from the program's sockets, not the browser.
+- "Tram's error page" was read as its plain-text error answer.
+- Early on I printed the five newest commit subjects of the clone's main (plans, earlier trials; none describes a copy), read request.md and maintainer-brief.txt, and listed without opening reviews/.

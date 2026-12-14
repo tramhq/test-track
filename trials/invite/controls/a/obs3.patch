@@ -1,0 +1,21 @@
+--- a/app/models/invites.go
++++ b/app/models/invites.go
+@@ -148,8 +148,17 @@
+ 	if err := db.ValidateText(token, accountID, displayName); err != nil {
+ 		return false, err
+ 	}
++	// Control: read the link before the write, inside the same transaction.
++	var open bool
++	err := tx.DB().QueryRowContext(tx, `SELECT joined < seats FROM invites WHERE token = $1`, token).Scan(&open)
++	if errors.Is(err, sql.ErrNoRows) || err == nil && !open {
++		return false, nil
++	}
++	if err != nil {
++		return false, err
++	}
+ 	var invite Invite
+-	err := tx.DB().QueryRowContext(tx, `
++	err = tx.DB().QueryRowContext(tx, `
+ 		UPDATE invites SET joined = joined + 1
+ 		WHERE token = $1 AND joined < seats
+ 		  AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.board_id = invites.board_id AND m.account_id = $2)
