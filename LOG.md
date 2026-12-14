@@ -1476,7 +1476,7 @@ whatever address the account gave then.
 2. `bin/check-handoff` fails on a commit whose author, committer or
    trailer carries any other kind of address, and on a checkout set
    to commit with one. It names the commit or the setting and never
-   prints the address. Sixteen new tests break it one way at a time.
+   prints the address. Seventeen new tests break it one way at a time.
    The Lead then broke the check six ways by hand. Five failed tests.
    The sixth, accepting an address that only begins like a no-reply
    one, failed none, so the test for look-alikes was changed to go

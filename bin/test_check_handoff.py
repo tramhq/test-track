@@ -200,6 +200,11 @@ class Handoff(unittest.TestCase):
         self.by_hand(message=f"With help\n\nReviewed-by: {INBOX}")
         self.assert_one("the address of its trailer is not a no-reply one")
 
+    def test_link_in_a_trailer_is_not_an_address(self):
+        self.by_hand(message="With help\n\nSee-also: https://social.example.test/@mara/123\n"
+                             f"Co-Authored-By: Tool <{QUIET}>")
+        self.assertEqual(self.problems(), [])
+
     def test_older_commit_is_found_under_newer_ones(self):
         self.by_hand("-c", f"user.email={INBOX}")
         wrong = self.git("rev-parse", "HEAD")
