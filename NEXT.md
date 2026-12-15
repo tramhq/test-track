@@ -262,10 +262,16 @@ challengers have read the changed lines**, and [one page](trials/inheritance/rev
 answers their 49 points. Six would have changed a verdict. The plan
 gained four rulings from it, and one of them replaces the Lead's
 own wording of observation 9's pass. [A fifth message](trials/inheritance/judge-brief-5.txt)
-gives the author 35 corrections. If the author's report has no
-heading "The fifth message", they were not made: make the folder
+gives the author 35 corrections. Three more agents then [checked
+the Lead's answers and the message against the plan](trials/inheritance/reviews/judge/README.md#a-check-of-the-answers-and-of-the-fifth-message).
+One ruling of the Lead's was withdrawn and one item corrected, and
+[an addition](trials/inheritance/judge-brief-5-addition.txt) with
+items 36 to 41 went to the author while it worked. If the author's
+report has no heading "The fifth message", or does not list 36 to
+41, they were not made: make the folder
 again with [the script](trials/inheritance/kit/make-judge-folder.sh),
-copy `trials/inheritance/judge` and the five messages into it and
+copy `trials/inheritance/judge`, the five messages and the
+addition into it and
 give them to a fresh author. When they are back, have the lines
 changed for the fifth message read once, by one reader and one
 challenger for each part, with [the third reading's script](trials/inheritance/reviews/judge/stage3-workflow.txt)

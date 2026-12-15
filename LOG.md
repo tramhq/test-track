@@ -3473,3 +3473,63 @@ turns on one of these four rulings alone, which the finding would
 then say. A fourth reading that finds a point of the first kind in
 a line no message touched, which would mean the readings have not
 been reading the whole program.
+
+## 2026-12-15 · A check of the Lead's own answers: one ruling withdrawn, one item corrected, two sentences in the plan
+
+**What was checked.** The fifth message went to the author on the
+Lead's word alone that it answered every point and agreed with the
+plan. While the author worked, three agents of the second kind
+checked that: one held [the page's](trials/inheritance/reviews/judge/README.md#a-check-of-the-answers-and-of-the-fifth-message)
+49 answers against the six returns, one held the message's 35 items
+and seven rulings against the plan, and one tried to show each of
+their findings wrong. They ran nothing. [Their return](trials/inheritance/reviews/judge/stage3-answers-check.json)
+and [the script](trials/inheritance/reviews/judge/stage3-answers-check-workflow.txt)
+are saved.
+
+**What came back.** Every one of the 49 points has a row and the
+page's counts are right. Twelve findings: five stand, six stand in
+part, one does not.
+
+**A ruling withdrawn.** The fourth and fifth messages told the
+author to leave b1's way back as it was: one way of stopping the
+server where the guide gives two, and no check of the two sentences
+about the stop. The page's reason was that the way back stops the
+same binary as the upgrade did. The plan's bullet says both ways
+are done where they can be, and here they can. A reason of that
+kind would let the Lead skip any second way it thought unlikely to
+differ. The ruling is withdrawn, and [the addition](trials/inheritance/judge-brief-5-addition.txt)
+asks for both ways and both sentences on the way back.
+
+**An item corrected.** Item 12 told the author that a refused
+connection in the check after an upgrade means the copy is not
+serving. Every refusal that check can see comes from a process that
+is alive, and the plan's bullet of this morning makes that the
+program's or the machine's. As written the item would have failed a
+copy at observations 8, 9, 12 and 13 for it. Item 37 replaces it.
+
+**Two sentences in the plan**, both in "Three readings of the
+table's own words", both before any run of record. Where the
+guide's last start is still alive and silent at ninety seconds,
+observation 9 is not run whatever the open page showed: the plan
+had a rule for the page and a rule for a silent start and no order
+between them. And "by listing it" now reads "by showing it in a
+list of pins", because a card's own page always shows its title.
+
+**Kept, with the reason.** A button the copy's page lacks is the
+page's answer when a sentence names the button, and a broken state
+when the judge's own act needed it. The difference stays, and the
+program now prints the page where the act missed, so that the Lead
+reads it. A server that exits in observation 1 still leaves 12 and
+13 not run. The checker showed that this rests on one reading of
+"cannot reach" in the rule. If a run of record does it, the Lead
+rules from the record and logs it before a verdict.
+
+**Not done.** The checkers did not read the copies' guides, so the
+sentences the fifth message quotes from them are unchecked by
+anyone but the Lead. The author has the addition and has not
+answered it.
+
+**Would reopen it.** The author reporting that an item of the
+addition cannot be built as written. A run of record where
+observation 9 ends not run by the new sentence, which the Lead
+would then rule on from the readings the program prints.

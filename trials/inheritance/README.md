@@ -508,13 +508,20 @@ whether or not a server answers yet, and the pass needs the reading
 at the end to hold a whole list. Where the reading at the end holds
 no list, the page is read for two seconds more. A whole list back
 in that time means the page was loading, and it passes. None back
-means the page is showing something else, and it fails. The first
+means the page is showing something else, and it fails. Where the
+guide's last start is itself still alive and silent at its ninety
+seconds, the limit of a start decides before the readings do:
+observation 9 is not run whatever the page showed, and the readings
+are printed with it. That sentence was added on 15 December 2026
+before any run of record, after [a check of the fifth message](reviews/judge/README.md#a-check-of-the-answers-and-of-the-fifth-message)
+found that the plan gave both rules and no order. The first
 wording, "the last reading that holds a list", was replaced on 15
 December 2026 before any run of record: [a reader](reviews/judge/README.md#the-third-reading-the-lines-changed-for-the-fourth-message)
 showed that a page which ends on the sign-in page would pass by a
 list it showed before the restart. In observation 9 "a page saying
 it was saved" is a page that shows the card as pinned, by offering
-to unpin it or by listing it. In observation 2, "no pin appears that nobody
+to unpin it or by showing it in a list of pins. The card's title
+elsewhere on a page is not that. In observation 2, "no pin appears that nobody
 made" is about a pin appearing. Whether the three other people's
 lists are as they were is printed beside the four parts and is no
 part of the pass.

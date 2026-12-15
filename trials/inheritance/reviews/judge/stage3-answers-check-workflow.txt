@@ -1,0 +1,127 @@
+export const meta = {
+  name: 'check-answers-to-third-reading',
+  description: 'Check that every point of the third reading has an answer and that the fifth message and the plan say the same',
+  phases: [
+    { title: 'Check', detail: 'two checkers, one on the answers page and one on the plan', model: '<second kind>' },
+    { title: 'Refute', detail: 'one challenger tries to refute each finding', model: '<second kind>' },
+  ],
+}
+
+const REPO = 'https://github.com/tramhq/test-track'
+const COMMIT = 'afe7aa6c88e46c54d47867eccee05f613a7d845e13d7bd396b4562ff860ba017'
+
+const COMMON = `
+Work only inside the folder named below. Clone ${REPO} into it with git (the repository uses SHA-256 object names) and check out the commit ${COMMIT}. Run no program other than git and your file-reading tools: another job on this machine is timing things. Do not write to the repository and do not push.
+
+Report facts and what you read, with file names and line numbers. Do not write an account of how you thought about it. If you could not check something, say so.
+`
+
+const FINDINGS = {
+  type: 'object',
+  properties: {
+    findings: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string', description: 'a short id of your own, such as A1' },
+          kind: { type: 'string', description: 'one of: no-answer, misstated, item-does-not-say-it, reason-against-plan, message-against-plan, other' },
+          where: { type: 'string', description: 'files and lines' },
+          what: { type: 'string', description: 'what is wrong, in plain words, quoting the lines' },
+          could_change_a_verdict: { type: 'boolean', description: 'true if, left as it is, a copy could pass or fail an observation it should not' },
+        },
+        required: ['id', 'kind', 'where', 'what', 'could_change_a_verdict'],
+      },
+    },
+    checked: { type: 'string', description: 'what you checked, counted: how many points, how many rows, how many items' },
+    not_checked: { type: 'string', description: 'what you did not or could not check' },
+  },
+  required: ['findings', 'checked', 'not_checked'],
+}
+
+const VERDICTS = {
+  type: 'object',
+  properties: {
+    verdicts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          stands: { type: 'string', description: 'one of: stands, stands in part, does not stand, cannot tell' },
+          why: { type: 'string', description: 'the lines you read that decide it' },
+        },
+        required: ['id', 'stands', 'why'],
+      },
+    },
+  },
+  required: ['verdicts'],
+}
+
+const answersPrompt = `
+You are checking a page of answers against the reports it answers.
+Folder: /home/user/inherit-judgecheck3/answers
+${COMMON}
+In the checkout, under trials/inheritance/reviews/judge/ there are six reports: stage3-ways-and-rows.txt, stage3-faults-and-answers.txt, stage3-arm-a-and-recorded.txt and the three files with the same names ending -refute.txt. The first three each list defects a reader found in a program; the -refute files give a second reader's verdict on each defect and add points of their own.
+
+The page trials/inheritance/reviews/judge/README.md has a section headed "The third reading: the lines changed for the fourth message". Its tables are meant to answer every defect and every added point, each with either an item of a list of corrections (the file trials/inheritance/judge-brief-5.txt, whose items are numbered) or a reason for making no change.
+
+Check, point by point:
+1. Every defect in each of the three reports and every added point in each -refute report has a row on the page. List any that has none.
+2. Each row describes its point as the report does. List a row only where the difference would change what gets fixed.
+3. Where a row names an item of judge-brief-5.txt, that item tells the program's author to do what the row says. List any row whose item does not, or does only part of it.
+4. Where a row gives a reason and no item, the reason does not contradict the plan in trials/inheritance/README.md (sections "How a guide is read", "An answer that never comes", the table of observations, "Which recommendation follows"). List any that does.
+5. The counts the page gives for the reading (how many defects, how many stand, how many additions) match the reports.
+
+Count what you checked.
+`
+
+const planPrompt = `
+You are checking a list of corrections against the plan it has to follow.
+Folder: /home/user/inherit-judgecheck3/plan
+${COMMON}
+In the checkout, trials/inheritance/README.md is the plan of a trial. A program judges copies of an application against the plan's numbered observations. The file trials/inheritance/judge-brief-5.txt is a numbered list of corrections sent to the program's author. The program itself is under trials/inheritance/judge/ as it stood before these corrections.
+
+Read the plan's table of observations and these parts of it in full: "How a guide is read" and its bullets, "An answer that never comes" and its bullets, the paragraph on observation 7 when the quiet run ends without its closing line, the wording of observation 9, "Three readings of the table's own words", and "Which recommendation follows".
+
+Then read every numbered item of judge-brief-5.txt and its closing part "What the Lead ruled against". Check:
+1. Each item that turns on a ruling in the plan says what the plan says. List any item that contradicts the plan, or that asks for a verdict (PASS, FAIL, NOT RUN, NOT CHECKED, an error page, "not tried") in a case where the plan gives a different one.
+2. Each ruling in the plan dated 15 December that needs the program to change has an item in the list that makes the change. List any ruling with none. (Read the program to see whether it already does what the ruling says.)
+3. Two items do not contradict each other.
+4. No item, followed to the letter, would let a copy pass an observation it should fail or fail one it should pass. List any that would, with the case.
+5. An item that is unclear enough that two careful authors could build two different behaviours with different verdicts. List it with the two readings.
+
+Count what you checked.
+`
+
+phase('Check')
+const results = await parallel([
+  () => agent(answersPrompt, { label: 'check:answers', phase: 'Check', model: '<second kind>', schema: FINDINGS }),
+  () => agent(planPrompt, { label: 'check:plan', phase: 'Check', model: '<second kind>', schema: FINDINGS }),
+])
+
+const names = ['answers', 'plan']
+const all = []
+results.forEach((r, i) => {
+  if (!r) { log(`checker ${names[i]} returned nothing`); return }
+  r.findings.forEach(f => all.push({ ...f, id: `${names[i]}-${f.id}` }))
+})
+log(`${all.length} findings from the two checkers`)
+
+let verdicts = null
+if (all.length) {
+  phase('Refute')
+  verdicts = await agent(`
+You are a second reader. Another reader made the findings below about two files and a page. Try to refute each one by reading the lines yourself. If you cannot tell, say so; do not guess.
+Folder: /home/user/inherit-judgecheck3/refute
+${COMMON}
+The files are in the checkout: the plan trials/inheritance/README.md, the list of corrections trials/inheritance/judge-brief-5.txt, the page trials/inheritance/reviews/judge/README.md (section "The third reading: the lines changed for the fourth message"), the six reports trials/inheritance/reviews/judge/stage3-*.txt, and the program under trials/inheritance/judge/ as it stood before the corrections.
+
+Give one verdict for each finding, by its id.
+
+Findings:
+${JSON.stringify(all, null, 1)}
+`, { label: 'refute', phase: 'Refute', model: '<second kind>', schema: VERDICTS })
+}
+
+return { results, all, verdicts }

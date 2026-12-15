@@ -272,7 +272,7 @@ which a recorded run can change a verdict of observations 1 to 13.
 
 ## The third reading: the lines changed for the fourth message
 
-[The author's report on the fourth message](../../reports/judge-stage3.txt) · [The fifth message](../../judge-brief-5.txt) · Ways and rows: [reading](stage3-ways-and-rows.txt), [challenge](stage3-ways-and-rows-refute.txt) · Faults and answers: [reading](stage3-faults-and-answers.txt), [challenge](stage3-faults-and-answers-refute.txt) · Arm A and the recorded runs: [reading](stage3-arm-a-and-recorded.txt), [challenge](stage3-arm-a-and-recorded-refute.txt) · [The script](stage3-workflow.txt)
+[The author's report on the fourth message](../../reports/judge-stage3.txt) · [The fifth message](../../judge-brief-5.txt) · Ways and rows: [reading](stage3-ways-and-rows.txt), [challenge](stage3-ways-and-rows-refute.txt) · Faults and answers: [reading](stage3-faults-and-answers.txt), [challenge](stage3-faults-and-answers-refute.txt) · Arm A and the recorded runs: [reading](stage3-arm-a-and-recorded.txt), [challenge](stage3-arm-a-and-recorded-refute.txt) · [The script](stage3-workflow.txt) · The check of the answers: [its return](stage3-answers-check.json), [its script](stage3-answers-check-workflow.txt), [the addition to the fifth message](../../judge-brief-5-addition.txt)
 
 Six AI coding agents of the second kind, on 15 December 2026, at
 commit `179df4a`. Three readers each took one group of the fourth
@@ -361,7 +361,7 @@ new bullet says so, and the fifth message asks for the count.
 | K1 | An unexpected error leaves observation 10: the rows are lost, the file of sentences is not written, and a copy with a false row gets "not run" | Stands, high | Item 1 |
 | K2 | Acts run on a state already marked broken, and a miss in one fails the copy | Stands, high | Item 2 |
 | K3 | Faults of the judge that still end as a false sentence: a click that fails, a file the judge named itself, a page that is gone, a start silent after thirty seconds | Stands in part. A click cannot tell a missing button from a fault. Thirty seconds is what the fourth message asked. | Item 3, in four parts. The button is counted before the click. |
-| K4 | On the way back b1 and a2 do one way of a step that has two | Does not stand for b1, which the Lead ruled on before. Stands weakly for a2. | No change. b1's return stops the same binary as its upgrade did. a2's second way is left open and can fail nothing. |
+| K4 | On the way back b1 and a2 do one way of a step that has two | Does not stand for b1, which the Lead ruled on before. Stands weakly for a2. | b1: item 36 of [the addition](../../judge-brief-5-addition.txt) does both ways on the way back and checks the stop's two sentences there. The Lead's first answer was no change, "b1's return stops the same binary as its upgrade did", and [the check below](#a-check-of-the-answers-and-of-the-fifth-message) showed that this is no reason under the plan's bullet. a2: no change. Its second way is left open and can fail nothing. |
 | K5 | A check of the open page is skipped after the second way and the row still prints TRUE for it | Stands, low | Item 6 |
 | K6 | A later row cannot see that an earlier stop was forced | Stands, low. The earlier row is false either way. | Item 7 |
 | K7 | Keeping last week's binary is "as written" in b1 and "left open" in b2 | Does not stand: the Lead ruled on it, and b2 has a stated cause | No change |
@@ -370,7 +370,7 @@ new bullet says so, and the fifth message asks for the count.
 | K+1 | | b1's `cp board.sqlite3` fails in every run, though the guide says "for example" | No change. The plan runs an example as the guide gives it. It is the one sentence that decides b1's observation 10, and the finding will say so. |
 | K+2 | | The stop and start inside the restore check are not guarded | Item 1b |
 | K+3 | | A step that swaps the code cannot fail by returning, so the fourth message's item 10 never fires for it | Item 1b |
-| K+4 | | Rows placed after an act are never checked after a second way | Stands as a limit. Only a2 has such rows after a two-way step, and its second way is left open. The finding will say it. |
+| K+4 | | Rows placed after an act are never checked after a second way | Stands as a limit, and an empty one for these six copies. The check below read the adapters: only a1 and a2 have rows after an act, a1 has no step with two ways, and a2's second way is left open. The finding will say it. |
 
 ### Faults and answers: the program's own failures, observations 1 to 4, 7, 12 and 13
 
@@ -382,7 +382,7 @@ new bullet says so, and the fifth message asks for the count.
 | N4 | Errors of the machine count as a dropped request, and a refused connection is a fifth case the plan lacks | Stands, medium. A refusal after a guide's own stop failing the copy is defensible. | Item 9 and the plan's new bullet |
 | N5 | A guide's command that runs into the program's fifteen minutes fails 8, 12 and 13 | Cannot tell. The plan is silent, and a command that hangs may be the guide's. | Item 11. The plan now says it is not run, run again, and ruled by the Lead the second time. |
 | N6 | When the order observation 1 left cannot be read, 12 fails with no rollback run and 13 runs on a state never rolled back | Stands, medium | Item 18 |
-| N7 | A copy whose server exits in observation 1 escapes 12 and 13 as "not run" | Does not stand: the rule counts an unreached observation as failed in three cases, and this is none | No change. If a run of record does this, the Lead's own paragraph in the finding says what it thinks of the rule there. |
+| N7 | A copy whose server exits in observation 1 escapes 12 and 13 as "not run" | Does not stand: the rule counts an unreached observation as failed in three cases, and this is none | No change to the program. The check below calls the answer against the plan under one reading of "cannot reach" and not under the other. If a run of record does this, the Lead rules from the record whether 12 and 13 count, logs it before a verdict is written, and says so in the finding. |
 | N8 | A failure while a run is prepared ends it with no summary | Stands, low | Item 32 |
 | N9 | Two runs can take one number or one scratch folder | Stands, low | Item 33. [The Lead's script](../../kit/run-of-record.sh) also refuses to start a second run. |
 | N10 | A control whose arranging misses a button fails for a reason it was not made for | Stands, medium | Item 19 |
@@ -397,7 +397,7 @@ new bullet says so, and the fifth message asks for the count.
 | N+2 | | Answers are printed before the verdict is set, so an error there replaces a verdict already worked out | Item 14 |
 | N+3 | | Opening a held request's connection is not guarded | Item 8 |
 | N+4 | | A timeout from a process that has exited does not ask who stopped it | Item 9c |
-| N+5 | | The quiet run's scratch folder is shared by two runs of one copy | Item 33 |
+| N+5 | | The quiet run's scratch folder is shared by two runs of one copy, and the program asks whether it is alone only before and after | Item 33 for the folder. Nothing asks during a run. Runs of record are started one at a time by [the Lead's script](../../kit/run-of-record.sh), which refuses while another runs, and the Lead starts nothing else meanwhile. |
 
 ### Arm A and the recorded runs
 
@@ -440,6 +440,51 @@ The reader of arm A found by the code no path by which a recorded
 run changes a verdict of observations 1 to 13, as the second
 reading's reader had.
 
+### A check of the answers and of the fifth message
+
+Three AI coding agents of the second kind, on 15 December 2026, at
+commit `afe7aa6`, started by [one script](stage3-answers-check-workflow.txt)
+while the author worked on the fifth message. Each made its own
+clone from the remote and ran nothing but `git` and its reading
+tools. The first held this page's tables against the six returns:
+does every point have a row, does the row say what the return says,
+does the item it names do what the row says, and does a reason
+given without an item stand against the plan. The second held the
+fifth message's 35 items and seven rulings against the plan. The
+third was given the findings of both and asked to show each wrong.
+The tool counted 72 tool calls and 393 seconds. [Their return](stage3-answers-check.json)
+is saved as the tool gave it, written out as JSON.
+
+The first found a row for every one of the 49 points and the page's
+counts right, and four things wrong. The second found eight. By the
+third's words five stand, six stand in part and one does not. The
+Lead answers each with an item of [the addition to the fifth
+message](../../judge-brief-5-addition.txt), numbered on from 35, a
+sentence in the plan, or a reason.
+
+| Point | The checker | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| A1 | Row K4 leaves out half of the reader's point: b1's way back checks neither of the two sentences about the stop | Stands in part: the ruling covered it, and gave no reason for it | Item 36a |
+| A2 | The reason given for b1 in K4 is against the plan's bullet "Each way a guide gives is the guide's word": the second way can be done | Stands | Item 36b. The Lead's ruling in the fourth and fifth messages was wrong and is withdrawn. |
+| A3 | N7's reason rests on one reading of "cannot reach". Under the other a copy whose rollback would not finish escapes 12 and 13. | Stands in part: nothing read settles which reading is right | No change to the program. Row N7 now says the Lead rules from the record if it happens. |
+| A4 | Row N+5 answers the shared folder and not the second half, that nothing asks during a run whether the program is alone | Stands | Row N+5 now says it. No change to the program. |
+| F1 | The ruling on rows after an act leaves them unchecked after a second way and does not have them named or counted | Stands in part: in these six adapters no such row meets a second way that is done | No change. Row K+4 now says the limit is empty for these copies. |
+| F2 | Item 12 calls a refusal "not serving". Every refusal there comes from a live process, which the plan makes "not run". As written it would fail 8, 9, 12 and 13. | Stands. Rare, because a start waits for its ports first. | Item 37 |
+| F3 | A held request's answer that comes between 45 and 60 seconds is lost to a wait of 45 | Does not stand: the waits add up to ninety seconds before the answer is read | No change |
+| F4 | Items 22 and 23 do not say which decides when a start is silent at fourteen seconds and at ninety. Neither does the plan. | Stands | [The plan](../../README.md#reviewer-only-decide-what-a-pass-means) now says the start's limit decides first, and item 38 |
+| F5 | "By listing it" can be read as the card's title anywhere on the page, and the card's own page always shows its title | Stands in part: "shows the card as pinned" is against that reading | The plan now reads "by showing it in a list of pins", and item 39 |
+| F6 | A button the copy's page lacks is the page's answer in a row (item 3a) and the judge's broken state in an act (item 2). And no item says what an act's other errors give. | Stands in part: an act is the judge's own step, which the plan counts as the judge's doing. The second half stands. | Item 40 keeps the difference, says why, and has the page printed where the act missed. Item 41 for the other errors. |
+| F7 | Item 17 names four callers of the function that checks a list is whole, and there are seven | Stands. No verdict changes: the fix is inside the function. | Said to the author in the addition. Nothing to do. |
+| F8 | Item 30 makes c1's and c2's second backup later than "the deployment as it stood before the step". And a2's second way on the way back is not named as a part not tried. | Stands in part: the guide's own words are "while the server is stopped", which is later. No verdict changes. | No change. Both ways are left open, and the program already counts steps left open. |
+
+The first checker also named two notes outside the readers' item
+lists that this page had not answered. One is that a budget the
+quiet run misses on a loaded machine fails observation 7. That is
+the table's own pass, and [the Lead's script](../../kit/run-of-record.sh)
+refuses to start a run while the machine is loaded. The other is
+that a guide with several start steps keeps the time of the last
+one, which is what "the guide's last command" means.
+
 **When the reading stops.** Each reading has found defects in the
 lines the one before caused to be written, and a reading of the
 fifth message's lines will too. The Lead has one more made, of
@@ -451,8 +496,12 @@ Everything else is listed in the finding as known and not fixed.
 
 * No reader ran anything. Each point is a reading, and so is each
   challenge.
-* The corrections of the fifth message are the author's to make,
-  and nobody has read them yet.
+* The corrections of the fifth message and of its addition are the
+  author's to make, and nobody has read them yet.
+* The check of the answers read the fifth message and not the
+  copies' guides, so it did not check the sentences that items 27
+  and 29 to 31 quote, or whether every sentence the plan's new
+  bullet brings in has a row.
 * Nobody but the author has run the program as corrected for the
   fourth message.
 * Whether a checkout makes the two Rails sentences true. In the
