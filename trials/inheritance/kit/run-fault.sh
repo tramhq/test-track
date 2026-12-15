@@ -2,11 +2,11 @@
 # Judges one faulty build with the judging program, for the Lead.
 # This is the ladder's sixth rung.
 #
-#   run-fault.sh REPO COMMIT FOLDER COPY TREE
+#   run-fault.sh REPO COMMIT FOLDER COPY TREE [--only=N[,N...]]
 #
-# REPO, COMMIT, FOLDER and COPY are run-of-record.sh's. TREE is the
-# faulty build as a plain tree with no .git in it, made from the
-# final copy named COPY.
+# REPO, COMMIT, FOLDER and COPY are run-of-record.sh's, and so is
+# --only. TREE is the faulty build as a plain tree with no .git in
+# it, made from the final copy named COPY.
 #
 # The program reads a copy from /home/user/inherit-judge/copies/COPY
 # and from nowhere else. So the final copy is moved aside, the faulty
@@ -24,6 +24,7 @@ commit=$2
 folder=$3
 copy=$4
 tree=$(cd "$5" && pwd)
+kind=${6:-}
 here=$(cd "$(dirname "$0")" && pwd)
 kit=/home/user/inherit-judge
 
@@ -43,7 +44,9 @@ cp -R "$tree" "$kit/copies/$copy"
 out=$folder/tree/trials/inheritance/judge/out
 before=$(ls -d "$out/$copy"-* 2>/dev/null | wc -l)
 status=0
-sh "$here/run-of-record.sh" "$repo" "$commit" "$folder" "$copy" || status=$?
+# $kind is one flag or nothing.
+# shellcheck disable=SC2086
+sh "$here/run-of-record.sh" "$repo" "$commit" "$folder" "$copy" $kind || status=$?
 after=$(ls -d "$out/$copy"-* 2>/dev/null | wc -l)
 echo "faulty tree $tree judged as $copy: $((after - before)) new output folder, newest $(ls -dt "$out/$copy"-* 2>/dev/null | head -n 1)"
 exit "$status"

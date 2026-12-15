@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes several runs of record one after another, for the Lead.
 #
-#   runs-of-record.sh REPO COMMIT FOLDER controls|copies|seventh|mixed|finals
+#   runs-of-record.sh REPO COMMIT FOLDER controls|copies|seventh|mixed|finals|finals-less-7|finals-7
 #
 # REPO, COMMIT and FOLDER are run-of-record.sh's, which makes each run.
 #
@@ -18,6 +18,12 @@
 #           not judged.
 # finals    the six final copies, once export-final.sh has put them
 #           where the program reads copies.
+# finals-less-7  the same six, with observation 7 left out of a1 and
+#           a2. Observation 7 is the quiet run, 24 minutes for a
+#           copy, and shares nothing with the others, so it can wait
+#           while the runs that the faulty builds are read against
+#           are made.
+# finals-7  observation 7 alone for the final a1 and a2.
 #
 # Before each run it waits for the one-minute load average to fall
 # under 0.50, for ten minutes at most, and stops if it does not.
@@ -38,6 +44,11 @@ case "$phase" in
   mixed) set -- "a1 --mixed" "a2 --mixed" ;;
   finals) test -d /home/user/inherit-judge/copies-first || { echo "no final copies yet" >&2; exit 2; }
     set -- a1 a2 b1 b2 c1 c2 ;;
+  finals-less-7) test -d /home/user/inherit-judge/copies-first || { echo "no final copies yet" >&2; exit 2; }
+    less7=--only=1,2,3,4,5,6,8,9,10,11,12,13,statements,upgrade-time,buttons,stale
+    set -- "a1 $less7" "a2 $less7" b1 b2 c1 c2 ;;
+  finals-7) test -d /home/user/inherit-judge/copies-first || { echo "no final copies yet" >&2; exit 2; }
+    set -- "a1 --only=7" "a2 --only=7" ;;
   *) echo "no such phase: $phase" >&2; exit 2 ;;
 esac
 

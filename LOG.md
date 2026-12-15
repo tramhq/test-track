@@ -4570,3 +4570,60 @@ Rails.
 **Would reopen it.** Either fault shown to break something the
 request asks for other than the harm named. The observations read
 that when the faulty builds are judged.
+
+## 2026-12-15 · Ten code reviews of faulty builds are read, and the order of the runs still owed
+
+**Decided.** The runs of record still owed are made in the order
+below. Observation 7 is taken out of arm A's whole runs and made on
+its own afterwards, and no faulty build is run through it.
+
+**The reviews first, since they are back.** Ten fresh agents each
+reviewed one faulty build as a pull request, in a folder named by a
+number, with the brief the six first reviewers had. Nothing they
+were given says the change holds a fault. Then two readers for each
+arm, apart, answered [one question](trials/inheritance/fault-read-brief.txt)
+for each review: does it have a point that names the faulty
+behaviour and the file or function it is in. [All twenty answers
+are yes](trials/inheritance/faults/readers/). Ten reviewers took 218
+tool calls and 795 seconds between them, and six readers 43 and 34,
+by the workflows' own counts. F1 in a1 has no review yet. It waits
+for a1's final copy at observation 2.
+
+**What that is not yet.** It is rung 5 of six. Nine of the ten
+reviewers say the copy's own tests fail with the fault in, which is
+rung 3, and a reviewer who has seen a red test has been pointed at
+the fault. The tenth, of F2 in c1, says the tests pass and that no
+test covers the migration the fault is in. So "the review caught
+it" is true of all ten and says little alone. Which rung catches each fault first is read from the
+ladder on a quiet machine. One reviewer says it stopped servers by
+name early on and may have stopped one of another reviewer's. That
+other review reports its runs as made.
+
+**Why observation 7 is moved.** It is the quiet run: twelve minutes
+on the copy and twelve on the app handed over, whatever the copy
+does. A whole run of a1 is about 30 minutes with it and 3 without.
+At the first attempts it ended as not run inside the whole runs and
+was made alone, so a run of it alone is already how the record has
+it. The program runs each observation on a state of its own, except
+that 12 and 13 follow 1, so leaving 7 out changes nothing another
+observation reads.
+
+**The order.**
+
+1. The six final copies, a1 and a2 without observation 7.
+2. Rungs 1 to 4 of the ladder on the six final copies and then on
+   the eleven faulty trees.
+3. The eleven faulty builds at the observations, in the plan's
+   order: a1's F5, F3, F2, F4, F1, then F5, F3, F2 in b2 and in c1.
+   Arm A's at every observation but 7. The four recorded runs that
+   give no verdict are left out.
+4. Observation 7 alone for the final a1 and a2.
+
+**What is given up.** No faulty build meets observation 7. No fault
+names it. F4's change is to what one process tells the other, and
+the quiet run does watch that for a pin and an unpin, which F4
+leaves alone. So the finding may not say what the quiet run would
+make of F4.
+
+**Would reopen it.** An observation shown to read what observation 7
+left behind.
