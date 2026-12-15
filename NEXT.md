@@ -207,6 +207,26 @@ question. This trial's plan now [names the run it owes](trials/inheritance/READM
 later public Tram counts SQL calls in a test, neither Tram nor Board
 has a line that is written for every request, and the Lead's
 statement log does not build on public `main` until it is rewritten.
+**Case 1 is with its two agents, on branch `trial/inheritance`.**
+The mixed run on copy a1 was made and the two people differed.
+[The log](LOG.md) says what the reader gets, and [a text file](questions/operator-case1-sha256.txt)
+has the SHA-256 of the cause and of the two people's words, which
+the Lead wrote first and keeps at
+`/home/user/inherit-arms/lead-notes/case1-cause.md` and
+`case1-words.md` until both agents have returned. [The reader's
+brief](questions/operator-case1-explain-brief.txt) and [the
+checker's](questions/operator-case1-check-brief.txt) are saved. The
+reader's folder is `/home/user/operator-case1/explain` and the
+checker's `/home/user/operator-case1-check`, made by
+`prepare-case1.sh` in the same notes folder. When both have
+returned: save the two returns and the script under `questions/`,
+push the cause and the words, check each against its SHA-256, decide
+the outcome by [the page's table](questions/operator.md#explaining-a-case)
+and give it a row there. On a machine without those notes the two
+files and the run's raw record are gone: make the mixed run again
+with the run script's phase `mixed`, write both files again from
+it, log new numbers before asking anyone, and say in the log that
+the first pair was lost.
 
 **`trial/inheritance` holds the run for Drew's question on what
 inheriting a feature costs. Part 1 is done and the two early apps
