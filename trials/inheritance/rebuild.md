@@ -56,12 +56,20 @@ the network, and [the block below](#arm-cs-gems) makes it.
 * Go 1.26.12. Any `go` command from 1.21 on fetches it when
   `GOTOOLCHAIN` is set, as each block below does. Go 1.24.7 did.
 * Ruby 3.3.6. It carries Bundler 2.5.22, the version the lock file
-  names. `bundle install` keeps a cache under `$HOME/.bundle`.
+  names. `bundle install` keeps a cache under `$HOME/.bundle`. A
+  newer Bundler may be first on the path: on the trial's machine
+  `bundle -v` prints 4.0.18 outside the app. It hands over to the
+  lock file's 2.5.22 when that version is installed, as it is with
+  this Ruby, and the block for the gems ends by printing which one
+  ran. Run as root, Bundler first prints a warning against that.
 * For a run of record: Chrome at `/usr/bin/google-chrome` and a Python
   with Playwright 1.62.0 at `/home/user/test-track/.local/browser`.
   [A run of record](#one-short-run-of-record) says how. The saved
-  runs name Chromium 158.0.8127.88. Which Python the trial's own
-  browser Python was made with is not recorded here.
+  runs name Chromium 158.0.8127.88. On the trial's machine
+  `/usr/bin/google-chrome` is a three-line script that starts the
+  Chromium a Playwright install brings, and it prints `Google Chrome
+  for Testing 158.0.8127.88`. The browser Python there is Python
+  3.13.18. A reviewer read both on 15 December 2026.
 
 ## Make the folders
 
@@ -74,9 +82,13 @@ cache named below. `/home/user/inherit-judge` must not exist yet.
 git clone https://github.com/tramhq/test-track.git test-track
 cd test-track
 git fetch origin '+refs/heads/*:refs/remotes/origin/*'
-git checkout --detach origin/trial/inheritance
+test -f trials/inheritance/kit/rebuild.sh || git checkout --detach origin/trial/inheritance
 sh trials/inheritance/kit/rebuild.sh "$PWD" /home/user/inherit-judge
 ```
+
+`main` holds the script from the merge of pull request 14. Before
+that merge only the branch `trial/inheritance` held it, and the
+fourth line is for a clone made then.
 
 The clone and the fetch need the network. The script does not. It
 prints the count of files of each tree and ends with a line that
@@ -84,11 +96,8 @@ begins `made /home/user/inherit-judge from commit 21bde3da` and says
 that the gems are not made. If the script stops before that, remove
 the folder before you run it again.
 
-The script is on the branch from the commit that added this page.
-Check that `trials/inheritance/kit/rebuild.sh` is in your checkout
-before you run it. It reads every patch from the commit `21bde3d`
-whatever the checkout holds, so a later commit of the branch gives
-the same trees.
+The script reads every patch from the commit `21bde3d` whatever the
+checkout holds, so any later commit gives the same trees.
 
 On the trial's machine the faulty builds stood in
 `/home/user/inherit-faults/trees`, outside the program's folder.
@@ -195,12 +204,17 @@ python3 -m venv /home/user/test-track/.local/browser
 The program drives Chrome at `/usr/bin/google-chrome`, its constant
 `CHROME`. Install Chrome there or link that path to a Chrome.
 
-A short run is observation 1 alone on the final copy of b1, by the
+A short run asks for observation 1 on the final copy of b1, by the
 program of commit `27f59a6`, which made the runs in
-[`record/final`](record/final/). The whole run of that copy took 46
-seconds on the trial's machine. Run it from the checkout, on a machine
-with nothing else at work, after the gems and the Go modules are in
-place:
+[`record/final`](record/final/). The program makes observations 12
+and 13 on observation 1's file straight after it, so the new
+`verdicts.txt` has a line for each of the three. The whole run of
+that copy took 46 seconds on the trial's machine and this short one
+took 8. Run it from the checkout, on a machine with nothing else at
+work, after the gems and the Go modules are in place. The blocks
+above raise the load themselves: a reviewer's first try was refused
+at 0.79 just after the Go modules came down. Wait until the first
+figure of `cat /proc/loadavg` is under 0.50.
 
 ```sh
 commit=27f59a600797a5c3d4589eeba5581f78da12947efd733acfabc17e92e2ae755f
@@ -215,6 +229,11 @@ the lines `program:`, `inputs:` and `copy:` of the new `verdicts.txt`
 beside [those of `final/b1-1`](record/final/b1-1/verdicts.txt). When
 all three are the same, the run judged the same tree with the same
 program on the same saved state.
+
+A run of arm C is far slower and prints nothing for minutes. It
+installs the gems, builds the assets and migrates several times. The
+same command with `c2` in place of `b1` took 378 seconds, and the
+whole run of c2 took 835 on the trial's machine.
 
 To judge a first attempt or a faulty build, put it in the copy's place
 with [`kit/run-fault.sh`](kit/run-fault.sh), which takes the tree as
@@ -232,8 +251,10 @@ These were on the trial's machine and are not in this repository.
   above installs the lock file's 104 gems. The trial's folder held 14
   more under `ruby/3.3.0/gems`, among them `kamal`, `solid_queue` and
   `solid_cache`, and 46 gems in a second layout at its top. No saved
-  `copy:` line covers the gems. Whether a run of arm C gives the same
-  lines on the folder made here has not been tried.
+  `copy:` line covers the gems. One short run of c2 on the folder made
+  here gave the saved lines for observations 1, 12 and 13, as
+  [the last section](#who-has-run-this-page) says. No whole run of arm
+  C has been made on it.
 * **The two `commits.txt` files.** `copies/commits.txt` and
   `copies-first/commits.txt` name commits of the maintainers' own
   repositories, which Git made with SHA-1 and which depend on the time
@@ -285,6 +306,19 @@ done about each](reviews/rebuild/README.md) are saved, and all
 sixteen are made. The Lead ran the changed script and the check once
 more: about a second, and 26 of 26 the same.
 
-Nobody has made a run of record from a folder made this way. Both
-agents were told not to run the judging program, because other work
-on that machine was being timed.
+Both agents were told not to run the judging program, because other
+work on that machine was being timed.
+
+A third agent, the reviewer of pull request 14 who was given this
+page, then followed it at `/home/user/inherit-judge` itself, with
+the trial's own folder moved out of the way: the script in a second,
+26 of 26 trees the same, the gems in 16 seconds, the Go modules from
+a full cache and again from an empty one, and the two short runs
+named above. For b1 and for c2 the lines `program:`, `inputs:` and
+`copy:` and every verdict the short run makes were the same as the
+saved run's. Only the lines for the time and the load differed.
+[Its report and the two files](reviews/pr14/README.md#run-it-again)
+are saved. These are the only runs made from a folder built this
+way. Both are short. No whole run, no first attempt and no faulty
+build has been judged from one, and neither short run starts a
+browser.

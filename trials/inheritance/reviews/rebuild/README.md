@@ -35,8 +35,9 @@ second quotes the words it searched the two files for.
 * **The script needs no network** and ran in about a second.
 * **The gems and the Go modules** were each made by the page's block
   by both agents.
-* **Nobody made a run of record from a rebuilt folder.** The agents
-  were told not to. The Lead has not either.
+* **Neither agent made a run of record from a rebuilt folder.** They
+  were told not to. The reviewer of pull request 14 later made
+  [two short ones](../pr14/README.md#run-it-again).
 
 ## The sixteen things to change, and what was done
 

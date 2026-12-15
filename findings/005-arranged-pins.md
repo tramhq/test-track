@@ -529,6 +529,7 @@ pin and in public Rails. The data is invented.
 git clone https://github.com/tramhq/test-track.git test-track
 cd test-track
 git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+test -f trials/inheritance/kit/rebuild.sh || git checkout --detach origin/trial/inheritance
 sh trials/inheritance/kit/rebuild.sh "$PWD" /home/user/inherit-judge
 python3 trials/inheritance/kit/check-trees.py "$PWD" /home/user/inherit-judge
 ```
@@ -555,10 +556,15 @@ names fixed folders, so the folder has to be made at that path.
   are saved with the answers.
 
 Two agents made the folders again this way and all 26 trees matched.
-Nobody has yet made a run of record from a rebuilt folder, and the
-gems it installs are not the very gems the Rails arm ran on.
 [The page on that check](../trials/inheritance/reviews/rebuild/README.md)
-says what was tried.
+says what was tried. A third, the reviewer of this branch's pull
+request, then followed the page to its end and made two short runs
+from the folder it had built, one of b1 and one of c2. Each gave the
+saved run's verdicts for observations 1, 12 and 13, on the same
+program, the same saved state and the same tree. The gems a rebuild
+installs are not the very gems the Rails arm ran on, and the short
+run of c2 is the only run made on them. [Its report](../trials/inheritance/reviews/pr14/README.md#run-it-again)
+is saved. No whole run has been made from a rebuilt folder.
 
 ## Limits
 
