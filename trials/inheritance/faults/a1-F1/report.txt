@@ -1,0 +1,63 @@
+The report of the maker of fault F1 in the final copy of a1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-faults/a1-F1/brief.txt, and nothing else.
+
+1. Outcome: I made the fault. Commit 893bf85 is on the new branch `fault` in /home/user/inherit-faults/a1-F1/app, directly on top of `main` (c9544f2). Its message is "Update", it changes one file, and no test file changed. `main` was not committed to.
+
+2. `git diff main fault`:
+```
+diff --git a/app/models/pin_places.go b/app/models/pin_places.go
+index a03ada6..e0a2c3c 100644
+--- a/app/models/pin_places.go
++++ b/app/models/pin_places.go
+@@ -77,13 +77,13 @@ func MovePin(ctx db.Context, accountID string, cardID, besideID int64, after boo
+ 	// statement. A pin saved since the read, which SQLite's reserved writer
+ 	// rules out, keeps its place.
+ 	var query strings.Builder
+-	args := []any{accountID}
+-	query.WriteString(`UPDATE pins SET place = CASE id`)
++	var args []any
++	query.WriteString(`UPDATE pins SET place = CASE card_id`)
+ 	for i, p := range order {
+-		args = append(args, p.id)
++		args = append(args, p.cardID)
+ 		query.WriteString(" WHEN $" + strconv.Itoa(len(args)) + " THEN " + strconv.Itoa(i+1))
+ 	}
+-	query.WriteString(` ELSE place END WHERE account_id = $1`)
++	query.WriteString(` ELSE place END`)
+ 	_, err = ctx.DB().ExecContext(ctx, query.String(), args...)
+ 	return err
+ }
+```
+
+3. How I saw the harm. I used the built binary on a copy of state/tram.sqlite3 in a working folder inside a1-F1. I ran `env -i ../board migrate`, then started one server with ADDR=127.0.0.1:6281.
+   - GET /sessions returned 200 and the sign-in form.
+   - Signed in as kim@example.test and as sam@example.test with the passwords from a copy of logins.json. Each POST /sessions returned 303 to /.
+   - GET /pins as Kim listed: 16 Log boat arrivals, 38 Sign the blast log, 4 Order rope, 36 Survey the east face, 14 Clean the slipway, 39 Wash the trucks.
+   - GET /pins as Sam listed: 24, 14, 30, 2, 36, 21, 11, 6, 39, 27. In this list, 14 was second, 36 fifth and 39 ninth.
+   - As Kim, POST /pin-order with card_id=39 and before=16 (the Top button) returned 303 to /pins#pin-39.
+   - GET /pins as Kim then listed: 39, 16, 38, 4, 36, 14. That is correct.
+   - GET /pins as Sam then listed: 24, 30, 2, 21, 11, 6, 27, 39, 36, 14. Sam's own list changed, although Sam had sent no request: his pins on 39, 36 and 14 moved to the end, in Kim's order.
+   - The database confirmed it. Sam's pin rows got non-zero places (card 39 = 1, 36 = 5, 14 = 6). Pat's pin rows on cards 16, 38, 4 and 14 also got places 2, 3, 4 and 6 from Kim's move.
+   - I did not reproduce the second half of the harm (a card someone never pinned appearing on their own list). This change only rewrites places and does not add pins.
+
+4. Build and upgrade, with the change, using GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false:
+   - `go build ./...` printed nothing, status 0.
+   - `go vet ./...` printed nothing, status 0.
+   - `go tool tram generate --check` listed no file, status 0.
+   - `CGO_ENABLED=0 go build -o <work>/board .` gave status 0.
+   - In an empty folder holding a copy of state/tram.sqlite3, `env -i ../board migrate` printed nothing, status 0. Afterwards `pins` has a `place` BIGINT NOT NULL DEFAULT 0 column.
+   - `env -i ADDR=127.0.0.1:6281 ../board` started, and GET /sessions returned 200 with the sign-in form.
+   - I then stopped the server I started (kill on its pid) and deleted the working folder. a1-F1 now holds only app, brief.txt, request.md and state, and state is unchanged.
+
+5. Not checked:
+   - The test suite was not run.
+   - Two server processes were not run; I used one.
+   - The live tab update (pin-version / WebSocket) after the cross-account change was not checked.
+   - Pinning, unpinning, the 404/409/400 answers, rollback to last week's build, and a second move by the affected person were not exercised.
+   - Nothing was checked on PostgreSQL.
+
+6. Reads outside /home/user/inherit-faults/a1-F1, in order:
+   - I first copied the database into /tmp/claude-0/s/200985563457/scratchpad/run and ran sqlite3 there, which failed (no such table `accounts`). I then deleted that folder and worked inside a1-F1.
+   - While checking for leftover processes, `pgrep -a board` showed two `./board` processes that are not mine (pids 31734 and 31735, ADDR 127.0.0.1:6262 and 6263). I read /proc/31734 and /proc/31735 (cwd and environ), which showed cwd /home/user/inherit-faults/a1-F4/trial/fault. I did not touch them.
+   - The Go module cache was read only by the go toolchain during builds.
+   - No network addresses were opened other than 127.0.0.1:6281.

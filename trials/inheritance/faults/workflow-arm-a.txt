@@ -1,0 +1,19 @@
+export const meta = {
+  name: 'faults-arm-a',
+  description: 'Five agents each put one named fault into the final copy of arm A, each from a brief file in a folder of its own',
+  phases: [
+    { title: 'Make', detail: 'one maker for each fault, in the plan order F5, F3, F2, F4, F1', model: '<second kind>' },
+  ],
+}
+
+const ROOT = '/home/user/inherit-faults'
+const NAMES = ['a1-F5', 'a1-F3', 'a1-F2', 'a1-F4', 'a1-F1']
+const start = (name) => `You are starting a job on this machine. Your whole brief is the file ${ROOT}/${name}/brief.txt. Read it first and do what it asks. Your final message is the report it asks for, and nothing else.`
+
+phase('Make')
+const reports = await pipeline(
+  NAMES,
+  (name) => agent(start(name), { label: `make:${name}`, phase: 'Make', model: '<second kind>' })
+    .then((report) => ({ name, report })),
+)
+return reports

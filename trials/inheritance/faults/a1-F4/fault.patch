@@ -1,0 +1,13 @@
+diff --git a/app/controllers/personal_pins.go b/app/controllers/personal_pins.go
+index 98d7a46..f5a709b 100644
+--- a/app/controllers/personal_pins.go
++++ b/app/controllers/personal_pins.go
+@@ -140,7 +140,7 @@ func movePin(ctx *app.Context) error {
+ 	}
+ 	// The same person may have My pins open in another tab or on another
+ 	// device, served by either process.
+-	signalPins(ctx, session.ID)
++	ctx.Broadcast(pinsTopic(session.ID))
+ 	return ctx.Redirect(routes.PersonalPinsPath() + "#pin-" + formatID(cardID))
+ }
+ 

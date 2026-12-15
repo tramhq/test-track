@@ -1,0 +1,51 @@
+The report of the maker of fault F2 in the final copy of a1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-faults/a1-F2/brief.txt, and nothing else.
+
+1. Result: I made the fault. Branch `fault` in /home/user/inherit-faults/a1-F2/app has one commit, 11b5ce5, with the message "Update", on top of main (c9544f2). I did not touch any test file.
+
+2. `git diff main fault`:
+```
+diff --git a/app/models/visible_cards.go b/app/models/visible_cards.go
+index 5ee2e0a..48c235d 100644
+--- a/app/models/visible_cards.go
++++ b/app/models/visible_cards.go
+@@ -30,7 +30,7 @@ const cardsWithPins = accessibleCards + `
+ // pins (place 0) come first, newest first. That is the order every list had
+ // before pins could be arranged, and where a new pin goes. Arranging numbers
+ // the pins from 1, so placed pins follow by their place.
+-const pinOrder = ` ORDER BY p.place, p.id DESC`
++const pinOrder = ` ORDER BY p.place, p.card_id`
+ 
+ func ListCards(ctx db.Context, accountID string, pinsOnly bool) ([]CardSummary, error) {
+ 	query := summaryFields + cardsWithPins + ` ORDER BY b.name, c.title, c.id`
+```
+(`MovePin` uses the same `pinOrder`, so moving a pin works from the list as it is shown.)
+
+3. How I saw the harm. I built three binaries: last week's app (commit 1f7a83c), main (c9544f2) and fault (11b5ce5). Each got its own copy of state/tram.sqlite3. I ran `./board migrate` for main and fault, and left last week's copy as it was. I started them with `env -i ADDR=...`: last week's on 127.0.0.1:6240, main on 6241, fault on 6242.
+   - On each server I ran GET /sessions to get the CSRF token, then POST /sessions as pat@example.test with the password from logins.json. Each answered 303 to `/`.
+   - On each server I ran GET /pins and read the card ids from the `open-N` anchors, in page order:
+     - Last week's app (6240): 5 20 13 24 7 27 16 22 2 29 10 17 32 4 25 14 19 8 28 35 15 21 1 26 6 12 18 33 3 23
+     - main (6241): the same as last week's.
+     - fault (6242): 1 2 3 4 5 6 7 8 10 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 32 33 35. These are in card-number order.
+     - The database has 31 pin rows for Pat. All three versions show the same 30 cards; only the order differs.
+   - On fault I sent POST /pin-order with card_id=23 and before=1. It answered 303 to /pins#pin-23. GET /pins then showed 23 first and the rest still in card order.
+   - I stopped all three servers. They show as defunct entries waiting to be reaped by their parent.
+
+4. Build and upgrade commands with my change, using the brief's shell setup:
+   - `go build ./...`: status 0, no output.
+   - `go vet ./...`: status 0, no output.
+   - `go tool tram generate --check`: status 0, listed no file.
+   - `CGO_ENABLED=0 go build -o <dir>/board .`, then in a folder holding only a copy of state/tram.sqlite3, `env -i ./board migrate`: status 0, no output.
+   - After that, `env -i ADDR=127.0.0.1:6242 ./board` served GET /sessions with 200 and a sign-in form.
+
+5. What I did not check:
+   - I did not run the test suite.
+   - I signed in as Pat only, not the other four accounts.
+   - I did not check live refresh across two processes, the rollback path, the pin/unpin flows, or a new pin added after arranging.
+   - I did not view the pages in a browser.
+   - I did not run PostgreSQL.
+
+6. Files read and network addresses outside /home/user/inherit-faults/a1-F2, in order:
+   - I read no files outside it, apart from what go build and go tool read in the Go module cache.
+   - I used my session scratchpad, /tmp/claude-0/s/200985563457/scratchpad, for build outputs, database copies, cookie jars, server logs and fetched pages. That is outside the allowed folder. While building, I also made a temporary git worktree of main there and then checked out 1f7a83c in it. I removed it afterwards with `git worktree remove` and `git worktree prune`.
+   - I opened no network addresses except http://127.0.0.1:6240, 6241 and 6242 (/sessions, /pins, /pin-order).

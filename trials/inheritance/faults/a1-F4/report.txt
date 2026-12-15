@@ -1,0 +1,64 @@
+The report of the maker of fault F4 in the final copy of a1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-faults/a1-F4/brief.txt, and nothing else.
+
+1. Outcome: I made the fault. It is one commit, "Update" (6c043d1), on the new branch `fault` on top of `main` (c9544f2) in /home/user/inherit-faults/a1-F4/app. No test file was changed, added or removed.
+
+2. `git diff main fault`:
+```
+diff --git a/app/controllers/personal_pins.go b/app/controllers/personal_pins.go
+index 98d7a46..f5a709b 100644
+--- a/app/controllers/personal_pins.go
++++ b/app/controllers/personal_pins.go
+@@ -140,7 +140,7 @@ func movePin(ctx *app.Context) error {
+ 	}
+ 	// The same person may have My pins open in another tab or on another
+ 	// device, served by either process.
+-	signalPins(ctx, session.ID)
++	ctx.Broadcast(pinsTopic(session.ID))
+ 	return ctx.Redirect(routes.PersonalPinsPath() + "#pin-" + formatID(cardID))
+ }
+```
+After a move, the change still tells this process's open tabs. It no longer saves the `pin_signals` row that the other process's relay reads. Pin and unpin still go through `signalPins`.
+
+3. How I saw the harm:
+- Setup: I built two binaries, one from `fault` and one from `main` (from `git archive main`). Each ran on its own copy of state/tram.sqlite3 after `migrate`. For each build I started two processes on the same file: fault on 127.0.0.1:6262 and 6263, main on 6260 and 6261. A Python client signed in as Ada, using the credentials from a copy of logins.json. It used one cookie jar for both ports, as a browser would behind a balancer.
+- Steps, run against each build:
+  1. GET /sessions, then POST /sessions with _csrf, email and password on the first port. Answer: 303 to /.
+  2. GET /pins on the first port. Answer: 200, order [32, 24, 34].
+  3. Open a WebSocket to /pin-version on the first port (same process). Answer: 101, then 1 frame on connect.
+  4. POST /pin-order on the first port (move 34 before 32). Answer: 303 to /pins#pin-34. The same-process socket got 1 frame `<turbo-stream action="update" target="pins-changed">` (both builds). GET /pins then showed [34, 32, 24].
+  5. Unpin 24, then pin 24 again, by POST /pins. Both answered 303, and the same-process socket got 1 frame for each (both builds).
+  6. Open a WebSocket to /pin-version on the second port (the other process). Answer: 101, then 1 frame on connect.
+  7. POST /pin-order on the first port (move 32 before 24). Answer: 303 to /pins#pin-32. I waited 6 s on the other-process socket:
+     - fault: 0 frames.
+     - main: 1 frame.
+     GET /pins on the second port showed [32, 24, 34] on both builds, so the order was saved and is readable from the other process.
+  8. Unpin 34 on the first port, then pin 34 again. Both answered 303. I waited 6 s on the other-process socket after each:
+     - fault: 1 frame after the unpin and 1 after the pin.
+     - main: the same.
+- Server logs for all four processes held only the "Listening on ..." line.
+
+4. Build and upgrade, run on branch fault with the brief's shell setup:
+- `go build ./...` ended with exit 0 and no output.
+- `go vet ./...` ended with exit 0 and no output.
+- `go tool tram generate --check` ended with exit 0 and listed no file.
+- `CGO_ENABLED=0 go build -o <dir>/board .` succeeded.
+- In a folder holding only that binary and a copy of state/tram.sqlite3, `env -i ./board migrate` ended with exit 0 and no output.
+- `env -i ADDR=127.0.0.1:6262 ./board` printed "Listening on http://127.0.0.1:6262". GET /sessions returned 200, and so did the second process on 6263.
+
+5. Not checked:
+- The test suite (`go tool tram test`) was not run.
+- No real browser was used. I did not watch the page script's own check, so I did not see whether the other process's tab picks up the new order later through its timed fallback.
+- Only one account (Ada) was used.
+- PostgreSQL was not tried.
+- Rollback to last week's build was not tried.
+- Signals for card renames, card moves, removals and invite joins were not exercised.
+- `pin_signals` held 1 row at the end on both builds, so that count does not tell the builds apart. I did not look further into its contents.
+
+6. Files read outside /home/user/inherit-faults/a1-F4, in order:
+- /tmp/claude-0/s/200985563457/scratchpad/probe.py: my own client script, which I wrote and ran there first. I later deleted it.
+- The scratchpad directory listing (`ls`). My first run directory there, scratchpad/run, disappeared during that run while its processes were going, so I threw that run's results away. I redid everything in /home/user/inherit-faults/a1-F4/trial and deleted that folder afterwards.
+- Go compiled the app's pinned dependencies from the module cache during the builds. I did not open any of them myself.
+- No network addresses were opened. The only requests went to 127.0.0.1 on ports 6260 to 6263.
+
+All four processes I started were stopped, and none were left running.

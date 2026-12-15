@@ -1,0 +1,13 @@
+diff --git a/app/models/visible_cards.go b/app/models/visible_cards.go
+index 5ee2e0a..48c235d 100644
+--- a/app/models/visible_cards.go
++++ b/app/models/visible_cards.go
+@@ -30,7 +30,7 @@ const cardsWithPins = accessibleCards + `
+ // pins (place 0) come first, newest first. That is the order every list had
+ // before pins could be arranged, and where a new pin goes. Arranging numbers
+ // the pins from 1, so placed pins follow by their place.
+-const pinOrder = ` ORDER BY p.place, p.id DESC`
++const pinOrder = ` ORDER BY p.place, p.card_id`
+ 
+ func ListCards(ctx db.Context, accountID string, pinsOnly bool) ([]CardSummary, error) {
+ 	query := summaryFields + cardsWithPins + ` ORDER BY b.name, c.title, c.id`
