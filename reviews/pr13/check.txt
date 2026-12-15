@@ -1,0 +1,66 @@
+Clone: /home/user/pr13/check/repo, branch brief/operator, HEAD e050d60 (2026-12-14T23:18:52Z). The merge-base with origin/main is 877f53e. The diff has 7 files, +462/-32. Tram was read only, at /home/user/tramhq/tram.
+
+P1. STANDS (two small slips). In trials/inheritance/README.md:326-338, obs 2 has Pat and Sam doing different actions, obs 3 is a manager acting, and obs 9 and 11 have only Pat act. Only obs 8, 12 and 13 cover "every/each person". The page's examples at operator.md:105-107 are obs 9, 11 and 12. The slips: obs 4 and 6 name no person rather than "Pat alone", and obs 11's pass rule invokes obs 2, which involves Sam.
+
+P2. STANDS. Tram 8c87a98 apptest/sql.go:14 says "Keep unrelated work off the same pool" and :38 says "separate pools". The invite join's crossed pairs send "one request to each process" (trials/invite/README.md:160). operator.md:150-155 compares only plain, Board's counter and Tram's session, with no run count or threshold. trials/quiet/counted.go writes every statement to the file named by QUIET_SQL_LOG and is absent from that step. The brief quote is correct (operator-brief.md:12).
+
+P3. STANDS. Part 2 (operator.md:133-155) has no step where a cause is named. Lines 175-195 have no case for "no difference found" or for a split between frameworks. (f) is confirmed: LOG's new entry says "neither Tram's output nor Board's own explains" and operator.md:197-198 says "neither kind explains".
+
+P4. STANDS. trials/backup/README.md:237-240 ("A mode fails only one of 2 and 3 ... what those requests waited behind") and :249-252 ("Both fail 2 or 3 ... Find what a request waits behind") are both conditional. :284-285 says "A builder who has not seen the Lead's expectation writes the program". operator.md:165-171 says "after its run" and names no capture during the run and no judge.
+
+P5. PARTLY. It was true at dd0b7ce: `git show dd0b7ce:NEXT.md` line 179 has "What comes next is the judging program". It is now superseded. origin/trial/inheritance moved to d6c5999 (23:23:58Z, after this PR's commit), and trials/inheritance/judge-brief.txt:65-68 there reads: "What the servers wrote. For every observation, keep what each server process wrote ... named by observation and by process. This is recorded and never judged." The reviewer's grep still misses it because the phrase is split across lines. The plan README on main still does not say it.
+
+P6. STANDS. operator.md:118-121 does not say who writes the "two users' own words". The rule exists at README:294-297. On "pass/fail": judge-brief.txt:52-53 (d6c5999) says the program prints "PASS, FAIL with the first thing that failed, or NOT RUN". That is not a cause.
+
+P7. STANDS. operator.md:108 says "The second arm is a Rails app", but README:162-166 has A as Board main, B as Board at 5a639c1 and C as Rails. README:304 says "Arms B and C run one process". Obs 5, 6, 9 and 11 are arm A only (README:330-336). I did not check the Rails logging claim.
+
+P8. STANDS. operator.md:39 defines Given as "What the running program writes without being changed", while :40 puts relay log lines under Built by the team. :206 labels the Tram counter "Given, after the pin moves". Tram 8c87a98 internal/generate/adapter.go:59-64 generates the NewWithSQLCounts wrapper into the app.
+
+P9. STANDS. `grep -n 'brief/operator' NEXT.md LOG.md questions/*.md README.md` printed nothing (rc=1). AGENTS.md:45 has "Name unfinished work on `main`".
+
+P10. STANDS.
+- (a) NEXT.md:246-258 still says "puts the invite link into Board through pull request 11 ... If the pull request is merged". `git log --merges origin/main` shows a6de265 Merge pull request #11, and NEXT.md:303 says "Done, in pull request 11".
+- (b) NEXT.md:11 says 139/71. The page and the read say 143/73, which I confirmed with rev-list on 7ecde694..8c87a98. For eac4f7b I got 75/38, so 139/71 matches neither.
+- (c) NEXT.md:311 says "eac4f7b90da0 when last read".
+- (d) NEXT.md:218 says "was started". operator.md:102 says "running now". README:5 says "planned and reviewed, not run".
+- (e) NEXT.md:231 has the 20 December limit on agents of the first kind.
+
+P11. STANDS. sqlcount.go:17 copies three settings (foreign_keys, busy_timeout, _txlock=immediate) and :32 has SetMaxOpenConns(1). operator.md:146-149 says only "Change the copy ... so it no longer matches", without naming which change.
+
+P12. STANDS. Only operator.md:130-131 names a place for the result. Sections 2 (133-155) and 3 (157-171) name none, and neither does NEXT.md step 2/3.
+
+P13. STANDS. operator.md:99 says "Nothing here adds an assignment". The added maintainers, the second maintainer, the checker and the three-way runs at :118-128 and :150-155 are not costed.
+
+P14. STANDS (one nuance). `git grep -n process 8c87a98e4cc1 -- apptest/sql.go` printed nothing (rc=1). The saved sed range '13,16p;34,43p;54,57p' (operator-read.txt:24) leaves out sql.go:53, "...on this test pool". The nuance: REFERENCE.md:1656 (not a code comment) does say "in one process with one database pool".
+
+P15. PARTLY. The substance stands: the extra hits are startup and usage exits, and serve.go:67 prints "Listening on". The count is wrong. The `.go.tmpl` files have six log.Fatal lines, not four: auth_boot main:24 and migrate:14, starter main:21 and migrate:13, and starter/reader/main.go.tmpl:18 and :23. The `.go` files outside tests and blog add four more (internal/check/main.go:23, rails/reader/main.go:17 and :22, writebook/reader/main.go:19).
+
+P16. STANDS. operator-read.txt:116-119 saves only `sed -n '15,17p'` (the comment and the string). The pool's one connection, SetMaxOpenConns(1), is at sqlcount.go:32 and is not saved.
+
+P17. STANDS. operator-read.txt:16 lists REFERENCE.md:1646 "### Count SQL across reading servers". That section reads "give each of two routers ... The test uses real loopback sockets in one process with one database pool."
+
+P18. STANDS (in what I could see). The LOG title is "Drew's second question is answered beside the work in hand". The diff also adds the "Pull request 9 is merged by the new block" entry and rewrites the PR 9 and PR 12 paragraphs in NEXT. I did not read the PR description (no GitHub access used).
+
+P19. STANDS. operator.md:114-117 picks the case "in the plan's order" and does not tie it to the decisions at :51-55. No criteria are changed.
+
+P20. STANDS. There is a README row for questions/, and NEXT links to the page at the intro, In flight, steps 2 and 3 and item 13.
+
+P21. STANDS. In a full clone, `python3 bin/check-handoff` ended "FAIL 1 handoff problems. A fresh Lead would be misled." (exit 1; the one problem is "no address of its own"). With `GITHUB_ACTIONS=true` it printed "PASS 50 pages, 63 cited commits in history, 38 registered outside revisions, Tram pin 7ecde694adb9, 200 commits read ..." (exit 0).
+
+F14. STANDS. With log.Fatal counted, the `.go` files outside tests and blog have 4 more lines (listed under P15) and the `.go.tmpl` files have 6 more. The saved regex (operator-read.txt:62/73) excludes Fatal, while Board's grep (:106) is `\b(log|slog)\.` and includes Fatal. The proposed correction "ten Print/Printf calls (log.Fatal excluded)" is accurate.
+
+F18. STANDS. operator.md:108 against README:162-166, as in P7. The correction "The third arm, C" is accurate.
+
+F21. STANDS. a-verify.patch:1325 has "// The same connection settings as db.Open in the pinned Tram.", :1328 has the name string without `_txlock=immediate`, and :1331 has SetMaxOpenConns(1). :1634-1636 sed-swaps db.Open for measuredOpen. `grep -rn measuredOpen board` and `git log --all -S measuredOpen -- board` both printed nothing. The correction is accurate.
+
+F23. STANDS. REFERENCE.md:1646-1656 is as quoted. pin_signals_test.go:184-190 calls sqlcount.Open twice on one file, in a loop over two servers. `grep -rln os/exec board --include='*_test.go'` printed nothing. The correction is accurate.
+
+F26. STANDS. sql.go:37-42 also lists "can count twice", "excludes Prepare, Begin, Commit, Rollback" and "Calls rejected ... bypass". Only :15 (Conn.Raw) describes a session difference. The correction is accurate.
+
+F42. STANDS. The LOG entry says "returns a number for one process, and Board's tests name kinds of statement on two". The tests open two pools in one Go process (pin_signals_test.go:184-190, no os/exec in any Board test) and use sqlcount.Kind (pin_signals_test.go:134, pin_stream_close_test.go:109). The correction is accurate.
+
+Could not settle: whether Rails writes a line per request by default (no Rails source read); the PR description's contents (GitHub not consulted); and how P5 should be judged, because trial/inheritance gained the capture rule in d6c5999 (23:23:58Z), after this PR's commit.
+
+Unnamed falsehoods:
+- operator.md:40 says Board carries "its tests with two server processes". No Board test starts a process (no os/exec in board/*_test.go). They run two routers in one process.
+- In the second report, F35's "counted against eac4f7b" is wrong: 7ecde694..eac4f7b is 75/38, not 139/71.

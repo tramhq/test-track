@@ -1,0 +1,58 @@
+export const meta = {
+  name: 'second-look-pr13',
+  description: 'After the answers to the first review of pull request 13: one agent checks every answer against the branch, one reads the rewritten page fresh',
+  phases: [
+    { title: 'Second look', detail: 'a check of the answers and a fresh blind read, side by side', model: '<second kind>' },
+  ],
+}
+
+const COMMON = (folder) => `
+You are reviewing one pull request in a public repository. You have not seen how it was written and nobody will tell you.
+
+Set-up, in this order:
+1. Make your own clone. Run: git clone https://github.com/tramhq/test-track ${folder}/repo
+   Then in it: git checkout brief/operator
+   The change under review is everything in: git diff origin/main...origin/brief/operator
+2. The repository's working rules are in AGENTS.md. Its handoff page is NEXT.md. Its log of decisions is LOG.md. Read what you need of them.
+3. A read-only anonymous clone of the public framework the repository tests is at /home/user/tramhq/tram. You may read it with git commands (git show, git grep, git log). Change nothing in it, fetch nothing into it, and run no program from it.
+
+Rules:
+- Work only inside ${folder}. Do not write anywhere else. Do not push, do not open or comment on anything on GitHub, do not contact anyone.
+- Do not run the application or any long test. This change is pages of text and saved text files; reading and small commands are enough.
+- Your report is facts and observations only: what you found, where (file and line), the command you ran and what it printed, and what you could not check. Do not include an account of how you reasoned your way there.
+- If you find nothing wrong on some heading, say so in one line. Do not pad.
+`
+
+const ANSWERS = `${COMMON('/home/user/pr13/second/answers')}
+What the change is: a page that records a question and a plan (questions/operator.md), the question's brief saved unchanged (questions/operator-brief.md), a saved file of commands and their output (questions/operator-read.txt) with the script that makes it (questions/operator-read.sh), an addition to trials/backup/README.md, and edits to NEXT.md, LOG.md, README.md and BASELINES.md. An earlier version of this change was reviewed. The three reports of that review are reviews/pr13/plan.txt, facts.txt and check.txt, and reviews/pr13/README.md gives an answer to every point.
+
+Your job: go through reviews/pr13/README.md row by row and try to show each answer false. For each row marked "Fixed", read the lines of the change that the answer speaks of and say whether the defect the reviewer named is really gone, whether the fix says anything that is not true, and whether the fix opened a new defect of the same kind. For each row that gives a reason and not a fix, say whether the reason is true. Check every number and every claim of fact in the rewritten questions/operator.md and in the two new LOG.md entries against the repository and against the framework clone at the two revisions questions/operator-read.txt names. Run questions/operator-read.sh yourself as its first lines say (inside /home/user/tramhq/tram, with your clone as its argument, output to a file in your folder) and compare your output with the saved file line for line.
+
+Also check: that the three saved reports in reviews/pr13 are not altered summaries (they should read as raw returns); that the counts on reviews/pr13/README.md (points by severity, statements checked) match the reports; and that every link and anchor in questions/operator.md, reviews/pr13/README.md and the changed parts of NEXT.md and trials/backup/README.md resolves.
+
+Report format: one line per row of reviews/pr13/README.md, in its order, marked HOLDS, DOES NOT HOLD or PARTLY, with the file and line or the command and output that settle it. Then a numbered list of anything false or newly broken that you found, each with the smallest correction. End with one line listing what you did not check.`
+
+const FRESH = `${COMMON('/home/user/pr13/second/fresh')}
+What the change is: the owner of the project sent its lead a written brief with a question. The lead saved the brief unchanged (questions/operator-brief.md), wrote a page with its reading of the question and a plan (questions/operator.md), saved what it read in the framework's source (questions/operator-read.txt), added a section to trials/backup/README.md, and updated NEXT.md, LOG.md, README.md and BASELINES.md.
+
+Do not open anything under reviews/pr13 in the clone. It holds an earlier review, and this read is meant to be made without it.
+
+Your job: read the brief as its author would, then read the page, and say where the plan on the page could not be carried out as written by someone who has only the repository, or would let the person carrying it out choose the result afterwards.
+
+Look for, at least:
+1. Each instruction and question in the brief: answered on the page, declined with a reason, or missed. Quote the brief for anything missed or bent.
+2. "Case 1" on the page, against trials/inheritance/README.md (and the same file on the branch origin/trial/inheritance, which is further along). Is every step definite? Can the run be made with what that trial has? Does anything in it change that trial's observations, order, verdicts or what a blind agent there may see?
+3. "The pin move. Three counters". For each comparison: could two people run it and get the same reading of the rule? Is anything asked for that cannot be done with the programs the page names (read trials/invite/judge.py and trials/quiet/counted.go as far as you need)?
+4. "Case 2" and the section added to trials/backup/README.md. Does the addition change a criterion, an expectation or what that plan's builder is told to expect? Is the rule for which run is taken complete?
+5. "Explaining a case" and the table of outcomes. Give three made-up results, each of which falls between two outcomes or outside all five, if you can find any. Then apply the table under "When the Lead would recommend a separate trial" to every pair of outcomes and say whether any pair is undecided or decided twice.
+6. The three kinds and the rule for a typed command. Give a concrete thing that is still hard to place, if there is one.
+7. Anything on the page, in the two new entries at the end of LOG.md or in the changed parts of NEXT.md that reads as a result when it is only read from source, or that another page of this branch contradicts.
+
+Report format: a numbered list of points. For each: a severity (HIGH, MEDIUM, LOW or NOTE), the file and line, what is wrong in one or two sentences, the evidence (quote or command and output), and the smallest change that would fix it. End with one line listing what you did not check.`
+
+phase('Second look')
+const [answers, fresh] = await parallel([
+  () => agent(ANSWERS, { label: 'check:answers', phase: 'Second look', model: '<second kind>' }),
+  () => agent(FRESH, { label: 'review:fresh', phase: 'Second look', model: '<second kind>' }),
+])
+return { answers, fresh }

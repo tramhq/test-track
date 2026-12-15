@@ -1,0 +1,119 @@
+## Fact check of PR 13 (`brief/operator`, commit e050d60)
+
+**Set-up.** I cloned the repository to /home/user/pr13/facts/repo, branch `brief/operator`, HEAD e050d60. The change touches 7 files, +462/−32. My reruns of the Tram commands are saved in /home/user/pr13/facts/out/tram.txt. P means 7ecde694adb97a70bc272eeed1f4463cb93c98f6 and H means 8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e.
+
+### Statements checked
+
+**questions/operator.md**
+
+1. TRUE. L5 and the brief's header say the brief is saved unchanged. The file has a two-line header and then the brief. I could not compare it with the original.
+2. TRUE. L16 says the brief asks three more things about the counters. operator-brief.md L12 asks retire / copy-or-build / measuring tool.
+3. TRUE. L21–24 say the brief keeps the order, wants observations recorded beside the work, and wants a separate trial only if warranted. These are brief L6 and L14.
+4. TRUE. L40: `board/internal/sqlcount/sqlcount.go` exists and Board's relay writes log lines. See #22.
+5. TRUE. L54 and L69: the anchor `findings/upstream.md#requests` resolves to the heading "## Requests" at L13.
+6. TRUE. L61–62: Board's pin is 7ecde694adb9 and H is "143 commits later". `git rev-list --count P..H` gives 143, and `--no-merges` gives 73. P is an ancestor of H.
+7. TRUE. L64 says Tram counts no SQL at the pin. `git cat-file -e P:apptest/sql.go` gives "does not exist". `git grep -i 'SQLCalls|count(ing)? (sql|quer)|countConnector' P` finds nothing.
+8. TRUE. L65–66: `NewWithSQLCounts` gives `SQLCalls`, and `CountSQLCalls` counts across a function. See H:apptest/sql.go L13–16, L44 and L53–65.
+9. TRUE. L66–67 say an app gets these when it generates again. H:internal/generate/adapter.go L59–64 adds the wrapper, and REFERENCE.md says "After upgrading regenerate to get the new helper."
+10. TRUE. L68–70: findings/upstream-tram-9c17d6c.json, added on 14 Dec in commit 36b2415, item [0].read.items[4].for_board says "Partly answers U9 … in one process, so Board's two-process background-reader counter (internal/sqlcount) is not covered."
+11. TRUE. L72–76, each part checked against apptest/sql.go:
+    - "one at a time": L76 calls `t.Fatal("make one request at a time …")`.
+    - "one pool": L59 requires `s.counts.pool == s.database.DB`.
+    - "calls not statements": L41 says "One call can execute several statements."
+    - "Conn.Raw": L15 says it "sees a wrapper". REFERENCE.md adds "Only the counted session wraps the driver connection".
+12. TRUE. L78–80: db.Open adds one string and keeps one connection, Board's counter repeats both, and the string is identical at P and H.
+    - P:db/db.go:120 and H:db/db.go:189 have the same string. The `SetMaxOpenConns(1)` lines are P:128 and H:201, and both apply only for sqlite.
+    - sqlcount.go L17 and L32 repeat the string and `SetMaxOpenConns(1)`.
+13. TRUE. L81–83 say row U9 records the drift. findings/upstream.md L25 says "Tram added a setting inside `db.Open`, Board's counter went on opening SQLite the old way and nothing failed."
+14. OVERSTATED. L85 says "ten log calls in Tram at H outside its tests and its blog". Ten is the count for the saved regex, which leaves out `log.Fatal`.
+    - .go files, tests and blog excluded, also have `log.Fatal` at internal/check/main.go:23, internal/check/testdata/rails/reader/main.go:17 and :22, and internal/check/testdata/writebook/reader/main.go:19. That makes 14.
+    - The generated-app templates add 4 more `log.Fatal`: internal/generate/auth_boot/main.go.tmpl:24, auth_boot/cmd/migrate/main.go.tmpl:14, internal/project/starter/main.go.tmpl:21 and starter/cmd/migrate/main.go.tmpl:13. starter/reader/main.go.tmpl has 2 more (L18, L23).
+    - For Board, the same sentence does count the three `log.Fatal` lines.
+15. TRUE. L86–90: two of the ten are in the rails sample app under internal/check/testdata. The other eight are http.go:348, watch.go:165 and :169, reset.go:87, and four in jobs/. That is 1+2+1+4.
+16. TRUE. L90–91 say none names a person, a process or a time taken. I read all ten. http.go:332–348 logs only event, pattern, stage and detail.
+17. TRUE. L91–92: Board has five relay/signal lines and three `log.Fatal`. Rerunning the saved `git grep` at e050d60 prints the same 8 lines.
+18. FALSE. L108 says "The second arm is a Rails app." trials/inheritance/README.md L162–166 has three arms: A is Board on main, B is Board at 5a639c1, and C is the Rails app.
+19. TRUE. L104–107 list three observations: a page open across the upgrade, an old process beside a new one, and the old version after a rollback. These are obs 9, 11 and 12 at inheritance/README.md L334–337. L102 says the trial is "running now": origin/trial/inheritance dd0b7ce, 2026-12-14T23:11Z, "Save arm C's first attempts".
+20. TRUE. L135: NEXT.md#next-step exists at L301, and step 2 is "Move Board's pin to public Tram."
+21. OVERSTATED. L140, row A, says the kit needs only "A separate build". It also copies db.Open's settings, and the copy is already stale.
+    - trials/quiet/attempts/a-verify.patch L1325–1331: `// The same connection settings as db.Open in the pinned Tram.` then `name + "?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)"` (no `_txlock=immediate`) and `pool.SetMaxOpenConns(1)`.
+    - TRUE: it is a build overlay, it swaps the db.Open call (a-verify.patch L1287–1288 and L1636), and it was never in Board (`grep -rn measuredOpen board` finds nothing, and `git log --all -S measuredOpen -- board` is empty).
+22. TRUE. L141 says sqlcount came from a maintainer, is now Board's, has 143 lines and is used by four test files.
+    - It first appears in trials/quiet/attempts/b-second.patch L1440 (maintainer B, per observations.md L311–312).
+    - `wc -l` prints 143.
+    - Four Board test files import it: invitations_live_test.go, pin_stream_close_test.go, statements_per_write_test.go and pin_signals_test.go. A fifth importer is outside board/, at trials/quiet/reviews/code-tests/zz_review_count_test.go.
+    - invitations_live_test.go:215 passes a no-op callback, so it opens through the package but counts nothing.
+23. OVERSTATED. L141 says "Tram's helper returns a number for one". Tram's REFERENCE.md "Count SQL across reading servers" (around L1646–1656) uses `CountSQLCalls` across two routers: "The test uses real loopback sockets in one process with one database pool." So the limit is one pool, not one router. Board's tests open two pools on one file in one Go test process (pin_signals_test.go L184–190).
+24. TRUE. L142: counted.go is used by two judging programs. COUNTED is set at trials/invite/judge.py:192 and copied at :452. measure.py copies it at L68. trials/invite/waits.py only reads its log format. Nothing else uses the file.
+25. TRUE. L159–161 say the backup plan times each request and asks what a slow request waited behind. trials/backup/README.md L113–114 times each request, and L238–240 and L249–252 ask what requests waited behind.
+26. OVERSTATED. L206 says Tram's comments say the counted session "differs from a plain one in four ways". Only one of the four is a difference of the session: Conn.Raw. The other three are limits of the count. The page's own L75–76 says as much. Tram's comments list further limits that are not among the four: a prepared fallback can count twice; Prepare, Begin, Commit and Rollback are excluded; calls rejected before the driver bypass it.
+27. TRUE. L207 says neither Tram revision nor Board writes a line for a successful request. The search in #39 found none.
+28. TRUE. All links in the page resolve:
+    - These files exist: operator-brief.md, operator-read.txt, ../board/internal/sqlcount/sqlcount.go, ../findings/upstream-tram-9c17d6c.json, ../trials/inheritance/README.md, ../trials/backup/README.md, ../trials/quiet/counted.go and ../trials/quiet/attempts/a-verify.patch.
+    - These anchors resolve: #three-statement-counters-in-one-trial (observations.md L297), #requests, and NEXT.md#next-step.
+
+**NEXT.md**
+
+29. TRUE. Added L14–17 say Drew asked a second question and it has a page.
+30. TRUE. PR 9 merged on 14 Dec at 877f53e. `gh api …/pulls/9` gives merged:true, merged_at 2026-12-14T23:09:06Z, merge_commit_sha 877f53e….
+31. TRUE. It was the block's first use. The block (step 6 and the sh block) is absent from AGENTS.md at a6de265 and present at 877f53e. Merges 11 and 12 came earlier.
+32. TRUE. Three rounds, each with a page: reviews/pr9/README.md, round-2.md and round-3.md exist.
+33. TRUE. "vision/demonstration merged as pull request 12 on 14 December". `gh api pulls/12` gives merged:true, 2026-12-14T21:56:21Z, a5ca670.
+34. TRUE. Open question 13 follows item 12 (NEXT.md L414 and L419). The anchors questions/operator.md#2-the-pin-move and #3-the-backup-trial match the headings "### 2. The pin move" and "### 3. The backup trial".
+35. Not a statement of this change. The unchanged NEXT.md L11 still says "139 commits ahead, 71 of them not merges", counted against eac4f7b. The new text says 143/73 at H. Both are dated late 14 Dec.
+
+**LOG.md, PR 9 entry**
+
+36. TRUE. The hosted checks on the last commit had all five passed. `gh api …/commits/d0279a2…/check-runs` gives total_count 5, all completed/success, the last at 23:08:12Z, before the merge commit at 23:09:02Z.
+37. TRUE as of now, NOT CHECKED at merge time. GitHub said open, into main, from handoff/addresses. Now pulls/9 shows base main, head handoff/addresses, state closed.
+38. TRUE. Tree, commit count, push and address:
+    - Tree: `git rev-parse 877f53e^{tree} d0279a2^{tree}` gives the same tree, 14ab1883….
+    - 199 commits: `git rev-list --count 877f53e` gives 199. The 5 check runs on 877f53e all succeeded.
+    - main moved a6de265 → 877f53e: `git log -1 --format=%p 877f53e` gives "a6de265 d0279a2", and 877f53e is the first-parent tip of origin/main.
+    - The merge's author and committer are both `noreply@anthropic.com`.
+    - The block's last line is `echo "Pull request $number is merged. Do not run this block for it again."` (AGENTS.md).
+    - NOT CHECKED: "read five of five", "went back to main before it pushed" and "nobody ran it again". No saved output of this run exists; 877f53e appears only in LOG.md and NEXT.md.
+    - Observation: GitHub reports merged_by "Drew-Goddyn", the account that pushed.
+
+**LOG.md, operator entry**
+
+39. TRUE. It writes no line for a successful request, and neither does Board. I searched H, tests and blog excluded, for:
+    - `log.`/`slog.` with any method;
+    - `fmt.Fprint*(os.Stderr|Stdout)`;
+    - `ErrorLog`, `log.New`, `slog.New`, `SetOutput`;
+    - `Middleware`, `Hook`, `pprof`, `expvar`, `trace`/`Trace`, `metrics`/`Observer`, `RequestID`;
+    - `Server-Timing`, `X-Runtime`, `time.Since`;
+    - `database is locked`, `SQLITE_BUSY`, `busy_timeout`;
+    - `access log`, `TRAM_LOG`, `LOG_LEVEL`, `TRAM_DEBUG`, `TRAM_TRACE`;
+    - "slow request/query/save" in REFERENCE.md, DEV_LOOP.md and openwiki.
+
+    Nothing reports a successful request, a slow request, a lock wait or the statements a running program sends. What I found instead:
+    - `tram dev` prints "app ready (generate, build, startup, swap)" timings (internal/dev/watch.go:319). These are about builds, not requests, and only in dev.
+    - db/db.go:192 has an opener hook, `ctx.(dbopen.Context)`. It is the concrete struct of internal/dbopen ("lets apptest observe the same driver and DSN"), so an app cannot use it.
+    - REFERENCE.md's log-line table (around L1344) covers only failure, cancel and stream lines.
+    - `db.Database.DB` is an exported field an app can replace; a-verify.patch does this in main.go. That is a team-built or one-off way, not a Tram one.
+40. TRUE. `questions/` is a new folder and `trials/` is one folder per trial. origin/main has no questions/, and README.md L37 describes trials/ as "One folder per trial".
+41. TRUE. The brief "says none is needed to answer it" matches brief L14: "There's no need to create an extra assignment just to answer this." The same line also invites a recommendation of a separate trial.
+42. OVERSTATED. LOG says "Tram's helper returns a number for one process, and Board's tests name kinds of statement on two." Board's tests run two routers with two pools inside one Go test process, not two processes (pin_signals_test.go L184–190; it uses no os/exec). The real difference is one pool against two. Board's tests do name kinds of statement, through `sqlcount.Kind` (pin_signals_test.go:134, pin_stream_close_test.go:109).
+
+**README.md and BASELINES.md**
+
+43. TRUE. The README row link questions/operator.md exists.
+44. TRUE. The BASELINES row says H was public main when read late on 14 Dec, 143 commits after the pin. H was committed 2026-12-14T15:28:31-07:00 (22:28Z) and e050d60 at 23:18Z; 143 as in #6. The pin hash is already registered in BASELINES.md, once.
+
+**questions/operator-read.txt**
+
+45. TRUE. The header facts hold. The `%cI` dates are P 2026-12-13T18:48:47-07:00 and H 2026-12-14T15:28:31-07:00. Counts are 143 and 73.
+46. TRUE, with one difference. Every Tram command rerun in /home/user/tramhq/tram gives output identical to the saved output once the prefix is removed. The difference: `git grep <rev>` prints each line prefixed "<40-hex rev>:", and the saved file drops that prefix in all six `git grep` blocks (L8–18, L52–60, L62–83). A script comparing the two found 0 other differing lines.
+47. TRUE. The two repository commands at e050d60 (`git grep` on board/*.go and `sed -n '15,17p'` on sqlcount.go) give output identical to the saved output.
+
+### Corrections (FALSE and OVERSTATED only)
+
+- **#18, operator.md L108.** Write "The third arm, C, is a Rails app" (or "One of the three arms").
+- **#21, operator.md L140, row A.** "What it needs" should be "A separate build, and a copy of db.Open's settings (already without `_txlock=immediate`)".
+- **#23, operator.md L141.** Write "Tram's helper counts one pool (it can span two routers in one process); Board's tests open two pools on one file".
+- **#26, operator.md L206.** Write "names one way the counted session differs from a plain one (Conn.Raw) and several limits of the count".
+- **#14, operator.md L85.** Write "ten Print/Printf calls (log.Fatal excluded)", or count log.Fatal on both sides.
+- **#42, LOG.md.** Write "Tram's helper counts one pool; Board's tests name kinds of statement on two pools in one test process".
+
+**Not checked:** whether the brief is byte-for-byte what Drew sent; what the merge block printed during the PR 9 merge (no saved output); whether 8c87a98e4cc1 was still public main when read (my read-only clone was not fetched); that a Rails app logs each request by default (not checked against a Rails source).

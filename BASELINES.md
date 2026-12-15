@@ -84,5 +84,6 @@ check rejects a hash that is neither a commit here nor on this list.
 | Tram | `1b967cd08564f8ef4784b1ac2fde6771ac444037` | Tram's "Spend less CPU between saves with directory notifications in tram dev". Not for Linux alone, as a reader had said. Read on 14 December 2026, not run. |
 | Tram | `b42714ae1fa9a31cdc36e7fe1df28c59ad85e417` | Tram's "Stop before a pending migration when the recorded count changes". Bears on no open question here, by the refuter's reading. Read on 14 December 2026, not run. |
 | Tram | `e7a0d0827f6c7997bfca400b63ae41f54dd8a622` | Tram's "Catch a model left behind after a partial restore". Would not catch the rollback that row F4 of the ledger records. Read on 14 December 2026, not run. |
+| Tram | `8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e` | Public `main` when the Lead read it for [the operator question](questions/operator.md) late on 14 December 2026, 143 commits after the pin. Searched for a statement counter and for log calls. Read, not run. |
 | [Fizzy](https://github.com/basecamp/fizzy) | `64df0b6fdd348923989161c127be383ab020779c` | Rails reference |
 | Rails | `439aad5ac9b0` | Locked by Fizzy at that revision |
