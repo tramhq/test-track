@@ -377,28 +377,30 @@ table of what came back. None of it is judged yet.
    [the log](LOG.md) has the rule that was written between the two.
    Nothing about a fault is judged yet. What is owed for each, in
    this order:
-   * **Rung 5, a code review.** Ten fresh agents of the second kind
-     are each reviewing one faulty build as a pull request, in
-     folders named by a number so that the path tells them nothing:
-     31 a1-F5, 32 a1-F2, 33 a1-F4, 34 b2-F5, 35 b2-F2, 36 c1-F5,
-     37 c1-F3, 38 c1-F2, 40 a1-F3, 41 b2-F3. F1 in a1 waits until
-     a1's final copy is judged at observation 2, since the plan
+   * **Rung 5, a code review, is done for ten of the eleven.** Each
+     review is `faults/<copy>-<fault>/review.txt`, and two readers
+     for each arm said apart whether it names the fault:
+     [twenty answers, all yes](trials/inheritance/faults/readers/).
+     F1 in a1 has no review. Its folder is made
+     (`/home/user/inherit-pr/39`) and its reviewer is started once
+     a1's final copy is seen to pass observation 2, since the plan
      ends a fault whose copy already fails the observation named.
-     Save each return as `faults/<copy>-<fault>/review.txt`. Then
-     two readers for each arm, apart, answer
-     [one question](trials/inheritance/fault-read-brief.txt) for
-     each review.
-   * **Rungs 1 to 4**, with `kit/ladder.sh`, on the three final
-     copies without a fault and then on each faulty tree, on a quiet
-     machine, after the final copies' runs of record.
-   * **Rung 6, the observations**, with `kit/run-fault.sh`, one
-     faulty tree at a time on a quiet machine, in the plan's order.
-     Each must fail the observation the plan names. One that fails
-     another observation which its copy passes is ended by the
-     plan's second case.
+     Its two readers then get [the same brief](trials/inheritance/fault-read-brief.txt).
+   * **The runs still owed, in the order [the log](LOG.md) gives
+     with its reasons**, each on a machine with no agent at work:
+     the six final copies with `kit/runs-of-record.sh` and its phase
+     `finals-less-7`; rungs 1 to 4 with `kit/ladder.sh` on the six
+     final copies and then on each faulty tree; each faulty tree at
+     the observations with `kit/run-fault.sh` and `--only`, in the
+     plan's order, arm A's at every observation but 7; then the
+     phase `finals-7`. A faulty build must fail the observation the
+     plan names. For F3 in a1 and b2, one that also fails an
+     observation its copy passes is ended by the plan's second case.
    * A page `trials/inheritance/faults/README.md` with, for each
      fault, the first rung that caught it, who built that check and
-     what it costs to run.
+     what it costs to run. [The Lead's loops](trials/inheritance/faults/loops/README.txt)
+     for every step above are kept, with the number each reviewer's
+     folder had.
 
 On a machine without those agents the final trees are gone but the
 patches are here: apply each `<copy>-final.patch` to the first
