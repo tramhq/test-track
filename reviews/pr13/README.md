@@ -173,6 +173,16 @@ the third round's fixes and no agent has. The parts that ride on the
 pin move and on the backup trial are read again by those pieces of
 work's own blind reviews before they run.
 
+## The merge
+
+The hosted checks on the final commit `b01fc41` were read first, and
+five of five had succeeded. The block in [the working rules](../../AGENTS.md#how-a-change-reaches-main)
+was run once on 15 December 2026 and made `f6e0837`. [Its output](merge.txt)
+is saved as written, but for one line of the commit message, the
+tool's own attribution, which a note in square brackets replaces.
+This section and that file were added on the branch
+`trial/inheritance`, since the merge could not record itself.
+
 ## What the Lead ran afterwards
 
 | What | Result |

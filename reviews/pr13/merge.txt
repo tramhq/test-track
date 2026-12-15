@@ -1,0 +1,106 @@
+++ number=13
+++ branch=brief/operator
+++ message='Merge pull request #13 from tramhq/brief/operator
+
+[the attribution line the tool adds to a commit message]
+Claude-Session: https://claude.ai/code/session_016iL16aPuWCzyULpnG3zvG2'
++++ git rev-parse --show-toplevel
+++ top=/home/user/test-track
+++ cd /home/user/test-track
++++ git status --porcelain
+++ test -z ''
++++ git ls-files -v
++++ grep '^[[:lower:]]'
+++ test -z ''
++++ gh api repos/tramhq/test-track/pulls/13 --jq '"\(.state) \(.base.ref) \(.head.ref)"'
+++ pull='open main brief/operator'
+++ test 'open main brief/operator' = 'open main brief/operator'
+++ git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+++ main=refs/remotes/origin/main
++++ git rev-parse --verify 'refs/remotes/origin/brief/operator^{commit}'
+++ head=b01fc41142d599d06675fcd96d42dfc8ce8c1e39da1543ffd3dc80786c17f322
++++ git rev-list --count refs/remotes/origin/main..b01fc41142d599d06675fcd96d42dfc8ce8c1e39da1543ffd3dc80786c17f322
+++ test 4 -gt 0
+++ git merge-base --is-ancestor refs/remotes/origin/main b01fc41142d599d06675fcd96d42dfc8ce8c1e39da1543ffd3dc80786c17f322
++++ gh api 'repos/tramhq/test-track/commits/b01fc41142d599d06675fcd96d42dfc8ce8c1e39da1543ffd3dc80786c17f322/check-runs?per_page=100' --jq '(.check_runs[] | "\(.conclusion) \(.name)"), if .total_count == (.check_runs | length) then empty else "missing: read \(.check_runs | length) of \(.total_count) check runs" end'
+++ checks='success A quiet list on two server processes
+success Board, personal pins and delayed titles
+success Fresh app from pinned public Tram
+success A fresh Lead can recover the project
+success Pins checker controls'
++++ printf '%s\n' 'success A quiet list on two server processes
+success Board, personal pins and delayed titles
+success Fresh app from pinned public Tram
+success A fresh Lead can recover the project
+success Pins checker controls'
++++ cut '-d ' -f1
++++ sort -u
+++ test success = success
+++ git switch --detach refs/remotes/origin/main
+HEAD is now at 877f53e Merge pull request #9 from tramhq/handoff/addresses
+++ git merge --no-ff b01fc41142d599d06675fcd96d42dfc8ce8c1e39da1543ffd3dc80786c17f322 -m 'Merge pull request #13 from tramhq/brief/operator
+
+[the attribution line the tool adds to a commit message]
+Claude-Session: https://claude.ai/code/session_016iL16aPuWCzyULpnG3zvG2'
+Merge made by the 'ort' strategy.
+ BASELINES.md                     |   1 +
+ LOG.md                           | 123 +++++++++++
+ NEXT.md                          | 134 +++++++-----
+ README.md                        |   1 +
+ questions/operator-brief.md      |  16 ++
+ questions/operator-read.sh       |  99 +++++++++
+ questions/operator-read.txt      | 230 ++++++++++++++++++++
+ questions/operator.md            | 440 +++++++++++++++++++++++++++++++++++++++
+ reviews/pr13/README.md           | 181 ++++++++++++++++
+ reviews/pr13/check.txt           |  66 ++++++
+ reviews/pr13/facts.txt           | 119 +++++++++++
+ reviews/pr13/plan.txt            |  51 +++++
+ reviews/pr13/second-answers.txt  | 112 ++++++++++
+ reviews/pr13/second-fresh.txt    |  67 ++++++
+ reviews/pr13/second-workflow.txt |  58 ++++++
+ reviews/pr13/third-answers.txt   |  84 ++++++++
+ reviews/pr13/third-attack.txt    |  85 ++++++++
+ reviews/pr13/third-workflow.txt  |  54 +++++
+ reviews/pr13/workflow.txt        |  82 ++++++++
+ trials/backup/README.md          |  43 ++++
+ 20 files changed, 1998 insertions(+), 48 deletions(-)
+ create mode 100644 questions/operator-brief.md
+ create mode 100644 questions/operator-read.sh
+ create mode 100644 questions/operator-read.txt
+ create mode 100644 questions/operator.md
+ create mode 100644 reviews/pr13/README.md
+ create mode 100644 reviews/pr13/check.txt
+ create mode 100644 reviews/pr13/facts.txt
+ create mode 100644 reviews/pr13/plan.txt
+ create mode 100644 reviews/pr13/second-answers.txt
+ create mode 100644 reviews/pr13/second-fresh.txt
+ create mode 100644 reviews/pr13/second-workflow.txt
+ create mode 100644 reviews/pr13/third-answers.txt
+ create mode 100644 reviews/pr13/third-attack.txt
+ create mode 100644 reviews/pr13/third-workflow.txt
+ create mode 100644 reviews/pr13/workflow.txt
++++ git rev-parse 'HEAD^{tree}'
++++ git rev-parse 'b01fc41142d599d06675fcd96d42dfc8ce8c1e39da1543ffd3dc80786c17f322^{tree}'
+++ test f470776bd41c76417fad44c8ce7748745d6bb969168ffecc2d752eca8ea85653 = f470776bd41c76417fad44c8ce7748745d6bb969168ffecc2d752eca8ea85653
+++ python3 bin/check-handoff
+PASS 51 pages, 66 cited commits in history, 38 registered outside revisions, Tram pin 7ecde694adb9, 204 commits read and none with an address outside the kinds that pass, this checkout pins its own address
++++ git rev-parse HEAD
+++ merge=f6e0837b23c0da83fb50965a3b1f2973e28a9e7381917ceafc464720ab07a53c
+++ git checkout -
+Warning: you are leaving 1 commit behind, not connected to
+any of your branches:
+
+  f6e0837 Merge pull request #13 from tramhq/brief/operator
+
+If you want to keep it by creating a new branch, this may be a good time
+to do so with:
+
+ git branch <new-branch-name> f6e0837
+
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
+++ git push --no-follow-tags origin f6e0837b23c0da83fb50965a3b1f2973e28a9e7381917ceafc464720ab07a53c:refs/heads/main
+To https://github.com/tramhq/test-track
+   877f53e..f6e0837  f6e0837b23c0da83fb50965a3b1f2973e28a9e7381917ceafc464720ab07a53c -> main
+++ echo 'Pull request 13 is merged. Do not run this block for it again.'
+Pull request 13 is merged. Do not run this block for it again.

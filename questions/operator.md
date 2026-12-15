@@ -1,7 +1,9 @@
 # What can the next operator find out?
 
-**Where this stands on 14 December 2026: the question is recorded,
-a few things are read in Tram's source and nothing is run.**
+**Where this stands on 15 December 2026: the question is recorded,
+a few things are read in Tram's source and nothing of the plan is
+run. Three rows below come from reviewers of the inheritance trial's
+copies, who ran what they report.**
 [Drew's brief](operator-brief.md) is saved unchanged. This page is the
 Lead's reading of it, the two cases chosen, what the pin move settles,
 and the observations as they arrive. It is not a trial and it changes
@@ -438,3 +440,6 @@ Each also gets one row in the table below, with a link.
 | 14 December 2026 | Reading Tram for this page | Later public Tram counts SQL calls in a test. Its comments name one way the counted session differs from a plain one and several limits of the count. Read, not run. | Written to find out: a new test that calls Tram's `apptest.NewWithSQLCounts`, once the pin moves | [operator-read.txt](operator-read.txt) |
 | 14 December 2026 | Reading Tram for this page | Neither Tram revision, nor Board, has a line that is written for every request, or one that names a person, a process or a time taken. Read, not run. | Framework, and the app team's own | [operator-read.txt](operator-read.txt) |
 | 14 December 2026 | Reading Tram for this page | The Lead's statement log changes one line of Tram that public `main` no longer has. One program that applies it stops for want of the line. The other stops sooner, at a pin that is not its plan's. Read, not run. | Written to find out, and kept: a separate build | [operator-read.txt](operator-read.txt) |
+| 14 December 2026 | Code review of copy a2, inheritance trial | A reviewer started the new build on a database not yet migrated. My pins answered 500, and the log said `controller error on "GET /pins": HTTP 500` with no column or migration named. Run by the reviewer, not repeated by the Lead. | Framework | [a2-review.txt](../trials/inheritance/reports/a2-review.txt) |
+| 14 December 2026 | Code reviews of copies a1, a2, b1 and b2 | After a step back to the old version, a move pressed on a page still open is answered "404 page not found" and nothing else. This is what Sam is expected to see in case 1. Run by four reviewers, not repeated by the Lead. | Framework | [reports](../trials/inheritance/reports/) |
+| 14 December 2026 | Code review of copy c1, the Rails arm | A reviewer put the new code under a running old server. My pins answered 500, and the Rails log named the template, its line and the missing route helper. Run by the reviewer, not repeated by the Lead. | Framework, the alternative's | [c1-review.txt](../trials/inheritance/reports/c1-review.txt) |

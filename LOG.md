@@ -2741,3 +2741,31 @@ Then the Lead recommends the trial the page describes. A difference
 met anywhere in the three pieces of work that nobody can explain
 becomes a third case by an entry here, and Drew is asked before any
 order changes, because the brief keeps the order.
+
+## 2026-12-15 · Pull request 13 is merged, and this branch takes what the trial owes the question
+
+**What happened.** Three rounds of blind readers went over [the page
+on Drew's second question](questions/operator.md), seven agents of
+the second kind in all. Rounds one and two each had points marked
+high, seven together, and each was fixed. Round three had nineteen
+corrections and none high. [Every point has its answer](reviews/pr13/README.md).
+The hosted checks on the final commit were read, five of five had
+succeeded, and the block made `f6e0837`. [Its output](reviews/pr13/merge.txt)
+is kept this time. A reviewer of that pull request had found that
+the output of the merge of pull request 9 was not.
+
+**On this branch now.** `main` is merged in. [The plan](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+names one run in arm A, `mixed`, that is recorded for that question
+and never judged. It is case 1 of the page. No observation reads it
+and observation 11 stays as it is. The page's table gains three rows
+that reviewers of the copies ran: a 500 with a log line that names
+no column, a bare 404 after a step back, and a Rails log that names
+its error.
+
+**Not yet done.** The words that ask the judging program's author
+for that run. They are saved here before they are sent, with the
+rest of its second message.
+
+**Would reopen it.** Drew reading the brief's sentence about an extra
+assignment the other way. Then the run is still recorded, no agent
+is asked to explain it, and the page says so.

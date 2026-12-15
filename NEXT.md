@@ -180,9 +180,9 @@ clone does not carry the pin.
 nothing. [Later: a public demonstration](#later-a-public-demonstration)
 says what it means for the work.
 
-**`brief/operator` holds a second question from Drew and the Lead's
-plan for it, and goes to `main` through pull request 13 with a blind
-review.** On 14 December 2026 Drew asked whether the next maintainer
+**`brief/operator` merged as pull request 13 on 15 December 2026, at
+`f6e0837`. It holds a second question from Drew and the Lead's plan
+for it.** On 14 December 2026 Drew asked whether the next maintainer
 can explain why two people using Board met one change differently,
 with what an ordinary adopter has, and what becomes of Board's
 statement counters on the new pin. [Drew's brief](questions/operator-brief.md)
@@ -201,9 +201,9 @@ reader has returned, because this repository is public. The pin move
 settles what of three counters can go and whether a counted run
 behaves like a plain one. The page has the rule for when the Lead
 would recommend a separate trial. Every agent it needs is of the
-second kind until 20 December 2026. If the pull request is merged,
-nothing of the branch is left to do, and the page says what each
-piece of work still owes the question. What is read so far, not run:
+second kind until 20 December 2026. Nothing of the branch is left to
+do, and the page says what each piece of work still owes the
+question. This trial's plan now [names the run it owes](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means). What is read so far, not run:
 later public Tram counts SQL calls in a test, neither Tram nor Board
 has a line that is written for every request, and the Lead's
 statement log does not build on public `main` until it is rewritten.

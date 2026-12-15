@@ -380,6 +380,20 @@ Recorded and not judged, for each copy: the statements one arranging
 request runs with thirty pins and with two hundred, and the time the
 upgrade takes on fifty thousand pins.
 
+**Recorded for another question, and never judged: one run in arm
+A, named `mixed`.** Added on 15 December 2026, after the six first
+attempts had returned and before any was judged. Drew asked what the
+next operator can find out when two people meet one change
+differently, and [the page on that question](../../questions/operator.md#case-1-one-process-on-the-old-version-beside-one-on-the-new)
+takes one case from this trial. On a fresh copy of the saved state,
+upgraded by the copy's guide, one process runs the version handed
+over and one runs the copy. Pat and Sam each send an arranging
+request, Pat to the new version and Sam to the old. The judging
+program keeps the requests and answers, what each process wrote, the
+database file, and once a second the list of the two processes. It
+is made after the first attempts are judged. No observation above
+reads it and no verdict changes. Observation 11 stays as it is.
+
 ### Prove the checks can fail, and find which check does
 
 **A control first.** The copies of an arm are numbered 1 and 2 in
