@@ -1,0 +1,342 @@
+From a39c601ff91115e1ae02e4c61dd887022cf4405b Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Tue, 15 Dec 2026 10:54:11 +0000
+Subject: [PATCH] Answer refused pin moves, pins and unpins with a Board page
+
+A move naming a card the person has not pinned or cannot open got Tram's
+bare "404 page not found". Pin, unpin and move now answer a write that
+changes nothing with a Board page that keeps the status, says nothing
+moved or changed and links back to My pins or to sign-in.
+---
+ PINS.md                                | 19 ++++++-
+ app/controllers/personal_pins.go       | 61 +++++++++++++++++----
+ app/controllers/pin_order_test.go      | 75 ++++++++++++++++++++++++++
+ app/views/pages/pin_not_changed.html   | 12 +++++
+ app/views/pages/pin_not_changed_gen.go | 55 +++++++++++++++++++
+ 5 files changed, 212 insertions(+), 10 deletions(-)
+ create mode 100644 app/views/pages/pin_not_changed.html
+ create mode 100644 app/views/pages/pin_not_changed_gen.go
+
+diff --git a/PINS.md b/PINS.md
+index cc7d641..8dc8811 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -65,7 +65,24 @@ tab or after an answer that never arrived, moves the card once. If that
+ other card has since been unpinned or is no longer visible, Board answers
+ **Your pins changed** with status 409, moves nothing and links back to
+ **My pins**. Moving a card the person has not pinned or cannot open gives
+-404, as a pin or unpin does.
++404, as a pin or unpin of a card they cannot open does.
++
++Every pin, unpin or move that changes nothing answers with a Board page,
++not a bare line of text. It keeps the status, says what happened, ends with
++"Nothing moved." or "Nothing changed." and links back to **My pins**:
++
++* 404 **That card isn’t on your pins**. A card someone else pinned, a card
++  the person cannot open and a card that does not exist read alike, so the
++  page tells nobody about anyone else's pins.
++* 409 **Your pins changed**, as above.
++* 403 **This page was out of date**, for a form opened before the person
++  last signed in or out.
++* 401 **You’re signed out**, with a link to sign in and no account named.
++* 400 **Board couldn’t read that request**, for a form Board's buttons never
++  send, such as one with no card or two neighbours.
++
++A database or server failure still gets Tram's plain "Internal Server
++Error".
+ 
+ A pin on a board the person has left keeps its place among the others
+ while it is hidden. It shows there again if access returns.
+diff --git a/app/controllers/personal_pins.go b/app/controllers/personal_pins.go
+index 780072e..98d7a46 100644
+--- a/app/controllers/personal_pins.go
++++ b/app/controllers/personal_pins.go
+@@ -3,6 +3,7 @@ package controllers
+ import (
+ 	"crypto/hmac"
+ 	"crypto/sha256"
++	"database/sql"
+ 	"encoding/hex"
+ 	"errors"
+ 	"fmt"
+@@ -69,6 +70,10 @@ func (*PersonalPinsController) Index(ctx *app.Context) error {
+ }
+ 
+ func (*PersonalPinsController) Create(ctx *app.Context) error {
++	return pinAnswer(ctx, "Nothing changed", setPinned(ctx))
++}
++
++func setPinned(ctx *app.Context) error {
+ 	session, err := auth.Require(ctx)
+ 	if err != nil {
+ 		return err
+@@ -79,11 +84,11 @@ func (*PersonalPinsController) Create(ctx *app.Context) error {
+ 	}
+ 	cardID, err := ctx.FormInt64(form, "card_id", false)
+ 	if err != nil {
+-		return err
++		return errUnreadablePinForm
+ 	}
+ 	pinned, err := ctx.FormBool(form, "pinned", false)
+ 	if err != nil {
+-		return err
++		return errUnreadablePinForm
+ 	}
+ 	if err := models.SetPinned(ctx, session.ID, cardID, pinned); err != nil {
+ 		return err
+@@ -100,6 +105,10 @@ type PinOrdersController struct{}
+ // directly after the pin in after. The page sends the card it saw next to
+ // the pin, so sending the same press twice moves the pin once.
+ func (*PinOrdersController) Create(ctx *app.Context) error {
++	return pinAnswer(ctx, "Nothing moved", movePin(ctx))
++}
++
++func movePin(ctx *app.Context) error {
+ 	session, err := auth.Require(ctx)
+ 	if err != nil {
+ 		return err
+@@ -109,11 +118,8 @@ func (*PinOrdersController) Create(ctx *app.Context) error {
+ 		return err
+ 	}
+ 	cardID, err := ctx.FormInt64(form, "card_id", false)
+-	if err != nil {
+-		return err
+-	}
+-	if len(form["before"])+len(form["after"]) != 1 {
+-		return ctx.TextStatus(http.StatusBadRequest, "Send one pin to move next to.")
++	if err != nil || len(form["before"])+len(form["after"]) != 1 {
++		return errUnreadablePinForm
+ 	}
+ 	side := "before"
+ 	if len(form["after"]) == 1 {
+@@ -121,7 +127,7 @@ func (*PinOrdersController) Create(ctx *app.Context) error {
+ 	}
+ 	besideID, err := ctx.FormInt64(form, side, false)
+ 	if err != nil {
+-		return err
++		return errUnreadablePinForm
+ 	}
+ 	err = ctx.Transaction(func(tx *app.Tx) error {
+ 		return models.MovePin(tx, session.ID, cardID, besideID, side == "after")
+@@ -130,7 +136,6 @@ func (*PinOrdersController) Create(ctx *app.Context) error {
+ 		return ctx.HTMLStatus(http.StatusConflict, pages.PinsChanged(session.Email))
+ 	}
+ 	if err != nil {
+-		// A card the person has not pinned or cannot open gives 404.
+ 		return err
+ 	}
+ 	// The same person may have My pins open in another tab or on another
+@@ -138,3 +143,41 @@ func (*PinOrdersController) Create(ctx *app.Context) error {
+ 	signalPins(ctx, session.ID)
+ 	return ctx.Redirect(routes.PersonalPinsPath() + "#pin-" + formatID(cardID))
+ }
++
++// errUnreadablePinForm is a pin, unpin or move form that Board's own pages
++// never send, such as a missing or repeated card.
++var errUnreadablePinForm = errors.New("unreadable pin form")
++
++// pinAnswer turns a pin, unpin or move that changed nothing into a Board
++// page with the usual status, a sentence that ends with nothing, and a way
++// back. Tram's own answers for these are bare text pages. A card the person
++// cannot open, a card they have not pinned and a card that does not exist
++// get the same words, so the page says nothing about anyone else's pins.
++// Other errors, such as a failed database, keep Tram's answer.
++func pinAnswer(ctx *app.Context, nothing string, err error) error {
++	var status int
++	var heading, message string
++	switch {
++	case err == nil:
++		return nil
++	case errors.Is(err, app.Unauthorized):
++		status, heading = http.StatusUnauthorized, "You’re signed out"
++		message = "Your session ended before this arrived. " + nothing + "."
++	case errors.Is(err, app.Forbidden):
++		status, heading = http.StatusForbidden, "This page was out of date"
++		message = "It was opened before you last signed in or out. " + nothing + "."
++	case errors.Is(err, sql.ErrNoRows):
++		status, heading = http.StatusNotFound, "That card isn’t on your pins"
++		message = "The card may have been unpinned, moved to a board you can’t open, or never pinned by you. " + nothing + "."
++	case errors.Is(err, errUnreadablePinForm):
++		status, heading = http.StatusBadRequest, "Board couldn’t read that request"
++		message = "It didn’t name one card in the way Board’s buttons do. " + nothing + "."
++	default:
++		return err
++	}
++	email := ""
++	if session, err := auth.Current(ctx); err == nil && session.ID != "" {
++		email = session.Email
++	}
++	return ctx.HTMLStatus(status, pages.PinNotChanged(heading, message, email))
++}
+diff --git a/app/controllers/pin_order_test.go b/app/controllers/pin_order_test.go
+index 1f492a2..edca561 100644
+--- a/app/controllers/pin_order_test.go
++++ b/app/controllers/pin_order_test.go
+@@ -6,6 +6,7 @@ import (
+ 	"regexp"
+ 	"slices"
+ 	"strconv"
++	"strings"
+ 	"testing"
+ 
+ 	"example.com/board/app/models"
+@@ -252,3 +253,77 @@ func TestPinMoveSignalsTheOwnersTabsOnBothProcesses(t *testing.T) {
+ 		t.Errorf("Leo's pins through the other process: %v", got)
+ 	}
+ }
++
++// boardPage checks that a refused pin write came back as Board's own page,
++// with its heading, the sentence and a way back, and nothing private.
++func boardPage(t *testing.T, name string, body string, heading string, hidden ...string) {
++	t.Helper()
++	for _, want := range []string{`<header><a href="/">Board</a></header>`, "<h1>" + heading + "</h1>", "Nothing "} {
++		if !strings.Contains(body, want) {
++			t.Errorf("%s: the page lacks %q", name, want)
++		}
++	}
++	if strings.Contains(body, "page not found") {
++		t.Errorf("%s: Tram's bare 404 text", name)
++	}
++	for _, text := range hidden {
++		if strings.Contains(body, text) {
++			t.Errorf("%s: the page shows %q", name, text)
++		}
++	}
++}
++
++// A move, pin or unpin that changes nothing answers with a Board page that
++// says so and leads back, never Tram's bare text. A card someone else
++// pinned, a card the person cannot open and a card that does not exist
++// read the same.
++func TestRefusedPinWritesAnswerWithABoardPage(t *testing.T) {
++	g := newTeam(t)
++	pins := routes.PersonalPinsPath()
++	order := routes.PinOrdersPath()
++	// Maya (Pat in the report) pins three cards. Leo (Sam) pins the map only.
++	for _, c := range []models.Card{g.Poster, g.Stalls, g.Proofs} {
++		g.maya.Post(pins, pinForm(c, true)).AssertRedirect(pins)
++	}
++	g.leo.Post(pins, pinForm(g.Map, true)).AssertRedirect(pins)
++	notMine := "That card isn’t on your pins"
++	for _, c := range []models.Card{g.Poster, g.Stalls, g.Proofs} {
++		page := g.leo.Post(order, placeForm(c, "before", g.Map)).AssertStatus(http.StatusNotFound)
++		boardPage(t, "moving Maya's "+c.Title, page.Body(), notMine, c.Title, g.first.Email)
++		page.AssertContains(`href="` + pins + `"`)
++		page.AssertContains("Nothing moved.")
++		// Named only as the card to move next to: the conflict page, as before.
++		g.leo.Post(order, placeForm(g.Map, "after", c)).AssertStatus(http.StatusConflict).AssertContains("<h1>Your pins changed</h1>")
++	}
++	page := g.leo.Post(order, apptest.Form{"card_id": "999", "before": strconv.FormatInt(g.Map.ID, 10)}).AssertStatus(http.StatusNotFound)
++	boardPage(t, "moving a card that does not exist", page.Body(), notMine)
++	// The same for unpinning a card he cannot open, and pinning one.
++	for _, pinned := range []bool{true, false} {
++		page := g.leo.Post(pins, pinForm(g.Proofs, pinned)).AssertStatus(http.StatusNotFound)
++		boardPage(t, "pinning or unpinning a card he cannot open", page.Body(), notMine, g.Proofs.Title, g.first.Email)
++		page.AssertContains("Nothing changed.")
++	}
++	// Nobody's list changed.
++	assertOrder(t, "Maya", g.maya, g.Proofs, g.Stalls, g.Poster)
++	assertOrder(t, "Leo", g.leo, g.Map)
++
++	// A form Board's buttons never send.
++	page = g.leo.Post(order, apptest.Form{"card_id": strconv.FormatInt(g.Map.ID, 10)}).AssertStatus(http.StatusBadRequest)
++	boardPage(t, "a move naming no neighbour", page.Body(), "Board couldn’t read that request")
++	// A page from before the person signed in again.
++	stale := placeForm(g.Map, "before", g.Map)
++	stale["_csrf"] = "out-of-date"
++	page = g.leo.Post(order, stale).AssertStatus(http.StatusForbidden)
++	boardPage(t, "a move from an out-of-date page", page.Body(), "This page was out of date")
++	// A session that ended: the page offers to sign in and shows no account.
++	guest := g.leo.NewBrowser()
++	for _, path := range []string{order, pins} {
++		form := placeForm(g.Map, "before", g.Map)
++		if path == pins {
++			form = pinForm(g.Map, false)
++		}
++		page := guest.Post(path, form).AssertStatus(http.StatusUnauthorized)
++		boardPage(t, "a write after the session ended", page.Body(), "You’re signed out", g.second.Email)
++		page.AssertContains(`href="` + routes.SessionsPath() + `"`)
++	}
++}
+diff --git a/app/views/pages/pin_not_changed.html b/app/views/pages/pin_not_changed.html
+new file mode 100644
+index 0000000..f2f8a4f
+--- /dev/null
++++ b/app/views/pages/pin_not_changed.html
+@@ -0,0 +1,12 @@
++{{ view PinNotChanged(heading string, message string, email string) }}
++{{ layout layouts.Page(heading) }}
++{{ if email != "" }}
++  {{ render Navigation(email) }}
++{{ end }}
++<h1>{{ heading }}</h1>
++<p role="alert">{{ message }}</p>
++{{ if email != "" }}
++  <p><a href="{{ routes.PersonalPinsPath() }}">Back to My pins</a> to see your list as it is now.</p>
++{{ else }}
++  <p><a href="{{ routes.SessionsPath() }}">Sign in</a>, then open My pins and try again.</p>
++{{ end }}
+diff --git a/app/views/pages/pin_not_changed_gen.go b/app/views/pages/pin_not_changed_gen.go
+new file mode 100644
+index 0000000..b9a922e
+--- /dev/null
++++ b/app/views/pages/pin_not_changed_gen.go
+@@ -0,0 +1,55 @@
++// Code generated by Tram. DO NOT EDIT.
++
++package pages
++
++import (
++	"example.com/board/app/views/layouts"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/view"
++)
++
++//line pin_not_changed.html:1
++func PinNotChanged(heading string, message string, email string) view.HTML {
++	var data0 view.Data
++	add1 := data0.Group()
++//line pin_not_changed.html:3
++	if email != "" {
++		var data1 view.Data
++//line pin_not_changed.html:4
++		data1.Include(Navigation(email))
++		add1(data1)
++	}
++//line pin_not_changed.html:6
++	data0.Text(view.Text(heading))
++//line pin_not_changed.html:7
++	data0.Text(view.Text(message))
++	add2 := data0.Group()
++//line pin_not_changed.html:8
++	if email != "" {
++		var data1 view.Data
++//line pin_not_changed.html:9
++		data1.Text(view.Text(routes.PersonalPinsPath()))
++		add2(data1)
++		data0.Group() // empty else branch
++	} else {
++		add3 := data0.Group()
++		var data1 view.Data
++//line pin_not_changed.html:11
++		data1.Text(view.Text(routes.SessionsPath()))
++		add3(data1)
++	}
++//line pin_not_changed.html:2
++	return layouts.Page(heading, templatePinNotChanged.Render(data0))
++}
++
++var templatePinNotChanged = view.MustParse("pin_not_changed.html", `{{range index . 0}}
++  {{index . 0}}
++{{end}}
++<h1>{{index . 1}}</h1>
++<p role="alert">{{index . 2}}</p>
++{{range index . 3}}
++  <p><a href="{{index . 0}}">Back to My pins</a> to see your list as it is now.</p>
++{{end}}{{range index . 4}}
++  <p><a href="{{index . 0}}">Sign in</a>, then open My pins and try again.</p>
++{{end}}
++`)
+-- 
+2.43.0
+

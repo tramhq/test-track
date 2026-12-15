@@ -1,0 +1,234 @@
+From d4f274506562bfddcae14eaeadccfbd2675eb9bf Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Tue, 15 Dec 2026 10:54:15 +0000
+Subject: [PATCH 2/2] Arrange pins without leaving the page and fix the backup
+ step
+
+The move buttons post with fetch and show a notice when the answer is not
+a Board page or never comes, as during a rollback to last week's release.
+PINS.md now names the real database file, tram.sqlite3 unless
+DATABASE_URL says otherwise, and checks the backup before migrating.
+---
+ PINS.md                      | 65 ++++++++++++++++++++++++------------
+ app/views/pages/index.html   | 41 +++++++++++++++++++++++
+ app/views/pages/index_gen.go | 47 ++++++++++++++++++++++++++
+ 3 files changed, 132 insertions(+), 21 deletions(-)
+
+diff --git a/PINS.md b/PINS.md
+index 3229dfd..6e311b7 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -44,37 +44,57 @@ those pins come first, newest first, as all pins did before. Moving a pin
+ numbers all of that account's pins from one, including pins hidden by a lost
+ membership, which keep their place. The form posts `card_id`, `direction`
+ (`top`, `up`, `down` or `bottom`) and a session token to `/pin_moves`. A card
+-the person cannot open or has not pinned gives 404.
++the person cannot open or has not pinned gives 404 with their **My pins** page
++and a notice that nothing moved. Every other error answer from the server is
++a Board page with links back, from [errorpage](internal/errorpage/errorpage.go).
+ 
+ ## Put this version in and take it out
+ 
+ This version adds one migration, `20261214230000`, which adds
+ `pins.sort_order` with a default of zero. Last week's version never reads
+ that column, so it runs on the migrated database. Board runs as one server
+-process on one SQLite file. Use the same environment, including
+-`DATABASE_URL` and `ADDR`, for every command below.
++process on one SQLite file. Run every command below in the folder the server
++runs in, with the same environment the server uses.
++
++**Find the database file first.** If the server's environment sets
++`DATABASE_URL`, the file is the one it names. If `DATABASE_URL` is not set,
++the file is `tram.sqlite3` in the folder the server was started in. Check it
++with `ls -l tram.sqlite3`. The commands below use that name. If yours is
++different, use your name instead.
+ 
+ **Put it in**
+ 
+-1. Build the new server on the commit you are deploying with
+-   `CGO_ENABLED=0 go build -o server-new .` and copy it next to the running
+-   one. Keep last week's binary as `server-old`.
++1. Build the new server from the commit you are deploying with
++   `CGO_ENABLED=0 go build -o server-new .` and copy `server-new` into the
++   server's folder. Keep last week's binary there as `server-old`.
+ 2. Stop the running server with `SIGTERM` (Ctrl+C or `kill -TERM`). Wait
+    until the process has exited. It finishes open requests for up to five
+-   seconds. Do not migrate while it is still running.
+-3. Back up the database file with the server stopped, for example
+-   `cp board.sqlite3 board-before-pin-order.sqlite3`. Keep this copy for
+-   emergencies only. See step 2 of taking it out.
++   seconds. Do not continue while it is still running.
++3. Back up the database with the server stopped:
++
++   ```sh
++   mkdir before-pin-order
++   cp -p tram.sqlite3* before-pin-order/
++   ls -l tram.sqlite3* before-pin-order/
++   ```
++
++   The listing must show `before-pin-order/tram.sqlite3` with the same size
++   as `tram.sqlite3`. If `cp` says `No such file or directory`, stop: you are
++   in the wrong folder or the server uses `DATABASE_URL`. Find the file
++   before going on. Keep this copy for emergencies only. See step 2 of
++   **Take it out**.
+ 4. Run `./server-new migrate`. It prints nothing and exits 0. Run it before
+    starting the server. A new server on an unmigrated file answers **My
+-   pins** with an error for everyone.
+-5. Start `./server-new`. Sign in and open **My pins**. The list is in the same
+-   order as before, newest first, with **Top**, **Up** and **Down** buttons.
++   pins** with an error page for everyone.
++5. Start `./server-new` the way the old one was started. Sign in and open
++   **My pins**. The list is in the same order as before, newest first, with
++   **Top**, **Up** and **Down** buttons.
+ 
+ Pages left open from last week's version keep working: sessions stay signed
+ in and their **Pin** and **Unpin** buttons still save. A click while the
+ server is stopped shows the browser's connection error, and nothing is saved.
+-The person can click again once Board is back.
++The person can click again once Board is back. **Top**, **Up** and **Down**
++clicked while the server is stopped say on the page that nothing moved.
+ 
+ **Take it out**
+ 
+@@ -85,16 +105,19 @@ The person can click again once Board is back.
+    row or drop the column. Each would lose pins or the order people set.
+ 3. While last week's version runs, everyone sees every pin they can open,
+    newest first, and can pin and unpin. Their arranged order is kept in the
+-   database but not shown. **Top**, **Up** and **Down** on pages still open
+-   from the new version answer `404 page not found` and change nothing.
+-   Reloading removes those buttons.
++   database but not shown. On a **My pins** page still open from the new
++   version, **Top**, **Up** and **Down** say on the page that nothing moved
++   and ask the person to reload. Reloading removes those buttons. A browser
++   with JavaScript turned off gets last week's plain `404 page not found`
++   page for those buttons instead.
+ 
+ **Put it back**
+ 
+-Follow **Put it in** again with the same `server-new`. `./server-new migrate`
+-has nothing to apply. Each person finds the order they set. Pins they added
+-while last week's version ran are at the top, newest first. Pins they removed
+-in that time are gone.
++Follow **Put it in** again with the same `server-new`, using a new backup
++folder name such as `before-pin-order-2`. `./server-new migrate` has nothing
++to apply. Each person finds the order they set. Pins they added while last
++week's version ran are at the top, newest first. Pins they removed in that
++time are gone.
+ 
+ ## Check a move or membership change
+ 
+diff --git a/app/views/pages/index.html b/app/views/pages/index.html
+index b1db798..6c8a349 100644
+--- a/app/views/pages/index.html
++++ b/app/views/pages/index.html
+@@ -31,3 +31,44 @@
+     {{ end }}
+   </ul>
+ {{ end }}
++{{ if pinsOnly }}
++  <script>
++    // Arrange in place. Any answer that is not a Board page, such as a
++    // plain "404 page not found" from last week's release during a rollback,
++    // or no answer at all, becomes a notice here and nothing moves.
++    // Without this script the forms post as usual.
++    addEventListener("submit", async event => {
++      const form = event.target
++      if (!form.matches(".pin-move")) return
++      // If this browser can't build the body, the form posts as usual.
++      const body = new URLSearchParams(new FormData(form, event.submitter))
++      event.preventDefault()
++      const main = document.querySelector("main")
++      let notice = "Nothing moved. Board is not answering right now. Try again in a moment."
++      try {
++        const response = await fetch(form.action, { method: "POST", body, credentials: "same-origin" })
++        if ((response.headers.get("Content-Type") || "").startsWith("text/html")) {
++          const page = new DOMParser().parseFromString(await response.text(), "text/html")
++          const next = page.querySelector("main")
++          if (next && page.querySelector("h1")?.textContent === "My pins") {
++            main.replaceWith(next)
++            document.title = page.title
++            const row = document.getElementById("pin-" + body.get("card_id"))
++            const again = row?.querySelector('button[value="' + body.get("direction") + '"]:not(:disabled)')
++            ;(again || row?.querySelector("a"))?.focus()
++            row?.scrollIntoView({ block: "nearest" })
++            return
++          }
++        }
++        notice = "Nothing moved. Board can’t arrange pins right now. Reload this page to continue."
++      } catch {}
++      let alert = main.querySelector('[role="alert"]')
++      if (!alert) {
++        alert = document.createElement("div")
++        alert.setAttribute("role", "alert")
++        main.querySelector("h1").after(alert)
++      }
++      alert.textContent = notice
++    })
++  </script>
++{{ end }}
+diff --git a/app/views/pages/index_gen.go b/app/views/pages/index_gen.go
+index 08b026d..b116755 100644
+--- a/app/views/pages/index_gen.go
++++ b/app/views/pages/index_gen.go
+@@ -79,6 +79,12 @@ func Index(title string, cards []models.VisibleCard, pinsOnly bool, notice strin
+ 		}
+ 		add5(data1)
+ 	}
++	add9 := data0.Group()
++//line index.html:34
++	if pinsOnly {
++		var data1 view.Data
++		add9(data1)
++	}
+ //line index.html:2
+ 	return layouts.Page(title, templateIndex.Render(data0))
+ }
+@@ -114,4 +120,45 @@ var templateIndex = view.MustParse("index.html", `{{index . 0}}
+     {{end}}
+   </ul>
+ {{end}}
++{{range index . 5}}
++  <script>
++    // Arrange in place. Any answer that is not a Board page, such as a
++    // plain "404 page not found" from last week's release during a rollback,
++    // or no answer at all, becomes a notice here and nothing moves.
++    // Without this script the forms post as usual.
++    addEventListener("submit", async event => {
++      const form = event.target
++      if (!form.matches(".pin-move")) return
++      // If this browser can't build the body, the form posts as usual.
++      const body = new URLSearchParams(new FormData(form, event.submitter))
++      event.preventDefault()
++      const main = document.querySelector("main")
++      let notice = "Nothing moved. Board is not answering right now. Try again in a moment."
++      try {
++        const response = await fetch(form.action, { method: "POST", body, credentials: "same-origin" })
++        if ((response.headers.get("Content-Type") || "").startsWith("text/html")) {
++          const page = new DOMParser().parseFromString(await response.text(), "text/html")
++          const next = page.querySelector("main")
++          if (next && page.querySelector("h1")?.textContent === "My pins") {
++            main.replaceWith(next)
++            document.title = page.title
++            const row = document.getElementById("pin-" + body.get("card_id"))
++            const again = row?.querySelector('button[value="' + body.get("direction") + '"]:not(:disabled)')
++            ;(again || row?.querySelector("a"))?.focus()
++            row?.scrollIntoView({ block: "nearest" })
++            return
++          }
++        }
++        notice = "Nothing moved. Board can’t arrange pins right now. Reload this page to continue."
++      } catch {}
++      let alert = main.querySelector('[role="alert"]')
++      if (!alert) {
++        alert = document.createElement("div")
++        alert.setAttribute("role", "alert")
++        main.querySelector("h1").after(alert)
++      }
++      alert.textContent = notice
++    })
++  </script>
++{{end}}
+ `)
+-- 
+2.43.0
+

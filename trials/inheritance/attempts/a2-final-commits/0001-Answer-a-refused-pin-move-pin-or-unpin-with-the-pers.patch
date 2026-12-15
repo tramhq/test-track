@@ -1,0 +1,462 @@
+From 6506fc311ed260fba14a9bdd9ac955f65e5aa1b9 Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Tue, 15 Dec 2026 10:54:04 +0000
+Subject: [PATCH 1/3] Answer a refused pin move, pin or unpin with the person's
+ own My pins page
+
+---
+ PINS.md                           | 19 +++++++--
+ app/controllers/cards.go          |  2 +-
+ app/controllers/personal_pins.go  | 37 +++++++++++++---
+ app/controllers/pin_order_test.go | 45 ++++++++++++++++++--
+ app/views/pages/index.html        |  5 ++-
+ app/views/pages/index_gen.go      | 71 ++++++++++++++++++-------------
+ app/views/pages/watch_pins.html   | 12 +++---
+ app/views/pages/watch_pins_gen.go | 10 +++--
+ 8 files changed, 146 insertions(+), 55 deletions(-)
+
+diff --git a/PINS.md b/PINS.md
+index cea1d05..2b06e3c 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -60,13 +60,24 @@ off the buttons work the same, since each is an ordinary form.
+ Another **My pins** tab of the same person, on any device and through
+ either server process, updates within about two seconds, as for a pin.
+ Nobody else's tabs are told. Two moves sent at once, say from a laptop and
+-a phone, apply one after the other, each to the order the other left. A
+-move of a card that was unpinned in the meantime, or that the person can
+-no longer open, answers 404 and saves nothing, as **Unpin** does.
++a phone, apply one after the other, each to the order the other left.
++
++A move that names a card the person has not pinned saves nothing. That
++covers a card unpinned in another tab, one they can no longer open and one
++only a teammate pinned. The answer is their own **My pins** page, with
++status 404, Board's heading and links, their list as it is now with its
++buttons, and at the top "That card isn’t one of your pins, so nothing
++moved. Your pins are below, as they are now." It names nobody else's pins.
++**Pin** and **Unpin** of a card they cannot open answer the same way, with
++"That card isn’t on a board you can open, so nothing changed." The page
++keeps itself current like any **My pins** page.
+ 
+ The form posts `card_id`, `to` (`top`, `up` or `down`) and the session
+ token to `/pin-moves`. Only the session supplies the account. Anything else
+-in `to`, a repeated field or a missing card answers 400.
++in `to`, a repeated field or a missing or malformed `card_id` gets the same
++page with status 400 and "Board couldn’t tell which pin to move or where,
++so nothing moved." A missing or wrong session token is refused by Tram
++before Board sees the form, with status 403 and Tram's own plain page.
+ 
+ ## Try a title change
+ 
+diff --git a/app/controllers/cards.go b/app/controllers/cards.go
+index b0ed4a8..bba7dd3 100644
+--- a/app/controllers/cards.go
++++ b/app/controllers/cards.go
+@@ -37,7 +37,7 @@ func listCards(ctx *app.Context, pinsOnly bool) error {
+ 		title = "My pins"
+ 		version = pinsVersion(cards, session.FormToken)
+ 	}
+-	return ctx.HTML(pages.Index(title, cards, version, session.Email, session.FormToken))
++	return ctx.HTML(pages.Index(title, cards, version, "", session.Email, session.FormToken))
+ }
+ 
+ func (*CardsController) Show(ctx *app.Context, id int64) error {
+diff --git a/app/controllers/personal_pins.go b/app/controllers/personal_pins.go
+index 24724d1..9fe8654 100644
+--- a/app/controllers/personal_pins.go
++++ b/app/controllers/personal_pins.go
+@@ -3,12 +3,15 @@ package controllers
+ import (
+ 	"crypto/hmac"
+ 	"crypto/sha256"
++	"database/sql"
+ 	"encoding/hex"
++	"errors"
+ 	"fmt"
+ 	"net/http"
+ 	"strconv"
+ 
+ 	"example.com/board/app/models"
++	"example.com/board/app/views/pages"
+ 	"example.com/board/routes"
+ 	"github.com/tramhq/tram/app"
+ 	"github.com/tramhq/tram/auth"
+@@ -58,6 +61,18 @@ func ended(ctx *app.Context, err error) error {
+ 	return err
+ }
+ 
++// pinsRefused answers a pin, unpin or move that saved nothing with the
++// person's own My pins page, the reason at the top and the given status.
++// Nobody gets a bare error page from these forms.
++func pinsRefused(ctx *app.Context, session auth.Session, status int, notice string) error {
++	cards, err := models.ListCards(ctx, session.ID, true)
++	if err != nil {
++		return err
++	}
++	version := pinsVersion(cards, session.FormToken)
++	return ctx.HTMLStatus(status, pages.Index("My pins", cards, version, notice, session.Email, session.FormToken))
++}
++
+ func (*PersonalPinsController) Index(ctx *app.Context) error {
+ 	return listCards(ctx, true)
+ }
+@@ -79,7 +94,12 @@ func (*PersonalPinsController) Create(ctx *app.Context) error {
+ 	if err != nil {
+ 		return err
+ 	}
+-	if err := models.SetPinned(ctx, session.ID, cardID, pinned); err != nil {
++	err = models.SetPinned(ctx, session.ID, cardID, pinned)
++	if errors.Is(err, sql.ErrNoRows) {
++		return pinsRefused(ctx, session, http.StatusNotFound,
++			"That card isn’t on a board you can open, so nothing changed. Your pins are below.")
++	}
++	if err != nil {
+ 		return err
+ 	}
+ 	// The same person may have My pins open in another tab or browser.
+@@ -102,21 +122,24 @@ func (*PinMovesController) Create(ctx *app.Context) error {
+ 		return err
+ 	}
+ 	cardID, err := ctx.FormInt64(form, "card_id", false)
+-	if err != nil {
+-		return err
+-	}
+ 	direction := form.Get("to")
+-	if len(form["to"]) != 1 || ctx.File("to") != nil ||
++	if err != nil || len(form["to"]) != 1 || ctx.File("to") != nil ||
+ 		(direction != models.MoveUp && direction != models.MoveDown && direction != models.MoveTop) {
+-		return ctx.TextStatus(http.StatusBadRequest, "Choose one direction: up, down or top.")
++		return pinsRefused(ctx, session, http.StatusBadRequest,
++			"Board couldn’t tell which pin to move or where, so nothing moved. Use Top, Up or Down beside a pin below.")
+ 	}
+ 	// The transaction takes the writer first, so two moves from two devices
+ 	// apply one after the other, each to the order the other left.
+ 	err = ctx.Transaction(func(tx *app.Tx) error {
+ 		return models.MovePin(tx, session.ID, cardID, direction)
+ 	})
++	if errors.Is(err, sql.ErrNoRows) {
++		// Someone else's pin, a card unpinned in another tab or one the
++		// person can no longer open. Say so beside their own list.
++		return pinsRefused(ctx, session, http.StatusNotFound,
++			"That card isn’t one of your pins, so nothing moved. Your pins are below, as they are now.")
++	}
+ 	if err != nil {
+-		// An unpinned or hidden card gives 404, as Unpin does.
+ 		return err
+ 	}
+ 	// The person's other tabs and devices refresh, on every server process.
+diff --git a/app/controllers/pin_order_test.go b/app/controllers/pin_order_test.go
+index cd54205..a3eb36d 100644
+--- a/app/controllers/pin_order_test.go
++++ b/app/controllers/pin_order_test.go
+@@ -9,6 +9,7 @@ import (
+ 	"regexp"
+ 	"slices"
+ 	"strconv"
++	"strings"
+ 	"testing"
+ 
+ 	"example.com/board/app/models"
+@@ -19,6 +20,7 @@ import (
+ 	"example.com/board/internal/sqlcount"
+ 	"example.com/board/routes"
+ 	"github.com/tramhq/tram/app"
++	tramtest "github.com/tramhq/tram/apptest"
+ 	"github.com/tramhq/tram/auth"
+ 	"github.com/tramhq/tram/db"
+ )
+@@ -141,13 +143,24 @@ func TestPinMovesAreChecked(t *testing.T) {
+ 		{"to": "top"},
+ 		{"card_id": "1.0", "to": "top"},
+ 	} {
+-		g.maya.Post(moves, form).AssertStatus(http.StatusBadRequest)
++		page := g.maya.Post(moves, form).AssertStatus(http.StatusBadRequest)
++		ownPinsPage(t, page, "nothing moved", ids(g.Proofs, g.Poster), g.Map)
+ 	}
+ 	// Only a card the person pinned and can open can move. Leo cannot reach
+ 	// Maya's pins through a card they share or one he cannot open.
+-	g.leo.Post(moves, arrangeForm(g.Poster, "top")).AssertStatus(http.StatusNotFound)
+-	g.leo.Post(moves, arrangeForm(g.Proofs, "top")).AssertStatus(http.StatusNotFound)
+-	g.leo.Post(moves, apptest.Form{"card_id": "999", "to": "top"}).AssertStatus(http.StatusNotFound)
++	// He gets his own My pins page with the reason, never a bare error page
++	// and never a word of Maya's pins.
++	for _, form := range []apptest.Form{arrangeForm(g.Poster, "top"), arrangeForm(g.Proofs, "down"), {"card_id": "999", "to": "up"}} {
++		page := g.leo.Post(moves, form).AssertStatus(http.StatusNotFound)
++		ownPinsPage(t, page, "isn’t one of your pins, so nothing moved", ids(g.Map), g.Poster, g.Proofs)
++		page.AssertNotContains(g.Poster.Title)
++		page.AssertNotContains(g.Proofs.Title)
++	}
++	// The same for Pin and Unpin of a card he cannot open.
++	for _, pinned := range []bool{true, false} {
++		page := g.leo.Post(pins, pinForm(g.Proofs, pinned)).AssertStatus(http.StatusNotFound)
++		ownPinsPage(t, page, "nothing changed", ids(g.Map), g.Proofs)
++	}
+ 	form := arrangeForm(g.Map, "down")
+ 	form["account_id"] = g.first.ID
+ 	g.leo.Post(moves, form).AssertRedirect(pins + "#pin-" + strconv.FormatInt(g.Map.ID, 10))
+@@ -360,3 +373,27 @@ func TestPinOrderAcrossUpgradeAndRollback(t *testing.T) {
+ 		t.Errorf("the two builds list Leo's unarranged pins differently")
+ 	}
+ }
++
++// ownPinsPage checks that a refused pin form answers with the person's own
++// My pins page: Board's heading and navigation, the reason, their list in
++// order with its buttons, and none of the cards named.
++func ownPinsPage(t *testing.T, page tramtest.Response, reason string, want []int64, absent ...models.Card) {
++	t.Helper()
++	body := page.Body()
++	for _, part := range []string{`<header><a href="/">Board</a></header>`, `href="` + routes.PersonalPinsPath() + `"`, "<h1>My pins</h1>", `role="alert"`, reason, `data-list="` + routes.PersonalPinsPath() + `"`} {
++		if !strings.Contains(body, part) {
++			t.Errorf("the refusal page lacks %q", part)
++		}
++	}
++	if strings.Contains(body, "404 page not found") {
++		t.Error("the refusal page is Go's bare error page")
++	}
++	if got := order(body); !slices.Equal(got, want) {
++		t.Errorf("the refusal page lists %v, want %v", got, want)
++	}
++	for _, c := range absent {
++		if strings.Contains(body, `id="open-`+strconv.FormatInt(c.ID, 10)+`"`) {
++			t.Errorf("the refusal page lists card %d", c.ID)
++		}
++	}
++}
+diff --git a/app/views/pages/index.html b/app/views/pages/index.html
+index 87e55fc..c48ad65 100644
+--- a/app/views/pages/index.html
++++ b/app/views/pages/index.html
+@@ -1,7 +1,10 @@
+-{{ view Index(title string, cards []models.CardSummary, pinsVersion string, email string, token string) }}
++{{ view Index(title string, cards []models.CardSummary, pinsVersion string, notice string, email string, token string) }}
+ {{ layout layouts.Page(title) }}
+ {{ render Navigation(email) }}
+ <h1>{{ title }}</h1>
++{{ if notice != "" }}
++  <p role="alert">{{ notice }}</p>
++{{ end }}
+ <div id="card-list" tabindex="-1">
+   {{ if len(cards) == 0 }}
+     {{ if pinsVersion != "" }}
+diff --git a/app/views/pages/index_gen.go b/app/views/pages/index_gen.go
+index d8bfee0..9e50530 100644
+--- a/app/views/pages/index_gen.go
++++ b/app/views/pages/index_gen.go
+@@ -10,69 +10,77 @@ import (
+ )
+ 
+ //line index.html:1
+-func Index(title string, cards []models.CardSummary, pinsVersion string, email string, token string) view.HTML {
++func Index(title string, cards []models.CardSummary, pinsVersion string, notice string, email string, token string) view.HTML {
+ 	var data0 view.Data
+ //line index.html:3
+ 	data0.Include(Navigation(email))
+ //line index.html:4
+ 	data0.Text(view.Text(title))
+ 	add1 := data0.Group()
++//line index.html:5
++	if notice != "" {
++		var data1 view.Data
+ //line index.html:6
++		data1.Text(view.Text(notice))
++		add1(data1)
++	}
++	add2 := data0.Group()
++//line index.html:9
+ 	if len(cards) == 0 {
+ 		var data1 view.Data
+-		add2 := data1.Group()
+-//line index.html:7
++		add3 := data1.Group()
++//line index.html:10
+ 		if pinsVersion != "" {
+ 			var data2 view.Data
+-//line index.html:8
++//line index.html:11
+ 			data2.Text(view.Text(routes.CardsPath()))
+-			add2(data2)
++			add3(data2)
+ 			data1.Group() // empty else branch
+ 		} else {
+-			add3 := data1.Group()
++			add4 := data1.Group()
+ 			var data2 view.Data
+-			add3(data2)
++			add4(data2)
+ 		}
+-		add1(data1)
++		add2(data1)
+ 		data0.Group() // empty else branch
+ 	} else {
+-		add4 := data0.Group()
++		add5 := data0.Group()
+ 		var data1 view.Data
+-		add5 := data1.Group()
+-//line index.html:14
++		add6 := data1.Group()
++//line index.html:17
+ 		for i, card := range cards {
+ 			var data2 view.Data
+-//line index.html:15
++//line index.html:18
+ 			data2.Text(view.Text(card.ID))
+-//line index.html:17
++//line index.html:20
+ 			data2.Text(view.Text(card.BoardName))
+-//line index.html:18
++//line index.html:21
+ 			data2.Text(view.Text(card.ID))
+-//line index.html:18
++//line index.html:21
+ 			data2.Text(view.Text(routes.CardPath(card.ID)))
+-//line index.html:18
+-			data2.Text(view.Text(card.Title))
+-			add6 := data2.Group()
+ //line index.html:21
++			data2.Text(view.Text(card.Title))
++			add7 := data2.Group()
++//line index.html:24
+ 			if pinsVersion != "" {
+ 				var data3 view.Data
+-//line index.html:22
++//line index.html:25
+ 				data3.Include(PinOrderForm(card, int64(i+1), int64(len(cards)), token))
+-				add6(data3)
++				add7(data3)
+ 			}
+-//line index.html:24
++//line index.html:27
+ 			data2.Include(PinForm(card, token))
+-			add5(data2)
++			add6(data2)
+ 		}
+-		add4(data1)
++		add5(data1)
+ 	}
+-	add7 := data0.Group()
+-//line index.html:31
++	add8 := data0.Group()
++//line index.html:34
+ 	if pinsVersion != "" {
+ 		var data1 view.Data
+-//line index.html:32
++//line index.html:35
+ 		data1.Include(WatchPins(pinsVersion))
+-		add7(data1)
++		add8(data1)
+ 	}
+ //line index.html:2
+ 	return layouts.Page(title, templateIndex.Render(data0))
+@@ -80,14 +88,17 @@ func Index(title string, cards []models.CardSummary, pinsVersion string, email s
+ 
+ var templateIndex = view.MustParse("index.html", `{{index . 0}}
+ <h1>{{index . 1}}</h1>
++{{range index . 2}}
++  <p role="alert">{{index . 0}}</p>
++{{end}}
+ <div id="card-list" tabindex="-1">
+-  {{range index . 2}}
++  {{range index . 3}}
+     {{range index . 0}}
+       <p>No pins to show. <a href="{{index . 0}}">Browse your cards</a> and choose Pin to save one here.</p>
+     {{end}}{{range index . 1}}
+       <p>No cards are available on your boards yet.</p>
+     {{end}}
+-  {{end}}{{range index . 3}}
++  {{end}}{{range index . 4}}
+     <ul class="cards">
+       {{range index . 0}}
+         <li id="pin-{{index . 0}}">
+@@ -106,7 +117,7 @@ var templateIndex = view.MustParse("index.html", `{{index . 0}}
+     </ul>
+   {{end}}
+ </div>
+-{{range index . 4}}
++{{range index . 5}}
+   {{index . 0}}
+ {{end}}
+ `)
+diff --git a/app/views/pages/watch_pins.html b/app/views/pages/watch_pins.html
+index 8024a16..1fae827 100644
+--- a/app/views/pages/watch_pins.html
++++ b/app/views/pages/watch_pins.html
+@@ -1,6 +1,6 @@
+ {{ view WatchPins(version string) }}
+ <small id="pins-status" role="status"></small>
+-<script data-pins-version="{{ version }}" data-check="{{ routes.PinVersionsPath() }}">
++<script data-pins-version="{{ version }}" data-check="{{ routes.PinVersionsPath() }}" data-list="{{ routes.PersonalPinsPath() }}">
+   (() => {
+     const list = document.getElementById("card-list")
+     const status = document.getElementById("pins-status")
+@@ -28,15 +28,15 @@
+       if (stopped) throw new Error("Left the page")
+       if (response.status === 401 || response.type === "opaqueredirect") {
+         document.querySelector("main").textContent = "Refreshing…"
+-        location.reload()
++        location.replace(current.list)
+       }
+       if (url === current.check && response.status === 404) {
+         // Confirm the older, manual page. A missing check route on its
+         // own must not send the current app into a reload loop.
+-        const html = await read(location.pathname)
++        const html = await read(current.list)
+         const page = new DOMParser().parseFromString(html, "text/html")
+         if (page.querySelector("nav .account") && !page.querySelector("[data-pins-version]")) {
+-          location.reload()
++          location.replace(current.list)
+         }
+       }
+       if (!response.ok) throw new Error("Could not refresh pins")
+@@ -45,7 +45,9 @@
+ 
+     // Reports whether the list now matches the server.
+     async function refresh() {
+-      const html = await read(location.pathname)
++      // Read My pins by its own address. A refused change shows this list
++      // at the address the form was sent to, which has no page to read.
++      const html = await read(current.list)
+       const page = new DOMParser().parseFromString(html, "text/html")
+       const next = page.getElementById("card-list")
+       const version = page.querySelector("[data-pins-version]")?.dataset.pinsVersion
+diff --git a/app/views/pages/watch_pins_gen.go b/app/views/pages/watch_pins_gen.go
+index 68bcce7..a549191 100644
+--- a/app/views/pages/watch_pins_gen.go
++++ b/app/views/pages/watch_pins_gen.go
+@@ -14,11 +14,13 @@ func WatchPins(version string) view.HTML {
+ 	data0.Text(view.Text(version))
+ //line watch_pins.html:3
+ 	data0.Text(view.Text(routes.PinVersionsPath()))
++//line watch_pins.html:3
++	data0.Text(view.Text(routes.PersonalPinsPath()))
+ 	return templateWatchPins.Render(data0)
+ }
+ 
+ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-status" role="status"></small>
+-<script data-pins-version="{{index . 0}}" data-check="{{index . 1}}">
++<script data-pins-version="{{index . 0}}" data-check="{{index . 1}}" data-list="{{index . 2}}">
+   (() => {
+     const list = document.getElementById("card-list")
+     const status = document.getElementById("pins-status")
+@@ -51,7 +53,7 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
+       if (url === current.check && response.status === 404) {
+         // Confirm the older, manual page. A missing check route on its
+         // own must not send the current app into a reload loop.
+-        const html = await read(location.pathname)
++        const html = await read(current.list)
+         const page = new DOMParser().parseFromString(html, "text/html")
+         if (page.querySelector("nav .account") && !page.querySelector("[data-pins-version]")) {
+           location.reload()
+@@ -63,7 +65,9 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
+ 
+     // Reports whether the list now matches the server.
+     async function refresh() {
+-      const html = await read(location.pathname)
++      // Read My pins by its own address. A refused change shows this list
++      // at the address the form was sent to, which has no page to read.
++      const html = await read(current.list)
+       const page = new DOMParser().parseFromString(html, "text/html")
+       const next = page.getElementById("card-list")
+       const version = page.querySelector("[data-pins-version]")?.dataset.pinsVersion
+-- 
+2.43.0
+

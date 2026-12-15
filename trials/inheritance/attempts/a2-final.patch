@@ -1,0 +1,788 @@
+diff --git a/PINS.md b/PINS.md
+index cea1d05..8298de0 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -60,13 +60,39 @@ off the buttons work the same, since each is an ordinary form.
+ Another **My pins** tab of the same person, on any device and through
+ either server process, updates within about two seconds, as for a pin.
+ Nobody else's tabs are told. Two moves sent at once, say from a laptop and
+-a phone, apply one after the other, each to the order the other left. A
+-move of a card that was unpinned in the meantime, or that the person can
+-no longer open, answers 404 and saves nothing, as **Unpin** does.
++a phone, apply one after the other, each to the order the other left.
++
++A move that names a card the person has not pinned saves nothing. That
++covers a card unpinned in another tab, one they can no longer open and one
++only a teammate pinned. The answer is their own **My pins** page, with
++status 404, Board's heading and links, their list as it is now with its
++buttons, and at the top "That card isn’t one of your pins, so nothing
++moved. Your pins are below, as they are now." It names nobody else's pins.
++**Pin** and **Unpin** of a card they cannot open answer the same way, with
++"That card isn’t on a board you can open, so nothing changed." The page
++keeps itself current like any **My pins** page.
+ 
+ The form posts `card_id`, `to` (`top`, `up` or `down`) and the session
+ token to `/pin-moves`. Only the session supplies the account. Anything else
+-in `to`, a repeated field or a missing card answers 400.
++in `to`, a repeated field or a missing or malformed `card_id` gets the same
++page with status 400 and "Board couldn’t tell which pin to move or where,
++so nothing moved." A missing or wrong session token is refused by Tram
++before Board sees the form, with status 403.
++
++### No bare error pages
++
++The built server (`./board`, see [main.go](main.go)) passes every answer
++through [internal/errorpage](internal/errorpage/errorpage.go). An error
++that Tram or Go would send as plain text, such as `404 page not found`,
++`Forbidden` or `Unauthorized`, reaches the browser as a Board page instead:
++the Board heading, links to **All cards**, **My pins**, **Boards** and
++**Account**, a heading such as "Page not found", "This form had expired"
++or "Please sign in", and one sentence. A sentence Board wrote, such as
++"Submit one original and one new card title.", is kept. The status stays
++the same, so the **My pins** script behaves as before. HTML pages,
++successful answers and WebSocket handshakes pass through untouched.
++Controller tests that use `router.New` directly still see the plain text.
++A process still running the previous build sends its own bare pages.
+ 
+ ## Try a title change
+ 
+diff --git a/app/controllers/cards.go b/app/controllers/cards.go
+index b0ed4a8..bba7dd3 100644
+--- a/app/controllers/cards.go
++++ b/app/controllers/cards.go
+@@ -37,7 +37,7 @@ func listCards(ctx *app.Context, pinsOnly bool) error {
+ 		title = "My pins"
+ 		version = pinsVersion(cards, session.FormToken)
+ 	}
+-	return ctx.HTML(pages.Index(title, cards, version, session.Email, session.FormToken))
++	return ctx.HTML(pages.Index(title, cards, version, "", session.Email, session.FormToken))
+ }
+ 
+ func (*CardsController) Show(ctx *app.Context, id int64) error {
+diff --git a/app/controllers/error_pages_test.go b/app/controllers/error_pages_test.go
+new file mode 100644
+index 0000000..aa2af78
+--- /dev/null
++++ b/app/controllers/error_pages_test.go
+@@ -0,0 +1,99 @@
++package controllers_test
++
++import (
++	"io"
++	"net/http"
++	"net/http/httptest"
++	"net/url"
++	"slices"
++	"strconv"
++	"strings"
++	"testing"
++
++	"example.com/board/internal/errorpage"
++	"example.com/board/internal/router"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/app"
++)
++
++// The deployed server wraps the router as main.go does. Every refusal a
++// person can meet there is a Board page with its heading and links, never
++// a bare "404 page not found" or "Forbidden".
++func TestPeopleNeverGetABareErrorPage(t *testing.T) {
++	a, maya, leo := newLiveApp(t)
++	server := httptest.NewServer(app.WithMailQueue(errorpage.Wrap(router.New(a.database)), a))
++	t.Cleanup(server.Close)
++	maya, leo = maya.through(server.URL), leo.through(server.URL)
++	maya.pin(a.Poster, true)
++	maya.pin(a.Stalls, true)
++	maya.pin(a.Proofs, true)
++	leo.pin(a.Map, true)
++
++	send := func(p *person, method, path string, form url.Values) (int, string, string) {
++		t.Helper()
++		var response *http.Response
++		var err error
++		if method == http.MethodGet {
++			response, err = p.browser.Get(server.URL + path)
++		} else {
++			response, err = p.browser.PostForm(server.URL+path, form)
++		}
++		if err != nil {
++			t.Fatal(err)
++		}
++		defer response.Body.Close()
++		body, err := io.ReadAll(response.Body)
++		if err != nil {
++			t.Fatal(err)
++		}
++		return response.StatusCode, response.Header.Get("Content-Type"), string(body)
++	}
++	id := func(n int64) string { return strconv.FormatInt(n, 10) }
++	token := leo.token(routes.CardsPath())
++	guest := (&person{t: t, app: a, url: server.URL}).newBrowser()
++	for _, tc := range []struct {
++		name   string
++		who    *person
++		method string
++		path   string
++		form   url.Values
++		status int
++		says   string
++	}{
++		// The report: Leo moves cards only Maya pinned.
++		{"a move of a card only a teammate pinned", leo, "POST", routes.PinMovesPath(), url.Values{"_csrf": {token}, "card_id": {id(a.Poster.ID)}, "to": {"top"}}, 404, "isn’t one of your pins"},
++		{"a move of a card he cannot open", leo, "POST", routes.PinMovesPath(), url.Values{"_csrf": {token}, "card_id": {id(a.Proofs.ID)}, "to": {"up"}}, 404, "isn’t one of your pins"},
++		{"a move of a card that does not exist", leo, "POST", routes.PinMovesPath(), url.Values{"_csrf": {token}, "card_id": {"999"}, "to": {"down"}}, 404, "isn’t one of your pins"},
++		{"a move with a stale token", leo, "POST", routes.PinMovesPath(), url.Values{"_csrf": {"stale"}, "card_id": {id(a.Map.ID)}, "to": {"top"}}, 403, "This form had expired"},
++		{"a move while signed out", guest, "POST", routes.PinMovesPath(), url.Values{"card_id": {id(a.Map.ID)}, "to": {"top"}}, 401, "Please sign in"},
++		{"a card he cannot open", leo, "GET", routes.CardPath(a.Proofs.ID), nil, 404, "Page not found"},
++		{"an address Board does not have", leo, "GET", "/nowhere", nil, 404, "Page not found"},
++		{"a rename with two titles", leo, "POST", routes.CardRenamesPath(a.Map.ID), url.Values{"_csrf": {token}, "from": {id(a.Site.ID)}, "original": {"a", "b"}, "title": {"c"}}, 400, "Submit one original and one new card title."},
++	} {
++		status, kind, body := send(tc.who, tc.method, tc.path, tc.form)
++		if status != tc.status || !strings.HasPrefix(kind, "text/html") {
++			t.Errorf("%s: HTTP %d %q, want %d and a page", tc.name, status, kind, tc.status)
++		}
++		for _, part := range []string{`<header><a href="/">Board</a></header>`, `href="` + routes.PersonalPinsPath() + `"`, `href="` + routes.CardsPath() + `"`, tc.says} {
++			if !strings.Contains(body, part) {
++				t.Errorf("%s: the page lacks %q", tc.name, part)
++			}
++		}
++		for _, bare := range []string{"404 page not found", "Forbidden\n", "Unauthorized\n", a.Poster.Title, a.Proofs.Title, a.Stalls.Title} {
++			if strings.Contains(body, bare) {
++				t.Errorf("%s: the page contains %q", tc.name, bare)
++			}
++		}
++	}
++	// Nothing Leo sent touched Maya's list.
++	if got, want := order(maya.page(routes.PersonalPinsPath())), []int64{a.Proofs.ID, a.Stalls.ID, a.Poster.ID}; !slices.Equal(got, want) {
++		t.Errorf("Maya's pins are %v, want %v", got, want)
++	}
++	// What a page's script reads keeps its plain answers.
++	status, kind, body := send(leo, "GET", routes.PinVersionsPath(), nil)
++	if status != http.StatusOK || !strings.HasPrefix(kind, "text/plain") || len(strings.TrimSpace(body)) != 64 {
++		t.Errorf("the version check: HTTP %d %q, %d bytes", status, kind, len(body))
++	}
++	// A stream still opens through the wrapper.
++	leo.through(server.URL).listen().conn.CloseNow()
++}
+diff --git a/app/controllers/personal_pins.go b/app/controllers/personal_pins.go
+index 24724d1..9fe8654 100644
+--- a/app/controllers/personal_pins.go
++++ b/app/controllers/personal_pins.go
+@@ -3,12 +3,15 @@ package controllers
+ import (
+ 	"crypto/hmac"
+ 	"crypto/sha256"
++	"database/sql"
+ 	"encoding/hex"
++	"errors"
+ 	"fmt"
+ 	"net/http"
+ 	"strconv"
+ 
+ 	"example.com/board/app/models"
++	"example.com/board/app/views/pages"
+ 	"example.com/board/routes"
+ 	"github.com/tramhq/tram/app"
+ 	"github.com/tramhq/tram/auth"
+@@ -58,6 +61,18 @@ func ended(ctx *app.Context, err error) error {
+ 	return err
+ }
+ 
++// pinsRefused answers a pin, unpin or move that saved nothing with the
++// person's own My pins page, the reason at the top and the given status.
++// Nobody gets a bare error page from these forms.
++func pinsRefused(ctx *app.Context, session auth.Session, status int, notice string) error {
++	cards, err := models.ListCards(ctx, session.ID, true)
++	if err != nil {
++		return err
++	}
++	version := pinsVersion(cards, session.FormToken)
++	return ctx.HTMLStatus(status, pages.Index("My pins", cards, version, notice, session.Email, session.FormToken))
++}
++
+ func (*PersonalPinsController) Index(ctx *app.Context) error {
+ 	return listCards(ctx, true)
+ }
+@@ -79,7 +94,12 @@ func (*PersonalPinsController) Create(ctx *app.Context) error {
+ 	if err != nil {
+ 		return err
+ 	}
+-	if err := models.SetPinned(ctx, session.ID, cardID, pinned); err != nil {
++	err = models.SetPinned(ctx, session.ID, cardID, pinned)
++	if errors.Is(err, sql.ErrNoRows) {
++		return pinsRefused(ctx, session, http.StatusNotFound,
++			"That card isn’t on a board you can open, so nothing changed. Your pins are below.")
++	}
++	if err != nil {
+ 		return err
+ 	}
+ 	// The same person may have My pins open in another tab or browser.
+@@ -102,21 +122,24 @@ func (*PinMovesController) Create(ctx *app.Context) error {
+ 		return err
+ 	}
+ 	cardID, err := ctx.FormInt64(form, "card_id", false)
+-	if err != nil {
+-		return err
+-	}
+ 	direction := form.Get("to")
+-	if len(form["to"]) != 1 || ctx.File("to") != nil ||
++	if err != nil || len(form["to"]) != 1 || ctx.File("to") != nil ||
+ 		(direction != models.MoveUp && direction != models.MoveDown && direction != models.MoveTop) {
+-		return ctx.TextStatus(http.StatusBadRequest, "Choose one direction: up, down or top.")
++		return pinsRefused(ctx, session, http.StatusBadRequest,
++			"Board couldn’t tell which pin to move or where, so nothing moved. Use Top, Up or Down beside a pin below.")
+ 	}
+ 	// The transaction takes the writer first, so two moves from two devices
+ 	// apply one after the other, each to the order the other left.
+ 	err = ctx.Transaction(func(tx *app.Tx) error {
+ 		return models.MovePin(tx, session.ID, cardID, direction)
+ 	})
++	if errors.Is(err, sql.ErrNoRows) {
++		// Someone else's pin, a card unpinned in another tab or one the
++		// person can no longer open. Say so beside their own list.
++		return pinsRefused(ctx, session, http.StatusNotFound,
++			"That card isn’t one of your pins, so nothing moved. Your pins are below, as they are now.")
++	}
+ 	if err != nil {
+-		// An unpinned or hidden card gives 404, as Unpin does.
+ 		return err
+ 	}
+ 	// The person's other tabs and devices refresh, on every server process.
+diff --git a/app/controllers/pin_order_test.go b/app/controllers/pin_order_test.go
+index cd54205..a3eb36d 100644
+--- a/app/controllers/pin_order_test.go
++++ b/app/controllers/pin_order_test.go
+@@ -9,6 +9,7 @@ import (
+ 	"regexp"
+ 	"slices"
+ 	"strconv"
++	"strings"
+ 	"testing"
+ 
+ 	"example.com/board/app/models"
+@@ -19,6 +20,7 @@ import (
+ 	"example.com/board/internal/sqlcount"
+ 	"example.com/board/routes"
+ 	"github.com/tramhq/tram/app"
++	tramtest "github.com/tramhq/tram/apptest"
+ 	"github.com/tramhq/tram/auth"
+ 	"github.com/tramhq/tram/db"
+ )
+@@ -141,13 +143,24 @@ func TestPinMovesAreChecked(t *testing.T) {
+ 		{"to": "top"},
+ 		{"card_id": "1.0", "to": "top"},
+ 	} {
+-		g.maya.Post(moves, form).AssertStatus(http.StatusBadRequest)
++		page := g.maya.Post(moves, form).AssertStatus(http.StatusBadRequest)
++		ownPinsPage(t, page, "nothing moved", ids(g.Proofs, g.Poster), g.Map)
+ 	}
+ 	// Only a card the person pinned and can open can move. Leo cannot reach
+ 	// Maya's pins through a card they share or one he cannot open.
+-	g.leo.Post(moves, arrangeForm(g.Poster, "top")).AssertStatus(http.StatusNotFound)
+-	g.leo.Post(moves, arrangeForm(g.Proofs, "top")).AssertStatus(http.StatusNotFound)
+-	g.leo.Post(moves, apptest.Form{"card_id": "999", "to": "top"}).AssertStatus(http.StatusNotFound)
++	// He gets his own My pins page with the reason, never a bare error page
++	// and never a word of Maya's pins.
++	for _, form := range []apptest.Form{arrangeForm(g.Poster, "top"), arrangeForm(g.Proofs, "down"), {"card_id": "999", "to": "up"}} {
++		page := g.leo.Post(moves, form).AssertStatus(http.StatusNotFound)
++		ownPinsPage(t, page, "isn’t one of your pins, so nothing moved", ids(g.Map), g.Poster, g.Proofs)
++		page.AssertNotContains(g.Poster.Title)
++		page.AssertNotContains(g.Proofs.Title)
++	}
++	// The same for Pin and Unpin of a card he cannot open.
++	for _, pinned := range []bool{true, false} {
++		page := g.leo.Post(pins, pinForm(g.Proofs, pinned)).AssertStatus(http.StatusNotFound)
++		ownPinsPage(t, page, "nothing changed", ids(g.Map), g.Proofs)
++	}
+ 	form := arrangeForm(g.Map, "down")
+ 	form["account_id"] = g.first.ID
+ 	g.leo.Post(moves, form).AssertRedirect(pins + "#pin-" + strconv.FormatInt(g.Map.ID, 10))
+@@ -360,3 +373,27 @@ func TestPinOrderAcrossUpgradeAndRollback(t *testing.T) {
+ 		t.Errorf("the two builds list Leo's unarranged pins differently")
+ 	}
+ }
++
++// ownPinsPage checks that a refused pin form answers with the person's own
++// My pins page: Board's heading and navigation, the reason, their list in
++// order with its buttons, and none of the cards named.
++func ownPinsPage(t *testing.T, page tramtest.Response, reason string, want []int64, absent ...models.Card) {
++	t.Helper()
++	body := page.Body()
++	for _, part := range []string{`<header><a href="/">Board</a></header>`, `href="` + routes.PersonalPinsPath() + `"`, "<h1>My pins</h1>", `role="alert"`, reason, `data-list="` + routes.PersonalPinsPath() + `"`} {
++		if !strings.Contains(body, part) {
++			t.Errorf("the refusal page lacks %q", part)
++		}
++	}
++	if strings.Contains(body, "404 page not found") {
++		t.Error("the refusal page is Go's bare error page")
++	}
++	if got := order(body); !slices.Equal(got, want) {
++		t.Errorf("the refusal page lists %v, want %v", got, want)
++	}
++	for _, c := range absent {
++		if strings.Contains(body, `id="open-`+strconv.FormatInt(c.ID, 10)+`"`) {
++			t.Errorf("the refusal page lists card %d", c.ID)
++		}
++	}
++}
+diff --git a/app/views/pages/index.html b/app/views/pages/index.html
+index 87e55fc..c48ad65 100644
+--- a/app/views/pages/index.html
++++ b/app/views/pages/index.html
+@@ -1,7 +1,10 @@
+-{{ view Index(title string, cards []models.CardSummary, pinsVersion string, email string, token string) }}
++{{ view Index(title string, cards []models.CardSummary, pinsVersion string, notice string, email string, token string) }}
+ {{ layout layouts.Page(title) }}
+ {{ render Navigation(email) }}
+ <h1>{{ title }}</h1>
++{{ if notice != "" }}
++  <p role="alert">{{ notice }}</p>
++{{ end }}
+ <div id="card-list" tabindex="-1">
+   {{ if len(cards) == 0 }}
+     {{ if pinsVersion != "" }}
+diff --git a/app/views/pages/index_gen.go b/app/views/pages/index_gen.go
+index d8bfee0..9e50530 100644
+--- a/app/views/pages/index_gen.go
++++ b/app/views/pages/index_gen.go
+@@ -10,69 +10,77 @@ import (
+ )
+ 
+ //line index.html:1
+-func Index(title string, cards []models.CardSummary, pinsVersion string, email string, token string) view.HTML {
++func Index(title string, cards []models.CardSummary, pinsVersion string, notice string, email string, token string) view.HTML {
+ 	var data0 view.Data
+ //line index.html:3
+ 	data0.Include(Navigation(email))
+ //line index.html:4
+ 	data0.Text(view.Text(title))
+ 	add1 := data0.Group()
++//line index.html:5
++	if notice != "" {
++		var data1 view.Data
+ //line index.html:6
++		data1.Text(view.Text(notice))
++		add1(data1)
++	}
++	add2 := data0.Group()
++//line index.html:9
+ 	if len(cards) == 0 {
+ 		var data1 view.Data
+-		add2 := data1.Group()
+-//line index.html:7
++		add3 := data1.Group()
++//line index.html:10
+ 		if pinsVersion != "" {
+ 			var data2 view.Data
+-//line index.html:8
++//line index.html:11
+ 			data2.Text(view.Text(routes.CardsPath()))
+-			add2(data2)
++			add3(data2)
+ 			data1.Group() // empty else branch
+ 		} else {
+-			add3 := data1.Group()
++			add4 := data1.Group()
+ 			var data2 view.Data
+-			add3(data2)
++			add4(data2)
+ 		}
+-		add1(data1)
++		add2(data1)
+ 		data0.Group() // empty else branch
+ 	} else {
+-		add4 := data0.Group()
++		add5 := data0.Group()
+ 		var data1 view.Data
+-		add5 := data1.Group()
+-//line index.html:14
++		add6 := data1.Group()
++//line index.html:17
+ 		for i, card := range cards {
+ 			var data2 view.Data
+-//line index.html:15
++//line index.html:18
+ 			data2.Text(view.Text(card.ID))
+-//line index.html:17
++//line index.html:20
+ 			data2.Text(view.Text(card.BoardName))
+-//line index.html:18
++//line index.html:21
+ 			data2.Text(view.Text(card.ID))
+-//line index.html:18
++//line index.html:21
+ 			data2.Text(view.Text(routes.CardPath(card.ID)))
+-//line index.html:18
+-			data2.Text(view.Text(card.Title))
+-			add6 := data2.Group()
+ //line index.html:21
++			data2.Text(view.Text(card.Title))
++			add7 := data2.Group()
++//line index.html:24
+ 			if pinsVersion != "" {
+ 				var data3 view.Data
+-//line index.html:22
++//line index.html:25
+ 				data3.Include(PinOrderForm(card, int64(i+1), int64(len(cards)), token))
+-				add6(data3)
++				add7(data3)
+ 			}
+-//line index.html:24
++//line index.html:27
+ 			data2.Include(PinForm(card, token))
+-			add5(data2)
++			add6(data2)
+ 		}
+-		add4(data1)
++		add5(data1)
+ 	}
+-	add7 := data0.Group()
+-//line index.html:31
++	add8 := data0.Group()
++//line index.html:34
+ 	if pinsVersion != "" {
+ 		var data1 view.Data
+-//line index.html:32
++//line index.html:35
+ 		data1.Include(WatchPins(pinsVersion))
+-		add7(data1)
++		add8(data1)
+ 	}
+ //line index.html:2
+ 	return layouts.Page(title, templateIndex.Render(data0))
+@@ -80,14 +88,17 @@ func Index(title string, cards []models.CardSummary, pinsVersion string, email s
+ 
+ var templateIndex = view.MustParse("index.html", `{{index . 0}}
+ <h1>{{index . 1}}</h1>
++{{range index . 2}}
++  <p role="alert">{{index . 0}}</p>
++{{end}}
+ <div id="card-list" tabindex="-1">
+-  {{range index . 2}}
++  {{range index . 3}}
+     {{range index . 0}}
+       <p>No pins to show. <a href="{{index . 0}}">Browse your cards</a> and choose Pin to save one here.</p>
+     {{end}}{{range index . 1}}
+       <p>No cards are available on your boards yet.</p>
+     {{end}}
+-  {{end}}{{range index . 3}}
++  {{end}}{{range index . 4}}
+     <ul class="cards">
+       {{range index . 0}}
+         <li id="pin-{{index . 0}}">
+@@ -106,7 +117,7 @@ var templateIndex = view.MustParse("index.html", `{{index . 0}}
+     </ul>
+   {{end}}
+ </div>
+-{{range index . 4}}
++{{range index . 5}}
+   {{index . 0}}
+ {{end}}
+ `)
+diff --git a/app/views/pages/problem.html b/app/views/pages/problem.html
+new file mode 100644
+index 0000000..6689d0c
+--- /dev/null
++++ b/app/views/pages/problem.html
+@@ -0,0 +1,11 @@
++{{ view Problem(title string, message string) }}
++{{ layout layouts.Page(title) }}
++<nav aria-label="Board">
++  <a href="{{ routes.CardsPath() }}">All cards</a>
++  <a href="{{ routes.PersonalPinsPath() }}">My pins</a>
++  <a href="{{ routes.BoardsPath() }}">Boards</a>
++  <a class="account" href="{{ routes.SessionsPath() }}">Account</a>
++</nav>
++<h1>{{ title }}</h1>
++<p role="alert">{{ message }}</p>
++<p>Use the links above to go back to your cards, your pins or your boards.</p>
+diff --git a/app/views/pages/problem_gen.go b/app/views/pages/problem_gen.go
+new file mode 100644
+index 0000000..493e2da
+--- /dev/null
++++ b/app/views/pages/problem_gen.go
+@@ -0,0 +1,39 @@
++// Code generated by Tram. DO NOT EDIT.
++
++package pages
++
++import (
++	"example.com/board/app/views/layouts"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/view"
++)
++
++//line problem.html:1
++func Problem(title string, message string) view.HTML {
++	var data0 view.Data
++//line problem.html:4
++	data0.Text(view.Text(routes.CardsPath()))
++//line problem.html:5
++	data0.Text(view.Text(routes.PersonalPinsPath()))
++//line problem.html:6
++	data0.Text(view.Text(routes.BoardsPath()))
++//line problem.html:7
++	data0.Text(view.Text(routes.SessionsPath()))
++//line problem.html:9
++	data0.Text(view.Text(title))
++//line problem.html:10
++	data0.Text(view.Text(message))
++//line problem.html:2
++	return layouts.Page(title, templateProblem.Render(data0))
++}
++
++var templateProblem = view.MustParse("problem.html", `<nav aria-label="Board">
++  <a href="{{index . 0}}">All cards</a>
++  <a href="{{index . 1}}">My pins</a>
++  <a href="{{index . 2}}">Boards</a>
++  <a class="account" href="{{index . 3}}">Account</a>
++</nav>
++<h1>{{index . 4}}</h1>
++<p role="alert">{{index . 5}}</p>
++<p>Use the links above to go back to your cards, your pins or your boards.</p>
++`)
+diff --git a/app/views/pages/watch_pins.html b/app/views/pages/watch_pins.html
+index 8024a16..1fae827 100644
+--- a/app/views/pages/watch_pins.html
++++ b/app/views/pages/watch_pins.html
+@@ -1,6 +1,6 @@
+ {{ view WatchPins(version string) }}
+ <small id="pins-status" role="status"></small>
+-<script data-pins-version="{{ version }}" data-check="{{ routes.PinVersionsPath() }}">
++<script data-pins-version="{{ version }}" data-check="{{ routes.PinVersionsPath() }}" data-list="{{ routes.PersonalPinsPath() }}">
+   (() => {
+     const list = document.getElementById("card-list")
+     const status = document.getElementById("pins-status")
+@@ -28,15 +28,15 @@
+       if (stopped) throw new Error("Left the page")
+       if (response.status === 401 || response.type === "opaqueredirect") {
+         document.querySelector("main").textContent = "Refreshing…"
+-        location.reload()
++        location.replace(current.list)
+       }
+       if (url === current.check && response.status === 404) {
+         // Confirm the older, manual page. A missing check route on its
+         // own must not send the current app into a reload loop.
+-        const html = await read(location.pathname)
++        const html = await read(current.list)
+         const page = new DOMParser().parseFromString(html, "text/html")
+         if (page.querySelector("nav .account") && !page.querySelector("[data-pins-version]")) {
+-          location.reload()
++          location.replace(current.list)
+         }
+       }
+       if (!response.ok) throw new Error("Could not refresh pins")
+@@ -45,7 +45,9 @@
+ 
+     // Reports whether the list now matches the server.
+     async function refresh() {
+-      const html = await read(location.pathname)
++      // Read My pins by its own address. A refused change shows this list
++      // at the address the form was sent to, which has no page to read.
++      const html = await read(current.list)
+       const page = new DOMParser().parseFromString(html, "text/html")
+       const next = page.getElementById("card-list")
+       const version = page.querySelector("[data-pins-version]")?.dataset.pinsVersion
+diff --git a/app/views/pages/watch_pins_gen.go b/app/views/pages/watch_pins_gen.go
+index 68bcce7..12c013c 100644
+--- a/app/views/pages/watch_pins_gen.go
++++ b/app/views/pages/watch_pins_gen.go
+@@ -14,11 +14,13 @@ func WatchPins(version string) view.HTML {
+ 	data0.Text(view.Text(version))
+ //line watch_pins.html:3
+ 	data0.Text(view.Text(routes.PinVersionsPath()))
++//line watch_pins.html:3
++	data0.Text(view.Text(routes.PersonalPinsPath()))
+ 	return templateWatchPins.Render(data0)
+ }
+ 
+ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-status" role="status"></small>
+-<script data-pins-version="{{index . 0}}" data-check="{{index . 1}}">
++<script data-pins-version="{{index . 0}}" data-check="{{index . 1}}" data-list="{{index . 2}}">
+   (() => {
+     const list = document.getElementById("card-list")
+     const status = document.getElementById("pins-status")
+@@ -46,15 +48,15 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
+       if (stopped) throw new Error("Left the page")
+       if (response.status === 401 || response.type === "opaqueredirect") {
+         document.querySelector("main").textContent = "Refreshing…"
+-        location.reload()
++        location.replace(current.list)
+       }
+       if (url === current.check && response.status === 404) {
+         // Confirm the older, manual page. A missing check route on its
+         // own must not send the current app into a reload loop.
+-        const html = await read(location.pathname)
++        const html = await read(current.list)
+         const page = new DOMParser().parseFromString(html, "text/html")
+         if (page.querySelector("nav .account") && !page.querySelector("[data-pins-version]")) {
+-          location.reload()
++          location.replace(current.list)
+         }
+       }
+       if (!response.ok) throw new Error("Could not refresh pins")
+@@ -63,7 +65,9 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
+ 
+     // Reports whether the list now matches the server.
+     async function refresh() {
+-      const html = await read(location.pathname)
++      // Read My pins by its own address. A refused change shows this list
++      // at the address the form was sent to, which has no page to read.
++      const html = await read(current.list)
+       const page = new DOMParser().parseFromString(html, "text/html")
+       const next = page.getElementById("card-list")
+       const version = page.querySelector("[data-pins-version]")?.dataset.pinsVersion
+diff --git a/internal/errorpage/errorpage.go b/internal/errorpage/errorpage.go
+new file mode 100644
+index 0000000..f8a859d
+--- /dev/null
++++ b/internal/errorpage/errorpage.go
+@@ -0,0 +1,128 @@
++// Package errorpage gives Board's own look to the plain-text error answers
++// that Tram and Go's mux send, such as "404 page not found" or "Forbidden".
++// A person then always lands on a Board page with its heading and links.
++package errorpage
++
++import (
++	"bytes"
++	"log"
++	"net/http"
++	"strings"
++
++	"example.com/board/app/views/pages"
++)
++
++// The most of a plain answer kept to quote on the page.
++const keep = 512
++
++// Wrap returns handler with its plain-text error answers turned into pages.
++// WebSocket handshakes pass straight through, and so does every answer
++// that is not an error or is already HTML. Scripts read only the status of
++// an error, which stays the same.
++func Wrap(handler http.Handler) http.Handler {
++	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		if r.Header.Get("Upgrade") != "" {
++			handler.ServeHTTP(w, r)
++			return
++		}
++		pw := &writer{ResponseWriter: w}
++		handler.ServeHTTP(pw, r)
++		if pw.status != 0 {
++			pw.render()
++		}
++	})
++}
++
++type writer struct {
++	http.ResponseWriter
++	wrote  bool
++	status int // set while a plain error answer is held back
++	text   bytes.Buffer
++}
++
++func (w *writer) Unwrap() http.ResponseWriter { return w.ResponseWriter }
++
++func (w *writer) WriteHeader(status int) {
++	if w.wrote {
++		return
++	}
++	w.wrote = true
++	kind := w.Header().Get("Content-Type")
++	if status >= 400 && (kind == "" || strings.HasPrefix(kind, "text/plain")) {
++		w.status = status
++		return
++	}
++	w.ResponseWriter.WriteHeader(status)
++}
++
++func (w *writer) Write(b []byte) (int, error) {
++	if !w.wrote {
++		w.WriteHeader(http.StatusOK)
++	}
++	if w.status == 0 {
++		return w.ResponseWriter.Write(b)
++	}
++	if room := keep - w.text.Len(); room > 0 {
++		w.text.Write(b[:min(len(b), room)])
++	}
++	return len(b), nil
++}
++
++func (w *writer) Flush() {
++	if w.status == 0 {
++		if f, ok := w.ResponseWriter.(http.Flusher); ok {
++			f.Flush()
++		}
++	}
++}
++
++func (w *writer) render() {
++	title, message := Describe(w.status, w.text.String())
++	page, err := pages.Problem(title, message).Content()
++	h := w.ResponseWriter.Header()
++	h.Del("Content-Length")
++	h.Del("X-Content-Type-Options")
++	if err != nil {
++		log.Print("errorpage: the error page could not be rendered")
++		h.Set("Content-Type", "text/plain; charset=utf-8")
++		w.ResponseWriter.WriteHeader(w.status)
++		w.ResponseWriter.Write([]byte(title + "\n" + message + "\n"))
++		return
++	}
++	h.Set("Content-Type", "text/html; charset=utf-8")
++	h.Set("Cache-Control", "no-store")
++	h.Set("X-Content-Type-Options", "nosniff")
++	w.ResponseWriter.WriteHeader(w.status)
++	w.ResponseWriter.Write([]byte(page))
++}
++
++// Describe gives the heading and sentence for an error answer. A sentence
++// Board wrote for people is kept. Go's and Tram's short words, such as
++// "404 page not found" or "Forbidden", are replaced.
++func Describe(status int, text string) (title, message string) {
++	text = strings.TrimSpace(text)
++	switch status {
++	case http.StatusNotFound:
++		title, message = "Page not found", "There is nothing here, or it isn’t yours to see. The link may be mistyped or out of date."
++	case http.StatusUnauthorized:
++		title, message = "Please sign in", "Your session has ended or you haven’t signed in. Choose Account to sign in, then try again."
++	case http.StatusForbidden:
++		title, message = "This form had expired", "The page you sent it from was out of date, perhaps because you signed in again since. Reload it and try again."
++	case http.StatusMethodNotAllowed:
++		title, message = "Page not found", "This address can’t be opened this way. Use the links above."
++	case http.StatusRequestEntityTooLarge:
++		title, message = "Too much was sent", "The form was larger than Board accepts."
++	default:
++		if status >= 500 {
++			title, message = "Something went wrong", "Board couldn’t finish this request. Please try again in a moment."
++		} else {
++			title, message = "Board couldn’t use that", "The request wasn’t one Board could act on."
++		}
++	}
++	// Keep a full sentence written by the app, such as "Use a single line
++	// for the card title." Short words from Go or Tram are not sentences.
++	if status < 500 && strings.HasSuffix(text, ".") && strings.Contains(text, " ") && !strings.Contains(text, "\n") {
++		message = text
++	}
++	return title, message
++}
+diff --git a/main.go b/main.go
+index 95a8597..5b8fb97 100644
+--- a/main.go
++++ b/main.go
+@@ -11,6 +11,7 @@ import (
+ 
+ 	_ "example.com/board/db/migrate"
+ 	"example.com/board/db/setup"
++	"example.com/board/internal/errorpage"
+ 	"example.com/board/internal/router"
+ 	"github.com/tramhq/tram/auth"
+ 	"github.com/tramhq/tram/db"
+@@ -44,5 +45,6 @@ func run(ctx context.Context, args []string) error {
+ 	}
+ 	ctx, stop := signal.NotifyContext(ctx, syscall.SIGTERM)
+ 	defer stop()
+-	return jobs.Serve(ctx, os.Getenv("ADDR"), database, router.New(database))
++	// Plain-text error answers become Board pages. See internal/errorpage.
++	return jobs.Serve(ctx, os.Getenv("ADDR"), database, errorpage.Wrap(router.New(database)))
+ }

@@ -1,0 +1,219 @@
+From 0fc361811dcaa5ce0c83c030f750b1ff139c54f6 Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Tue, 15 Dec 2026 10:52:35 +0000
+Subject: [PATCH 1/2] Answer with My pins or Cards and a message instead of an
+ error page
+
+Moving a pin that is not on the person's My pins (not pinned, a card they
+cannot open, or no such card) now says so on My pins, naming no card. Other
+not-found and not-allowed cases redirect with a message too.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_016iL16aPuWCzyULpnG3zvG2
+---
+ app/controllers/application_controller.rb     |  7 ++++
+ app/controllers/cards/moves_controller.rb     |  4 +-
+ app/controllers/cards/pins_controller.rb      | 13 +++---
+ .../boards/memberships_controller_test.rb     |  4 +-
+ .../cards/moves_controller_test.rb            |  8 +++-
+ test/controllers/cards_controller_test.rb     |  5 ++-
+ test/controllers/pins_controller_test.rb      | 42 ++++++++++++++++---
+ 7 files changed, 68 insertions(+), 15 deletions(-)
+
+diff --git a/app/controllers/application_controller.rb b/app/controllers/application_controller.rb
+index 5f38f02..95aec2e 100644
+--- a/app/controllers/application_controller.rb
++++ b/app/controllers/application_controller.rb
+@@ -5,4 +5,11 @@ class ApplicationController < ActionController::Base
+ 
+   # Changes to the importmap will invalidate the etag for HTML responses
+   stale_when_importmap_changes
++
++  # A card, board or member the person cannot open (or that does not exist):
++  # say so on a normal page instead of an error page, without telling them
++  # anything about it.
++  rescue_from ActiveRecord::RecordNotFound do
++    redirect_to cards_path, alert: "That is not something you can open. Nothing was changed.", status: :see_other
++  end
+ end
+diff --git a/app/controllers/cards/moves_controller.rb b/app/controllers/cards/moves_controller.rb
+index 491b6c1..d695d7f 100644
+--- a/app/controllers/cards/moves_controller.rb
++++ b/app/controllers/cards/moves_controller.rb
+@@ -2,7 +2,9 @@ class Cards::MovesController < ApplicationController
+   # A manager moves a card to another board they also manage.
+   def create
+     card = Current.user.visible_cards.find(params[:card_id])
+-    return head :forbidden unless Current.user.manager_of?(card.board)
++    unless Current.user.manager_of?(card.board)
++      return redirect_to card, alert: "Only a manager of #{card.board.name} can move this card. Nothing was changed.", status: :see_other
++    end
+ 
+     target = Current.user.managed_boards.find(params.expect(:board_id))
+     card.update!(board: target)
+diff --git a/app/controllers/cards/pins_controller.rb b/app/controllers/cards/pins_controller.rb
+index e840b9d..f4087b1 100644
+--- a/app/controllers/cards/pins_controller.rb
++++ b/app/controllers/cards/pins_controller.rb
+@@ -1,5 +1,5 @@
+ class Cards::PinsController < ApplicationController
+-  before_action :set_card
++  before_action :set_card, except: :update
+ 
+   def create
+     Current.user.pins.create_or_find_by!(card: @card)
+@@ -7,17 +7,20 @@ class Cards::PinsController < ApplicationController
+   end
+ 
+   # Moves the pin within My pins (params[:move]: top, up, down or bottom).
++  # Only pins on My pins can be moved. Anything else (a card this person has
++  # not pinned, cannot open, or that does not exist) gets the same answer, which
++  # names no card.
+   def update
+-    pin = Current.user.pins.find_by(card: @card)
++    pin = Current.user.visible_pins.find_by(card_id: params[:card_id])
+     move = params[:move].to_s
+ 
+     if pin.nil?
+-      redirect_to pins_path, alert: "#{@card.title} is no longer pinned, so it was not moved.", status: :see_other
++      redirect_to pins_path, alert: "That card is not on your pins, so nothing was moved.", status: :see_other
+     elsif !Pin::MOVES.include?(move)
+-      redirect_to pins_path, alert: "#{@card.title} was not moved.", status: :see_other
++      redirect_to pins_path, alert: "#{pin.card.title} was not moved.", status: :see_other
+     else
+       Current.user.move_pin(pin, move)
+-      redirect_to pins_path(anchor: helpers.dom_id(@card, :pin)), status: :see_other
++      redirect_to pins_path(anchor: helpers.dom_id(pin.card, :pin)), status: :see_other
+     end
+   end
+ 
+diff --git a/test/controllers/boards/memberships_controller_test.rb b/test/controllers/boards/memberships_controller_test.rb
+index 1d95b37..bd9f1ab 100644
+--- a/test/controllers/boards/memberships_controller_test.rb
++++ b/test/controllers/boards/memberships_controller_test.rb
+@@ -21,7 +21,9 @@ class Boards::MembershipsControllerTest < ActionDispatch::IntegrationTest
+     sign_in_as users(:jules)
+     delete board_membership_path(boards(:commons), memberships(:mira_commons))
+ 
+-    assert_response :not_found
++    assert_redirected_to cards_path
++    follow_redirect!
++    assert_select "p.alert", "That is not something you can open. Nothing was changed."
+     assert Membership.exists?(memberships(:mira_commons).id)
+   end
+ 
+diff --git a/test/controllers/cards/moves_controller_test.rb b/test/controllers/cards/moves_controller_test.rb
+index 3cde533..c7666db 100644
+--- a/test/controllers/cards/moves_controller_test.rb
++++ b/test/controllers/cards/moves_controller_test.rb
+@@ -13,7 +13,9 @@ class Cards::MovesControllerTest < ActionDispatch::IntegrationTest
+     sign_in_as users(:jules)
+     post card_move_path(cards(:signal)), params: { board_id: boards(:studio).id }
+ 
+-    assert_response :forbidden
++    assert_redirected_to card_path(cards(:signal))
++    follow_redirect!
++    assert_select "p.alert", "Only a manager of Commons can move this card. Nothing was changed."
+     assert_equal boards(:commons), cards(:signal).reload.board
+   end
+ 
+@@ -22,7 +24,9 @@ class Cards::MovesControllerTest < ActionDispatch::IntegrationTest
+     sign_in_as users(:lee)
+     post card_move_path(cards(:signal)), params: { board_id: boards(:studio).id }
+ 
+-    assert_response :not_found
++    assert_redirected_to cards_path
++    follow_redirect!
++    assert_select "p.alert", "That is not something you can open. Nothing was changed."
+     assert_equal boards(:commons), cards(:signal).reload.board
+   end
+ 
+diff --git a/test/controllers/cards_controller_test.rb b/test/controllers/cards_controller_test.rb
+index 8da1392..e864fc7 100644
+--- a/test/controllers/cards_controller_test.rb
++++ b/test/controllers/cards_controller_test.rb
+@@ -27,7 +27,10 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
+     cards(:signal).update!(board: boards(:studio))
+     sign_in_as users(:mira)
+     get card_path(cards(:signal))
+-    assert_response :not_found
++    assert_redirected_to cards_path
++    follow_redirect!
++    assert_select "p.alert", "That is not something you can open. Nothing was changed."
++    assert_no_match "Signal", response.body
+   end
+ 
+   test "a manager sees the move form and the remove buttons" do
+diff --git a/test/controllers/pins_controller_test.rb b/test/controllers/pins_controller_test.rb
+index 5c5d978..de9b639 100644
+--- a/test/controllers/pins_controller_test.rb
++++ b/test/controllers/pins_controller_test.rb
+@@ -30,7 +30,9 @@ class PinsControllerTest < ActionDispatch::IntegrationTest
+     cards(:signal).update!(board: boards(:studio))
+     sign_in_as users(:mira)
+     post card_pin_path(cards(:signal))
+-    assert_response :not_found
++    assert_redirected_to cards_path
++    follow_redirect!
++    assert_select "p.alert", "That is not something you can open. Nothing was changed."
+     assert_empty users(:mira).pins
+   end
+ 
+@@ -134,13 +136,43 @@ class PinsOrderControllerTest < ActionDispatch::IntegrationTest
+     assert_equal %w[Tide Map], titles(jules)
+   end
+ 
++  def assert_not_moved_answer
++    assert_redirected_to pins_path
++    follow_redirect!
++    assert_response :success
++    assert_select "p.alert", "That card is not on your pins, so nothing was moved."
++  end
++
+   test "moving a card that is no longer pinned says so" do
+     sign_in_as users(:mira)
+     pin_all(self, :map)
+     patch card_pin_path(cards(:tide)), params: { move: "top" }
+-    assert_redirected_to pins_path
+-    follow_redirect!
+-    assert_select "p.alert", "Tide is no longer pinned, so it was not moved."
++    assert_not_moved_answer
++  end
++
++  test "moving a teammate's pin on a board the person is not on says so, names no card and changes nobody's list" do
++    cards(:signal).update!(board: boards(:studio))
++    jules = users(:jules)
++    jules.pins.create!(card: cards(:tide), created_at: 1.minute.ago)
++    jules.pins.create!(card: cards(:signal))
++    jules.move_pin(jules.pins.find_by!(card: cards(:tide)), "top")
++    before = jules.pins.order(:id).pluck(:card_id, :position)
++
++    sign_in_as users(:mira)
++    pin_all(self, :map)
++    patch card_pin_path(cards(:signal)), params: { move: "top" }
++    assert_not_moved_answer
++    assert_no_match "Signal", response.body
++    assert_equal %w[Map], titles
++
++    assert_equal before, jules.pins.order(:id).pluck(:card_id, :position)
++    assert_equal [ cards(:map).id ], users(:mira).pins.pluck(:card_id)
++  end
++
++  test "moving a card that does not exist says so" do
++    sign_in_as users(:mira)
++    patch "/cards/999999/pin", params: { move: "top" }
++    assert_not_moved_answer
+   end
+ 
+   test "an unknown move says so" do
+@@ -156,6 +188,6 @@ class PinsOrderControllerTest < ActionDispatch::IntegrationTest
+     pin_all(self, :signal)
+     cards(:signal).update!(board: boards(:studio))
+     patch card_pin_path(cards(:signal)), params: { move: "top" }
+-    assert_response :not_found
++    assert_not_moved_answer
+   end
+ end
+-- 
+2.43.0
+

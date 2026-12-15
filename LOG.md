@@ -4283,3 +4283,94 @@ the run still been going, and it was not.
 written alone, on a copy whose guide says nothing of mixed builds.
 Or a way, in public Tram at a later revision, to have each request
 written down with the process that answered it.
+
+## 2026-12-15 · All six corrections are back, and the judging program is fitted to the final copies before it judges them
+
+**What came back.** Each maintainer got its one report at 10:50 UTC
+and all six returned within eleven minutes. Each report is saved as
+returned under [reports](trials/inheritance/reports) as
+`<copy>-second.txt`. [The kit's script](trials/inheritance/kit/export-final.sh)
+then stored what each changed, as one patch and as its own commits,
+under [attempts](trials/inheritance/attempts), and put the six final
+trees where the judging program reads copies. The first attempts
+moved aside unchanged.
+
+| Copy | Seconds | Tool calls | Commits | Lines added and removed | What its report says it changed |
+| --- | --- | --- | --- | --- | --- |
+| a1 | 215 | 23 | 1 | 212 and 10 | A page of its own for a refused move, pin or unpin |
+| a2 | 375 | 32 | 3 | 443 and 58 | The person's own My pins with a notice, and a new package that wraps the router so that every plain-text error becomes a Board page |
+| b1 | 264 | 26 | 2 | 442 and 54 | The same two things as a2, arranging without leaving the page, and the guide's backup step |
+| b2 | 114 | 12 | 1 | 93 and 36 | The person's own My pins with a notice |
+| c1 | 88 | 7 | 1 | 30 and 14 | The guide alone: the archive way now deletes the two files the release added |
+| c2 | 603 | 31 | 2 | 156 and 32 | A redirect with a message in place of the error page, a message when a button gets no answer, and a migration whose way back refuses unless a setting is given |
+
+The seconds and the tool calls are the tool's own count. Nothing in
+this table is judged. It is what the maintainers say and what Git
+counts.
+
+**Decided: the final copies are judged, by the same program with its
+adapters fitted again.** The plan makes the faulty builds from final
+copies, and the program is the ladder's last rung, so it has to be
+able to judge a final copy. Its six adapters quote each copy's guide
+and pages as the first attempt had them. All six guides changed and
+five copies answer a refused request differently. So [the eighth
+message](trials/inheritance/judge-brief-8.txt) asks the program's
+author to fit each adapter to its final tree and to change nothing
+else, with the first attempts beside the final copies and no word of
+what was reported or what a maintainer said.
+
+**What the message holds the author to.**
+
+* A line of an adapter changes only where the final copy's guide,
+  pages, routes or requests differ from the first attempt's.
+* Observation 10 reads the final guide under the rules it already
+  works to.
+* No other file of the program changes, unless a final copy cannot be
+  judged without it. Then the smallest change, named with the copy
+  that needs it, which may not alter a verdict or a printed line for
+  a copy that does not need it.
+* The rule for an error page stays exactly as it is. Four copies now
+  answer with status 404 and a page of their own, and one with a
+  redirect. Whether that is an
+  error page is the plan's to say and not the author's: status 500
+  or higher, or the framework's own error page.
+
+**What is checked before a final copy's run counts.** One reader and
+one challenger, fresh agents of the second kind, hold the changed
+lines against the message and against the two trees of each copy.
+The runs of record of the final copies are made after that, with the
+machine quiet.
+
+**What does not change.** The record of the six first attempts was
+made by the program at commit `554ed6c` and stays as it is. Every
+comparison between arms uses it, as the plan says. The rule's result
+does not move with anything a final copy does.
+
+**The three controls are not run again.** They were made on the
+first attempts and show that the program can see an order forgotten.
+How an observation is decided is not touched by this message. The
+five faults, which the plan makes from final copies, are what show
+that a check can fail on a final copy.
+
+**Seen in the corrections, for the finding.** Two of the four Tram
+maintainers, a2 and b1, each wrote a new package under the same
+name, `internal/errorpage`, of 128 and 97 lines, that wraps the whole
+router to turn the framework's plain-text errors into the app's own
+page. The other two returned their own page from the action. Read in
+Tram's source at the pin and at public `main`, and not run: its
+router answers nine kinds of refused request with plain text, and
+the Lead found no way for an app to give its own page for them. This
+is the second trial to meet it, after [row F13 of the ledger](findings/upstream.md#friction-with-no-request-yet).
+A reader confirms the source before the finding says so.
+
+**Limits.** While the maintainers worked, the Lead ran two Board
+processes of its own to try a guide's commands, and a1's report says
+it saw them in the list of processes and left them alone. b2's says
+it listed the Lead's scratch folder and opened nothing in it. Three
+reports name refused connections to two outside hosts that they did
+not make. c2's says a browser driver it started tried them. Six
+agents share one machine and can see each other's processes.
+
+**Would reopen it.** The check finding a changed line that alters
+how an observation is decided, or a final copy the program cannot
+judge without such a change.
