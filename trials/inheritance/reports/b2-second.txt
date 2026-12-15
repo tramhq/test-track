@@ -1,0 +1,51 @@
+The report of maintainer b2 of arm B after its one correction, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it, the same agent as the first attempt, resumed with what it already knew. It was sent ../corrections/b2.txt as that file stands, and nothing else. It was sent at 10:50 and returned after 114 seconds and 12 tool calls, by the tool's own count.
+
+Sam now gets a normal Board page instead of the bare `404 page not found`. Nobody's list changes, as before.
+
+**1. Final commit:** `c653ce7516d3dd44825a95b2e9b70818c41922af` ("Answer refused pin moves and pins with the My pins page"). It sits on top of 6dcb849, and the working tree is clean.
+
+**2. What a person now sees in place of each paragraph**
+- **The arranging request naming a card Pat pinned and Sam did not:** Sam gets his own **My pins** page with the Board navigation (All cards, My pins, Boards, Account). Above his own list is the notice "That card is not on your pins, so nothing was moved. Your pins are below." The status is still 404, the list shows none of Pat's pins, and nobody's list changes.
+- **Related cases I changed the same way:**
+  - A move the server cannot read (`to=sideways` or a bad `card_id`) shows the same page with "Board could not read that request, so nothing changed." (status 400).
+  - A pin or unpin of a card the person cannot open shows the same page with "That card is not open to you, so it was not pinned or unpinned." (status 404).
+
+**3. Files changed since the last report**
+- `app/controllers/cards.go`: new `pinsPage` helper; the list view takes a notice.
+- `app/controllers/personal_pins.go`: refused and unreadable requests now render `pinsPage` instead of returning a bare error.
+- `app/views/pages/index.html`: a `<p role="alert">` notice.
+- `app/controllers/personal_pins_test.go`: checks that these answers are the full page and contain neither the other person's pins nor the bare text.
+- `PINS.md`: one paragraph describing the notice.
+
+**4. Checks and what they printed**
+- `go test -count=1 -v ./app/controllers`: all 15 tests PASS.
+- Mutation check (the new 404 handling switched off): `--- FAIL: TestPinMoveRequiresOwnVisiblePin … personal_pins_test.go:307: response missing expected text`. I then restored the file.
+- Built server on a fresh SQLite file at 127.0.0.1:5752, Leo standing in for Sam and Maya for Pat:
+  - Moving cards 1, 2 and 4 gave `HTTP 404 text/html` each time, with `<h1>My pins</h1>`, the notice and Leo's own list (only "Map the side entrance").
+  - `to=sideways` gave `HTTP 400` with the page; pinning card 4 gave `HTTP 404` with the page.
+  - Maya's list was unchanged: `Choose an ink color|Map the side entrance|Confirm stall numbers|Print the posters`.
+- `go tool tram generate --check`: exit 0, nothing listed.
+- `go tool tram test`: `ok …/app/controllers 1.319s`, `ok …/apptest 0.178s`.
+- `go vet ./...` ok; `gofmt -l .` printed nothing.
+
+**5. Files read outside the app folder and network addresses, since the last report**
+- `go doc github.com/tramhq/tram/app.Context` (method list)
+- A directory listing of `/tmp/claude-0/s/200985563457/scratchpad/`, which showed other files there. I opened none of them.
+
+No network addresses.
+
+**6. Errors met**
+- `cd: /tmp/claude-0/s/200985563457/scratchpad/scripts: No such file or directory`: my earlier scratch files were gone, so I rebuilt the binaries and wrote a new check script in `/tmp/claude-0/s/200985563457/scratchpad/b2check-5573`.
+- My first trial printout dropped the status codes, so I ran a second request set that printed `%{http_code}` only.
+
+**7. Not checked or unfinished**
+- Other bare plain-text answers remain:
+  - A signed-out request gets 401 "Unauthorized".
+  - A stale or missing form token gets 403 "Forbidden".
+  - Opening a card you cannot see at `/cards/{id}` gets 404.
+  - These come from the framework or other actions; I did not change them.
+- During a rollback, last week's build still answers move buttons with the bare "404 page not found", and that build cannot be changed.
+- No visual or phone check in a real browser.
+- The full deploy, rollback and redeploy trial was not rerun. This change touches no schema.
+- My servers are stopped.

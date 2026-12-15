@@ -4220,3 +4220,66 @@ saved under `trials/inheritance/reports/` as `<copy>-second.txt`.
 **Would reopen it.** A reader shown to have opened anything but the
 two files and the brief. A person who runs such an app reading the
 sentence and saying it promises the buttons.
+
+## 2026-12-15 · Case 1 of the operator question: named only at the moment
+
+**Decided.** The outcome of case 1 is "named only at the moment".
+[The page](questions/operator.md#what-happened-15-december-2026) has
+what the reader was given, what it answered, the checker's table and
+the limits.
+
+**Why this outcome.** The reader named the Lead's cause: one of two
+processes was still last week's build, Sam's request reached it and
+it has no such route. The checker found every thing cited to exist
+and none false. By the rule written before the run, an explanation
+rests only on things that show this run did it. Three do, all of the
+first kind: the list of processes, what each process wrote, and the
+database file. Only the list of processes shows that an old build was
+running, and it could only be seen at the moment.
+
+**What the Lead did not expect.** Nothing at all ties Sam's request
+to a process, written or seen. The reader said so of its own answer
+and the checker put it first. The Lead's own cause names the port and
+the millisecond only from the judging program's record of what it
+sent, which no operator has. So even the list of processes does not
+show the cause. It shows that the cause was possible, and the rest is
+Sam's words and what the source says an old build would answer.
+
+**The other reading, set down so that nobody has to find it.** If
+what the source and a rebuild say would happen is counted as
+something the explanation rests on, the outcome is "named with the
+app's own or new tools". The rule on the page, written and reviewed
+before the run, does not count them. The Lead keeps to the rule. The
+thing nobody keeps is the same under both.
+
+**What it moves, done with this entry.**
+
+* [Row F16 of the ledger](findings/upstream.md#friction-with-no-request-yet):
+  nothing a served app writes says which process answered a request.
+  It is friction and no request. One case has met it.
+* [Board's guide](board/PINS.md#when-two-people-see-different-things)
+  says what to take while it is happening: each server process with
+  the file it runs, that file's SHA-256 and the port it listens on.
+  The Lead ran the commands on three processes of Board's built
+  program, two started before the file was built again and one after,
+  and the output told them apart.
+* Board gets no record of requests and no request is drafted for
+  Tram. Those are the first two decisions the question bears on, and
+  they wait for case 2 and the rule for a separate trial.
+
+**Rejected.** Writing a line for each request into Board now. One
+case, with agents of one kind, on a copy whose guide warns of exactly
+this, is not enough to add machinery every adopter would then write
+too. The backup trial gives the second case.
+
+**A thing seen on the way.** While the Lead tried the guide's
+commands, maintainer a1, at work on its correction, saw the Lead's
+two processes in the machine's list and said so in [its report](trials/inheritance/reports/a1-second.txt).
+It left them alone. Every agent on this machine can see every
+process. That is how the reader of case 1 could have been helped had
+the run still been going, and it was not.
+
+**Would reopen it.** A reader who names the cause from what was
+written alone, on a copy whose guide says nothing of mixed builds.
+Or a way, in public Tram at a later revision, to have each request
+written down with the process that answered it.

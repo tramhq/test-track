@@ -207,26 +207,21 @@ question. This trial's plan now [names the run it owes](trials/inheritance/READM
 later public Tram counts SQL calls in a test, neither Tram nor Board
 has a line that is written for every request, and the Lead's
 statement log does not build on public `main` until it is rewritten.
-**Case 1 is with its two agents, on branch `trial/inheritance`.**
-The mixed run on copy a1 was made and the two people differed.
-[The log](LOG.md) says what the reader gets, and [a text file](questions/operator-case1-sha256.txt)
-has the SHA-256 of the cause and of the two people's words, which
-the Lead wrote first and keeps at
-`/home/user/inherit-arms/lead-notes/case1-cause.md` and
-`case1-words.md` until both agents have returned. [The reader's
-brief](questions/operator-case1-explain-brief.txt) and [the
-checker's](questions/operator-case1-check-brief.txt) are saved. The
-reader's folder is `/home/user/operator-case1/explain` and the
-checker's `/home/user/operator-case1-check`, made by
-`prepare-case1.sh` in the same notes folder. When both have
-returned: save the two returns and the script under `questions/`,
-push the cause and the words, check each against its SHA-256, decide
-the outcome by [the page's table](questions/operator.md#explaining-a-case)
-and give it a row there. On a machine without those notes the two
-files and the run's raw record are gone: make the mixed run again
-with the run script's phase `mixed`, write both files again from
-it, log new numbers before asking anyone, and say in the log that
-the first pair was lost.
+**Case 1 has its outcome, on branch `trial/inheritance`: named only
+at the moment.** [The page](questions/operator.md#what-happened-15-december-2026)
+has what the reader was given, its answer, the checker's table and
+the limits, and [the log](LOG.md) has why. The reader named the
+cause, one process still on last week's build. Only a list of
+processes taken in that minute shows an old build was running, and
+nothing written or seen says which process answered either person.
+It moved two things, both done: [row F16 of the ledger](findings/upstream.md#friction-with-no-request-yet)
+and [a part of Board's guide](board/PINS.md#when-two-people-see-different-things)
+that says what to take while it is happening. Board gets no record
+of requests and no request is drafted for Tram until case 2, which
+the backup trial makes, has its outcome and [the rule for a separate
+trial](questions/operator.md#when-the-lead-would-recommend-a-separate-trial)
+is applied. The pin move still owes the question its three
+counters.
 
 **`trial/inheritance` holds the run for Drew's question on what
 inheriting a feature costs. Part 1 is done and the two early apps
