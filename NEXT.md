@@ -261,7 +261,13 @@ folders on the machine of the Lead who started them, under
 `/home/user/pinmove`. If you arrive and those folders are gone,
 start the stage again from its page. The move is cheap to make
 again: the first agent's return, which the page quotes, changed no
-hand-written file.
+hand-written file. **[Pull request 17](https://github.com/tramhq/test-track/pull/17)
+is this branch.** It was opened early so the hosted checks would
+run on the move, and five of five passed on `25b7512`. It is not
+ready to merge: the quiet run's table and a fresh agent's check are
+still to come, and then a blind review. The Lead's machine
+restarted once during this work, at about 20:43 UTC, and nothing
+pushed was lost.
 The branch also records the merge of pull request 16.
 
 **`handoff/addresses` merged as pull request 9 on 14 December 2026**,

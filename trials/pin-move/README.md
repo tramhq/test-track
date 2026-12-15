@@ -447,11 +447,22 @@ limits are [above](#what-stage-0-found-15-december-2026).
 
 **Stage 1's commit is on this branch**, `ae5edaa`, and
 [what it was](#what-the-move-was-15-december-2026) is above. It has
-had one agent's run and no second agent's check yet, and no hosted
-check, because the branch has no pull request. **Between that
+had one agent's run and no second agent's check yet. **Between that
 commit and the one that writes the statement log again, the hosted
 job for the quiet list would fail**: its measuring program stops at
-a line of Tram that is gone.
+a line of Tram that is gone. No hosted check ran on that commit
+alone.
+
+**The hosted checks passed on `25b7512`**, the commit that holds
+both the move and the log written again. [Pull request 17](https://github.com/tramhq/test-track/pull/17)
+was opened at 20:37 UTC on 15 December 2026 so that they would
+run, and the Lead read them at 20:50: five of five succeeded. Two
+of them matter here. The job for Board builds it at the new pin,
+runs its tests and both browser programs, on a machine that is not
+the Lead's. The job for the quiet list runs the whole measuring
+program on Board at the new pin with the new log, and then on the
+app from before the quiet trial, where it must fail. The pull
+request is not ready to merge and its description says so.
 
 **Stages 1 and 2 were started together at about 20:20 UTC on 15
 December 2026**, four agents one after another. The first is the
@@ -460,9 +471,22 @@ move. The second is making the statement log work on both shapes of
 and the fourth checks all three from a fresh clone. Nothing of the
 last three is on this branch until this section says so.
 
-**Stage 2's change is on this branch** in the commit after this
-section was written, and [what it took](#what-it-took-15-december-2026)
-is above. One agent's work, not yet checked by the fourth.
+**Stage 2's change is on this branch** at `25b7512`, and
+[what it took](#what-it-took-15-december-2026) is above. One
+agent's work, not yet checked by the fourth.
+
+**The machine restarted at about 20:43 UTC**, while the third agent
+was in the first of three whole runs of the measuring program.
+That stopped the session the four agents run in. Their folders
+survived. The Lead
+set the third agent's folder aside as
+`/home/user/pinmove/s1/quiet-interrupted` and started the session
+again at 20:48 from the same script, which takes the first two
+agents' returns as they were and starts the third from nothing. So
+the table of the quiet run will come from a second start, and what
+the first start finished, the two shapes of `crossed_test.go` twice
+and four runs of aimed saves, is on that machine only and is not a
+run of record.
 
 **Things 2 to 8 and stage 4 are not started.** How each is settled
 is written [above](#how-each-is-settled), and the script that
