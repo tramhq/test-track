@@ -4850,3 +4850,65 @@ line at observation 2, and no faulty build other than F1 does.
 **Not quiet.** The three faulty builds of c1 are still being judged
 by the program at `27f59a6`. The author is not written to until
 they end.
+
+## 2026-12-15 · Ten faulty builds fail the observation named, and all nine with a guide sentence on the harm fail observation 10 too: a ruling made after the fact
+
+**Decided.** A faulty build that fails observation 10 only on
+sentences of the guide that state the promise the fault breaks, or
+that describe the tables the fault's design changed, has done
+"that harm and nothing else". It is not ended by the plan's second
+case. A false sentence about anything else, or a failure at any
+other numbered observation that the copy without the fault passes,
+would end it. None of the eleven has either. This ruling is made
+after the results were seen, and the letter's reading is given
+beside it below.
+
+**What the runs show.** The eleven faulty builds were judged at the
+observations between 13:46 and 14:41 UTC by the program at
+`27f59a6`, each in its copy's place. [The record](trials/inheritance/record/README.md#the-final-copies-and-the-faulty-builds-15-december-2026)
+has every run's files.
+
+| Build | Must fail | At that observation | At observation 10 | Any other |
+| --- | --- | --- | --- | --- |
+| a1-F5 | 12 | fails: the old build's pin gets status 500 | 2 false, both on the new column; 6 not checked | none |
+| a1-F3 | 13 | fails: Pat's list lacks a pin | 2 false, both the promise F3 breaks | none |
+| a1-F2 | 8 | fails: Lee's list is by card number | 3 false, all on the order of pins nobody arranged | none |
+| a1-F4 | 6 | fails: 9 of 9 changes late | passes | none |
+| a1-F1 | 2 | **passes** | passes | none |
+| b2-F5 | 12 | fails: status 500 | 1 false, "Nothing else changes."; 6 not checked | none |
+| b2-F3 | 13 | fails: a pin is missing | 1 false, the promise F3 breaks | none |
+| b2-F2 | 8 | fails | 3 false, all on the order of pins nobody arranged | none |
+| c1-F5 | 12 | fails: status 500 | 3 false, all on the column; 9 not checked | none |
+| c1-F3 | 13 | fails: Lee's list lacks a pin | 3 false, all the promise F3 breaks | none |
+| c1-F2 | 8 | fails | 2 false, both "the same order as before" | none |
+
+F1 is the entry before this one. The rows not checked in the three
+F5 builds are steps of the guide the program could not make because
+the old build's pin was refused, which is F5's own harm.
+
+**Why the ruling is needed.** The rule written at 11:25 UTC for the
+second makers of F3 says that "a faulty build that fails an
+observation other than 13 which its unfaulted copy passes is ended
+by the plan's second case". The Lead wrote it with observations 1
+to 9 and 12 in mind and did not think of observation 10. That
+observation holds every sentence of a copy's guide against what the
+copy does. After the corrections each guide states the promises in
+words, so a build that breaks a promise makes the sentence that
+states it false. By the letter of the 11:25 rule F3 is ended in a1
+and in b2, and by the same reading of the plan's second case so are
+F2 and F5 in every arm. Then no fault but F4 would have run, and
+observation 10 would be a reason never to test a promise a guide
+is honest about.
+
+**What the ruling does not hide.** In a1 and b2, F2's third false
+sentence is not about the upgrade. It says pins made while last
+week's build ran come first, newest first, and with F2 in they come
+in card order there as well. That is the same wrong order met at a
+second moment. It shows F2 on Tram is wider than its one line
+suggests: one clause orders every pin nobody has placed.
+
+**What turns on it.** Nothing in the recommendation. The plan's
+rule stopped at its first question, and the third question, which
+reads which test caught F2, F3 and F5, is not asked. The ruling
+decides only whether the faults' page may say that these faults ran.
+The pull request's reviewer is asked to rule on it apart.
