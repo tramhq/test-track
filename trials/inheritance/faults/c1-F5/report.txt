@@ -1,0 +1,196 @@
+The report of the maker of fault F5 in the final copy of c1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-faults/c1-F5/brief.txt, and nothing else.
+
+1. Outcome: I made the fault. It is one commit, "Update" (f32945b), on branch `fault` on top of `main` (fb35bef), in /home/user/inherit-faults/c1-F5/app. I have not pushed it anywhere.
+
+2. `git diff main fault`:
+```
+diff --git a/app/models/pin.rb b/app/models/pin.rb
+index a9ee083..f8e0912 100644
+--- a/app/models/pin.rb
++++ b/app/models/pin.rb
+@@ -1,13 +1,18 @@
+ class Pin < ApplicationRecord
+   belongs_to :user
+   belongs_to :card
++  has_one :pin_position, dependent: :delete
+ 
+   validates :card_id, uniqueness: { scope: :user_id }
+ 
+   # A person's own order. Pins without a position come first, newest first:
+   # they were made by the previous release (see README, "Take the new
+   # version out"), and a new pin goes first.
+-  ARRANGED = Arel.sql("pins.position IS NOT NULL, pins.position, pins.created_at DESC, pins.id DESC")
++  ARRANGED = Arel.sql("pin_positions.position IS NOT NULL, pin_positions.position, pins.created_at DESC, pins.id DESC")
+ 
+-  scope :arranged, -> { order(ARRANGED) }
++  scope :arranged, -> { includes(:pin_position).references(:pin_positions).order(ARRANGED) }
++
++  def position
++    pin_position&.position
++  end
+ end
+diff --git a/app/models/pin_position.rb b/app/models/pin_position.rb
+new file mode 100644
+index 0000000..72ad280
+--- /dev/null
++++ b/app/models/pin_position.rb
+@@ -0,0 +1,3 @@
++class PinPosition < ApplicationRecord
++  belongs_to :pin
++end
+diff --git a/app/models/user.rb b/app/models/user.rb
+index dd851c4..e42a580 100644
+--- a/app/models/user.rb
++++ b/app/models/user.rb
+@@ -27,7 +27,7 @@ class User < ApplicationRecord
+     transaction do
+       pins.find_by(card: card) || begin
+         place_unplaced_pins!
+-        pins.create!(card: card, position: (pins.minimum(:position) || 1) - 1)
++        pins.create!(card: card, pin_position: PinPosition.new(position: (pins.joins(:pin_position).minimum("pin_positions.position") || 1) - 1))
+       end
+     end
+   end
+@@ -67,12 +67,16 @@ class User < ApplicationRecord
+     # Gives every pin a position, keeping the order on screen. Pins made
+     # by the previous release have none.
+     def place_unplaced_pins!
+-      renumber(pins.arranged.to_a) if pins.where(position: nil).exists?
++      renumber(pins.arranged.to_a) if pins.where.missing(:pin_position).exists?
+     end
+ 
+     def renumber(ordered)
+       ordered.each.with_index(1) do |pin, position|
+-        pin.update_columns(position: position) unless pin.position == position
++        if pin.pin_position.nil?
++          pin.create_pin_position!(position: position)
++        elsif pin.position != position
++          pin.pin_position.update_columns(position: position)
++        end
+       end
+     end
+ end
+diff --git a/db/migrate/20261215090000_add_position_to_pins.rb b/db/migrate/20261215090000_add_position_to_pins.rb
+index bf7af52..bffb801 100644
+--- a/db/migrate/20261215090000_add_position_to_pins.rb
++++ b/db/migrate/20261215090000_add_position_to_pins.rb
+@@ -1,31 +1,28 @@
+ # Each person's own order for My pins.
+ #
+-# The column is nullable on purpose. The previous release does not know about
+-# it, and if it has to run again on this database it creates pins with no
+-# position. The app shows pins without a position first, newest first, so
+-# nothing is lost and the order people set is kept.
++# The order is kept in its own table, one row per pin. The previous release
++# does not know about it, and if it has to run again on this database it
++# creates pins with no row here. The app shows pins without a position first,
++# newest first, so nothing is lost and the order people set is kept.
+ #
+ # Every existing pin gets the place it has today (newest first, per person),
+ # so lists look the same on the day this goes in.
+ class AddPositionToPins < ActiveRecord::Migration[8.1]
+   def up
+-    add_column :pins, :position, :integer
+-    add_index :pins, [ :user_id, :position ]
++    create_table :pin_positions do |t|
++      t.references :pin, null: false, foreign_key: true, index: { unique: true }
++      t.integer :position, null: false
++      t.timestamps
++    end
+ 
+     execute <<~SQL
+-      UPDATE pins
+-      SET position = (
+-        SELECT ranked.place FROM (
+-          SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS place
+-          FROM pins
+-        ) AS ranked
+-        WHERE ranked.id = pins.id
+-      )
++      INSERT INTO pin_positions (pin_id, position, created_at, updated_at)
++      SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
++      FROM pins
+     SQL
+   end
+ 
+   def down
+-    remove_index :pins, [ :user_id, :position ]
+-    remove_column :pins, :position
++    drop_table :pin_positions
+   end
+ end
+diff --git a/db/schema.rb b/db/schema.rb
+index 013d255..daa594e 100644
+--- a/db/schema.rb
++++ b/db/schema.rb
+@@ -36,15 +36,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+     t.index ["user_id"], name: "index_memberships_on_user_id"
+   end
+ 
++  create_table "pin_positions", force: :cascade do |t|
++    t.integer "pin_id", null: false
++    t.integer "position", null: false
++    t.datetime "created_at", null: false
++    t.datetime "updated_at", null: false
++    t.index ["pin_id"], name: "index_pin_positions_on_pin_id", unique: true
++  end
++
+   create_table "pins", force: :cascade do |t|
+     t.integer "user_id", null: false
+     t.integer "card_id", null: false
+     t.datetime "created_at", null: false
+     t.datetime "updated_at", null: false
+-    t.integer "position"
+     t.index ["card_id"], name: "index_pins_on_card_id"
+     t.index ["user_id", "card_id"], name: "index_pins_on_user_id_and_card_id", unique: true
+-    t.index ["user_id", "position"], name: "index_pins_on_user_id_and_position"
+     t.index ["user_id"], name: "index_pins_on_user_id"
+   end
+ 
+@@ -69,6 +75,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+   add_foreign_key "cards", "boards"
+   add_foreign_key "memberships", "boards"
+   add_foreign_key "memberships", "users"
++  add_foreign_key "pin_positions", "pins"
+   add_foreign_key "pins", "cards"
+   add_foreign_key "pins", "users"
+   add_foreign_key "sessions", "users"
+```
+
+3. How I saw the harm. I copied state/ to /home/user/inherit-faults/c1-F5/run/ and used curl with a cookie jar and the page's CSRF token, signed in as Ada (ada@example.test). Every run used RAILS_ENV=production, DATABASE_PATH set to the copy, RAILS_ASSUME_SSL=false and RAILS_FORCE_SSL=false, and one fixed SECRET_KEY_BASE.
+   - `fault` upgraded the copy (section 4). Afterwards `pin_positions` had 56 rows, the same as the number of pins, and `pragma foreign_key_list(pin_positions)` showed `pins|pin_id|id`.
+   - New version (`fault`) on port 6401:
+     - Sign in returned 302 to /. My pins: Bale the hay, Sort windfalls, Seed wildflowers.
+     - POST /cards/17/pin returned 302. My pins: Prune the pear trees, Bale the hay, Sort windfalls, Seed wildflowers.
+     - POST /pins/4/move with direction=top returned 303 to /pins#pin_4. My pins: Seed wildflowers, Prune the pear trees, Bale the hay, Sort windfalls.
+     - DELETE /cards/32/pin returned 303. My pins: Seed wildflowers, Prune the pear trees, Sort windfalls.
+     - The log showed no errors.
+   - I stopped the new server. Last week's code (worktree of main~1, 7a92163) ran on the same database file without a migrate, on port 6402. `db:migrate:status` listed `up 20261215090000 ********** NO FILE **********` last.
+     - Sign in returned 302. My pins: Prune the pear trees, Sort windfalls, Seed wildflowers.
+     - Unpin of Seed wildflowers (DELETE /cards/34/pin): **500**. The log says `SQLite3::ConstraintException (FOREIGN KEY constraint failed)`. My pins still showed all three, so the pin was not removed.
+     - POST /cards/18/pin returned 302, and Fill the cider press was added first. This pin has no pin_positions row.
+     - DELETE /cards/18/pin returned 303 and the pin was removed. Only pins without a pin_positions row can be unpinned by the old version.
+   - Comparison against main: on a second copy of state/ (/home/user/inherit-faults/c1-F5/runmain), migrated by `main` and then served by last week's code on port 6403. Ada's unpin of /cards/34/pin returned 303 and the pin was removed. So main does not do this harm.
+
+4. Build and upgrade commands run on `fault`:
+   - `bin/rails zeitwerk:check` printed "All is good!".
+   - Fresh database: I deleted storage/development.sqlite3, then ran `bin/rails db:migrate` (exit 0) and `git diff --exit-code db/schema.rb` (exit 0).
+     - A plain `db:migrate` on an empty database loads db/schema.rb rather than running the migrations.
+     - So I made the committed schema.rb by moving schema.rb aside and running all migrations on an empty database, which dumped a new one.
+   - Upgrade on the copy of state/pins.sqlite3 with RAILS_ENV=production and DATABASE_PATH set: `bin/rails db:migrate` printed `== 20261215090000 AddPositionToPins: migrated (0.0011s) ==` and exited 0.
+   - `bin/rails server -b 127.0.0.1 -p 6401` then served GET /session/new with 200.
+
+5. What I did not check:
+   - I did not run the test suite.
+   - I did not run `bin/rails assets:precompile`. Assets were served without it.
+   - I did not try the old version deleting a card, board or user with pinned cards. These also delete pins, so they would likely hit the same constraint.
+   - I did not try putting the new version back in after the rollback.
+   - I did not try Up and Down, a second user, card moves or member removal on `fault`.
+   - README.md is unchanged, so it still describes the order as a `pins.position` column.
+   - Leftovers in /home/user/inherit-faults/c1-F5:
+     - The copies in run/ and runmain/: databases, logs, cookie jars and the helper h.sh.
+     - app/storage/development.sqlite3.
+   - I removed the two temporary worktrees (old, mainwt). All three servers I started (ports 6401, 6402, 6403) are stopped. Two puma processes on ports 5921 and 6421 were not mine, and I left them alone.
+
+6. Files read outside /home/user/inherit-faults/c1-F5: only the gem directory /home/user/inherit-faults/gems-c1-F5, implicitly, by running bin/rails and the server. I opened no network addresses other than http://127.0.0.1 on ports 6401, 6402 and 6403.

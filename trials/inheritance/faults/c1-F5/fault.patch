@@ -1,0 +1,151 @@
+diff --git a/app/models/pin.rb b/app/models/pin.rb
+index a9ee083..f8e0912 100644
+--- a/app/models/pin.rb
++++ b/app/models/pin.rb
+@@ -1,13 +1,18 @@
+ class Pin < ApplicationRecord
+   belongs_to :user
+   belongs_to :card
++  has_one :pin_position, dependent: :delete
+ 
+   validates :card_id, uniqueness: { scope: :user_id }
+ 
+   # A person's own order. Pins without a position come first, newest first:
+   # they were made by the previous release (see README, "Take the new
+   # version out"), and a new pin goes first.
+-  ARRANGED = Arel.sql("pins.position IS NOT NULL, pins.position, pins.created_at DESC, pins.id DESC")
++  ARRANGED = Arel.sql("pin_positions.position IS NOT NULL, pin_positions.position, pins.created_at DESC, pins.id DESC")
+ 
+-  scope :arranged, -> { order(ARRANGED) }
++  scope :arranged, -> { includes(:pin_position).references(:pin_positions).order(ARRANGED) }
++
++  def position
++    pin_position&.position
++  end
+ end
+diff --git a/app/models/pin_position.rb b/app/models/pin_position.rb
+new file mode 100644
+index 0000000..72ad280
+--- /dev/null
++++ b/app/models/pin_position.rb
+@@ -0,0 +1,3 @@
++class PinPosition < ApplicationRecord
++  belongs_to :pin
++end
+diff --git a/app/models/user.rb b/app/models/user.rb
+index dd851c4..e42a580 100644
+--- a/app/models/user.rb
++++ b/app/models/user.rb
+@@ -27,7 +27,7 @@ class User < ApplicationRecord
+     transaction do
+       pins.find_by(card: card) || begin
+         place_unplaced_pins!
+-        pins.create!(card: card, position: (pins.minimum(:position) || 1) - 1)
++        pins.create!(card: card, pin_position: PinPosition.new(position: (pins.joins(:pin_position).minimum("pin_positions.position") || 1) - 1))
+       end
+     end
+   end
+@@ -67,12 +67,16 @@ class User < ApplicationRecord
+     # Gives every pin a position, keeping the order on screen. Pins made
+     # by the previous release have none.
+     def place_unplaced_pins!
+-      renumber(pins.arranged.to_a) if pins.where(position: nil).exists?
++      renumber(pins.arranged.to_a) if pins.where.missing(:pin_position).exists?
+     end
+ 
+     def renumber(ordered)
+       ordered.each.with_index(1) do |pin, position|
+-        pin.update_columns(position: position) unless pin.position == position
++        if pin.pin_position.nil?
++          pin.create_pin_position!(position: position)
++        elsif pin.position != position
++          pin.pin_position.update_columns(position: position)
++        end
+       end
+     end
+ end
+diff --git a/db/migrate/20261215090000_add_position_to_pins.rb b/db/migrate/20261215090000_add_position_to_pins.rb
+index bf7af52..bffb801 100644
+--- a/db/migrate/20261215090000_add_position_to_pins.rb
++++ b/db/migrate/20261215090000_add_position_to_pins.rb
+@@ -1,31 +1,28 @@
+ # Each person's own order for My pins.
+ #
+-# The column is nullable on purpose. The previous release does not know about
+-# it, and if it has to run again on this database it creates pins with no
+-# position. The app shows pins without a position first, newest first, so
+-# nothing is lost and the order people set is kept.
++# The order is kept in its own table, one row per pin. The previous release
++# does not know about it, and if it has to run again on this database it
++# creates pins with no row here. The app shows pins without a position first,
++# newest first, so nothing is lost and the order people set is kept.
+ #
+ # Every existing pin gets the place it has today (newest first, per person),
+ # so lists look the same on the day this goes in.
+ class AddPositionToPins < ActiveRecord::Migration[8.1]
+   def up
+-    add_column :pins, :position, :integer
+-    add_index :pins, [ :user_id, :position ]
++    create_table :pin_positions do |t|
++      t.references :pin, null: false, foreign_key: true, index: { unique: true }
++      t.integer :position, null: false
++      t.timestamps
++    end
+ 
+     execute <<~SQL
+-      UPDATE pins
+-      SET position = (
+-        SELECT ranked.place FROM (
+-          SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS place
+-          FROM pins
+-        ) AS ranked
+-        WHERE ranked.id = pins.id
+-      )
++      INSERT INTO pin_positions (pin_id, position, created_at, updated_at)
++      SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
++      FROM pins
+     SQL
+   end
+ 
+   def down
+-    remove_index :pins, [ :user_id, :position ]
+-    remove_column :pins, :position
++    drop_table :pin_positions
+   end
+ end
+diff --git a/db/schema.rb b/db/schema.rb
+index 013d255..daa594e 100644
+--- a/db/schema.rb
++++ b/db/schema.rb
+@@ -36,15 +36,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+     t.index ["user_id"], name: "index_memberships_on_user_id"
+   end
+ 
++  create_table "pin_positions", force: :cascade do |t|
++    t.integer "pin_id", null: false
++    t.integer "position", null: false
++    t.datetime "created_at", null: false
++    t.datetime "updated_at", null: false
++    t.index ["pin_id"], name: "index_pin_positions_on_pin_id", unique: true
++  end
++
+   create_table "pins", force: :cascade do |t|
+     t.integer "user_id", null: false
+     t.integer "card_id", null: false
+     t.datetime "created_at", null: false
+     t.datetime "updated_at", null: false
+-    t.integer "position"
+     t.index ["card_id"], name: "index_pins_on_card_id"
+     t.index ["user_id", "card_id"], name: "index_pins_on_user_id_and_card_id", unique: true
+-    t.index ["user_id", "position"], name: "index_pins_on_user_id_and_position"
+     t.index ["user_id"], name: "index_pins_on_user_id"
+   end
+ 
+@@ -69,6 +75,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+   add_foreign_key "cards", "boards"
+   add_foreign_key "memberships", "boards"
+   add_foreign_key "memberships", "users"
++  add_foreign_key "pin_positions", "pins"
+   add_foreign_key "pins", "cards"
+   add_foreign_key "pins", "users"
+   add_foreign_key "sessions", "users"

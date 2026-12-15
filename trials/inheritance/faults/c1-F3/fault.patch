@@ -1,0 +1,13 @@
+diff --git a/app/models/user.rb b/app/models/user.rb
+index dd851c4..8e173db 100644
+--- a/app/models/user.rb
++++ b/app/models/user.rb
+@@ -18,7 +18,7 @@ class User < ApplicationRecord
+   # My pins, in this person's own order, limited to cards they can still open.
+   # Pins on cards they can no longer open are kept, just not shown.
+   def visible_pins
+-    pins.where(card_id: visible_cards.select(:id)).includes(card: :board).arranged
++    pins.where(card_id: visible_cards.select(:id)).where.not(position: nil).includes(card: :board).arranged
+   end
+ 
+   # Pins a card, first in the list. Pinning a card that is already pinned

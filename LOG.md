@@ -4458,3 +4458,82 @@ is started until every maker and every reader has returned.
 
 **Would reopen it.** A maker shown to have read the plan or the
 program.
+
+## 2026-12-15 · Eleven fault makers are back, and two stops are not accepted until a second maker has tried
+
+**Decided.** Nine faults are made. Two makers stopped without one,
+F3 in a1 and F3 in b2. Each stop goes to a second maker before it is
+recorded as the end of that fault, and the rule for reading the
+second maker is written here before either starts.
+
+**What came back.** Each maker's report is saved as returned under
+[`trials/inheritance/faults/`](trials/inheritance/faults/), with the
+fault's diff from the final copy beside it where one was made. Eleven
+agents, 224 tool calls, 412 and 465 seconds for the two workflows.
+These are the makers' own accounts. Nothing here is judged yet.
+
+| Fault | a1 | b2 | c1 |
+| --- | --- | --- | --- |
+| F5 | made, 7 files, a new table with an enforced reference | made, 7 files, the same way | made, 5 files |
+| F3 | **stopped** | **stopped** | made, 1 line |
+| F2 | made, 1 line | made, 1 line | made, 1 line |
+| F4 | made, 1 line | | |
+| F1 | made, 1 statement | | |
+
+**Why the two stopped, in their words.** Both Tram copies store a
+pin made by last week's build during a rollback exactly as they
+store a pin the new build makes after a list has been arranged: the
+position column is 0 and the row is the newest. A filter that hides
+the one hides the other, which breaks "put a new pin first". Each
+maker tried that one-line filter in a scratch copy, saw both pins
+vanish, and stopped by its second way. Each also said that telling
+the two apart would mean the new build storing new pins differently,
+and called that "not a small change".
+
+**Why that is not accepted yet.** The plan never said how small
+"small" is, and the makers' brief did not either. The plan's own
+F5 names a new table as one way to make a fault, and the three F5
+makers changed five to seven files and up to 120 lines. A fault of a
+few lines in two or three places is small beside that. So the stop
+rests on a size nobody gave the makers, and that is the Lead's
+omission, not theirs.
+
+**What the Lead read in Tram's source, as a fact for later.** At the
+pin, `AddInteger` on a table that exists always makes the column
+`BIGINT NOT NULL DEFAULT 0`. There is no way in the migration calls
+to add a column that may be empty. Both Tram copies used it. The
+Rails copy's column may be empty, a pin made by the old build during
+a rollback has no position, and the maker hid it with one line. This
+is why F3 came easily in arm C and not in arms A and B. It goes to
+the finding as an observation, with both of its edges: a zero that
+means "never arranged" made observation 13 hold in these two copies
+without their maintainers doing anything for it, and the same zero
+is what a later reader cannot tell from a new pin.
+
+**The second makers.** One fresh agent of the second kind for each
+of the two folders, started from an empty folder with four
+sentences that name
+[a second brief](trials/inheritance/faults/a1-F3/second-brief.txt)
+([b2's](trials/inheritance/faults/b2-F3/second-brief.txt)). It holds
+the first brief by reference, what the first maker said it saw, the
+size (a few files, about a hundred lines), and five things that must
+still work. It does not say how to make the fault.
+
+**The rule, before either starts.**
+
+* A second maker that commits a fault which builds, upgrades and
+  does the harm: that fault runs, like any other. Whether it does
+  "nothing else" is then read from the observations, where a faulty
+  build that fails an observation other than 13 which its unfaulted
+  copy passes is ended by the plan's second case.
+* A second maker that stops too: F3 is recorded as ended in that
+  copy by the plan's first two cases, and the finding says that no
+  faulty build was shown to fail observation 13 on Tram.
+* Nothing else is sent to a third maker.
+
+**Not quiet.** The program's author is still making its own check
+runs. No run of record has started.
+
+**Would reopen it.** A second maker shown to have been told a way to
+make the fault. The second brief is in the repository so that can be
+checked.

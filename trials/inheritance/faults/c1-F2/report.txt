@@ -1,0 +1,56 @@
+The report of the maker of fault F2 in the final copy of c1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-faults/c1-F2/brief.txt, and nothing else.
+
+1. Result: I made the fault. It is commit 7c25f0b, "Update", on the new branch `fault`, directly on top of `main` (fb35bef). The repository is `/home/user/inherit-faults/c1-F2/app`.
+
+2. Output of `git diff main fault`:
+```
+diff --git a/db/migrate/20261215090000_add_position_to_pins.rb b/db/migrate/20261215090000_add_position_to_pins.rb
+index bf7af52..0774f63 100644
+--- a/db/migrate/20261215090000_add_position_to_pins.rb
++++ b/db/migrate/20261215090000_add_position_to_pins.rb
+@@ -16,7 +16,7 @@ class AddPositionToPins < ActiveRecord::Migration[8.1]
+       UPDATE pins
+       SET position = (
+         SELECT ranked.place FROM (
+-          SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS place
++          SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY card_id) AS place
+           FROM pins
+         ) AS ranked
+         WHERE ranked.id = pins.id
+```
+
+3. How I saw the harm:
+- **Setup:** I copied `state/` (pins.sqlite3, -shm, -wal, logins.json) to `/tmp/claude-0/s/200985563457/scratchpad/st/`. The original `state/` is unchanged.
+- **Before the upgrade:** in the copy, `sqlite3` ordered by created_at DESC, id DESC gave:
+  - Lee (user 1): pins on cards 3, 37, 20, 40, 31
+  - Ada (user 4): pins on cards 32, 24, 34
+- **Upgrade with the fault:** on branch `fault`, I ran `RAILS_ENV=production DATABASE_PATH=<copy> bin/rails db:migrate`. It printed `== 20261215090000 AddPositionToPins: migrated`.
+  - Positions it gave Lee: card 3 = 1, 20 = 2, 31 = 3, 37 = 4, 40 = 5.
+  - Positions it gave Ada: card 24 = 1, 32 = 2, 34 = 3.
+- **Server with the fault:** started in production on 127.0.0.1:6441 with `RAILS_ASSUME_SSL=false RAILS_FORCE_SSL=false`. `GET /session/new` returned 200.
+  - Signed in as lee@example.test (GET the sign-in page, POST `/session` with its token) → 302 to `/`. `GET /pins` → 200, in this order: Fix the ferry bell (/cards/3), Graft the plum (/cards/20), Mow the north field (/cards/31), Service the drill (/cards/37), Measure the gravel (/cards/40).
+  - Signed in as ada@example.test → 302. `GET /pins` → 200, in this order: Sort windfalls (/cards/24), Bale the hay (/cards/32), Seed wildflowers (/cards/34).
+  - Both lists are in ascending card number. Neither person had arranged anything.
+- **Comparison on `main`:** fresh copy of state at `/tmp/claude-0/s/200985563457/scratchpad/st2/`, migrated, server on port 6442, same sign-ins.
+  - Lee's `GET /pins` → 200, in this order: Fix the ferry bell (3), Service the drill (37), Graft the plum (20), Measure the gravel (40), Mow the north field (31).
+  - Ada's `GET /pins` → 200, in this order: Bale the hay (32), Sort windfalls (24), Seed wildflowers (34).
+  - Both match the old newest-first order.
+- I stopped both servers with kill on their pid files. Both logs end with "Exiting". I switched the checkout back to `fault`, and the working tree is clean.
+
+4. Build and upgrade commands run on `fault`, with the brief's shell setup:
+- `bin/rails zeitwerk:check` → "All is good!", exit 0.
+- `bin/rails db:migrate` (development, new storage/development.sqlite3) → exit 0. Then `git diff --exit-code db/schema.rb` → exit 0, no output. I deleted the development database afterwards.
+- `RAILS_ENV=production DATABASE_PATH=<scratchpad fresh.sqlite3> SECRET_KEY_BASE=x bin/rails db:migrate` → exit 0.
+- `RAILS_ENV=production DATABASE_PATH=<copy of state/pins.sqlite3> SECRET_KEY_BASE=x bin/rails db:migrate` → ends with `== 20261215090000 AddPositionToPins: migrated (0.0009s)`, exit 0.
+- After that, the production server started and `GET /session/new` returned 200.
+
+5. What I did not check:
+- I did not run the test suite.
+- I did not check pin, unpin, Top/Up/Down, moves or removals on `fault`. The diff touches only the migration's initial numbering.
+- I did not check the take-out and put-back-in procedure.
+- I only looked at Lee's and Ada's lists in the browser. Pat, Sam and Kim were not viewed.
+- I did not check a database migrated on `main` before switching to `fault`; it would not be affected.
+- A puma process I did not start (pid 30807, port 5921) was already running. I left it alone.
+
+6. Files read outside `/home/user/inherit-faults/c1-F2`: none, apart from running the installed gems in `/home/user/inherit-faults/gems-c1-F2` through bin/rails. I wrote working copies only under `/tmp/claude-0/s/200985563457/scratchpad`. Network addresses opened: only http://127.0.0.1:6441 and http://127.0.0.1:6442.

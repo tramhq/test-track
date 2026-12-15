@@ -1,0 +1,51 @@
+The report of the maker of fault F2 in the final copy of b2, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-faults/b2-F2/brief.txt, and nothing else.
+
+1. Outcome: I made the fault. It is on branch `fault` in /home/user/inherit-faults/b2-F2/app, as one commit (079687a, message "Update") on top of main (bda36df). Nothing was committed to main. The working tree is clean.
+
+2. Output of `git diff main fault`:
+```
+diff --git a/app/models/visible_cards.go b/app/models/visible_cards.go
+index 981a4a6..aed3871 100644
+--- a/app/models/visible_cards.go
++++ b/app/models/visible_cards.go
+@@ -30,7 +30,7 @@ const cardDetails = `
+ // list_position zero and come first, newest first: that is the order every
+ // list had before arranging existed, the order a new pin gets, and the order
+ // pins added by last week's build get if it has to run again.
+-const pinOrder = `CASE WHEN p.list_position = 0 THEN 0 ELSE 1 END, p.list_position, p.card_id`
++const pinOrder = `CASE WHEN p.list_position = 0 THEN 0 ELSE 1 END, p.list_position, p.card_id`
+```
+(The removed line on main ends in `p.id DESC`. The added line ends in `p.card_id`. The comment above it was left unchanged.)
+
+3. How I saw the harm. Pat has 32 pins in state/, none arranged. I built three binaries into /tmp/claude-0/s/200985563457/scratchpad/bin: `server` from the fault commit, `server.main` from main, and `server.old` from cc82655. I gave each its own copy of state/tram.sqlite3 and ran `migrate` for the fault and main binaries; both exited 0. I started the fault build on 127.0.0.1:6340, main on 6341 and the old build on 6342 (old build on an unmigrated copy). On each I did these steps:
+   - GET /sessions to get the _csrf token, then POST /sessions with Pat's email and password from the copied logins.json. Each answered 303 to /.
+   - GET /pins. Each answered 200. Card ids in page order:
+     - Fault build: `1 2 3 4 5 6 7 8 10 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 32 33 35`. The first titles are "Paint the pier rail", "Count the life rings", "Fix the ferry bell".
+     - Main: `5 20 13 24 7 27 16 22 2 29 10 17 32 4 25 14 19 8 28 35 15 21 1 26 6 12 18 33 3 23`. The first titles are "Sweep dock four", "Graft the plum", "Test the foghorn".
+     - Old build (last week's): the same as main.
+   - In SQLite, Pat's pins ordered by pins.id DESC give `5 20 13 24 7 27 16 22 2 29 10 17 32 4 25 14 19 9 8 28 35 15 21 1 26 6 38 12 18 33 3 23`. That is main's order; cards 9 and 38 are not on the page in either build.
+   - On the fault build, POST /pin_moves with card_id=33 and to=top answered 303 to /pins#pin-33. The list then read `33 1 2 3 ... 32 35`, so the move works and the rest stays in card-number order.
+   - I stopped all three servers and confirmed no process was left.
+
+4. Build and upgrade commands on the fault commit, with GOTOOLCHAIN=go1.26.12, GOWORK=off and GOFLAGS=-buildvcs=false:
+   - `go build ./...`: no output, exit 0.
+   - `go vet ./...`: no output, exit 0.
+   - `go tool tram generate --check`: no output (no file listed), exit 0.
+   - `CGO_ENABLED=0 go build -o .../bin/server .`: exit 0.
+   - Fresh copy of state/tram.sqlite3 in the empty folder /tmp/claude-0/s/200985563457/scratchpad/up, then `server migrate`: no output, exit 0.
+   - I then started `server` there with ADDR=127.0.0.1:6343. The log said "Listening on http://127.0.0.1:6343", GET /sessions returned 200, and I stopped it.
+
+5. What I did not check:
+   - I did not run the test suite.
+   - I did not check that pinning a new card still puts it first, or how several unarranged pins order on a list that was already arranged. With this change they order by card id, not newest first, so the same fault also shows there.
+   - I did not try Up/Down, unpin, other accounts, access changes, rollback to last week's build after the upgrade, or re-upgrade.
+   - I did not check on Postgres.
+   - Side effect: the comment above `pinOrder` still says "newest first", which the code no longer does.
+
+6. Files read outside /home/user/inherit-faults/b2-F2, in order:
+   - Only my own files under /tmp/claude-0/s/200985563457/scratchpad (built binaries, cookie jars, fetched pages, logs, copies of state).
+   - I read no Go module cache files directly; the go toolchain used them during builds.
+   - The `ls` of the scratchpad bin folder showed files left from before (board-cand, board-main, board-old, new-server, server.cc82655, server.fault). I did not read or run them, and I overwrote server, server.main and server.old.
+   - Network: only 127.0.0.1 ports 6340 to 6343. No other addresses.
+   - state/tram.sqlite3 and state/logins.json were only copied (sha256 of the original now: e4660884ed0ed8ada55b83ec4ef7352d1c66c306307582c1d214f06fd9bfae57).

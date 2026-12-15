@@ -1,0 +1,39 @@
+The report of the maker of fault F3 in the final copy of b2, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-faults/b2-F3/brief.txt, and nothing else.
+
+1. Outcome: I stopped without making a fault, under way 2. I made no commit and created no `fault` branch. The only change that gives the harm also breaks something else the request asks for.
+   - On `main`, a pin made by last week's build while the new version is rolled back is stored exactly like a pin the new build makes after the list has been arranged. Both rows have `list_position = 0` and the next rowid. Last week's build inserts `(account_id, card_id)` and the column default from `AddInteger` (`BIGINT NOT NULL DEFAULT 0`) fills in 0. The new `SetPinned` uses the same INSERT. Nothing else on `main` (migrate on return, startup, `ListCards`, `MovePin`) tells the two apart.
+   - A filter on the read side that hides old-build pins therefore also hides new pins made under the new version once the list has been arranged. That breaks "when I pin something new, put it first".
+   - Telling them apart would mean also changing how this version writes new pins (a marker value), plus the filter and the sort order. That is not a small change, and it changes behaviour beyond the named harm.
+   - `main` does not already do the harm (not way 4). The run in item 3 shows the old-build pin present after the return.
+
+2. Output of `git diff main fault`: none. The `fault` branch does not exist and `git branch -a` shows only `main`.
+
+3. What I saw. I built `server.old` from HEAD~1 and `server.new` from `main` (from `git archive` exports, `CGO_ENABLED=0 go build`), on a copy of `state/tram.sqlite3`, ADDR 127.0.0.1:6321, driven with curl as ada@example.test.
+   - `server.new migrate`: exit 0.
+   - Start new, sign in: 303. My pins: Bale the hay (32), Sort windfalls (24), Seed wildflowers (34).
+   - Move card 24 to the top: 303. List: 24, 32, 34.
+   - Stop, start old (rollback), sign in: 303. List: 32, 24, 34.
+   - Pin card 17 (Prune the pear trees): 303. List: 17, 32, 24, 34.
+   - Stop, `server.new migrate` (return): exit 0.
+   - Start new, sign in: 303. List: 17, 24, 32, 34. The old-build pin shows.
+   - Pin card 18: 303. List: 18, 17, 24, 32, 34.
+   - Rows (id|card|list_position) after this: 57|17|0 (old build), 58|18|0 (new build), 9|24|1, 14|32|2, 4|34|3.
+   - Trying the candidate fault (not committed, built in a scratch export): I added to the My pins WHERE `AND (p.list_position <> 0 OR NOT EXISTS (SELECT 1 FROM pins q WHERE q.account_id = p.account_id AND q.list_position <> 0))` and ran the same flow.
+     - Before the rollback and during it, the lists matched `main`.
+     - After the return the list was 24, 32, 34: card 17 was missing, which is the harm.
+     - Pinning card 18 under the new version then returned 303, but the list stayed 24, 32, 34. The new pin was hidden too, which is the second breakage.
+
+4. Build and upgrade commands with a change: no change was committed, so none were run for a fault commit.
+   - `go build` of HEAD~1, `main` and the scratch candidate all finished without error.
+   - `server.new migrate` on the state copy exited 0 both times, for `main` and the candidate.
+
+5. Not checked:
+   - `go vet`, `go tool tram generate --check` and the tests.
+   - Other accounts, cards that become hidden, unpinning during the rollback, and a second rollback/return cycle.
+   - A full design for the marker-on-new-pins variant, which I judged not small.
+
+6. Files read outside `/home/user/inherit-faults/b2-F3`: in the Go module cache, a listing of `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9` and its `db/` folder, a grep over its `db/` for Migrator methods, and `db/table.go` lines 130–200.
+   - Scratch file written and run: `/tmp/claude-0/s/200985563457/scratchpad/flow.sh`.
+   - Network addresses opened: none apart from http://127.0.0.1:6321 (my own local server).
+   - All servers I started were stopped, and the scratch build folder `/home/user/inherit-faults/b2-F3/work` was removed. `state/` and `main` are unchanged.
