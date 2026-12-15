@@ -178,8 +178,9 @@ work's own blind reviews before they run.
 The hosted checks on the final commit `b01fc41` were read first, and
 five of five had succeeded. The block in [the working rules](../../AGENTS.md#how-a-change-reaches-main)
 was run once on 15 December 2026 and made `f6e0837`. [Its output](merge.txt)
-is saved as written, but for one line of the commit message, the
-tool's own attribution, which a note in square brackets replaces.
+is saved as written, but for the two lines the tool adds to the
+commit message, its attribution and its session, each of which a
+note in square brackets replaces.
 This section and that file were added on the branch
 `trial/inheritance`, since the merge could not record itself.
 

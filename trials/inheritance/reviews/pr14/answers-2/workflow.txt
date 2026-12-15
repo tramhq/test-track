@@ -1,0 +1,50 @@
+export const meta = {
+  name: 'check-answers-2',
+  description: 'Three agents with clean clones hold the sentences changed by the last commit of pull request 14 against the files they rest on, and one reads the finding fresh',
+  phases: [
+    { title: 'Check', detail: 'two agents on the changed sentences, one new reader of the finding' },
+  ],
+}
+const HEAD = args.head
+const BASE = args.base
+const ROOT = args.root
+const RULES = (folder) => `
+Rules for this task:
+- Work only in ${ROOT}/${folder}. Make it. Clone https://github.com/tramhq/test-track.git there and run: git checkout --detach ${HEAD}  (the repository uses SHA-256 object names). Do not read any other checkout of this repository on this machine, and do not change folder to any path outside ${ROOT}/${folder} in any command, including commands you put in the background.
+- Read only. Do not push, comment, open issues or change anything on the network. Do not start servers.
+- Your final message is the report itself. Facts and observations only: for each defect the file and line, the sentence quoted, the file and line that shows it wrong, and a grade (SHOULD BE FIXED when a reader would believe something false that matters to the page's conclusion; MINOR otherwise). Then a list "Checked and found right" and a list "Not checked". Do not include an account of how you reasoned your way there. Do not write names of companies, products or models that make or are AI agents in your report. Keep it under 900 words, not counting quotations.
+`
+phase('Check')
+const out = await parallel([
+  () => agent(`A finding of an experiment was reviewed twice, and its author has just changed it again in one commit. Your task is to hold every sentence that commit changed or added, in two files, against the saved file the sentence rests on.
+${RULES('c1')}
+In the clone run: git diff ${BASE} ${HEAD} -- findings/005-arranged-pins.md findings/upstream.md
+For every changed or added sentence or table cell that states a fact, find the file it rests on and say whether it is right. The files they rest on:
+- what each maintainer's correction built and its sizes: trials/inheritance/attempts/<copy>-final-commits/*.patch (count added and removed lines for each file in each patch yourself, leaving out files whose name contains _gen), for a1, a2, b1, b2 and c2; and the cost table lower on the same page, which must agree with the new table;
+- what observation 2 judged and what was only recorded: trials/inheritance/record/README.md and the verdicts.txt files under trials/inheritance/record/ for the six first attempts (the lines for observation 2 and the lines that begin with the copy's name and "recorded stale");
+- the sentence quoted from the report each maintainer was sent: trials/inheritance/corrections/*.txt; and which maintainers answered for one action and which for the whole app: trials/inheritance/reports/<copy>-second.txt;
+- the table of six kinds of refused request and whether an app can answer each with its own page: the three returns trials/inheritance/reviews/own-page/fresh.txt, board.txt and refute.txt (is each cell what those returns say? is anything a return says left out that would change a reader's mind?);
+- the tests that caught faulty builds and the forecast: trials/inheritance/faults/README.md and the plan trials/inheritance/README.md (search it for "F3 and F5");
+- sentences and steps in each guide: the tables in trials/inheritance/part-2/README.md;
+- ledger rows U13, F13, F17 and F18 in findings/upstream.md: is each sentence borne out by the files above, and do the rows agree with the finding on how many trials met the step, on what the four Tram maintainers built, and on what would make F18 a request?
+Also say whether the finding now contradicts itself anywhere on: how many of the author's claims fell (and in which round), what observation 2 judged, how many maintainers wrapped the router and how many mended the action, and whether "nothing for Tram" follows from what the page says stands.`, { label: 'check2:finding', phase: 'Check', model: '<second kind>' }),
+  () => agent(`A pull request was reviewed, its author answered, the answers were checked, and the author has just answered that check in one commit. Your task is to hold what that commit changed, outside the finding itself, against the saved files.
+${RULES('c2')}
+In the clone run: git diff --stat ${BASE} ${HEAD}   and then read git diff ${BASE} ${HEAD} for these files: NEXT.md, LOG.md, BASELINES.md, README.md, findings/README.md, trials/inheritance/faults/README.md, trials/inheritance/rebuild.md, trials/inheritance/reviews/pr14/README.md, trials/inheritance/reviews/rebuild/README.md, trials/inheritance/reviews/own-page/README.md, trials/titles/lost-read/README.md, trials/inheritance/launches.txt.
+(1) The new section "The check of the answers" in trials/inheritance/reviews/pr14/README.md has a table of points. The seven returns it summarises are in trials/inheritance/reviews/pr14/answers/. For every row: is the point described as the return makes it, is the grade the return's, and was the thing in the column "Done" actually done at ${HEAD} (find the text)? List every defect that one of the seven returns reports (the two refute-*.txt files each end with a numbered list of confirmed defects) which has NO row and was NOT fixed.
+(2) trials/inheritance/reviews/own-page/README.md summarises three returns beside it. Is every cell of its table what the returns say? Does "What the Lead takes from it" claim anything the returns do not show?
+(3) The new last entry of LOG.md: hold each factual sentence against the file it speaks of (the two earlier LOG entries it corrects, findings/upstream.md rows F13, F17, F18 and U13, the returns).
+(4) Read NEXT.md from the top as a Lead who arrives with no memory. Does anything in it contradict the new LOG entry, findings/upstream.md, findings/005-arranged-pins.md or the pr14 page: on whether request U13 is withdrawn and why, on how many trials have met row F18, on what is left before the merge, on where the judging folder is? Is any sentence stale?
+(5) Run: python3 bin/check-handoff ; echo "exit $?"   (expected to fail in a new clone for an unpinned address), then: git config --replace-all user.email 1+placeholder@users.noreply.github.com   and run it again. Report the last line of each.
+(6) Search the added lines of git diff ${BASE} ${HEAD} --text -U0 for names of companies, products or models that make or are AI agents (use a pattern of your own; do not print the pattern or the names; give the count of names in it and file and line of each hit), for e-mail addresses that could reach an inbox, for a person's name other than Drew and the invented people of the trials, and for tokens or keys.`, { label: 'check2:pages', phase: 'Check', model: '<second kind>' }),
+  () => agent(`You are a careful reader who has never seen this project.
+${RULES('c3')}
+Do NOT open anything under trials/inheritance/reviews/pr14/ in your clone: it holds other people's opinions of the page you are about to read.
+Read findings/005-arranged-pins.md from its first line to its last. It is a finding of an experiment in which six maintainers each made one change to an application (arms A, B, C; copies a1, a2, b1, b2, c1, c2).
+(1) Report every place where the page contradicts itself: two sentences, or a sentence and a table, that cannot both be true, or a number given two ways. Quote both with line numbers.
+(2) Report every place where the page contradicts one of these at the same commit: findings/upstream.md (rows U13, F13, F17, F18 and the prose that names U13), BASELINES.md (the three rows that name arranged pins or the inheritance trial), README.md (the row for finding 5), findings/README.md (the paragraphs that name arranged pins), NEXT.md, trials/inheritance/record/README.md, trials/inheritance/reviews/own-page/README.md.
+(3) The title and the first three paragraphs: does anything in them claim more than the body supports, or less? Quote it.
+(4) The section "Where that leaves the Lead": does its conclusion follow from the things it lists? Name any step a sceptical reader would not grant, and say what on the page argues against it.
+(5) Hold the table under "What five maintainers built when told" against trials/inheritance/attempts/<copy>-final-commits/*.patch for a1, a2, b1, b2 and c2: count added lines per file yourself (leave out files whose name contains _gen) and report any cell that does not match.`, { label: 'check2:fresh', phase: 'Check', model: '<second kind>' }),
+])
+return { finding: out[0], pages: out[1], fresh: out[2] }

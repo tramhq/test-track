@@ -45,18 +45,25 @@ plain text.
 | An id in the address that is not a number | 404, `404 page not found` | **For the page of one record.** The route is declared a second way in the route table, so that the action gets the id as text and reads it itself. Registering the same address again in `main.go` stops the server at start. In Board the routes nested under a card still read the id in generated code |
 | A form field that is not the whole number the route table names | 400, `Invalid form` | **Yes.** The field is taken out of the route's list and read in the action. A signed-out person then gets a 401 where they got a 400 |
 | A form body that cannot be read, or one too large | 400, `Invalid form`, or 413 | **Only outside the route table.** The generated router reads the form for every such route before the action runs. Taking the route out of the table and registering it in `main.go` works, and in Board it broke twenty tests, which no longer found the route |
-| A write from another origin | 403, with a sentence from Go's own library | **No.** The check runs in front of the router. No setting, hook or exported name reaches it. A catch-all route does not see it |
+| A write from another origin | 403, with a sentence from Go's own library | **No.** The check runs in front of the routes, inside the handler that the generated router embeds. No setting or hook reaches it. The one exported name that does is that embedded handler, and to replace it is to wrap it. A catch-all route does not see it |
 | A signed-in write with no form token or a wrong one | 403, `Forbidden` | **Yes, from the action**, which is the way Tram's guide shows. The action gets the error and can send a page |
 
 ## What the Lead takes from it
 
-* The finding and row F18 were wrong about an address that is not
+* The finding was wrong about an address that is not
   there. An app can answer it with a few lines in `main.go` and a
   view. Neither maintainer who wrapped the router used that way, and
   Tram's guide does not show it.
-* They were right about a form body the router cannot read and a
-  request from another origin, and nearly right about an id. Those
-  three are what a wrapper is still for.
+* It was right about a request from another origin: the run found
+  no way to answer one short of a wrapper. It was right only in part
+  about the other two. An id can be answered for the page of one
+  record, by declaring the route another way. A form body the router
+  cannot read can be answered by taking the route out of the route
+  table, which in Board broke twenty tests. Short of those changes
+  to how routes are declared, a wrapper is what answers them. An
+  earlier version of this page called all three "what a wrapper is
+  still for", and [a check](../pr14/README.md#the-third-check) held
+  that against the table above.
 * The catch-all is not free. It turns a 405 into a 404 page, and a
   test of the app does not exercise it.
 * A missing or wrong form token needs no wrapper. The action gets

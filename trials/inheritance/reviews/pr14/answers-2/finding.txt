@@ -1,0 +1,84 @@
+Review of the changes made between 8d8dc3d8 and 71a418ed to findings/005-arranged-pins.md and findings/upstream.md. The clone is at /home/user/inherit-pr14c/c1, detached at 71a418ed.
+
+None of the defects is graded SHOULD BE FIXED. Every number in the new correction table matches the patches.
+
+## Defects
+
+**1. MINOR. The page misquotes how the maintainers' reports end.** The quotation is wrong for three of the five.
+- 005-arranged-pins.md, in "What five maintainers built when told", about diff line 200: "The report each maintainer got ends 'I do not want anybody who uses Board to be answered with a page like that'". The Limits bullet repeats it.
+- trials/inheritance/corrections/a1.txt has "...with a page like the bare one."
+- corrections/c2.txt has "I do not want anybody who uses Pins to be answered with an error page like that."
+- In b1.txt and c2.txt that sentence does not end the report: a second paragraph, about observation 10, follows it.
+- Only a2.txt and b2.txt match the quotation.
+
+**2. MINOR. The page says the catch-all route answers only one kind of refusal, and its own table says otherwise.**
+- 005, "What public Tram already gives" table: "None. By a run, a catch-all route answers an address that is not there and nothing else".
+- 005, "What would change the Lead's mind": "The catch-all route ... is in no guide and answers one kind of refusal."
+- trials/inheritance/reviews/own-page/fresh.txt, case (a): "all of (b) became 404 pages". refute.txt says the same and adds GET /sign_outs. own-page/README.md says it "takes over every answer to a wrong method".
+- The page's own new table also says "It also takes over the answer to a wrong method".
+
+**3. MINOR. The "counted alike" comparison does not count c2 the same way as the Tram copies.**
+- 005: "Counted alike it is 8 added against 30 to 64". Also "For the one action, Rails cost less ... in 30 to 64 added lines".
+- The Tram figures include pin and unpin refusals, views and helpers:
+  - a1's 64 is 52 controller lines plus a 12-line view.
+  - b1's 30 includes cards.go, personal_pins.go and index.html.
+- c2's 8 is pins_controller.rb alone (c2-final-commits/0001: 8 added, 5 removed). c2's pin and unpin refusals are answered by the 7-line `rescue_from`, which is left out.
+- The conclusion holds: c2 still has fewer lines.
+
+**4. MINOR. The ledger disagrees with itself on F13, and the two sightings are not of the same step.**
+- upstream.md U13: "This is the second trial to meet a refusal with no page of the app's, after row F13".
+- upstream.md F18: "Met in two trials, here and at row F13".
+- upstream.md row F13, which this commit did not change, still ends "Met once."
+- F13 is a form the generated router refuses before any action runs. This trial's refusal was inside an action, and 005 says all four maintainers mended it there the documented way.
+
+**5. MINOR. The new six-kinds table leaves out side effects that the three runs report.** None would change a reader's mind.
+- Form field row, "Yes, by taking the field out of the route's list": fresh.txt and refute.txt both grade it "Partial"/"Partly". The table also leaves out that a guest then gets 401 where it got 400.
+- Form body row: the 413 becomes the app's own 400 (board.txt R4; refute.txt).
+- Id row: `/items/%2E%2E` still gets the plain 404 (fresh.txt, refute.txt). refute.txt also found that a pattern bound to one host works for that host only.
+- Wrong-method row: POST /_tram/turbo.js turns into the app's 404 (fresh.txt (b)).
+
+**6. MINOR. The opening paragraph says all four Tram copies sent the bare page.**
+- 005 opening: "all four Tram copies answered with a page holding only `404 page not found`".
+- record/README.md and a1-2/verdicts.txt: in a1, one request of three per card got a 409 with a page of the copy's own.
+- The table further down states this correctly.
+
+**7. MINOR. One sentence sits uneasily with Rails' shipped 404 page.**
+- 005: "For the whole app, neither framework gave a net ready made."
+- Point 3 of the same page: "Rails gave c2 the one place this page first asked Tram for, a file in the app's own tree."
+- The page reconciles the two only through the plan's rule that a framework's page counts as an error page. It does not say so where the claim is made.
+
+## Checked and found right
+- **The correction table.** Lines added per file were counted from the patches, leaving out `_gen` files.
+  - a1: 12-line view, 52 controller, 75 tests.
+  - a2: 42 lines in two controllers and two views (1+30+4+7) and 41 of tests; then a 128-line package, 11-line view, 3 lines in main.go and 99 of tests.
+  - b1: 30 lines (6+14+6+4) and 29 of tests; then 97, 13, 2 and 50; then a 41-line script.
+  - b2: 33 lines (15+18), 4 in a view, 19 of tests.
+  - c2: 8 added and 5 removed in pins_controller.rb; 7 for the `rescue_from` (3 comments, 1 empty); 3 for the 403; a 36-line script and 2 lines of layout.
+  - `ctx.HTMLStatus` is used in all four Tram copies.
+  - "30 to 64" is right as a range.
+- **The cost table lower on the page** agrees with the new table: app 64/184/183/37/74 and tests 75/140/79/19/50. a2's guide figure there (30) is one less than PINS.md's 15+16 lines, but that cell was not changed in this commit.
+- **Observation 2, from the verdicts.**
+  - It judged the request sent by hand; the stale-button press is "recorded stale" in all six runs.
+  - At the stale button: 404 in the four Tram copies, 303 in c1 and c2.
+  - The a1 and c2 rows of the refusal table are right.
+  - "Three of the five" is right: a1, a2 and b2.
+- **Who answered for what.** From reports/*-second.txt: a1 and b2 answered for the action; a2, b1 and c2 for the app. b1's and c2's scripts are as described.
+- **The six-kinds table.** Every cell matches the three returns, apart from the omissions in defect 5.
+- **The forecast.** "F3 and F5" is as in the plan (README.md lines 787–789). F2 was caught in both Tram copies, and c1-F2 passed all 48 tests (faults/README.md).
+- **Tests that caught faults.** The 39-, 24- and 10-line tests; "three and seven tests"; and F17's "two of the Rails copy's three".
+- **Steps and sentences.** Take-out steps 3 and 4 against 7 and 4, and obliging sentences 13 and 14 against 13 and 12 (part-2/README.md).
+- **"Seven more agents"** (reviews/pr14/README.md). Correction times and tool calls (launches.txt and report headers).
+- **U13.** 8 added and 5 removed; "mostly".
+- **F18's run sentences, four conditions and Tram maintainers' figures** agree with the page.
+- **The page agrees with itself** on these points:
+  - Claims that fell: four in review and five at the check, and upstream.md still says "two of its reasons", which fits.
+  - What observation 2 judged.
+  - All four mended the action, and two wrapped the router.
+  - "Nothing for Tram" follows from what the page says stands: the rule, friction only, and no comparison by corrections.
+
+## Not checked
+- These Tram source claims: the one-minute sign-in notice cookie; the guide wrapping the router for caching on `main`; and the `NewDatabaseBefore` comment "seed the old schema with SQL". Only the `ApplyBefore` comment was confirmed, in tram-read-2.
+- That "the Lead's own log had said so" (LOG.md).
+- That NEXT.md asks Drew.
+- F17's "27 to 87 lines".
+- The pr14 review returns, beyond the agent count.

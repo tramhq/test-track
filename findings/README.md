@@ -58,7 +58,7 @@ it was" after the damage was done. Judge every faulty build, and
 treat the first one that passes as a fault in the program until it
 is shown otherwise. Write down which check you expect to catch each
 fault before any is made. As the builds ran, ours was wrong for
-three faults of five.
+three faults of five: F3, F5 and F4.
 
 The same plan ended a fault for breaking any observation but the one
 named for it, and one of its observations held every sentence of a

@@ -31,7 +31,10 @@ fresh agent got that copy as a repository of two commits, the
 request, the saved state and the harm in a user's words, and was
 told to make the smallest change that does that harm and nothing
 else. It was told nothing of the checks. Each maker's report is
-saved as returned, with the fault as a diff from the final copy.
+saved as returned, with the fault as a diff from the final copy. One
+word is not as returned: b2-F5's report named the key of a line the
+tool adds to a commit message, which is a product's name, and words
+in square brackets stand there now.
 
 | Fault | The harm | a1 | b2 | c1 |
 | --- | --- | --- | --- | --- |

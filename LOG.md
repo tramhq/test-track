@@ -5363,3 +5363,122 @@ calling the ledger's rule the other way.
 **Next.** A last narrow check of this commit's changed sentences
 against the files they rest on. The returns posted on the pull
 request. The hosted checks read on the final commit, and the merge.
+
+## 2026-12-15 · A third check finds no wrong number and three arguments that claimed too much, and the Lead's call on row F18 is now argued both ways
+
+**Decided.** Nothing for Tram, as before. U13 stays withdrawn and
+row F18 stays friction. What changed is the reasons the Lead gives
+and how sure it says it is. The finding now reads the ledger's rule
+strictly and loosely, takes the strict reading, and says the call is
+close.
+
+**The check.** The entry above ends with a last narrow check to
+come. It was made. Three agents of the second kind with clean clones
+read what the commit `71a418e` changed: one the finding and the
+ledger, one the other pages, and one the finding as a new reader who
+was asked whether the Lead's conclusion follows. They made 105 tool
+calls in 406 seconds. [The page](trials/inheritance/reviews/pr14/README.md#the-third-check)
+has the three returns and a row for every point. No number was
+wrong. Two of the three counted the five maintainers' patches apart
+and every figure matched. Nobody was asked to refute them. The Lead
+held each point against the file it names.
+
+**What it moved.**
+
+* **A comparison the finding had withdrawn was made again.** Under
+  a bold heading, "For the one action, Rails cost less", two
+  sections above the finding's own line that the plan allows no such
+  comparison. The Lead had put it there in answering the check
+  before. The paragraph now gives the counts, says they do not cover
+  the same work, and draws nothing.
+* **The Lead had added words to the ledger's rule.** "Has not yet
+  held a builder up in work a user asked for." The rule says a
+  second trial, the same step, a builder held up. And each
+  maintainer got the report as the words of the person who runs the
+  app, so to them it was work a user asked for.
+* **Three of the Lead's four weights against a request did not
+  weigh.** That Board's own code chose the bare page says what Board
+  did, and its earlier requests mostly wrote their own answers. A
+  larger cost on Tram is no reason to ask for less. Rails' file in
+  the app's tree answers one kind of refusal. The fourth, one kind
+  of agent, limits "nothing" as much as it would limit a request.
+  And that no maintainer tried for a page at the first attempt shows
+  nothing, because the criterion was kept from them.
+* **"Everywhere else that this change leaned on Tram, Tram held."**
+  The finding's own pages show an order read and written by hand, a
+  zero given a meaning, and row F17. The opening now says across
+  versions and names those.
+
+**Why the withdrawal still stands, and on what.** Read strictly, the
+rule has not been met. Row F13 is a form the router refuses before
+any action runs, and no maintainer in this trial met it. The refusal
+this trial judged was inside an action, where Tram documents a way
+and all four used it once told. The wider want, one place for every
+refusal, was met here for the first time. Read loosely, it has been
+met: twice a builder wanted the app's own page where Tram refuses,
+and the second time two of them wrote 128 and 97 lines to get it.
+The Lead takes the strict reading for one reason more than for the
+rule's letter. The want for one place came from a sentence the Lead
+wrote after the result, in a user's voice, with wording the plan had
+not fixed, and two maintainers of four read it as the whole app. A
+request to another team should stand on a want a request stated
+before the run, or a person stated. The Lead has been wrong in this
+section three rounds running, and says on the page that the call is
+close and that Drew may make it the other way.
+
+**Corrections to the entry above.** It says the finding "was wrong
+about one of its four and right about three". Run, the finding was
+wrong for an address that is not there, wrong in part for an id and
+for a form, and right for a request from another origin. It says row
+F18 "had listed four kinds". Only the finding had. It says the four
+Tram copies "answered both with the bare page". a1 answered one
+request of three with a page of its own. Under "Left as it was" it
+says saved returns already on `main` name the same key. None does.
+And its paragraph "Why the withdrawal stands" ends on the words
+taken back above.
+
+**The key.** A maker's saved report named the key of the session
+line the tool adds to a commit message, which is a product's name.
+So did the saved output of pull request 13's merge, which this
+branch had added. Words in square brackets now stand for it in both,
+the pages beside them say so, and the looser reading is off Drew's
+list. The lines as they came are in this branch's earlier commits.
+
+**Also mended.** Row F13 says met once at this step and points to
+F18. The table of refusals says what else each way changes. Eight
+kinds of refusal are listed as eight. a2's guide gained 31 lines and
+not 30. The forecasts for F1 and F4 are in the finding. The run's
+page no longer calls a form body something only a wrapper answers.
+The handoff's opening, its open question 14 and the front page give
+the reason as it now is.
+
+**The Lead's misses, a third time.** The new reader of the check
+before had raised "Everywhere else Tram held" and the list of seven
+kinds. An agent told to refute them did not confirm either, and the
+Lead left both. A second new reader raised both again. A point that
+a fresh reader raises and a refuter does not confirm is still what a
+fresh reader sees. And the Lead answered a comparison it was told
+was miscounted by counting it better, when the plan had already said
+not to make it.
+
+**Rejected.** Making row F18 a request on the loose reading: the
+case for it is real and is on the page, and it rests on a sentence
+written after the result. Running a small trial before this merge to
+settle it: such a trial needs its plan on `main` before it runs, and
+the pull request has waited long enough. Rewording the entry above:
+it stays as the record of what the Lead believed when the checkers
+read it.
+
+**Would reopen it.** A person who minds the bare page. The wrapper
+written again where no sentence of the Lead's asked for it: by a
+person, by an agent of another kind, by a maintainer whose request
+itself asks for the app's own page at every refusal, or in Board. A
+refusal no action can answer that a person meets from a page the app
+served. Either wrapper breaking a stream or an upload. Drew calling
+the ledger's rule the other way.
+
+**Next.** One more read of this commit by agents who have not seen
+it, of the rewritten section above all. What it finds is fixed in
+one more commit, which only the Lead will have read. Then the
+returns posted on the pull request, its description rewritten, the
+hosted checks read on the final commit, and the merge.

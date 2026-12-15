@@ -8,7 +8,9 @@ give. By the rule fixed before the trial ran, the recommendation is
 nothing for Tram, and after a blind review of the pull request that
 is the Lead's recommendation too. The Lead had disagreed on one
 point and drafted a request, U13. The review took two of its
-supports away and it was withdrawn before it was sent. All of it is
+supports away and it was withdrawn before it was sent. What is left
+of it is a row of friction, F18, on a call the Lead says is close
+and has put to Drew. All of it is
 on the branch `trial/inheritance`, and [In flight](#in-flight) says
 what is left before it merges. Two pieces of work follow, in the order Drew
 asked to keep. Board's pin moves to public Tram, which was 213
@@ -76,6 +78,8 @@ counters.
   refused request. The review of pull request 14 showed that two
   things it rested on were wrong, and the Lead withdrew it before it
   was sent, as U12 was. What stands of it is [row F18](findings/upstream.md#friction-with-no-request-yet).
+  Whether that row should be a request is a close call under the
+  ledger's rule, and [the finding argues it both ways](findings/005-arranged-pins.md#where-that-leaves-the-lead).
   F17 is the test that stands in for last week's build, which all
   six maintainers wrote unasked. Nothing was sent.
 * **Tram moved a fifth time, and acted on a row nobody sent.** Its
@@ -317,34 +321,65 @@ moved:
 * **All four Tram maintainers mended the action the documented
   way.** Two then wrapped the router as well. The Lead had written
   that two did the one and two the other.
-* **The Rails copy's fix cost less than Tram's documented way**, 8
-  added lines against 30 to 64, and its `rescue_from` catches one
-  kind of refusal, not all.
-* **Row F18 has been met in two trials, not one.** Row F13 was the
-  first. The withdrawal of U13 now rests on the Lead's call that
-  neither held a builder up in work a user had asked for, and that
-  call is on [Drew's list](#waiting-on-drew).
+* **The Rails copy's fix to the one action added 8 lines and Tram's
+  documented way 30 to 64**, where the Lead had written that they
+  cost about the same. The two counts do not cover the same work,
+  and the plan lets no arm be set against another by them. The Rails
+  copy's `rescue_from` catches one kind of refusal, not all.
+* **Two trials have met a refusal with no page of the app's, not
+  one.** Row F13 was the first, at another step. Whether that makes
+  row F18 a request is the Lead's call under the ledger's rule, and
+  that call is on [Drew's list](#waiting-on-drew).
 * **What an app can and cannot answer with its own page was run**
   for the first time, in a fresh app and in a copy of Board. [That
   page](trials/inheritance/reviews/own-page/README.md) has it.
 
+**A third check then read what the Lead's second answers had
+changed.** Three agents with clean clones, one of them new to the
+finding. [Its section of the same page](trials/inheritance/reviews/pr14/README.md#the-third-check)
+has the three returns and what was done about each point. It found
+no number wrong. It moved three things in the finding's reasoning.
+
+* **The finding made again a comparison it had withdrawn**, under
+  the heading "For the one action, Rails cost less". It now gives
+  the counts, says they do not cover the same work, and draws
+  nothing from them.
+* **The Lead had added words to the ledger's rule.** It had written
+  that neither trial held a builder up "in work a user asked for".
+  The rule has no such words, and to the maintainers the report was
+  a user's. Three of the four things the Lead had listed against a
+  request did not weigh either. [The section](findings/005-arranged-pins.md#where-that-leaves-the-lead)
+  now reads the rule strictly and loosely, keeps friction on the
+  strict reading, and says the call is close.
+* **"Everywhere else Tram held"** claimed more than the finding
+  shows. The opening now says across versions, and names what Tram
+  did not give: an order read and written by hand, a zero given a
+  meaning, and the test that stands in for last week's build.
+
 What is left is the last stretch of [how a change reaches main](AGENTS.md#how-a-change-reaches-main):
 
-1. Each return of the check posted on the pull request and labelled
-   with who wrote it, with the Lead's answers. The nine reports of
-   the review are posted. The pull request's own description is
-   rewritten to say what the check moved.
-2. The merge, by the block in the Lead's instructions, once the
+1. One more read of the commit that answers the third check, by
+   agents who have not seen it, of the rewritten section above all.
+   When this was written nobody but the Lead had read that commit.
+   What the read finds is fixed in one more commit, which only the
+   Lead will have read, and the Lead stops there.
+2. Each return of the two checks posted on the pull request and
+   labelled with who wrote it, with the Lead's answers. The nine
+   reports of the review and the seven returns of the first check
+   are posted. The pull request's own description is rewritten to
+   say what the checks moved.
+3. The merge, by the block in the Lead's instructions, once the
    hosted checks pass on the final commit.
-3. On the Lead's machine, after the merge: the reviewer's folder at
+4. On the Lead's machine, after the merge: the reviewer's folder at
    `/home/user/inherit-judge` goes to `/home/user/inherit-pr14/rerun-judge`,
    and the Lead's own, which waits at `/home/user/inherit-judge-lead`,
    goes back to `/home/user/inherit-judge`. Until then the folder at
    that path is the reviewer's and not the trial's.
 
-Nobody has checked the answers to the check. The Lead stopped at two
-rounds: the second round's defects are each one sentence held
-against one file, and the page says for each what was done.
+Each round has found less than the one before. The first took the
+request away, the second five sentences, and the third no number and
+three overreaching arguments. The page says for each point what was
+done.
 
 **If you arrive and the pull request is open**, read its comments
 first and set them against the page above. A report on the page that
@@ -555,7 +590,8 @@ Decide these before reading a change to Board.
 * Before a row says what a framework cannot do, run it. Finding 005
   said of four kinds of refusal that only a wrapper can answer them.
   That was read in Tram's source by several agents and run by none
-  until the second check, and for one of the four it was wrong.
+  until after the second check. Run, it was wrong for one of the
+  four, wrong in part for two more, and right for one.
 * A request to Tram rests on what a copy did. Have someone who did
   not draft it read the patch it cites before it is written down.
   U12 and U13 were both drafted on a reading nobody had checked.
@@ -648,13 +684,20 @@ entry.
     would become a trial of its own.
 14. **Would anyone but these agents ship the bare page, and does
     anyone mind it?** [Finding 005](findings/005-arranged-pins.md)
-    saw four copies of four on Tram answer a stale button with the
-    framework's bare page, and asks Tram for nothing. [Row F18](findings/upstream.md#friction-with-no-request-yet)
-    keeps it as friction. It rests on four copies by one kind of
-    agent and on the plan's own criterion. A person given the same app and request, or a user of
+    saw four copies of four on Tram answer a refused request with
+    the framework's bare page, sent by hand, which the trial judged,
+    and from a stale button, which it recorded. It asks Tram for
+    nothing. [Row F18](findings/upstream.md#friction-with-no-request-yet)
+    keeps it as friction, on a call the Lead says is close. It rests
+    on four copies by one kind of agent, on the plan's own
+    criterion, and on a paragraph the Lead wrote in a user's voice
+    after the result. A person given the same app and request, or a user of
     Board saying what they want at a stale button, would settle more
-    than another run of agents. The next feature Board takes is also
-    a chance to see a request that needs no answer to a refusal.
+    than another run of agents. So would a request that itself asks
+    for the app's own page at every refusal, given to maintainers
+    who are not told how: if they write the wrapper again, that is
+    the second trial the ledger's rule asks for. The next feature
+    Board takes is also a chance to see it.
 
 ## Later: a public demonstration
 
@@ -728,12 +771,17 @@ Everything below is the Lead's reading and not Drew's wording.
   fixed beforehand says nothing for Tram, and after the review so
   does the Lead. Row F18 is what is left of the Lead's disagreement.
   The finding says [what would make it a request](findings/005-arranged-pins.md#what-would-change-the-leads-mind).
-  The row has now been met in two trials, and the ledger's rule
-  leaves the call to the Lead. The Lead's call is that neither held
-  a builder up in work a user had asked for: in the first the
-  builder left the plain answer, and in the second the wrappers came
-  from a report the Lead wrote. Drew may call it the other way, and
-  the row is written so that it can be sent as it stands.
+  Two trials have now met a refusal with no page of the app's, and
+  the ledger's rule leaves the call to the Lead. Read strictly, the
+  same step has not held a builder up twice: the first trial's
+  refusal came before any action ran, and this trial's was inside an
+  action, where Tram documents a way. Read loosely it has: twice a
+  builder wanted the app's own page where Tram refuses, and the
+  second time two of them wrote about a hundred lines each to get
+  it. The Lead's call is the strict reading, because the want for
+  one place came from a sentence the Lead wrote after the result.
+  It is a close call. Drew may call it the other way, and the row
+  is written so that it can be sent as it stands.
 * **Was the Rails arm more than the question needed?** It cost two
   maintainers, an app built for the purpose and about fourteen
   minutes a run. It showed a request sent by hand meeting a
@@ -750,10 +798,10 @@ Everything below is the Lead's reading and not Drew's wording.
   that depends on it. And the Lead ruled that a faulty build which
   fails observation 10 still ran. Two reviewers ruled the other way
   and the finding follows them. Drew may read either more strictly
-  still. A third is in the working rules and not the plan: a saved
-  report that names the key of the tool's attribution line is left
-  as it came, as reports already on `main` are, where the rule's
-  words allow that only in a commit message.
+  still. A third looser reading, of the working rule on product
+  names in a saved report, was given up when a check showed its
+  reason false: words in square brackets now stand for the name in
+  the two saved files that held it.
 * **A branch the Lead cannot delete.** The remote still has
   `trial/invite-plan`, behind `main` and holding nothing else. The
   Lead's session is refused the deletion.
