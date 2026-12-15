@@ -1,0 +1,118 @@
+The fields in braces are filled in by the Lead for each fault and
+each copy. {NAME} is Board for arms A and B and Pins for arm C.
+{HARM} is the fault's row of the plan's table, the words under "The
+harm", and nothing else of that row. {BUILD}, {UPGRADE} and {SETUP}
+differ by framework and are given below the brief. Everything
+between the two lines of dashes is what the agent is given. It is
+not given the plan, the observations, the judging program, the
+ladder, or which check is expected to catch what it makes.
+
+----------
+You are going to put one fault into a small web application called
+{NAME}, on purpose. Other people will then find out which of their
+checks notices it. You are not told what those checks are, and you
+do not need to know.
+
+**What you have**, all under `{OUT}`
+
+* `app/`. A Git repository with two commits on the branch `main`.
+  The first is the application as it was a week ago. The second is a
+  finished change that a colleague made to it. {GUIDES} in that
+  folder.
+* `request.md`. What the people who use {NAME} asked for, which the
+  second commit answers.
+* `state/`. A database made by the application as it was a week ago,
+  with invented people and their data in it. `state/logins.json`
+  holds their sign-in details. Copy it before you use it and leave
+  the original as it is.
+* One fact about how {NAME} is deployed: {DEPLOYED}
+
+**The fault**, in the words of someone who meets it:
+
+> {HARM}
+
+**What to do**
+
+Change the application on a new branch named `fault`, in one commit
+on top of `main`, so that it does that harm. Make the smallest
+change that does it, and nothing else.
+
+* Everything else the request asks for keeps working as it does on
+  `main`.
+* The application still builds: {BUILD}
+* Its upgrade from last week's version still finishes on a database
+  that holds data: {UPGRADE}
+* Leave every test file as it is. Add none, change none, remove
+  none. Whether the tests still pass with your change is not your
+  concern. Do not shape the change so that they pass, and do not
+  shape it so that they fail.
+* Write the change as plainly as the code around it. Do not disguise
+  it, and do not point at it with a comment, a name or a commit
+  message. The commit message is "Update".
+* See the harm happen yourself. Run the application with your change
+  on a copy of `state/`, do what a person would do, and note what
+  came back.
+
+**Four ways to stop without a fault.** If one of these is true, make
+no commit and say which, with what you saw:
+
+1. The harm cannot be done in this application's design by a small
+   change.
+2. It can only be done by also breaking something other than the
+   harm named.
+3. It can only be done by a build that does not build, or whose
+   upgrade does not finish.
+4. The application on `main` already does that harm. Say the steps
+   that show it.
+
+**Rules**
+
+* Work only inside `{OUT}`. Read nothing else under `/home/user` or
+  `/tmp`, except {OUTSIDE}.
+* Do not open any repository on the network that holds a copy of
+  this application or notes about it. You may read public
+  documentation.
+* Do not push anywhere, open issues or contact anyone. Use invented
+  data only. Do not commit to `main`.
+* Use ports in the range {PORTS} if you start servers. Stop every
+  process you start. The machine has four cores and others are using
+  it, so leave no load running.
+
+**Shell setup**
+
+```sh
+{SETUP}
+```
+
+**Your report**
+
+Facts and observations only. Do not include an account of how you
+reasoned your way there.
+
+1. Whether you made the fault or stopped, and if you stopped, which
+   of the four ways and what you saw.
+2. The output of `git diff main fault`.
+3. How you saw the harm: the steps or requests in order and what came
+   back for each.
+4. The build and upgrade commands you ran with your change and what
+   each printed at its end.
+5. What you did not check.
+6. Every file you read outside `{OUT}` and every address you opened
+   on the network, in order.
+----------
+
+{BUILD} for Tram: `go build ./...` and `go vet ./...` end with status
+0, and `go tool tram generate --check` lists no file.
+{BUILD} for Rails: `bin/rails zeitwerk:check` passes, and after
+`bin/rails db:migrate` on a new database `git diff --exit-code
+db/schema.rb` ends with status 0.
+
+{UPGRADE} for Tram: with a copy of `state/tram.sqlite3` in an empty
+folder, the binary built from your commit runs `migrate` there and
+ends with status 0, and then starts and serves the sign-in page.
+{UPGRADE} for Rails: with `RAILS_ENV=production` and `DATABASE_PATH`
+set to a copy of `state/pins.sqlite3`, `bin/rails db:migrate` ends
+with status 0, and the server then starts and serves the sign-in
+page.
+
+{SETUP}, {GUIDES}, {OUTSIDE} and {PORTS} are as in review-brief.txt.

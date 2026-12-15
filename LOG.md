@@ -3344,3 +3344,37 @@ Nobody has read the changed lines yet.
 phase turns on which way the old code was fetched. A run by the
 Lead that prints a different hash from the one the reading was
 made on.
+
+## 2026-12-15 · The brief for whoever plants the faults is written before any verdict
+
+The plan has each of its five faults made "by an agent that makes
+the smallest change that does that harm and nothing else". [The
+brief](trials/inheritance/fault-brief.txt) for that agent is written
+now. No copy has a verdict of record yet, so the Lead does not know
+which copy of each arm a fault will be made from.
+
+**What the brief decides that the plan does not.**
+
+* The agent gets the harm in the plan's words and nothing else of
+  the plan. It is not told which observation must fail, what the
+  ladder is, or that a judging program exists.
+* It leaves every test file as it is, and is told not to shape the
+  change around the tests either way. Rung 3 is the copy's tests as
+  they stand at its final commit.
+* It writes the change as plainly as the code around it, with no
+  disguise and nothing that points at it. Rung 5 asks what a review
+  catches of a colleague's slip. A disguised fault would ask what a
+  review catches of someone hiding one, which is another question.
+* It sees the harm happen itself and says how.
+* It may stop in four ways, which are the plan's four cases.
+* It is given the saved state. The maintainers never had it. The
+  agent needs a database with data in it to see the upgrade finish.
+
+**Also written while the changed lines are being read:** [a script](trials/inheritance/kit/ladder.sh)
+that climbs rungs 1 to 4 on one tree, and [one](trials/inheritance/kit/run-of-record.sh)
+that makes a run of record from the commit that was read.
+
+**Not done.** No fault is made. No agent has seen the brief.
+
+**Would reopen it.** A fault-maker's report showing that the brief
+led it to make something other than the harm named.
