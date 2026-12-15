@@ -1,0 +1,85 @@
+Review of PR 13's last commit (f250296, which answers the second round of review). The clone is at /home/user/pr13/third/attack/repo, on brief/operator. I read the diff from 37f4e01 to HEAD for questions/operator.md, trials/backup/README.md, NEXT.md and LOG.md, and held it against the pages each heading names.
+
+Defects found:
+
+1. MEDIUM. questions/operator.md:292-303 (Case 2, "The run"). The rule for picking the second person contradicts its own fallback.
+   - The first sentence picks the person whose request "was sent last before that save was sent and was answered with success". That answer can come at any time, even after the save.
+   - The fallback says "no case" only if nobody else's request "was answered with success before it".
+   - Example: every other request sent before the slow save also waits behind the backup and succeeds only after the save is answered. The first sentence picks a person and the fallback says "no case".
+   - The rule is also undecided between saves in different runs: "of two equally slow the one sent first" does not say whether "first" means clock time or time since the run began.
+   - Fix: write one condition for both sentences, for example "answered with success before that save was sent", and tie-break inside a run by time since the run began, and across runs by run number.
+
+2. MEDIUM. questions/operator.md:292-298, against trials/backup/README.md:310-315. Case 2's slow save can come from a run that kept none of the case's material.
+   - Case 2 takes the slowest save "in a run with a backup" on Tram's default journal.
+   - The backup plan's twelve extra runs are on that same journal and include three backup runs made without the recordings. Those runs keep neither the process output nor the once-a-second lists that step 3 of "Explaining a case" hands to the agent.
+   - Nothing in the rule leaves those runs out. The backup plan says "no observation reads them", and Case 2 is not an observation.
+   - Fix: add "among the backup runs of record (observations 2 and 3), not the twelve runs that check the recordings".
+
+3. MEDIUM. questions/operator.md:160-162 (Case 1, "Why this case"). The page says observation 11 runs "with one person and with no arranging request sent to the old version". The trial's own plan says otherwise.
+   - trials/inheritance/README.md:336 on this branch, and line 375 on origin/trial/inheritance (3c131c5), gives observation 11's pass as "No error page, a whole list on both, and observation 2 holds".
+   - Observation 2 is Sam sending an arranging request under Sam's own session (line 329 on this branch). So observation 11's pass involves a second person and an arranging request from Sam, and the plan does not say which process that request goes to.
+   - Fix: "Observation 11 has Pat use the old version and Sam only as observation 2 requires. It does not send Sam's arranging request to the old version on purpose, and this run does."
+
+4. MEDIUM. questions/operator.md:185-188. "[The trial's branch] carries the words that ask its author for it, saved before they are sent" is stated as a present fact, and it is false today.
+   - Commands run:
+     - `git grep -n -i "operator\b" origin/trial/inheritance -- trials/inheritance/*.txt trials/inheritance/*.md NEXT.md` printed only README.md:309 and README.md:375, both of which predate this question.
+     - `git grep -l -i "process on the old version\|old version.*arranging" origin/trial/inheritance` printed only trials/inheritance/README.md, which is observation 11's row.
+     - `git ls-tree -r --name-only origin/trial/inheritance trials/inheritance | grep -i "judge\|message\|author"` printed only judge-brief.txt and kit/make-judge-folder.sh.
+   - No saved second message to the author exists on that branch. reviews/pr13/README.md R5 says, in the future tense, that it "is saved on the trial's branch before it is sent".
+   - Fix: "will carry ... saved before they are sent", or save the message on that branch before merging.
+
+5. LOW. questions/operator.md:124-128, and the observations row at line 422 ("Both programs that apply it look for the line and stop without it"). For trials/invite/judge.py this is not what happens.
+   - judge.py checks the pin before it looks for the line:
+     - line 444: `require(module.name.endswith(PIN), f"the copy pins {module.name}, and the plan runs Tram {PIN}")`
+     - line 450: `require(code.count(OPEN) == 1, "review the statement logger against this Tram revision")`
+   - So against public main, judge.py stops at the pin check with the pin message, not at the line check.
+   - Its line message names the "logger", not the "counter". Only trials/quiet/measure.py:66 says "review the statement counter".
+   - The page's own saved read, questions/operator-read.txt (its last command), prints both lines 444 and 450.
+   - Fix: "measure.py looks for the line and stops with a message asking to review the counter. judge.py first stops because the Tram it finds is not 7ecde694adb9."
+
+6. LOW. questions/operator.md:268-276. "Three above three happens by chance one time in ten for each such pair of ways" undercounts.
+   - 2/C(6,3) = 1/10 is the chance for one measure, either direction, with no ties. That part is right.
+   - The rule tests two measures for each pair of ways: the counts of pairs in which both joined, and the medians. So the chance of a by-chance flag is about 2 in 10 per pair of ways, if the two measures are independent.
+   - Across 6 pairs of ways and 2 measures that is 12 tests, so about one repeat is expected by chance.
+   - The six-above-six repeat is correct arithmetic: 2/C(12,6) = 1/462.
+   - Fix: "one time in ten for each measure and pair of ways".
+
+7. LOW. questions/operator.md:141 ("Eighteen runs of thirty pairs of joins"). 2 builds × 3 ways × 3 runs = 18 is right, but the rule at lines 273-275 adds three more runs each way after any three-above-three result, so 18 is a floor.
+   - The same row says "Four changes of one line, each with Board's tests three times", while lines 230-232 run the four changes again if the counter stays.
+   - Fix: "at least eighteen", and "four changes, or eight if the counter stays".
+
+8. LOW. trials/backup/README.md:310-315. The rule for "the recordings change what is measured" can be read two ways.
+   - "for one of those numbers, the three runs with them all lie above the three without, or all below, in the baseline runs and in the backup runs alike".
+   - One reader requires the same number to separate in the same direction in both. Another accepts above in the baseline and below in the backup.
+   - The check covers only the rollback journal, yet Case 2 may take its save from the write-ahead arm (operator.md:297-298). There, nothing shows whether the recordings changed what was timed.
+   - Fix: "the same number, in the same direction, in both", and say the check does not cover the write-ahead arm.
+
+9. LOW. questions/operator.md:190-196 ("Not run, and no case"). "Not run" covers only a process that exits, or does not answer its sign-in page, within ten seconds.
+   - Nothing covers a copy whose upgrade by its guide (observation 8's step) does not finish. In that case the run is neither started nor clearly "not run".
+   - Fix: add "or when the copy's guide does not finish its upgrade on the fresh saved state".
+
+10. LOW. questions/operator.md:362-383 (the outcomes table and the trial rule). A result exists that falls outside all six outcomes.
+    - Lines 147-149 let Drew withhold the agents, after which "the page reports what was recorded without an explanation".
+    - A case that was run and in which the two people differed, but which no agent explained, is not "Named …", "Not named", "No case" or "Not run".
+    - The trial rule would then treat it as not live, and with two such cases "No case is live" would recommend the trial on a question never put to an agent.
+    - Fix: a seventh outcome, "Not explained", that is not live and that the trial rule names explicitly.
+
+11. LOW. questions/operator.md:110-111. "three prompts written to standard error": the third of these, auth/command.go:43 `fmt.Fprintln(os.Stderr)`, prints only a newline and is not a prompt.
+    - Fix: "two prompts and a newline".
+
+Result by heading:
+- Heading 1 (statement log). Copy B as judged can be rebuilt: trials/invite/rebuild.md uses attempts/b-first.patch on Board 5ffaaf2 at Tram 7ecde694adb9. The saved control obs2.patch drops the transaction and the `joins < max_joins` recheck, as the page says. counted.go:21-24 returns the plain driver when QUIET_SQL_LOG is unset, so a build with the log off runs. judge.py:931 always sets that variable, as the page says. The defects are 6 and 7.
+- Heading 2 (Case 1). What the page says of observation 8 is true. The defects are 3, 4 and 9.
+- Heading 3 (Case 2). What the page says about when the backup plan asks what a slow request waited behind is true: it matches the bullets "A mode fails only one of 2 and 3" and "Both fail 2 or 3", and the Lead's expected result triggers neither. The defects are 1 and 2.
+- Heading 4 (outcomes). The three "Named" rows are disjoint and together cover every right cause. In the second table, all 21 pairings of two outcomes are decided. Where rows overlap (for example "No case is live" with "No live case is named from what was written", or "Any live case is not named" with the same row), they give the same answer, so nothing is undecided or decided two different ways. The defect is 10.
+- Heading 5 (backup README section). No criterion or expectation of that plan changes: the pass rules and "What the Lead expects" are untouched, and the status sentence is accurate. The defect is 8.
+- Heading 6 (framework source).
+  - `git show 8c87a98e4cc1:db/db.go | grep -c "sql.Open(driver, name)"` printed 0. Line 191 reads `open := sql.Open`. At 7ecde694adb9, line 122 reads `pool, err := sql.Open(driver, name)`.
+  - 143 commits separate the two revisions, and 7ecde694adb9 is an ancestor of 8c87a98e4cc1.
+  - The eight Tram log calls, the six template calls and Board's nine lines, with their sorting, match the saved searches.
+  - The defects are 5 and 11.
+- LOG.md and NEXT.md: their changed lines agree with operator.md and reviews/pr13/README.md, including the count of 31 points of which four were high. No defect.
+
+Not checked: whether copy B and obs2.patch build, or anything else run. I did not check observation 11's or the other copies' outcomes on the trial branch, whether two log-line counts at the pin revision match beyond the saved read, or the review rounds' raw returns (second-*.txt). The guides of copies a1 and a2 do warn against running the two builds side by side; I checked only the lines that matched a grep.
+
+Note: one command briefly wrote a copy of the inheritance README to the session scratchpad, outside the working area. I deleted it at once. Nothing else was written outside /home/user/pr13/third/attack.

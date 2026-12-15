@@ -1,0 +1,84 @@
+Third look at brief/operator, HEAD f250296. My clone is /home/user/pr13/third/answers/repo.
+
+Saved read: inside /home/user/tramhq/tram (origin/main 8c87a98e…) I ran `sh …/repo/questions/operator-read.sh /home/user/pr13/third/answers/repo > /home/user/pr13/third/answers/read-mine.txt`. It exited 0 with nothing on stderr and wrote 221 lines. `diff` against questions/operator-read.txt printed nothing.
+
+Links: I checked relative links and anchors with /home/user/pr13/third/answers/tools/links.py over questions/operator.md, reviews/pr13/README.md, trials/backup/README.md, NEXT.md and LOG.md. None is missing and no anchor fails. The only external link in the changed text that I did not open is LOG.md:2178 https://github.com/tramhq/test-track/pull/9.
+
+Raw returns: second-answers.txt and second-fresh.txt both read as raw returns. Each has its own clone path and the commands it ran with their output. Their line numbers match 37f4e01: second-answers:90 cites operator.md:303, and `git show 37f4e01:questions/operator.md | sed -n 303p` is the "Framework, once the pin moves" row. Its citation of README:64 is the old F37 row. Each ends with "Not checked" lines.
+
+Numbers:
+- second-fresh severities, counted with grep: 4 HIGH, 12 MEDIUM, 2 LOW, 2 NOTE, 20 points. They match.
+- The checker's list has 11 items. LOG's "thirty-one points, four marked high" is 11 + 20, so it matches.
+- plan.txt: 3/8/7/3 matches.
+- "64 tool calls in 285 seconds" could not be checked. No file holds it, and second-workflow.txt has no counts.
+- 203 matches second-answers:3. 221 matches my run.
+
+Rows:
+- A1: HOLDS. README:67 is one row for both. facts.txt:68 is "TRUE as of now, NOT CHECKED at merge time". facts.txt:75 holds the three not-checked parts. LOG.md entry: "This account is the Lead's, and a comment … written at the time says the same." I did not check "eight seconds" (GitHub).
+- A2: PARTLY. README:19 "4 parts not checked" holds. README:57-58 "Of the other 40 it marked 39 true and one, F35" is now false. The table at README:62-68 lists 8 statements (F14, F18, F21, F23, F26, F37, F38, F42). `grep -nE "^[0-9]+\. " facts.txt` shows 47 statements, so 39 are left: 38 TRUE and F35.
+- A3: PARTLY.
+  - The page is fixed: operator.md:104 says "for every request", and :110-111 counts the three prompts.
+  - The P15 row at README:46 still says "None is written for a request that succeeds". R11 showed that false. The row's restated counts also leave out the three prompts.
+- A4: HOLDS. operator.md:114-116 matches operator-read.txt:173-181 (5 relay lines, 3 log.Fatal, 1 demo Printf).
+- A5: PARTLY.
+  - README:48 now matches the bullets at operator.md:83-97.
+  - operator.md:213 says "Tram's own test across two routers is read and saved". The saved read holds only REFERENCE.md:1646-1656 (operator-read.txt:73-80) and three lines of service_test.go's liveBlog (:82-85). It does not hold blog/testdata/pressure/readers_test.go, which is the point second-answers:50 made.
+- A6: HOLDS. operator.md:420, Kind column: "Written to find out: a new test that calls Tram's `apptest.NewWithSQLCounts`".
+- A7: HOLDS. Case 1 names the first decision at operator.md:164-165, case 2 the second at :289-290, and the outcomes have a "What it moves" column at :362-369.
+- A8: HOLDS. operator.md:373 "however many there are". The table at :378-383 is phrased over live cases, and no "three" or "Both" remains.
+- A9: NOT CHECKED. The pull request description is on GitHub. My hosted-mode run, `GITHUB_ACTIONS=true python3 bin/check-handoff`, printed "PASS 51 pages, 65 cited commits in history, 38 registered outside revisions, Tram pin 7ecde694adb9, 202 commits read …" and exited 0.
+- A10: HOLDS. README:5-7, and the section at :77-133 holds the reading.
+- A11: HOLDS through R8 (see R8).
+- R1: PARTLY.
+  - The pin is at operator.md:243-245, the subject at :246-254, the program at :259-263, client-side reading at :264-267, and "differ" with odds at :268-276.
+  - 1/10 is right: 2/C(6,3). The repeat is 2/C(12,6).
+  - controls/b/obs2.patch exists. counted.go:3 and :21 confirm the log can be turned off with QUIET_SQL_LOG.
+  - New false clause at :262: "it always builds with the log". trials/invite/judge.py:507 builds `scratch_tram(..., logger=False, setting=False)` for its unsetting control.
+- R2: HOLDS. operator.md:316-327 and :340-344. LOG ("puts its SHA-256 in this log … pushed once the reader has returned") and NEXT.md agree.
+- R3: HOLDS. operator.md:194-196.
+- R4: HOLDS.
+  - Expectation and "what is left": operator.md:198-203. The guide rule: :47-50. The attempt: :167, which agrees with trial/inheritance README:327. The state: :168-169, which agrees with obs 8 at :372. "Cannot be started": :190-193.
+- R5: PARTLY.
+  - Holds: trials/inheritance/kit/make-judge-folder.sh:26-27 at 3c131c5 removes questions and reviews. Obs 11 (trial README:375) has only Pat and arranges through the new process. origin/trial/inheritance has no questions/ folder.
+  - Does not hold: operator.md:185-188 says "The trial's branch carries the words that ask its author for it, saved before they are sent". No branch carries them. `git grep -i "Pat and Sam\|operator question\|questions/operator"` over all remote branches' trials/ finds only brief/operator:trials/backup/README.md. judge-brief.txt's stage-2 list does not name the run.
+- R6: HOLDS. backup README:310-322: twelve runs, both run kinds must agree, and "one time in ten" for one alone (2/20).
+- R7: HOLDS. backup README:19-22 (status line) and :291-305 (observations 1-6, the five kill runs, not 7, and times taken with the recordings running).
+- R8: PARTLY.
+  - Order, ties and no-answer are fixed at operator.md:295-301.
+  - The fallback at :301-303, "If nobody else's request … was answered with success before it", uses a different test from the pick at :300-301, which takes the request sent last before the save was sent that was then answered with success. A request sent before the save and answered after it passes the pick but not the fallback.
+- R9: HOLDS. operator.md:285-288 matches backup README:239-257.
+- R10: HOLDS. operator.md:330-337 matches backup README:124-130, which says the job logs when it begins and when it ends.
+- R11: PARTLY.
+  - :104 and :117-120 are fixed.
+  - The list of lines that "can stand beside an answer of success" leaves out Tram's auth/reset.go:87. `git show 8c87a98e4cc1:auth/reset.go | sed -n 85,89p` shows `log.Print("auth: could not queue password reset")` followed by `return nil`.
+- R12: HOLDS. operator.md:216-232 and :213.
+- R13: HOLDS. operator.md:216. board/apptest/auth_test.go exists.
+- R14: HOLDS. operator.md:356-369.
+- R15: HOLDS. operator.md:373-383. Each set of outcomes is decided once: overlapping rows give the same result.
+- R16: HOLDS. operator.md:362-369, 164-165 and 289-290.
+- R17: HOLDS. operator.md:132-149 and :400-404.
+- R18: PARTLY.
+  - Shell, Git and /proc are at operator.md:34. The guide, the job and rebuilding are at :35.
+  - R18(a) is still open. `go build` of the old version during the diagnosis is "Go's standard tools" and a typed line (:34, :38-41), "Building … one of the app's own versions again" (:35), and "program built during the diagnosis" (:36). The page sets no precedence among the three.
+- R19: HOLDS (nothing to do).
+- R20: HOLDS. operator.md:151 links AGENTS.md#who-decides-what, which resolves and defines the second kind at AGENTS.md:144.
+
+False or newly broken:
+1. reviews/pr13/README.md:57-58 is now wrong, because the A1 fix moved F38 into the table.
+   - Correction: "Of the other 39 it marked 38 true and one, F35, not a statement of this change."
+2. reviews/pr13/README.md:46 (P15 row) still says "None is written for a request that succeeds", and its counts leave out the three prompts.
+   - Correction: "No line is written for every request" and "three prompts to standard error".
+3. questions/operator.md:213 "read and saved" overstates what is saved: the test file itself is not.
+   - Correction: "Tram's own test across two routers is described in its guide and its helper is saved; the test file is read, not saved". Or add readers_test.go lines to operator-read.sh.
+4. questions/operator.md:185-188 states as present something not on any branch. The same promise appears in README R5 and P5.
+   - Correction: "The words that ask its author for it are saved on the trial's branch before they are sent."
+5. questions/operator.md:262 "it always builds with the log" is false (judge.py:507).
+   - Correction: "its runs of record build with the log".
+6. questions/operator.md:117-120 leaves out auth/reset.go:87.
+   - Correction: add "and Tram's line for a password reset that could not be queued".
+7. questions/operator.md:34-36 still places a build of the old version made during the diagnosis in all three kinds.
+   - Correction: add to :36 "except building or running one of the app's own versions, which is the second kind".
+8. questions/operator.md:301-303 fallback wording differs from the pick.
+   - Correction: "If no such request exists, the outcome is 'no case'."
+
+Not checked: the pull request description (A9) and everything else on GitHub (the PR 9 comment and its timing, the external link); the 64 tool calls and 285 seconds; whether the saved reports match the agents' actual returns; check-handoff outside hosted mode; the full inheritance, invite and backup plans beyond the lines cited; whether Tram's reset handler renders a success page (traced only to `return nil`).
