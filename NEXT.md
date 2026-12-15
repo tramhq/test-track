@@ -268,7 +268,9 @@ send the author what stands as a fifth message with the reload
 count, and have any line changed after that read too. Then come the
 control and the Lead's own judged runs of the first attempts on a
 quiet machine, each made by a program whose printed hash is the one
-that was read. **Two readings of the six
+that was read. [A script](trials/inheritance/kit/run-of-record.sh)
+makes one such run from a commit and refuses a machine that is not
+quiet. **Two readings of the six
 copies are done before any verdict**, and [one page](trials/inheritance/part-2/README.md)
 holds both. Two readers and a matcher for each arm counted what each
 maintainer used, adapted, bypassed and disabled and what the next
