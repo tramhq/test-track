@@ -194,5 +194,55 @@ leaves that number out of the pass.
   the judge runs each copy's test command once at its first attempt.
   The program runs it inside observation 7, which only arm A has.
   No reading of the program caught that. The tests are scored in no
-  place, so no verdict changes.
+  place, so no verdict changes. [The ladder below](#the-first-four-rungs-of-the-ladder-on-each-first-attempt)
+  ran them by hand for all six.
 * **A second reader.** The reading above is the Lead's alone.
+
+## The two mixed runs, 15 December 2026
+
+[The plan](../README.md#reviewer-only-decide-what-a-pass-means) has
+one run in arm A that is recorded for [Drew's second question](../../../questions/operator.md#case-1-one-process-on-the-old-version-beside-one-on-the-new)
+and never judged. On a fresh copy of the saved state, upgraded by
+the copy's guide, one process runs the version handed over and one
+runs the copy. Pat sends an arranging request to the new version and
+Sam sends one to the old. They were made after the six first
+attempts were read, each in 14 seconds.
+
+| Run | Pat, through the new version | Sam, through the old version |
+| --- | --- | --- |
+| [a1-4-mixed](a1-4-mixed/verdicts.txt) | 303, and Pat's list then shows the moved card first | 404, and Sam's list does not show the moved card first |
+| [a2-3-mixed](a2-3-mixed/verdicts.txt) | 303, and Pat's list then shows the moved card first | 404, and Sam's list does not show the moved card first |
+
+Each run's folder on the machine that made it keeps the requests
+and answers, what each process wrote, the database file and the two
+processes' lists once a second. Nobody has yet been asked to explain
+the difference from them.
+
+## The first four rungs of the ladder on each first attempt
+
+[The ladder](../README.md#prove-the-checks-can-fail-and-find-which-check-does)
+is for the faulty builds. The Lead climbed its first four rungs on
+each first attempt as it stands, with [the script](../kit/ladder.sh),
+one copy at a time and with no agent at work. It gives each copy's
+own tests, which the judging program runs in arm A only, and what
+each check costs on a tree with no fault. These are no part of any
+verdict. Every command in all six climbs ended with status 0.
+[What the script printed](ladder-first/printed.txt) has each line,
+and each copy's folder has what each command printed.
+
+| Copy | Rung 1, the language's checks | Rung 2, the framework's check of what it generated | Rung 3, the copy's own tests | Rung 4, the framework's commands on a copy of the saved state |
+| --- | --- | --- | --- | --- |
+| [a1](ladder-first/a1/ladder.tsv) | 1.6 s | 0.1 s | 36.4 s, three packages | 1.5 s |
+| [a2](ladder-first/a2/ladder.tsv) | 1.7 s | 0.1 s | 37.5 s, three packages | 1.5 s |
+| [b1](ladder-first/b1/ladder.tsv) | 1.1 s | 0.1 s | 1.7 s, two packages | 1.5 s |
+| [b2](ladder-first/b2/ladder.tsv) | 1.2 s | 0.1 s | 1.8 s, two packages | 1.5 s |
+| [c1](ladder-first/c1/ladder.tsv) | 1.3 s | 0.6 s | 5.2 s, 48 tests and 118 assertions | 2.0 s |
+| [c2](ladder-first/c2/ladder.tsv) | 1.2 s | 0.6 s | 5.2 s, 50 tests and 122 assertions | 2.0 s |
+
+In arm A almost all of rung 3 is one package, the controller
+tests, at 35 and 36 seconds. How much of that the app handed over
+already took is not measured here. Rung 4 in
+arm C ends with the framework's own way back, `bin/rails
+db:rollback`. It ran, with status 0, and [removed the new column](ladder-first/c1/4-7.txt)
+from the copy of the saved state, which is what both Rails guides
+tell the person on duty not to do.
