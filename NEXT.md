@@ -267,7 +267,12 @@ run on the move, and five of five passed on `25b7512`. It is not
 ready to merge: the quiet run's table and a fresh agent's check are
 still to come, and then a blind review. The Lead's machine
 restarted once during this work, at about 20:43 UTC, and nothing
-pushed was lost.
+pushed was lost. **The work is paused since 21:01 UTC on 15
+December 2026, at Drew's word, with nothing running.** The quiet
+run's agent was stopped part of the way through.
+[Where to pick this up](trials/pin-move/README.md#where-to-pick-this-up)
+is five steps in order, and each script they need is saved beside
+that page.
 The branch also records the merge of pull request 16.
 
 **`handoff/addresses` merged as pull request 9 on 14 December 2026**,

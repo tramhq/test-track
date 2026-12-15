@@ -563,7 +563,7 @@ brief keeps the order.
 | Work | Where its record goes |
 | --- | --- |
 | The inheritance trial | That trial's own observations, in a part marked as outside its criteria |
-| The pin move | The record that move writes of what was run on the new pin. The last move kept its in [the quiet trial's observations](../trials/quiet/observations.md#board-on-the-new-pin). |
+| The pin move | [The page that move keeps](../trials/pin-move/README.md) of what was run at the old pin and on the new. The last move kept its record in [the quiet trial's observations](../trials/quiet/observations.md#board-on-the-new-pin). |
 | The backup trial | `observations.md` in [its folder](../trials/backup/README.md), in a part marked as outside its criteria |
 
 Each also gets one row in the table below, with a link.

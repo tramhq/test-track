@@ -6006,3 +6006,46 @@ verdict is used.
 file. Its patch goes on the branch as one commit. Then the log on
 both shapes of `db.Open`, the quiet table on the new pin, and the
 fresh agent's check of all three.
+
+## 2026-12-15 · The pin move pauses at Drew's word, with the move and the log on the branch and the hosted checks passed
+
+**Decided.** Stop the agents and leave the branch so that anyone
+can go on from the repository alone. Drew asked for a pause at
+about 21:00 UTC.
+
+**What stands.** Board's pin is `3ba53b01d12b` on the branch
+`pin/public-tram`, in one commit, `ae5edaa`, that changed no
+hand-written file. The statement log is written again for both
+shapes of Tram's `db.Open` at `25b7512`. The five hosted checks
+passed on that commit, read at 20:50 UTC, and two of them run
+Board's tests, both browser programs and the whole quiet
+measurement at the new pin on a machine that is not the Lead's.
+[Pull request 17](https://github.com/tramhq/test-track/pull/17) is
+open and says it is not ready to merge.
+
+**What was cut short.** The quiet run on the Lead's machine, twice:
+by a restart of the machine at about 20:43, and by this pause at
+21:01. The second start had finished one whole run, which is kept
+as it printed and is not a run of record. The fourth agent, the
+check of the move, the log and the table, never started.
+
+**Why stop the agent and not let it finish.** It needed half an
+hour more and the check after it a quarter. Nothing it had done is
+lost that a later start does not make again, and a run left going
+through a pause would have brought the Lead back to work in the
+middle of it.
+
+**Rejected.** Merging pull request 17 on the hosted checks alone.
+They show the move works. The working rules ask for a blind review
+with every point answered, and the move's own page asks for a
+second agent's check, and neither has happened.
+
+**Not shown.** The quiet table on the new pin in three runs beside
+the earlier pins. Any of things 2 to 8. The three counters. That
+Tram offers no way to see a running app's statements, which one
+reader said and nobody has tried to show wrong.
+
+**Would reopen it.** Nothing here is a verdict.
+
+**Next.** [Where to pick this up](trials/pin-move/README.md#where-to-pick-this-up),
+five steps in order.

@@ -483,10 +483,52 @@ set the third agent's folder aside as
 `/home/user/pinmove/s1/quiet-interrupted` and started the session
 again at 20:48 from the same script, which takes the first two
 agents' returns as they were and starts the third from nothing. So
-the table of the quiet run will come from a second start, and what
+the table of the quiet run will come from a later start, and what
 the first start finished, the two shapes of `crossed_test.go` twice
 and four runs of aimed saves, is on that machine only and is not a
 run of record.
+
+**The Lead stopped the session at 21:01 UTC, at Drew's word, for a
+pause.** The third agent was in the second of its three whole runs
+and had reported nothing. No program of it was left running. What
+it had finished is [kept as it printed](quiet-new-pin/stopped-run):
+`crossed_test.go` twice, both passing, four runs of sockets cut
+short, and one whole run of the measuring program on Board at the
+new pin with the new log. Read by the Lead from that one file: it
+closed `Inside every budget run`, with 1 list read in a quiet
+minute, 8 with eight tabs, no statement with no tab, nine edits of
+nine shown within the budget with the slowest at 1.96 s, and nine
+of nine at 0.10 s for the fifth observation. **That is one run
+with no agent's report, no comparison with the earlier pins and no
+check. It is not the table thing 1 asks for.**
+
+### Where to pick this up
+
+In this order. Nothing here needs the Lead's machine but the first
+line.
+
+1. **The quiet table and its check.** [The script](reports/stage1-2-workflow.txt)
+   and [the values it was started with](reports/stage1-2-args.txt)
+   are saved. On the same machine, start it again and the first
+   two agents' returns are reused. On another, the note with the
+   values says what to change, which is two lines. The third agent
+   needs a quiet machine for about half an hour, and the fourth
+   about a quarter.
+2. **Write the table here**, under stage 3's thing 1, beside the
+   numbers of [the last move](../quiet/observations.md#board-on-the-new-pin),
+   held line by line against the agent's return. Answer each point
+   of the check with a fix or a reason.
+3. **The blind review of pull request 17.** [A draft of its script](reports/review-workflow-draft.txt)
+   is saved: three reviewers and one told to show them wrong. Its
+   second brief names sections that step 2 writes, so read it
+   against the page before starting it. Then post each return,
+   answer every point, read the hosted checks on the last commit,
+   and merge with the block in [the working rules](../../AGENTS.md#how-a-change-reaches-main).
+4. **Things 2 to 8 and stage 4**, on a branch of their own from
+   the new `main`, with [their script](reports/stage3-workflow.txt).
+5. **Stage 5** has no plan yet beyond [the two rows of the ledger](../../findings/upstream.md#read-in-trams-source-and-waiting-for-a-run).
+   Each asks for a maintainer, so write its plan here before one
+   is started.
 
 **Things 2 to 8 and stage 4 are not started.** How each is settled
 is written [above](#how-each-is-settled).
