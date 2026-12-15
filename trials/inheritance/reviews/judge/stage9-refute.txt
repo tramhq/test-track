@@ -1,0 +1,58 @@
+Clone: /home/user/inherit-judgecheck10/refute/repo at 8f564e1. Scratch file: /home/user/inherit-judgecheck10/refute/sim/o2.py, run with `python3 -I`.
+
+**1. The report's one defect (LOW, arm_a.py observation 11): STANDS, and LOW is the right grade.**
+- The code is as the report says:
+  - arm_a.py 634: `adapter.arrange(pat_new, order)`.
+  - 659–660: Sam is made and signs in after that.
+  - 665: `sam_before = sam_lists("before Sam's requests")`.
+  - 668–670: the others sign in and `others_before` is read, also after 634.
+  - 690: the "Sam's list as it was" part holds `sam_after[n]` against `sam_before[n]`.
+  - 704: `changed` holds `others_after` against `others_before`.
+- So a change that Pat's arranging makes to Sam's list or another person's list is never seen here.
+- The consequence follows. adapter_a1.py:61 and adapter_a2.py:62 set `MIXED_ALLOWED = False`. At arm_a.py 716–720, `if not allowed:` returns `RECORDED` before the `failures` check at 721. So observation 11 cannot get a wrong PASS or FAIL for a1 or a2.
+- This comes from before the change: arm_a.py is not in the diff.
+
+**2. Lines outside observation_2, and other runs**
+- `git diff --stat 27f59a6… 8f564e1… -- trials/inheritance/judge` printed only `trials/inheritance/judge/judge.py | 31 ++++++++++++++++++++++++-------`.
+- The diff has three hunks, at `@@ -2198,6 +2198,13`, `@@ -2205,12 +2212,17` and `@@ -2223,9 +2235,11`. All of them fall inside `observation_2`, which runs from judge.py 2183 to 2273; `observation_3` starts at 2275. No line outside it changed.
+- `grep -rn "observation_2\|o2_others\|o2_parts\|sam_first\|by_pat\|before Pat arranges" --include=*.py .`, leaving out judge.py lines 2100–2299, printed only:
+  - judge.py:1651, the `methods` dict;
+  - judge.py:1674 and 1676, the NOT RUN fill-in;
+  - judge.py:2502–2505, the summary reading `o2_parts` and `o2_others`.
+- How each kind of run reaches observation_2:
+  - `--mixed` returns from `run` at 1646–1649, before `methods` at 1651.
+  - `--control` sets `only = {1}` at 2451.
+  - Observation 11 is `arm_a.observation_11` (1661–1664) and calls nothing in observation_2.
+- No other `.py` file reads lists.jsonl or the reading labels. `grep -rn "lists.jsonl\|before Sam's requests\|Sam before"` found only judge.py:29 and 720 and arm_a.py's own labels.
+
+**3. Signing in and opening the list (a1 and c1)**
+- **a1:**
+  - `GET /pins` is wired at internal/router/router_gen.go:143 to `PersonalPinsController.Index` (personal_pins.go 68–70). That calls `listCards(ctx, true)` (cards.go 22–41), which calls `models.ListCards` (visible_cards.go 35–49). That is a SELECT only, ordered `p.place, p.id DESC` (line 33).
+  - Sign-in is sessions.go 23–39: `auth.SignIn`, then `signalPins(ctx, previous.ID)`. pin_signals.go 77–88 skips an empty account. Otherwise it writes a pin_signals row (upsert) and broadcasts, which only tells open tabs to check.
+  - The only pin writes in models are pin_places.go:81 and visible_cards.go:80/82 (`grep -i "INSERT\|UPDATE \|DELETE"`).
+  - sessions.go, cards.go and visible_cards.go are the same in copies and copies-first (`diff -q` printed nothing). visible_cards.go differs from handed/a.
+- **c1:**
+  - `PinsController#index` (pins_controller.rb 3–5) is `Current.user.visible_pins` (user.rb 20–22): a scoped read, ordered by `Pin::ARRANGED` (pin.rb 10).
+  - `SessionsController#create` runs `start_new_session_for` (authentication.rb 40–44), which creates one Session row and sets a cookie.
+  - The only before_action is `require_authentication` (authentication.rb 5), which is a read. `place_unplaced_pins!` (user.rb 69–71) is called only from `pin!`.
+  - `rate_limit to: 10, within: 3.minutes` is at sessions_controller.rb:3. Observation 2 still makes five sign-ins, as before, and `PACER.wait` (judge.py 390–409, called at 656) applies.
+  - The c1 files are the same in copies-first.
+- Signing in four more people (Sam and the three others) and reading their lists before Pat arranges writes only session and signal rows, never pins. No later reading in a1 or c1 can show something different because of it.
+- Not checked: a2, b1, b2 and c2 beyond what is above, and Tram's own `auth` package.
+
+**4. The changed lines run on made-up lists (/home/user/inherit-judgecheck10/refute/sim/o2.py, lines copied from judge.py 2219–2225, 2238–2242 and 2251–2256)**
+- **Build 1**, where Pat's arranging reorders Sam's and Lee's lists and Sam's requests change nothing:
+  - The note printed `...: Sam, Lee`.
+  - The Sam part fails with `Sam's list changed: ['s2','s1','s3'] against ['s1','s2','s3']; it changed after Pat's arranging and before any request of Sam's, to ['s2','s1','s3']`.
+  - The recorded line printed `lists that changed: Lee: ['l2','l1'] (changed after Pat's arranging and before any request of Sam's)`.
+- **Build 2**, where only Lee's list is reordered: the Sam part is empty (it passes), and only the note and the recorded line name Lee.
+- **Build 3**, where Pat's arranging reorders both and Sam's requests set them back: the Sam part passes, the recorded line says "as they were", and only the note names Sam and Lee.
+- **Build 4**, where only Sam's requests reorder: the part fails with no suffix and there is no note.
+- The report is right on all of these, for Sam and for Lee. Its claim "Pat's list passes because pat_set is read after arranging" matches judge.py 2210–2211 and 2243.
+
+**5. Things the report did not name**
+- No path to a wrong verdict at observation 2 turned up for a copy without a fault.
+- One labelling point, which changes no verdict: the window between `sam_first` and `sam_before` (judge.py 2203 to 2215) also holds the three others' sign-ins (2205–2207) and Pat's sign-in (2208). Likewise, `first[n]` for Lee is read before Ada's and Kim's sign-ins. A list change caused by any of those sign-ins would still be reported with the fixed sentence "changed after Pat's arranging and before any request of Sam's" (2223–2224, 2241, 2255). That wording names Pat's arranging as the cause when it may not be.
+- Not checked: anything that only an actual run would show. No server was started and judge.py was not run.
+
+Nothing found here needs saving to memory.

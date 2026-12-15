@@ -818,6 +818,50 @@ trusting it. The finding quotes the sentence with both grades and
 these answers: a guide can pass observation 10 and still make three
 readers of three stop at the same place.
 
+## The sixth reading: observation 2 reads the other lists before Pat arranges
+
+[The tenth message](../../judge-brief-10.txt) · [The author's report on it](../../reports/judge-stage9.txt) · [The reading](stage9-read.txt) · [The challenge](stage9-refute.txt) · [The script](stage9-workflow.txt) · [The log's entry with the reason and the rule](../../../../LOG.md)
+
+A faulty build that the plan says must fail observation 2 passed it
+in a run of record. The program took Sam's list "in the order it
+had" after Pat had arranged, and that build's fault is that Pat's
+arranging changes other people's lists. The author changed one
+function, 24 lines added and 7 removed, in commit `8f564e1`.
+
+Two AI coding agents of the second kind read it on 15 December
+2026, with `git diff` from commit `27f59a6`. The first held the
+change against items 56 to 58, the plan's row and the six adapters.
+The second was given its return and asked to show it wrong both
+ways. Each made its own clone, started no server, and ran the
+changed lines, copied out, on lists of its own making. The tool
+counted 58 tool calls and 303 seconds for the two.
+
+Both found three hunks, all inside `observation_2`, and no other
+file changed. Both searched for every other use of the function and
+of the values it sets: `--mixed` and `--control` do not reach it,
+and observation 11 has a copy of its own in another file. The
+reader read what signing in and opening the list do in all six
+copies, final and first attempt: neither writes a pin, and each
+copy's list ends its order on a key no two pins share, so two
+readings with nothing changed give one order. The challenger read
+the same for a1 and c1 and agrees. Both ran four made-up builds
+through the changed lines. One whose arranging changes Sam's list
+fails the part "Sam's list as it was" and says which step changed
+it. One whose arranging changes only another person's list fails no
+part and shows in the recorded line, which is what the plan's row
+gives.
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| K1 | Low, and from before this change. Observation 11 has its own copy of observation 2's four parts in `arm_a.py`, and it reads Sam's and the other people's lists after Pat has arranged, as observation 2 did | Stands, low. Both adapters of arm A say the mixed run is not allowed, so observation 11 returns "recorded" before its failures are read and can give neither copy a wrong verdict | Known, not corrected. The author's report names it too. The tenth message forbade any other change. [The record's page](../../record/README.md#recorded-and-not-judged) says that observation 11's words "observation 2 … holds" were held against readings taken after Pat's arranging |
+| K2 | Not named | A labelling point that changes no verdict. Between the first reading of Sam's list and the next, the three others and Pat also sign in. A list changed by one of those sign-ins would be printed as changed "after Pat's arranging" | Stands. Such a build would still deserve the failure, since Sam's list changed with no request of Sam's. Where the sentence appears in a run of record the Lead reads the run's own file of lists to see which step it was |
+| K3 | Not checked: what the author's own report says for item 58, which the reader was not shown | Not checked: sign-in and the list's code in a2, b1, b2 and c2 beyond the reader's account, Tram's own sign-in package, and anything only a run would show | The author's report says what the two readers found for item 58. The reader read all six copies. The runs of record are the run |
+
+No point of either reading is one by which a copy gets a verdict it
+does not deserve at observation 2. No line goes back to the author.
+Observation 2 is made again with this program on every copy already
+judged, by the rule the log wrote down before the author was asked.
+
 ## What nobody has checked
 
 * No reader ran anything. Each point is a reading, and so is each
@@ -837,6 +881,9 @@ readers of three stop at the same place.
   and nobody but the author has run them. What a challenger said
   needs a run to tell: whether b1's rows after its restore still
   read Pat's lists as Pat.
+* Observation 11's own copy of observation 2's parts still reads
+  its baseline after Pat has arranged ([K1](#the-sixth-reading-observation-2-reads-the-other-lists-before-pat-arranges)).
+  It is recorded and not judged in both copies of arm A.
 * What the fourth reading's readers said needs a run to tell: when
   the browser's tool reports each answer, whether a stopped Puma
   leaves a write-ahead file behind, what Tram and Rails do on

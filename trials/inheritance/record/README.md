@@ -197,6 +197,14 @@ restarted process within the twelve seconds were three answers and
 one socket in a1 and one answer and one socket in a2. The plan
 leaves that number out of the pass.
 
+Observation 11's line in each run of arm A says that the four parts
+of observation 2 hold while the two versions run side by side. It
+takes Sam's list and the other people's lists after Pat has
+arranged, as observation 2 did before [its sixth reading](../reviews/judge/README.md#the-sixth-reading-observation-2-reads-the-other-lists-before-pat-arranges).
+So "holds" there says that Sam's own requests changed no list, and
+nothing about what Pat's arranging did to other people's. That part
+of the program was left as it is.
+
 ### What these runs do not hold
 
 * **The own tests of the copies in arms B and C.** The plan says
