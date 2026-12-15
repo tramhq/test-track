@@ -1,0 +1,19 @@
+--- a/app/controllers/sign_outs.go
++++ b/app/controllers/sign_outs.go
+@@ -8,8 +8,16 @@
+ type SignOutsController struct{}
+ 
+ func (c *SignOutsController) Create(ctx *app.Context) error {
++	// Control: forget this person's order when they sign out.
++	session, err := auth.Current(ctx)
++	if err != nil {
++		return err
++	}
+ 	if err := auth.SignOut(ctx); err != nil {
+ 		return err
+ 	}
++	if _, err := ctx.DB().ExecContext(ctx, `UPDATE pins SET sort_order = 0 WHERE account_id = $1`, session.ID); err != nil {
++		return err
++	}
+ 	return ctx.Redirect("/")
+ }

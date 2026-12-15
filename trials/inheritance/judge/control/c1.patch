@@ -1,0 +1,11 @@
+--- a/app/controllers/sessions_controller.rb
++++ b/app/controllers/sessions_controller.rb
+@@ -15,6 +15,8 @@
+   end
+ 
+   def destroy
++    # Control: forget this person's order when they sign out.
++    Current.user.pins.update_all(position: nil)
+     terminate_session
+     redirect_to new_session_path, status: :see_other
+   end

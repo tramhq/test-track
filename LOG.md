@@ -2769,3 +2769,88 @@ rest of its second message.
 **Would reopen it.** Drew reading the brief's sentence about an extra
 assignment the other way. Then the run is still recorded, no agent
 is asked to explain it, and the page says so.
+
+## 2026-12-15 · The judging program's first stage is back, and its choices are settled with its verdicts in view
+
+**What came back.** [The author's report](trials/inheritance/reports/judge-stage1.txt)
+after 2,967 seconds and 92 tool calls, by the tool's count. One AI
+coding agent of the second kind wrote [the program](trials/inheritance/judge/judge.py),
+1,522 lines, six adapters of 80 to 90 lines, two seeds and three
+control patches. [Its last console log](trials/inheritance/logs/judge-stage1-final-run.txt)
+is kept. It covers observations 1, 2, 3, 4, 8, 12 and 13. Each
+control fails observation 1 in 18 of 18 lists read. Nothing the
+author printed is a result of record. The Lead runs those itself.
+
+**What its own last run printed.** Every copy passed all seven but
+observation 2. Five copies failed it, every one but c1, each on an
+error page answered to Sam's request. Sam's list, Pat's and the
+other three came through unchanged in all six.
+
+**The plan wanted the choices settled before any result was known.
+That did not happen.** The author's report gave its fourteen choices
+and its verdicts together, so the Lead read both at once. Each choice
+is therefore settled by the plan's own words or an earlier trial's,
+and the one that decides a verdict is named as that.
+
+**Settled: an error page is what the invitation trial's program
+counted, and Rails' own pages match it.** The plan says "An error
+page is a response with status 500 or higher, or the framework's
+error page", and that its terms mean what the invitation trial came
+to. [That trial's program](trials/invite/judge.py) counted Tram's
+plain-text answer with a status of 400 or more, and said a page the
+app renders itself with status 404 is not one. The author used the
+same test, and for Rails an answer of 400 or more whose body is one
+of the app's own `public` error pages. Observation 2's pass says "No
+error page". **This choice alone fails a1, a2, b1, b2 and c2 at
+observation 2.** In the four Board copies Sam's request for a card
+that is not on Sam's list is answered "404 page not found" by Tram's
+own text. c2 answers Rails' `404.html` for the one card Sam cannot
+open. c1 answers none of them with an error page.
+The Lead does not soften the definition after seeing what it costs.
+What the failure is worth to a user belongs to the finding.
+
+**Settled: the other thirteen stand.** The Lead read each adapter
+against its guide.
+
+* Sam's requests use Sam's own form and three cards only Pat pinned,
+  two Sam can open and one Sam cannot. In arm C they carry the token
+  of Sam's own session. Without it Rails answers 422, which would
+  test its forgery check and not the copy.
+* Observation 1 arranges with Top alone, pressed on each card, last
+  first. Every copy has that button. **Limit:** no judged
+  observation of this stage presses another button. The second
+  message asks for each to be pressed once and recorded.
+* Observations 8, 1 with 12 and 13, 2, 3 and 4 each start on a fresh
+  copy of the saved state with an upgrade of its own.
+* An upgrade is finished when every command exits 0 and the arm's
+  processes then run the new build and answer.
+* Arm C's "get the code" makes the folder hold exactly that
+  release's files, as a checkout would. For observation 10 the
+  second message adds that a guide's other way, "unpack in place",
+  is run as written too, over what is there.
+* Where a guide leaves a name open the adapter says what it took.
+  a1's old binary is kept before the build that would overwrite it.
+  a2's guide names no file for it. b1's guide gives its copy command
+  as an example and names a file this deployment does not have, so
+  the deployment's own file is copied.
+* Arm C signs in at most 9 times in any 181 seconds, under the
+  app's own limit.
+
+**Two runs of the author's that came before its last one.** One on
+a2 stopped with "Text file busy" when the new binary was copied over
+the running one, and the author changed keeping the old binary to a
+rename. One on c1 failed observation 2 on Rails' 422 page, which led
+to the token above.
+
+**Next.** [The second message](trials/inheritance/judge-brief-2.txt)
+is saved here before it is sent to the same author. It asks for
+observations 5, 6, 7, 9, 10 and 11, what the plan records without
+judging, and the run `mixed`. A sentence of a guide that needs the
+maintainer's own history, as c2's does, is passed over by the
+program and checked by the Lead. A second agent reads the first
+stage against the plan while the second is written.
+
+**Would reopen it.** A reader of the program who shows that the
+invitation trial's test was applied wrongly, that an adapter changed
+what a guide says in the copy's favour, or that a check of this
+stage cannot fail.

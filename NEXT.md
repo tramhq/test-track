@@ -219,16 +219,27 @@ maintainer's finished copy is saved under `trials/inheritance/attempts`
 as a patch against the app handed over, with its report under
 `reports` and its commands under `logs`. All six are saved. A saved
 copy is made again by applying its patch to the app its arm was
-handed. **The judging program is being written** by an agent who has
-the plan and the six copies and nothing a maintainer said.
-[Its brief](trials/inheritance/judge-brief.txt) is saved, and
-[a script](trials/inheritance/kit/make-judge-folder.sh) makes its
-folder, `/home/user/inherit-judge` on the Lead's machine, again. It
-works in two stages and [the log](LOG.md) says which. If you arrive
-and no judging program is under `trials/inheritance/judge`, make the
-folder again and start a fresh author with the brief. After the
-program come a check of it by a second agent, the control, and the
-Lead's own judged runs of the first attempts. On 14 December 2026 Drew
+handed. **The judging program's first stage is written, and nothing
+it printed is a result of record.** An agent who has the plan and
+the six copies and nothing a maintainer said wrote it.
+[Its brief](trials/inheritance/judge-brief.txt) and [its report](trials/inheritance/reports/judge-stage1.txt)
+are saved, [the program](trials/inheritance/judge/judge.py) is under
+`trials/inheritance/judge`, and [a script](trials/inheritance/kit/make-judge-folder.sh)
+makes its folder, `/home/user/inherit-judge` on the Lead's machine,
+again. Stage 1 covers observations 1, 2, 3, 4, 8, 12 and 13 with one
+adapter for each copy and a control for each arm. In the author's own
+last run every copy passed all seven but observation 2, which five
+copies failed on a bare 404 page answered to a request for a card
+that is not on the person's list. [The log](LOG.md) settles the
+fourteen choices the author made, one of which decides that.
+[The second message](trials/inheritance/judge-brief-2.txt) asks for
+observations 5, 6, 7, 9, 10 and 11, what the plan records without
+judging, and the run that is recorded for Drew's second question. If
+you arrive and the program has no observation 5, the second stage did
+not come back: make the folder again, copy `trials/inheritance/judge`
+into it and give a fresh author both briefs. After the program come
+a check of it by a second agent, the control, and the Lead's own
+judged runs of the first attempts on a quiet machine. On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)

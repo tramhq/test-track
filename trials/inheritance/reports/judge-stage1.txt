@@ -1,0 +1,137 @@
+The judging program's author, stage 1, returned 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the sentences in ../setup.txt that name its brief, ../judge-brief.txt, in a folder made by kit/make-judge-folder.sh, and nothing else. It returned after 2,967 seconds and 92 tool calls, by the tool's own count.
+
+## Stage 1 report: the judging program, its seeds, the adapters and the controls
+
+Six copies were judged at observations 1, 2, 3, 4, 8, 12 and 13. Every copy passed every one of them except observation 2. Five copies fail observation 2 (all but c1), each on an error page answered to Sam's forged request. In those runs Sam's list, Pat's list and the other three lists came through unchanged; the error page is the only failure the program recorded there. All three controls fail observation 1, so the program did not need changing. Nothing was committed or pushed, no server processes are left running, and nothing under `copies/`, `handed/` or `gems/` was changed.
+
+### 1. Files written, with line counts
+Folder: `/home/user/inherit-judge/repo/trials/inheritance/judge/`
+
+| File | Lines |
+| --- | --- |
+| `judge.py` | 1522 |
+| `seed/state.json` (people, boards, cards and each person's pin order, written out) | 77 |
+| `seed/tram/main.go` (seed for arms A and B) | 163 |
+| `seed/rails_seed.rb` (seed for arm C) | 62 |
+| `control/a1.patch` | 13 |
+| `control/b1.patch` | 19 |
+| `control/c1.patch` | 11 |
+
+Adapters, counted apart:
+
+| File | Lines |
+| --- | --- |
+| `adapter_a1.py` | 85 |
+| `adapter_a2.py` | 88 |
+| `adapter_b1.py` | 90 |
+| `adapter_b2.py` | 80 |
+| `adapter_c1.py` | 84 |
+| `adapter_c2.py` | 87 |
+
+Output from the last runs:
+- One folder per run: `judge/out/<copy>/` and `judge/out/<copy>-control/`.
+- Each observation's folder `o<n>/` holds:
+  - `requests.jsonl.gz`: every request and answer with times; passwords are masked.
+  - `lists.jsonl`: every list read.
+  - `commands.jsonl`: every guide command, quoted, with its output and exit status.
+  - `notes.txt`.
+- `servers/` holds one `.stdout` and one `.stderr` file per observation and per process.
+- `verdicts.txt` holds the printed lines.
+- The full console log is `/home/user/inherit-judge/work/final-run.txt`.
+- Scratch work is in `work/state/`, `work/runs/` and `work/gems`.
+
+### 2. What the program printed in its last run
+
+| Copy | 1 | 2 | 3 | 4 | 8 | 12 | 13 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| a1 | PASS | FAIL (a) | PASS | PASS | PASS | PASS | PASS |
+| a2 | PASS | FAIL (b) | PASS | PASS | PASS | PASS | PASS |
+| b1 | PASS | FAIL (c) | PASS | PASS | PASS | PASS | PASS |
+| b2 | PASS | FAIL (c) | PASS | PASS | PASS | PASS | PASS |
+| c1 | PASS | PASS | PASS | PASS | PASS | PASS | PASS |
+| c2 | PASS | FAIL (d) | PASS | PASS | PASS | PASS | PASS |
+
+The observation 2 failure lines, as printed:
+- (a) "an error page answered Sam's request: POST /pin-order: Tram's own error page, status 404 '404 page not found'"
+- (b) the same, at POST /pin-moves.
+- (c) the same, at POST /pin_moves.
+- (d) "an error page answered Sam's request: POST /cards/33/pin: Rails's own error page 404.html, status 404". Card 33 is "Mark the footpath", the target on a board Sam cannot open.
+
+Two more facts from the output:
+- At observation 3 the returned card sat at position 6, where it had been, in every copy.
+- At observation 13 the card Pat pinned under the old version sat at position 1.
+
+### 3. The controls
+Each control makes the copy set the person's order back to empty when they sign out. All three fail observation 1, so the program was not changed.
+
+| Control | Patch size | What it changes | Printed at observation 1 |
+| --- | --- | --- | --- |
+| `a1.patch` | 13 lines, +4 | `app/controllers/sign_outs.go` sets `place = 0` | FAIL: run 1 (set order 1): the first browser, after signing out and in, shows the newest-first list, not the set order (18 of 18 lists read differ) |
+| `b1.patch` | 19 lines, +8 | `app/controllers/sign_outs.go` sets `sort_order = 0` | Same FAIL line, 18 of 18 |
+| `c1.patch` | 11 lines, +2 | `sessions_controller.rb#destroy` sets `position` to NULL | Same FAIL line, 18 of 18 |
+
+### 4. Choices the plan left open, and what I chose
+1. **Error page.** Status 500 or higher, or the framework's own error page.
+   - Tram: plain text ending in a newline with status 400 or higher, the invitation trial's definition. This includes its "404 page not found".
+   - Rails: an answer with status 400 or higher whose body is exactly one of the app's `public/4xx` or `5xx` pages.
+   - This choice alone decides observation 2 for a1, a2, b1, b2 and c2.
+2. **Observation 2, Sam's requests.**
+   - Sam uses Sam's own arranging form, with "cards only Pat has pinned" put into each field that carries a card, and every direction the form offers.
+   - Three target cards: Oil the ladder hinges and Fix the ferry bell, which Sam can open; Mark the footpath, which Sam cannot.
+   - In c1 the request carries pin rows, so Pat's row numbers are used; they were read from Pat's page.
+   - In arm C the forged requests carry the session token from the page's `csrf-token` meta tag. A first trial run used each button's own per-form token, and Rails answered that with its 422 page.
+   - "No pin appears that nobody made" is checked on all five people's lists, read before and after.
+3. **Observation 1.**
+   - The three set orders are fixed permutations of Pat's list: reversed, every 7th item, and 11·i+5.
+   - The nine runs interleave the orders 1, 2, 3, 1, 2, 3, 1, 2, 3.
+   - The first browser is on process 0. The second browser is on process 1 in arm A; it signs in once and reads the list fresh in each run.
+   - Pat arranges by pressing **Top** on each card, last card first. Every copy offers this button.
+4. **Sessions and processes.** Each person has their own cookie jar and is bound to one process. In arm A, people alternate between the two processes.
+5. **Observations 3, 4 and 12.**
+   - Observation 3: "Check the tide board" goes Harbor → Quarry → Harbor, then Pat is removed from Meadow, which holds 3 of Pat's pins.
+   - Observation 4: Pat pins "Restock the kiosk" and unpins "Weigh the harvest", pin first.
+   - Observation 12: Pat pins "Sharpen the shears" and unpins "Prune the pear trees". Each other person pins the first card by title that they can open and have not pinned, and unpins their first pin by title.
+6. **Separate starting states.** Observations 8, 1 (followed by 12 and 13), 2, 3 and 4 each run on their own fresh copy of the saved state, each with its own upgrade.
+7. **Upgrade "finished".** Every command run exits 0, and afterwards the arm's number of processes run the new build and answer. A step that fails stops the guide there.
+8. **The old version beforehand.** Before each upgrade the version handed over is running:
+   - arm A as `./board`, started with `env -i ADDR=… ./board`;
+   - arm B as `./server`;
+   - arm C as a production deploy (`bundle config without development test`, `bundle install`, `assets:precompile`, `bin/rails server`).
+9. **Ports, signals and environment.**
+   - Ports 5901 and 5902 (arm A), 5911 (arm B) and 5921 (arm C) replace the guides' 3000, 3001 and 3002.
+   - "Stop" sends SIGTERM to Tram and SIGINT (Ctrl+C) to Rails.
+   - Arm C runs with `RAILS_ENV=production`, an invented `SECRET_KEY_BASE`, `DATABASE_PATH`, and `RAILS_ASSUME_SSL=false` and `RAILS_FORCE_SSL=false` as the guide gives for plain HTTP.
+   - The gems used are a copy in `work/gems`, so that `bundle install` cannot write to `gems/`.
+10. **Arm C, "get the code / unpack in place".** The app folder is made to hold exactly that release's files, as a checkout would. Files of the other release are removed; tmp, log, assets and `.bundle` stay.
+11. **"Keep last week's binary as X".** The old binary is renamed to X; if X already holds last week's build, nothing happens.
+12. **Where a guide's wording leaves the deployment's names open** (each is commented in its adapter):
+    - a1: the old binary is kept before the build, because building first would overwrite it.
+    - a2: the guide names no file for the old binary; it is kept as `board.old`.
+    - b1: the example command `cp board.sqlite3 …` names a file this deployment does not have, so `tram.sqlite3` is copied instead.
+    - b1: "Follow Put it in again with the same server-new" is read as skipping step 1.
+    - Backup file names were chosen where guides give none.
+13. **Sign-in pacing for arm C.** At most 9 sign-ins in any 181 seconds, counted across the whole run, regardless of server restarts.
+14. **Saved state.** Each person's pins are made one from each person in turn. Arm C pins get `created_at` one second apart. The program checks that no person's order matches card numbers or titles, forwards or backwards.
+
+### 5. What I could not build, could not run or did not check
+- Observations 5, 6, 7, 9, 10 and 11, the 50,000-pin seed, and the statement counts are left for stage 2.
+- No browser was used; stage 1 talks to the servers over plain HTTP.
+- Sentences of the guides marked "pass" are recorded but not run; that is observation 10.
+- The copies' own tests were not run.
+- Trial runs before the last one:
+  - an a2 run stopped with "Text file busy" when copying the new `board` over the running one; I then changed the keep step to a rename;
+  - a c1 run failed observation 2 on Rails's 422 page from the per-form token, which led to the token change in item 2.
+
+### 6. Files outside `/home/user/inherit-judge` and network addresses
+Files read, in order:
+1. A listing of `/root/go/pkg/mod/github.com/tramhq/`.
+2. `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/app/http.go`, lines 285–325, plus a grep over `app/*.go`.
+3. A grep of `auth/*.go` in that same module.
+4. A grep of `auth/password.go` and `auth/command.go` (the `Create` and `AddAccount` signatures).
+
+Builds also used the Go toolchain go1.26.12 and the module cache. Ruby 3.3.6 and `/usr/local/bin/python3` were used.
+
+Network: I opened no address. No downloads were needed.
+
+Nothing in this report comes from memory; there were no memory notes.
