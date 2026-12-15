@@ -1,0 +1,74 @@
+Check of the other agent's report on the ninth message (guide10.py at 27f59a6)
+
+My clone is at /home/user/inherit-judgecheck9/refute/repo. My test scripts are /home/user/inherit-judgecheck9/refute/test/t.py and t2.py, and their output folders are under /home/user/inherit-judgecheck9/refute/test/run/. I started no server and did not run judge.py. I ran the tests as root (uid 0), so I could not test a folder that cannot be read.
+
+**1. The four defects**
+
+**Defect 1 (a folder named *.sqlite3 that holds a matching file): STANDS, LOW.**
+- guide10.py 214 takes only the file names from `Path.walk` (`for folder, _, names`). The walk still goes down into a folder whose own name matches; copytree (198–199) left that folder out.
+- My test, sub/arch.sqlite3/inside.sqlite3, printed `FileNotFoundError: [Errno 2] No such file or directory: '…/side/deploy/sub/arch.sqlite3/inside.sqlite3'`.
+- The calls at 443 and 531 are outside any except, so the error reaches `observation_10`'s `except` (1625). From there, write_rows (1640–1677) gives NOT RUN, or FAIL if a row is already FALSE.
+- The report left out a related case in the older lines. A folder, or a link to a folder, named *.sqlite3 at the top of a Tram deployment (or in a Rails db folder) raises `IsADirectoryError` at line 207 even when nothing inside it matches. My "dir-named-no-db" and "links" cases printed `IsADirectoryError: [Errno 21] Is a directory: '…/main/deploy/arch.sqlite3'`.
+- None of these occurs in the six copies.
+
+**Defect 2 (links): STANDS, LOW.**
+- Line 219 tests `is_file()`, which follows the link. Line 220 calls `copy2`, which also follows it by default.
+- In my sub-links case, the copy had sub/live.sqlite3 as a regular file, and the link to a folder outside (sub/bk.sqlite3) was missing.
+- The report left out one case. A link in a subfolder that points at the live database (sub/live.sqlite3 -> ../tram.sqlite3) is copied as the raw bytes of the running database, not through SQLite. Both files had sha256 fecf01162181.
+- Running `find copies handed` for the three suffixes, or for `-type l`, gave a count of 0.
+
+**Defect 3 (Rails db subfolders, and line 206): STANDS IN PART, LOW.**
+- The Rails half stands. Line 214 walks only `deploy.place`, which is app/ (judge.py 786–789). My rails case printed `in main db/, not in side db/: ['inner/', 'inner/b.sqlite3']`.
+- The second half is wrong as stated. Line 206 does skip every top-level name starting with "tram.sqlite3", but copytree (198–199) already copies any such name that does not end in .sqlite3, -wal or -shm. My top-prefix case lost only `tram.sqlite3.old.sqlite3`. The other three names were copied: `tram.sqlite3.step3-1.backup`, `tram.sqlite3-wal.step3-1.backup` and `2026-12-15-step3-1-tram.sqlite3`.
+- Line 206 is an older line, not one the diff changed.
+
+**Defect 4 ("restored tram.sqlite3"): STANDS, nit.**
+- Line 1324 prints `backup.name`, which is the basename of before-pin-order/tram.sqlite3.
+- It changes no verdict: judged (623–629) gives LEFT OPEN for kind "left open" whatever the row says.
+
+**2. Lines changed outside side_copy**
+
+Command: `git diff --stat 309ef125… 27f59a60… -- trials/inheritance/judge`. It printed `trials/inheritance/judge/guide10.py | 9 +++++++++` and `1 file changed, 9 insertions(+)`.
+
+The full diff is one hunk, `@@ -209,6 +209,15 @@`, which adds lines 212–220. `side_copy` runs from `def` at 186 to 272; the next `def`, `program_on`, is at 273. No line outside side_copy changed.
+
+**3. Database files in a subfolder of a deployment, per copy**
+
+- **a1:** none. The backups are at the top: `2026-12-15-step3-{count}-$f`, from adapter_a1.py 89–90 and 136–137. db:status reads a copy in the record folder (guide10.py 920, 725–733), and the record folder is under judge.out, not the deployment.
+- **a2:** none. The backups are tram.sqlite3.step3-N.backup and .backup-wal at the top (adapter_a2.py 92–93, 144–145).
+- **b1:** two, as the report says. Both come from b1 PINS.md 76–78.
+  - before-pin-order/tram.sqlite3*, from adapter_b1.py 61–63 and 134–137.
+  - before-pin-order-2/tram.sqlite3*, from adapter_b1.py 140–145.
+- **b2:** none. The backups are `$f.step3-N.backup` at the top (adapter_b2.py 63–65, 113–115).
+- **c1:** none under app/. backup.sqlite3 and copy-while-stopped.sqlite3 are in folder/db (adapter_c1.py 62–65, 128–129, 139). Every bin/rails command runs with RAILS_ENV=production (judge.py 807). The production database is DATABASE_PATH (config/database.yml 32), and there is no cache.yml, queue.yml or cable.yml.
+- **c2:** none under app/, for the same reasons as c1 (adapter_c2.py 63–66, 124–128).
+
+I found nothing the report missed.
+
+Which b1 side states now hold the before-pin-order files:
+- **The "Put it in" Ctrl+C side:** no. It is copied before step 2 (run() at 352–353 calls other_way before the first way), when before-pin-order does not exist yet.
+- **The "Put it back" Ctrl+C side:** yes. Its rows read only the side's live database and before-pin-order-2, which does not exist yet when the copy is made.
+- **The own state of "Each would lose pins or the order people set." (adapter_b1.py 275–283):** yes. This is the only row whose words change. Before the change it got NotChecked at 1289–1290; now the restore runs. Its verdict is LEFT OPEN both ways (623–629).
+
+**4. Cases from running the new lines myself**
+
+Commands: `python3 -I t.py …/test/run` and `python3 -I t2.py …/test/run`, on Python 3.13.18. The judge's interpreter, /home/user/test-track/.local/browser, is also 3.13.18, so `Path.walk` exists.
+
+What I found, beyond the report:
+- **Read raw through a link:** a link in a subfolder that points at the live database is copied as the running database's raw bytes (section 1, defect 2).
+- **Error raised by the older lines:** IsADirectoryError at line 207 for a top-level folder or folder-link named *.sqlite3 (section 1, defect 1).
+- **Wrong in the report:** the overstatement about line 206 (section 1, defect 3).
+
+What I confirmed:
+- b1's layout (before-pin-order/ with -wal and -shm, and a/b/tram.sqlite3*) copies completely.
+- No file is ever overwritten (line 219).
+- A folder named sub/arch.sqlite3 that holds only readme.txt is lost silently, with no error.
+- A link to a folder outside place stays a link to the main deployment's folder; that is copytree's doing.
+
+**5. An undeserved verdict the report did not name**
+
+None found in the changed lines.
+
+One thing is newly reachable for b1 and cannot be checked without a run. check_restore (1305–1325) uses Pat's own Browser, not a copy of the jar like `warm` at 259. Any Set-Cookie from the side server after the restore changes Pat's jar through `Browser.keep` (judge.py 482–502). The jar is not in STATE_ATTRS, so it is not put back. Later b1 rows that act as Pat on the main state (for example "3. While last week's version runs…", everyone_pin_unpin) would carry that jar. Before this change, b1's restore never got that far. The other five copies' restore rows already do this. The report named the jar but did not tie it to later rows on the main state.
+
+Nothing came from memory; the memory index was empty.

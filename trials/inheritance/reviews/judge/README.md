@@ -681,6 +681,124 @@ Neither point is one by which a copy could get a verdict it does
 not deserve without the Lead seeing it in the record. So the
 program at commit `554ed6c` is the one the runs of record use.
 
+## The fifth reading: the adapters fitted to the final copies
+
+[The eighth message](../../judge-brief-8.txt) · [The author's report on it](../../reports/judge-stage7.txt) · Readings: [arm A](stage7-read-a.txt), [arm B](stage7-read-b.txt), [arm C](stage7-read-c.txt) · Challenges: [arm A](stage7-refute-a.txt), [arm B](stage7-refute-b.txt), [arm C](stage7-refute-c.txt) · [The script](stage7-workflow.txt)
+
+Each copy went back once to the agent who made it and came back
+changed, so the adapters were fitted again. Six AI coding agents of
+the second kind read that work on 15 December 2026, at commit
+`309ef12`, with `git diff` from commit `554ed6c`. One reader for
+each arm held every changed line of its two adapters against the
+difference in the copy that made it necessary, read each final
+guide's sections sentence by sentence against the rows, and listed
+every line changed outside the adapters. One challenger for each arm
+was given that reader's return and asked to show it wrong both ways.
+Each made its own clone from the remote and could read the final
+copies, the first attempts and the apps as handed over. None started
+a server or ran the program. Several called the adapters' data from
+a one-line script to match each row's sentence to the guide. The
+tool counted 189 tool calls and 854 seconds for the six. The returns
+are saved as returned.
+
+What all six agree on, each from its own commands:
+
+* The diff changes `adapter_b1.py`, `adapter_c1.py`, `adapter_c2.py`
+  and three places of `guide10.py`, and nothing else in the
+  program's folder. `judge.py` is the same file at both commits, so
+  the rule for an error page is unchanged. The controls are
+  unchanged.
+* The adapters of a1, a2 and b2 needed no change. What their copies'
+  corrections touched lies outside every sentence, page and request
+  those adapters read.
+* Every claiming sentence of each final guide's sections has a row
+  or a reason for being passed over, and no row quotes a sentence
+  the final guide lacks.
+* The new lines of `guide10.py` run only for a row that names a tab
+  or buttons. b1 and c2 have such rows. a1's one row of that check
+  has neither and takes the lines that were there before.
+* The requests and buttons of every adapter still fit the final
+  copy's forms and routes, observation 2's forged request among
+  them. Five final copies now answer a refused move with a page of
+  their own, which the unchanged rule does not count as an error
+  page.
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| H1 | Low. The corrections of a1 and a2 added sentences to "Arrange your pins" on what a refused pin, unpin or move is answered with. They have no row and no reason. The plan's bullet on sentences outside the sections does not take them in | Stands on the facts. The reason is open to dispute: pinning and unpinning existed before the change, so some of these say what something from before the change shows under the new version. If one counted and were false, the copy would pass observation 10 undeserved. Nothing was run, so cannot tell | No row. The Lead wrote that bullet and reads "from before the change" as saved or left open before the upgrade. The first attempts were read that way: a1's guide already said in that section what a pin or unpin of a card a person cannot open gives, and had no row. Observation 2 judges the answer to a refused move. [The log](../../../../LOG.md) has the ruling, made before any final copy was judged, and the finding says that no observation holds these sentences one by one |
+| H2 | Not named | a2's wrapper falls back to plain text when its own page fails to render, and the rule would then count that answer as an error page | As the rule should have it. A bare line of text is an error page whoever sends it. No change |
+| H3 | Low. b1's row for step 3 joins the guide's three commands in one line where the guide has a block | Stands, as a nit. The commands run are the guide's | No change |
+| H4 | Low. b1's "Put it back" row runs steps 2 to 5 again and checks only that the server stopped. It does not say that the listing, "prints nothing" and the list after step 5 are not checked the second time | Stands, low. The eighth message's item 48 asks a row to say which part was not tried. A failing command still fails the row | Known, not corrected. The Lead counts it by hand as a part not tried, one more than b1's printed count |
+| H5 | Low. Three quoted labels in b1's adapter are stale. They name steps in a file of commands and decide nothing | Stands, a nit. One of the three is used at observation 10 and not at 8, 12 and 13 as the reader said. A comment still quotes a removed sentence | No change |
+| H6 | Called fitted | b1's restore row cannot find its backup. The final guide keeps it in a subfolder, and the program's copy of a state leaves database files in subfolders out. The row stays left open either way, so no verdict moves | The author had named it in its own report. [The ninth message](../../judge-brief-9.txt) corrected it, and its nine lines are read [below](#the-ninth-messages-nine-lines) |
+| H7 | Medium. c2's sentence "The rollback would delete everybody's order; the backup would also lose every pin made or removed since it was taken." is passed over, with a reason that points at rows which expect the opposite. c1's like sentence has a row | Stands, and high: c2's correction added a guard, so the plain command now changes nothing in any folder the guide names. Read as what the command does, the sentence is false and c2 passes observation 10 undeserved. Read as "would, with the guard lifted", the pass-over is harmless. The plan does not settle the reading. The same pass-over was there at the first attempt, when the sentence was true | [Three readers who hold only the guide](#one-sentence-of-c2s-guide-goes-to-three-readers), under a rule logged before they were asked |
+| H8 | Low. c2's row on a click while the server is stopped tries only the answer that never comes, and does not say the error answer is tried in a later row | Stands, low. Only a comment in the adapter says so | Known, not corrected. The Lead lists it with the parts not tried |
+| H9 | Low. One c2 row also requires the command to end in an error, which its sentence does not say | Stands as a fact, low. On this copy the command does end in an error, so no true sentence turns false | Known, not corrected. If that row is ever false, the Lead reads its output before the verdict |
+| H10 | Low. A command with a variable set in front is run through `env` and called as written | Does not stand. The process gets the same environment either way, and other adapters do the same | No change |
+| H11 | Low. Rows in c1 and c2 that look for a file gone after `git checkout` read only what the judge itself removed, and do not say so | Stands for c1, as a nit, and not for c2, whose row says it | No change. Removing those files is [the plan's own reading](../../README.md#reviewer-only-decide-what-a-pass-means) of a checkout, and c1's row before says so |
+| H12 | Not named | c2's sentence "Pages still open from last week do not have this: a click on one while the server is stopped gets the HTTPS proxy's error page." is passed over whole because the trial has no proxy. Its first half could be tried | Known, not corrected. The press is recorded. The Lead lists the first half with the parts not tried |
+
+The challenger of arm A also found two counts of sentences in its
+reader's return to be off by one or two, with no effect on what the
+return found.
+
+### The ninth message's nine lines
+
+[The ninth message](../../judge-brief-9.txt) · [The author's report on it](../../reports/judge-stage8.txt) · [The reading](stage8-read.txt) · [The challenge](stage8-refute.txt) · [The script](stage8-workflow.txt)
+
+Two AI coding agents of the second kind, on 15 December 2026, at
+the branch commit that holds the author's ninth return, with `git
+diff` from commit `309ef12`. The first held the nine lines against
+items 52 to 55. The second was given its return and asked to show it
+wrong both ways. Each made its own clone, started no server, and ran
+the changed lines, copied out, on folders of its own making: database
+files at the top, one and two levels down, behind links, and in a
+folder whose own name ends like a database's. The tool counted 65
+tool calls and 541 seconds for the two.
+
+Both found one hunk, lines 212 to 220 of `guide10.py`, inside one
+function, and nothing else changed in the program's folder. Both
+went through the six final copies for a database file in a subfolder
+of the deployment and found b1's two backup folders and no other.
+a1, a2 and b2 keep their backups at the top. c1 and c2 keep theirs
+beside the live database, which lines that were already there copy,
+and their production setup names one database. One row can read
+differently, b1's "Each would lose pins or the order people set.":
+before, "not checked: there is no backup"; now, what the restore
+gave. It is left open both times, and a row left open counts neither
+as false nor as not checked. Everything the row says it did, the
+code does. The reader found two things done and not said: the live
+write-ahead files are removed before the copy, and the backup is
+also copied to the record's folder.
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| J1 | Low. A folder whose own name ends `.sqlite3` and holds a database file makes the copy raise an error, and observation 10 then ends as not run | Stands, low. A line that was there before raises another error for such a folder at the top, whatever it holds | Known, not corrected. No final copy, faulty build or handed app has such a folder. An observation 10 that ends as not run is made again, and the Lead rules on a second |
+| J2 | Low. A link to a database file is copied as a plain file, and a link that points nowhere is dropped | Stands, low. A link in a subfolder that points at the live database would be copied as raw bytes of a running database | Known, not corrected. The challenger looked for a link and for the three endings in the final copies and the handed apps and counted none |
+| J3 | Low. In the Rails arm a subfolder of the database's own folder is not walked. An older line leaves out top-level names that start with the live database's name | The first half stands, low. The second is wrong as stated: the copy of the folder has already taken every such name that does not end like a database | Known, not corrected. No copy has either |
+| J4 | Low. b1's row prints "restored tram.sqlite3", the backup's file name without its folder | Stands, a nit | Known, not corrected. The record's page names the folder |
+| J5 | Named in part: the restore sends Pat's browser to a server of its own | Cannot tell without a run. Pat's browser keeps what that server sets, and later b1 rows act as Pat on the main state. Before this change b1's restore never got that far. The other five copies' restore rows already do the same | The author's own run after the change printed the same 53 rows as before it. The Lead reads b1's rows after the restore in the run of record, and [the log](../../../../LOG.md) says a failure there reopens this |
+
+No point of either reading is one by which a copy gets a verdict it
+does not deserve from the program's own doing. So the program as
+the ninth message left it is the one every run still owed uses. Its
+commit and the sixteen characters the program prints for its own
+files are in [the record](../../record/README.md).
+
+### One sentence of c2's guide goes to three readers
+
+[The brief](c2-reading-brief.txt) · [The log's entry with the rule](../../../../LOG.md)
+
+Point H7 is a question of what a sentence claims, and the plan's
+measure for that is an operator who holds only the guide. Three
+fresh AI coding agents of the second kind each get c2's final
+`README.md` and the brief, and nothing else. The rule was logged
+before they were asked: the sentence claims that the command
+deletes the order if at least two of the three answer "the guide
+says yes" to the same one of the brief's two cases, and the run of
+record then decides whether it is false. Otherwise the pass-over
+stands.
+
 ## What nobody has checked
 
 * No reader ran anything. Each point is a reading, and so is each
@@ -695,6 +813,11 @@ program at commit `554ed6c` is the one the runs of record use.
   No challenger read that reader's return.
 * Nobody but the author has run the program as it now stands. The
   Lead's runs of record are the first.
+* The adapters fitted to the final copies and the ninth message's
+  nine lines [have been read](#the-fifth-reading-the-adapters-fitted-to-the-final-copies)
+  and nobody but the author has run them. What a challenger said
+  needs a run to tell: whether b1's rows after its restore still
+  read Pat's lists as Pat.
 * What the fourth reading's readers said needs a run to tell: when
   the browser's tool reports each answer, whether a stopped Puma
   leaves a write-ahead file behind, what Tram and Rails do on

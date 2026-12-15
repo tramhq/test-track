@@ -1,0 +1,127 @@
+Check of the eighth message's diff for arm a (copies a1 and a2)
+
+Set-up
+- Clone at /home/user/inherit-judgecheck8/a/read/repo, checked out at 309ef12 ("Inheritance judge: the adapters fitted to the final copies, as the author returned them").
+- `git diff --stat 554ed6c… 309ef12… -- trials/inheritance/judge` printed:
+  adapter_b1.py | 190, adapter_c1.py | 99, adapter_c2.py | 122, guide10.py | 40. That is 4 files changed, 338 insertions and 113 deletions.
+- `git diff --stat 554ed6c… 309ef12… -- …/adapter_a1.py …/adapter_a2.py …/judge.py …/arm_a.py` printed nothing.
+- `python3 -m py_compile guide10.py adapter_a1.py adapter_a2.py` printed COMPILED. I deleted the __pycache__ it made inside the clone. Nothing else was written.
+- I did not open reports, logs, reviews or the other excluded folders.
+
+What changed in the copies (`diff -rq copies-first/<c> copies/<c>`)
+- a1:
+  - PINS.md
+  - app/controllers/personal_pins.go
+  - app/controllers/pin_order_test.go
+  - new: app/views/pages/pin_not_changed.html and pin_not_changed_gen.go
+- a2:
+  - PINS.md
+  - app/controllers/cards.go
+  - app/controllers/personal_pins.go
+  - app/controllers/pin_order_test.go
+  - app/views/pages/index.html and index_gen.go
+  - app/views/pages/watch_pins.html and watch_pins_gen.go
+  - main.go
+  - new: app/controllers/error_pages_test.go, app/views/pages/problem.html and problem_gen.go, internal/errorpage/
+- Unchanged in both copies: config/routes.go, app/views/pages/pin_order_form.html, README.md. Also unchanged: a1's index.html and watch_pins.html.
+
+## Copy a1
+
+a. Adapter lines the diff changed: none. adapter_a1.py is not in the diff. Each difference in the copy, and whether the adapter reads it:
+- PINS.md, first attempt line 68 against final lines 68–85, in section "Arrange your pins". Line 68 was reworded ("…as a pin or unpin of a card they cannot open does."). A new paragraph and list cover the 404, 409, 403, 401 and 400 pages, plus "A database or server failure still gets Tram's plain "Internal Server Error"."
+  - No GUIDE10 row quotes "Arrange your pins". The sections the rows quote are unchanged: "How the order is kept" (final 90–107) and "Put in or take out arranged pins" with its three subsections (final 109–159). The diff has no hunk past line 85.
+- personal_pins.go (final 72–183): refused pin, unpin and move now answer `ctx.HTMLStatus(status, pages.PinNotChanged(...))`. The adapter's `apply()` (adapter_a1.py 29–40) models only a move that succeeds. The model code (app/models/pin_places.go) is unchanged.
+- New page pin_not_changed.html: no request of the adapter targets it.
+- Not changed: the list markup (`ul.cards`, index.html line 13), the form (pin_order_form.html 1–12) and the routes (routes.go 15–17).
+- Leaving the adapter as it is matches item 47.
+
+b. The final guide's sections, sentence by sentence (PINS.md 109–159), against GUIDE10 (adapter_a1.py 133–282):
+- Every sentence has a row: the intro paragraph (8 sentences, 4 rows passed over with reasons), "Put the new version in" (12), "Take it out" (12) and "Put it back in" (5).
+- The not-tried part is stated on the side-by-side row (adapter 160–166).
+- I checked each row's quoted text against the final guide, with whitespace normalised and bracketed parts dropped, using a `python3 -I -B -c` that execs the adapter's data. It printed "a1 checked" and no MISSING line. Every row's sentence is in the final guide.
+- New sentences at final 70–85 have no row and no stated reason. They lie outside the two sections. They describe the new build's answers to refused writes, not a pin, list or page from before the change. So the plan's rule for sentences outside the sections (README "Which sentences outside those sections count") does not take them in.
+
+c. Requests and buttons:
+- `arrange` presses Top (adapter 23–24). It fits pin_order_form.html 6: `name="before" value=cards[0].ID`, posting to `routes.PinOrdersPath()`, routes.go 16 (`pin-order`).
+- `forged` (adapter 46–56) takes the form beside Sam's second pin and sends card_id with before or after. It fits form lines 2–10 and the handler `movePin`, personal_pins.go 111–145.
+- The three forged forms send integers, so none reaches `errUnreadablePinForm`. A card Sam has not pinned gives sql.ErrNoRows (pin_places.go line 54) and the 404 page. A neighbour Sam has not pinned gives ErrPinsChanged (line 57) and the 409 PinsChanged page (personal_pins.go 135–136, unchanged).
+
+d. Refused requests:
+- First attempt: `return err`, so Tram's app/http.go 299–300 `http.NotFound`, giving 404 `text/plain`, "404 page not found\n". A bad move form gave `ctx.TextStatus(400, "Send one pin to move next to.")`, which is text/plain with no trailing newline.
+- Final copy, personal_pins.go 157–182: `ctx.HTMLStatus(status, pages.PinNotChanged(heading, message, email))`.
+  - Tram app/http.go 242–249 sets `Content-Type: text/html; charset=utf-8`.
+  - Headings and messages: 404 "That card isn’t on your pins" / "The card may have been unpinned, moved to a board you can’t open, or never pinned by you. Nothing moved." (or "Nothing changed."); 401 "You’re signed out"; 403 "This page was out of date"; 400 "Board couldn’t read that request".
+  - Any other error is `return err`, so Tram's text answer.
+- judge.py 583–595 (TramApp.error_page) places the four HTML pages as not an error page (status below 500, content type not text/plain). It places a database failure as an error page (status 500 or higher).
+- The rule is not changed by the diff.
+
+## Copy a2
+
+a. Adapter lines the diff changed: none. Each difference in the copy, and whether the adapter reads it:
+- PINS.md, first attempt 63–65 and 69 against final 63–95, all in "Arrange your pins".
+  - Reworded: the refusal paragraph and the 400 sentence.
+  - New: subsection "### No bare error pages", final 82–95.
+  - The only GUIDE10 row from this section is final line 37 ("**My pins** starts newest first, as it always has."), adapter 160–161. Line 37 is unchanged in both trees.
+  - The rows' sections "Put in the pin order, and take it out" and its subsections (final 292–358) are identical. `diff <(sed -n 292,360p final) <(sed section first)` printed SAME.
+- index.html line 1 adds a `notice` parameter, and lines 5–7 add `<p role="alert">` above the list. The list stays `ul.cards` (line 16), which the adapter's LIST reads (adapter 8–14).
+- watch_pins.html 3, 31, 36, 39 and 48–50: the script now reads `data-list` in place of `location.pathname` and uses `location.replace(current.list)` in place of `location.reload()`. No a2 row counts list fetches by address. a1's `list_fetches` row concerns a1 only, and a1's script is unchanged.
+- main.go 48–49 and internal/errorpage: a wrapper on every answer. No adapter row sends to the new build and expects bare text. The `mixed` 404 row (adapter 286–288, guide10.py 1366–1371) sends to the old build, which is the handed version without the wrapper.
+- Not changed: pin_order_form.html 1–12 and routes.go 15–17.
+- Leaving the adapter as it is matches item 47.
+
+b. Final guide sections (PINS.md 292–358) against GUIDE10 (adapter_a2.py 155–298):
+- Every sentence has a row, including the second way of step 4 (adapter 207–217) and the not-tried row "An open **My pins** page swaps…", which is passed over with a reason.
+- The same quote check printed "a2 checked" and no MISSING line.
+- No row's sentence is absent from the final guide.
+- New sentences at final 63–95 have no row and no stated reason. They are outside the sections. One is the last sentence of "No bare error pages": "A process still running the previous build sends its own bare pages." It says what the old build sends side by side. That is the same claim as the row at adapter 286–288, which is checked there.
+
+c. Requests and buttons:
+- `arrange` presses Top: pin_order_form.html 6 (`name="to" value="top"`) to `routes.PinMovesPath()`, routes.go 16 (`pin-moves`).
+- `forged` (adapter 49–56) replaces card_id and to in the fields of Sam's form. It fits form 2–10 and the handler personal_pins.go 115–143. A card Sam has not pinned gives `pinsRefused(…, 404, "That card isn’t one of your pins, so nothing moved. Your pins are below, as they are now.")` at line 139. It is rendered as Sam's own My pins (lines 67–75), which carries only Sam's cards.
+
+d. Refused requests:
+- First attempt: MovePin's `return err` gave Tram's 404 `text/plain` "404 page not found\n". A bad form gave `TextStatus(400, "Choose one direction: up, down or top.")`, with no trailing newline.
+- Final copy:
+  - personal_pins.go 99–100: 404 "That card isn’t on a board you can open, so nothing changed. Your pins are below."
+  - 128–129: 400 "Board couldn’t tell which pin to move or where, so nothing moved. Use Top, Up or Down beside a pin below."
+  - 139–140: 404 as quoted in c.
+  - All are `ctx.HTMLStatus`, so text/html.
+- In addition, internal/errorpage/errorpage.go 45–56 holds back any answer of status 400 or more whose content type is empty or text/plain. Lines 92–96 re-send it with the same status as `text/html; charset=utf-8`, rendered from problem.html with Describe (102–127):
+  - 404 "Page not found" / "There is nothing here, or it isn’t yours to see. The link may be mistyped or out of date."
+  - 401 "Please sign in"
+  - 403 "This form had expired"
+  - status 500 or higher: "Something went wrong" / "Board couldn’t finish this request. Please try again in a moment."
+- judge.py 583–595 places:
+  - every 4xx from the final a2 new build as not an error page, including Tram's own 404, 403, 401 and 409 text after wrapping;
+  - every answer of 500 or higher as an error page, by status.
+- The old build (handed) is unwrapped, so its Tram text 4xx still counts as an error page.
+- The rule is not changed by the diff (judge.py is not in it).
+
+## The diff as a whole
+
+1. Lines changed outside the six adapters: guide10.py only.
+   - Line 149: `self.move_tabs = {}`.
+   - Lines 748–758: in act_arrange, a tab is opened for each `move_while_stopped` claim that carries a `tab` key. The guide10 docstring names it for c2's `"tab": "old"` (adapter_c2.py 368).
+   - Lines 1526–1555: the check_move_while_stopped docstring, the `tab` lookup at 1531, and the `buttons`/`text` branch at 1536–1555. The docstring names b1's final guide; adapter_b1.py 260 and 294 and adapter_c2.py 267 use it.
+   - Why an adapter could not carry it: an adapter holds data, and the check's behaviour lives in guide10.py.
+   - Effect on arm a:
+     - adapter_a1.py 202 is `{"check": "move_while_stopped"}` with no `tab` or `buttons` key. The set at 750–751 is empty, so no tab opens and nothing is noted.
+     - Line 1531 takes `getattr(self, "move_tab")` as before. The branch at 1536 is skipped, and lines 1556–1567 are the old code unchanged.
+     - adapter_a2.py has no move_while_stopped claim.
+     - `grep` for move_tabs, "tab" and "buttons" outside adapters b and c found only the lines above and unrelated uses.
+   - No verdict or printed line changes for a1 or a2.
+2. Items 47–51, as far as arm a shows:
+   - 47: done. Neither a1 nor a2 changed anything its adapter reads (guide sections, list markup, form, routes). Both adapters are unchanged.
+   - 48: done for a1 and a2. The sections are unchanged, every row's sentence is in the final guide, and there is no new or reworded sentence in the sections.
+   - 49: as far as arm a shows, done. The guide10.py change is inert for a1 and a2. Which copy needs it and why could not be checked here, because the author's report is in an excluded folder.
+   - 50: judge.py is unchanged. Whether the author quoted status, content type and body for a2's wrapped answers could not be checked, for the same reason.
+   - 51: control/ is not in the diff.
+3. No changed line can give a1 or a2 a verdict it does not deserve. No line the diff changed runs differently for them.
+   - Outside the diff: the new a2 wrapper makes every new-build 4xx text/html, so the unchanged rule never counts one as "the framework's error page". This touches the "no error page" passes of observations 2, 5 and 11 on a2.
+   - That follows item 50's instruction to leave the rule. Whether a re-skinned Tram error is "the framework's error page" is for the Lead to rule. It is not a defect of this diff.
+
+Defects
+1. LOW. Files: copies/a2/PINS.md 63–95 and copies/a1/PINS.md 68–85 (new and reworded sentences outside the upgrade and rollback sections), against adapter_a2.py 155–298 and adapter_a1.py 133–282.
+   - Evidence: these sentences have no GUIDE10 row and no passed-over line with a reason. That includes a2's "A process still running the previous build sends its own bare pages." The plan's rule for sentences outside the sections does not appear to take them in, so no verdict is affected.
+   - Smallest fix: one passed-over row per new paragraph, reason "outside the upgrade and rollback sections; not about a pin, list or page from before the change".
+- No HIGH or MEDIUM defect found for arm a.

@@ -1,0 +1,51 @@
+Refutation check, arm b (b1, b2). Clone: /home/user/inherit-judgecheck8/b/refute/repo at 309ef12 ("Inheritance judge: the adapters fitted to the final copies, as the author returned them"). I ran no server and did not run judge.py.
+
+1. The report's defects
+
+- **Defect 1: STANDS, as a nit.** adapter_b1.py 217-218 quotes the step as "3. Back up the database with the server stopped: `mkdir before-pin-order`, `cp -p tram.sqlite3* before-pin-order/`, `ls -l tram.sqlite3* before-pin-order/`". copies/b1/PINS.md 73-79 has the three commands on separate lines in a ```sh block. The commands run (_MKDIR, _CP, _LS at 134-138) are the guide's. Only the quoted text differs, and no verdict depends on it.
+
+- **Defect 2: STANDS, LOW.**
+  - At 304-311 and 314-319 the row runs _TERM, _BACKUP_AGAIN, _MIGRATE and _START_NEW, but its claims are only `stopped` and `stopped under 6`.
+  - The row has no not_tried. Three of "Put it in"'s claims are not checked on this pass: the listing/size sentence (N 81-82), "prints nothing" (N 86) and the list after step 5 (N 90-91).
+  - The next row (320-321) checks only migrate's exit 0, plus rows_kept.
+  - Brief 8 item 48 requires the row to say which part was not tried. This sentence was reworded (N 116-117), so the rule applies to it.
+  - A nonzero exit of mkdir, cp or ls still fails the row (guide10.py step(), `if code != 0 and not step.get("may_fail")`).
+
+- **Defect 3: STANDS, nit, but one of its facts is wrong.**
+  - Line 115 quotes "Follow **Put it in** again with the same `server-new`." The final guide (N 116-117) goes on with ", using a new backup folder name…". Confirmed.
+  - _backup's quote at 58-59 names before-pin-order even for the before-pin-order-2 run. Confirmed.
+  - The report's error: _COPY (129-130, "observation 10: copy it next to the running one") is used only in GUIDE10 row 196-198, which is observation 10. It is not a label for observations 8, 12 or 13.
+  - Not in the report: the comment at 119-122 still quotes the removed sentence "Use the same environment [...]".
+
+2. Sentences against rows (read by me)
+
+- **b1** (copies/b1/PINS.md 51-120): every claiming sentence has a row, a run, a left open or a passed over with its reason. No row quotes a sentence the final guide lacks.
+  - I checked this by exec-ing the adapter's GUIDE10 and searching each sentence, whitespace-normalized and with bracket annotations stripped, in the guide.
+  - Not found: only the bracketed rows (the two "other way" rows and "Zero means…[…]. (made under…)") and the step-3 rendering of defect 1.
+- **b2** (copies/b2/PINS.md 81-120): the sections are unchanged. `diff` of PINS.md shows only lines 47-49 added, in "Arrange pins".
+  - The same search found every row, except one bracketed row and the "[2, the other way]" row. I checked the bracketed one by hand ("Zero means not arranged yet. Unarranged pins come first, newest first, then arranged pins by position" is at N 74-75).
+  - No sentence is missing and no row is stale.
+
+3. The diff outside the adapters, and the rule
+
+- `git diff --stat 554ed6c..309ef12 -- trials/inheritance/judge` printed: adapter_b1.py 190, adapter_c1.py 99, adapter_c2.py 122, guide10.py 40; 4 files changed, 338 insertions(+), 113 deletions(-).
+  - The only line changed outside the adapters is in guide10.py: 149, 748-758 and 1526-1555.
+- `git diff --stat` on judge.py and control printed nothing.
+- `git show 554ed6c:trials/inheritance/judge/judge.py | sha256sum` and `sha256sum judge.py` both printed cbefef0223e3c093629ec4ce606ff10686542827286c5866e9087b954d7990e8.
+  - The error-page rule (judge.py 583-595 for Tram, 638-648 for Rails) is therefore identical at both commits.
+- Outside judge/, the same commit range also changes trials/inheritance/kit/run-of-record.sh, runs-of-record.sh, export-final.sh, read-run.py and run-fault.sh. I did not read whether they bear on how the judge is run.
+
+4. What the report missed (b1)
+
+- **The restore row now cannot find its backup on its own state.** adapter_b1.py 275-283 is `own: True`, with the claim `restore` and backup "before-pin-order/tram.sqlite3". That backup now sits in a subfolder.
+  - guide10.py side_copy 198-199 copies the deployment with `ignore=shutil.ignore_patterns("*.sqlite3", "*.sqlite3-wal", "*.sqlite3-shm")`. That pattern applies at every directory level.
+  - 204-211 then put back only top-level `*.sqlite3*` files whose names do not start with "tram.sqlite3". The first attempt's backup, board-before-pin-order.sqlite3 at the top level, was copied that way.
+  - I reproduced this in /home/user/inherit-judgecheck8/b/refute/sim (since deleted) with `python3 -I -c` running the same copytree call. It printed `sim/side ['before-pin-order'] []` and `sim/side/before-pin-order [] []`: the folder is copied empty.
+  - So check_restore (guide10.py 1281-1283) raises NotChecked("there is no backup tram.sqlite3 on this state"). The restore that the row's "took" (277-279) describes is never done.
+  - Because the row is "left open", judged() (guide10.py 617-620) makes it LEFT OPEN with "not checked: …". The observation 10 verdict does not change.
+  - Grade: not HIGH. The report calls this change fitted (its a, "278-279, 282-283").
+- **Nothing that gives b1 or b2 an undeserved verdict.** I read the move_while_stopped path (guide10.py 1536-1555) against copies/b1/app/views/pages/index.html 34-73 and pin_move_form.html 1-17.
+  - Both "stopped" (fetch fails) and "old" (server-old's text/plain 404) end in notices containing "Nothing moved"; the second also contains "Reload".
+  - A failed script gives chrome-error, or the old 404 text, and the check fails.
+  - The two named tabs are opened in act_arrange (745-758), before stopped:rollback.
+- **Not checked:** what Chrome actually does, and the rendered bodies. Nothing was run.

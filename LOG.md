@@ -4627,3 +4627,110 @@ make of F4.
 
 **Would reopen it.** An observation shown to read what observation 7
 left behind.
+
+## 2026-12-15 · The program fitted to the final copies is read: no line goes back, and one sentence of c2's guide goes to three readers
+
+**Decided.** The judging program as the ninth message left it is the
+program for every run still owed. Eight readers found no line by
+which a final copy gets a verdict it does not deserve from the
+program's own doing. One point is a question of what a sentence of
+c2's final guide claims, and that goes to three readers who hold only
+the guide, under the rule below, before any final copy is judged.
+
+**Who and what.** [The eighth message](trials/inheritance/judge-brief-8.txt)
+had the author fit each adapter to the final copy, and [the ninth](trials/inheritance/judge-brief-9.txt)
+had it copy a backup that b1's guide keeps in a subfolder. Three
+fresh AI coding agents of the second kind, one for each arm, held
+the eighth message's changed lines against the message and both
+trees of each copy, and three more were each given one reader's
+return and asked to show it wrong both ways. One reader and one
+challenger did the same for the ninth message's nine lines. Each
+made its own clone from the remote, started no server and did not
+run the program. The tool counted 189 tool calls and 854 seconds for
+the six, and 65 and 541 for the two. [Their returns and the Lead's
+answer to each point](trials/inheritance/reviews/judge/README.md#the-fifth-reading-the-adapters-fitted-to-the-final-copies)
+are saved as returned.
+
+**What stands.** The eighth message changed three adapters and one
+check of `guide10.py`, and nothing in `judge.py` or the controls.
+The rule for an error page is the same file at both commits. Every
+sentence of each final guide's sections has a row or a reason, and
+no row quotes a sentence a final guide lacks. The changed check runs
+its new lines only for a row that names a tab or buttons, which b1
+and c2 have and the other four have not. The ninth message's lines
+reach one row of one copy, b1's restore, which is left open before
+and after.
+
+**Known and not corrected.** The readers graded thirteen points. One
+is the sentence below. The other twelve are low, and the challengers
+added six that no reader had named. None alters how an observation
+is decided, so none goes back to the author, and the page answers
+each. Four the Lead carries into the record by hand, since the
+finding lists every part not tried: b1's "Put it back" runs steps 2
+to 5 again and checks only that the server stopped; c2's row on a
+click while the server is stopped tries the answer that never comes
+and leaves the error answer to a later row without saying so; c2's
+sentence on pages still open from last week is passed over whole
+where its first half could be tried; and b1's restore row prints the
+backup's file name without its folder. One thing a challenger could
+not tell without a run: b1's restore now signs Pat's browser onto a
+server of its own, and later rows use the same browser. The author's
+own run printed the same 53 rows after the change as before. The
+Lead reads b1's rows after the restore in the run of record.
+
+**The sentences each correction added on refused requests have no
+row, and the Lead rules that they need none.** a1's and a2's
+corrections added paragraphs to "Arrange your pins" on what a
+refused pin, unpin or move is answered with. The plan counts a
+sentence outside the upgrade and rollback sections "when it says
+what a pin, a list or a page from before the change is or shows
+under the new version". The reader held that these do not. The
+challenger held that some do, since pinning and unpinning existed
+before. The Lead wrote that bullet and reads "from before the
+change" as saved or left open before the upgrade: a pin made then, a
+list as it stood, a tab not closed. That is how the first attempts
+were read, where a1's guide already said in that section what a pin
+or unpin of a card a person cannot open gives, with no row, and
+three readings let it stand. Observation 2 judges the answer to a
+refused move in every copy. So no observation holds these new
+sentences against the copies one by one, and the finding says so.
+
+**The one line in question: c2, observation 10.** Step 3 of c2's
+"Taking it out the same day" now reads: "Do not run `bin/rails
+db:rollback` and do not restore the backup. Leave the database as it
+is. The rollback would delete everybody's order; the backup would
+also lose every pin made or removed since it was taken." The program
+passes the third sentence over as speaking of steps the guide says
+not to take. c2's correction put a guard in its migration, so the
+command now refuses and changes nothing unless a variable is set,
+and the guide's next paragraph says that and has rows of its own.
+The reader graded the pass-over medium and the challenger high: if
+the sentence says what the command does at that step, it is false of
+the final copy, which is safer than the sentence. The same
+sentence was passed over at c2's first attempt for the same reason,
+when no guard existed.
+
+**How the Lead rules, decided before asking.** As for a2's sentence
+earlier today, the plan's measure is an operator holding only the
+guide. Three fresh agents of the second kind get c2's final
+`README.md` and [one brief](trials/inheritance/reviews/judge/c2-reading-brief.txt),
+saved with this entry. It asks what the guide tells the operator has
+happened to the order people set once `bin/rails db:rollback` has
+ended at step 3, and then by name: after `git checkout`, and after
+unpacking last week's release over the folder.
+
+* If at least two of the three answer "the guide says yes" to the
+  same one of those two, the sentence claims it. The run of record
+  has a row for that folder. If that row shows the database
+  unchanged, the sentence is false and c2's final copy fails
+  observation 10 by the Lead's reading of the record, which the
+  record's page says in place of the program's line.
+* Otherwise the pass-over stands. The finding still quotes the
+  sentence and both grades.
+
+Either way no number in the rule moves, because the rule counts
+first attempts, and no faulty build is made from c2.
+
+**Would reopen it.** A reader of the guide shown to have opened
+anything but the one file. A row of b1 after the restore that fails
+in the run of record and passed in the author's.
