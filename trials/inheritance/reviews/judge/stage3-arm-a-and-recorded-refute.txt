@@ -1,0 +1,87 @@
+Clone: /home/user/inherit-judgecheck3/refute-arm-a-and-recorded/repo at 179df4a. Read only. Nothing was run apart from git, grep/sed and a Python title-substring check on judge/seed/state.json. No server, no judge.py.
+
+Result: of the 11 defects, 9 stand, 2 do not stand (4 and 5), and none is "cannot tell". Defect 2 should be raised to HIGH. My checks of items 27b, 28 and 29c agree with the report.
+
+## The defects
+
+**1. STANDS. HIGH is right.**
+- What the code does:
+  - In `Held.listen`/`finish` (judge.py:1139-1177), any exception becomes `failed`, and `finish` builds `Answer(..., 0, ...)` with `case` left None (judge.py:354).
+  - `Tram.error_page` (judge.py:524-525) counts status 0 only when the case is "dropped".
+  - Only `Browser.send` (judge.py:454-483) classifies a missing answer into dropped, hung or exited, and raises NotRun or ServerExited. Held does none of this.
+  - Observation 5 never judges the held statuses. `entry["statuses"]` (arm_a.py:185) is only written down, and the only error check is `judge.error_pages(mark)` (arm_a.py:210).
+- Consequence: a handler that commits and then has its connection closed gives a list in sequence and no error page, so the copy passes. The plan's "An answer that never comes" (README.md:457-461) calls that an error page.
+- Further: Held's socket timeout is 40 s (judge.py:1129), against the plan's 60 s for a request (README.md:467-468). A held request that is hung or slow is neither NOT RUN nor an error.
+- Grade: HIGH, because a copy could pass "no error page" when the plan says it should not.
+
+**2. STANDS. Grade should be HIGH, not MEDIUM.**
+- arm_a.py:144-149: `differ` is only noted. Then y is taken from `before` (process 0's list), and `judge.form_beside(page1, y, "Top")` is called.
+- `form_beside` raises Missed when there is no enabled Top (judge.py:1446-1451). `guarded` turns Missed into FAIL for an integer observation (judge.py:1622-1626).
+- Brief 4, item 27a says the plan has no condition on the two lists differing. So a pair where y is missing on process 1, or is first there, gives FAIL for a condition the plan does not have.
+- Checked and harmless: once a page-1 form exists, `adapter.apply` with a1's `before=` field (adapter_a1.py:31-40) gives the order the server would make.
+- Grade: by the grade's definition this is HIGH, because a copy could get a FAIL it does not deserve.
+
+**3. STANDS. MEDIUM is fair.**
+- What the code does:
+  - The `start` step sets `last_command_at` (judge.py:1038), then calls `start_processes` with wait=True. That waits for each port in turn through `wait_ready`, up to 90 s each, on TCP connect only (judge.py:851-853, 866-882).
+  - Readings begin only after `run_steps` returns (arm_a.py:352-371). If the start takes 12 s or more, the `while` loop runs zero times. Then `at_end` is None, which gives FAIL "no reading held a list" (arm_a.py:403-405).
+- This goes against README.md:477-481, "read ... twice a second until they end, whether or not a server answers yet".
+- Why MEDIUM and not HIGH: strictly it is a verdict a copy may not deserve, which would make it HIGH. But in a1 and a2 the migrate is a separate earlier step and the start is a plain Go binary (adapter_a1.py:93-99, adapter_a2.py:96-103), so the case is improbable for these copies.
+
+**4. DOES NOT STAND.**
+- `listed()` does return None on any evaluate error (chrome.py:145-153).
+- But if the page or browser is gone, line 396 `open_page.page.locator("button")...count()` runs before the verdict is built, and that is a protocol call that raises on a closed or crashed target. `open_page.page.wait_for_timeout(500)` (arm_a.py:371) likely raises too.
+- `guarded` sends a generic exception to `self.stopped` (judge.py:1629-1630), which gives NOT RUN, not FAIL.
+- Caveat: Playwright is not installed here, so this rests on Playwright's known behaviour, not on its source.
+
+**5. DOES NOT STAND as a program defect.**
+- arm_a.py:377-378 and 402-405 do exactly what README.md:479-481 says: "the pass needs the last reading that holds a list to be whole".
+- The scenario is a question about the plan for the Lead. The report already labels it that way.
+
+**6. STANDS. LOW is right.**
+- There is no `poll()` after the loop at arm_a.py:661-672.
+- Once a process has answered, only `poll()` is checked. The other process's `probe` can block for up to 2 s (arm_a.py:601), so an exit near 10 s is missed, and line 677-678 then notes "was running 10 s after it".
+- A later request to the dead port is refused, which gives case "exited" and ServerExited (judge.py:458-483). For "mixed", `guarded` turns that into RECORDED, not NOT RUN (judge.py:1627-1628).
+
+**7. STANDS. LOW is right.**
+- arm_a.py:643-652 sit before the `try` at 656: the early return at 645, and `kept_old` and `start_processes`.
+- Item 31a's words are "a run that cannot finish keeps no file". The kept-database copy is only in the `finally` (703-707).
+
+**8. STANDS. LOW is right.**
+- arm_a.py:251, 255 and 264-269 subtract `held_after - held_before` without a check.
+- `held()` returns None when evaluate raises, for example while the page is reloading (chrome.py:161-165). The result is a TypeError, then `stopped`, then NOT RUN.
+- Before the change, None was only written to proofs.jsonl.
+
+**9. STANDS. LOW is right.**
+- arm_a.py:41 gives "Do not run last" … "together, as below." as the a1 markers.
+- In /home/user/inherit-count/copies/a1/PINS.md the paragraph runs from line 94 ("Board runs as two…") to line 101 ("…without them seeing it fail."). Item 30 asks for "the guide's whole paragraph".
+- For a2 the markers cover PINS.md:324-332 whole.
+
+**10. STANDS as a fact. LOW, or lower.**
+- The diff shows the old probe used `J.Browser(...).send`, which records every request. The new `probe()` (arm_a.py:597-607) uses raw http.client and records nothing.
+- README.md:392-393 says the program "keeps the requests and answers". It is unclear whether that covers the judge's own readiness checks or only Pat's and Sam's requests.
+
+**11. STANDS in the code. LOW. It predates this change.**
+- arm_a.py:429: `"saved" not in tried["text"].lower()` makes a page saying "not saved" count as "said it was saved".
+- In a1 and a2 a form POST with the servers down ends on Chrome's error page. Its URL does not start with http://HOST, so `told` is True. No card-page view in a1 or a2 contains "saved" (only review_title and rename_form do).
+
+## Items the report calls done: my three checks
+
+- **27b: agrees, done.**
+  - `request_time` (arm_a.py:75-83) reads `read_log(held.log, released_ns, held.received_ns)`.
+  - counted.go:49 stamps with `time.Now().UnixNano()`, and arm_a.py:159-164 uses `time.time_ns()`, so both are the same wall clock.
+  - The lower bound for the first released request is taken before its last byte. The second request's bound is taken after the first release and before its own.
+  - counted.go:99 logs `begin` in `BeginTx`.
+- **28: agrees, done**, apart from defect 8. Lines 264-269 print "before" and "during". With `held_after` printed as "in all", the item's "after them" is covered.
+- **29c: agrees, done, recorded only**, with one caveat:
+  - `started_at` is set in the "after" hook (arm_a.py:349-350). `reached` and `sockets` (390-392) filter on `open_page.responses` and `open_page.sockets` times.
+  - Those times are `time.monotonic()` when the Python handler ran (chrome.py:106, 118). The sync Playwright API runs event handlers only while some Playwright call is being made, so a response received during `run_steps` (subprocess or `wait_ready`) gets a later time. No verdict depends on this.
+
+## What the report should have named and did not
+
+- judge.py:1129 against README.md:467-468: Held's 40 s socket timeout is shorter than the plan's 60 s limit for a request. The report folds it into defect 1 without naming the 40/60 mismatch.
+- chrome.py:106 and 118, used by arm_a.py:390-392: the times on responses and sockets are when Playwright delivered the event, not when it happened (the 29c caveat above). Recorded only.
+- arm_a.py:157 with judge.py:1139-1140: `parked()` looks for any `SESSION_LOOKUP` line since `Held.since` in the process's log. With Chrome pages open on both processes, a page's own check can make `parked` true. Recorded only, in pairs.jsonl.
+- Checked and not a defect: the title-substring test in arm_a.py:419 (`judge.titles[c] in payload`) has no collisions in judge/seed/state.json. No title among the 40 cards is a substring of another.
+
+Nothing here comes from the user's memory, and I have nothing new to suggest saving.

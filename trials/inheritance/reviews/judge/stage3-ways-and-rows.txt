@@ -1,0 +1,242 @@
+## Report: items 1–13 and 38–42 of the fourth message, observation 10 and the adapters' upgrade, rollback and return lists
+
+Clone: /home/user/inherit-judgecheck3/ways-and-rows/repo at 179df4a6… Line numbers are at that commit; the program is under trials/inheritance/judge/.
+
+I wrote these files, all in /home/user/inherit-judgecheck3/ways-and-rows/work:
+- `order.py`: a copy of `Guide.run_order` plus the group rule from guide10.py 327-335, which prints each adapter's run order and the rows checked after each second way.
+- `g10.diff`
+- `guide10_old.py`
+
+One slip: `g10.diff` was first written to the session scratchpad and then moved into work/. `python3 -m py_compile` also left a `__pycache__` inside the clone's judge/ folder.
+
+Commands run:
+- `python3 -I order.py adapter_<copy>` for all six copies. Its output is the source of every "GUIDE10[n]" and "group" below.
+- `python3 -m py_compile guide10.py adapter_*.py judge.py` printed "compiled".
+- `diff handed/<arm> copies/<copy>` on PINS.md and README.md.
+- A rough sentence count of a1's and a2's "Upgrade to the invite link" section printed 44 for each.
+- A seed check found Pat has none of "Restock the kiosk", "Sharpen the shears" or "Mow the north field".
+
+Nothing was run against a server.
+
+### The items
+
+**1. Done.**
+- c1: `_GIT_NEW`/`_GIT_OLD` (adapter_c1 127-130), used at 162-163 and 206-208. c2: 130-133, used at 174-176 and 226-228.
+- `step()` describes the step (guide10 565-568), and `run_step` "code" calls `switch_code`, which removes the release's files that the new tree lacks (judge.py 794-810, 1040-1044).
+- If an adapted step fails, the row is NOT CHECKED and the state is marked broken (guide10 430-437). Otherwise the row is ADAPTED (493-494). It is never FALSE by itself.
+- c2's adapted rollback entry also runs `bundle install` and `assets:precompile` as written, and a failure there is FALSE, which is right.
+- The old `GIT` constant (guide10 78) is now unused.
+- Nothing broken.
+
+**2. Done.** In c1, UPGRADE 74-76, ROLLBACK 96-100 and REUPGRADE=UPGRADE (111) use the git way with `in_place: False`, kind adapted. c2 is the same at 74-76, 93-98 and 110.
+
+**3. Done**, in guide10 299-392.
+- The second way runs on a copy taken before the step (`other_way`, 340-358). After it, the later rows up to the next phase or act are run on that copy (327-335) and merged (369-392): FALSE after either counted way wins, and why reads "after <way>: …".
+- c1's `db:migrate:status … NO FILE` (GUIDE10[34]) is in the rollback group. So is c2's "`db:rollback` stops with No migration…" (c2 GUIDE10[34]).
+- Rows with `at` and passed-over rows without `record` are excluded. Open-page claims are skipped on the copy (443-446).
+- The return is done both ways only in c1 and c2. b1 and a2 do not repeat their two-way step on return (see Defect 4).
+
+**4. Done.**
+- a2 209-216 is the second way, left open.
+- Its group is GUIDE10 [1, 2, 21, 22, 23, 3, 4, 25, 26]. It includes "It exits 0." (`of: migrate` matches the second way's command) and the db:status row (`on_copy: False`).
+- Because the way is left open, merge prints "(a way left open: fails nothing)" (377) and leaves it out of the verdict (379).
+- Not repeated on return.
+
+**5. Done.**
+- b2 135-137 keeps the old binary first; Ctrl+C is the first way (142-143) and TERM runs on the copy (144-146).
+- `program_on` (guide10 234-253) starts the renamed program (./server.old) in the copy, so a server is running there when the signal is sent.
+- `check_stopped` now needs `had` (631), which is recorded at 549.
+
+**6. Done.** b1 157-164: "It finishes open requests for up to five seconds" (GUIDE10[10]) is in the group of the Ctrl+C way. It checks only that the server stopped within 6 s (see Q7).
+
+**7. Done**, in guide10 196-223.
+- If the copy's server exits, does not answer, or answers with status 0, `side.broken` is set, and the rows become NOT CHECKED at 352-355 and 424.
+- If the main state runs nothing, there is no check, by design.
+- The warm-up requests at 227-231 are not guarded. A `ServerExited` or `NotRun` there leaves observation 10 as FAIL or NOT RUN.
+
+**8. Done in part.**
+- c1 GUIDE10[1] (151-155) and c2 GUIDE10[1] (150-155) run `sqlite3 pins.sqlite3 ".backup backup.sqlite3"` as written and check `backup_matches` (1055-1062). Either can be FALSE.
+- The copy-while-stopped way has no row of its own. It is only mentioned in the row's "took" text.
+- Step 1 stays LEFT OPEN: c1 [4] 159-161, c2 [6] 171-173. Neither now runs anything; the backup is in the Run-in-production row placed after step 1.
+
+**9. Done for the four named reasons.** These now raise `NotChecked` at 686, 716, 720, 833/842/854/861/876/919, 967 and 1016.
+- Still FALSE for reasons of the judge's own:
+  - 883 and 927 (a Chrome click fails).
+  - 951 (the binary is missing; in a2 the name board.old is the judge's own).
+  - A page that is gone: `text()` and `listed()` swallow errors (chrome.py 155-159, 145-153).
+- A page with no button or line is still FALSE, which is right.
+
+**10. Done** at 430-437 and 472-482. The broken map is at 126 and is read at 413-415 and 341-346.
+- Not covered: acts (307-309) run on a broken state (Defect 2).
+
+**11. Done** at 1233-1242. The not-checked count is at 1232 and is printed in the summary (judge.py 2256-2257).
+- The verdict is only reached if no exception leaves `run()` (Defect 1).
+
+**12. Done** at 1027-1035.
+- If the process is alive and the port has not answered after 30 s, the check goes on. That ends as FALSE ("kept running", or `Missed` from `sign_in`'s `press_in`), not NOT RUN. The plan's limit for a start is 90 s.
+
+**13. Done.** `after_step` is copied straight after the snapshot step (540-542), and `rows_kept` with `exact` reads it (718-720).
+
+**38. Done.**
+- `took` is written for every row (row() 405-407; TSV 1222-1226).
+- Each reading is listed once (judge.py 2299-2300): a2 "a few seconds", b1 "up to five seconds", c1 the listing, c2 "well under a second". a1 and b2 have none.
+
+**39. Done, except one sentence in b1.**
+- a: a1 159-165, two rows with `at` (started:upgrade and started:rollback). "reloads its list once" is not checked; the row says so only in "took".
+- b: a1 265-268 and a2 157-158 and 293-294 (10 and 44 sentences, which matches my rough count).
+- c: c2 158-162.
+- d: a1 151-158, b2 125-128, c1 146-148 and c2 145-147 got rows. b1 PINS.md 42-43 did not (Q8).
+
+**40. Done** at c2 194-195, with marks at 171-186. `answers_now` is at 497-508 and `check_cut_off` at 1064-1072. The site is sampled once after each step.
+
+**41. Done in all six**, each LEFT OPEN with `own`. c2's old reason is gone. Which backup and which version each one uses is in Q9.
+
+**42. Done**, b2 192-193.
+
+### Beyond the items
+
+**Q1. Both ways in c1 and c2.** The way is named in three places:
+- the first-way row: "[way: …]" is added to the sentence (403-404);
+- the second-way row: its own row;
+- later rows: "after <way>:" in ran, came and why.
+
+The sentence column of later rows does not name the way.
+
+Rows checked after both ways:
+
+| Step | c1 | c2 |
+|---|---|---|
+| Upgrade, step 2 (git pull, or unpack in place) | 3; 4; 5 (left open); 6; "This release adds pins.position"; 7; "The migration gives every existing pin the place…"; "Keep SECRET_KEY_BASE…"; "Step 6 prints…"; "Then check…" | 3; 4; "Steps 1 to 4 can be done…"; 5; "To stop the server…"; 6; "Step 6 prints"; "It only adds…"; 7; "People are cut off…"; "So an unarranged list…"; 8; the restore row; "Everybody's My pins…"; "No pin is added…"; "Pages people kept open…" |
+| Rollback, step 2 in c1 / step 1 in c2 (checkout, or unpack in place) | 3; 4; 5; 7; "The previous release works…"; "With the previous release…"; "Someone who still has a page…"; "db:migrate:status…" | "This can be done while the new version runs"; 2; "(With last week's code, db:rollback…"; "db:migrate with last week's code…"; 4; "Taking it out the same day…"; "Everyone has every pin…"; "My pins is newest first again…"; "Someone who presses…"; "Nothing is changed…" |
+| Return, step 2 | "Step 6 does nothing"; "People find the order…"; "The column may be empty…"; the Code-map row; the restore row | "Step 6 does nothing"; "People find the order"; "Pins they made…"; "Taking it out for good" |
+
+Checked after one way only:
+- c1 "While the server is stopped, people get an error from the proxy…" and c2 "While it is stopped, people get an error from the HTTPS proxy…". Both are passed over with the result recorded, run on the main state only (moments fire only there: 555, 562).
+- c2 "Both would throw away work…" is passed over and not run at all.
+
+**Q2. NOT CHECKED.**
+
+Every place a row can become NOT CHECKED:
+1. The state is marked broken (413-415).
+2. The copy for an `own` entry did not run (424).
+3. A left-open or adapted step failed (430-437).
+4. A check raised `NotChecked` (449-453): places (686), snapshot (716, 720), Chrome (833-919), new page (967), unmigrated snapshot (1016), cut_off (1069), restore (1081, 1098, 1101).
+5. A `then` step failed (472-482).
+6. The second way, on a broken main state or a copy that does not run (344-346, 352-355).
+7. A second way whose first way was never reached (319-322).
+8. merge: NOT CHECKED after one way and FALSE after none (387-388).
+
+Can a really false sentence end as NOT CHECKED and escape a FAIL?
+- Yes at 1, 3 and 5: once one of the judge's own steps fails, every later row is NOT CHECKED, including rows that do not depend on it.
+- Yes when a left-open step fails through the copy's own fault, for example a1's or a2's `go build` (then-step): that gives NOT CHECKED, not FALSE.
+- Exceptions that leave `entry()` discard every row (Defect 1).
+
+Can a fault of the judge still end as FALSE?
+- Yes at 883, 927 and 951; with a page that is gone (chrome.py swallows errors); at 1029-1051 after 30 s; and for status 0 on a port where the judge stopped the process (the "refused" case, then a `Missed` from `my_pins`).
+- A fault of the judge can also end as FAIL for the whole observation:
+  - through acts (Defect 2);
+  - through a `Missed` in `Guide.start()` (138-147) on the version handed over;
+  - through the side copy's warm-up (227-231).
+
+**Q3. Observation 10's verdict.** guide10.py 1233-1242:
+- FAIL if any row is FALSE, with the rows not checked listed (1236-1239);
+- NOT RUN if none is FALSE and one is NOT CHECKED (1240-1241);
+- PASS otherwise (1242).
+
+This matches item 11. The count is at 1232. Rows of moments that never came are PASSED OVER (316-318), even when the moment never came because the state was broken.
+
+**Q4. Same words, different treatment.**
+- Return: c1 and c2 do both ways of step 2 on return (c1 236-243, c2 265-272). b1 "Follow **Put it in** again" (224-227) runs only TERM. a2 "follow **Put it in** again" (253-256) runs only the first way of step 4.
+- Keep: b1 "Keep last week's binary as `server-old`." is as written (151). b2 "Keep last week's binary as `server.old` for the way back." is left open (135-137). Both do the same `keep_old`.
+- Zero means: b1 PINS.md 42-43 has no row; a1's equivalent has rows.
+
+**Q5. Changes no item asked for.**
+- Warm-up GETs on the side copy (224-231).
+- The fallback in `program_on` that copies `/proc/<pid>/exe` (251-253).
+- The side copy uses `THIRD_PORTS` when copied from a copy (172, 1018).
+- The side copy now copies `*.sqlite3*` from the app folder (183-190).
+- Requests in `old_page_works` and `move_on_old` are redirected to the current state through `here()` (268-272, 896, 901, 971).
+- c2 has a new "While it is stopped…HTTPS proxy" row (163-167), and the press check moved to it.
+- c2's return rows now check that curl prints 200 (268, 272).
+- The c1 upgrade's "1. Back up" lost its `then: [_B]`.
+
+**Q6. Which later rows are checked again after the second way.**
+
+What decides:
+- The second way is triggered at guide10 312-314.
+- The group is collected at 327-335: it stops at the next phase or act and skips rows with `other_way_of`, rows with `at`, and passed-over rows without `record`.
+- Open-page claims are skipped on the copy (443-446), and the row still comes out TRUE there.
+- Moments fire on the main state only (555, 562).
+
+Sentences whose truth could depend on the way and that are checked after one way only:
+- b1 "A click while the server is stopped…" (`at`, TERM only).
+- b1 "The person can click again once Board is back." The claim is skipped after Ctrl+C, and the row prints "after Ctrl+C (SIGINT): TRUE".
+- b2 "While it is down, browsers show a connection error…" (Ctrl+C only).
+- a2 "Open pages catch up by themselves within a few seconds." (skipped after the second way).
+- b1 return: Ctrl+C is never done, and "Wait until the process has exited" and "up to five seconds" are not checked on return after either way.
+- a2 return: the DATABASE_URL way is not done.
+
+**Q7. Rows that check part of a sentence.**
+
+Each of these comes out TRUE when the part checked holds, and the printed row does not say what was left out unless noted.
+- c1 [15] "The migration gives every existing pin the place it has today…": only `lists_same` and `newest_first`; `pins.position` values are not read.
+- c1 [33] and c2 [41] "presses Top, Up or Down (or Bottom)…": only Top is pressed (`move_on_old`).
+- c1 [1] and c2 [1], the backup sentence: the copy-while-stopped way is not done (said in took).
+- c2 [0] "So an unarranged list is newest first…and a new pin comes first": the new pin is not checked.
+- c2 [2] "Puma finishes the requests it has already started, then exits": only `stopped`.
+- b1 [10] "finishes open requests for up to five seconds": only that it stopped within 6 s (took says so).
+- c2 [38] and b1 [33] "Everyone…can pin and unpin": Pat only.
+- a1 [3] "reloads its list once": not counted (took says so).
+- a1 [7] "each tab's list switches…": only that Pat's lists differ between the two builds.
+- a1 [8] "A pin, unpin or move sent in that time…": only Pin or Unpin on a card page.
+- b2 [0] (the form's fields and address): only the 404.
+- b2 [17] "Nothing else changes.": `rows_kept`, which is blind to new tables.
+- b1 [32] "Each would lose pins or the order people set.": only the restore; deleting the history row and dropping the column are not checked.
+- c2 [17] "Do not use db:rollback…restore…": only the restore, and LEFT OPEN.
+- b1 [1] and a1 [31] "works on the migrated database": `signed_in` only.
+
+**Q8. Sentences with no row.**
+- b1 PINS.md 42-43: "Zero means not yet placed: those pins come first, newest first, as all pins did before."
+- Close calls:
+  - b2 PINS.md 71-72: "Zero means not arranged yet. Unarranged pins come first, newest first, then arranged pins by position."
+  - c2 README.md 46: "It is empty (NULL) for every pin until its owner first arranges the list…"
+  - a2 PINS.md 37: "starts newest first, as it always has."
+- Every sentence inside the named sections of all six guides has a row; I compared each against the diffs.
+
+**Q9. Restoring a backup (item 41).** `check_restore` is at guide10 1074-1116.
+
+| Copy | Backup restored | Version started | Row placed | Guide's words |
+|---|---|---|---|---|
+| a1 | `2026-12-15-step3-1-tram.sqlite3` plus `-wal`: the first upgrade's step 3, after the stop and before migrate | `./board-previous` | rollback | "drop every pin…made since the upgrade". Consistent. |
+| a2 | `tram.sqlite3.step3-1.backup` plus `-wal` (the pre-migration one; step3-2 also exists) | `./board.old` | end of return | "only to undo the migration itself". Consistent. |
+| b1 | `board-before-pin-order.sqlite3`: the adapted cp of `tram.sqlite3` from upgrade step 3 | `./server-old` | rollback | "Each would lose pins or the order people set". The guide's own cp, on board.sqlite3, fails as written. |
+| b2 | `tram.sqlite3.step3-1.backup` plus `tram.sqlite3-wal.step3-1.backup` | `./server.old` | after the return | "Restoring it later throws away pins made since"; no version named. |
+| c1 | `{dbdir}/backup.sqlite3`, the last one taken (return step 1 on that state) | the code present (new) | in the return group | "restore the one taken just before the step that failed"; no version named, no step failed. |
+| c2 | `{dbdir}/backup.sqlite3`, taken at upgrade step 1, before migrate | last week's code, through `switch_code` git way, without `bundle install` or `assets:precompile` | upgrade group, so after both ways | "restore the backup only if the database file itself is damaged…everything done since…is lost"; no version named. |
+
+### Defects
+
+1. **HIGH**: guide10.py 426-463 and 1213-1219. Only `NotChecked`, `Missed` and `ServerExited` are caught. Other exceptions leave observation 10, `guarded` makes it NOT RUN (judge.py 1626-1627), FALSE rows already found are thrown away, and guide-sentences.tsv is not written. The exceptions are `sqlite3.OperationalError` from `check_sql` (710), `pin_places` (679) and `table_info`; `J.NotRun` from `Browser.send` or `wait_ready`; `PortTaken`; and Playwright errors from `wait_for`.
+   - Example: an a1 copy whose migrate fails gives the "4. Run ./board migrate" row FALSE. The next row ("Zero means not placed", placed after it) runs `SELECT … WHERE place IS NOT 0` and raises "no such column", so the copy gets NOT RUN instead of FAIL. b1 [0], a2 [2] and c2 [20] are the same.
+   - Fix: catch `sqlite3.Error` in a claim as FALSE. Catch any other exception per entry as a NOT CHECKED row with its type and line. Write the TSV and work out the verdict in a `finally`.
+2. **HIGH**: guide10.py 307-309. Acts run on a state marked broken, and a `Missed` from them reaches `guarded` and gives FAIL.
+   - Example: b2's left-open keep step fails ("last week's build was nowhere…"), the stop and start rows return NOT CHECKED, and `act_arrange` presses Top on the version handed over. `form_beside` raises `Missed`, so observation 10 is FAIL, not NOT RUN.
+   - Fix: skip acts when `self.broken.get(id(self.deploy))`, or catch `Missed` and `ServerExited` in acts and mark the state broken.
+3. **MEDIUM**: faults of the judge that still end FALSE.
+   - guide10.py 883 and 927 (a Chrome click fails), 951 (board.old is the judge's own name in a2), chrome.py 145-159 (errors swallowed, so a page that is gone reads as text "").
+   - guide10.py 1029-1051: a process alive and not answering after 30 s gives FALSE; the plan says NOT RUN at 90 s.
+   - Fix: raise `NotChecked` at 883, 927 and 951. Raise `NotChecked` when `page.is_closed()`. In `check_new_on_unmigrated`, wait 90 s and raise `NotChecked` if the process is alive and silent.
+4. **MEDIUM**: adapter_b1.py 224-227 and adapter_a2.py 253-256. The return ("Follow **Put it in** again") does only the first way of the two-way step, and b1's return checks neither "Wait until the process has exited" nor "up to five seconds" for stopping ./server-old. c1 and c2 do both ways on return.
+   - Fix: give b1 and a2 a return entry with `other_way_of`, and add the `stopped` claims (`under: 6` for b1) to the return.
+5. **LOW**: guide10.py 443-446. Open-page claims are skipped after the second way, yet the row comes out TRUE and merge prints "after <way>: TRUE" (for example b1 "The person can click again once Board is back.").
+   - Fix: give such a row a mark that merge leaves out of the verdict and prints as "not checked after <way>".
+6. **LOW**: guide10.py 425 and 627. `check_stopped` in a row without its own stop cannot see a forced stop from the earlier entry, so b1 "Wait until the process has exited" and c2 "To stop the server…then exits" read TRUE after a kill.
+   - Fix: record the forced count in `step()` at the stop and compare against that.
+7. **LOW**: adapter_b1.py 151 against adapter_b2.py 135-137. The same keep sentence is as written in b1 (a failure is FALSE) and left open in b2 (a failure is NOT CHECKED).
+   - Fix: give both the same kind.
+8. **LOW**: adapter_c1.py 184-186. "The migration gives every existing pin the place it has today" never reads `pins.position`.
+   - Fix: add a `sql` claim `SELECT count(*) FROM pins WHERE position IS NULL` equals 0 after step 6. Note the other partial rows of Q7 in their why.
+9. **LOW**: adapter_b1.py GUIDE10. b1 PINS.md 42-43 ("Zero means not yet placed…as all pins did before.") has no row, unlike a1's equivalent (item 39d).
+   - Fix: add a row placed after "5. Start" with `lists_same` and `newest_first`, and one after `old_changes` with `places_kept` (`new_value` 0).
+
+Not checked by me: anything that needs a run, such as the actual output of the Rails commands after unpacking in place, the timing, or whether Tram's `DATABASE_URL` accepts the a2 path in practice (its help text at cmd/tram/help.go:121 says a filename is accepted).
