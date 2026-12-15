@@ -212,7 +212,7 @@ agree with every one of them.
 Each faulty tree was judged in its copy's place by [the script for
 that](../kit/run-fault.sh), one at a time on a quiet machine, with
 the program of commit `27f59a6`. Arm A's builds were judged at every
-observation but 7, which takes 24 minutes a build.
+observation but 7, which takes eighteen minutes a build.
 
 | Build | The observation the plan names | What its line says | Other observations that fail | Run |
 | --- | --- | --- | --- | --- |

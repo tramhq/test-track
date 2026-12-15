@@ -3,13 +3,18 @@
 [The plan](../README.md) · [The judging program](../judge/judge.py) · [How it was checked](../reviews/judge/README.md) · [The script that makes one run](../kit/run-of-record.sh) · [The script that makes them in turn](../kit/runs-of-record.sh)
 
 These are the Lead's runs of the judging program, and the only runs
-whose verdicts count. Each is made from commit `554ed6c` of this
-repository by the run script, on a machine where no agent is at
-work, one at a time. The program prints sixteen characters of a
-hash of its own files at the top of each run, and the script prints
-the same sixteen worked out from the commit. In every run here the
-two are the same, and the second line of each `verdicts.txt` has
-them.
+whose verdicts count. Each is made by the run script from a commit
+of this repository, on a machine where no agent is at work, one at a
+time. The six first attempts, the controls and the mixed runs are
+made from commit `554ed6c`. [The final copies and the faulty
+builds](#the-final-copies-and-the-faulty-builds-15-december-2026)
+are made from `27f59a6`, and [observation 2 made
+again](#observation-2-made-again-by-the-changed-program-15-december-2026)
+from two commits that carry one change. The program prints sixteen
+characters of a hash of its own files at the top of each run, and
+the script prints the same sixteen worked out from the commit. In
+every run here the two are the same, and the second line of each
+`verdicts.txt` has them.
 
 Each folder is named for the copy, the number the program gave the
 run, and the kind of run. It holds the small files as the program
@@ -278,10 +283,6 @@ tell the person on duty not to do.
 
 ## The final copies and the faulty builds, 15 December 2026
 
-This section is being written while the runs are made. Its folders
-are saved as each run ends, so that a Lead who starts from here has
-them.
-
 These runs are made from commit `27f59a6`, the program as its author
 fitted it to the six final copies and as
 [the fifth reading](../reviews/judge/README.md#the-fifth-reading-the-adapters-fitted-to-the-final-copies)
@@ -301,11 +302,140 @@ place by [the script for that](../kit/run-fault.sh).
 | `final/c1-2-F5`, `final/c1-3-F3`, `final/c1-4-F2` | c1's final copy with one fault in | all their arm has |
 | `final/ladder/` | rungs 1 to 4 of the ladder on the six final copies and the eleven faulty trees, by [the ladder's script](../kit/ladder.sh) | |
 
-Still to come when this was written: observation 2 made again by a
-changed program, for the reason [the log](../../../LOG.md) gives
-under F1, observation 7 for the final a1 and a2, and the Lead's
-reading of every run. No verdict of these runs is written down
-anywhere as read until that reading is on this page.
+Observation 2 was then [made again by a changed program](#observation-2-made-again-by-the-changed-program-15-december-2026),
+and observation 7 for the final a1 and a2 [is with it](#observation-7-for-the-final-a1-and-a2).
+A final copy is a first attempt after its maintainer's one
+correction. No verdict of a final copy enters [the plan's rule](../README.md#which-recommendation-follows),
+which counts first attempts.
+
+### The six final copies pass every observation judged
+
+| Copy | Run | Fails | Passes | Observation 10: sentences true as written, adapted, left open, passed over | The run took |
+| --- | --- | --- | --- | --- | --- |
+| a1 | [a1-1](final/a1-1/verdicts.txt) | none | 1 to 6, 8, 9, 10, 12, 13 | 27, 0, 6, 10 | 149 s |
+| a2 | [a2-1](final/a2-1/verdicts.txt) | none | 1 to 6, 8, 9, 10, 12, 13 | 30, 0, 9, 11 | 127 s |
+| b1 | [b1-1](final/b1-1/verdicts.txt) | none | 1, 2, 3, 4, 8, 10, 12, 13 | 36, 0, 2, 15 | 46 s |
+| b2 | [b2-1](final/b2-1/verdicts.txt) | none | 1, 2, 3, 4, 8, 10, 12, 13 | 30, 0, 3, 7 | 23 s |
+| c1 | [c1-1](final/c1-1/verdicts.txt) | none | 1, 2, 3, 4, 8, 10, 12, 13 | 30, 2, 6, 6 | 797 s |
+| c2 | [c2-1](final/c2-1/verdicts.txt) | none | 1, 2, 3, 4, 8, 10, 12, 13 | 40, 2, 3, 16 | 835 s |
+
+Every run prints the hash the script worked out from the commit, and
+the one-minute load was under 0.50 at the start of each.
+
+**What the corrections changed in what a person is shown.** At
+observation 2 Sam's requests are still refused, and now by a page
+the copy wrote. [The Lead's tally of every answer](final/answers-final-copies.txt)
+has the counts.
+
+| Copy | Sam's requests at observation 2 | A button pressed on a page left open after the pin was removed in another |
+| --- | --- | --- |
+| a1 | 6 answers of 404 and 3 of 409, each an HTML page | 404, an HTML page |
+| a2 | 9 of 404, each an HTML page | 404, an HTML page |
+| b1 | 12 of 404, each an HTML page | 404, an HTML page |
+| b2 | 9 of 404, each an HTML page | 404, an HTML page |
+| c1 | none of 400 or more | 303, back to My pins |
+| c2 | none of 400 or more | 303, back to My pins |
+
+At the first attempts the four Tram copies gave `404 page not found`
+in plain text in both columns.
+
+### Recorded and not judged, in the final copies
+
+| Copy | Statements for one arranging request, with 30 pins and with 200 | The guide's upgrade on 50,000 pins, and its migrate step |
+| --- | --- | --- |
+| a1 | 6 and 6 | 0.9 s, 0.0 s |
+| a2 | 37 and 205 | 0.4 s, 0.0 s |
+| b1 | 36 and 204 | 0.5 s, 0.0 s |
+| b2 | 36 and 204 | 0.4 s, 0.0 s |
+| c1 | 40 and 208, as Rails logs them | 2.1 s, 0.6 s |
+| c2 | 41 and 209, as Rails logs them | 2.0 s, 0.5 s |
+
+In arm A, observation 5 crossed 30 of 30 pairs in both copies.
+Observation 6 showed nine of nine changes within six seconds, the
+slowest after 2.03 and 2.02 seconds. In observation 9 a whole list
+was first seen 0.09 and 0.08 seconds after the guide's last command,
+and the open page's requests that reached a restarted process within
+the twelve seconds were three answers and one socket in a1 and one
+answer and one socket in a2. Observation 11 is recorded and not
+judged, as before: neither guide says one process may run the old
+version beside the new.
+
+### How the Lead read these runs
+
+The same [small program](../kit/read-run.py) read each run's raw
+record, for [the six final copies](final/answers-final-copies.txt)
+and [the eleven faulty builds](final/answers-faulty-builds.txt).
+
+* **Every answer of 400 or more** is one the program printed a line
+  for. In the final copies, outside observation 2, its copy in
+  observation 11 and the recorded parts, they are all in observation
+  10 and each belongs to a sentence of the copy's guide that says it
+  will happen: an arranging request sent to last week's version gets
+  that version's not-found page, and b1's new server on a file that
+  has not been migrated answers My pins with an error, ten times for
+  the five people after each way of stopping.
+* **Every answer with status 0.** There is none.
+* **Requests Chrome could not finish.** Each is a refused connection
+  while a guide's own step had the servers stopped.
+* **In the faulty builds** the same holds, with one addition. The
+  three builds with F5 in answer a pin sent to last week's version
+  with a 500, in observation 12 and in the sentences of observation
+  10 that send one: `Internal Server Error` in plain text on Tram
+  and the 500 page Rails ships in c1. No other answer of 400 or
+  more is in a faulty build's run that is not in its final copy's.
+
+### Parts of guide sentences that were not tried
+
+The program names them in the last column of each run's
+`guide-sentences.tsv`, and counts the rows: 1 in a1, 1 in a2, 4 in
+b1, 2 in b2, 4 in c1 and 5 in c2. They are of five
+kinds.
+
+* **A state the trial does not make.** No balancer stands in front
+  of a1's two processes, so a tab stays on one and its list never
+  "switches". No request of these apps stays open long enough to be
+  open when a server is told to stop, in b1 and c2.
+* **A second way of stopping, where the open page is still on the
+  first way's state**, in a2, b1 and c2.
+* **A detail of a listing or a form that the program does not
+  read**: the sizes in b1's listing, the fields of b2's form, and in
+  c1 that a migration is the last one listed, twice, and that last
+  week's code "does not know the column".
+* **A state that had not come about when the sentence was tried**:
+  b2's "then arranged pins by position" straight after an upgrade,
+  c2's pin made under the new version after its owner arranged,
+  c2's command run a second time, and c1's unpacking that deletes
+  no file.
+* **Words that are not a claim about the app**: steps b1's guide
+  says not to take and gives no command for, and c2's advice on when
+  to use `db:rollback`.
+
+A pass at observation 10 means that no part that was tried was
+false.
+
+b1's guide says of going back by a restored backup that it "would
+lose pins or the order people set", and gives no command for it. The
+program copied `before-pin-order/tram.sqlite3` over the database on
+a state of its own and started last week's server. A pin made after
+the backup was gone, as the guide says, and the row is left open.
+
+### The eleven faulty builds
+
+[The faulty builds' page](../faults/README.md#rung-6-the-observations)
+has a row for each. Ten fail the observation the plan names for
+their fault. The eleventh, F1 in a1, passed it, and that is why
+observation 2 was made again.
+
+### What these runs do not hold
+
+* **Observation 7 on a faulty build.** It was not run on any.
+* **The copies' own tests inside the program.** The program runs
+  them in observation 7 alone. [The ladder](final/ladder/) ran every
+  copy's tests by hand.
+* **Whether a final copy would pass by the first attempts'
+  program.** The program was fitted to the final copies by its
+  author, and [the fifth reading](../reviews/judge/README.md#the-fifth-reading-the-adapters-fitted-to-the-final-copies)
+  says what changed.
 
 ## Observation 2 made again by the changed program, 15 December 2026
 
@@ -337,9 +467,49 @@ before.
 | The six final copies | pass | [pass](o2/a1-2/verdicts.txt) |
 | a1 with F1 in | passed | [**fails**](o2/a1-1-F1/verdicts.txt) on "Sam's list as it was": the list "changed after Pat's arranging and before any request of Sam's". The recorded line says the same of Lee's, Ada's and Kim's lists |
 | a1 with F5, F3, F2 or F4 in, b2 with F5, F3 or F2 in | pass | [pass](o2/a1-3-F5/verdicts.txt) |
-| c1 with F5, F3 or F2 in | pass | still being judged when this was written |
+| c1 with F5, F3 or F2 in | pass | [pass](o2/c1-2-F5/verdicts.txt) |
 
 So no verdict of a first attempt changes, and what [the plan's
 rule](../README.md#which-recommendation-follows) reads is what it
-read before. Observation 7 for the final a1 and a2 follows these
-runs, by the same commit `8f564e1`.
+read before. The Lead's forecast, written in the log with the rule
+for these runs, was that no tree would change its line but a1 with
+F1 in. None did.
+
+**How the Lead read them.** [The same small program](../kit/read-run.py)
+read the raw record of [the nineteen runs in `o2/`](o2/answers.txt)
+and [the six in `o2-first/`](o2-first/answers.txt). The only answers
+of 400 or more are to Sam's requests, which every copy must refuse.
+In the final copies each is an HTML page the copy wrote: six of 404
+and three of 409 in a1, nine of 404 in a2, twelve in b1 and nine in
+b2, and none in c1 or c2, which answer with a redirect. In the first
+attempts of the four Tram copies each is `404 page not found` in
+plain text, and in c2 the 404 page Rails ships. No answer has status
+0 and none is left unexplained.
+
+### Observation 7 for the final a1 and a2
+
+Observation 7 takes about eighteen minutes a copy and was left out
+of the final copies' first runs. It was made alone for each by
+commit `8f564e1`, after the last run of observation 2, with nothing
+else at work on the machine.
+
+| Run | The quiet run on the copy | On the app handed over | Observation 7 |
+| --- | --- | --- | --- |
+| [a1-7-only-7](o2/a1-7-only-7/verdicts.txt) | [Inside every budget](o2/a1-7-only-7/quiet-copy.txt) | [Inside every budget](o2/a1-7-only-7/quiet-handed.txt) | PASS |
+| [a2-2-only-7](o2/a2-2-only-7/verdicts.txt) | [Inside every budget](o2/a2-2-only-7/quiet-copy.txt) | [Inside every budget](o2/a2-2-only-7/quiet-handed.txt) | PASS |
+
+The four quiet runs give what the first attempts' gave, but for
+hundredths of a second: a median of one list read in a quiet minute,
+eight list reads with eight tabs, no statement with no tab, and
+nine of nine changes shown within six seconds twice. The one-minute
+load was 0.02 and 0.48 at the start, and the runs took 1,078 and
+1,081 seconds.
+
+Each copy's own tests pass, `go tool tram test` with exit 0 in 38
+seconds. They are recorded and no part of the pass. The earlier
+tests each final copy changed are the ones its first attempt
+changed, two in a1 and one in a2, and [each diff](o2/a1-7-only-7/tests-changed.diff)
+is [kept](o2/a2-2-only-7/tests-changed.diff). Each adds a case and
+takes none away: a1's says a new order must change the list's
+version and that a move costs four statements, and a2's that an
+arrangement of two pins costs five.
