@@ -2947,3 +2947,37 @@ program is read again after stage 2.
 program. A second reading that finds an adapted or left-open step
 changing what an observation of the data decides. Drew reading "to
 the letter" otherwise.
+
+## 2026-12-15 · The count of the six copies starts before any copy is judged
+
+**Decided.** The plan has two readers count, for each first attempt,
+what the maintainer used, adapted, bypassed and disabled, the
+mechanisms written and what the next maintainer inherits. Nothing in
+that count depends on a verdict, and a reader who starts before any
+verdict exists cannot lean on one. So the count runs now, while the
+judging program is being finished.
+
+**How.** [The brief](trials/inheritance/count-brief.txt) carries the
+plan's own table and says nothing of judging. [A script](trials/inheritance/kit/make-count-folder.sh)
+makes the readers' folder: the three apps as handed over, the six
+copies, each copy's difference and commits, the log of commands its
+maintainer typed, the request and [Part 1's list](trials/inheritance/machinery.md).
+It holds no report, no review and no judging program. Both were
+pushed at `fb91aac` before a reader started. Each arm gets two
+readers who do not see each other, and then a third who matches the
+two counts and checks every entry against the source. All nine are
+AI coding agents of the second kind, started by one script.
+
+**Added to the plan's words.** The plan names the two readers and no
+third. The third is Part 1's method carried over, with its
+threshold: the share of entries both readers named is reported, and
+under three in four the count is reported as unreliable.
+
+**Not in this count.** The readers run no test, so the time each
+added test takes is not theirs to give. The Lead takes it from a run
+on a quiet machine. The lines at fault for a failed observation, which [the rule](trials/inheritance/README.md#which-recommendation-follows)
+asks of these readers in one case, wait for the verdicts and are a
+separate reading.
+
+**Would reopen it.** A share under three in four in any arm. A
+matcher that finds a reader opened something outside its folder.
