@@ -1,0 +1,34 @@
+--- handed/a/app/controllers/pins_version_test.go
++++ a1/app/controllers/pins_version_test.go
+@@ -21,4 +21,8 @@
+ 	if before == pinsVersion(cards, "one") {
+ 		t.Fatal("renaming a pinned card must change the version")
+ 	}
++	two := []models.CardSummary{{ID: 1, BoardID: 2, Title: "A", BoardName: "Shared"}, {ID: 3, BoardID: 2, Title: "B", BoardName: "Shared"}}
++	if pinsVersion(two, "one") == pinsVersion([]models.CardSummary{two[1], two[0]}, "one") {
++		t.Fatal("a new order must change the version")
++	}
+ }
+
+--- handed/a/app/controllers/statements_per_write_test.go
++++ a1/app/controllers/statements_per_write_test.go
+@@ -156,6 +156,10 @@
+ 	// A Join with a code no link could have runs the session read alone
+ 	// and asks the database nothing about links.
+ 	"join with a malformed code": 1,
++	// Arranging pins came after the invite link. A move runs the session,
++	// a read of the account's pins, one UPDATE that numbers them and the
++	// signal.
++	"pin move": 4,
+ }
+ 
+ func TestStatementsPerWrite(t *testing.T) {
+@@ -203,6 +207,8 @@
+ 	list := routes.CardsPath()
+ 	counted("pin", maya.post("pin", list, routes.PersonalPinsPath(), url.Values{"card_id": {id(cards.Poster.ID)}, "pinned": {"true"}}))
+ 	leo.post("", list, routes.PersonalPinsPath(), url.Values{"card_id": {id(cards.Poster.ID)}, "pinned": {"true"}})
++	maya.post("", list, routes.PersonalPinsPath(), url.Values{"card_id": {id(cards.Map.ID)}, "pinned": {"true"}})
++	counted("pin move", maya.post("pin move", list, routes.PinOrdersPath(), url.Values{"card_id": {id(cards.Poster.ID)}, "before": {id(cards.Map.ID)}}))
+ 	counted("unpin", maya.post("unpin", list, routes.PersonalPinsPath(), url.Values{"card_id": {id(cards.Poster.ID)}, "pinned": {"false"}}))
+ 	counted("rename", maya.post("rename", list, routes.CardRenamesPath(cards.Poster.ID), url.Values{"from": {id(cards.Market.ID)}, "original": {cards.Poster.Title}, "title": {"Hang the posters"}}))
+ 	counted("move", maya.post("move", list, routes.CardMovesPath(cards.Poster.ID), url.Values{"from": {id(cards.Market.ID)}, "to": {id(cards.Site.ID)}}))
