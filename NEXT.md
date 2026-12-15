@@ -250,7 +250,10 @@ maintainer used, adapted, bypassed and disabled is running**, from [its own brie
 in a folder [a script](trials/inheritance/kit/make-count-folder.sh)
 makes. If `trials/inheritance/part-2` does not exist, it did not
 come back: make the folder and start two readers and a matcher for
-each arm again, as [the log](LOG.md) describes. On 14 December 2026 Drew
+each arm again, as [the log](LOG.md) describes. Two more readers are
+saying, before any verdict, which points of the six code reviews an
+observation should bear out, from [a brief of their own](trials/inheritance/review-map-brief.txt).
+Their lists go under `trials/inheritance/part-2` too. On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)

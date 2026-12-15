@@ -2981,3 +2981,33 @@ separate reading.
 
 **Would reopen it.** A share under three in four in any arm. A
 matcher that finds a reader opened something outside its folder.
+
+## 2026-12-15 · Which review points an observation should bear out is said before the verdicts
+
+**Decided.** The plan counts a reviewer's effort for each copy, and
+the finding will say which of the six code reviews' points the
+judging bore out. The Lead has seen what the judging program's first
+stage printed on its author's runs, so the Lead's own matching of
+points to observations would lean on it. Two AI coding agents of the
+second kind, who have seen none of that, each say for every numbered
+point whether an observation of the plan, made as the plan states
+it, would show it, and what would be seen. Neither sees the other's
+list.
+
+**The rule, set before either returns.** A point is one an
+observation should bear out only where both readers name the same
+observation for it. A point only one reader ties to an observation
+is reported as that. When the verdicts are in, a point is borne out
+if an observation both named fails in that copy for the reason the
+readers wrote down. A point no observation reaches is reported with
+what the readers say an observation would have had to do.
+
+**How.** [The brief](trials/inheritance/review-map-brief.txt) and [the script that makes the folder](trials/inheritance/kit/make-map-folder.sh)
+were pushed at `2e481a7` before either reader started. The folder
+holds the request, the plan from what the earlier versions promised
+to the end of what a pass means, and the six reviews. It holds
+nothing the judging program printed.
+
+**Would reopen it.** The two readers agreeing on fewer than three
+points in four. A reader found to have opened something outside its
+folders.
