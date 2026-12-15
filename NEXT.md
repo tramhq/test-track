@@ -146,8 +146,11 @@ counters.
 * Board's pins, titles and quiet list are as `672d8da` left them.
   `477507a` answered a code review's nine points, and `672d8da`
   answered the four code points of the review of the whole branch.
-  Board uses five SQLite migrations. Its pin is
-  public Tram `7ecde694adb9` from the branch `pin/tram-head` on. An
+  Board uses five SQLite migrations. Its pin was
+  public Tram `7ecde694adb9` from the branch `pin/tram-head` on. On
+  the branch `pin/public-tram` it is `3ba53b01d12b` from `ae5edaa`
+  on, and [the move's page](trials/pin-move/README.md#what-is-done-so-far)
+  says which checks of that move are made. An
   open My pins page waits on a WebSocket and reads again under its own
   login. A quiet tab costs 1 list read a minute
   where it cost 19. An edit through the other process shows in about
@@ -691,11 +694,12 @@ first mend was turned down and the second is not started.
 
 **2. Move Board's pin to public Tram.** On the branch
 `pin/public-tram`, and [its page](trials/pin-move/README.md) is
-where to read what is done. Tram's
-`main` was `03ac15df10cc` at 19:31 UTC on 15 December 2026 and will
-have moved. The saved commit by commit reads end one commit before
-it, at `7b08d80dee48`, and [State](#state) says what the one commit
-is. Eight things
+where to read what is done. The move itself is one commit of that
+branch, `ae5edaa`, to `3ba53b01d12b`, which was Tram's `main` at
+20:20 UTC on 15 December 2026. The saved commit by commit reads end
+at `7b08d80dee48`. The Lead alone read the two commits after it
+that are not merges, and [the page](trials/pin-move/README.md#the-order)
+says what they are. Eight things
 have to be seen on the new pin, the eighth at the end of this step. Four are old: the quiet run, the
 closes of request U10 with Board's own `ended` taken out, any log
 alert that matches the old text, and the crossed pairs of the invite

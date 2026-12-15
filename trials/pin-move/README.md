@@ -263,6 +263,45 @@ with its reason, and it is a finding. Board's own checks are the
 ones the hosted job runs: module verification, the generation
 check, the app's tests, `go vet`, and the waiting-job test.
 
+### What the move was, 15 December 2026
+
+The commit is `ae5edaa`, and it is the first agent's patch and
+nothing else. [Its return](reports/stage1-move.txt) is saved as it
+came, with [what each command printed](reports/stage1-move-logs).
+Everything in this section is that one agent's, run in its own
+clone at about 20:22 UTC, until the paragraph that says what a
+second agent found.
+
+* **What changed.** Twelve files, 34 lines added and 20 removed.
+  `go get` and `go mod tidy` moved the pin and added two modules
+  that Board does not use directly, fsnotify and golang-lru. The
+  generator made eight files again: in each of seven models one
+  line of `Create`, which now calls `db.InsertReturning`, and in
+  the generated test support eleven lines, among them
+  `NewWithSQLCounts`. These are the files and counts
+  [the scout](../../findings/upstream-tram-03ac15d-scout.txt) saw
+  two commits earlier.
+* **No hand-written file had to change.** There is no second
+  commit and no finding of that kind.
+* **Board's checks, by its report:** module verification, the
+  generation check twice, the app's tests (the controllers'
+  package took 36.3 s), `go vet` and the waiting-job test all
+  passed. Making the generated files a second time changed nothing
+  more. Both browser programs passed at the first run, and
+  [the fresh-app check](../../bin/try-tram) passed from the new
+  revision.
+* **The handoff check failed in its clone**, for two reasons the
+  Lead expected: the new revision had no row in the baselines, and
+  a fresh clone pins no address for commits. The row is on this
+  branch, and the check passes here on `ae5edaa`.
+* **It broke one rule of its brief** and said so: one command
+  changed folder to a temporary one outside its own to print the
+  Go version. Nothing was written there.
+* **Not run by it:** the quiet trial's measuring program, which
+  stops at this pin until the statement log is written again, the
+  history check that the hosted job runs only when asked, and
+  anything on the hosted checks.
+
 ## Stage 3, the eight things
 
 Each is seen on the branch, on Board at the new pin, and written
@@ -279,18 +318,74 @@ here with the command and what it printed.
 | 7 | The checks of a deployment | Tram's test database now runs them on every pending migration. Read what they print for each of Board's five migrations. |
 | 8 | A page for a missing record | Tram's D227. Name a page on Board's resources, press a button on a page left open after its row has gone, and write down what the page can say, what it cannot, and which refusals still get Tram's bare answer. [Finding 005](../../findings/005-arranged-pins.md#after-the-finding) has what is read so far and the three ways the Lead's call on row F18 could go. |
 
+### How each is settled
+
+Written on 15 December 2026 after stage 0 and the move, and before
+any of things 2 to 8 was run. Stage 0 taught two of these lines: a
+count is run beside a control that moves it, and a claim that
+nothing can be seen gets an agent told to show it wrong.
+
+* **Thing 2.** Board's `ended` goes if, with it out, no request cut
+  short by its visitor is logged as `controller error on` in the
+  closes run again, and Board's tests pass three times. Then the
+  operator can tell the two apart from Tram's line alone and Board
+  has nothing to maintain there. If a close still logs the old
+  line, `ended` stays, and the kind of close and its count go on
+  [row U10](../../findings/upstream.md#requests).
+* **Thing 3** is a list. A program of this repository that matches
+  the old text is changed. A page that quotes history is not.
+* **Thing 4** is a count and has no pass. It is run three times,
+  beside a control in which the join counts the places and then
+  adds the member in two statements, so that the count is seen to
+  move. The client's reading is held against the database after
+  each run, which stage 0 did not do.
+* **Thing 5.** The hand-written row goes if the test written with
+  Tram's function keeps every assertion, passes three times, and
+  fails on each faulty Board on which the old test fails. The agent
+  that writes it builds three faults. The agent that checks it
+  builds its own without reading those.
+* **Things 6 and 7** are reports. A count a test of Board's asserts
+  that has moved is named with the test.
+* **Thing 8.** Board takes a page for a missing record if one view
+  can say something true for every resource that shares it, a
+  button pressed in a browser on a page left open gets that page,
+  Board's tests pass three times, and the checker finds no request
+  on those resources that gets a wrong page. What the page cannot
+  say, and which refusals still get Tram's plain answer, are
+  written down whichever way it goes. The call on
+  [row F18](../../findings/upstream.md#friction-with-no-request-yet)
+  is the Lead's and is made after the run, with
+  [the three readings](../../findings/005-arranged-pins.md#after-the-finding)
+  in view.
+* **Stage 4** has its rules on [the operator question's page](../../questions/operator.md#the-pin-move-three-counters).
+  One thing is added to it: an agent is told to get the statements
+  of a running Board, with their text, time and process, out of
+  Tram as published, and to show the reader of stage 0 wrong.
+* **Who.** Seven agents of the second kind do the work, two at a
+  time on one machine, and three more are each told to show two or
+  three of the reports wrong. Each change to Board that is kept is
+  a commit of its own with its reason.
+
 ## What is done so far
 
 **Stage 0 is done**, on 15 December 2026, and its results and their
 limits are [above](#what-stage-0-found-15-december-2026).
 
-**Stages 1 and 2 were started at about 20:20 UTC on 15 December
-2026**: four agents one after another. The first moved Board to
-`3ba53b01d12b` in a clone and returned at 20:25 UTC. It changed no
-hand-written file, and it reports that every check of the hosted
-job for Board, both browser programs and the fresh-app check passed
-on its machine. The second is making the statement log work on
-both shapes of `db.Open`, the third runs the quiet trial's table on
-the new pin, and the fourth checks all three from a fresh clone.
-Nothing of stages 1 and 2 is on this branch until this section says
-so.
+**Stage 1's commit is on this branch**, `ae5edaa`, and
+[what it was](#what-the-move-was-15-december-2026) is above. It has
+had one agent's run and no second agent's check yet, and no hosted
+check, because the branch has no pull request. **Between that
+commit and the one that writes the statement log again, the hosted
+job for the quiet list would fail**: its measuring program stops at
+a line of Tram that is gone.
+
+**Stages 1 and 2 were started together at about 20:20 UTC on 15
+December 2026**, four agents one after another. The first is the
+move. The second is making the statement log work on both shapes of
+`db.Open`, the third runs the quiet trial's table on the new pin,
+and the fourth checks all three from a fresh clone. Nothing of the
+last three is on this branch until this section says so.
+
+**Things 2 to 8 and stage 4 are not started.** How each is settled
+is written [above](#how-each-is-settled), and the script that
+starts their ten agents is in the Lead's notes and not yet here.
