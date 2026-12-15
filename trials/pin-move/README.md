@@ -489,5 +489,9 @@ and four runs of aimed saves, is on that machine only and is not a
 run of record.
 
 **Things 2 to 8 and stage 4 are not started.** How each is settled
-is written [above](#how-each-is-settled), and the script that
-starts their ten agents is in the Lead's notes and not yet here.
+is written [above](#how-each-is-settled).
+[The script that starts their ten agents](reports/stage3-workflow.txt)
+is saved as written, with every brief in it, and has not been run.
+It takes three values: a folder for the agents, the commit they
+clone, and the Tram revision. It waits for a quiet machine, so it
+starts after the quiet run and its check are done.
