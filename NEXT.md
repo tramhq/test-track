@@ -337,19 +337,46 @@ has it. The two mixed runs are [made and recorded](trials/inheritance/record/REA
 Each copy's own tests, which the plan asks for in every arm and the
 program runs in arm A alone, are run by [the ladder's first four
 rungs on each first attempt](trials/inheritance/record/README.md#the-first-four-rungs-of-the-ladder-on-each-first-attempt).
-**Next, in this order.** [One report for each of the six maintainers](trials/inheritance/corrections/README.md)
-is written and saved, since every copy failed something. That page
-says whether they are sent. Each goes to the same maintainer as its
-file stands, to the agent whose id is in
-`/home/user/inherit-arms/lead-notes/agents.txt`. On a machine
-without those agents no correction can be made by the same
-maintainer: the trial then ends at the first attempts, which every
-comparison uses anyway, and the finding says so. Save what comes
-back under `trials/inheritance/reports/` as `<copy>-second.txt`.
-Then [a script](trials/inheritance/kit/export-final.sh) stores what
-each changed and puts the final copies where the program reads
-them, and the run script's phase `finals` judges them on a quiet
-machine. Then the faulty builds, from the final copies.
+**The six corrections are made.** [One report for each of the six
+maintainers](trials/inheritance/corrections/README.md) went out at
+10:50 UTC on 15 December 2026 and all six came back. What each said
+is under `trials/inheritance/reports/` as `<copy>-second.txt`. [A
+script](trials/inheritance/kit/export-final.sh) stored what each
+changed under `trials/inheritance/attempts/` as `<copy>-final.patch`
+and `<copy>-final-commits`, put the final trees in
+`/home/user/inherit-judge/copies` and moved the first attempts to
+`/home/user/inherit-judge/copies-first`. [The log](LOG.md) has the
+table of what came back. None of it is judged yet.
+**Next, in this order.**
+
+1. **The judging program is being fitted to the final copies.** Its
+   six adapters quote each guide and page as the first attempt had
+   them, and all six guides changed. [The eighth message](trials/inheritance/judge-brief-8.txt)
+   went to the program's author, the agent whose id is in
+   `/home/user/inherit-arms/lead-notes/agents.txt`, at 11:02 UTC.
+   When it returns: save its report as
+   `trials/inheritance/reports/judge-stage7.txt`, copy
+   `/home/user/inherit-judge/repo/trials/inheritance/judge` over the
+   branch's folder, and commit and push.
+2. **One reader and one challenger check the changed lines** against
+   the message and against both trees of each copy, as fresh agents
+   of the second kind started from an empty folder. The scripts of
+   the earlier checks are under `trials/inheritance/reviews/`. A
+   line that alters how an observation is decided goes back to the
+   author.
+3. **The final copies are judged** with the run script's phase
+   `finals` and the new commit, on a machine with no agent at work,
+   and each run is read by the four rules like the first attempts.
+4. **The faulty builds**, from the final copies of a1, b2 and c1, in
+   the plan's order.
+
+On a machine without those agents the final trees are gone but the
+patches are here: apply each `<copy>-final.patch` to the first
+attempt made from `<copy>-first.patch`. Without the program's author
+a fresh agent can do the eighth message from the eight briefs and
+the program. If that cannot be done either, the trial ends at the
+first attempts, which every comparison uses anyway, and the finding
+says so.
 The whole output of the runs is in `/home/user/inherit-record`,
 outside the repository, on the machine that made them. On another
 machine there is none: make a run again with [the script](trials/inheritance/kit/run-of-record.sh)
