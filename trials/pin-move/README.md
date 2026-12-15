@@ -30,6 +30,20 @@ public `main` is that hour. The commits between the last one read
 and that one are read first, by an agent and a second that checks
 it, as the earlier reads were.
 
+**15 December 2026, and not as the paragraph above says.** Public
+`main` at 20:20 UTC was `3ba53b01d12b`, 229 commits after the pin.
+Since `03ac15df10cc`, the last revision read, it has two commits,
+one of them not a merge. The Lead read that one alone and gave it
+to no agent, because it changes ten files of Tram's own example
+blog and four of Tram's documents and no file of the framework:
+[the commands and what they printed](reports/tram-3ba53b0-read.txt).
+Of the documents the Lead read the new headings only, a decision
+D231 and a check, both about that blog. Before it, the one commit
+that is not a merge between `7b08d80dee48` and `03ac15df10cc` was
+also read by the Lead alone, as [its row in the baselines](../../BASELINES.md#external-revisions)
+says. So the last four commits of the 229, two of them merges, have
+had one reader and no checker.
+
 ## Stage 0, and one thing added to its plan
 
 The plan is on the operator question's page and is followed as
@@ -50,6 +64,193 @@ The plan's own rule is not changed by this.
 A second agent then checks the program against the plan sentence
 by sentence, counts every number again from the lines for each
 pair, and makes one more round of its own.
+
+### What stage 0 found, 15 December 2026
+
+One agent of the second kind wrote the program and ran it between
+19:58 and 20:13 UTC on the Lead's machine, four cores, from a clone
+of `main` at `c90be4c`. A second read Tram and ran nothing. A third
+checked the first. Kept beside this page:
+[the program](log-against-plain/compare.py),
+[its table](log-against-plain/results.tsv),
+[a line for each pair](log-against-plain/pairs.tsv),
+[each run as it printed](log-against-plain/runs),
+[the verdicts as it printed them](log-against-plain/verdicts.txt),
+[the console](log-against-plain/console.txt),
+[which Tram each binary was built against](log-against-plain/built-against.txt)
+and [the slowed log](log-against-plain/counted-slow.go). The three
+returns are saved as they came:
+[the comparison's](reports/stage0-compare.txt),
+[the checker's](reports/stage0-check.txt) and
+[the reader's](reports/stage0-read.txt), with
+[the script that started them](reports/stage0-workflow.txt).
+
+**By the plan's rule, none of the six pairings differ.**
+
+| Build | Way | Pairs of thirty in which both joined, three runs | Median time until the slower answer in ms, three runs |
+| --- | --- | --- | --- |
+| Copy B | Plain | 0, 0, 0 | 4.525, 4.460, 4.362 |
+| Copy B | Log off | 0, 0, 0 | 4.396, 4.332, 4.358 |
+| Copy B | Log on | 0, 0, 0 | 4.419, 4.390, 4.372 |
+| Control | Plain | 29, 28, 30 | 5.949, 6.316, 6.812 |
+| Control | Log off | 29, 30, 29 | 6.116, 6.124, 6.208 |
+| Control | Log on | 29, 30, 29 | 6.449, 6.196, 6.109 |
+
+In every pair of the eighteen runs at least one person joined, and
+no pair got an error page. In copy B exactly one joined, every time.
+No comparison met the second part of the rule, so no further runs
+were made of the six ways. The eighteen runs took 540.3 seconds.
+
+**The planted difference was reported, by the time and not by the
+count.** The control build with the log that waits 3 ms before each
+statement: both joined in 30, 30 and 30 pairs, and the medians were
+21.162, 20.964 and 20.131 ms. All three lie above the plain
+control's three, so the rule asked for three more runs of each, and
+they were taken in turn: 20.316, 20.862 and 20.582 against 5.723,
+5.766 and 6.286. Six above six is a difference. The counts did not
+separate: 30, 30, 30 against 29, 28, 30.
+
+**What the checker did.** It counted every field of the table again
+from the lines for each pair, and no run mismatched. It read the
+program against the plan: the plain builds have no replace line, log
+off and log on are one binary that differs only in an environment
+variable, the order, thirty pairs, the release, and the rule in both
+directions are as the plan says. It made one more round of the six
+ways with the program's own functions:
+[its table](log-against-plain/check/round4/results.tsv) and
+[its two programs](log-against-plain/check). Every count of its
+round is inside the first agent's three. Four of its six medians
+are outside them, by 0.07 to 0.26 ms: 4.466 for copy B with the log
+off, 4.255 with it on, 5.904 for the control with the log off and
+5.848 with it on. In its round the statement files of the plain way
+and of log off had no lines, and those of log on had 792 and 640
+lines for copy B and 822 and 635 for the control. So the log wrote
+only when it was on.
+
+### What stage 0 does not show
+
+The checker graded one thing "should be fixed": the first agent's
+return gave the planted result as showing that the comparison can
+report a difference, and it shows that only for a very large one.
+The Lead agrees, and the plan's premise about the count was the
+Lead's own. Each line below says whether it was run, read or
+guessed.
+
+* **How small a difference the rule could have seen.** Counted by
+  the checker from the runs: on the control's median a way had to
+  lie wholly above 6.812 ms or wholly below 5.723, a shift of about
+  1 to 1.5 ms, 15 to 25 in a hundred. On copy B's, about 0.3 ms, 7
+  in a hundred. The planted wait moved the median from about 6 ms
+  to about 20.6. So the plant shows the rule reports a shift of
+  14 ms. It says nothing of a shift a tenth of that. Guessed by the
+  Lead and not measured: a log that writes one line a statement
+  costs nearer microseconds than milliseconds, which is under what
+  this rule can see.
+* **The count is nearly blind.** Run: the control sits at 28 to 30
+  of thirty whatever the way, and copy B at 0. A rise cannot show
+  on the control, and a fall shows only if six runs all have 27 or
+  fewer. The plan took the control because "how often both get in
+  depends on how closely two requests cross". These runs do not
+  show that it does. Released together as the trial releases them,
+  both got in nearly every time. The number chosen to be sensitive
+  to timing was at its ceiling.
+* **The machine was not quiet after the first run.** Run: the
+  1-minute load was 0.87 before run 1 and 1.50 to 3.54 before each
+  later run. The first agent puts that down to the runs themselves.
+  Known to the Lead and not to that agent: the reading agent was at
+  work on the same machine in those minutes, with git and text
+  searches by its own return, the Lead was running light commands,
+  and two idle server processes left by an earlier agent of the
+  Lead's were still alive. The checker found those two and the Lead
+  stopped them afterwards. The ways were taken in turn, so each had
+  the same conditions. Whether a quiet machine would have narrowed
+  the spread is not known.
+* **The first three planted runs** are held against plain runs made
+  7 to 11 minutes earlier. The three more of each were taken in
+  turn.
+* **No run shows that the two requests of a pair crossed on the
+  server.** The trial's own test for that reads the log, which a
+  plain build does not have. Read by the Lead from
+  [the control's patch](../invite/controls/b/obs2.patch) and not
+  run: on the control, both joining is itself a sign that the two
+  crossed. For copy B nothing says.
+* **Who joined is what the client was told.** The plan asked for
+  the client's side only. The first agent kept each run's database
+  file and nobody read one against it.
+* **"The time until the slower answer"** is the first agent's
+  reading of the plan's words: from just before the last byte of
+  the first request is sent until the headers of the slower answer
+  arrive. A fresh browser was started for each run, where the trial
+  uses one for a session.
+* **One request, one machine, one afternoon.** The join with one
+  place left, thirty pairs a run. Nothing here is about a page that
+  holds a stream open, a long read, or a server under load.
+* **Never exercised in a run of record:** the part of the program
+  that makes three more runs for the six ways. That the builds used
+  the trial's Go toolchain rests on the line the program printed.
+* **The program's heading says the database is never read.** Read
+  by the checker: the trial's set-up reads it once, and its close
+  reads the statement files. Neither is used for a result.
+
+**So what can be said.** Run: on this request a Board built against
+the changed copy of Tram gave its clients the same answers as a
+Board built plainly, with the log off and with it on. Two things in
+that bear on a decision already made, Board taking copy B's link.
+Copy B let exactly one person in, in all 90 pairs plain as in all
+180 with the changed Tram. Its pass on observation 2 of
+[the invitation trial](../invite/README.md#decide-what-a-pass-means)
+was judged on builds that held the log, and it is now also seen on
+a build without it, from the client's side and without that trial's
+test that the pairs crossed. And the control's fault showed as
+often plain as logged: both got in, in 87 pairs of 90 plain, 88
+with the log off and 88 with it on. A log that widened the gap
+between a count and an insert could have made a faulty copy look
+worse than it is. For this control it did not.
+
+Not shown: that the log changes no timing. An effect under about a
+millisecond would have passed this rule unseen. Read by the Lead
+from the pages of the trials that used the log, and not run again:
+the invitation trial's rule for a crossed pair is a gap under
+100 ms, and the quiet trial and the inheritance trial took counts
+of statements from the log. The Lead has not gone through every
+verdict of those trials to ask whether a shift under a millisecond
+could move it.
+
+**The strongest case against that reading**, from the same runs. A
+comparison whose most sensitive number sat at its ceiling, and
+whose other number could not see under a millisecond, has not
+tested what it was planned to test. It has tested that the log is
+no gross disturbance. Only observation 2 was run, on one copy and
+its control. The invitation trial timed three more observations,
+and by [its record](../invite/observations.md#what-the-judging-program-saw)
+a control of the same kind built from copy A broke the limit in 27
+pairs of 30 and not in 30, which is nearer the middle, and nobody has run
+that plain. If a verdict here ever turns on how often a fault
+shows, and not on whether it shows, this comparison does not cover
+it. What would settle more is a subject whose plain count sits near
+the middle: the two requests released a set time apart, the time
+chosen so that about half the pairs let both in, and then the three
+ways again. The Lead has not planned that. No decision waiting here
+turns on it today.
+
+**What the reader found**, by reading Tram at `03ac15df10cc` and
+running nothing. A running app's statements cannot be seen by
+process and by time without a changed copy of Tram or the app
+replacing its own call to `db.Open`. Tram counts SQL calls in tests
+only, and what a test gets is a number, with no text, time or
+process. Tram's own record of decisions says not to log SQL and
+names an observer that a team could install at start-up as
+something still to be shown. An app can open its own pool around a
+connector that logs, as [Board's counter](../../board/internal/sqlcount/sqlcount.go)
+does in tests. That needs the app's main program changed and a
+copy of the settings `db.Open` adds, and on PostgreSQL a field the
+app cannot set would stay false. The line the Lead's log replaced
+is gone, and the reader wrote the change that would stand in for
+it, which stage 2 tries. **One reader, and nobody was told to show
+it wrong.** It lists what it did not read, among it whether an app
+can make a request's own database handle a wrapped one. An agent
+told to get the statements of a running Board without a changed
+Tram is part of stage 4.
 
 ## Stage 1, the move
 
@@ -80,5 +281,16 @@ here with the command and what it printed.
 
 ## What is done so far
 
-Nothing but the scout. Stage 0 was started at 19:52 UTC on 15
-December 2026.
+**Stage 0 is done**, on 15 December 2026, and its results and their
+limits are [above](#what-stage-0-found-15-december-2026).
+
+**Stages 1 and 2 were started at about 20:20 UTC on 15 December
+2026**: four agents one after another. The first moved Board to
+`3ba53b01d12b` in a clone and returned at 20:25 UTC. It changed no
+hand-written file, and it reports that every check of the hosted
+job for Board, both browser programs and the fresh-app check passed
+on its machine. The second is making the statement log work on
+both shapes of `db.Open`, the third runs the quiet trial's table on
+the new pin, and the fourth checks all three from a fresh clone.
+Nothing of stages 1 and 2 is on this branch until this section says
+so.

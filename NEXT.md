@@ -247,13 +247,18 @@ counters.
 **`pin/public-tram` is Board's move to public Tram, and it is the
 work in hand.** [Its page](trials/pin-move/README.md) has the order,
 what each of the eight things has to show, and what is done so far.
-It starts at the old pin, with the Lead's statement log against a
-plain build. An agent started on that at 19:52 UTC on 15 December
-2026, with a second reading the newest Tram for a way to see a
-running app's statements. Agents may not push, so until a result is
-on that page their work is only in folders on the machine of the
-Lead who started them, under `/home/user/pinmove`. If you arrive
-and those folders are gone, start the stage again from its page.
+Stage 0, the Lead's statement log against a plain build at the old
+pin, is done and on that page: by the plan's rule the two do not
+differ, and the rule turned out blunter than the plan assumed,
+which the page says in full. Stages 1 and 2, the move itself and
+the statement log on the new pin, were started at about 20:20 UTC
+on 15 December 2026 with four agents one after another. Agents may
+not push, so until a result is on that page their work is only in
+folders on the machine of the Lead who started them, under
+`/home/user/pinmove`. If you arrive and those folders are gone,
+start the stage again from its page. The move is cheap to make
+again: the first agent's return, which the page quotes, changed no
+hand-written file.
 The branch also records the merge of pull request 16.
 
 **`handoff/addresses` merged as pull request 9 on 14 December 2026**,

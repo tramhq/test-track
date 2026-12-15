@@ -399,6 +399,30 @@ written here before it runs.
 Board's own counter has no plain twin to run against, because its
 tests assert on what it counts. The four changes above are its check.
 
+### What the first comparison found, 15 December 2026
+
+The Lead's statement log against a plain build was run at the old
+pin as written above, with one thing added before any run, a log
+made slow on purpose. By the rule above none of the six pairings
+differ, and the slow log was reported as a difference.
+[The pin move's page](../trials/pin-move/README.md#what-stage-0-found-15-december-2026)
+has every number. It also has
+[what the comparison does not show](../trials/pin-move/README.md#what-stage-0-does-not-show),
+which is more than the Lead planned for: the rule could not have
+seen an effect under about a millisecond, and the count of pairs in
+which both joined, taken because it was to depend on timing, sat at
+28 to 30 of thirty in every way. So the answer to "does the
+measuring tool change the behavior being measured" is: not grossly,
+on this request, and a small effect is neither shown nor ruled out.
+
+For the third row of the table above, an agent read Tram at
+`03ac15df10cc`. It found no way to see the statements of a running
+app, by process and by time, without a changed copy of Tram or the
+app replacing its own call to `db.Open`. One reader, not yet
+checked by another. So on the new pin the Lead's log stays a
+separate build and is written again, and the time that takes is
+recorded on the pin move's page.
+
 ## Case 2. A save that waits behind a backup
 
 **Why this case.** It is the brief's own example, and [the backup
@@ -560,3 +584,5 @@ Each also gets one row in the table below, with a link.
 | 15 December 2026 | A hosted check of Board that stops now and then | The check asks the browser driver whether an open page read its list. On the Lead's machine the driver's record missed a read that happened, in about one run in a hundred on two cores: the page asked, the server answered, and a second protocol session of the browser's own saw both. What showed it was a copy of the check with that second session listening, and a copy of Board with a file added that logs each request and one line of its main program changed. Whether the three hosted stops are this is inferred and not seen. Four agents. One ran the check and that Board. One read the driver and lost a request the same way in a small program of its own, with a count kept by its own server. One ran the check 900 times with the second session listening and Board as it is. One ran it 360 times more and the second agent's program again. Written: every count is in a file that a program left, and nobody had to be looking. | The check is the app team's own. The browser's protocol is the platform's. The watching copies were written to find out | [The page that keeps the sightings](../trials/titles/lost-read/README.md#what-two-agents-found-on-this-machine) |
 | 15 December 2026 | The same check, and a mend an agent made for it | **A measuring tool that changes what it measures.** The check holds one request back with the browser driver's route. By the driver's source, which two agents read and nobody watched at work, the driver keeps a page's browser cache switched off while any route is registered on it. So the check as it is has the cache off until it lets the request go. A mend that keeps a route for the whole run ended the lost read: 12 stops in 900 against none for the agent that made it, and 2 in 360 against none for the agent told to refute it. On a copy of Board built to show a stale list out of the cache, the check as it is stopped 6 times in 18, 5 of them on the stale list, and the mended check 0 times in 18. Those 36 runs are one agent's and nobody repeated them. The Lead did not put the mend in. Board's own answers ask not to be stored and a test of Board's own holds them to it, so no verdict on Board changes. Written: every count is in a file that a program left. | Written to find out: the faulty copies of Board, the program that ran both checks side by side, and the mend itself. What they show is about the platform, the browser driver, which is not Tram's | [The mend and why the check does not have it](../trials/titles/lost-read/README.md#the-mend-an-agent-made-and-why-the-replay-does-not-have-it) |
 | 15 December 2026 | Reading Tram for the inheritance trial's corrections | A running app cannot be asked which build it is: no header, no address and no command, at the pin or at public `main`. At its start it prints one line, `Listening on` and its address. Two readers and a third who tried to show them wrong. Read, not run. | Framework | [Six questions put to Tram's source](../trials/inheritance/reviews/tram-read/README.md) |
+| 15 December 2026 | The pin move, before anything moved | Board's join with one place left, built three ways at the old pin: plainly, against the copy of Tram that holds the Lead's statement log with the log off, and with it on. By a rule written beforehand no pairing of the three differed, on the invitation trial's copy B or on its control, and a log made to wait 3 ms before each statement was reported as a difference. The rule could have seen a shift of about a millisecond in one build's times and a third of that in the other's, and its count of pairs was at its ceiling. A smaller effect of the log is neither shown nor ruled out. Run by one agent. A second counted every number again and made one more round. Written: every number is in a file a program left. | Written to find out: the comparing program and the slowed log | [What stage 0 found](../trials/pin-move/README.md#what-stage-0-found-15-december-2026) and [what it does not show](../trials/pin-move/README.md#what-stage-0-does-not-show) |
+| 15 December 2026 | Reading Tram for the pin move | At public Tram `03ac15df10cc` a running app's statements cannot be seen by process and by time unless the app is built against a changed copy of Tram or replaces its own call to `db.Open`, which needs a copied setting. Tram counts SQL calls in tests only: a number, with no text, time or process. Its record of decisions says not to log SQL, and names an observer a team could install at start-up as still to be shown. The line the Lead's log changed is gone. One reader, nobody told to show it wrong. Read, not run. | Framework. What an operator would need is kept as a separate build | [The reader's return](../trials/pin-move/reports/stage0-read.txt) |

@@ -5942,3 +5942,67 @@ written. Then the stage stops and the change to its plan is written
 here before it runs again.
 
 **Next.** Read stage 0's return and its check. Then the move.
+
+## 2026-12-15 · Stage 0 of the pin move: the statement log and a plain build do not differ by the plan's rule, and the rule is blunter than the plan assumed
+
+**Decided.** The Lead's statement log goes on being used, and its
+earlier results are not reopened. The move goes ahead to Tram
+`3ba53b01d12b`.
+
+**What was run.** [Stage 0](trials/pin-move/README.md#what-stage-0-found-15-december-2026)
+as planned, at the old pin: the invitation trial's copy B and its
+control, each built plainly, with the changed Tram and the log off,
+and with the log on, three runs of thirty pairs each. None of the
+six pairings differ by the rule written beforehand. A log made to
+wait 3 ms before each statement, which the Lead added before any
+run, was reported as a difference. A second agent counted every
+number again and made a round of its own.
+
+**What the Lead got wrong in the plan.** The control was taken so
+that the count of pairs in which both joined would move with
+timing. It sat at 28 to 30 of thirty in every way. So the
+comparison had one number that could see, the median time, and
+that one cannot see under about a millisecond on the control. The
+planted difference was 14 ms. It proves the rule can fire and
+nothing about an effect the size a log is likely to have. The
+checker said this and graded it "should be fixed". It is on the
+page under [what stage 0 does not show](trials/pin-move/README.md#what-stage-0-does-not-show),
+with eight more limits, each marked run, read or guessed.
+
+**What it does give.** Two things that bear on Board having taken
+copy B's link. Copy B let exactly one person in, in all 90 pairs on
+a plain build, as it did on the builds with the log that the trial
+judged. And the control's fault showed 87 times in 90 plain and 88
+in 90 with the log, so the log is not what made that fault show.
+
+**The reader.** An agent read Tram at `03ac15df10cc` and found no
+way to see a running app's statements by process and by time
+without a changed Tram or the app replacing its own call to
+`db.Open`. Nobody was told to show it wrong. That is owed, and it
+is put into stage 4.
+
+**The move's target, and a plan not followed.** The pin move's page
+said the commits since the last read would go to an agent and a
+checker. The Lead read the last four alone. Two are merges. Of the
+other two, one lets a test ask which worker an app has registered
+for a job, and one changes only Tram's own example blog and its
+documents. The page and the baselines say so.
+
+**Rejected.** Running stage 0 again with the two requests set a
+time apart, so that the count sits near the middle: it would show
+more, and no decision here waits on it. Calling the log harmless:
+the runs do not say that.
+
+**Not shown.** Any effect of the log under about a millisecond. The
+same comparison on any request but the join with one place left.
+Copy A, plain.
+
+**Would reopen it.** A verdict that turns on how often a fault
+shows and not on whether it shows, taken with this log. Then the
+comparison is made again with a subject near the middle before the
+verdict is used.
+
+**Next.** The move's agent has returned and changed no hand-written
+file. Its patch goes on the branch as one commit. Then the log on
+both shapes of `db.Open`, the quiet table on the new pin, and the
+fresh agent's check of all three.
