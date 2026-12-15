@@ -40,9 +40,17 @@ Three things the Lead held to in writing them.
   and what the command printed. Where the other way did as the guide
   says, the report says so, since the person would have seen both.
 
-**Not sent at this commit.** Readers who have seen none of the Lead's
-reading are holding each verdict line against the raw record. If one
-shows a line the record does not support, the Lead rules on it in [the
-log](../../../LOG.md) and the report it touches is written again before
-anything goes out. What each maintainer sends back is saved under
-[reports](../reports), as the first reports were.
+**Checked before sending.** Six agents who had seen none of the
+Lead's reading held each verdict line against the raw record, and
+[their returns are answered](../reviews/record/README.md). No fail
+lacked support. One pass was in question, a2's at observation 10. The
+Lead wrote in [the log](../../../LOG.md) how it would be ruled, three
+readers who held only a2's guide answered, and the pass stands. No
+report was written again.
+
+**Sent on 15 December 2026 at 10:50 UTC**, each file as it stands,
+to the agent that made the copy, resumed with what it already knew.
+All six were sent together and work at the same time. What each
+sends back is saved under [reports](../reports) as
+`<copy>-second.txt`, with the same two-line header the first reports
+have.
