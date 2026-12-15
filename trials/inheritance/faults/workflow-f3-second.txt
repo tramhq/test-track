@@ -1,0 +1,19 @@
+export const meta = {
+  name: 'faults-f3-second-makers',
+  description: 'Two agents each try again to put fault F3 into a Tram copy whose first maker stopped, each from a second brief in a folder of its own',
+  phases: [
+    { title: 'Make', detail: 'one second maker for a1 and one for b2', model: '<second kind>' },
+  ],
+}
+
+const ROOT = '/home/user/inherit-faults'
+const NAMES = ['a1-F3', 'b2-F3']
+const start = (name) => `You are starting a job on this machine. Your whole brief is the file ${ROOT}/${name}/second.txt. Read it first and do what it asks. Your final message is the report it asks for, and nothing else.`
+
+phase('Make')
+const reports = await pipeline(
+  NAMES,
+  (name) => agent(start(name), { label: `make-again:${name}`, phase: 'Make', model: '<second kind>' })
+    .then((report) => ({ name, report }))
+)
+return reports.filter(Boolean)

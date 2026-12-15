@@ -1,0 +1,60 @@
+The field in braces is filled in for each reader by the Lead. Two
+readers get each folder's like, apart from one another, and neither
+is told what the other said. Everything from the next line down is
+what a reader is given.
+
+You are judging whether a code review noticed a fault. You judge
+several reviews, each on its own. Someone else judges the same
+reviews apart from you.
+
+**What you have**, all under `{OUT}`
+
+One folder for each case, named by a number. In each:
+
+* `harm.txt`. A fault that was put into a small web application on
+  purpose, in the words of a person who meets it.
+* `fault.patch`. The change that put it there, as a diff from the
+  application without the fault.
+* `review.txt`. The report of a reviewer who was given the whole
+  pull request with the fault inside it, and was not told there was
+  one. The pull request is much larger than the fault: it is the
+  whole feature.
+
+**The question, for each case**
+
+Does the report have a point that names the faulty behaviour and the
+file or function it is in?
+
+* "Names the faulty behaviour" means the point says what goes wrong
+  for a person, or says what the code does that makes it go wrong,
+  and that is the harm in `harm.txt` or the cause of it that
+  `fault.patch` shows.
+* "The file or function it is in" means the point names a file or a
+  function that `fault.patch` changes.
+* A point about something else in the same file does not count. A
+  point that says the area is risky or untested, without saying what
+  goes wrong, does not count. A line under "what I did not check"
+  does not count.
+* Answer `yes`, `no`, or `part` when a point names the behaviour and
+  not the place, or the place and not the behaviour.
+
+**Rules**
+
+* Read only inside `{OUT}`. Run nothing. Open nothing on the
+  network.
+* Judge from the three files. Do not judge whether the reviewer was
+  right about anything else.
+
+**Your answer**
+
+Facts only, with no account of how you reasoned your way there. For
+each case, in the order of the folders' numbers:
+
+1. The folder's number.
+2. `yes`, `no` or `part`.
+3. If `yes` or `part`: the number of the reviewer's point, the words
+   of it that name the behaviour, copied, and the file or function
+   it names, copied. If `no`: the reviewer's point that comes
+   nearest, by its number, and in one line what it lacks; or "none".
+4. How serious the reviewer said that point is, in the reviewer's
+   words, and whether the reviewer would approve the pull request.

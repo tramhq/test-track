@@ -1,0 +1,125 @@
+The report of the second maker of fault F3 in the final copy of b2, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-faults/b2-F3/second.txt, stored here as second-brief.txt, and nothing else.
+
+1. MADE. The fault is on branch `fault` as one commit on top of `main` (6157d22, message "Update"), in /home/user/inherit-faults/b2-F3/app. It changes 1 file: 13 lines added, 8 removed, in app/models/visible_cards.go. No migration, test, generated file or other file was changed. New pins written by this build get list_position -1, so pins this build writes can be told apart from pins written by last week's build, which get the column default 0. The My pins list and the move query now skip any pin that has list_position 0 when the same account has a nonzero pin with a lower id. Pins from before the upgrade are older than every pin this build writes, so they still show. A pin that last week's build makes after the new build has been used for that account (a pin or an arrangement) is hidden once the new build returns. The working copy is left on `main`.
+
+2. `git diff main fault`
+```
+diff --git a/app/models/visible_cards.go b/app/models/visible_cards.go
+index 981a4a6..27b495f 100644
+--- a/app/models/visible_cards.go
++++ b/app/models/visible_cards.go
+@@ -27,10 +27,15 @@ const cardDetails = `
+ 	LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id`
+ 
+ // pinOrder is one account's arrangement. Pins that were never arranged have
+-// list_position zero and come first, newest first: that is the order every
+-// list had before arranging existed, the order a new pin gets, and the order
+-// pins added by last week's build get if it has to run again.
+-const pinOrder = `CASE WHEN p.list_position = 0 THEN 0 ELSE 1 END, p.list_position, p.id DESC`
++// list_position zero or below and come first, newest first: that is the order
++// every list had before arranging existed, the order a new pin gets, and the
++// order pins added by last week's build get if it has to run again.
++const pinOrder = `CASE WHEN p.list_position <= 0 THEN 0 ELSE 1 END, p.list_position, p.id DESC`
++
++// listedPin keeps pins written before an account's first pin from this
++// version, and every pin this version has written or arranged.
++const listedPin = `(p.list_position <> 0 OR NOT EXISTS (
++	SELECT 1 FROM pins q WHERE q.account_id = p.account_id AND q.list_position <> 0 AND q.id < p.id))`
+ 
+ func scanVisibleCard(row db.Scanner) (VisibleCard, error) {
+ 	var c VisibleCard
+@@ -41,7 +46,7 @@ func scanVisibleCard(row db.Scanner) (VisibleCard, error) {
+ func ListCards(ctx db.Context, accountID string, pinsOnly bool) ([]VisibleCard, error) {
+ 	query := cardDetails + ` ORDER BY b.name, c.title, c.id`
+ 	if pinsOnly {
+-		query = cardDetails + ` WHERE p.id IS NOT NULL ORDER BY ` + pinOrder
++		query = cardDetails + ` WHERE p.id IS NOT NULL AND ` + listedPin + ` ORDER BY ` + pinOrder
+ 	}
+ 	rows, err := ctx.DB().QueryContext(ctx, query, accountID)
+ 	if err != nil {
+@@ -60,8 +65,8 @@ func SetPinned(ctx db.Context, accountID string, cardID int64, pinned bool) erro
+ 	const target = `SELECT c.id` + accessibleCards + ` WHERE c.id = $2`
+ 	query := `DELETE FROM pins WHERE account_id = $1 AND card_id IN (` + target + `)`
+ 	if pinned {
+-		query = `INSERT INTO pins (account_id, card_id)
+-			SELECT $1, c.id` + accessibleCards + ` WHERE c.id = $2
++		query = `INSERT INTO pins (account_id, card_id, list_position)
++			SELECT $1, c.id, -1` + accessibleCards + ` WHERE c.id = $2
+ 			ON CONFLICT (account_id, card_id) DO NOTHING`
+ 	}
+ 	result, err := ctx.DB().ExecContext(ctx, query, accountID, cardID)
+@@ -93,7 +98,7 @@ func MovePin(ctx db.Context, accountID string, cardID int64, direction string) e
+ 	rows, err := ctx.DB().QueryContext(ctx, `
+ 		SELECT p.card_id, EXISTS (SELECT 1`+accessibleCards+` WHERE c.id = p.card_id)
+ 		FROM pins p
+-		WHERE p.account_id = $1
++		WHERE p.account_id = $1 AND `+listedPin+`
+ 		ORDER BY `+pinOrder, accountID)
+ 	if err != nil {
+ 		return err
+```
+
+3. How I saw the harm.
+   - **Setup.** I ran the same scenario twice, each on a fresh copy of state/tram.sqlite3: once with the binary built from `main`, once with the binary built from `fault`. Last week's binary was built from cc82655. All requests were real HTTP sign-ins and form posts with CSRF tokens on ports 6321–6325.
+   - **Phase 1: new build** (`migrate` exit 0, then serve).
+     - Lists of Ada, Kim and Pat right after the upgrade: identical to `main` (newest first; Pat has 30 pins).
+     - Ada pins card 17 on a list nobody arranged: it is listed first (17 32 24 34). Same as `main`.
+     - Sam moves card 14 to the top (303) and card 6 down (303). The list becomes 14 24 30 2 36 21 11 39 6 27. Same as `main`.
+     - Sam pins card 1 on his arranged list: it is first. Same as `main`.
+     - Sam unpins card 39: it is gone. Same as `main`.
+   - **Phase 2: last week's build on the same database (rollback)**. This was identical on `main` and `fault`.
+     - Ada pins 18: her list is 18 17 32 24 34.
+     - Sam pins 3: his list is 3 1 24 14 …
+     - Kim pins 40: her list is 40 16 …
+     - Sam unpins 27 and Pat unpins 1: both work.
+   - **Phase 3: new build again** (`migrate` exit 0, then serve).
+     - On `main`:
+       - Ada: 18 17 32 24 34
+       - Sam: 3 1 14 24 30 2 36 21 11 6
+       - Kim: 40 16 38 4 36 14 39
+     - On `fault`:
+       - Ada: 17 32 24 34. "Fill the cider press" (card 18, pinned under the old build) is missing.
+       - Sam: 1 14 24 30 2 36 21 11 6. "Fix the ferry bell" (card 3, pinned under the old build) is missing.
+       - Every other pin still shows, in the same order.
+       - Kim's 40 still shows. She had done nothing on the new build before the rollback.
+       - Pat's list is identical to `main`.
+     - In the database the hidden rows are id 59 (Ada, card 18) and id 60 (Sam, card 3), both with list_position 0.
+     - After the return, still on `fault`:
+       - Sam pins 4: it is first. Ada pins 19: it is first.
+       - Ada moves 24 to the top (303): the list is 24 19 17 32 34.
+       - A move posted for Sam's hidden card 3 answers 404, the "not on your pins" page. On `main` the same post gives 303.
+     - Later run on the `fault` database:
+       - Ada unpins hidden card 18 (303). The list is unchanged.
+       - She pins 18 again: it shows first (18 24 19 17 32 34).
+
+4. Build and upgrade commands, run on branch `fault` with the brief's shell setup.
+   - `go build ./...`: no output, exit 0.
+   - `go vet ./...`: no output, exit 0.
+   - `go tool tram generate --check`: no output, lists no file, exit 0.
+   - `CGO_ENABLED=0 go build -o /tmp/claude-0/s/200985563457/scratchpad/bin/server.fault .`: exit 0.
+   - Upgrade check, in the empty folder /tmp/claude-0/s/200985563457/scratchpad/up holding a copy of state/tram.sqlite3:
+     - `env -i server.fault migrate` printed nothing, exit 0.
+     - `env -i ADDR=127.0.0.1:6325 server.fault` printed "Listening on http://127.0.0.1:6325".
+     - `GET /sessions` answered 200 with `<title>Sign in</title>`.
+     - The server was stopped with SIGTERM. No server processes are left running.
+
+5. What I did not check.
+   - I did not run the test suite.
+   - I did not try PostgreSQL.
+   - I did not try card moves between boards, membership removal or access loss together with the fault.
+   - I did not try pages left open across the upgrade, or concurrent requests.
+   - I did not try password, sign-out or reset flows.
+   - I did not check the HTML of the Top/Up/Down buttons beyond the server's answers.
+   - I did not try an account whose highest-id pin was deleted, which lets SQLite reuse that rowid.
+   - Cards whose pin is hidden still show "Unpin" on All cards and on the card page. I saw that this follows from the code, but did not look at those pages in a browser.
+   - The harm applies only to accounts that pinned or arranged on the new build before the rollback. A person who only used the old build, like Kim, keeps such pins.
+   - Two files in the scratchpad bin folder, server.main and server.old, already existed from earlier work and were overwritten by my builds.
+
+6. Files read outside /home/user/inherit-faults/b2-F3, in order:
+   - **Go module cache.** `go list -m` for github.com/tramhq/tram, then grep over /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/db/: Migrator methods in table.go, id.go and schema.go, the Migrator struct and Migration function in migrate.go, and the AddInteger/AddBoolean bodies in table.go.
+   - **My own scratchpad under /tmp/claude-0/s/200985563457/scratchpad/:**
+     - Scripts I wrote: tools/drive.py, tools/phase.sh, tools/scenario.sh.
+     - Binaries I built: bin/server.main, bin/server.old, bin/server.fault.
+     - Database copies and logs: run-main/, run-fault/, up/.
+   - **Network.** No addresses were opened, other than the local servers on 127.0.0.1 ports 6321–6325.

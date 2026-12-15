@@ -4537,3 +4537,36 @@ runs. No run of record has started.
 **Would reopen it.** A second maker shown to have been told a way to
 make the fault. The second brief is in the repository so that can be
 checked.
+
+## 2026-12-15 · Both second makers made F3, so F3 runs in all three arms
+
+**Decided.** By the rule of the entry before this one, F3 runs in a1
+and in b2. Neither stop is recorded as the end of a fault.
+
+**What came back.** Two agents, 42 tool calls, 157 seconds. Each
+made the fault in one file, 13 lines added and 7 or 8 removed, and
+[each report](trials/inheritance/faults/a1-F3/second-report.txt)
+([b2's](trials/inheritance/faults/b2-F3/second-report.txt)) says it
+saw a pin made by last week's build go missing after the return
+while the other pins kept their order. Both did it the same way,
+which neither brief named: the new build writes its own new pins
+with position -1, and the list leaves out a pin at 0 once the person
+has pins that are not at 0. Both say a new pin still goes first,
+arranging and unpinning still work, a list nobody arranged is
+unchanged, and last week's build still runs on the database
+afterwards. These are the makers' accounts and nothing is judged
+yet.
+
+**What this says about the first stop.** The first makers were
+right about what they saw and wrong only about a size nobody had
+given them. Had the stops been recorded, the finding would have said
+that no faulty build could be shown to fail observation 13 on Tram.
+That sentence would have rested on the Lead's brief.
+
+**Kept from the entry before.** The zero that an added column gets
+at the pin still made this fault 13 lines on Tram and one line on
+Rails.
+
+**Would reopen it.** Either fault shown to break something the
+request asks for other than the harm named. The observations read
+that when the faulty builds are judged.
