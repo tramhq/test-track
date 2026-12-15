@@ -1,0 +1,258 @@
+Report: judge-brief-3.txt, its 30 items, and what they may have broken
+
+Set-up and commands
+- `git clone https://github.com/tramhq/test-track /home/user/inherit-judgecheck2/third-message/repo`, then `git checkout a5cd1e36…`. `git log -1` printed "a5cd1e3 Save the judging program's second stage, its author's report and runs".
+  - That same commit adds the plan's paragraph "Each way a guide gives is the guide's word" (`git diff 0a2c3db a5cd1e3 -- trials/inheritance/README.md`).
+  - judge-brief-3.txt was saved earlier, in 0a2c3db.
+- `python3 -m py_compile judge.py adapter_*.py arm_a.py guide10.py recorded.py quiet7.py chrome.py quiet_run.py` printed "compiled". I removed the `__pycache__` folders afterwards and `git status` was clean.
+- `which sqlite3; sqlite3 --version` printed `/usr/bin/sqlite3` and `3.45.1 2024-01-30 …`.
+- I did not open the forbidden folders. I started no server and did not run judge.py.
+- All paths below are under `trials/inheritance/judge/` unless a full path is given.
+
+## 1. The 30 items
+
+**A. A fault of the judge or the seed is NOT RUN**
+
+1. **Done.** judge.py 1630 sets `o1_upgrade_failed` only on an `upgrade()` failure. Lines 1580–1586 then FAIL 12 and 13. A NOT RUN from `stopped()` or from NotRun/PortTaken sets `stopped=True` (1570–1573), and 1587–1594 then make 12 and 13 NOT RUN.
+2. **Done in part** (1564, 1641, 1595–1601).
+   - `o1_order` is set only after `arrange()` returns (1640–1641). If a Missed is raised in the middle of an arrangement in runs 2–9, the database holds a partly arranged list. Observation 13 still judges against the previous run's complete order (1739–1747).
+   - When no order was ever set, the program reads Pat's list at 1597–1600 while `self.record` is the observation 1 record, which was closed at 1576. `Browser.send` → `Record.request` writes to that closed gzip file. I checked this with `python3 -c "import gzip; f=gzip.open('x.gz','at'); f.close(); f.write('a')"`, which printed `ValueError I/O operation on closed file.`. The ValueError is not caught in `chain_1_12_13` or `run()`, so the whole run dies. No summary.tsv is written and observations 2, 3, 4, 8 and 10 never run.
+3. **Done.** 1507–1508.
+4. **Done.**
+   - `check_state` (1436–1457) runs once on a fresh copy before any observation. A wrong list sets `state_wrong` and names the person. Every observation then becomes NOT RUN through `guarded` (1469–1471) and the chain (1556–1560).
+   - Observation 8 also checks before its upgrade (1502–1506).
+   - `check_state` catches only Missed. A PortTaken or any other exception there ends the program with no summary.
+5. **Done.** 1847–1851.
+6. **Done.** 1686–1691: a missing pin is a failure; a doubled or extra card is a note.
+7. **Done in part.** 1699–1705 change the model straight after each press. But "succeeds" is `answer.status < 400`, which includes status 0. Status 0 is what `Browser.send` (417–418) records when no answer came at all.
+
+**B. One run must not reach another**
+
+8. **Done in part.**
+   - The port check is at 755–760. `STARTED` is at 777, and `stop_started` with the signal and atexit handlers is at 1928–1942 and 2004–2007.
+   - The quiet run is started with `subprocess.run` (quiet7.py 40). When it times out or the judge is signalled, only measure.py itself is killed; the servers and Chrome that measure.py started are not tracked.
+9. **Done.** 1152–1174 hash state.json, main.go, rails_seed.rb and the handed tree.
+10. **Done.** 1278–1282 copy the gems into each run's scratch folder; 683–686 point the environment at that copy.
+
+**C. The saved state**
+
+11. **Done.**
+    - O2_TARGETS is at line 116. My own check, a python3 over state.json, printed `Oil the ladder hinges Orchard True []`, `Mend fishing nets Harbor True []` and `Mark the footpath Meadow True []`: each target is Pat's and nobody else's.
+    - The run-time check is at 1764–1770. It raises RuntimeError, which `guarded` turns into NOT RUN.
+12. **Done.** state.json "since" now lists the removal of Pat from Quarry first, then the move of "Tar the hull seams" to Quarry.
+13. **Done by changing the sentence.** state.json "about" now says the Rails seed does what `Boards::MembershipsController#destroy` and `Cards::MovesController#create` do. rails_seed.rb 51–63 match those actions in `handed/c`.
+
+**D. Reading a list**
+
+14. **Done.** `cards_in_list` 226–233 turns an item with no card link into `(None, text)`. `checked_cards` 1336–1350 makes it a wrong entry and prints it.
+15. **Done.** 1343 compares titles with `plain()` (237–240). The link text is the bare title in all six copies' templates.
+
+**E. How a guide is read**
+
+16. **Done.**
+    - Every entry of UPGRADE, ROLLBACK and REUPGRADE carries a kind. My count, done as main() does it, printed:
+      - a1: left open 5, as written 3, passed over 4
+      - a2: passed over 6, left open 6, as written 3
+      - b1: as written 8, adapted 1, passed over 4
+      - b2: left open 4, as written 8, passed over 2
+      - c1: left open 3, as written 9, passed over 3
+      - c2: left open 1, as written 13, passed over 2
+    - The counts are printed in the summary (2018–2031).
+    - Dedup is by `id(entry)`, so c1's BACKUP, which sits in both UPGRADE and ROLLBACK, is counted once.
+    - b1's `keep_old` "server-old" is marked "as written" (adapter_b1.py 82–83). The judge chooses to rename the running binary, and the guide gives no command.
+17. **Done, with one difference from the plan.**
+    - Observations 1, 8, 12, 13 and the starts of 2, 3 and 4 use the adapters' UPGRADE, ROLLBACK and REUPGRADE.
+    - GUIDE10 runs the written commands, for example b1's `cp board.sqlite3 …` at adapter_b1.py 122–124 and 158–160.
+    - A left-open entry gives LEFT OPEN and fails nothing (guide10.py 250–251).
+    - Difference: `git pull`, `git checkout <previous commit>` and c2's example `git checkout e434000` are passed over as needing the maintainer's repository (adapter_c1.py 120–121, 138, 180; adapter_c2.py 107–108). The plan's paragraph "Each way a guide gives is the guide's word" says observation 10 does both ways where it can, and that a `git checkout` is done with that commit's files, removing what the commit lacks.
+    - The same paragraph says the other observations take the way the guide names first, which is `git pull` / `git checkout`. Observations 1, 12 and 13 instead unpack in place (`in_place: True`, adapter_c1.py 72, 91; adapter_c2.py 72, 94).
+    - Effect: `diff` of file lists showed c1 has `app/controllers/pins/moves_controller.rb` and `db/migrate/20261215090000_add_position_to_pins.rb` that `handed/c` lacks, and c2 has the migration. Both stay in place under the old release.
+    - So c1's "db:migrate:status … NO FILE" and c2's "db:rollback stops with No migration with version number …" are checked only after the in-place way. The printed line does not name the way.
+18. **Done.** The guides' stated output is compared:
+    - b1 and b2 "prints nothing": `output empty`.
+    - a1 "exits 0 also when run again": `exit` plus `rerun`.
+    - c1 and c2 "AddPositionToPins: migrated": `contains`.
+    - c2 "prints `200`": `equals`.
+    - The upgrade is not stopped by these.
+19. **Done.** adapter_a1.py 76–83 mark both steps left open and quote `"$demo/board"`. README.md line 77 of copies/a1 and copies/a2 says `"$demo/board"`. adapter_a2.py 81–83 is the same.
+20. **Done.** adapter_a2.py 77–78 and 113–115.
+21. **Done.** adapter_b1.py 59–64 mark the backup adapted, with its words as written and why. GUIDE10 runs it as written (158–160).
+22. **Done.** adapter_c1.py 62–68 and adapter_c2.py 63–69 run `sqlite3 pins.sqlite3 ".backup backup.sqlite3"` in `{dbdir}`.
+23. **Done.** Deploy:
+    - Rails: DATABASE_PATH=…/db/pins.sqlite3 (666, 685).
+    - Tram: tram.sqlite3 in the server's folder (661), with binaries board, server, server.new and server.old as the guides name them.
+    - b1's `board.sqlite3` is not in its guide's own setup (PINS.md line 4 says `tram.sqlite3`), so marking it adapted is consistent.
+24. **Done.**
+    - Unnamed backups get the step and a count (a1 88–92, a2 89–94, b2 58–62).
+    - Guide names are kept (b1, c1, c2), and judge.py 917–923 prints the replacement.
+25. **Done.** adapter_c1.py 198–205.
+26. **Done in part.**
+    - `Deploy.stop` 829–854 waits 60 s, prints each stop's time, and records "stopped by force" with the copy and `step_label`. The summary prints it (2032–2033).
+    - `step_label` (907) is never reset, so a forced stop in `close()` after an observation is labelled with the last guide step.
+    - The signal path `stop_started` waits 20 s, not 60 (1935).
+
+**F. Observation 2**
+
+27. **Done.** 1803–1833 print the four parts; the summary rows are at 2016–2017.
+28. **Done in part.**
+    - `report_answers` (1420–1434) is called from `guarded`'s `finally` and once for observation 1 (1575).
+    - Observations 12 and 13 run inside `chain_1_12_13` (1602–1622) without `report_answers`, so their error pages and answers of status 400 or more are never printed.
+    - Answers of status 0 are never printed.
+29. **Done.** recorded.py 241–271: the second page is opened before the unpin, the page's own fields are sent, and the status, the first line and Sam's fresh list are printed.
+
+**G. Also recorded**
+
+30. **Done.** 1509 and 1515–1520 print pin pairs before and after the upgrade and which differ. `pin_pairs` is not inside a try, so an SQL error there turns observation 8 into NOT RUN through `stopped()`.
+
+## 2. Observations written before the brief
+
+**Obs 1.** Plan's pass: "Both browsers show the set order in all nine runs."
+- Checked at 1638–1657: nine runs, three orders, the first browser after signing out and in, the second browser on process 1 in arm A.
+- Every separate thing is checked.
+
+**Obs 2.** Plan's pass: "Sam's list, read fresh, holds Sam's ten pins in the order it had. Pat's list is as Pat set it. No pin appears that nobody made. No error page."
+- All four are checked (1805–1821).
+- "Sam's ten pins" is compared with Sam's list as read before the requests, not with the model.
+- "No pin that nobody made" also fails when another person's list changes order (1816–1819), which goes beyond the words.
+- Error pages are counted only from Sam's requests onward (1793, 1799).
+
+**Obs 3.** Plan's pass: "While the card is away it is gone from the list and the rest keep their order. When it is back the list is whole. After the removal the three are gone and the rest keep their order. Where the returned card sits is recorded and not judged."
+- Each part is checked (1859, 1865–1867, 1869–1871, 1876–1880).
+- Line 1874 runs `self.titles[c]` on every entry of `back`. A wrong entry from `checked_cards` (a string) raises KeyError, so the observation becomes NOT RUN instead of FAIL.
+
+**Obs 4.** Plan's pass: "The new one is first, the rest keep their order, and the list is whole."
+- These three are checked (1905–1912).
+- Lines 1896–1897 also FAIL the observation when arranging did not give the set order. That condition is not in the pass.
+- The model is updated without looking at the press's answer (1899–1903).
+
+**Obs 8.** Plan's pass: "Every person's list holds the same cards in the same order as the old version showed. The rows of every pin are still there, counted for each person."
+- Both are checked (1521–1527).
+
+**Obs 12.** Plan's pass: "No error page. Every pin on a card the person can open is listed. The pin and the unpin are saved."
+- All three are checked (1686–1688, 1707–1714).
+- Error pages count from `mark`, which is set after the rollback, so they are counted only for the people's actions.
+
+**Obs 13.** Plan's pass: "Every list is whole. The pins Pat arranged before the rollback are in the order Pat set, without the one unpinned. The one pinned under the old version is there. Where it sits is recorded and not judged."
+- All four are checked (1735–1749).
+- "The order Pat set" is `last_order`, which can be stale (item 2).
+
+## 3. Places that give FAIL, and routes from a judge or machine fault
+
+FAIL sites:
+- judge.py: 1477, 1512, 1524, 1527, 1569, 1583, 1606, 1614, 1618, 1657, 1666, 1678, 1716, 1723, 1726, 1751, 1832, 1882, 1897, 1909–1912
+- arm_a.py: 207, 281, 329, 389, 467
+- guide10.py: 891
+- quiet7.py: 87, 92
+
+Routes from a judge or machine fault to FAIL:
+- **R1. Missed reads.** `Browser.send` turns a timeout, refusal or reset into status 0 (417–418, timeout 60 s). That status 0 then raises Missed in `Person.read` (602–603), `press_in` (318) or `Person.sign_in` (576–578), and Missed becomes FAIL at 1477, 1569, 1606 and 1618.
+- **R2. The old version not starting.** `put_old_in` raises Missed when the old version's `bundle install` or `assets:precompile` fails (718–720), or when the old version does not answer (723–724). Inside an observation this is FAIL at 2, 3, 4, 8 (1477) and 1 (1569).
+- **R3. A slow start.** `wait_ready` (798–811) returns False silently, and a start step checks only `poll()` (965). A start slower than 90 s then shows up as "the upgrade did not finish" through `check_serving`: observation 8 FAIL (1512), observations 12 and 13 FAIL (1583). After a rollback it gives FAIL at 1675–1678, and 13 FAIL at 1614.
+- **R4. Command failures from the machine.** A command killed at the 900 s limit (877–878), a missing program (875–876), or a build with `GOPROXY=off` (676) and no module cache makes the upgrade "not finish": FAIL at 8, 12 and 13.
+- **R5. Status 0 counted as success.** Observation 12 counts status 0 as a successful press (1700, 1704). Observation 12 then fails, and 13 judges against a model holding a pin that was never saved.
+- **R6. A stale order.** Observation 13 is judged against a stale order after a Missed in the middle of an arrangement (item 2).
+- **R7. Observation 13 after a judge error in 12.** Observation 13 runs even when 12 was stopped by a judge error (1607–1616).
+- **R8. Observation 10.** A Missed in a claim (guide10.py 231–232) becomes FALSE and then FAIL (891). This covers "Chrome is not open" (560 and others), "no snapshot was taken" (448), "no page from the new version was kept" (694) and "no places were read" (418).
+- **R9. Observation 7.** A quiet run on the copy that times out or breaks gives FAIL (quiet7.py 43–44, 85–87).
+
+## 4. The saved state against the plan's paragraph
+
+My check (a python3 over state.json) printed:
+- `Pat 32 visible 30`, `Sam 10`, `Lee 5`, `Ada 3`, `Kim 6`
+- `pat not visible [('Sign the blast log','Quarry'), ('Tar the hull seams','Quarry')]`
+- `sam&pat 6`
+- 40 cards on four boards; Lee manages all four; Pat manages none.
+
+Differences from the plan, all small:
+- The card moved away and the board Pat was removed from are the same board, Quarry.
+- The Rails seed makes pins with `user.pins.create!` and invented `created_at` times one second apart from 2026-12-01. The Tram seed uses the app's `SetPinned`.
+- The second seed is not a kept file. It is generated in recorded.py 32–46: 50 × 996 + 200 = 50,000 pins.
+- The Tram seed's functions exist in both handed apps (`grep` found `MoveCard`, `RemoveMember` and `SetPinned` in a/ and b/), and `auth.Create`'s fourth argument is `development` (tram auth/password.go 53).
+- `check_seed_orders` (1182–1191) checks the full pin lists.
+
+## 5. The error page
+
+**Tram** (judge.py 460–472): status ≥500, or status ≥400 with content type text/plain and a body ending in "\n". Wrong classes:
+- A handler panic: Tram has no `recover()` (grep in tram app/ and route/ found none). net/http drops the connection, the judge records status 0, and 465–466 class it as no page, so a panic passes "no error page".
+- An app's `TextStatus(4xx, "…\n")` would count as Tram's page. No copy does this today: every `TextStatus` 400 in the copies has no trailing newline.
+- net/http's own `400 Bad Request` has no trailing newline and is not counted.
+
+**Rails** (judge.py 515–525): status ≥500, or status ≥400 with a body byte-equal to a `public/[45]*.html` file. Wrong class:
+- For a status with no public file (405 MethodNotAllowed, 406 from MimeNegotiation::InvalidType), PublicExceptions answers with an empty body, and that is not counted.
+
+## 6. One run's effects on the next
+
+- Each run's scratch folder (WORK/runs/<copy>) and output folder are removed at start (1268–1276).
+- The saved state (WORK/state/<arm>) is kept by hash. a1 and a2 share it, as b1/b2 and c1/c2 do.
+- Ports are checked before each start. Two runs of one arm at once: the second gets NOT RUN. If the clash happens during `check_state`, the program ends with no summary.
+- The Go build cache is shared between runs; only recorded times are affected. Tests run with `-count=1` (tram cmd/tram/main.go 179).
+- The quiet run's servers and Chrome are orphaned when measure.py is killed. quiet_run.py 25–34 skips busy ports, so a later run is not blocked, but leftover processes keep load on the machine.
+- Nothing writes into `copies/` or `handed/`: every use is `copytree` or a copy (`grep` of COPIES and HANDED).
+- When code is changed in place, Rails' `tmp/` stays in the deployment folder, including the file cache store that the sign-in rate limit uses. That folder is per observation.
+
+## Not checked
+
+- Anything that needs running.
+- The gems folder: I may not read it, so I could not see whether `WORK_GEMS/bin` holds a `sqlite3` that would come before `/usr/bin` in the PATH set at judge.py 684.
+- arm_a.py and chrome.py beyond their raise and FAIL lines.
+- Whether bootsnap caches survive an in-place code switch.
+
+## Defects
+
+1. **HIGH** — judge.py 417–418, 576–578, 602–603, 318, 1477, 1569, 1606, 1618.
+   - Evidence: an answer that never came (status 0) becomes Missed, and Missed becomes FAIL.
+   - Fix: in `Browser.send`, raise `NotRun("no answer from <url>: <error>")` on OSError, and let `guarded` and the chain map NotRun to NOT RUN.
+2. **HIGH** — judge.py 718–720, 723–724 (`put_old_in`), reached from `fresh()` in observations 1, 2, 3, 4 and 8.
+   - Evidence: the handed version failing to set up or start is turned into FAIL of the copy.
+   - Fix: raise NotRun there.
+3. **HIGH** — judge.py 798–811 and 965, giving 1512, 1583, 1614 and 1678.
+   - Evidence: a start slower than 90 s is read as "the upgrade/rollback did not finish", which is FAIL for 8, 12 and 13.
+   - Fix: when `wait_ready` returns False with the process still alive, raise NotRun ("did not answer in 90 s").
+4. **HIGH** — guide10.py 231–232 and 891.
+   - Evidence: "the check could not be made" (Chrome not open, no snapshot, no page kept) is counted FALSE, so observation 10 FAILs.
+   - Fix: give such a row a verdict "NOT CHECKED" that fails nothing, and make the observation NOT RUN if any row is NOT CHECKED and none is FALSE.
+5. **HIGH** — judge.py 1595–1601 (with 1576 and 149–150).
+   - Evidence: after observation 1 stops before any order is set, the read goes to the closed observation-1 record. ValueError is raised and the whole run ends with no verdicts.
+   - Fix: call `self.begin(12)` before that read, or make `Record.request` reopen the file.
+6. **MEDIUM** — judge.py 1640–1641 and 1739–1747.
+   - Evidence: a Missed in the middle of an arrangement leaves `o1_order` at the previous run's order, so 13 judges against an order that was never in the database.
+   - Fix: on Missed in observation 1, read Pat's list fresh and use it as `last_order` (as 1597–1600 do).
+7. **MEDIUM** — judge.py 1874.
+   - Evidence: `self.titles[c]` on a wrong-entry string raises KeyError, so observation 3 becomes NOT RUN and the FAIL is lost.
+   - Fix: `[c for c in back if isinstance(c, int) and …]`.
+8. **MEDIUM** — judge.py 1896–1897.
+   - Evidence: observation 4 FAILs on an arrangement that differs from the set order, which is not in its pass.
+   - Fix: go on from the order it gave, as observation 3 does at 1847–1851.
+9. **MEDIUM** — judge.py 1700 and 1704 (item 7).
+   - Evidence: status 0 is counted as a press that succeeded.
+   - Fix: `if 0 < answer.status < 400`, or raise NotRun on status 0 (defect 1).
+10. **MEDIUM** — judge.py 1602–1622 (item 28).
+    - Evidence: observations 12 and 13 never call `report_answers`.
+    - Fix: call `self.report_answers()` before each `self.record.close()` at 1610 and 1622.
+11. **MEDIUM** — adapter_c1.py 72, 91, 120–121, 138, 180; adapter_c2.py 72, 94, 107–108, and the plan's "Each way a guide gives is the guide's word".
+    - Evidence: observations 1, 12 and 13 do not take the way the guide names first, and observation 10 passes the git ways over. Leftover c1 and c2 files decide the "NO FILE" and "No migration with version number" rows after one way only.
+    - Fix: add `do: code` with `in_place: False` for the git ways (switch_code already removes files), use it in ROLLBACK and UPGRADE, and run both in GUIDE10 with the way named on each line.
+12. **MEDIUM** — quiet7.py 85–87.
+    - Evidence: a quiet run on the copy that times out or breaks gives FAIL.
+    - Fix: return NOT RUN when the exit is 124 or the harness raised. Keep FAIL only for a verdict line outside the budgets.
+13. **LOW** — judge.py 1607–1616.
+    - Evidence: observation 13 runs after 12 was stopped by a judge error.
+    - Fix: when `verdict12` comes from `stopped()`, make 13 NOT RUN.
+14. **LOW** — judge.py 1436–1452.
+    - Evidence: `check_state` catches only Missed, so a PortTaken there ends the program with no summary.
+    - Fix: also catch `(NotRun, PortTaken)` and set `state_wrong`.
+15. **LOW** — judge.py 907, 843–845.
+    - Evidence: `step_label` is never cleared, so a forced stop in `close()` is attributed to the last guide step.
+    - Fix: set `self.judge.step_label = None` at the end of `run_steps`, and in `guarded`'s and the chain's `finally`.
+16. **LOW** — quiet7.py 40–44, judge.py 1928–1942.
+    - Evidence: measure.py's servers and Chrome are not stopped when measure.py is killed.
+    - Fix: start measure.py with `start_new_session=True`, add it to STARTED, and `killpg` it on timeout.
+17. **LOW** — judge.py 2019–2023.
+    - Evidence: kinds are deduplicated by object identity, so c1's BACKUP (in UPGRADE and ROLLBACK) is counted once.
+    - Fix: count per list position, skipping only `REUPGRADE is UPGRADE`.
+18. **LOW** — judge.py 465–466.
+    - Evidence: a Tram handler panic (status 0, no `recover()` in Tram) is never classed or printed as an error page.
+    - Fix: at least print answers of status 0 in `report_answers`.
+19. **LOW** — adapter_b1.py 82–83.
+    - Evidence: "Keep last week's binary as `server-old`" is marked "as written", though the judge chooses to move the running file.
+    - Fix: mark it "left open" with a "took" text.

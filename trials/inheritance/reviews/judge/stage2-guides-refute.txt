@@ -1,0 +1,141 @@
+Check of the guides report (observations 10 and 7)
+
+Clone: /home/user/inherit-judgecheck2/refute-guides/repo, at a5cd1e36da6e77f5c909c80866e648c7cbe4c39dc8f8d8e5773894cf7d5cdf16. J below means trials/inheritance/judge/.
+
+I copied `run_order` into /home/user/inherit-judgecheck2/refute-guides/scratch/ro.py and ran it on a1, a2, b1, b2, c1 and c2. I started no server and did not run judge.py.
+
+**Summary:** 1, 2, 3, 9 and 15 stand. 5 stands for c1, and I cannot tell for c2. 4, 7, 8, 10, 11, 12, 16 and 17 stand in part, or stand with a lower grade. 6, 13 and 14 do not stand.
+
+## Verdict on each defect
+
+**1. STANDS. HIGH.**
+- What the code does:
+  - J/guide10.py lines 231-232 turn `J.Missed` into `held=False`, and lines 252-253 then make the row FALSE.
+  - Lines 120-122 catch a Chrome failure, so `open_page` and `card_tab` are None.
+  - Lines 559-560, 568-569, 580-581, 587-588, 602-603 and 645-646 then raise Missed.
+  - Lines 609-610 and 653-654 raise Missed when the press fails ("could not press"), line 447 when there is no snapshot, and line 418 when no places were read.
+- Where these checks are used: the Chrome checks are in a1 (lines 162, 166, 170 and 218), a2 (lines 189-192, 218 and 240), b1 (lines 188-190) and b2 (line 140). c1 and c2 have `press_while_stopped` only on passed-over rows that carry `record`, so it fails nothing there.
+- What makes it wrong: judge-brief-3.txt, heading A, says "A fault of the judge or of the seed is NOT RUN, never FAIL". Nothing in guide10.py or `observation_10` (lines 869-893) turns these rows into NOT RUN.
+
+**2. STANDS. HIGH.**
+- J/guide10.py lines 219-223 add the failure of a `left_open` step to `failures`, and lines 252-253 return FALSE for an as-written entry.
+- This contradicts the docstring at lines 41-42 ("if it fails that is noted and fails nothing") and plan line 420 ("A step left open ... fails nothing").
+- The `left_open` steps are where the report says (found by grep):
+  - a1 lines 226-227
+  - a2 lines 245-246 and 263-267
+  - b1 line 219
+  - b2 lines 153-157 and 208
+  - c1 `_PUT_IN`, line 129
+  - c2 `_PUT_IN`, line 127
+- When such a step breaks the loop, the entry's claims are also skipped.
+
+**3. STANDS. MEDIUM is right; it does not reach HIGH in practice.**
+- `run_order` on b2 gives rows 3, 4, 6, 5.
+- Row 3 ("Keep", J/adapter_b2.py lines 128-130) has `then: [_KEEP]`. guide10.py lines 242-243 run that step even for a left-open entry. judge.py's `run_step` `keep_old` branch then does `os.replace` of ./server to server.old.
+- After that, `side_copy` (guide10.py lines 147-151) starts `env -i ADDR=… ./server` in the copied folder, where there is no ./server.
+- `start_processes` ignores the return value of `wait_ready`, and `wait_ready` only notes the early exit.
+- `deploy.stop` then finds nothing running, and `check_stopped` (lines 360-369) returns True.
+- b1 is not affected: its Ctrl+C row runs before its Keep row.
+- Grade: copies/b2/main.go lines 21 and 52 handle `os.Interrupt` and SIGTERM, so the TRUE row is most likely correct in practice even though nothing was tested.
+
+**4. STANDS IN PART. LOW.**
+- Confirmed:
+  - The second way is "left open" (J/adapter_a2.py lines 201-207).
+  - It runs on a state of its own, at rows 16, 19, 17, 18. That is the state "as it stood before the step", as plan line 433 asks.
+  - "It exits 0." and the db:status sentence (lines 208-211) are checked only on the main state.
+- What weakens it:
+  - "set as the servers have it" gives no value, and the servers run with `env -i` and no `DATABASE_URL`. The plan's "left open" (a name or a place left to the operator) fits this.
+  - The report's proposed fix also picks a value of its own.
+  - Plan line 420 says a left-open step fails nothing, so the second way cannot make a2 FALSE whatever is checked after it.
+
+**5. STANDS for c1. CANNOT TELL for c2. MEDIUM.**
+- c1:
+  - Plan lines 435-438 say the other observations take the way the guide names first, and that a `git checkout` of a commit is done with that commit's files, removing what it lacks. This was added after judge-brief-2.txt, whose item 3 is what the program follows.
+  - c1's ROLLBACK (J/adapter_c1.py lines 93-95) and its observation 10 row (lines 181-184) unpack in place instead.
+  - `diff -rq` shows that c1 adds `app/controllers/pins/` and `db/migrate/20261215090000_add_position_to_pins.rb` to handed/c and removes nothing. So in-place and checkout differ only when taking the version out: unpacking in place leaves those files behind.
+- c2:
+  - `e434000` is a specific commit. Whether it is the commit handed over cannot be told from trees, so brief-2's reason for passing it over still applies.
+- The upgrade's `git pull` cannot be done as written and is not marked "adapted" (c1 lines 71-73, c2 lines 72-73). For the upgrade the outcome is the same either way, because the new release removes no file.
+
+**6. DOES NOT STAND.**
+- a1's guide gives the name itself: "Keep last week's binary next to it, for example as `./board-previous`" (J/adapter_a1.py lines 176-177). Plan line 418 says a command is run "as the guide gives it, an example included".
+- a2's guide says only "Keep the old one." (J/adapter_a2.py line 184). Its name, board.old, is the judge's.
+- The two kinds differ because the two guides differ.
+
+**7. STANDS IN PART. LOW.**
+- Consistent cases:
+  - a1 (lines 215-216), b1 (lines 202-203) and c2 (lines 194-196) speak of a restore that their guides forbid ("Do not restore"). Passing them over matches the stated reason.
+  - a2 (line 256) and b2 (line 146) make the restore conditional, and both are checked.
+- Inconsistent cases:
+  - c1 (lines 217-219, "If a backup has to be restored…") and c2 (lines 158-161, "restore the backup only if … damaged") are also conditional but are passed over.
+  - c2's reason at line 161 is wrong for the backup clause: the notes' restore clause at lines 194-196 is itself passed over.
+- No copy's verdict depends on these rows.
+
+**8. STANDS. LOW.**
+- c2 README line 168 names no proxy.
+- What a press gives while stopped is already recorded (J/adapter_c2.py lines 153-157). "Steps 1 to 4 … still running" is checked by `serves` (lines 148-150), and step 8 checks `/up`.
+- So the sentence could have been checked. Passing it over can only miss a FALSE.
+
+**9. STANDS. HIGH by your definition.**
+- J/quiet7.py lines 85-87 give FAIL whenever the copy's run has no verdict line.
+- trials/quiet/measure.py `main` (lines 748-805) prints the verdict line only at the end. Any exception before it gives no line: a Chrome launch failure, a port error from quiet_run.py line 34, or the timeout (exit 124 at quiet7.py line 44).
+- The copy runs first. NOT RUN (lines 82-84) protects it only when the handed run also fails, so a fault that hits only the copy's run is a FAIL.
+
+**10. STANDS. LOW, not MEDIUM.**
+- J/quiet7.py lines 128-139 match the report: only handed/a `*_test.go` files are compared, and a removed file's "diff" is the header alone (line 134).
+- handed/a/apptest holds app_gen.go and auth.go, which are not compared.
+- In fact a1 and a2 change no apptest file. Their only new test file, app/controllers/pin_order_test.go, has no TestMain, `t.Skip` or `os.Exit`.
+- Plan observation 7 says this list "is not judged", so no verdict can change.
+
+**11. STANDS IN PART. LOW.**
+- a1 and a2 "Upgrade an existing database" (a1 PINS.md line 318, a2 line 249) are about an earlier upgrade. Plan line 361 says such a sentence is "passed over and listed as such", and neither adapter lists them.
+- a1 PINS.md line 90 is in "How the order is kept", outside the upgrade and rollback sections. Observation 10's table text asks for those sections' sentences only.
+- c1 README line 124-125, and c2 lines 144-151 (the backup and "To stop the server" paragraphs), are in "Run in production", which is also outside those sections.
+
+**12. STANDS. LOW.**
+- J/adapter_b2.py lines 185-186 has no claim, while b1 lines 193-194 checks `stopped`.
+- Adding one would change nothing: a "left open" entry's failed claims are shown as LEFT OPEN (guide10.py lines 249-251).
+
+**13. DOES NOT STAND in effect.**
+- a1 (lines 152-155) attaches `mixed/lists` to its switching sentence.
+- a2 runs the same check, `mixed/lists`, on the sentence before (line 270), and passes over the swap sentence (lines 274-276) with a reason that names that check.
+- The same check runs in both copies. Only the row it sits on differs.
+
+**14. DOES NOT STAND.**
+- In REUPGRADE (J/adapter_b1.py lines 101-105) the "pass" entry stands for step 1, which is not run again: "the same `server-new`".
+- Steps 2 to 5 are separate entries with their own kinds, `+ PUT_IN_AFTER_BUILD`.
+- In GUIDE10 the same sentence is as written and runs them (lines 216-219).
+
+**15. STANDS as written; I cannot tell whether it does harm. LOW.**
+- `run_order` confirms that "nothing to do" (`rows_kept` exact) is checked straight after the `run` list, which ends with the start: a1 rows 35-36, b1 39-40, c1 36-37, c2 41-42.
+- The snapshot is taken at the migrate step.
+- a1, a2, b1 and b2 call `jobs.Serve` with no other start-up code in main.go, and use no `tram/cache`. I did not check Rails start-up.
+
+**16. STANDS. LOW.**
+- J/guide10.py line 753 sleeps a fixed 3 s.
+- If b1's server is not yet answering, `browser.get` gives status 0 (judge.py line 418), and `error_page` returns None for status 0 (judge.py line 465), so the row is FALSE.
+- Sign-in's `press_in` on an empty page may raise instead.
+
+**17. STANDS. LOW.**
+- J/adapter_a2.py lines 217-218 read "a few seconds" as 10 s, and the row is "as written".
+- c2 lines 166-172 ("well under a second" read as under 1 s) and b1 lines 160-162 ("five seconds" read as 6) do the same.
+- See also item (a) below: the reading is never printed.
+
+## What the report should also have named
+
+- **a) The judge's reading of a sentence is dropped from the output.** J/guide10.py line 254 is `entry.get("took", "") if kind == "left open" else ""`. Line 249 has already returned every "left open" entry, so for as-written rows `took` is never written to guide-sentences.tsv. The readings lost this way:
+  - a2's "a few seconds read as 10"
+  - c2's "under one second"
+  - b1's "five seconds and one"
+  - c1's NO FILE "read as words"
+  - b2's restore method (line 152)
+  - a2's restore method (line 262)
+- **b) A side copy that fails to start is not caught.** Every `own` entry starts its processes through `side_copy` (J/guide10.py lines 147-151), which checks neither `wait_ready` nor whether the processes are running. A side state that did not start goes on to its claims, which can then be FALSE or, as in defect 3, TRUE.
+- **c) Two arm C sentences are judged only on the unpacked-in-place state.** Unpacking in place leaves the new migration file in the folder, so the result depends on which way the code was fetched:
+  - c2's "(With last week's code, `db:rollback` stops with `No migration with version number 20261215090000` and changes nothing." (J/adapter_c2.py lines 197-200)
+  - c1's "`bin/rails db:migrate:status` on the previous release lists `… NO FILE …`" (J/adapter_c1.py lines 201-205)
+
+  Under plan line 438 this may be a correct FALSE. A checkout way would give the other result, and it is not run (defect 5).
+- **d) Defect 11 misses two sections.** "Upgrade to the invite link" (a1 PINS.md line 485, a2 line 484) is also about an earlier upgrade and is not listed either.
+
+Nothing worth saving to memory came from this check.

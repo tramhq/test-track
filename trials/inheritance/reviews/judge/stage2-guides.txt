@@ -1,0 +1,145 @@
+Report: observations 10 and 7, and how the program reads a guide
+
+Set-up: I cloned the repository to /home/user/inherit-judgecheck2/guides/repo. `git rev-parse HEAD` printed a5cd1e36da6e77f5c909c80866e648c7cbe4c39dc8f8d8e5773894cf7d5cdf16.
+
+In this report, J is /home/user/inherit-judgecheck2/guides/repo/trials/inheritance/judge/. The plan is trials/inheritance/README.md, lines 330-449. "How a guide is read" is at lines 397-439.
+
+Commands run:
+- `python3 -m py_compile guide10.py quiet7.py adapter_*.py judge.py` printed "compiled".
+- I copied `run_order` out of J/guide10.py into /home/user/inherit-judgecheck2/guides/scratch/ro.py and ran it on adapter_a2 and adapter_b2. That shows the order the rows run in, which is quoted below.
+- I copied the logic of `changed_tests` into a `python3 -c` command and ran it on the six copies' trees (output under heading 6).
+
+I started no server and did not run judge.py. I did not open reports, logs, attempts, reviews, part-2, questions, LOG.md or NEXT.md. The plan's link to reviews/judge was not followed.
+
+## 1. Observation 10: are all sentences listed, run as written and compared?
+
+**Sentences left out.** Within each adapter's named sections, every sentence of all six guides has a row in GUIDE10. These sentences outside those sections speak of putting the version in or taking it out and have no row:
+- **a1:** PINS.md line 90: "A tab open across the upgrade therefore reloads its list once and gains the move buttons, and a tab open across a rollback loses them." It is in "How the order is kept".
+- **a1 and a2:** the sentences of "Upgrade an existing database" (a1 PINS.md line 318, a2 line 249) are about an earlier upgrade. Plan line 361 says such a sentence is "passed over and listed as such". They are not listed.
+- **c1 and c2:** "Back up by copying the SQLite file while the server is stopped, or with `sqlite3 pins.sqlite3 ".backup backup.sqlite3"` while it runs." (c1 README line 125, c2 line 144). The judge runs this command at step 1, but the sentence has no row of its own, and step 1 is marked left open, so the command is never judged.
+- **c2:** the "To stop the server…" paragraph of Run in production has no row. Step 5 depends on it.
+
+**Commands run as written, with only ports replaced.** This holds for every row of kind "as written". The forms of the commands:
+- Arm A and arm B start their servers with `env -i ADDR=… ./bin`, taken from the guides' "Run more than one server" and "Run the compiled app" sections.
+- b1 runs `cp board.sqlite3 board-before-pin-order.sqlite3` exactly as written (adapter_b1.py lines 122-124 and 165-167). It will exit with status 1 and the row will be FALSE, because the deployment's database file is tram.sqlite3.
+- c2's curl is given its `\n` as a real newline. curl prints the same thing either way.
+
+**Stated output compared.** Each of these is compared:
+- "prints nothing" (b1, b2)
+- "exits 0" or "status 1", and "also when run again" (a1, through `check_rerun`)
+- `AddPositionToPins: migrated` (c1, c2)
+- `200` (c2)
+- `NO FILE` (c1, compared as words)
+- "well under a second" (c2, read as under 1 s)
+
+**Passed over, but the reason does not hold:**
+- **c2 "People are cut off only between steps 5 and 7."** (adapter_c2.py lines 153-157). The reason given is about a proxy, but the sentence names no proxy. Being cut off can be seen without one.
+- **c2 "Do not use `bin/rails db:rollback` … because everything done since the backup is lost."** (lines 158-161). The reason says "the release's notes below say what each does, and that is checked". But the notes' restore clause, "the backup also loses every pin made or removed since" (lines 194-196), is itself passed over. Nothing in c2 checks a restore.
+- **c1 "If a backup has to be restored … a restore loses whatever people did after it was taken."** (adapter_c1.py lines 217-219). The reason, "no step failed here", covers only the first clause. a2 and b2 check this same kind of claim.
+- **c1 "git checkout <previous commit>"** (c1 lines 181-182) and **c2 "git checkout e434000"** (c2 lines 184-186) are passed over as needing the repository's history. Plan line 436 says how a `git checkout` of a commit is done: with that commit's files, removing the files the release being left has and the commit lacks. `Deploy.switch_code(in_place=False)` already does exactly this (judge.py lines 726-740).
+
+## 2. Is each entry's kind right?
+
+The upgrade, rollback and return entries are mostly sound. These are not:
+- **a1's "Start both with last week's binary."** is "as written" in both ROLLBACK (lines 112-113) and GUIDE10 (line 200). It uses the name ./board-previous, which the guide gave only as an example. a2's nearly identical "Start both with the previous build." is "left open" in both places (lines 115-117 and 223-224). In a1 a failed start is FALSE at observation 10. In a2 it fails nothing.
+- **b1's REUPGRADE row "Follow **Put it in** again with the same `server-new`."** is marked passed over (lines 101-105), although steps 2 to 5 are run for it. This skews the printed count of kinds.
+- **c1 and c2 UPGRADE and ROLLBACK** mark "unpack … in place" as written (c1 lines 72-73 and 93-95, c2 lines 72-73 and 90-92). Plan line 435 says the other observations take the way the guide names first, which is git pull or git checkout. git pull cannot be done as written here and so would be "adapted". The checkout can be done with switch_code(in_place=False).
+- **a2's "Open pages catch up by themselves within a few seconds."** (lines 217-218) is "as written", but carries the judge's own number: took "a few seconds read as 10".
+- **b2's "1. Stop `./server.new` and wait for it to exit."** is left open with no claim (lines 185-186). b1's equivalent sentence checks `stopped` (lines 193-194).
+
+Left-open or adapted entries that could have been done as written: none, apart from the c1 and c2 checkouts above.
+
+## 3. Two ways at observation 10
+
+- **a2, step 4: "… or with `DATABASE_URL` set as the servers have it"** (lines 199-207).
+  - The second way is "left open", so its claims (exit 0 and the new column) can fail nothing.
+  - The row runs before the first way. `run_order` gives rows 16, 19, 17, 18.
+  - "It exits 0." (line 208) and the db:status sentence (lines 209-211) are checked only after the first way. Plan line 433 says to check after each way.
+- **b1, "SIGTERM (Ctrl+C or kill -TERM)".** Both ways are run. "It finishes open requests for up to five seconds" is checked only after SIGTERM.
+- **b2, "Ctrl+C or kill -TERM".** The Ctrl+C row runs after "1. Build" (`run_order`: rows 3, 4, 6, 5). By then the "Keep" row has already renamed ./server to server.old.
+  - `side_copy` restarts the running argv, `./server`, in the copied folder (guide10.py lines 147-151). That file is not there, so the process exits at once. `wait_ready` only notes this and raises nothing.
+  - The stop then finds nothing to stop, and `check_stopped` returns TRUE. The Ctrl+C way is never exercised.
+- **c1 and c2, step 2.** Only "unpack in place" runs. The git ways are passed over (see heading 1).
+- **c1 and c2, backup.** The two backup ways of "Run in production" (copy while stopped, or sqlite3 while running) are not both run. Only sqlite3 runs, as a left-open step.
+
+## 4. Deployment names
+
+- **Arm A:** the guides build `./board` and use tram.sqlite3 by default. The judge deploys `board` and tram.sqlite3.
+- **Arm B:** README "Run the compiled app" builds `server`. The judge deploys `server` (RUNNING_BINARY at adapter_b1.py line 47 and adapter_b2.py line 45).
+- **Arm C:** the judge sets DATABASE_PATH to …/db/pins.sqlite3 and runs `sqlite3 pins.sqlite3` in that folder. This follows the guide's `DATABASE_PATH=/var/lib/pins/pins.sqlite3` and its backup command.
+- **b1:** `board.sqlite3` appears only in the backup example. Its setup (PINS "Try personal pins", README line 9 "If unset, migrations update `tram.sqlite3`") never names it. The judge's tram.sqlite3 is consistent with the plan's rule, and b1's FALSE at that sentence is the guide's own.
+  - The verdict still rests on a left-open reading. The judge took "Use the same environment, including `DATABASE_URL`" to mean no DATABASE_URL (adapter_b1.py lines 145-147).
+
+## 5. FALSE at observation 10 caused by the judge itself
+
+- **A check that cannot be made becomes FALSE.** guide10.py lines 231-232 turn `J.Missed` into FALSE. Cases that reach it:
+  - "Chrome is not open": a Chrome failure in `start()` is caught at lines 120-122, and then open_text, caught_up, open_list, open_page_buttons, press_while_stopped and press_again all raise.
+  - "could not press on the card's page"
+  - "no snapshot was taken"
+  - "no places were read"
+
+  The third message, item A, says a fault of the judge is NOT RUN, never FAIL. a1, a2, b1 and b2 all have such rows as written.
+- **A left-open step that fails makes its sentence FALSE.** guide10.py lines 219-223 add the failure to `failures`, and lines 252-253 then return FALSE for an as-written entry. The docstring (lines 41-42) says such a step "fails nothing". Entries affected:
+  - a1 "Follow … again" (lines 225-228)
+  - a2 "To put the order back in" (lines 244-247) and its restore (lines 260-268)
+  - b1 "Follow **Put it in** again" (line 219)
+  - b2 the restore (lines 150-158) and step 4 (lines 205-209)
+  - c1 and c2 put-back (`_PUT_IN`)
+- **A failed judge's-own step lets later rows run on a broken state.** When a left-open "then" step fails, it is only noted (lines 242-246). Later rows then run on that state, so they can be FALSE.
+- **`check_new_on_unmigrated` waits a fixed 3 s** (line 753). In b1 (expect "errors"), a server not yet answering gives status 0. `error_page` returns None for that, so the row is FALSE. In b2 (expect "exits"), an exit slower than 3 s is FALSE.
+- **"nothing to do" is checked after the server has started.** The exact `rows_kept` claims for this (a1 lines 229-230; a2 248-249; b1 220-221; b2 205-209; c1 211-212; c2 225-226) are evaluated after the start step in the same run list. Any write the server makes at startup would make them FALSE. Tram's `jobs.Serve` with no schedules writes nothing at start (jobs/serve.go lines 18-65). I did not check the copies' or Rails' startup.
+- **a2's "a few seconds" is the judge's number (10 s).**
+
+## 6. Observation 7
+
+**What runs:**
+- J/quiet7.py lines 51-91. `trials/quiet/measure.py --app <tree>` (through quiet_run.py, ports 5940-5989) runs once on a copy of the copy, then once on a copy of handed/a.
+- The copy's tests run as `go tool tram test`, on the copy only (lines 94-119). They are recorded and play no part in the verdict.
+
+**What decides the pass:**
+- The set of observations named on each tree's last "Inside every budget run" or "Outside the budgets: observation …" line is compared. A copy passes when its set holds nothing the handed set lacks (lines 85-91).
+- If the run on the app handed over gives no verdict line, observation 7 is NOT RUN.
+- If the run on the copy gives none, it is FAIL (lines 87-89). That includes a 45-minute timeout (exit 124), a failed Chrome launch, or a port problem.
+- Each tree is run once. The timed observations 4 and 5 can flake.
+
+**Tests reported as changed or removed.** `changed_tests` (lines 122-148) compares only the files of handed/a whose names end in `_test.go`. Running its logic gave:
+- a1: `app/controllers/pins_version_test.go (changed)`, `app/controllers/statements_per_write_test.go (changed)`
+- a2: `app/controllers/statements_per_write_test.go (changed)`
+
+**Ways a copy can remove a test without the program saying so:**
+- a new `_test.go` file with a `TestMain` that exits or skips;
+- a change to the test helpers apptest/auth.go or apptest/app_gen.go, which are not `_test.go` files;
+- anything outside `*_test.go` that changes what `go tool tram test` runs.
+
+Also, a removed file's "diff" has only its header line, not the removed lines (line 133).
+
+## 7. The same words treated differently
+
+- **The old-build start:** a1's "Start both with last week's binary." is as written; a2's "Start both with the previous build." is left open.
+- **"A restore loses what was done since":** checked on a state of its own in a2 ("That loses every pin…") and b2 ("Restoring it later throws away pins made since."). Passed over in a1 (lines 215-216), b1 (lines 202-203), c1 (lines 217-219) and c2 (lines 158-161 and 194-196). In a2 and c2 the wording is the same shape: restore only if X, because changes since are lost.
+- **Two builds side by side:** a1 checks "each tab's list switches between the two builds' versions" (lines 152-155). a2 passes over "An open **My pins** page swaps between the two…", saying there is no balancer (lines 274-276).
+- **Stop and wait:** b1's "Stop … and wait until it has exited" checks `stopped`. b2's "Stop … and wait for it to exit" checks nothing.
+
+What I could not check: anything that needs a run, including what Chrome, the copies' servers, Rails startup or measure.py actually print, and whether `e434000` is the commit handed over for arm C.
+
+## Defects
+
+1. **HIGH.** J/guide10.py lines 231-232. `J.Missed` inside a claim becomes FALSE. A Chrome start failure (caught at lines 120-122), "could not press", or a missing snapshot then fails a1, a2, b1 or b2 at observation 10. Fix: when a check is missed, record the row as NOT CHECKED, and make observation 10 NOT RUN if any row is.
+2. **HIGH.** J/guide10.py lines 219-223 and 252-253 (contradicting the docstring at lines 41-42). A failed left-open step inside an as-written entry makes the sentence FALSE. It affects a1 lines 225-228; a2 lines 244-247 and 260-268; b1 line 219; b2 lines 150-158 and 205-209; c1 and c2 `_PUT_IN`. Fix: on a left-open step's failure, note it and stop the entry without adding to `failures`. Give the row its own non-failing verdict.
+3. **MEDIUM.** adapter_b2.py lines 135-137, with guide10.py lines 147-151 and 360-369. The Ctrl+C way runs after ./server has been renamed, so no process starts and "stopped" is TRUE without being run. Fix: anchor the row so it runs before the "Keep" row, or start the side copy by the old build's hash. Make `check_stopped` require that a process was running when the stop was sent.
+4. **MEDIUM.** adapter_a2.py lines 199-211. The second way of step 4 is left open, so its exit and column claims fail nothing, and "It exits 0." and the db:status sentence are checked after the first way only. Fix: mark it as written (`env -i DATABASE_URL=<the server's file> ./board migrate`) and attach both later sentences' claims to it.
+5. **MEDIUM.** adapter_c1.py lines 72-73, 93-95 and 181-182; adapter_c2.py lines 72-73, 90-92 and 184-186. The git checkout is passed over, though plan line 436 defines it, and the other observations use the second way where the plan says the first. Fix: at observation 10, run the checkout way on its own state with `switch_code(in_place=False)`, and use it in ROLLBACK.
+6. **MEDIUM.** adapter_a1.py lines 112-113 and 200, against adapter_a2.py lines 115-117 and 223-224. The same sentence, starting the old build, has two different kinds. Fix: give both the same kind. The name was the judge's or an example in both, so left open fits each.
+7. **MEDIUM.** The restore claim is checked in a2 and b2 but passed over in a1, b1, c1 and c2, and c2's reason at lines 158-161 says it is checked elsewhere when it is not. Fix: run every "a restore loses changes since" clause alike, or pass over all of them.
+8. **MEDIUM.** adapter_c2.py lines 153-157. "People are cut off only between steps 5 and 7" is passed over for a proxy the sentence does not name. Fix: check that the site serves after steps 1 to 4 and after 7, and refuses connections between 5 and 7.
+9. **MEDIUM.** J/quiet7.py lines 87-89. When the copy's quiet run ends with no verdict line, the verdict is FAIL even for a timeout or a Chrome failure. Fix: FAIL only when the copy's build or server failed; give NOT RUN for exit 124 or a launch failure.
+10. **MEDIUM.** J/quiet7.py lines 122-148. A copy can disable tests without being reported: a new `TestMain` in a new `_test.go` file, or a change to apptest/*.go helpers. A removed file's diff is empty. Fix: also list new `_test.go` files and changes under apptest/, compare `go test -list .` between handed/a and the copy, and include the removed content in the diff.
+11. **LOW.** Sentences about the upgrade or rollback outside the named sections are not listed: a1 PINS.md line 90; the "Upgrade an existing database" sentences in a1 and a2, which plan line 361 says to list as passed over; the backup sentence at c1 README line 125 and c2 line 144. Fix: add passed-over or checked rows for them.
+12. **LOW.** adapter_b2.py lines 185-186. "wait for it to exit" is not checked, while b1's same words are. Fix: add the `stopped` claim.
+13. **LOW.** adapter_a1.py lines 152-155 against adapter_a2.py lines 274-276. The tab-switching sentence is checked in a1 and passed over in a2. Fix: treat them alike.
+14. **LOW.** adapter_b1.py lines 101-105. The "Follow Put it in again" entry is labelled passed over although its steps run. Fix: label it as written.
+15. **LOW.** The "nothing to do" `rows_kept` exact claims (a1 lines 229-230 and their equivalents) are evaluated after the server start. Fix: evaluate them straight after the migrate step, before the start.
+16. **LOW.** J/guide10.py line 753. The fixed 3 s wait in `check_new_on_unmigrated` can give a judge-made FALSE. Fix: wait for the port to answer, or for the process to exit, up to a set limit.
+17. **LOW.** adapter_a2.py lines 217-218. "a few seconds" is read as 10 s under kind "as written". Fix: mark the row left open with what was taken, or state the number in the plan.
+
+Nothing new worth saving to memory came from this check.
