@@ -4784,9 +4784,9 @@ into a folder of their own. No agent is at work while they run.
 that runs must fail the observation named. One that does not shows
 the program cannot see that harm, and no result at that observation
 is final until it can or the fault is ended." The author of the
-judging program gets a tenth message with one item. No result at
-observation 2 is final until the changed program has made that
-observation on every copy.
+judging program gets [a tenth message](trials/inheritance/judge-brief-10.txt).
+No result at observation 2 is final until the changed program has
+made that observation on every copy.
 
 **What was seen.** The run of record of a1's final copy with F1 in
 it, [`final/a1-6-F1`](trials/inheritance/record/final/a1-6-F1/verdicts.txt),
