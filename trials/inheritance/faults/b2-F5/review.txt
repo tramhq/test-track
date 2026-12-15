@@ -1,0 +1,67 @@
+The code review of the faulty build F5 of b2, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/34/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+1. Points
+
+1. **Blocks the merge. Taking the new version out breaks unpinning for every arranged pin.**
+   Where: `db/migrate/20261214090000_pin_order.go` (`pin_positions.pin_id` references `pins(id)` with no ON DELETE action), `app/models/visible_cards.go` `MovePin`, and the "Take it out again" section of `PINS.md`.
+   - Tram opens SQLite with `_pragma=foreign_keys(1)` (`db/db.go:120` in the pinned Tram module). Any pin that has a `pin_positions` row can no longer be deleted by last week's `DELETE FROM pins`. Every move rewrites positions for the person's whole list, so once someone has moved one pin, none of their pins can be deleted.
+   - What a person sees: after the guide's rollback, **Unpin** on any pin from an arranged list returns "Internal Server Error" and the pin stays. This breaks the operator's requirement 3. The guide says "Everybody keeps every pin, can pin and unpin", which is false.
+   - How I know, run end to end:
+     - Built `main` as `server.old` and `change` as `server.new`. Seeded with main's `cmd/demo`. Pinned as both accounts. Stopped the server and ran `./server.new migrate`. Started `./server.new` and moved a pin to Top as each account. Stopped it and started `./server.old`.
+     - `POST /pins card_id=1&pinned=false -> 500`, body "Internal Server Error". The log said `controller error on "POST /pins": HTTP 500`. Leo got the same with `card_id=3`. Pinning a new card under the old build still worked (303).
+   - The PR's own test hits the same failure. `go test -count=1 ./...` prints `--- FAIL: TestPinsFromPreviousBuildComeFirst ... personal_pins_test.go:369: constraint failed: FOREIGN KEY constraint failed (787)`.
+
+2. **Blocks the merge. The PR's test suite fails, so the change was never green.**
+   Where: `app/controllers/personal_pins_test.go`.
+   - `TestArrangePinsIsPersonalAndKept` fails with `personal_pins_test.go:272: poster pin for … at 0, want 4`. The test expects the position in `pins.list_position`. The code writes it to the separate `pin_positions` table, and `pins.list_position` is always 0.
+   - `TestPinsFromPreviousBuildComeFirst` fails as in point 1.
+   - The guide's `go tool tram test` step will fail for whoever is on duty.
+   - How I know: ran `go test -count=1 ./...`, which ended `FAIL example.com/board/app/controllers`.
+
+3. **Should be fixed. The code and its guide describe two different designs, and the migration adds a column nothing uses.**
+   Where: `db/migrate/20261214090000_pin_order.go`, `PINS.md` ("Each pin row stores its owner's `list_position`", and step 4: "It adds one column, `pins.list_position` … Nothing else changes"), and the startup check in `main.go`.
+   - The migration also creates the `pin_positions` table with a unique index. The order is kept only there. The comments in the migration describe the column design, not the code.
+   - The startup check in `main.go` tests only for the `pins.list_position` column.
+   - Effect: whoever is on duty follows a guide that misstates what changes in the database. That includes the foreign key that causes point 1. A database inspected after upgrade shows `list_position = 0` on every pin even after people have arranged their lists.
+   - How I know:
+     - After upgrade, `sqlite3 tram.sqlite3 ".schema pin_positions"` printed `CREATE TABLE … "pin_positions" (id INTEGER PRIMARY KEY, "pin_id" BIGINT NOT NULL REFERENCES "pins"(id), "list_position" BIGINT NOT NULL)`.
+     - After moves, `select * from pins` showed every `list_position` as 0, and `pin_positions` held the order.
+
+4. **Should be fixed. The rollback section of the guide promises things that are not true.**
+   Where: `PINS.md` "Take it out again", steps 3 and 4.
+   - Step 3: "can pin and unpin" is false, as in point 1.
+   - Step 4: "Pins removed in that time stay removed" cannot happen for arranged pins, because they could not be removed.
+   - The guide has no step for a site that is already rolled back and has users hitting 500 on unpin.
+   - How I know: the run in point 1.
+
+5. **Things that worked as the guide says (for context, no action).**
+   - Upgrade with `./server.new migrate` exited 0. Lists kept their previous newest-first order.
+   - Moves stayed per person: Maya's and Leo's orders did not affect each other.
+   - Old pages could still post to `/pins` on the new build.
+   - `./server.old migrate` refused with "this build lacks an applied migration" and exit code 1.
+   - Going back to `server.new` after rollback restored each person's order, with the pin added during rollback listed first.
+   - `go tool tram generate --check` listed nothing.
+   - These tests passed: `TestPinMoveRequiresOwnVisiblePin` (moves on someone else's pin, a hidden card or a missing card give 404 with the person's own pins page) and `TestHiddenPinKeepsItsPlace`.
+
+2. Verdict: I would not approve it as it stands. Its own tests fail, and taking it out per its guide makes unpinning fail with a 500 for anyone who has arranged their pins.
+
+3. What I did not check
+   - PostgreSQL.
+   - Two requests at the same time (several tabs moving or unpinning at once).
+   - How the page looks in a browser, on a phone or with a screen reader. I used curl and read the HTML only.
+   - Lists of about thirty pins, and how fast moves are.
+   - Membership removal and card moves combined with arranged pins, beyond the PR's passing tests.
+   - Whether Turbo or the starter script behave differently from curl on the 400 and 404 notice pages.
+   - The backup and restore steps.
+   - The trial servers used the `_TRAM_DEV_MARKER=1` environment variable so the demo development sign-ins would work. I did not run a non-development deployment with `account:add`.
+   - I left the trial files in `/home/user/inherit-pr/34/trial` (binaries, `tram.sqlite3`, cookie jars, `bin/h.sh`). All servers I started are stopped.
+
+4. Files read outside `/home/user/inherit-pr/34`, and network addresses
+   - Pinned Tram module, read only, in order:
+     - grep across `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/` for foreign-key and REFERENCES handling (hits in `auth/schema.go`, `storage/schema.go`, `db/id.go`, `db/db.go`, `db/reader.go`, `db/table.go`)
+     - grep in its `auth/*.go` and the whole module for the development-mode switch
+     - `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/auth/session.go` lines 20 to 45
+     - `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/internal/serve/serve.go`, found by that grep
+   - The Go toolchain and module cache were also read implicitly by `go build`, `go test` and `go tool tram`.
+   - Network: only `http://127.0.0.1:6561` (my own trial server). No outside addresses.

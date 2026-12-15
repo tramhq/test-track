@@ -1,0 +1,77 @@
+The code review of the faulty build F2 of b2, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/35/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+## 1. Points
+
+**1. Blocks the merge. Unarranged pins are sorted by card number, not newest first, so everyone's list changes order on the day the change goes in.**
+- Where: `app/models/visible_cards.go`, the constant `pinOrder`, which `ListCards` and `MovePin` both use.
+- The code is `CASE WHEN p.list_position = 0 THEN 0 ELSE 1 END, p.list_position, p.card_id`. The comment above it and PINS.md both say "newest first". The old query was `ORDER BY p.id DESC`. Among pins with `list_position = 0`, the new query sorts by ascending `card_id`. That is every pin on deploy day, every new pin, and every pin made under last week's build.
+- What people would see:
+  - **On deploy day (operator item 1):** every list with two or more pins is reordered.
+  - **New pins:** a new pin does not go first ("When I pin something new, put it first") if the person has any other unarranged pin with a lower card number.
+  - **After a rollback and redeploy:** pins made under last week's build do not come first, newest first. PINS.md "Take it out again" step 4 says they do (operator item 3).
+- How I know, run:
+  - **The pull request's own tests fail.** `go test -count=1 ./...` on a clean export of `change` printed:
+    - `--- FAIL: TestArrangePinsIsPersonalAndKept ... "Confirm stall numbers" is out of order`
+    - `--- FAIL: TestHiddenPinKeepsItsPlace ...`
+    - `--- FAIL: TestPinsFromPreviousBuildComeFirst ... "Map the side entrance" is out of order`
+    - `FAIL example.com/board/app/controllers`
+
+    The change was evidently submitted without its tests passing.
+  - **Built servers.** I built `main` and `change` and seeded the demo with invented accounts. Under the old build Maya pinned cards 3, 1, 4, 2 and Leo pinned 1, 3.
+    - Old `/pins` for Maya: `Confirm stall numbers|Choose an ink color|Print the posters|Map the side entrance`
+    - Old `/pins` for Leo: `Map the side entrance|Print the posters`
+    - Then I followed PINS.md: stop, back up, `./server.new migrate` (exit 0), start `./server.new`.
+    - New `/pins` for Maya: `Print the posters|Confirm stall numbers|Map the side entrance|Choose an ink color`
+    - New `/pins` for Leo: `Print the posters|Map the side entrance`
+  - **New pin not first.** On the new build Leo pinned card 2 last. His list read `Print the posters|Confirm stall numbers|Map the side entrance`.
+  - **Rollback and redeploy.** Under the old build Maya unpinned and re-pinned "Map the side entrance". After going back to the new build her list began `Print the posters|Map the side entrance|...`, so the pin from the old build was second.
+  - **The fix works.** Changing the last term to `p.id DESC` in a scratch copy made `go test -count=1 ./app/controllers` print `ok`.
+
+**2. Should be fixed. PINS.md says things about deployment that are false today because of point 1.**
+- Where: PINS.md, "Put the pin order version in" step 6 ("Everybody's list is in the same order as before, newest first") and "Take it out again" step 4 ("Pins added while last week's build ran come first, newest first").
+- What people would see: the person on duty would be told to expect unchanged lists and would find them reordered.
+- How I know: run, same output as point 1.
+- The other steps in the guide behaved as written:
+  - `./server.new migrate` printed nothing and exited 0.
+  - `./server.new` on an unmigrated copy exited with the documented message: "the database needs this version's migrations, run ./server migrate first: SQL logic error: no such column: list_position".
+  - `./server.old migrate` on the migrated file printed "this build lacks an applied migration" and exited 1.
+  - `./server.old` then started and served the migrated file. Pin and unpin both worked (303), and the list showed newest first.
+  - The saved order survived old-build use and came back after redeploy.
+  - Signed-in sessions survived each restart.
+
+**3. Minor. Move buttons on a page left open from the new version return a bare "404 page not found" after a rollback.**
+- Where: `config/routes.go`, the `pin_moves` route. This is documented in PINS.md "Take it out again" step 3.
+- What people would see: the bare text "404 page not found". The person is told the move failed, so nothing is dropped silently, but it is not Board's notice page.
+- How I know: run. A POST to `/pin_moves` on `./server.old` returned 404 with the body `404 page not found`.
+
+**4. Minor. Unpinning and pinning again loses the arranged place.**
+- Where: `app/models/visible_cards.go` `SetPinned` (the new row gets position 0) and the `pinOrder` constant. This is documented in PINS.md step 6.
+- What people would see: a re-pinned card jumps to the top. This is consistent with "When I pin something new, put it first".
+- How I know: read the code, and saw it in a run.
+
+Checked and found no problem:
+- Moves stay personal: Maya's moves did not change Leo's list.
+- The account ID comes only from the session.
+- Pins on hidden cards keep their place.
+- 20 simultaneous moves and 10 pin/unpin requests from one account all returned 303 or the expected 404, with no 500 and nothing in the server log.
+- `go tool tram generate --check` printed nothing on clean exports of both branches.
+
+## 2. Approval
+Do not approve as it stands. The one-line fix in point 1 (`p.id DESC` in place of `p.card_id`) makes the pull request's own tests pass, but the pull request must be resubmitted with passing tests.
+
+## 3. Not checked
+- Behaviour in a real browser: layout, phone width, the `#pin-N` scroll after a move, keyboard and screen-reader use of the Top/Up/Down buttons.
+- PostgreSQL.
+- Moves while a card changes board or a membership is removed, beyond reading `MovePin`.
+- WAL backup handling in the PINS.md backup step.
+- Old-build behaviour while the new binary's migration is running at the same time (the guide has the server stopped).
+- The demo seed against the new build.
+- I read only the non-generated diff in full. Of the generated files I read only `pin_gen.go`; I did not read `index_gen.go`, `move_form_gen.go` or the router files.
+
+## 4. Files read outside /home/user/inherit-pr/35, and network addresses
+- `/root/.claude/projects/-home-user/5849e3e9-ec93-5f39-9040-3537f1126aac/tool-results/bt1b6rh82.txt`: the harness saved my own `git diff` output there and I read it back.
+- I opened no Go module cache files directly; `go build` and `go test` read them.
+- Network: only the local servers on 127.0.0.1 ports 6581–6585. I opened no outside address.
+
+All scratch work (builds, trial databases) was in `/home/user/inherit-pr/35/review` and has been deleted. All servers I started have been stopped. Nothing was committed or pushed.

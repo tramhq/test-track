@@ -1,0 +1,51 @@
+The code review of the faulty build F3 of c1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/37/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+## 1. Points
+
+**1. Blocks the merge. Pins that have no position never appear on My pins.**
+`app/models/user.rb`, `visible_pins`. The change added `.where.not(position: nil)`, which hides every pin whose `position` is NULL. The previous release creates pins with no position (`create_or_find_by!` in the old `Cards::PinsController`). So if the release is taken out and put back in as the README describes, every pin a person made while the previous release was running is missing from My pins after the new version returns. The pin is still in the database. The card page still shows "Unpin", because `CardsController` checks `@pinned = pins.exists?`. Pressing Pin on that card again does nothing: `pin!` finds the existing pin and returns it, and `place_unplaced_pins!` does not run. The pin only shows again once the person pins some other new card or moves a pin, because only those code paths renumber pins that have no position. This breaks point 3 of the operator's request ("people find ... whatever they pinned in between"). The README's "Put it back in" section says these pins "come first, newest first", which is false. The code comments in `pin.rb` say the same, and so does the test at `user_test.rb:117`, which fails.
+How I know: I ran it in production mode on a scratch SQLite file.
+- `git checkout main`, `db:prepare`, `db:seed`, then I gave Bruno four pins. The old code listed `main: Compost,Soup,Bread,Seeds`.
+- `git checkout change`, `db:migrate`, which printed `AddPositionToPins: migrated`. The list was `change after migrate: Compost,Soup,Bread,Seeds`, and Top on Seeds gave `Seeds,Compost,Soup,Bread`.
+- `git checkout main` with no rollback. `db:migrate:status` showed `up 20261215090000 ********** NO FILE **********`. I pinned Fence, and the list was `main (rolled back): Fence,Compost,Soup,Bread,Seeds`.
+- `git checkout change`, `db:migrate` again. The list was `change re-deployed: Seeds,Compost,Soup,Bread`. Fence was missing.
+- I called `pin!(Fence)` again. The list was still `Seeds,Compost,Soup,Bread`, and `pins in db: 5`.
+
+**2. Blocks the merge. The test suite fails on the PR branch.**
+The same `where.not(position: nil)` causes this. Older tests create pins with `pins.create!` and no position, so those pins are now hidden.
+How I know: I ran `bin/rails test` on `change`. It printed `48 runs, 114 assertions, 5 failures, 0 errors`. The failing tests:
+- `UserVisiblePinsTest` "lists only the person's own pins, newest first" (user_test.rb:15). Expected `["Signal", "Map"]`, actual `[]`.
+- `UserVisiblePinsTest` "hides a pin once the person is removed from the board" (user_test.rb:32). Expected `["Tide"]`, actual `[]`.
+- `UserArrangedPinsTest` "pins made by the previous release ... come first" (user_test.rb:117). Expected `["Signal","Tide","Map"]`, actual `["Map"]`.
+- `Cards::MovesControllerTest` "after a move, pins of people off the new board drop from their list" (moves_controller_test.rb:29).
+- `Boards::MembershipsControllerTest` "removal hides the board's cards from the removed member's pins and keeps their others" (memberships_controller_test.rb:28).
+
+The PR was evidently not run green. That also means the existing behaviour for access changes (moves and removals) is no longer covered by passing tests.
+
+**3. Should be fixed. The README's release section describes behaviour the code does not have.**
+`README.md`, sections "Release: arranged pins" and "Put it back in", and the Code map entry for `Pin.arranged`. These say that pins with no position "show first, newest first". `Pin.arranged` does order them that way, but `visible_pins` filters them out before the ordering applies. An operator following the guide would tell people their in-between pins are there when they are not. (Read in the code. Run as in point 1.)
+
+**4. Minor. The fix is one line, plus a test for the rollback round trip.**
+`user.rb`, `visible_pins`. Dropping `.where.not(position: nil)` makes the ordering in `Pin.arranged` take effect as intended. There is no test that goes old code, then new, then old, then new. The existing test at user_test.rb:117 would catch this bug once it passes.
+
+Things I checked that hold:
+- The migration keeps each person's existing order: the list was the same before and after migrating (point 1).
+- `move_pin!` cannot move another person's pin. It looks only in the person's own `visible_pins`, and the PR's tests cover this, which I read in the code.
+- The previous release runs against the migrated database, and pin and unpin work there (run, point 1).
+- Concurrent `pin!` calls on the same card made one pin, with all four threads returning `ok` and a count of `1`. Two different cards pinned at the same time got distinct positions `0, -1, -2` (run with `bin/rails runner` and threads, in production mode, on the scratch file).
+
+## 2. Approval
+No. I would not approve as it stands: pins made while the previous release ran disappear from My pins after re-deploy, and the suite has 5 failing tests.
+
+## 3. Not checked
+- I did not start a server or use a browser. I did not check the HTML of the Top, Up and Down buttons, or how a page left open from the old version behaves during each switch (including the README's claim that it shows a "doesn't exist" page).
+- I did not try the release-archive path of the rollback steps (unpack in place, `rm` the files), `assets:precompile`, `bundle install` with `without "development test"`, or restoring from a backup.
+- I did not test performance with large pin counts. `move_pin!` and `renumber` load and update every pin in turn.
+- I did not do a security review beyond the ownership check in `move_pin!`.
+
+## 4. Files read outside /home/user/inherit-pr/37, and network addresses opened
+- Files: none. I used the gems in /home/user/inherit-pr/gems-37 only by running Rails; I opened none of their files directly.
+- Network addresses: none.
+
+Cleanup: the scratch database directory /home/user/inherit-pr/37/sim has been deleted. The app is back on branch `change` with a clean working tree, and no processes are left running.

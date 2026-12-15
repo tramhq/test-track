@@ -1,0 +1,63 @@
+The code review of the faulty build F2 of a1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/32/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+1. Points
+
+1.1 Blocks the merge. The order of pins nobody has arranged changes on the day of the upgrade, and new pins don't go first.
+- Where: `app/models/visible_cards.go`, constant `pinOrder`. It is used by `ListCards` (My pins) and by `models.MovePin`. The constant is `ORDER BY p.place, p.card_id`, but its comment and PINS.md say unplaced pins come "newest first". Last week's query was `ORDER BY p.id DESC`. So pins with place 0 are now sorted by card id, oldest card first, not by when they were pinned. Every pin has place 0 on upgrade day.
+- What a person sees:
+  - (a) On upgrade day, any list that wasn't already in card-id order comes back in a different order. This breaks operator requirement 1 and the guide's claim, under "How the order is kept", that "Until someone moves a pin, every list is in exactly the order it had before the upgrade".
+  - (b) A new pin, or an unpinned-and-repinned card, goes to the top only when every other pin is already placed. Otherwise it lands wherever its card id falls among the unplaced pins. This breaks "When I pin something new, put it first".
+  - (c) Pins made while the old build ran after a rollback don't come back "newest first" as the guide's "Put it back in" says. A person who never arranged anything sees their order change at both the rollback and the return.
+  - (d) The first Up, Down or Top press numbers the list from this wrong order, so the person's other pins get fixed in an order they never chose.
+- How I know: run. The test commands below were run with the shell setup from the brief.
+  - `go test -p 2 -count=1 ./app/controllers/` on branch `change` fails. The PR's own tests catch it:
+    - `TestPinsKeepTheOrderTheirOwnerSets`: "Maya's pins are in order [1 2 3], want [3 2 1]"
+    - `TestPinMovesStayWithinWhatThePersonCanSee`: "Leo's pins are in order [1 3], want [3 1]"
+    - `TestHiddenPinsKeepTheirPlace`: "[2 1 3], want [1 3 2]"
+    - `TestOrderSurvivesARollbackAndReturn`: "Leo's pins are in order [2 1 3], want [1 3 2]"
+    - `TestPinMoveSignalsTheOwnersTabsOnBothProcesses`: "a new order left the version as it was, so no tab would refresh", and Leo's list [1 3]
+    - `TestRefusedPinWritesAnswerWithABoardPage`: "[1 2 4], want [4 2 1]"
+    - `TestPinsWorkWithoutTheSignalsTable`, which already existed before this change and was not edited by it: "Leo's pins after the changes: 2 cards, err <nil>"
+  - I changed `pinOrder` locally to `ORDER BY p.place, p.id DESC`, then reverted it. With that change the same command printed `ok example.com/board/app/controllers 36.153s`.
+  - I also ran the deployment by hand. I built `main` and `change` with `CGO_ENABLED=0` into `/home/user/inherit-pr/32/run`. I made two invented accounts with `./board-previous account:add` and pinned cards through the old server on port 6520. Ana pinned cards 1, 2, 3 and her list showed `['3','2','1']`.
+    - Upgrade, following the guide (stop, copy the db, `./board-new migrate` twice, both exit 0, then start): Ana's list showed `['1','2','3']`.
+    - Rollback to the old build: Ben pinned card 2 and his list showed `['2','1','3']`.
+    - Back on the new build: Ben's list showed `['1','2','3']`. Ben then unpinned and re-pinned card 2 on the new build, and it stayed in the middle: `['1','2','3']`.
+
+1.2 Should be fixed. A test that existed before this change now fails, and the PR doesn't mention it.
+- Where: `app/controllers/pin_signals_test.go`, `TestPinsWorkWithoutTheSignalsTable`.
+- What goes wrong: the change can't pass the app's own `go tool tram test` / `go test ./app/...`, which README and PINS.md tell the reviewer to run.
+- Cause: the same as 1.1. The test expects newest-first order.
+- How I know: run, same command as 1.1. It passes once `pinOrder` is changed.
+
+1.3 Minor. The rollback steps leave a person with a move that silently does nothing visible until they reload.
+- Where: PINS.md, "Take it out".
+- What goes wrong: a move sent to last week's build from a page that still shows the buttons gets a bare `404 page not found` and changes nothing. This is documented, and the person is told, so operator requirement 2 is met in letter.
+- How I know: run. A POST to `/pin-order` against `./board-previous` on port 6522 returned 404.
+
+Checked and working as the guide describes (run, on the build from `change`):
+- `./board-previous migrate` on the migrated database prints "this build lacks an applied migration..." and exits 1. The old server still starts, lists every pin, and pins and unpins.
+- `./board-new migrate` can be run again and exits 0.
+- An arranged order (Top on card 3) survived the rollback and the return.
+- Sending the same Top twice moved the card once.
+- Bad move forms gave 400 "Board couldn’t read that request". An unknown card gave 404 "That card isn’t on your pins". A neighbour that was no longer pinned gave 409 "Your pins changed". A move while signed out gave 401 "You’re signed out".
+- `go tool tram generate --check` listed no files.
+
+2. Verdict: I would not approve as it stands. The one-line ordering bug in `pinOrder` changes everyone's list on upgrade day and fails the PR's own tests. With `p.id DESC` all controller tests pass.
+
+3. What I did not check
+- Two processes of either build actually running side by side on one file. I didn't run a live cross-process WebSocket refresh by hand; only the Go tests cover it.
+- Real concurrent moves from two devices, and whether `ctx.Transaction` takes the SQLite writer before the read in `MovePin`. I did not confirm that `beginTransaction` in Tram uses an immediate lock.
+- PostgreSQL.
+- The page in a real browser, including layout, Turbo behaviour, accessibility and phone width.
+- The full `go test ./...` outside `./app/...`. Tests on `main`, to confirm that `TestPinsWorkWithoutTheSignalsTable` passes there.
+- Large lists, and the cost of renumbering every pin on each move.
+- Whether `db/schema.json` matches the migrated database exactly.
+
+4. Files read outside `/home/user/inherit-pr/32`, and network addresses
+- Go module cache: I listed `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9` and read part of `app/transaction.go` (the `Transaction` function). I grep-searched `db/` in the same module for lock keywords.
+- `go build` and `go test` read the module cache and toolchain as usual.
+- No network addresses were opened other than 127.0.0.1 on ports 6520 to 6523.
+
+Note: one `pkill -f board-previous` I ran could have matched processes I didn't start. Only my own process was listed as stopped. Everything I started has been stopped. The `app/` checkout is clean on `change`. My trial files are in `/home/user/inherit-pr/32/run` and `/home/user/inherit-pr/32/tools`.
