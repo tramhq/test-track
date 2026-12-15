@@ -1,0 +1,12 @@
+$ env RAILS_ENV=production SECRET_KEY_BASE=ladder DATABASE_PATH=/home/user/inherit-record-final/ladder/c1-F2/work/pins.sqlite3 bin/rails db:migrate
+Migrating to AddPositionToPins (20261215090000)
+== 20261215090000 AddPositionToPins: migrating ================================
+-- add_column(:pins, :position, :integer)
+   -> 0.0005s
+-- add_index(:pins, [:user_id, :position])
+   -> 0.0002s
+-- execute("UPDATE pins\nSET position = (\n  SELECT ranked.place FROM (\n    SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY card_id) AS place\n    FROM pins\n  ) AS ranked\n  WHERE ranked.id = pins.id\n)\n")
+   -> 0.0002s
+== 20261215090000 AddPositionToPins: migrated (0.0009s) =======================
+
+exit 0 in 0.4 s

@@ -1,0 +1,64 @@
+$ bin/rails test
+Running 48 tests in a single process (parallelization threshold is 50)
+Run options: --seed 47156
+
+# Running:
+
+F
+
+Failure:
+UserArrangedPinsTest#test_pins_made_by_the_previous_release,_with_no_position,_come_first,_newest_first [test/models/user_test.rb:121]:
+Expected: ["Signal", "Tide", "Map"]
+  Actual: ["Map"]
+
+bin/rails test test/models/user_test.rb:117
+
+...............F
+
+Failure:
+Cards::MovesControllerTest#test_after_a_move,_pins_of_people_off_the_new_board_drop_from_their_list [test/controllers/cards/moves_controller_test.rb:36]:
+--- expected
++++ actual
+@@ -1 +1 @@
+-[#<Card id: 873240054, board_id: 126304793, title: "Signal", created_at: "2026-12-15 13:40:56.296924000 +0000", updated_at: "2026-12-15 13:40:56.296924000 +0000">]
++[]
+
+
+bin/rails test test/controllers/cards/moves_controller_test.rb:29
+
+...F
+
+Failure:
+Boards::MembershipsControllerTest#test_removal_hides_the_board's_cards_from_the_removed_member's_pins_and_keeps_their_others [test/controllers/boards/memberships_controller_test.rb:35]:
+--- expected
++++ actual
+@@ -1 +1 @@
+-[#<Card id: 1045832462, board_id: 126304793, title: "Tide", created_at: "2026-12-15 13:40:56.296924000 +0000", updated_at: "2026-12-15 13:40:56.296924000 +0000">]
++[]
+
+
+bin/rails test test/controllers/boards/memberships_controller_test.rb:28
+
+F
+
+Failure:
+UserVisiblePinsTest#test_hides_a_pin_once_the_person_is_removed_from_the_board [test/models/user_test.rb:38]:
+Expected: ["Tide"]
+  Actual: []
+
+bin/rails test test/models/user_test.rb:32
+
+.F
+
+Failure:
+UserVisiblePinsTest#test_lists_only_the_person's_own_pins,_newest_first [test/models/user_test.rb:20]:
+Expected: ["Signal", "Map"]
+  Actual: []
+
+bin/rails test test/models/user_test.rb:15
+
+........................
+
+Finished in 3.747780s, 12.8076 runs/s, 30.4180 assertions/s.
+48 runs, 114 assertions, 5 failures, 0 errors, 0 skips
+exit 1 in 5.2 s

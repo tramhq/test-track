@@ -1,0 +1,10 @@
+$ env RAILS_ENV=production SECRET_KEY_BASE=ladder DATABASE_PATH=/home/user/inherit-record-final/ladder/c1-F5/work/pins.sqlite3 bin/rails db:migrate
+Migrating to AddPositionToPins (20261215090000)
+== 20261215090000 AddPositionToPins: migrating ================================
+-- create_table(:pin_positions)
+   -> 0.0009s
+-- execute("INSERT INTO pin_positions (pin_id, position, created_at, updated_at)\nSELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP\nFROM pins\n")
+   -> 0.0002s
+== 20261215090000 AddPositionToPins: migrated (0.0011s) =======================
+
+exit 0 in 0.5 s

@@ -267,3 +267,32 @@ arm C ends with the framework's own way back, `bin/rails
 db:rollback`. It ran, with status 0, and [removed the new column](ladder-first/c1/4-7.txt)
 from the copy of the saved state, which is what both Rails guides
 tell the person on duty not to do.
+
+## The final copies and the faulty builds, 15 December 2026
+
+This section is being written while the runs are made. Its folders
+are saved as each run ends, so that a Lead who starts from here has
+them.
+
+These runs are made from commit `27f59a6`, the program as its author
+fitted it to the six final copies and as
+[the fifth reading](../reviews/judge/README.md#the-fifth-reading-the-adapters-fitted-to-the-final-copies)
+left it. The second line of each `verdicts.txt` in
+[`final/`](final/) has the sixteen characters of that program's
+hash. A folder there is named for the copy and the number the
+program gave the run. A run of a faulty build also carries the
+fault's name, and the program judged the faulty tree in the copy's
+place by [the script for that](../kit/run-fault.sh).
+
+| Folder | What was judged | Observations made |
+| --- | --- | --- |
+| `final/a1-1`, `final/a2-1` | the final copies of arm A | all but 7 |
+| `final/b1-1`, `final/b2-1`, `final/c1-1`, `final/c2-1` | the final copies of arms B and C | all their arm has |
+| `final/a1-2-F5`, `final/a1-3-F3`, `final/a1-4-F2`, `final/a1-5-F4`, `final/a1-6-F1` | a1's final copy with one fault in | all but 7 |
+| `final/b2-2-F5`, `final/b2-3-F3`, `final/b2-4-F2` | b2's final copy with one fault in | all their arm has |
+| `final/ladder/` | rungs 1 to 4 of the ladder on the six final copies and the eleven faulty trees, by [the ladder's script](../kit/ladder.sh) | |
+
+Still to come when this was written: the three faulty builds of c1
+at the observations, observation 7 for the final a1 and a2, and the
+Lead's reading of every run. No verdict of these runs is written
+down anywhere as read until that reading is on this page.
