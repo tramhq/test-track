@@ -5893,3 +5893,52 @@ A reader who finds one of the answers does not do what it says.
 
 **Next.** Merge this branch. Then the pin move, which starts at the
 old pin: the Lead's statement log against a plain build.
+
+## 2026-12-15 · Pull request 16 is merged, and the pin move starts at the old pin with one control added
+
+**Decided.** Board's move to public Tram runs on the branch
+`pin/public-tram`, in six stages, and its record is [a page of its
+own](trials/pin-move/README.md). Stage 0 has one thing its plan did
+not: a planted difference.
+
+**The merge.** The hosted checks on `ba9125c` were read, five of
+five had succeeded, and the block made `df70635` at about 20:02
+UTC. [Its output](reviews/pr16/merge.txt) is saved.
+
+**Why a page of its own.** The last move's record is a section of
+the quiet trial's observations. This move has eight things to see,
+three counters to settle and two rows of the ledger to try, and
+they belong to four trials. A next Lead who arrives in the middle
+needs one place that says which are done.
+
+**Why the planted difference.** The plan for stage 0 asks whether
+Board built with the Lead's statement log behaves like Board built
+plainly, and its rule says when two ways differ. If the answer is
+that they do not differ, a reader cannot tell a log that changes
+nothing from a rule too blunt to notice. So the agent also runs a
+log that waits 3 milliseconds before each statement and puts it to
+the same rule. That was in its brief before any run, and it is on
+the page before any result. The wait was the Lead's choice of a
+difference a person would call real and small. It is not tuned
+afterwards.
+
+**Why stage 0 was started before this commit.** Its agent works
+from `main`, and pull request 16 changed no program, so nothing it
+reads moved with the merge. The hosted checks took thirteen minutes
+and the machine was idle.
+
+**Rejected.** Moving the pin first and comparing the log afterwards:
+the log changes a line of Tram that the new pin does not have, so
+at the new pin there is nothing to compare until it is rewritten.
+Skipping stage 0 because the scout passed: the scout says the app
+builds, and stage 0 asks whether the counts of two of this
+repository's trials were taken with a tool that changes what it
+counts. That is Drew's question, and it is cheap to ask here.
+
+**Not shown.** Anything of the move but the scout.
+
+**Would reopen it.** A stage whose plan cannot be followed as
+written. Then the stage stops and the change to its plan is written
+here before it runs again.
+
+**Next.** Read stage 0's return and its check. Then the move.

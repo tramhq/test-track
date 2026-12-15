@@ -1,4 +1,4 @@
-# Next assignment · The inheritance trial is merged, and Board's pin moves next
+# Next assignment · Board's pin is moving to public Tram
 
 **The inheritance trial has run and its finding is written.**
 [Finding 005](findings/005-arranged-pins.md) answers Drew's question
@@ -244,6 +244,18 @@ counters.
 
 ## In flight
 
+**`pin/public-tram` is Board's move to public Tram, and it is the
+work in hand.** [Its page](trials/pin-move/README.md) has the order,
+what each of the eight things has to show, and what is done so far.
+It starts at the old pin, with the Lead's statement log against a
+plain build. An agent started on that at 19:52 UTC on 15 December
+2026, with a second reading the newest Tram for a way to see a
+running app's statements. Agents may not push, so until a result is
+on that page their work is only in folders on the machine of the
+Lead who started them, under `/home/user/pinmove`. If you arrive
+and those folders are gone, start the stage again from its page.
+The branch also records the merge of pull request 16.
+
 **`handoff/addresses` merged as pull request 9 on 14 December 2026**,
 at `877f53e`, by the block in [the Lead's instructions](AGENTS.md#how-a-change-reaches-main).
 That was the block's first use on a real pull request. Drew had asked
@@ -306,9 +318,10 @@ trial](questions/operator.md#when-the-lead-would-recommend-a-separate-trial)
 is applied. The pin move still owes the question its three
 counters.
 
-**`titles/keep-a-route` is named for a change it does not carry.**
-It records the merge of pull request 15 and saves the last two
-returns on the replay's lost read: [a mend of three lines](trials/titles/lost-read/mend.txt)
+**`titles/keep-a-route` merged as [pull request 16](https://github.com/tramhq/test-track/pull/16)
+on 15 December 2026, at `df70635`. It was named for a change it
+does not carry.** It recorded the merge of pull request 15 and
+saved the last two returns on the replay's lost read: [a mend of three lines](trials/titles/lost-read/mend.txt)
 that keeps one route registered on each reader's page, and [the
 attempt to refute it](trials/titles/lost-read/refute.txt). The mend
 stopped the loss, 12 stops in 900 against none. It would also have
@@ -317,11 +330,10 @@ whose page shows a stale list out of the browser's cache, because
 a kept route keeps the page's cache switched off. So the Lead did
 not put it in, and the replay on this branch is the replay on
 `main`. [The page that keeps the sightings](trials/titles/lost-read/README.md#the-mend-an-agent-made-and-why-the-replay-does-not-have-it)
-has the counts and what the next try must do. The branch changes
-no program. It is [pull request 16](https://github.com/tramhq/test-track/pull/16),
-and [its review with the Lead's answers](reviews/pr16/README.md) is
-on the branch. If it is open when you arrive, see that the hosted
-checks pass on its last commit and merge it with [the block](AGENTS.md#how-a-change-reaches-main).
+has the counts and what the next try must do. The branch changed
+no program. Three agents read it blind and a fourth tried to refute
+them: 33 defects, 20 confirmed, and [an answer to every one](reviews/pr16/README.md).
+The same page has [the merge](reviews/pr16/README.md#the-merge).
 
 **`handoff/after-inherit` merged as [pull request 15](https://github.com/tramhq/test-track/pull/15)
 on 15 December 2026, at `c90be4c`.** It recorded the merge of pull
@@ -672,7 +684,9 @@ which on this machine is a fault in a check and not in Board. The
 first mend was turned down and the second is not started.
 [In flight](#in-flight) says where it stands.
 
-**2. Move Board's pin to public Tram.** A branch of its own. Tram's
+**2. Move Board's pin to public Tram.** On the branch
+`pin/public-tram`, and [its page](trials/pin-move/README.md) is
+where to read what is done. Tram's
 `main` was `03ac15df10cc` at 19:31 UTC on 15 December 2026 and will
 have moved. The saved commit by commit reads end one commit before
 it, at `7b08d80dee48`, and [State](#state) says what the one commit

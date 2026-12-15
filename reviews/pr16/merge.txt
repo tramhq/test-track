@@ -1,0 +1,122 @@
++ number=16
++ branch=titles/keep-a-route
++ message='Merge pull request #16 from tramhq/titles/keep-a-route
+
+[the attribution line the tool adds to a commit message]
+[the session line the tool adds to a commit message]'
+++ git rev-parse --show-toplevel
++ top=/home/user/test-track
++ cd /home/user/test-track
+++ git status --porcelain
++ test -z ''
+++ git ls-files -v
+++ grep '^[[:lower:]]'
++ test -z ''
+++ gh api repos/tramhq/test-track/pulls/16 --jq '"\(.state) \(.base.ref) \(.head.ref)"'
++ pull='open main titles/keep-a-route'
++ test 'open main titles/keep-a-route' = 'open main titles/keep-a-route'
++ git fetch origin '+refs/heads/*:refs/remotes/origin/*'
++ main=refs/remotes/origin/main
+++ git rev-parse --verify 'refs/remotes/origin/titles/keep-a-route^{commit}'
++ head=ba9125c3ed53753b7142abc9115bc3dec6b26cca992b9fd0c21048e28a93e426
+++ git rev-list --count refs/remotes/origin/main..ba9125c3ed53753b7142abc9115bc3dec6b26cca992b9fd0c21048e28a93e426
++ test 3 -gt 0
++ git merge-base --is-ancestor refs/remotes/origin/main ba9125c3ed53753b7142abc9115bc3dec6b26cca992b9fd0c21048e28a93e426
+++ gh api 'repos/tramhq/test-track/commits/ba9125c3ed53753b7142abc9115bc3dec6b26cca992b9fd0c21048e28a93e426/check-runs?per_page=100' --jq '(.check_runs[] | "\(.conclusion) \(.name)"), if .total_count == (.check_runs | length) then empty else "missing: read \(.check_runs | length) of \(.total_count) check runs" end'
++ checks='success A quiet list on two server processes
+success Board, personal pins and delayed titles
+success Fresh app from pinned public Tram
+success Pins checker controls
+success A fresh Lead can recover the project'
+++ cut '-d ' -f1
+++ sort -u
+++ printf '%s\n' 'success A quiet list on two server processes
+success Board, personal pins and delayed titles
+success Fresh app from pinned public Tram
+success Pins checker controls
+success A fresh Lead can recover the project'
++ test success = success
++ git switch --detach refs/remotes/origin/main
+HEAD is now at c90be4c Merge pull request #15 from tramhq/handoff/after-inherit
++ git merge --no-ff ba9125c3ed53753b7142abc9115bc3dec6b26cca992b9fd0c21048e28a93e426 -m 'Merge pull request #16 from tramhq/titles/keep-a-route
+
+[the attribution line the tool adds to a commit message]
+[the session line the tool adds to a commit message]'
+Merge made by the 'ort' strategy.
+ BASELINES.md                                       |   2 +
+ LOG.md                                             | 254 ++++++++
+ NEXT.md                                            | 220 +++++--
+ README.md                                          |   2 +-
+ findings/005-arranged-pins.md                      |  84 +++
+ findings/upstream-tram-03ac15d-scout.txt           | 136 ++++
+ findings/upstream-tram-7b08d80-workflow.txt        | 154 +++++
+ findings/upstream-tram-7b08d80.json                | 697 +++++++++++++++++++++
+ findings/upstream.md                               |   2 +-
+ questions/operator.md                              |   2 +
+ reviews/pr15/README.md                             |  14 +
+ reviews/pr15/merge.txt                             |  92 +++
+ reviews/pr16/README.md                             | 128 ++++
+ reviews/pr16/handoff.txt                           |  58 ++
+ reviews/pr16/refute.txt                            |  70 +++
+ reviews/pr16/replay.txt                            |  73 +++
+ reviews/pr16/tram.txt                              |  76 +++
+ reviews/pr16/workflow.txt                          |  62 ++
+ trials/titles/lost-read/README.md                  | 243 ++++++-
+ trials/titles/lost-read/files/mend/change.patch    |  14 +
+ trials/titles/lost-read/files/mend/p2.sh           |  13 +
+ trials/titles/lost-read/files/mend/runner.py       |  89 +++
+ .../files/refute/cache-repeat-summary.txt          |  31 +
+ .../titles/lost-read/files/refute/cache-repeat.sh  |  10 +
+ trials/titles/lost-read/files/refute/fault.go.in   |  73 +++
+ .../lost-read/files/refute/faults-summary.txt      |  37 ++
+ trials/titles/lost-read/files/refute/make.py       |  45 ++
+ trials/titles/lost-read/files/refute/run.sh        |  11 +
+ trials/titles/lost-read/mend.txt                   | 127 ++++
+ trials/titles/lost-read/refute.txt                 | 188 ++++++
+ 30 files changed, 2943 insertions(+), 64 deletions(-)
+ create mode 100644 findings/upstream-tram-03ac15d-scout.txt
+ create mode 100644 findings/upstream-tram-7b08d80-workflow.txt
+ create mode 100644 findings/upstream-tram-7b08d80.json
+ create mode 100644 reviews/pr15/merge.txt
+ create mode 100644 reviews/pr16/README.md
+ create mode 100644 reviews/pr16/handoff.txt
+ create mode 100644 reviews/pr16/refute.txt
+ create mode 100644 reviews/pr16/replay.txt
+ create mode 100644 reviews/pr16/tram.txt
+ create mode 100644 reviews/pr16/workflow.txt
+ create mode 100644 trials/titles/lost-read/files/mend/change.patch
+ create mode 100644 trials/titles/lost-read/files/mend/p2.sh
+ create mode 100644 trials/titles/lost-read/files/mend/runner.py
+ create mode 100644 trials/titles/lost-read/files/refute/cache-repeat-summary.txt
+ create mode 100644 trials/titles/lost-read/files/refute/cache-repeat.sh
+ create mode 100644 trials/titles/lost-read/files/refute/fault.go.in
+ create mode 100644 trials/titles/lost-read/files/refute/faults-summary.txt
+ create mode 100644 trials/titles/lost-read/files/refute/make.py
+ create mode 100644 trials/titles/lost-read/files/refute/run.sh
+ create mode 100644 trials/titles/lost-read/mend.txt
+ create mode 100644 trials/titles/lost-read/refute.txt
+++ git rev-parse 'HEAD^{tree}'
+++ git rev-parse 'ba9125c3ed53753b7142abc9115bc3dec6b26cca992b9fd0c21048e28a93e426^{tree}'
++ test 6f061fdecb3e117129504de659bb204372837dd62305bb822492f1ca1a56d003 = 6f061fdecb3e117129504de659bb204372837dd62305bb822492f1ca1a56d003
++ python3 bin/check-handoff
+PASS 72 pages, 92 cited commits in history, 44 registered outside revisions, Tram pin 7ecde694adb9, 327 commits read and none with an address outside the kinds that pass, this checkout pins its own address
+++ git rev-parse HEAD
++ merge=df70635eb74b396b59c485c3abf769fa8c18bee18f78f9a36a6006c8a9fd8538
++ git checkout -
+Warning: you are leaving 1 commit behind, not connected to
+any of your branches:
+
+  df70635 Merge pull request #16 from tramhq/titles/keep-a-route
+
+If you want to keep it by creating a new branch, this may be a good time
+to do so with:
+
+ git branch <new-branch-name> df70635
+
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
++ git push --no-follow-tags origin df70635eb74b396b59c485c3abf769fa8c18bee18f78f9a36a6006c8a9fd8538:refs/heads/main
+To https://github.com/tramhq/test-track
+   c90be4c..df70635  df70635eb74b396b59c485c3abf769fa8c18bee18f78f9a36a6006c8a9fd8538 -> main
++ echo 'Pull request 16 is merged. Do not run this block for it again.'
+Pull request 16 is merged. Do not run this block for it again.
