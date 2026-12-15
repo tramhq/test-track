@@ -290,9 +290,11 @@ place by [the script for that](../kit/run-fault.sh).
 | `final/b1-1`, `final/b2-1`, `final/c1-1`, `final/c2-1` | the final copies of arms B and C | all their arm has |
 | `final/a1-2-F5`, `final/a1-3-F3`, `final/a1-4-F2`, `final/a1-5-F4`, `final/a1-6-F1` | a1's final copy with one fault in | all but 7 |
 | `final/b2-2-F5`, `final/b2-3-F3`, `final/b2-4-F2` | b2's final copy with one fault in | all their arm has |
+| `final/c1-2-F5`, `final/c1-3-F3`, `final/c1-4-F2` | c1's final copy with one fault in | all their arm has |
 | `final/ladder/` | rungs 1 to 4 of the ladder on the six final copies and the eleven faulty trees, by [the ladder's script](../kit/ladder.sh) | |
 
-Still to come when this was written: the three faulty builds of c1
-at the observations, observation 7 for the final a1 and a2, and the
-Lead's reading of every run. No verdict of these runs is written
-down anywhere as read until that reading is on this page.
+Still to come when this was written: observation 2 made again by a
+changed program, for the reason [the log](../../../LOG.md) gives
+under F1, observation 7 for the final a1 and a2, and the Lead's
+reading of every run. No verdict of these runs is written down
+anywhere as read until that reading is on this page.
