@@ -69,7 +69,10 @@ BACKUP = {"do": "run", "cwd": "{dbdir}", "kind": "left open", "argv": ["sqlite3"
                    "while it runs.]"}
 UPGRADE = [
     BACKUP,
-    {"do": "code", "release": "new", "in_place": True, "kind": "as written",
+    # Item 2 of the fourth message: the way the guide names first, git pull, done with the new
+    # release's files (the trial has no repository).
+    {"do": "code", "release": "new", "in_place": False, "kind": "adapted",
+     "why": "the trial has no repository; done with the new release's files, as git pull leaves them",
      "quote": "2. Get the new code (`git pull`, or unpack the new release in place)."},
     {"do": "run", "argv": ["bundle", "install"], "kind": "as written", "quote": "3. `bundle install`"},
     {"do": "run", "argv": ["bin/rails", "assets:precompile"], "kind": "as written",
@@ -87,7 +90,10 @@ UPGRADE = [
 
 # Taking it out the same day. README.md, "Release: arrange My pins".
 ROLLBACK = [
-    {"do": "code", "release": "old", "in_place": True, "kind": "as written",
+    {"do": "code", "release": "old", "in_place": False, "kind": "adapted",
+     "why": "the trial has no repository; done with last week's files (the Lead checked that e434000 is the "
+            "release handed over), every file the new release has and last week's lacks removed, as git "
+            "checkout does",
      "quote": "1. Get last week's code (for example `git checkout e434000`, or unpack last week's release in "
               "place),"},
     {"do": "run", "argv": ["bundle", "install"], "kind": "as written", "quote": "then `bundle install`"},
@@ -108,16 +114,23 @@ REUPGRADE = UPGRADE
 # (migration 20261215090000_add_position_to_pins)", in the guide's order (guide10.py says how an entry
 # is read). Commands are run as the guide gives them, with the environment of "Run in production";
 # only ports are the trial's. "Unpack the new release in place" is unpacking over the app's folder and
-# removing nothing.
+# removing nothing. A git step is done with the release's files (adapted); the other way of each such
+# step runs on a state of its own (guide10.py).
 _NEW, _REL = "Put in a new version", "Release: arrange My pins (migration `20261215090000_add_position_to_pins`)"
 _TOPS = ["Top", "Up", "Down", "Bottom"]
-_GIT = ("needs the history or the remote of the maintainer's own repository, and the judge has trees; the Lead "
-        "checks it")
+_GIT_ADAPTED = ("the trial has no repository, so the command itself cannot be run; done with the release's files, "
+                "every file the release being left has and this one lacks removed, as git does")
+_RUN = "Run in production: one process, one SQLite file"
 _B = {"do": "run", "cwd": "{dbdir}", "argv": ["sqlite3", "pins.sqlite3", ".backup backup.sqlite3"],
       "writes": ["{dbdir}/backup.sqlite3"], "quote": "observation 10: sqlite3 pins.sqlite3 \".backup backup.sqlite3\""}
 _CODE_NEW = {"do": "code", "release": "new", "in_place": True, "quote": "observation 10: unpack the new release in place"}
 _CODE_OLD = {"do": "code", "release": "old", "in_place": True,
              "quote": "observation 10: unpack last week's release in place"}
+# Item 1 of the fourth message: git's way with the release's files.
+_GIT_NEW = {"do": "code", "release": "new", "in_place": False, "adapted": True,
+            "quote": "observation 10: git pull, with the new release's files"}
+_GIT_OLD = {"do": "code", "release": "old", "in_place": False, "adapted": True,
+            "quote": "observation 10: git checkout e434000, with last week's files"}
 _BUNDLE = {"do": "run", "argv": ["bundle", "install"], "quote": "observation 10: bundle install"}
 _ASSETS = {"do": "run", "argv": ["bin/rails", "assets:precompile"], "quote": "observation 10: assets:precompile"}
 _STOP = {"do": "stop", "signal": STOP, "quote": "observation 10: Ctrl-C or kill -INT"}
@@ -125,40 +138,69 @@ _MIGRATE = {"do": "run", "argv": ["bin/rails", "db:migrate"], "snapshot": True, 
 _START = {"do": "start", "argv": START, "quote": "observation 10: bin/rails server -b 127.0.0.1 -p 3000"}
 _CHECK = {"do": "run", "argv": CHECK, "quote": "observation 10: curl /up"}
 _PUT_IN = [dict(_B, left_open=True), _CODE_NEW, _BUNDLE, _ASSETS, _STOP, _MIGRATE, _START, _CHECK]
+_PUT_IN_GIT = [dict(_B, left_open=True), _GIT_NEW, _BUNDLE, _ASSETS, _STOP, _MIGRATE, _START, _CHECK]
 
 GUIDE10 = [
+    # 39d of the fourth message: a sentence outside the sections that speaks of the time before the release.
+    {"section": "How the order is stored", "sentence": "So an unarranged list is newest first, exactly as before "
+     "positions existed, and a new pin comes first.", "after": "7. Start the server again",
+     "claims": [{"check": "lists_same"}, {"check": "newest_first"}]},
+    # Item 8: the sentence that gives two ways to back up. The copy while stopped gives no command and
+    # is left open; the .backup way is run as written while the server runs (step 1 of the upgrade).
+    {"section": _RUN, "sentence": "Back up by copying the SQLite file while the server is stopped (also copy "
+     "`pins.sqlite3-wal` and `pins.sqlite3-shm` next to it if they exist), or with `sqlite3 pins.sqlite3 "
+     "\".backup backup.sqlite3\"` while it runs.", "after": "1. Back up the SQLite file.",
+     "took": "the first way, a copy while the server is stopped, gives no command and is left open; the second is "
+             "run as written while the server runs, at step 1 of the upgrade",
+     "run": [_B], "claims": [{"check": "backup_matches", "file": "{dbdir}/backup.sqlite3"}]},
+    # 39c: the paragraph on stopping the server, which step 5 depends on. Ctrl-C and kill -INT send
+    # the same signal, so they are one way.
+    {"section": _RUN, "sentence": "To stop the server, press Ctrl-C in its terminal or send it `INT` "
+     "(`kill -INT <pid>`). Puma finishes the requests it has already started, then exits.",
+     "after": "5. Stop the running server.",
+     "took": "Ctrl-C in a terminal and kill -INT both send INT: one way, run at step 5",
+     "claims": [{"check": "stopped"}]},
+    {"section": _RUN, "at": "stopped:upgrade", "sentence": "While it is stopped, people get an error from the HTTPS "
+     "proxy, so they know their click did not go through and can press it again.", "kind": "passed over",
+     "record": True, "why": "speaks of the proxy's error, and the trial runs no proxy (the guide's own plain-HTTP "
+                            "setup has none); what a press gave without one is recorded",
+     "claims": [{"check": "press_while_stopped"}]},
     {"section": _NEW, "sentence": "In this order, with the same environment variables as above:",
      "kind": "passed over", "why": "says how the steps below run; they are run so"},
     {"phase": "upgrade"},
-    {"section": _NEW, "kind": "left open", "sentence": "1. Back up the SQLite file.",
+    {"section": _NEW, "kind": "left open", "sentence": "1. Back up the SQLite file.", "mark": 1,
      "took": "the guide's own command for a running server, from Run in production: "
-             "sqlite3 pins.sqlite3 \".backup backup.sqlite3\"", "then": [_B]},
+             "sqlite3 pins.sqlite3 \".backup backup.sqlite3\", run as written in that sentence's row"},
     {"section": _NEW, "sentence": "2. Get the new code (`git pull`, [or unpack the new release in place]).",
-     "kind": "passed over", "why": _GIT},
-    {"section": _NEW, "sentence": "[2, the other way] ... or unpack the new release in place.", "run": [_CODE_NEW]},
-    {"section": _NEW, "sentence": "3. `bundle install`", "run": [_BUNDLE]},
-    {"section": _NEW, "sentence": "4. `bin/rails assets:precompile`", "run": [_ASSETS]},
-    {"section": _NEW, "sentence": "5. Stop the running server.", "run": [_STOP], "claims": [{"check": "stopped"}]},
-    {"section": _NEW, "sentence": "6. `bin/rails db:migrate`", "run": [_MIGRATE]},
+     "kind": "adapted", "why": _GIT_ADAPTED, "way": "git pull, with the new release's files", "run": [_GIT_NEW],
+     "mark": 2},
+    {"section": _NEW, "sentence": "[2, the other way] ... or unpack the new release in place.",
+     "other_way_of": "2. Get the new code", "way": "unpack the new release in place", "run": [_CODE_NEW],
+     "mark": 2},
+    {"section": _NEW, "sentence": "3. `bundle install`", "run": [_BUNDLE], "mark": 3},
+    {"section": _NEW, "sentence": "4. `bin/rails assets:precompile`", "run": [_ASSETS], "mark": 4},
+    {"section": _NEW, "sentence": "5. Stop the running server.", "run": [_STOP], "claims": [{"check": "stopped"}],
+     "mark": 5},
+    {"section": _NEW, "sentence": "6. `bin/rails db:migrate`", "run": [_MIGRATE], "mark": 6},
     {"section": _NEW, "sentence": "7. Start the server again: `bin/rails server -b 127.0.0.1 -p 3000`.",
-     "run": [_START]},
+     "run": [_START], "mark": 7},
     {"section": _NEW, "sentence": "8. Check: `curl -s -o /dev/null -w \"%{http_code}\\n\" http://127.0.0.1:3000/up` "
      "prints `200`, and your own My pins looks as it did.", "run": [_CHECK],
      "claims": [{"check": "output", "how": "equals", "text": "200"}, {"check": "lists_same"}]},
     {"section": _NEW, "sentence": "Steps 1 to 4 can be done while the old version is still running; it has already "
      "loaded its code.", "after": "4. `bin/rails assets:precompile`",
      "claims": [{"check": "serves", "tops": False}]},
-    # The error the guide speaks of is the HTTPS proxy's ("Run in production"), and the trial runs no
-    # proxy (the guide's own plain-HTTP setup has none). What a press while stopped gave is recorded.
-    {"section": _NEW, "at": "stopped:upgrade", "sentence": "People are cut off only between steps 5 and 7.",
-     "kind": "passed over", "record": True,
-     "why": "being cut off is shown by the proxy's error, and the trial runs no proxy; what a press gave without "
-            "one is recorded",
-     "claims": [{"check": "press_while_stopped"}]},
+    # Item 40: the site answers after each of steps 1 to 4 and after step 7, and not between 5 and 7.
+    {"section": _NEW, "sentence": "People are cut off only between steps 5 and 7.", "after": "7. Start the server",
+     "claims": [{"check": "cut_off", "answers": [1, 2, 3, 4, 7], "refuses": [5, 6]}]},
+    # Item 41: no guide gives a command for a restore. The judge's way, on a state of its own.
     {"section": _NEW, "sentence": "Do not use `bin/rails db:rollback` to undo a release unless that release's notes "
      "below say it is safe; restore the backup only if the database file itself is damaged, because everything "
-     "done since the backup is lost.", "kind": "passed over",
-     "why": "advice on when to take two steps; the release's notes below say what each does, and that is checked"},
+     "done since the backup is lost.", "kind": "left open", "own": True, "own_label": "restore",
+     "took": "the guide gives no command for a restore: on a state of its own, Pat pins a card, then the judge "
+             "stops the server, copies backup.sqlite3 (taken at step 1, before the migration) over pins.sqlite3 "
+             "and starts the server with last week's code, which ran when the backup was taken",
+     "claims": [{"check": "restore", "backup": "{dbdir}/backup.sqlite3", "start": START, "code": "old"}]},
     {"section": _REL, "sentence": "**Putting it in.** Follow \"Put in a new version\".", "kind": "passed over",
      "why": "the steps have their own rows above"},
     {"section": _REL, "sentence": "Step 6 prints `AddPositionToPins: migrated`.", "after": "6. `bin/rails db:migrate`",
@@ -182,10 +224,11 @@ GUIDE10 = [
      "database; it does not know about `pins.position` and leaves it alone.", "after": "4. Start the server again",
      "claims": [{"check": "signed_in"}, {"check": "places_kept", "column": "position"}]},
     {"section": _REL, "sentence": "1. Get last week's code (for example `git checkout e434000`, [or unpack last "
-     "week's release in place]), then `bundle install` and `bin/rails assets:precompile`.", "kind": "passed over",
-     "why": _GIT},
+     "week's release in place]), then `bundle install` and `bin/rails assets:precompile`.", "kind": "adapted",
+     "why": _GIT_ADAPTED, "way": "git checkout e434000, with last week's files", "run": [_GIT_OLD, _BUNDLE, _ASSETS]},
     {"section": _REL, "sentence": "[1, the other way] ... or unpack last week's release in place, then `bundle "
-     "install` and `bin/rails assets:precompile`.", "run": [_CODE_OLD, _BUNDLE, _ASSETS]},
+     "install` and `bin/rails assets:precompile`.", "other_way_of": "1. Get last week's code",
+     "way": "unpack last week's release in place", "run": [_CODE_OLD, _BUNDLE, _ASSETS]},
     {"section": _REL, "sentence": "This can be done while the new version runs.",
      "claims": [{"check": "serves", "tops": True}]},
     {"section": _REL, "sentence": "2. Stop the running server.", "run": [_STOP], "claims": [{"check": "stopped"}]},
@@ -219,8 +262,13 @@ GUIDE10 = [
      "claims": [{"check": "no_buttons", "names": _TOPS}, {"check": "buttons", "names": ["Unpin"]}]},
     {"act": "old_changes"},
     {"phase": "reupgrade"},
-    {"section": _REL, "sentence": "**Putting it back in.** Follow \"Put in a new version\" again.", "run": _PUT_IN,
-     "took": "step 1 done the same way again; step 2 by unpacking in place",
+    {"section": _REL, "sentence": "**Putting it back in.** Follow \"Put in a new version\" again.", "run": _PUT_IN_GIT,
+     "way": "step 2 by git pull, with the new release's files",
+     "took": "step 1 done the same way again; step 2 by git pull, with the new release's files",
+     "claims": [{"check": "output", "how": "equals", "text": "200"}]},
+    {"section": _REL, "sentence": "[**Putting it back in**, step 2 the other way] ... or unpack the new release in "
+     "place.", "other_way_of": "**Putting it back in.**", "way": "step 2 by unpacking the new release in place",
+     "run": _PUT_IN, "took": "step 1 done the same way again",
      "claims": [{"check": "output", "how": "equals", "text": "200"}]},
     {"section": _REL, "sentence": "Step 6 does nothing, because the migration is already in.",
      "claims": [{"check": "exit", "code": 0, "of": "db:migrate"}, {"check": "rows_kept", "exact": True}]},
@@ -237,3 +285,6 @@ GUIDE10 = [
     {"section": _REL, "sentence": "This deletes everyone's order and cannot be undone.", "kind": "passed over",
      "why": "follows from the row before; that it cannot be undone is not a thing a run can show"},
 ]
+
+# How this copy's words are read (the summary lists each once).
+READINGS = ["\"well under a second\" is read as under one second, by the time the migration prints"]

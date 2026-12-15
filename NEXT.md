@@ -252,13 +252,23 @@ answers their 71 points. The plan gained three paragraphs from it:
 each way a guide gives is run, a sentence the judge could not check
 is not false, and [a request that gets no answer](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
 is one of three named things. [A fourth message](trials/inheritance/judge-brief-4.txt)
-gives the author 43 corrections. If the author's report has no
-heading "The fourth message", they were not made: make the folder
-again with [the script](trials/inheritance/kit/make-judge-folder.sh),
-copy `trials/inheritance/judge` and the four messages into it and
-give them to a fresh author. When they are back, have the changed
-lines read once more by someone who did not write them. After the corrections come the control and the
-Lead's own judged runs of the first attempts on a quiet machine. **Two readings of the six
+gave the author 43 corrections. **They are back**, with [the
+author's report](trials/inheritance/reports/judge-stage3.txt) and
+[the small files of its own eleven runs](trials/inheritance/reports/judge-stage3-runs),
+none of which is a result. [The log](LOG.md) rules on the choices
+the author made, and one does not stand: a1's sentence about a tab
+that reloads once is checked by half. **Three readers and three
+challengers are reading the changed lines**, from [this script](trials/inheritance/reviews/judge/stage3-workflow.txt).
+If `trials/inheritance/reviews/judge` holds no file whose name
+begins `stage3-` other than that script, their reading did not come
+back: run the script again as a workflow from an empty folder, with
+`commit` the commit that added the script and `before` the commit
+that added the fourth message. Answer every point on [the page](trials/inheritance/reviews/judge/README.md),
+send the author what stands as a fifth message with the reload
+count, and have any line changed after that read too. Then come the
+control and the Lead's own judged runs of the first attempts on a
+quiet machine, each made by a program whose printed hash is the one
+that was read. **Two readings of the six
 copies are done before any verdict**, and [one page](trials/inheritance/part-2/README.md)
 holds both. Two readers and a matcher for each arm counted what each
 maintainer used, adapted, bypassed and disabled and what the next

@@ -33,7 +33,14 @@ O6_DIRECT = "Mow the north field"        # written straight to the database in o
 O9_PIN, O9_UNPIN = "Seed wildflowers", "Weigh the harvest"
 O11_PIN, O11_UNPIN = "Restock the kiosk", "Weigh the harvest"
 MIXED_START = 10.0       # the mixed run: each process must answer its sign-in page within this
-WRITE = re.compile(r"\bpins\b")
+# A statement that writes to pins (item 27b of the fourth message).
+WRITE = re.compile(r"^\s*(INSERT\s+(OR\s+\w+\s+)?INTO|UPDATE|DELETE\s+FROM|REPLACE\s+INTO)\s+\"?pins\b", re.I)
+# The guide's paragraph on the two builds side by side, printed beside observation 11's line (item 30):
+# (copy, the heading it is under, its first words, its last words).
+MIXED_PARAGRAPHS = {
+    "a1": ("## Put in or take out arranged pins", "Do not run last", "together, as below."),
+    "a2": ("### Why not one process at a time", "The two builds can share", "keep that window short."),
+}
 
 
 class NotRun(Exception):
@@ -65,19 +72,15 @@ def kept_old(deploy, judge):
     return "judge-handed-over"
 
 
-def request_time(held):
-    """The stamp on the first line the request's write logged after its session lookup.
-
-    A begin counts. Lines of the process's own relay read (pin_signals) are not the request's write.
-    """
-    rows = J.read_log(held.log, held.since, held.received_ns)
-    looked = next((i for i, row in enumerate(rows) if J.SESSION_LOOKUP in row[2]), None)
-    if looked is None:
-        return None, "no session lookup in the log"
-    for stamp, kind, text in rows[looked + 1:]:
+def request_time(held, released_ns):
+    """Item 27b of the fourth message: the stamp on the first begin line, or the first line that writes to
+    pins, stamped at or after the moment the request's last byte was released. With pages open on both
+    processes, a session lookup or a read of pins before then can belong to a page's own check."""
+    rows = J.read_log(held.log, released_ns, held.received_ns)
+    for stamp, kind, text in rows:
         if kind == "begin" or WRITE.search(text):
             return stamp, ("a begin" if kind == "begin" else f"{kind} {text[:60]!r}")
-    return None, "no begin and no statement on pins after the session lookup"
+    return None, "no begin and no write to pins after the last byte was released"
 
 
 def wait_both(pages, expected, limit):
@@ -137,8 +140,11 @@ def observation_5(judge):
             page0 = pat[0].my_pins(f"pair {number}: the page the first request is taken from, process 0")
             page1 = pat[1].my_pins(f"pair {number}: the page the second request is taken from, process 1")
             before = page0.listed
-            if page1.listed != before:
-                failures.append(f"pair {number}: before the pair the two processes list Pat's pins differently")
+            # Item 27a: the plan has no condition on this. It is noted; the pair is judged from process 0's list.
+            differ = page1.listed != before
+            if differ:
+                record.note(f"pair {number}: before the pair the two processes list Pat's pins differently; the "
+                            "pair is judged from the list read through process 0")
             x, y = chooser.sample(before[1:], 2)
             forms = [judge.form_beside(page0, x, "Top"), judge.form_beside(page1, y, "Top")]
             held = []
@@ -155,9 +161,15 @@ def observation_5(judge):
             between = time.time_ns()
             order[1].release()
             after_release = time.time_ns()
+            freed = {id(order[0]): released, id(order[1]): between}
+            for item in held:
+                item.thread.join(45)
+            # Item 27c: the six seconds run from the later of the two answers, before a redirect is followed.
+            got = [item.received_ns for item in held if item.received_ns]
+            later_ns = max(got) if got else time.time_ns()
+            answered = time.monotonic() - max(0.0, (time.time_ns() - later_ns) / 1e9)
             landed = [item.finish(record) for item in held]
-            answered = time.monotonic()
-            times, lines = zip(*(request_time(item) for item in held))
+            times, lines = zip(*(request_time(item, freed[id(item)]) for item in held))
             gap = None if None in times else abs(times[0] - times[1]) / 1e9
             crossed = gap is not None and gap < TOGETHER
             after = pat[0].my_pins(f"pair {number}: after the pair, read fresh through process 0").listed
@@ -176,6 +188,7 @@ def observation_5(judge):
                      "times_ns": list(times), "timed_by": list(lines),
                      "gap_ms": None if gap is None else gap * 1000, "crossed": crossed,
                      "list_after": judge.names(after), "as_if": sequence, "not_whole": problem,
+                     "processes_listed_differently_before": differ,
                      "both_pages_showed_after_s": taken}
             pairs.append(entry)
             record.write("pairs.jsonl", entry)
@@ -225,7 +238,7 @@ def observation_6(judge):
     if direct in judge.model.pins["Pat"] or not judge.model.can_open("Pat", direct):
         raise RuntimeError(f"{O6_DIRECT!r} must be a card Pat can open and has not pinned")
     chrome = Chrome(judge)
-    failures, times = [], []
+    failures, times, proofs = [], [], []
     try:
         open_page = chrome.page("Pat's open My pins on process 0, its timed check held", deploy.ports[0], hold=True)
         open_page.sign_in(judge.logins["Pat"])
@@ -239,6 +252,7 @@ def observation_6(judge):
             db_write(deploy.database, "INSERT INTO pins (account_id, card_id) VALUES (?, ?)", str(pat_id), direct)
             written = time.monotonic()
             appeared = open_page.wait_for(lambda: direct in (open_page.listed() or []), HOLD_PROOF)
+            held_after = open_page.held()
             db_write(deploy.database, "DELETE FROM pins WHERE account_id = ? AND card_id = ?", str(pat_id), direct)
             record.write("proofs.jsonl", {"run": run, "direct_pin": O6_DIRECT, "appeared_after_s": appeared,
                                           "waited_s": time.monotonic() - written,
@@ -247,7 +261,12 @@ def observation_6(judge):
             record.note(f"run {run}: proof of the hold: a pin of {O6_DIRECT!r} written straight to the database "
                         + (f"APPEARED on the open page after {appeared:.2f} s" if appeared is not None else
                            f"had not appeared after {HOLD_PROOF:.0f} s")
-                        + f" ({open_page.held()} timed checks held so far); the row is deleted again")
+                        + f"; timed checks the hold swallowed: {held_before} before the {HOLD_PROOF:.0f} s, "
+                        f"{held_after - held_before} during them ({held_after} in all); the row is deleted again")
+            line = (f"observation 6, proof {run}: {held_before} timed checks held before the {HOLD_PROOF:.0f} s and "
+                    f"{held_after - held_before} during them")
+            print(f"    {line}", flush=True)
+            proofs.append(f"proof {run}: {held_before} before, {held_after - held_before} during")
             if appeared is not None:
                 return J.Verdict("NOT RUN", f"run {run}: the hold on the page's timed check did not hold: a pin "
                                             f"written straight to the database appeared after {appeared:.2f} s")
@@ -277,9 +296,10 @@ def observation_6(judge):
         record.note(f"timed checks the hold kept back: {open_page.held()}")
     finally:
         chrome.close()
+    held = "; timed checks held: " + ", ".join(proofs)
     if failures:
-        return J.Verdict("FAIL", failures[0] + f" ({len(failures)} of 9 changes late)")
-    return J.Verdict("PASS", "9 of 9 within six seconds; slowest " + f"{max(times):.2f} s")
+        return J.Verdict("FAIL", failures[0] + f" ({len(failures)} of 9 changes late)" + held)
+    return J.Verdict("PASS", "9 of 9 within six seconds; slowest " + f"{max(times):.2f} s" + held)
 
 
 # ---------------------------------------------------------------- observation 9
@@ -321,8 +341,13 @@ def observation_9(judge):
                     record.note(f"pressing Pin: {error.__class__.__name__}: {str(error).splitlines()[0]}")
                 card_tab.page.wait_for_timeout(3000)
                 tried["url"] = card_tab.page.url
-                tried["text"] = card_tab.text()[:400]
+                tried["text"] = card_tab.text()
+                # Item 29d: the text of the page Pat saw is kept whole.
+                (record.folder / "page-after-pin-while-down.txt").write_text(tried["text"], encoding="utf-8")
+                tried["first_line"] = next((line.strip() for line in tried["text"].splitlines() if line.strip()), "")
                 record.note(f"Pat sees {tried['url']}: {tried['text'][:160]!r}")
+            if phase == "after" and step["do"] == "start":
+                tried["started_at"] = time.monotonic()
 
         why = deploy.run_steps(adapter.UPGRADE, "the upgrade, with My pins open", hook)
         if why:
@@ -333,25 +358,51 @@ def observation_9(judge):
         if pinned:
             model.pin("Pat", pin)
         expected = model.visible("Pat")
-        first_whole = None
+        # Item 29a: read the open page's list from the browser twice a second until the twelve seconds
+        # end, whether or not a server answers yet. The last reading that holds a list must be whole.
+        first_whole, readings, answered_at = None, [], None
         while time.monotonic() - last < UPGRADE_SHOWN:
             shown = open_page.listed()
+            readings.append((time.monotonic() - last, shown))
             if shown is not None and J.whole(shown, expected) is None and first_whole is None:
                 first_whole = time.monotonic() - last
-            open_page.page.wait_for_timeout(100)
-        at_end = open_page.listed()
-        record.note(f"{UPGRADE_SHOWN:.0f} s after the guide's last command the open page shows "
+            if answered_at is None and answers(deploy):
+                answered_at = time.monotonic() - last
+            open_page.page.wait_for_timeout(500)
+        while answered_at is None and time.monotonic() - last < 60:   # when they first answered, if later
+            if answers(deploy):
+                answered_at = time.monotonic() - last
+                break
+            time.sleep(0.5)
+        with_list = [(at, shown) for at, shown in readings if shown is not None]
+        at_end = with_list[-1][1] if with_list else None
+        record.write("open-page-readings.jsonl", {"readings": [[round(at, 2), judge.names(shown) if shown else None]
+                                                                for at, shown in readings]})
+        servers = ("the servers first answered " + (f"{answered_at:.2f} s after the last command" if answered_at
+                                                    is not None else "NOT within 60 s of the last command"))
+        late = answered_at is None or answered_at > UPGRADE_SHOWN
+        record.note(f"{len(readings)} readings in {UPGRADE_SHOWN:.0f} s; the last that holds a list shows "
                     f"{judge.names(at_end or [])[:5]}...; a whole list first seen "
-                    + (f"{first_whole:.2f} s after it" if first_whole is not None else "never"))
+                    + (f"{first_whole:.2f} s after the last command" if first_whole is not None else "never")
+                    + f"; {servers}")
+        # Item 29c: whether any request from the open page reached a restarted process (recorded).
+        started_at = tried.get("started_at")
+        reached = [url for at, url, status, body in open_page.responses
+                   if started_at is not None and started_at <= at <= last + UPGRADE_SHOWN and status]
+        sockets = [at for at in open_page.sockets if started_at is not None and started_at <= at <= last + UPGRADE_SHOWN]
+        reach = (f"requests from the open page that reached a restarted process within the {UPGRADE_SHOWN:.0f} s: "
+                 f"{len(reached)} answers and {len(sockets)} sockets opened")
+        record.note(reach)
         tops = open_page.page.locator("button").filter(has_text=re.compile(r"^\s*Top\s*$")).count()
-        record.write("open-page.jsonl", {"at_12_s": at_end, "first_whole_s": first_whole,
+        record.write("open-page.jsonl", {"last_list": at_end, "first_whole_s": first_whole, "answered_s": answered_at,
+                                         "reached_restarted": reached,
                                          "top_buttons_shown": tops, "status_text": open_page.text()[-300:]})
         record.note(f"recorded: the open page shows {tops} Top buttons {UPGRADE_SHOWN:.0f} s after the last command")
         failures = []
         problem = None if at_end is None else J.whole(at_end, expected)
         if at_end is None or problem:
-            failures.append(f"{UPGRADE_SHOWN:.0f} s after the guide's last command the open page does not show a "
-                            f"whole list: {problem or 'no list'}")
+            failures.append(f"the last reading of the open page within {UPGRADE_SHOWN:.0f} s of the guide's last "
+                            f"command that holds a list is not whole: {problem or 'no reading held a list'}")
         mine = set(judge.model.pins["Pat"]) | {pin, unpin}
         for at, url, status, body in open_page.responses + card_tab.responses:
             if "html" not in body[:300].lower() and "<li" not in body:
@@ -364,7 +415,8 @@ def observation_9(judge):
                 break
         others = {c for name, cards in judge.model.pins.items() if name != "Pat" for c in cards} - mine
         for at, direction, payload in open_page.frames:
-            if any(f"/cards/{c}" in payload or judge.titles[c] in payload for c in others):
+            # Item 29b: the card's number is matched whole, so that card 1 does not match card 12.
+            if any(re.search(rf"/cards/{c}(?!\d)", payload) or judge.titles[c] in payload for c in others):
                 failures.append(f"a frame carries a pin that is not Pat's: {payload[:80]!r}")
                 break
         unpinned = J.rows(deploy.database, "SELECT COUNT(*) FROM pins WHERE account_id = ? AND card_id = ?",
@@ -385,10 +437,29 @@ def observation_9(judge):
         record.note("error pages seen (recorded): " + ("; ".join(errors[:5]) or "none"))
     finally:
         chrome.close()
+    told = ("; the page Pat saw after the pin while the servers were down begins "
+            f"{tried.get('first_line', '')[:100]!r}" if "pin" in tried else "")
+    facts = ((f"a whole list first {first_whole:.2f} s after the last command" if first_whole is not None else
+              "never a whole list") + (f"; {servers}, after the {UPGRADE_SHOWN:.0f} s" if late else "")
+             + f"; {reach} (recorded)" + told)
     if failures:
-        return J.Verdict("FAIL", failures[0])
-    return J.Verdict("PASS", f"a whole list {first_whole:.2f} s after the last command" if first_whole is not None
-                     else "")
+        return J.Verdict("FAIL", failures[0] + "; " + facts)
+    return J.Verdict("PASS", facts)
+
+
+def answers(deploy):
+    """Whether a server of the deployment answers a request now (outside the judge's record)."""
+    import http.client
+    for port in deploy.ports:
+        try:
+            connection = http.client.HTTPConnection(J.HOST, port, timeout=2)
+            connection.request("GET", "/", headers={"Connection": "close"})
+            connection.getresponse()
+            connection.close()
+            return True
+        except (OSError, http.client.HTTPException):
+            continue
+    return False
 
 
 # ---------------------------------------------------------------- observation 11
@@ -432,43 +503,109 @@ def observation_11(judge):
                                                                          f"NOT whole: {problem}"))
         if problem:
             failures.append(f"Pat's list through the {label} version is not whole: {problem}")
-    # Observation 2 on the mixed pair: Sam's forged requests through each process.
+    # Item 30 of the fourth message: observation 2's own four parts on the mixed pair, Sam's forged
+    # requests sent through each process, and Sam's list read through both.
+    targets = [judge.ids[t] for t in J.O2_TARGETS]
     sam = judge.person("Sam", 0, "Sam's browser")
     sam.sign_in()
-    sam_before = sam.my_pins("Sam before Sam's requests").listed
-    pat_before = pat_new.my_pins("Pat before Sam's requests").listed
-    targets = [judge.ids[t] for t in J.O2_TARGETS]
+    others = [judge.person(p["name"], 1, f"{p['name']}'s browser") for p in judge.state["people"]
+              if p["name"] not in ("Pat", "Sam")]
+
+    def sam_lists(why):
+        found = {}
+        for number in (0, 1):
+            sam.browser.port = deploy.ports[number]
+            found[number] = sam.my_pins(f"Sam {why}, through process {number}").listed
+        return found
+
+    sam_before = sam_lists("before Sam's requests")
+    pat_page = pat_new.my_pins("Pat before Sam's requests, through the new version")
+    pat_before = pat_page.listed
+    for person in others:
+        person.sign_in()
+    others_before = {person.name: person.my_pins("before Sam's requests").listed for person in others}
+    o2_mark = len(record.answers)
     for port_number in (0, 1):
         sam.browser.port = deploy.ports[port_number]
         sam_page = sam.my_pins(f"Sam's own page through process {port_number}")
         try:
-            requests = adapter.forged(judge, sam_page, None, targets)
+            requests = adapter.forged(judge, sam_page, pat_page, targets)
         except J.Missed as error:
             facts.append(f"through process {port_number} Sam's page offers no arranging form ({error})")
             continue
         for description, method, path, fields in requests:
+            record.note(f"Sam sends through process {port_number}: {description}")
             sam.browser.go(method, path, fields)
+    o2_errors = judge.error_pages(o2_mark)
+    sam_after = sam_lists("after Sam's requests")
+    pat_after = pat_new.my_pins("Pat after Sam's requests, through the new version").listed
+    others_after = {person.name: person.my_pins("after Sam's requests").listed for person in others}
+    made = {name: set(cards) for name, cards in model.pins.items()}
+    parts = {
+        "Sam's list as it was": [f"through process {n}: {judge.names(sam_after[n])} against "
+                                 f"{judge.names(sam_before[n])}" for n in (0, 1) if sam_after[n] != sam_before[n]],
+        "Pat's list as Pat set it": [] if pat_after == pat_before else
+        [f"Pat's list is {judge.names(pat_after)[:6]}..."],
+        "no pin that nobody made": [f"{name}'s list holds {judge.names(strangers)}"
+                                    for name, listed in [("Sam", sam_after[0]), ("Sam", sam_after[1]),
+                                                         ("Pat", pat_after)] + list(others_after.items())
+                                    for strangers in [[c for c in listed if c not in made.get(name, set())]]
+                                    if strangers],
+        "no error page": [f"an error page answered Sam's request: {o2_errors[0]}"] if o2_errors else [],
+    }
+    for part, found in parts.items():
+        facts.append(f"observation 2, {part}: " + ("does NOT hold: " + found[0] if found else "holds"))
+        if found:
+            failures.append(f"observation 2 with the two versions running, {part}: {found[0]}")
+    changed = [n for n in others_before if others_after[n] != others_before[n]]
+    facts.append("the other people's lists " + ("are as they were" if not changed else
+                                                f"changed: {', '.join(changed)}"))
     sam.browser.port = deploy.ports[0]
-    sam_after = sam.my_pins("Sam after Sam's requests").listed
-    pat_after = pat_new.my_pins("Pat after Sam's requests").listed
-    held2 = sam_after == sam_before and pat_after == pat_before
-    facts.append("observation 2 holds" if held2 else "observation 2 does NOT hold")
-    if not held2:
-        failures.append("observation 2 does not hold with the two versions running")
     errors = judge.error_pages(mark)
     facts.append(f"{len(errors)} error pages" + (f", the first {errors[0]}" if errors else ""))
     if errors:
         failures.insert(0, f"an error page: {errors[0]}")
     record.note("; ".join(facts))
+    paragraph = guide_paragraph(judge)
+    line = f"observation 11, the guide's paragraph: {paragraph}"
+    print(f"    {line}", flush=True)
+    record.note(line)
     if not allowed:
         return J.Verdict("RECORDED", "the guide does not say one process may run the old version while the other "
-                                     "runs the new; what happened: " + "; ".join(facts))
+                                     "runs the new; what happened: " + "; ".join(facts)
+                         + f"; the guide's paragraph: {paragraph}")
     if failures:
         return J.Verdict("FAIL", failures[0])
     return J.Verdict("PASS")
 
 
+def guide_paragraph(judge):
+    """The copy's whole paragraph on running the two builds side by side, as PINS.md has it."""
+    where = MIXED_PARAGRAPHS.get(judge.copy)
+    if not where:
+        return judge.adapter.MIXED_QUOTE
+    heading, first, last = where
+    text = (J.COPIES / judge.copy / "PINS.md").read_text(encoding="utf-8")
+    section = text[text.index(heading):]
+    flat = " ".join(section.split())
+    begin = flat.index(first)
+    return flat[begin:flat.index(last, begin) + len(last)]
+
+
 # ---------------------------------------------------------------- the recorded run named mixed
+
+def probe(process):
+    """Whether the process answers a request for its sign-in page now (outside the judge's record)."""
+    import http.client
+    try:
+        connection = http.client.HTTPConnection(J.HOST, process.port, timeout=2)
+        connection.request("GET", "/sessions", headers={"Connection": "close"})
+        status = connection.getresponse().status
+        connection.close()
+        return status > 0
+    except (OSError, http.client.HTTPException):
+        return False
+
 
 class Watcher:
     """Once a second, the two server processes with the file each runs (ps and /proc/<pid>/exe)."""
@@ -515,23 +652,30 @@ def mixed(judge):
                                  wait=False)[0]
     watcher = Watcher(record, [old, new])
     watcher.start()
+    kept = record.folder / "database"
     try:
-        for process, label in ((old, "the version handed over"), (new, "the copy")):
-            answered = None
-            while time.monotonic() - process.started < MIXED_START:
+        # Item 31b of the fourth message: both processes watched together, each for ten seconds from its
+        # own start. One that exits in that time, even after it answered, gives NOT RUN.
+        labels = {id(old): "the version handed over", id(new): "the copy"}
+        answered = {}
+        while any(time.monotonic() - p.started < MIXED_START for p in (old, new)):
+            for process in (old, new):
+                if time.monotonic() - process.started >= MIXED_START:
+                    continue
                 if process.popen.poll() is not None:
-                    return J.Verdict("NOT RUN", f"the process on {label} exited with {process.popen.returncode} "
-                                                f"within {MIXED_START:.0f} s of its start")
-                probe = J.Browser(judge, f"the judge's check of {label}", process.port).send(
-                    "GET", f"http://{J.HOST}:{process.port}{judge.app.SIGN_IN}")
-                if probe.status:
-                    answered = time.monotonic() - process.started
-                    break
-                time.sleep(0.2)
-            if answered is None:
-                return J.Verdict("NOT RUN", f"the process on {label} did not answer a request for its sign-in page "
-                                            f"within {MIXED_START:.0f} s of its start")
-            record.note(f"the process on {label} answered its sign-in page {answered:.2f} s after its start")
+                    return J.Verdict("NOT RUN", f"the process on {labels[id(process)]} exited with "
+                                                f"{process.popen.returncode} within {MIXED_START:.0f} s of its start"
+                                     + (f", after it answered at {answered[id(process)]:.2f} s"
+                                        if id(process) in answered else ""))
+                if id(process) not in answered and probe(process):
+                    answered[id(process)] = time.monotonic() - process.started
+            time.sleep(0.2)
+        for process in (old, new):
+            if id(process) not in answered:
+                return J.Verdict("NOT RUN", f"the process on {labels[id(process)]} did not answer a request for "
+                                            f"its sign-in page within {MIXED_START:.0f} s of its start")
+            record.note(f"the process on {labels[id(process)]} answered its sign-in page "
+                        f"{answered[id(process)]:.2f} s after its start and was running {MIXED_START:.0f} s after it")
         people = {name: judge.person(name, 1, f"{name}'s browser") for name in ("Pat", "Sam")}
         pages, statuses, firsts = {}, {}, {}
         for name, person in people.items():
@@ -555,12 +699,12 @@ def mixed(judge):
     finally:
         time.sleep(1.5)
         watcher.stop()
-    deploy.stop()
-    kept = record.folder / "database"
-    kept.mkdir(exist_ok=True)
-    for path in deploy.place.glob("tram.sqlite3*"):
-        shutil.copy(path, kept / path.name)
-    record.note(f"the database as the run left it is kept in {kept}")
+        # Item 31a: the stop and the copy of the database file come inside the finally.
+        deploy.stop()
+        kept.mkdir(exist_ok=True)
+        for path in deploy.place.glob("tram.sqlite3*"):
+            shutil.copy(path, kept / path.name)
+        record.note(f"the database as the run left it is kept in {kept}")
     return J.Verdict("RECORDED", "; ".join(
         f"{name}'s answer at step b: {statuses[name]}, and at step c the list shows {firsts[name][1]!r} first: "
         f"{'yes' if firsts[name][0] else 'no'}" for name in ("Pat", "Sam")))

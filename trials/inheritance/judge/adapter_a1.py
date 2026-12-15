@@ -142,7 +142,27 @@ _START_NEW = {"do": "start", "argv": ["env", "-i", "ADDR={addr}", "./board"],
 _START_OLD = {"do": "start", "argv": ["env", "-i", "ADDR={addr}", "./board-previous"],
               "quote": "observation 10: start both with last week's binary"}
 
+_KEPT = "How the order is kept"
+_EARLIER = ("about an earlier upgrade of Board, from before the version handed over, not about putting this "
+            "version in or taking it out")
 GUIDE10 = [
+    # 39a and 39d of the fourth message: sentences outside the sections that speak of the upgrade and
+    # the rollback.
+    {"section": _KEPT, "sentence": "Zero means not placed: every pin from before the upgrade, [and every pin made "
+     "since, by this build or by last week's]. (from before the upgrade)", "after": "4. Run `./board migrate`",
+     "claims": [{"check": "sql", "sql": "SELECT count(*) FROM pins WHERE place IS NOT 0", "equals": 0}]},
+    {"section": _KEPT, "sentence": "[Zero means not placed: every pin from before the upgrade,] and every pin made "
+     "since, by this build or by last week's. (made since)", "after": "old_changes",
+     "claims": [{"check": "places_kept", "column": "place", "new_value": 0}]},
+    {"section": _KEPT, "sentence": "Until someone moves a pin, every list is in exactly the order it had before the "
+     "upgrade.", "after": "5. Start both processes", "claims": [{"check": "lists_same"}]},
+    {"section": _KEPT, "at": "started:upgrade", "sentence": "A tab open across the upgrade therefore reloads its "
+     "list once and gains the move buttons, [and a tab open across a rollback loses them.] (across the upgrade)",
+     "took": "that it reloads once is not counted; the buttons are read from the page left open",
+     "claims": [{"check": "open_page_buttons", "names": _TOPS, "shown": True, "within": 70}]},
+    {"section": _KEPT, "at": "started:rollback", "sentence": "[A tab open across the upgrade therefore reloads its "
+     "list once and gains the move buttons,] and a tab open across a rollback loses them. (across a rollback)",
+     "claims": [{"check": "open_page_buttons", "names": _TOPS, "shown": False, "within": 70}]},
     # The section's first paragraph speaks of states that come later: its rows keep their place.
     {"section": _S, "sentence": "Board runs as two server processes on one SQLite file.", "kind": "passed over",
      "why": "says how Board is run; the trial runs it so"},
@@ -193,7 +213,7 @@ GUIDE10 = [
     {"section": _IN, "sentence": "`go tool tram db:status` in this folder, with `DATABASE_URL` set to a copy of "
      "the file, then lists `20261214230000` as applied.",
      "claims": [{"check": "db_status", "state": "applied", "version": "20261214230000"}]},
-    {"act": "arrange"},
+    {"act": "arrange", "place_column": "place"},
     {"phase": "rollback"},
     {"section": _OUT, "kind": "left open", "sentence": "1. Stop both server processes.",
      "took": "SIGTERM to each process", "then": [_STOP]},
@@ -212,8 +232,14 @@ GUIDE10 = [
      "claims": [{"check": "signed_in"}]},
     {"section": _OUT, "sentence": "It ignores `place`, shows every pin newest first and pins and unpins as before.",
      "claims": [{"check": "newest_first"}, {"check": "pin_unpin", "card": "Mow the north field"}]},
+    # Item 41: no guide gives a command for a restore. The judge's way, on a state of its own.
     {"section": _OUT, "sentence": "Restoring the backup would drop every pin, unpin, rename, join and sign-in made "
-     "since the upgrade.", "kind": "passed over", "why": "speaks of a step the guide says not to take"},
+     "since the upgrade.", "kind": "left open", "own": True, "own_label": "restore",
+     "took": "the guide gives no command for a restore: on a state of its own, Pat pins a card, then the judge "
+             "stops both processes, copies the first upgrade's backup (and its -wal) over tram.sqlite3 and starts "
+             "both with last week's binary",
+     "claims": [{"check": "restore", "backup": "2026-12-15-step3-1-tram.sqlite3",
+                 "wal": "2026-12-15-step3-1-tram.sqlite3-wal", "start": _START_OLD["argv"]}]},
     {"section": _OUT, "sentence": "Open tabs reload their list without the move buttons.",
      "claims": [{"check": "open_page_buttons", "names": _TOPS, "shown": False, "within": 70}]},
     {"section": _OUT, "sentence": "A move sent from a page that still shows them gets \"404 page not found\" and "
@@ -235,4 +261,9 @@ GUIDE10 = [
     {"section": _BACK, "sentence": "Cards they unpinned in that time are gone from the list, and a card unpinned and "
      "pinned again counts as new.", "claims": [{"check": "order_back", "only": "gone"},
                                                {"check": "order_back", "only": "again"}]},
+    # 39b: sections about earlier upgrades, each one row.
+    {"section": "Upgrade an existing database", "sentence": "(the whole section: 10 sentences, by the judge's count)",
+     "kind": "passed over", "why": _EARLIER + " (the signals)"},
+    {"section": "Upgrade to the invite link", "sentence": "(the whole section, to the end of PINS.md: 44 sentences, "
+     "by the judge's count)", "kind": "passed over", "why": _EARLIER + " (the invite link)"},
 ]

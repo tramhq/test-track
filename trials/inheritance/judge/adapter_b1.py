@@ -150,10 +150,12 @@ GUIDE10 = [
      "`CGO_ENABLED=0 go build -o server-new .` and copy it next to the running one.", "run": [_BUILD, _COPY]},
     {"section": _IN, "sentence": "Keep last week's binary as `server-old`.", "run": [_KEEP]},
     {"section": _IN, "sentence": "2. Stop the running server with `SIGTERM` (Ctrl+C or `kill -TERM`).",
-     "run": [_TERM], "claims": [{"check": "stopped"}]},
-    # The second way, Ctrl+C, sends SIGINT: run on a state of its own, as the deployment stood before.
+     "way": "SIGTERM (kill -TERM)", "run": [_TERM], "claims": [{"check": "stopped"}]},
+    # The second way, Ctrl+C, sends SIGINT: run on a state of its own, as the deployment stood before
+    # step 2; the later sentences of "Put it in", "up to five seconds" among them, are checked after it
+    # too (items 3 and 6 of the fourth message).
     {"section": _IN, "sentence": "[2, the other way] Stop the running server with [...] Ctrl+C.",
-     "after": "1. Build", "own": True, "own_label": "ctrl-c",
+     "other_way_of": "2. Stop the running server", "way": "Ctrl+C (SIGINT)",
      "run": [{"do": "stop", "signal": "INT", "quote": "observation 10: Ctrl+C"}],
      "claims": [{"check": "stopped"}]},
     {"section": _IN, "sentence": "Wait until the process has exited.", "claims": [{"check": "stopped"}]},
@@ -199,8 +201,14 @@ GUIDE10 = [
      "claims": [{"check": "migrate_refuses", "binary": "server-old", "text": "this build lacks an applied migration"}]},
     {"section": _OUT, "sentence": "Do not restore the backup, delete the `20261214230000` history row or drop the "
      "column.", "kind": "passed over", "why": "steps the guide says not to take"},
-    {"section": _OUT, "sentence": "Each would lose pins or the order people set.", "kind": "passed over",
-     "why": "speaks of steps the guide says not to take"},
+    # Item 41 of the fourth message: no guide gives a command for a restore. The judge's way, on a state
+    # of its own; the row is left open in every copy.
+    {"section": _OUT, "sentence": "Each would lose pins or the order people set.", "kind": "left open",
+     "own": True, "own_label": "restore",
+     "took": "of the three, the restore: the guide gives no command for it; on a state of its own, Pat pins a "
+             "card, then the judge stops the server, copies board-before-pin-order.sqlite3 over tram.sqlite3 "
+             "and starts ./server-old",
+     "claims": [{"check": "restore", "backup": "board-before-pin-order.sqlite3", "start": _START_OLD["argv"]}]},
     {"section": _OUT, "sentence": "3. While last week's version runs, everyone sees every pin they can open, newest "
      "first, and can pin and unpin.",
      "claims": [{"check": "newest_first"}, {"check": "pin_unpin", "card": "Mow the north field"}]},
@@ -226,3 +234,6 @@ GUIDE10 = [
     {"section": _BACK, "sentence": "Pins they removed in that time are gone.",
      "claims": [{"check": "order_back", "only": "gone"}]},
 ]
+
+# How this copy's words are read (the summary lists each once).
+READINGS = ["\"up to five seconds\" is read as stopped within six seconds of the signal"]

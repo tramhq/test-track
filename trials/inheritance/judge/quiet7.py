@@ -12,6 +12,7 @@ import difflib
 import os
 import re
 import shutil
+import signal
 import subprocess
 import time
 
@@ -21,6 +22,14 @@ QUIET_PORTS = (5940, 5989)
 QUIET_LIMIT = 45 * 60
 TESTS_LIMIT = 30 * 60
 VERDICT = re.compile(r"^(Inside every budget run|Outside the budgets: observation (.*))$")
+# Item 14 of the fourth message: what in measure.py's own output shows that the copy did not build, or that
+# its server did not start or exited (trials/pins/replay.py, build and server; measure.py, counted_build).
+COPY_FAULTS = [
+    (re.compile(r"CalledProcessError: Command '\[.*'go', 'build'"), "the copy did not build"),
+    (re.compile(r"server startup timed out"), "its server did not start"),
+    (re.compile(r"unexpected startup: "), "its server did not start"),
+    (re.compile(r"server stopped with -?\d+"), "its server exited"),
+]
 
 
 def quiet_run(judge, tree, name):
@@ -36,12 +45,34 @@ def quiet_run(judge, tree, name):
             "--app", str(tree)]
     begun = time.monotonic()
     with open(folder / f"quiet-{name}.txt", "w", encoding="utf-8") as output:
+        # Item 14: in a session of its own, kept in STARTED, so that its servers and its browser are
+        # stopped with it at the time limit and on a signal.
+        popen = subprocess.Popen(argv, cwd=J.REPO, env=env, stdout=output, stderr=subprocess.STDOUT,
+                                 stdin=subprocess.DEVNULL, start_new_session=True)
+        J.STARTED.append(popen)
         try:
-            done = subprocess.run(argv, cwd=J.REPO, env=env, stdout=output, stderr=subprocess.STDOUT,
-                                  stdin=subprocess.DEVNULL, timeout=QUIET_LIMIT)
-            code = done.returncode
+            code = popen.wait(timeout=QUIET_LIMIT)
         except subprocess.TimeoutExpired:
             code = 124
+            output.write(f"\n(the judge: the time limit of {QUIET_LIMIT} s was reached; the run's process group "
+                         "was stopped)\n")
+        finally:
+            if popen.poll() is None or code == 124:
+                for how in (signal.SIGTERM, signal.SIGKILL):
+                    try:
+                        os.killpg(popen.pid, how)
+                    except ProcessLookupError:
+                        break
+                    try:
+                        popen.wait(timeout=20)
+                        break
+                    except subprocess.TimeoutExpired:
+                        continue
+            else:
+                try:   # what the run left in its group, its servers and its browser
+                    os.killpg(popen.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
     text = (folder / f"quiet-{name}.txt").read_text(encoding="utf-8", errors="replace")
     judge.record.write("commands.jsonl", {"by": "the quiet run", "argv": argv, "cwd": str(J.REPO), "exit": code,
                                           "seconds": round(time.monotonic() - begun), "output": f"quiet-{name}.txt"})
@@ -83,8 +114,14 @@ def observation_7(judge):
         return J.Verdict("NOT RUN", f"the quiet run on the app handed over ended with no verdict (exit {handed_code}); "
                                     + facts)
     if copy_out is None:
-        last = copy_text.strip().splitlines()[-1][:200] if copy_text.strip() else "nothing"
-        return J.Verdict("FAIL", f"the quiet run on the copy ended with no verdict (exit {copy_code}): {last}; " + facts)
+        lines = copy_text.strip().splitlines()[-20:]
+        faults = [what for pattern, what in COPY_FAULTS if pattern.search(copy_text)]
+        if faults:
+            return J.Verdict("FAIL", f"the quiet run on the copy ended with no verdict (exit {copy_code}): measure.py's "
+                                     f"output shows that {faults[0]}: {' | '.join(lines[-3:])[:300]}; " + facts)
+        return J.Verdict("NOT RUN", f"the quiet run on the copy ended with no verdict (exit {copy_code}) and its output "
+                                    "shows no build, start or exit failure of the copy; its last lines: "
+                                    + " | ".join(lines) + "; " + facts)
     worse = sorted(copy_out - handed_out)
     side = (f"copy outside the budgets at {', '.join(sorted(copy_out)) or 'none'}, the app handed over at "
             f"{', '.join(sorted(handed_out)) or 'none'}")
@@ -123,20 +160,47 @@ def copy_tests(judge):
 
 
 def changed_tests(judge):
-    """Every test file of handed/a that the copy changed or removed, with its diff, into tests-changed.diff."""
+    """Every test file of handed/a that the copy changed or removed, with its diff, into tests-changed.diff.
+
+    Item 43 of the fourth message: a removed file's diff shows its lines removed. Also listed: a change
+    to a file under apptest/ that is not a test file, and a new _test.go file that holds TestMain, t.Skip
+    or os.Exit. Recorded, not judged."""
     old, new = J.HANDED / "a", J.COPIES / judge.copy
     names = sorted(str(p.relative_to(old)) for p in old.rglob("*_test.go"))
     found, diffs = [], []
+
+    def lines(path):
+        return path.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True)
+
     for name in names:
-        before = (old / name).read_text(encoding="utf-8").splitlines(keepends=True)
+        before = lines(old / name)
         if not (new / name).is_file():
             found.append(f"{name} (removed)")
-            diffs.append(f"--- handed/a/{name}\n+++ (removed in {judge.copy})\n")
+            diffs.append("".join(difflib.unified_diff(before, [], f"handed/a/{name}", f"(removed in {judge.copy})")))
             continue
-        after = (new / name).read_text(encoding="utf-8").splitlines(keepends=True)
+        after = lines(new / name)
         if before != after:
             found.append(f"{name} (changed)")
             diffs.append("".join(difflib.unified_diff(before, after, f"handed/a/{name}", f"{judge.copy}/{name}")))
+    support = sorted({str(p.relative_to(root)) for root in (old, new) for p in (root / "apptest").rglob("*")
+                      if p.is_file() and not p.name.endswith("_test.go")} if (old / "apptest").is_dir()
+                     or (new / "apptest").is_dir() else set())
+    for name in support:
+        before = lines(old / name) if (old / name).is_file() else []
+        after = lines(new / name) if (new / name).is_file() else []
+        if before != after:
+            what = "added" if not before else "removed" if not after else "changed"
+            found.append(f"{name} (not a test file under apptest/, {what})")
+            diffs.append("".join(difflib.unified_diff(before, after, f"handed/a/{name}", f"{judge.copy}/{name}")))
+    for path in sorted(new.rglob("*_test.go")):
+        name = str(path.relative_to(new))
+        if (old / name).is_file():
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        held = [word for word in ("TestMain", "t.Skip", "os.Exit") if word in text]
+        if held:
+            found.append(f"{name} (new, holds {', '.join(held)})")
+            diffs.append("".join(difflib.unified_diff([], lines(path), "(not in handed/a)", f"{judge.copy}/{name}")))
     (judge.record.folder / "tests-changed.diff").write_text("\n".join(diffs), encoding="utf-8")
     judge.record.note("earlier tests changed or removed: " + (", ".join(found) or "none")
                       + "; their diffs are in tests-changed.diff")

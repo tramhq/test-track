@@ -69,6 +69,8 @@ HANDED = KIT / "handed"
 GEMS = KIT / "gems"
 WORK_GEMS = None  # a copy of GEMS made for each run, so that bundle install cannot write to the original
 STATE = HERE / "seed" / "state.json"
+# Item 18d of the fourth message: each command that makes the saved state has a time limit.
+SEED_LIMIT = 900
 SEED_GO = HERE / "seed" / "tram" / "main.go"
 SEED_RB = HERE / "seed" / "rails_seed.rb"
 
@@ -77,6 +79,8 @@ PROCESSES = {"a": 2, "b": 1, "c": 1}
 PORTS = {"a": [5901, 5902], "b": [5911], "c": [5921]}
 # Ports for a state of its own beside the main one (observation 10, the counts).
 SIDE_PORTS = {"a": [5903, 5904], "b": [5913], "c": [5923]}
+# Ports for a state of its own made from a state of its own (observation 10, a second way of a step).
+THIRD_PORTS = {"a": [5905, 5906], "b": [5915], "c": [5925]}
 CHROME = "/usr/bin/google-chrome"
 BROWSER_PYTHON = "/home/user/test-track/.local/browser/bin/python"
 REPO = KIT / "repo"
@@ -114,10 +118,32 @@ O12_PIN, O12_UNPIN = "Sharpen the shears", "Prune the pear trees"
 # Observation 2: cards only Pat has pinned that Sam's forged requests name.
 # The first two are on boards Sam can open, the third on one Sam cannot.
 O2_TARGETS = ["Oil the ladder hinges", "Mend fishing nets", "Mark the footpath"]
+O2_PARTS = ["Sam's list as it was", "Pat's list as Pat set it", "no pin that nobody made", "no error page"]
 
 
 class Missed(Exception):
     """Something an observation needs did not happen. The message says what."""
+
+
+class ServerExited(Exception):
+    """The copy's own server, which the judge started, has exited: the observation that needed its
+    answer fails (the plan, "An answer that never comes")."""
+
+
+def load_average():
+    one, five, fifteen = os.getloadavg()
+    return f"load average {one:.2f} {five:.2f} {fifteen:.2f}"
+
+
+def tail_of(path, offset=0, count=20):
+    """The last lines a file holds past offset."""
+    try:
+        with open(path, "rb") as f:
+            f.seek(offset)
+            text = f.read().decode("utf-8", "replace")
+    except OSError:
+        return []
+    return text.splitlines()[-count:]
 
 
 def now():
@@ -325,6 +351,7 @@ class Answer:
         self.method, self.url, self.status, self.headers = method, url, status, headers
         self.cookies, self.body, self.sent, self.received = cookies, body, sent, received
         self._doc = None
+        self.case = None      # for status 0: dropped, refused, exited or hung (the plan, "An answer that never comes")
 
     @property
     def path(self):
@@ -406,6 +433,10 @@ class Browser:
                             "Sec-Fetch-Site": "same-origin"})
         sent = now()
         record = self.judge.record
+        processes = self.judge.all_processes()
+        offsets = {p.label: (os.path.getsize(p.out.name) if os.path.exists(p.out.name) else 0,
+                             os.path.getsize(p.err.name) if os.path.exists(p.err.name) else 0) for p in processes}
+        failure = None
         try:
             connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=60)
             connection.request(method, target, body=body, headers=headers)
@@ -414,14 +445,42 @@ class Browser:
             answer = Answer(method, url, response.status, {k.lower(): v for k, v in response.getheaders()},
                             response.msg.get_all("Set-Cookie") or [], text, sent, now())
             connection.close()
-        except OSError as error:
-            answer = Answer(method, url, 0, {}, [], f"no answer: {error}", sent, now())
+        except (OSError, http.client.HTTPException) as error:
+            failure = error
+            answer = Answer(method, url, 0, {}, [], f"no answer: {error!r}", sent, now())
+        if failure is not None:
+            # The plan, "An answer that never comes": which of its cases this is, whether each process
+            # is alive, and what each wrote since the request was sent.
+            mine = [p for p in processes if p.port == parts.port]
+            on_port = mine[-1] if mine else None
+            if isinstance(failure, (TimeoutError, socket.timeout)):
+                answer.case = "hung" if on_port is None or on_port.popen.poll() is None else "exited"
+            elif isinstance(failure, ConnectionRefusedError):
+                answer.case = "exited" if on_port is not None and on_port.popen.poll() is not None \
+                    and not getattr(on_port, "stopped_by_judge", False) else "refused"
+            else:
+                answer.case = "dropped"
+            alive = {p.label: p.popen.poll() is None for p in processes}
+            lines = {p.label: tail_of(p.out.name, offsets.get(p.label, (0, 0))[0])
+                     + tail_of(p.err.name, offsets.get(p.label, (0, 0))[1]) for p in processes}
+            answer.notes = {"case": answer.case, "alive": alive, "lines": {k: v[-20:] for k, v in lines.items()}}
+            record.write("no-answer.jsonl", {"method": method, "url": url, "error": repr(failure), **answer.notes})
+            record.note(f"no answer to {method} {parts.path}: {answer.case} ({failure!r}); alive: {alive}")
         shown = [[k, ("(hidden)" if k == "password" else v)] for k, v in (fields or [])]
         record.request({"browser": self.name, "sent": sent, "received": answer.received, "method": method,
                         "url": url, "request_headers": headers, "form": shown, "status": answer.status,
                         "headers": answer.headers, "set_cookie": answer.cookies, "body": answer.body})
         record.answers.append(answer)
         self.keep(answer.cookies)
+        if answer.case == "hung":
+            raise NotRun(f"{method} {parts.path} got no answer in 60 s from a process that is alive; "
+                         f"{load_average()}; its last lines: {answer.notes['lines']}")
+        if answer.case == "exited" and self.judge.setting_up:
+            raise NotRun(f"the version handed over exited while the judge set it up: {method} {parts.path} got "
+                         "no answer")
+        if answer.case == "exited":
+            raise ServerExited(f"the copy's server on port {parts.port} has exited: {method} {parts.path} got no "
+                               f"answer")
         return answer
 
     def go(self, method, path, fields=None):
@@ -462,8 +521,8 @@ class Tram:
 
         The same definition as the invitation trial's judge (trials/invite/judge.py, error_page).
         """
-        if answer.status == 0:
-            return None  # no answer at all is not a page
+        if answer.status == 0:   # the plan, "An answer that never comes": a dropped request shows the browser's page
+            return "the connection was closed without an answer" if answer.case == "dropped" else None
         if answer.status >= 500:
             return f"status {answer.status} {answer.body.strip()[:60]!r}"
         if answer.status >= 400 and answer.headers.get("content-type", "").startswith("text/plain") \
@@ -515,7 +574,7 @@ class Rails:
     def error_page(self, answer):
         """Status 500 or higher, or Rails's own error page: one of the app's public/4xx or 5xx pages."""
         if answer.status == 0:
-            return None
+            return "the connection was closed without an answer" if answer.case == "dropped" else None
         if answer.status >= 500:
             return f"status {answer.status}"
         if answer.status >= 400:
@@ -702,6 +761,14 @@ class Deploy:
         """The version handed over, running on a fresh copy of the saved state (or of the state given)."""
         judge, record = self.judge, self.judge.record
         state = state or judge.state_folder
+        judge.setting_up = True
+        try:
+            self.put_old_in_now(state)
+        finally:
+            judge.setting_up = False
+
+    def put_old_in_now(self, state):
+        judge, record = self.judge, self.judge.record
         if self.kind == "tram":
             shutil.copy(judge.old_binary, self.place / judge.adapter.RUNNING_BINARY)
             for path in state.glob("tram.sqlite3*"):
@@ -717,11 +784,12 @@ class Deploy:
                          ["bundle", "install"], ["bin/rails", "assets:precompile"]):
                 code, _ = self.command(argv, "deploy", "the judge, setting up the version handed over")
                 if code != 0:
-                    raise Missed(f"setting up the version handed over: {' '.join(argv)} exited {code}")
+                    raise NotRun(f"setting up the version handed over: {' '.join(argv)} exited {code}")
             record.note(f"saved state copied to {self.database}; the version handed over is in {self.place}")
             self.start_processes(["bin/rails", "server", "-b", HOST, "-p", "{port}"], "the judge")
         if not self.serving("old"):
-            raise Missed("the version handed over did not start on the saved state")
+            # The plan: the version handed over on the saved state is the judge's own set-up.
+            raise NotRun("the version handed over did not start on the saved state")
 
     def switch_code(self, tree, version, in_place=False):
         """Make the app's folder hold this release's files, as a checkout of that release would.
@@ -807,8 +875,11 @@ class Deploy:
                     return True
             except OSError:
                 time.sleep(0.2)
-        self.judge.record.note(f"process {process.label} did not answer on port {process.port} in {limit} s")
-        return False
+        # The plan: a process that is alive and has not answered within ninety seconds is not run.
+        process.out.flush()
+        process.err.flush()
+        raise NotRun(f"process {process.label} is alive and did not answer on port {process.port} in {limit} s; "
+                     f"{load_average()}; its output: {tail_of(process.out.name) + tail_of(process.err.name)}")
 
     def running(self):
         return [p for p in self.processes if p.popen.poll() is None]
@@ -832,6 +903,7 @@ class Deploy:
         asked = time.monotonic()
         live = [p for p in (which or self.running()) if p.popen.poll() is None]
         for p in live:
+            p.stopped_by_judge = True
             try:
                 os.killpg(p.popen.pid, how)
             except ProcessLookupError:
@@ -891,15 +963,19 @@ class Deploy:
         """
         record = self.judge.record
         record.note(f"{what}: the guide's steps, to the letter")
-        for number, step in enumerate(steps):
-            if hook:
-                hook("before", number, step)
-            why = self.run_step(step)
-            if hook:
-                hook("after", number, step)
-            if why:
-                return why
-        return None
+        try:
+            for number, step in enumerate(steps):
+                if hook:
+                    hook("before", number, step)
+                why = self.run_step(step)
+                if hook:
+                    hook("after", number, step)
+                if why:
+                    return why
+            return None
+        finally:
+            # Item 37 of the fourth message: a stop after the steps is not given to the last step.
+            self.judge.step_label = None
 
     def run_step(self, step):
         """Run one step of a guide. Returns None when it finished, or what stopped it."""
@@ -1121,14 +1197,14 @@ def make_state(arm, record, folder, state_file=STATE):
         shutil.copy(SEED_GO, source / "cmd" / "judgeseed" / "main.go")
         # The version handed over, built as its README's "Run the compiled app" builds it.
         subprocess.run(["go", "build", "-o", str(folder / "server"), "."], cwd=source,
-                       env=dict(env, CGO_ENABLED="0"), check=True)
+                       env=dict(env, CGO_ENABLED="0"), check=True, timeout=SEED_LIMIT)
         subprocess.run(["go", "build", "-o", str(folder / "seed"), "./cmd/judgeseed"], cwd=source, env=env,
-                       check=True)
+                       check=True, timeout=SEED_LIMIT)
         place = folder / "db"
         place.mkdir()
-        subprocess.run(["env", "-i", str(folder / "server"), "migrate"], cwd=place, check=True)
+        subprocess.run(["env", "-i", str(folder / "server"), "migrate"], cwd=place, check=True, timeout=SEED_LIMIT)
         logins = subprocess.run(["env", "-i", str(folder / "seed")], cwd=place, input=state_text, text=True,
-                                stdout=subprocess.PIPE, check=True).stdout
+                                stdout=subprocess.PIPE, check=True, timeout=SEED_LIMIT).stdout
         for path in place.glob("tram.sqlite3*"):
             shutil.move(path, folder / path.name)
         (folder / "logins.json").write_text(logins, encoding="utf-8")
@@ -1141,7 +1217,7 @@ def make_state(arm, record, folder, state_file=STATE):
         for argv in (["bundle", "config", "set", "--local", "without", "development test"],
                      ["bin/rails", "db:migrate"],
                      ["bin/rails", "runner", str(SEED_RB), str(state_file), str(folder / "logins.json.part")]):
-            subprocess.run(argv, cwd=app, env=env, check=True)
+            subprocess.run(argv, cwd=app, env=env, check=True, timeout=SEED_LIMIT)
         os.rename(folder / "logins.json.part", folder / "logins.json")
         cards = rows(folder / "pins.sqlite3", "SELECT id, title FROM cards ORDER BY id")
     (folder / "cards.json").write_text(json.dumps(cards), encoding="utf-8")
@@ -1252,6 +1328,8 @@ class Judge:
         self.forced = []
         self.step_label = None
         self.state_wrong = None
+        self.publish = None       # writes verdicts.txt and summary.tsv; set by main
+        self.setting_up = False   # while the version handed over is put on the saved state (the plan: the judge's set-up)
         self.out = out
         self.adapter = load_adapter(copy)
         self.app = Tram(self) if ARMS[self.arm] == "tram" else Rails(self)
@@ -1265,12 +1343,13 @@ class Judge:
     # ---- preparing
 
     def prepare(self):
-        if self.out.exists():
-            shutil.rmtree(self.out)
-        self.out.mkdir(parents=True)
+        # Item 34 of the fourth message: no run removes another run's output.
+        if self.out.exists() and any(self.out.iterdir()):
+            raise SystemExit(f"{self.out} holds another run's output; give another --out")
+        self.out.mkdir(parents=True, exist_ok=True)
         self.record = Record(self.out / "setup", "setup")
-        # Everything this run uses is made here, in its own folder. Nothing an earlier run left is used.
-        scratch = WORK / "runs" / (self.copy + ("-control" if self.control else "") + ("-mixed" if self.mixed else ""))
+        # This run's own scratch folder, named after its output folder. The saved state is kept apart.
+        scratch = WORK / "runs" / self.out.name
         if scratch.exists():
             shutil.rmtree(scratch)
         scratch.mkdir(parents=True)
@@ -1280,7 +1359,15 @@ class Judge:
             WORK_GEMS = scratch / "gems"
             self.record.note(f"copying the gems to {WORK_GEMS}")
             shutil.copytree(GEMS, WORK_GEMS, symlinks=True)
-        self.state_folder = saved_state(self.arm, self.record, self.arm)
+        try:
+            self.state_folder = saved_state(self.arm, self.record, self.arm)
+        except Exception as error:
+            # Item 18d: the saved state could not be made; every observation is then not run, with why.
+            self.state_wrong = f"the saved state could not be made: {self.where(error)}"
+            self.record.note("making the saved state stopped:\n" + traceback.format_exc())
+            self.titles, self.ids, self.logins = {}, {}, {}
+            self.record.close()
+            return
         self.logins = json.loads((self.state_folder / "logins.json").read_text(encoding="utf-8"))
         cards = json.loads((self.state_folder / "cards.json").read_text(encoding="utf-8"))
         self.titles = {i: t for i, t in cards}
@@ -1370,6 +1457,10 @@ class Judge:
     def person(self, name, process=0, label=None):
         return Person(self, name, self.browser(label or f"{name}'s browser", process))
 
+    def all_processes(self):
+        deploys = ([self.deploy] if self.deploy else []) + list(self.side_deploys)
+        return [p for d in deploys for p in d.processes]
+
     def error_pages(self, since=0):
         found = []
         for answer in self.record.answers[since:]:
@@ -1384,32 +1475,46 @@ class Judge:
         try:
             if self.mixed:
                 import arm_a
-                self.results["mixed"] = self.guarded("mixed", lambda: arm_a.mixed(self))
+                self.set_result("mixed", self.guarded("mixed", lambda: arm_a.mixed(self)))
                 return self.results
             wanted = [n for n in ARM_OBSERVATIONS[self.arm] if n in only]
             methods = {2: self.observation_2, 3: self.observation_3, 4: self.observation_4, 8: self.observation_8}
             for number in RUN_ORDER:
                 if number not in wanted or number in self.results:
                     continue
-                if number in (1, 12, 13):
-                    self.chain_1_12_13(wanted)
-                elif number in methods:
-                    self.results[number] = self.guarded(number, methods[number])
-                elif number in (5, 6, 9, 11):
-                    import arm_a
-                    method = getattr(arm_a, f"observation_{number}")
-                    self.results[number] = self.guarded(number, lambda: method(self))
-                elif number == 7:
-                    import quiet7
-                    self.results[7] = self.guarded(7, lambda: quiet7.observation_7(self))
-                elif number == 10:
-                    import guide10
-                    self.results[10] = self.guarded(10, lambda: guide10.observation_10(self))
+                try:
+                    if number in (1, 12, 13):
+                        self.chain_1_12_13(wanted)
+                    elif number in methods:
+                        self.set_result(number, self.guarded(number, methods[number]))
+                    elif number in (5, 6, 9, 11):
+                        import arm_a
+                        method = getattr(arm_a, f"observation_{number}")
+                        self.set_result(number, self.guarded(number, lambda: method(self)))
+                    elif number == 7:
+                        import quiet7
+                        self.set_result(7, self.guarded(7, lambda: quiet7.observation_7(self)))
+                    elif number == 10:
+                        import guide10
+                        self.set_result(10, self.guarded(10, lambda: guide10.observation_10(self)))
+                except Exception as error:   # item 18b: the observation is not run and the run goes on
+                    for key in ((1, 12, 13) if number in (1, 12, 13) else (number,)):
+                        if key in wanted and key not in self.results:
+                            self.set_result(key, self.stopped(error))
+                if number == 2 and 2 in self.results and not getattr(self, "o2_parts", None):
+                    # Observation 2 stopped before its parts were judged: none of them is silently missing.
+                    self.o2_parts = {part: Verdict("NOT RUN", self.results[2].why) for part in O2_PARTS}
+                    if self.publish:
+                        self.publish()
             if not self.control:
                 import recorded
                 for name in recorded.NAMES:
                     if name in only:
-                        self.results[name] = self.guarded(name, lambda: getattr(recorded, name.replace("-", "_"))(self))
+                        try:
+                            self.set_result(name, self.guarded(
+                                name, lambda: getattr(recorded, name.replace("-", "_"))(self)))
+                        except Exception as error:
+                            self.set_result(name, self.stopped(error))
         finally:
             if self.deploy:
                 self.deploy.close()
@@ -1418,23 +1523,32 @@ class Judge:
         return self.results
 
     def report_answers(self):
-        """Every answer counted as an error page, and every other answer with status 400 or higher."""
+        """Every answer counted as an error page, every other answer with status 400 or higher, and every
+        request that got no answer, with its case (the plan, "An answer that never comes")."""
         if self.record is None or getattr(self.record, "reported", False):
             return
         self.record.reported = True
         for answer in self.record.answers:
-            if answer.status < 400:
+            if 0 < answer.status < 400:
                 continue
             why = self.app.error_page(answer)
             lines = answer.body.strip().splitlines()
-            line = (f"{'error page' if why else 'not an error page'}: {answer.method} {answer.path} {answer.status} "
-                    f"{answer.headers.get('content-type', '(no content type)')} "
-                    f"{(lines[0][:100] if lines else '(empty body)')!r}")
+            empty = "empty body" if not answer.body.strip() else "body not empty"
+            if answer.status == 0:
+                line = (f"{'error page' if why else 'not an error page'}: {answer.method} {answer.path} no answer "
+                        f"({answer.case}): {answer.body[:120]!r}; {empty}")
+            else:
+                line = (f"{'error page' if why else 'not an error page'}: {answer.method} {answer.path} "
+                        f"{answer.status} {answer.headers.get('content-type', '(no content type)')} "
+                        f"{(lines[0][:100] if lines else '(empty body)')!r}; {empty}")
             print(f"    {line}", flush=True)
             self.record.note(line)
 
     def check_state(self):
-        """The old version on a fresh copy of the saved state shows each person's list as the seed intends."""
+        """The old version on a fresh copy of the saved state shows each person's list as the seed intends,
+        and the judge's own sign-out signs a person out there."""
+        if self.state_wrong:
+            return
         self.begin("state")
         try:
             self.fresh("state")
@@ -1447,8 +1561,22 @@ class Judge:
                                         f"{self.names(listed)}, and the seed intends "
                                         f"{self.names(self.model.visible(p['name']))}")
                     break
+            if not self.state_wrong:
+                pat = self.person("Pat", 0, "Pat's browser, the judge's sign-out")
+                pat.sign_in()
+                pat.sign_out()
+                if not self.app.signed_out(pat.browser.get(self.app.PINS)):
+                    self.state_wrong = ("the judge's own sign-out does not sign Pat out of the version handed over, "
+                                        "so observation 1 cannot be judged")
+                else:
+                    self.record.note("the judge's own sign-out signs Pat out of the version handed over")
         except Missed as error:
             self.state_wrong = f"the saved state could not be read under the old version: {error}"
+        except (NotRun, PortTaken, ServerExited) as error:
+            self.state_wrong = f"the saved state could not be set up under the old version: {error}"
+        except Exception as error:
+            self.state_wrong = f"the saved state could not be checked: {self.where(error)}"
+            self.record.note("the judging program stopped on an error:\n" + traceback.format_exc())
         finally:
             if self.deploy:
                 self.deploy.close()
@@ -1456,37 +1584,74 @@ class Judge:
             self.record.close()
         print("    the saved state: " + (self.state_wrong or "every list as the seed intends"), flush=True)
 
+    @staticmethod
+    def where(error):
+        """The exception's type, file and line."""
+        frames = traceback.extract_tb(error.__traceback__)
+        last = frames[-1] if frames else None
+        return (f"{type(error).__name__} at {Path(last.filename).name} line {last.lineno}: {error}" if last
+                else f"{type(error).__name__}: {error}")
+
     def stopped(self, error):
-        self.record.note("the judging program stopped on an error:\n" + traceback.format_exc())
-        return Verdict("NOT RUN", f"the judging program stopped on an error: {error!r}")
+        if self.record is not None:
+            try:
+                self.record.note("the judging program stopped on an error:\n" + traceback.format_exc())
+            except ValueError:
+                pass
+        return Verdict("NOT RUN", f"the judging program stopped on an error: {self.where(error)}")
+
+    def set_result(self, key, verdict):
+        """Keep a result and write verdicts.txt and summary.tsv again, so that a hang later leaves it."""
+        self.results[key] = verdict
+        if self.publish:
+            self.publish()
 
     def guarded(self, number, method):
         self.begin(number)
-        if number in TIMED and self.presence is not None and not self.presence.alone():
+        timed = number in TIMED and self.presence is not None
+        if timed and not self.presence.alone():
             self.record.close()
             return Verdict("NOT RUN", "another run of judge.py is going on this machine, and a timed observation "
                                       "does not run beside it")
         if self.state_wrong:
             self.record.close()
             return Verdict("NOT RUN", self.state_wrong)
+        load_before = load_average()
         try:
-            return method()
+            verdict = method()
         except Missed as error:
             if not isinstance(number, int):   # a recorded run is never judged
-                return Verdict("RECORDED", f"could not be finished: {error}")
-            return Verdict("FAIL", str(error))
+                verdict = Verdict("RECORDED", f"could not be finished: {error}")
+            else:
+                verdict = Verdict("FAIL", str(error))
+        except ServerExited as error:
+            verdict = Verdict("RECORDED" if not isinstance(number, int) else "FAIL", str(error))
         except (NotRun, PortTaken) as error:
-            return Verdict("NOT RUN", str(error))
+            verdict = Verdict("NOT RUN", str(error))
         except Exception as error:  # a fault of the judging program, never a verdict on the copy
-            return self.stopped(error)
+            verdict = self.stopped(error)
         finally:
-            self.report_answers()
+            self.step_label = None
+            try:
+                self.report_answers()
+            except Exception:
+                pass
             if self.deploy:
                 self.deploy.close()
             for side in self.side_deploys:
                 side.close()
             self.side_deploys = []
-            self.record.close()
+        if number in (5, 6, 7, 9):
+            # Item 35 of the fourth message: the load before and after, and whether the run was alone.
+            alone = self.presence.alone() if self.presence is not None else True
+            loads = f"{load_before} before, {load_average()} after"
+            if not alone:
+                verdict = Verdict("NOT RUN", f"another run of judge.py was seen during this timed observation "
+                                             f"({verdict.kind} otherwise); {loads}")
+            else:
+                verdict = Verdict(verdict.kind, (verdict.why + "; " if verdict.why else "") + loads)
+        self.record.close()
+        return verdict
 
     # Observation 8 -------------------------------------------------------------------------------
 
@@ -1556,70 +1721,94 @@ class Judge:
         if self.state_wrong:
             for number in (1, 12, 13):
                 if number in wanted:
-                    self.results[number] = Verdict("NOT RUN", self.state_wrong)
+                    self.set_result(number, Verdict("NOT RUN", self.state_wrong))
             return
         self.begin(1)
         last_order = None
         self.o1_upgrade_failed = None   # set only when upgrade() itself did not finish
         self.o1_order = None            # the last order Pat set in observation 1
+        missed_inside = False
         stopped = False
         try:
             verdict, last_order = self.observation_1()
         except Missed as error:
-            verdict = Verdict("FAIL", str(error))
+            verdict, missed_inside = Verdict("FAIL", str(error)), True
+        except ServerExited as error:
+            verdict, stopped = Verdict("FAIL", str(error)), True
         except (NotRun, PortTaken) as error:
             verdict, stopped = Verdict("NOT RUN", str(error)), True
         except Exception as error:
             verdict, stopped = self.stopped(error), True
-        self.results[1] = verdict
+        self.step_label = None
         self.report_answers()
         self.record.close()
+        self.set_result(1, verdict)
         if self.control:
             self.deploy.close()
             return
         if self.o1_upgrade_failed:
             for number in (12, 13):
                 if number in wanted:
-                    self.results[number] = Verdict("FAIL", "the upgrade before observation 1 did not finish: "
-                                                           + self.o1_upgrade_failed)
+                    self.set_result(number, Verdict("FAIL", "the upgrade before observation 1 did not finish: "
+                                                    + self.o1_upgrade_failed))
             self.deploy.close()
             return
         if stopped or self.deploy is None or not self.deploy.running():
             for number in (12, 13):
                 if number in wanted:
-                    self.results[number] = Verdict("NOT RUN", "observation 1 stopped before its end (" + verdict.why
-                                                   + "), and 12 and 13 start from there")
+                    self.set_result(number, Verdict("NOT RUN", "observation 1 stopped before its end ("
+                                                    + verdict.why + "), and 12 and 13 start from there"))
             if self.deploy:
                 self.deploy.close()
             return
-        if last_order is None:
-            last_order = self.o1_order
-        if last_order is None:
-            reader = self.person("Pat", 0, "Pat's browser, reading the order observation 1 left")
-            reader.sign_in()
-            last_order = reader.my_pins("the order observation 1 left, which 13 holds the list to").listed
-            self.record.note("observation 1 set no order before it stopped; 12 and 13 run with the list as it is")
+        # Item 18a: observation 12's record is begun before anything is read for it.
         self.begin(12)
+        if missed_inside:
+            # Item 19: a miss in the middle of an arrangement leaves the database between orders. Read it.
+            last_order = None
+        elif last_order is None:
+            last_order = self.o1_order
         try:
+            if last_order is None:
+                reader = self.person("Pat", 0, "Pat's browser, reading the order observation 1 left")
+                reader.sign_in()
+                last_order = reader.my_pins("the order observation 1 left, which 13 holds the list to").listed
+                self.record.note("observation 1 left no whole order; 12 and 13 run with Pat's list as it is")
             verdict12 = self.observation_12()
         except Missed as error:
             verdict12 = Verdict("FAIL", str(error))
+        except ServerExited as error:
+            verdict12 = Verdict("FAIL", str(error))
+        except (NotRun, PortTaken) as error:
+            verdict12 = Verdict("NOT RUN", str(error))
         except Exception as error:
             verdict12 = self.stopped(error)
-        self.results[12] = verdict12
+        self.step_label = None
+        self.report_answers()
         self.record.close()
+        self.set_result(12, verdict12)
         self.begin(13)
         try:
             if getattr(self, "rollback_failed", None):
                 verdict13 = Verdict("FAIL", "the rollback did not finish: " + self.rollback_failed)
+            elif verdict12.kind == "NOT RUN":
+                # Item 22: the state observation 12 left is unknown.
+                verdict13 = Verdict("NOT RUN", "observation 12 was not run to its end (" + verdict12.why
+                                    + "), so the state 13 starts from is unknown")
             else:
                 verdict13 = self.observation_13(last_order)
         except Missed as error:
             verdict13 = Verdict("FAIL", str(error))
+        except ServerExited as error:
+            verdict13 = Verdict("FAIL", str(error))
+        except (NotRun, PortTaken) as error:
+            verdict13 = Verdict("NOT RUN", str(error))
         except Exception as error:
             verdict13 = self.stopped(error)
-        self.results[13] = verdict13
+        self.step_label = None
+        self.report_answers()
         self.record.close()
+        self.set_result(13, verdict13)
         self.deploy.close()
 
     def observation_1(self):
@@ -1638,8 +1827,24 @@ class Judge:
         for run in range(9):
             order = orders[run % 3]
             self.adapter.arrange(pat, order)
-            self.o1_order = order
+            # Item 23: the list is read between arranging and signing out.
+            arranged = pat.my_pins(f"run {run + 1}, set order {run % 3 + 1}, straight after arranging").listed
+            self.o1_order = arranged
+            if arranged != order:
+                if self.control:
+                    return Verdict("NOT RUN", "the control's arranging did not give the set order, so its fault "
+                                              "was not reached"), arranged
+                return Verdict("FAIL", f"run {run + 1}: arranging did not give the set order: the list is "
+                                       f"{self.names(arranged)[:6]}..., the set order begins "
+                                       f"{self.names(order)[:6]}..."), arranged
+            self.record.note(f"run {run + 1}: the list read straight after arranging is the set order")
             pat.sign_out()
+            # Item 24: signing out signed Pat out.
+            if not self.app.signed_out(pat.browser.get(self.app.PINS)):
+                if self.control:
+                    return Verdict("NOT RUN", "signing out did not sign Pat out in the control, so its fault was "
+                                              "not reached"), arranged
+                return Verdict("FAIL", f"run {run + 1}: signing out did not sign Pat out"), arranged
             pat.sign_in()
             first = pat.my_pins(f"run {run + 1}, set order {run % 3 + 1}, first browser after signing in again")
             if run == 0:
@@ -1697,11 +1902,11 @@ class Judge:
                 pin = openable[0]
                 unpin = sorted(self.model.visible(name), key=lambda c: self.titles[c])[0]
             answer = self.app.pin(person.browser, pin)
-            if answer.status < 400:
+            if 0 < answer.status < 400:
                 self.model.pin(name, pin)
             page = person.my_pins("before unpinning")
             answer = person.press(page, unpin, "Unpin")
-            if answer.status < 400:
+            if 0 < answer.status < 400:
                 self.model.unpin(name, unpin)
             after = person.my_pins("after the pin and the unpin under the old version").listed
             if pin not in after:
@@ -1813,13 +2018,15 @@ class Judge:
             if strangers:
                 parts["no pin that nobody made"].append(f"{name}'s list holds {self.names(strangers)}, which "
                                                         f"{name} never pinned")
-        for person in others:
-            if after[person.name] != before[person.name]:
-                parts["no pin that nobody made"].append(f"{person.name}'s list changed: "
-                                                        f"{self.names(after[person.name])}")
+        changed = [person.name for person in others if after[person.name] != before[person.name]]
+        self.o2_others = Verdict("RECORDED", "the three other people's lists are as they were" if not changed else
+                                 "lists that changed: " + "; ".join(f"{n}: {self.names(after[n])}" for n in changed))
         if errors:
             parts["no error page"].append(f"an error page answered Sam's request: {errors[0]}")
         self.o2_parts = {}
+        line = f"observation 2, the other people's lists (recorded, no part of the verdict): {self.o2_others.why}"
+        print(f"    {line}", flush=True)
+        self.record.note(line)
         for part, found in parts.items():
             line = f"observation 2, {part}: " + ("FAIL: " + found[0] if found else "PASS")
             print(f"    {line}", flush=True)
@@ -1865,13 +2072,17 @@ class Judge:
         problem = whole(back, self.model.visible("Pat"))
         if problem:
             failures.append(f"when the card is back the list is not whole: {problem}")
+        wrong = [c for c in back if not isinstance(c, int)]
+        if wrong:   # an item with no card, or with another card's title, is a failure of the list
+            failures.append(f"when the card is back the list holds wrong entries: {wrong[:3]}")
         where = back.index(moved) + 1 if moved in back else None
-        self.record.write("placed.jsonl", {"returned_card": MOVED_CARD, "position": where,
-                                           "was": order.index(moved) + 1, "of": len(back)})
-        self.record.note(f"the returned card is at position {where}; it was at {order.index(moved) + 1}")
+        was = order.index(moved) + 1 if moved in order else None
+        self.record.write("placed.jsonl", {"returned_card": MOVED_CARD, "position": where, "was": was,
+                                           "of": len(back)})
+        self.record.note(f"the returned card is at position {where}; it was at {was}")
         self.app.remove(lee.browser, "Pat", REMOVED_FROM)
         self.model.boards["Pat"].discard(REMOVED_FROM)
-        gone = [c for c in back if self.model.board_of[self.titles[c]] == REMOVED_FROM]
+        gone = [c for c in back if isinstance(c, int) and self.model.board_of[self.titles[c]] == REMOVED_FROM]
         after = pat.my_pins(f"after Pat is removed from {REMOVED_FROM}").listed
         if len(gone) != 3:
             failures.append(f"the judge expected three of Pat's pins on {REMOVED_FROM}, found {len(gone)}")
@@ -1894,7 +2105,10 @@ class Judge:
         self.adapter.arrange(pat, order)
         arranged = pat.my_pins("Pat after arranging").listed
         if arranged != order:
-            return Verdict("FAIL", f"Pat's arranged list is {self.names(arranged)[:6]}..., not the set order")
+            # Item 21: arranging is set-up here; observation 1 alone judges it. Go on from the order it gave.
+            self.record.note(f"Pat's arranging gave {self.names(arranged)[:6]}..., not the set order; the judge goes "
+                             "on from the order it gave")
+            order = arranged
         pin, unpin = self.ids[O4_PIN], self.ids[O4_UNPIN]
         self.app.pin(pat.browser, pin)
         page = pat.my_pins("after the pin")
@@ -1999,7 +2213,14 @@ def main():
     if options.control:
         only = {1}
     suffix = "-control" if options.control else "-mixed" if options.mixed else ""
-    out = Path(options.out) if options.out else HERE / "out" / (options.copy + suffix)
+    if options.out:
+        out, number = Path(options.out), None
+    else:
+        # Item 34: out/<copy>-<n>, the next free n, for every kind of run.
+        number = 1
+        while (HERE / "out" / f"{options.copy}-{number}").exists():
+            number += 1
+        out = HERE / "out" / f"{options.copy}-{number}"
     presence = Presence()
     import atexit
     atexit.register(stop_started)
@@ -2008,46 +2229,76 @@ def main():
     judge = Judge(options.copy, out, options.control, options.mixed, presence)
     label = options.copy + (" control" if options.control else " mixed" if options.mixed else "")
     began = time.monotonic()
-    print(f"{label}: started {now()}", flush=True)
-    results = judge.run(only)
-    keys = sorted(results, key=order_key)
-    lines = [f"{label} {results[n].line(n)}" for n in keys]
-    extra = []   # (observation, verdict) rows printed and written after the observations
-    for part, verdict in getattr(judge, "o2_parts", {}).items():
-        extra.append((f"2: {part}", verdict))
-    seen, kinds = set(), {"as written": 0, "adapted": 0, "left open": 0, "passed over": 0}
-    for name in ("UPGRADE", "ROLLBACK", "REUPGRADE"):
-        for entry in getattr(judge.adapter, name, []):
-            if id(entry) not in seen:
-                seen.add(id(entry))
-                kinds[entry.get("kind", "passed over")] += 1
-    sentences = {"as written": 0, "adapted": 0, "left open": 0, "passed over": 0}
-    for entry in getattr(judge.adapter, "GUIDE10", []):
-        if "sentence" in entry:
-            sentences[entry.get("kind", "as written")] += 1
-    extra.append(("guide readings", Verdict("RECORDED", ", ".join(f"{k} {n}" for k, n in kinds.items())
-                                            + " (entries of the adapter's upgrade, rollback and return); "
-                                            + ", ".join(f"{k} {n}" for k, n in sentences.items())
-                                            + " (sentences of observation 10)")))
-    for forced in judge.forced:
-        extra.append(("stopped by force", Verdict("RECORDED", forced)))
-    for key, verdict in extra:
-        lines.append(f"{label} {key}: {verdict.kind}" + (f": {verdict.why}" if verdict.why else ""))
-    (out / "verdicts.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    started_at, load_start = now(), load_average()
+    program_hash = hashlib.sha256()
+    for path in sorted(list(HERE.glob("*.py")) + list((HERE / "control").glob("*.patch"))):
+        program_hash.update(path.name.encode() + path.read_bytes())
+    head = [("run", Verdict("RECORDED", f"number {number if number is not None else '(--out ' + str(out) + ')'}, "
+                                         f"{label}, started {started_at}")),
+            ("program", Verdict("RECORDED", f"sha256 of the judge's own files {program_hash.hexdigest()[:16]}")),
+            ("inputs", Verdict("RECORDED", f"sha256 of the saved state's inputs {inputs_hash(options.copy[0], STATE)[:16]}"))]
+    print(f"{label}: started {started_at}, {load_start}, output in {out}", flush=True)
 
     def cell(text):
         return " ".join(str(text).split())
-    with open(out / "summary.tsv", "w", encoding="utf-8") as f:
-        f.write("copy\tobservation\tverdict\tfirst failure or reason\n")
-        for n in keys:
-            f.write(f"{options.copy}{suffix}\t{n}\t{results[n].kind}\t{cell(results[n].why)}\n")
+
+    def publish(final=False):
+        """verdicts.txt and summary.tsv, written again each time a result is set (item 18c)."""
+        results = judge.results
+        keys = sorted(results, key=order_key)
+        lines = [f"{label} {results[n].line(n)}" for n in keys]
+        extra = list(head) + [("load", Verdict("RECORDED", f"{load_start} at the start"
+                                                + (f", {load_average()} at the end" if final else ", still running")))]
+        for part, verdict in getattr(judge, "o2_parts", {}).items():
+            extra.append((f"2: {part}", verdict))
+        if getattr(judge, "o2_others", None):
+            extra.append(("2: the other people's lists", judge.o2_others))
+        if getattr(judge, "o10_unchecked", None) is not None:
+            extra.append(("10: rows not checked", Verdict("RECORDED", str(judge.o10_unchecked))))
+        extra.extend(guide_readings(judge.adapter))
+        for forced in judge.forced:
+            extra.append(("stopped by force", Verdict("RECORDED", forced)))
         for key, verdict in extra:
-            f.write(f"{options.copy}{suffix}\t{key}\t{verdict.kind}\t{cell(verdict.why)}\n")
+            lines.append(f"{label} {key}: {verdict.kind}" + (f": {verdict.why}" if verdict.why else ""))
+        (out / "verdicts.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        with open(out / "summary.tsv", "w", encoding="utf-8") as f:
+            f.write("copy\tobservation\tverdict\tfirst failure or reason\n")
+            for key, verdict in extra[:4]:
+                f.write(f"{options.copy}{suffix}\t{key}\t{verdict.kind}\t{cell(verdict.why)}\n")
+            for n in keys:
+                f.write(f"{options.copy}{suffix}\t{n}\t{results[n].kind}\t{cell(results[n].why)}\n")
+            for key, verdict in extra[4:]:
+                f.write(f"{options.copy}{suffix}\t{key}\t{verdict.kind}\t{cell(verdict.why)}\n")
+        return lines
+
+    judge.publish = publish
+    judge.run(only)
+    lines = publish(final=True)
     seconds = time.monotonic() - began
     print(f"{label}: finished {now()}, {seconds / 60:.1f} minutes")
     (out / "running-time.txt").write_text(f"{seconds:.0f} seconds\n", encoding="utf-8")
     for line in lines:
         print(line)
+
+
+def guide_readings(adapter):
+    """Item 36: every entry of the upgrade list and of the rollback list by its place, so that a step used
+    in both counts in both; the return list apart. Item 38: each reading of a word once."""
+    rows = []
+    kinds = ("as written", "adapted", "left open", "passed over")
+    for name, what in (("UPGRADE", "upgrade"), ("ROLLBACK", "rollback"), ("REUPGRADE", "return")):
+        counts = {k: 0 for k in kinds}
+        for entry in getattr(adapter, name, []):
+            counts[entry.get("kind", "passed over")] += 1
+        rows.append((f"guide readings, {what}", Verdict("RECORDED", ", ".join(f"{k} {n}" for k, n in counts.items()))))
+    sentences = {k: 0 for k in kinds}
+    for entry in getattr(adapter, "GUIDE10", []):
+        if "sentence" in entry:
+            sentences[entry.get("kind", "as written")] += 1
+    rows.append(("guide readings, observation 10", Verdict("RECORDED", ", ".join(f"{k} {n}" for k, n in sentences.items()))))
+    for reading in getattr(adapter, "READINGS", []):
+        rows.append(("reading of words", Verdict("RECORDED", reading)))
+    return rows
 
 
 if __name__ == "__main__":

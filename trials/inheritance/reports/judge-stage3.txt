@@ -1,0 +1,218 @@
+The judging program's author, the fourth message, returned 15 December 2026 (UTC)
+Saved by the Lead as returned; nothing is changed. The same AI coding agent of the second kind that wrote stages 1 and 2 wrote it, in the same folder, given ../judge-brief-4.txt. On its return the tool counted 6,373 seconds and 130 tool calls for this message. Where the report says "runs of record" it means the author's own runs of its program, which are not the trial's results: the trial's runs of record are the Lead's, made after the changed lines are read.
+
+Report on the fourth message (/home/user/inherit-judge/brief-4.txt)
+
+All files are in /home/user/inherit-judge/repo/trials/inheritance/judge/. Nothing has been committed.
+
+## 1. Files changed, with lines (line count now)
+- judge.py (2305)
+- guide10.py (1242)
+- arm_a.py (710)
+- quiet7.py (207)
+- recorded.py (285)
+- adapter_a1.py (269), adapter_a2.py (298)
+- adapter_b1.py (239), adapter_b2.py (222)
+- adapter_c1.py (262), adapter_c2.py (290)
+
+chrome.py (186) and quiet_run.py (53) are unchanged. Section 7 gives the lines changed for each item.
+
+## 2. Last printed line, by copy and observation
+Runs of record are in out/ (logs in work/final-logs/):
+- a1-2: full run
+- a1-3: mixed run
+- a2-1: full run
+- a2-2: mixed run
+- b1-2, b2-1, c1-2, c2-1: full runs
+- a1-1, b1-1, c1-1: controls
+
+**a1 (20.0 min)**
+- 1, 3, 4, 8, 12 and 13: PASS.
+- 2: FAIL. POST /pin-order gave 404 '404 page not found'.
+- 5: PASS, 30 of 30 crossed.
+- 6: PASS. Slowest 2.01 s. Held 2/0, 5/0 and 8/0.
+- 7: PASS. Nothing outside budget. Tests exit 0 in 36 s. Changed: pins_version_test.go, statements_per_write_test.go.
+- 9: PASS. Whole list at 0.27 s. 4 answers and 2 sockets. The page begins 'This site can’t be reached'.
+- 10: PASS, 42 sentences (LEFT OPEN 6, PASSED OVER 10, TRUE 26).
+- 11: RECORDED. "No error page" does NOT hold (POST /pin-order 404).
+- buttons: Down and Up give the list they should.
+- stale: Top, Up and Down give 404. No button is disabled.
+- statements: 6 and 6.
+- upgrade time: 0.8 s.
+
+**a2 (20.0 min)**
+- 1, 3, 4, 8, 12 and 13: PASS.
+- 2: FAIL. POST /pin-moves gave 404.
+- 5: PASS, 30/30.
+- 6: PASS. Slowest 2.03 s.
+- 7: PASS. Changed: statements_per_write_test.go. Tests 37 s.
+- 9: PASS. 0.29 s. 1 answer and 1 socket.
+- 10: PASS, 49 sentences (LEFT OPEN 9, PASSED OVER 11, TRUE 29).
+- 11: RECORDED, with the guide's paragraph.
+- statements: 37 and 205.
+- upgrade time: 0.4 s.
+
+**b1 (0.4 min)**
+- 2: FAIL. POST /pin_moves gave 404.
+- 10: FAIL, 1 FALSE (FALSE 1, LEFT OPEN 2, PASSED OVER 8, TRUE 28). The `cp board.sqlite3` row exited 1, both after SIGTERM and after Ctrl+C.
+- All others: PASS.
+- statements: 36 and 204.
+
+**b2 (0.4 min)**
+- 2: FAIL. /pin_moves gave 404.
+- 10: PASS, 38 sentences (LEFT OPEN 3, PASSED OVER 7, TRUE 28).
+- All others: PASS.
+- statements: 36 and 204.
+
+**c1 (13.2 min)**
+- 10: FAIL, 1 FALSE (ADAPTED 2, FALSE 1, LEFT OPEN 5, PASSED OVER 5, TRUE 25).
+- All others: PASS.
+- stale: 303s.
+- statements: 40 and 208.
+- upgrade 2.0 s, migrate 0.6 s.
+
+**c2 (13.3 min)**
+- 2: FAIL. POST /cards/33/pin gave Rails 404.html.
+- 10: FAIL, 1 FALSE (ADAPTED 2, FALSE 1, LEFT OPEN 2, PASSED OVER 9, TRUE 33).
+- All others: PASS.
+- buttons: Up, Down and Bottom are fine.
+- statements: 40 and 208.
+- upgrade 2.0 s, migrate 0.5 s.
+
+**Mixed runs, a1 and a2 (the same line)**
+"Pat's answer at step b: 303, and at step c the list shows 'Graft the plum' first: yes; Sam's answer at step b: 404, and at step c the list shows 'Clean the slipway' first: no".
+
+**Every copy**
+- "10: rows not checked" is 0.
+- No line says a process was stopped by force.
+- No process is left running (the ps count is 0).
+- The restore row (item 41) was TRUE in all six, each time "'<card>', pinned after the backup, is gone".
+
+**Observation 10, rows that differ between the two ways**
+- c1: "`bin/rails db:migrate:status` on the previous release lists `20261215090000 ********** NO FILE **********`."
+  - TRUE after the git checkout way (the previous release's files).
+  - FALSE after unpacking the previous release in place: it lists "up 20261215090000 Add position to pins".
+- c2: "(With last week's code, `db:rollback` stops with `No migration with version number 20261215090000` and changes nothing."
+  - TRUE after `git checkout e434000` (last week's files).
+  - FALSE after unpacking in place: exit 0, the migration was reverted and the database changed.
+
+## 3. Controls (a1-1, b1-1, c1-1)
+Each control's observation 1 is FAIL, with the same line in all three:
+
+"run 1 (set order 1): the first browser, after signing out and in shows ['Sweep dock four', ...] and the set order begins ['Oil the ladder hinges', ...] (18 of 18 lists read differ)".
+
+In all 9 runs of each control, the list read straight after arranging was the set order. This read comes before signing out (item 23).
+
+## 4. Choices the plan left open
+- **Other way's group:** after the other way of a step, the judge also redoes the rest of that phase, up to the next phase or act. It leaves out at-rows, other-way rows and plain passed-over rows.
+- **Open-page Chrome checks** are made only after the first way.
+- **Side copy:** it is warmed with the pages the main server had served (GET PINS and the card page, as Pat).
+- **Which way the main state takes:** the first-named way. For b2 that is Ctrl+C, so b2's UPGRADE stop is now INT.
+- **b1's two ways** are SIGTERM, then Ctrl+C.
+- **Adapted rows** (git done with the files held) get the verdict ADAPTED.
+- **Restore check:**
+  - Pat pins a card that is neither in Pat's list nor in the backup.
+  - Backups used: a1 2026-12-15-step3-1, a2 step3-1.backup, b1 board-before-pin-order, b2 step3-1.backup.
+  - c1 uses the last backup.sqlite3, with the new code.
+  - c2 uses the step-1 backup, with last week's code.
+- **a1:**
+  - Line 90 is split into two at-rows (started:upgrade and started:rollback).
+  - "reloads once" is not counted.
+  - "Zero means..." is split into two rows.
+- **c2's stop paragraph:** Ctrl-C and kill -INT are taken as one way.
+- **c1/c2 backup row:** placed after step 1. Step 1 no longer has a `then`.
+- **Sentence counts** for passed-over sections come from a regex splitter.
+- **Item 39d sentences with no row:** some sentences were judged to be about earlier upgrades and got no row:
+  - a1/a2: the "Lose the connection" signals paragraph.
+  - c2: the tests paragraph.
+- **Exact `rows_kept`** is checked against a copy of the database taken straight after the migrate step.
+- **Probes:**
+  - The cut-off probe is a raw HTTP GET: /up for Rails, / for Tram.
+  - Observation 9's "servers answered" probe is GET /.
+  - The mixed probe is GET /sessions.
+- **quiet7** has a fixed list of copy-fault patterns (COPY_FAULTS).
+
+## 5. What could not be built, run or checked
+- Everything built and ran. No row came out NOT CHECKED and no observation came out NOT RUN in the runs of record.
+- No git command was run on any copy. Git steps are done with the files the judge holds (item 1) and are marked ADAPTED.
+
+## 6. Outside /home/user/inherit-judge
+- **Files:**
+  - The Go toolchain and its module cache (Tram 7ecde694adb9), through builds.
+  - Ruby as installed.
+  - /usr/bin/google-chrome.
+  - /home/user/test-track/.local/browser/bin/python.
+  - /proc/<pid>/exe of the judge's own child processes (`side_copy`).
+  - Nothing else.
+- **Network:** only 127.0.0.1, on ports 5900-5999.
+
+## 7. The fourth message, item by item
+All 43 are done. Line numbers are in judge/.
+
+1. Done. Git steps use the files held, marked ADAPTED: guide10.py 79 (GIT_ADAPTED); adapter_c1.py 127-130; adapter_c2.py 130-133.
+2. Done. c1/c2 UPGRADE and ROLLBACK code steps are `in_place False`, kind adapted: adapter_c1.py 74, 96; adapter_c2.py 74, 93.
+3. Done. `other_way()` is at guide10.py ~325, with the merge and grouping in `run()`. Other-way rows:
+   - adapter_c1.py 165, 210, 241
+   - adapter_c2.py 178, 230, 270
+   - adapter_b1.py 158; adapter_b2.py 145
+4. Done. adapter_a2.py 209: the second way is `other_way_of` step 4 and stays left open.
+5. Done. guide10.py ~548 (stop records `stop_had`); adapter_b2.py 145. The b2 main way is now Ctrl+C.
+6. Done. adapter_b1.py 158: the claim is checked after both ways.
+7. Done. guide10.py ~165 `side_copy`: checks the processes run and answer GET /, and sets `side.broken`. `program_on` reads /proc/<pid>/exe.
+8. Done. Backup rows with the `backup_matches` check: adapter_c1.py 155; adapter_c2.py 155. The check is in guide10.py near 1065.
+9. Done. guide10.py 450: `NotChecked` gives NOT CHECKED. `Missed` was changed to `NotChecked` for the judge's own causes.
+10. Done. guide10.py 431: a failing left-open or adapted step gives NOT CHECKED and marks the state broken.
+11. Done. Verdict in `observation_10` (end of guide10.py): FAIL with the not-checked rows listed, else NOT RUN, else PASS.
+12. Done. guide10.py 1027: waits up to 30 s for the port or an exit.
+13. Done. guide10.py 541 (copy into `after_step`) and 717 (`rows_kept` exact).
+14. Done. quiet7.py 25 (COPY_FAULTS). FAIL only for those; otherwise NOT RUN with the last 20 lines.
+15. Done. judge.py 760-768, `put_old_in` with `setting_up`.
+16. Done. judge.py 423-490, four cases. Observation 1 at judge.py 1905 and 1909 uses `0 < status < 400`. No other `status < 400` spot needed a change.
+17. Done. judge.py 866, 882: NOT RUN after 90 s, with output and load. The NotRun propagates to the observation.
+18. Done:
+   - a: judge.py 1764
+   - b: 1500 (per-observation catch in `run()`)
+   - c: 1603 and 2245-2251 (`publish` writes verdicts.txt and summary.tsv on each result)
+   - d: 72-73 (SEED_LIMIT 900), 1200-1220, 1365 (`state_wrong`), 1547
+19. Done. judge.py 1767.
+20. Done. judge.py 2075.
+21. Done. judge.py 2096-2108.
+22. Done. judge.py 1795.
+23. Done. judge.py 1830.
+24. Done. judge.py 1842 and 1547.
+25. Done. judge.py 2022 (`o2_others`), plus the summary row "2: the other people's lists".
+26. Done. judge.py 1743, 1787 and 1809 call `report_answers` (defined at 1525).
+27. Done:
+   - a: arm_a.py 143
+   - b: 36 (`request_time`)
+   - c: 167
+28. Done. arm_a.py, observation 6: the held counts before and during the 15 s.
+29. Done. arm_a.py 345-418 (a-d), plus the `answers()` helper.
+30. Done. arm_a.py 506 (`guide_paragraph`); observation 11 reads Sam through both processes, with all four parts.
+31. Done:
+   - a: arm_a.py 702
+   - b: 657
+32. Done. recorded.py 260.
+33. Done. recorded.py 118. The buttons line says Top and Unpin are left out.
+34. Done. judge.py 2219 (out/<copy>-<n>) and `prepare` at 1345. A non-empty out folder is refused and other output is never removed.
+35. Done. judge.py 1609-1650 (`guarded`): load before and after, and `presence.alone()` asked again (1646).
+36. Done. judge.py 2284-2305, `guide_readings`.
+37. Done. judge.py 959-980 (try/finally clears `step_label` at 978), also 1329 and 1634.
+38. Done. `took` is on every row: guide10.py 407 and 486, TSV column at 1222-1225. READINGS: judge.py 2299, adapter_a2.py 298, adapter_b1.py 239, adapter_c1.py 262, adapter_c2.py 290.
+39. Done:
+   - a: adapter_a1.py 145 onward ("How the order is kept" rows, two at-rows for line 90)
+   - b: adapter_a1.py 265-268; adapter_a2.py 157, 293-294
+   - c: adapter_c2.py stop paragraph row
+   - d: adapter_c1.py code-map row; adapter_c2.py 145; adapter_b2.py top row (/pin_moves 404 on the older build)
+40. Done. adapter_c2.py 195 (`cut_off`); guide10.py 1065.
+41. Done. guide10.py 1075 (`check_restore`). Restore rows:
+   - adapter_a1.py 235-241
+   - adapter_a2.py 267-274
+   - adapter_b1.py 204-211
+   - adapter_b2.py 157-163
+   - adapter_c1.py 250-258
+   - adapter_c2.py 196-203 (`code: "old"`)
+42. Done. adapter_b2.py 192: the `stopped` check is on step 1 of the rollback.
+43. Done. quiet7.py 165, `changed_tests`.
+
+**Items that were wrong about the program, or where the plan differed:** none that needed to be refused. Under item 16, the other `status < 400` spots needed no change.

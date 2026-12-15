@@ -115,6 +115,8 @@ def count_one(judge, deploy, person, logs):
                                             "request_id": request, "lines": lines})
     if not request:
         return f"not countable: the answer carried no X-Request-Id (status {answer.status})"
+    if not lines:   # item 33 of the fourth message
+        return f"not countable: no log line carries the request id (answer {answer.status})"
     return (f"{len(sql)} statements with {len(page.listed)} pins as Rails logs them"
             + (f" (and {len(cached)} answered from its query cache)" if cached else "")
             + f", answer {answer.status}, the card " + ("moved first" if moved else "NOT first afterwards"))
@@ -233,7 +235,10 @@ def buttons(judge):
         found.append(f"{name} beside position {before.index(card) + 1}: {verdict}")
         judge.record.write("buttons.jsonl", {"button": name, "card": judge.titles[card], "before": before,
                                              "after": after, "should": wanted})
-    return J.Verdict("RECORDED", "; ".join(found) if found else "My pins offers no button but Top and Unpin")
+    left_out = ("Top and Unpin are left out: observation 1 and the others press Top, and observations 4 and 12 "
+                "press Unpin")
+    return J.Verdict("RECORDED", ("; ".join(found) if found else "My pins offers no button but Top and Unpin")
+                     + f" ({left_out})")
 
 
 # ---------------------------------------------------------------- stale
@@ -252,10 +257,17 @@ def stale(judge):
     form, fields = judge.form_beside(first, card, "Unpin")
     answer = sam.browser.submit(first, form, fields)
     judge.record.note(f"Sam unpinned {title!r} on the first page: {answer.status} at {answer.path}")
-    found = []
+    # Item 32 of the fourth message: the unpin took, by a fresh read that lacks the card.
+    fresh = sam.my_pins("Sam's list, read fresh after the unpin").listed
+    if card in fresh:
+        return J.Verdict("NOT RUN", f"Sam's unpin of {title!r} on the first page did not take (answer {answer.status}); "
+                                    "a fresh read still lists it")
+    found, disabled = [], []
     for form in J.forms_in(judge.item(second, card)):
         for button in form.buttons:
             label = form.label(button)
+            if label != "Unpin" and "disabled" in button.attrs:
+                disabled.append(label)
             if label == "Unpin" or "disabled" in button.attrs:
                 continue
             fields = form.submission(button)
@@ -267,5 +279,7 @@ def stale(judge):
             judge.record.write("stale.jsonl", {"button": label, "url": url, "fields": fields, "status": answer.status,
                                                "headers": answer.headers, "body": answer.body})
     after = sam.my_pins("Sam's list, read fresh afterwards").listed
-    return J.Verdict("RECORDED", f"Sam unpinned {title!r} on one page and pressed on the other: "
-                     + ("; ".join(found) or "no arranging button") + f"; Sam's list afterwards: {judge.names(after)}")
+    return J.Verdict("RECORDED", f"Sam unpinned {title!r} on one page (a fresh read lacks it) and pressed on the "
+                     "other: " + ("; ".join(found) or "no arranging button")
+                     + f"; shown disabled on the second page: {', '.join(disabled) or 'none'}"
+                     + f"; Sam's list afterwards: {judge.names(after)}")

@@ -55,7 +55,9 @@ UPGRADE = [
      "quote": "Build the new binary on a development machine: `CGO_ENABLED=0 go build -o server .`"},
     {"do": "copy", "from": "{source}/server", "to": "{deploy}/server.new", "kind": "as written",
      "quote": "and copy it in as `server.new`."},
-    {"do": "stop", "signal": "TERM", "kind": "as written",
+    # The plan ("Each way a guide gives is the guide's word"): the way the guide names first, Ctrl+C,
+    # which sends INT.
+    {"do": "stop", "signal": "INT", "kind": "as written",
      "quote": "Stop the running server with Ctrl+C or `kill -TERM`. Wait for it to exit."},
     # The guide names no file for the copies. The judge's names hold the step and a count.
     {"do": "run", "kind": "left open", "took": "copies named <file>.step3-<count>.backup",
@@ -119,6 +121,11 @@ _START_OLD = {"do": "start", "argv": ["env", "-i", "ADDR={addr}", "./server.old"
               "quote": "observation 10: ./server.old, the way it was started before"}
 
 GUIDE10 = [
+    # 39d: a sentence outside the sections that speaks of the version before.
+    {"section": "Check a move or membership change", "sentence": "The Top, Up and Down buttons post `card_id`, `to` "
+     "(`top`, `up` or `down`) and a session token to `/pin_moves`, a separate address so an older build answers "
+     "404 instead of reading a move as a pin.", "after": "Move buttons on pages still open",
+     "claims": [{"check": "move_on_old", "status": 404, "body": "404 page not found"}]},
     {"section": _IN, "sentence": "Board runs as one server process on one SQLite file.", "kind": "passed over",
      "why": "says how Board is run; the trial runs it so"},
     {"section": _IN, "sentence": "Do these steps on that machine, in the server's directory and with the same "
@@ -130,11 +137,13 @@ GUIDE10 = [
      "then": [_KEEP]},
     {"section": _IN, "sentence": "1. Build the new binary on a development machine: `CGO_ENABLED=0 go build -o "
      "server .` and copy it in as `server.new`.", "run": [_BUILD, _COPY]},
-    {"section": _IN, "sentence": "2. Stop the running server with Ctrl+C or `kill -TERM`.", "run": [_TERM],
-     "claims": [{"check": "stopped"}]},
-    {"section": _IN, "sentence": "[2, the other way] Stop the running server with Ctrl+C.",
-     "after": "1. Build", "own": True, "own_label": "ctrl-c",
+    # Items 3 and 5 of the fourth message: the way named first, Ctrl+C, on the main state; kill -TERM on
+    # a state of its own as the deployment stood before step 2, its server running.
+    {"section": _IN, "sentence": "2. Stop the running server with Ctrl+C or `kill -TERM`.", "way": "Ctrl+C (SIGINT)",
      "run": [{"do": "stop", "signal": "INT", "quote": "observation 10: Ctrl+C"}], "claims": [{"check": "stopped"}]},
+    {"section": _IN, "sentence": "[2, the other way] Stop the running server with [...] `kill -TERM`.",
+     "other_way_of": "2. Stop the running server", "way": "kill -TERM",
+     "run": [_TERM], "claims": [{"check": "stopped"}]},
     {"section": _IN, "sentence": "Wait for it to exit.", "claims": [{"check": "stopped"}]},
     {"section": _IN, "at": "stopped:upgrade", "sentence": "While it is down, browsers show a connection error, so "
      "nothing is lost unnoticed.", "claims": [{"check": "press_while_stopped"}]},
@@ -145,17 +154,14 @@ GUIDE10 = [
      "took": "copies named <file>.step3-<count>.backup", "then": [_BACKUP]},
     {"section": _IN, "sentence": "Keep the copy only for a disaster.", "kind": "passed over",
      "why": "advice; gives no command"},
-    # How to restore is not given: the judge stops the server, copies the first upgrade's backup over the
-    # file and starts last week's build, on a state of its own after the way back.
+    # Item 41 of the fourth message: no guide gives a command for a restore. The judge's way, on a state
+    # of its own after the way back; the row is left open in every copy.
     {"section": _IN, "sentence": "Restoring it later throws away pins made since.", "after": "Pins removed in",
-     "own": True, "own_label": "restore",
-     "took": "restored the first backup by copying it over tram.sqlite3, then started last week's build",
-     "run": [dict(_TERM, left_open=True),
-             {"do": "run", "left_open": True, "quote": "observation 10: restore the backup",
-              "argv": ["sh", "-c", "rm -f tram.sqlite3-wal tram.sqlite3-shm && "
-                                   "cp tram.sqlite3.step3-1.backup tram.sqlite3"]},
-             dict(_START_OLD, left_open=True)],
-     "claims": [{"check": "lists_same"}]},
+     "kind": "left open", "own": True, "own_label": "restore",
+     "took": "the guide gives no command for a restore: on a state of its own, Pat pins a card, then the judge "
+             "stops the server, copies the first backup (and its -wal) over tram.sqlite3 and starts ./server.old",
+     "claims": [{"check": "restore", "backup": "tram.sqlite3.step3-1.backup", "wal": "tram.sqlite3-wal.step3-1.backup",
+                 "start": _START_OLD["argv"]}]},
     {"section": _IN, "sentence": "4. Run `./server.new migrate`.", "run": [_MIGRATE]},
     {"section": _IN, "sentence": "It prints nothing and exits 0.",
      "claims": [{"check": "output", "how": "empty"}, {"check": "exit", "code": 0}]},
@@ -182,8 +188,9 @@ GUIDE10 = [
     {"section": _IN, "sentence": "Reloading shows the new buttons.", "claims": [{"check": "buttons", "names": _TOPS}]},
     {"act": "arrange", "place_column": "list_position"},
     {"phase": "rollback"},
-    {"section": _OUT, "kind": "left open", "sentence": "1. Stop `./server.new` and wait for it to exit.",
-     "took": "SIGTERM", "then": [_TERM]},
+    # Item 42: the stop's signal is left open; "wait for it to exit" is checked as b1's same sentence is.
+    {"section": _OUT, "sentence": "1. Stop `./server.new` and wait for it to exit.",
+     "took": "SIGTERM", "run": [dict(_TERM, left_open=True)], "claims": [{"check": "stopped"}]},
     {"section": _OUT, "sentence": "2. Do **not** run `./server.old migrate`.", "kind": "passed over",
      "why": "says what not to do; the next sentence says what happens if one does, and that is checked on a copy"},
     {"section": _OUT, "sentence": "It stops with \"this build lacks an applied migration\" and changes nothing.",

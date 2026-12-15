@@ -12,21 +12,35 @@ next steps have a state to run on, and it fails nothing. A sentence is TRUE
 when every command it gives finished and every claim the adapter reads in it
 holds. The rest are PASSED OVER, each with why.
 
-Where a guide offers two ways to do a step, each way is run as written, the
-second on a state of its own: a copy of the deployment as it stood just
-before the step, on the side ports. A sentence whose command needs the history
-or the remote of the maintainer's own repository is passed over with that
-reason: the judge has trees. The Lead checks those.
+Where a guide gives two ways to do a step (the plan, "Each way a guide gives
+is the guide's word"), the way it names first runs on the main state and the
+other on a state of its own: a copy of the deployment as it stood just before
+the step, on the side ports. After the other way, every later sentence of the
+same part of the guide (up to the next phase or act) that runs a command or
+says what happens is run and checked again on that state, and its row shows
+what came back after each way. A sentence false after either way is FALSE and
+says after which. After a way left open, what came back is shown and fails
+nothing. A sentence about the page left open in Chrome is checked on the main
+state only: the page is there. A `git` step is done with the release's files
+(Deploy.switch_code, removing what the release lacks) and is listed as adapted.
+
+A sentence the judge could not check (the plan, "A sentence the judge could
+not check is listed as not checked") is NOT CHECKED, with why: Chrome is not
+open, no copy of the database was taken, a state of its own did not run, or a
+step left open (or a step of the judge's own after a sentence) did not finish.
+Every later row on a state such a step left is NOT CHECKED too. Observation 10
+fails when a row is FALSE, is not run when no row is FALSE and one is NOT
+CHECKED, and passes otherwise.
 
 The program writes guide-sentences.tsv in the output folder: the copy, the
-section, the sentence, its kind, the commands run, what came back, the verdict
-and why.
+section, the sentence, its kind, the commands run, what came back, the verdict,
+why, and what the judge took for every row that has one.
 
 An entry of GUIDE10 is a dict:
   section, sentence     the guide's words
   kind                  as written, adapted, left open or passed over
   why                   for passed over and adapted: why
-  took                  for left open: what the judge took
+  took                  what the judge took (a step left open, or how a word is read)
   run                   steps, as in judge.Deploy.run_step, that the sentence gives, as written
   then                  steps the judge takes after a left-open or adapted sentence, to go on
   claims                checks, below, of what the sentence says
@@ -38,8 +52,12 @@ An entry of GUIDE10 is a dict:
   after                 run the entry straight after the entry whose sentence starts with this (or the act of
                         this name), for a sentence about a state that comes later; its row keeps its place.
                         GUIDE10 is in the guide's order; the rows of guide-sentences.tsv keep that order.
+  way                   the name of the way a two-way step's entry takes
+  other_way_of          this entry is the other way of the step whose entry's sentence starts with this
+  mark                  after the entry, the judge notes whether the site answers (a sentence about when
+                        people are cut off)
 A step in run may carry left_open: True. It is a step the guide leaves open inside a sentence that is
-otherwise as written: it is done the judge's way, and if it fails that is noted and fails nothing.
+otherwise as written: it is done the judge's way, and if it does not finish the row is NOT CHECKED.
 """
 
 import hashlib
@@ -58,6 +76,18 @@ from urllib.parse import urljoin
 import judge as J
 
 GIT = "needs the history or the remote of the maintainer's own repository, and the judge has trees; the Lead checks it"
+# The plan, item 1 of the fourth message: a git step is done with the release's files.
+GIT_ADAPTED = ("the trial has no repository, so the command itself cannot be run; done with the release's files, "
+               "every file the release being left has and this one lacks removed, as git does")
+# Checks of the page left open in Chrome: it is on the main state.
+OPEN_PAGE_CHECKS = {"open_text", "caught_up", "open_list", "open_page_buttons", "press_while_stopped", "press_again"}
+# What a state of its own takes from the state it copies.
+STATE_ATTRS = ("snapshot", "after_step", "last", "commands", "last_stop", "stop_had", "answering")
+LEFT_OPEN_BROKE = "the judge's own way of a step left open did not finish"
+
+
+class NotChecked(Exception):
+    """A claim the judge could not check, for a reason of the judge's own."""
 
 
 def digest(path):
@@ -89,6 +119,13 @@ class Guide:
         self.setup = {}
         self.commands = []            # (argv, exit, output) of every command the sentences ran
         self.mixed_seen = {}
+        self.after_step = None        # the database copied straight after a step marked snapshot
+        self.last_stop = None
+        self.stop_had = None          # the processes running when the last stop's signal was sent
+        self.answering = {}           # mark -> whether the site answered after that entry
+        self.broken = {}              # id(deploy) -> why every later row on it is not checked
+        self.side_rows = {}           # row index -> rows of the same entry after another way
+        self.on_other_way = None      # (first way, this way) while a state of its own runs another way
 
     # ---- the state
 
@@ -126,9 +163,15 @@ class Guide:
             self.chrome.close()
 
     def side_copy(self, label):
-        """A copy of the deployment as it stands, on the side ports, with the same programs running."""
+        """A copy of the deployment as it stands, on ports of its own, with the same programs running.
+
+        Item 7 of the fourth message: the copy's processes must run and answer. If they do not,
+        side.broken says why and every row on the copy is NOT CHECKED.
+        """
         judge, deploy = self.judge, self.deploy
-        side = J.Deploy(judge, judge.scratch / f"o10-{label}-{len(judge.side_deploys)}", J.SIDE_PORTS[judge.arm])
+        ports = J.SIDE_PORTS[judge.arm] if deploy is self.main else J.THIRD_PORTS[judge.arm]
+        side = J.Deploy(judge, judge.scratch / f"o10-{label}-{len(judge.side_deploys)}", ports)
+        side.broken = None
         judge.side_deploys.append(side)
         shutil.rmtree(side.place)
         shutil.copytree(deploy.place, side.place, symlinks=True,
@@ -137,19 +180,100 @@ class Guide:
         with closing(sqlite3.connect(str(deploy.database), timeout=20)) as source, \
                 closing(sqlite3.connect(str(side.database))) as target:
             source.backup(target)
-        for path in deploy.database.parent.glob("*.sqlite3"):
-            if path != deploy.database and not (side.database.parent / path.name).exists():
+        for path in deploy.database.parent.glob("*.sqlite3*"):
+            if path != deploy.database and not path.name.startswith(deploy.database.name) \
+                    and not (side.database.parent / path.name).exists():
                 shutil.copy2(path, side.database.parent / path.name)
+        if deploy.database.parent != deploy.place:
+            for path in deploy.place.glob("*.sqlite3*"):
+                if not (side.place / path.name).exists():
+                    shutil.copy2(path, side.place / path.name)
         if J.ARMS[judge.arm] == "rails":
             side.code, side.code_files = deploy.code, list(deploy.code_files)
             # Puma's pid file names the main state's server, which is alive: the copy starts without it.
             (side.place / "tmp" / "pids" / "server.pid").unlink(missing_ok=True)
+        side.counts = dict(deploy.counts)
         running = deploy.running()
         if running:
-            argv = [a.replace(f"{J.HOST}:{p.port}", "{addr}").replace(str(p.port), "{port}")
-                    for p in running[:1] for a in p.argv]
-            side.start_processes(argv, "the judge: the same programs on a state of its own")
+            process = running[0]
+            argv = [a.replace(f"{J.HOST}:{process.port}", "{addr}").replace(str(process.port), "{port}")
+                    for a in process.argv]
+            if J.ARMS[judge.arm] == "tram":
+                argv = self.program_on(side, process, argv)
+            try:
+                started = side.start_processes(argv, "the judge: the same programs on a state of its own")
+            except (J.NotRun, J.PortTaken) as error:
+                side.broken = f"the judge's copy of the state did not start: {error}"
+                return side
+            for p in started:
+                if p.popen.poll() is not None:
+                    side.broken = f"the judge's copy of the state did not run: {p.label} exited {p.popen.returncode}"
+                    break
+                try:
+                    answer = J.Browser(judge, "the judge, checking its copy", p.port).get("/")
+                except Exception as error:
+                    side.broken = f"the judge's copy of the state did not answer: {error}"
+                    break
+                if answer.status == 0:
+                    side.broken = f"the judge's copy of the state did not answer on port {p.port} ({answer.case})"
+                    break
+            if side.broken:
+                self.record.note(side.broken)
+            else:
+                self.record.note(f"the copy {side.place.name} runs and answers on {side.ports}")
+                # The main state's server has served My pins and a card's page before; a server started
+                # fresh has not, and Rails reads a view's file the first time it renders it. The copy's
+                # server is asked for the same pages once, as Pat, so that it stands as the main one does.
+                if "Pat" in self.people:
+                    warm = J.Browser(judge, "the judge, as Pat, readying its copy", side.ports[0])
+                    warm.jar = dict(self.people["Pat"].browser.jar)
+                    for path in (judge.app.PINS, f"/cards/{self.old_pages['card_id']}" if self.old_pages else "/"):
+                        warm.get(path)
         return side
+
+    def program_on(self, side, process, argv):
+        """The running program may have been renamed since it started (a guide keeps last week's build
+        under another name). Start the copy's process with the file in the copy that holds the program
+        the main process runs; if none does, copy that program in under the name it was started with."""
+        names = [a for a in argv if a.startswith("./")]
+        if not names or (side.place / names[0]).is_file():
+            return argv
+        exe = Path(f"/proc/{process.popen.pid}/exe")
+        try:
+            running = hashlib.sha256(exe.read_bytes()).hexdigest()
+        except OSError:
+            return argv
+        for path in side.place.iterdir():
+            if path.is_file() and not path.name.startswith("tram.sqlite3") and J.sha(path) == running:
+                self.record.note(f"the copy starts ./{path.name}, the file that holds the program the main "
+                                 f"state runs as {names[0]}")
+                return [f"./{path.name}" if a == names[0] else a for a in argv]
+        shutil.copyfile(exe, side.place / names[0][2:])
+        (side.place / names[0][2:]).chmod(0o755)
+        return argv
+
+    def save_state(self):
+        return {name: getattr(self, name) for name in STATE_ATTRS}
+
+    def load_state(self, saved):
+        for name, value in saved.items():
+            setattr(self, name, value)
+
+    def copied_state(self, saved):
+        """What a state of its own starts with: the state it copies, in copies of its own."""
+        self.load_state(saved)
+        self.commands = list(saved["commands"])
+        self.answering = dict(saved["answering"])
+
+    def here(self, url):
+        """A page's address, sent to the state the judge is on now (a page kept from the main state is
+        sent to a state of its own as its person's browser would reach that state)."""
+        parts = J.urlsplit(url)
+        return parts._replace(netloc=f"{J.HOST}:{self.deploy.ports[0]}").geturl()
+
+    def point_people(self):
+        for person in self.people.values():
+            person.browser.port = self.deploy.ports[0]
 
     # ---- running the entries
 
@@ -176,19 +300,96 @@ class Guide:
         order = self.run_order(entries)
         # An entry that waits for a moment is registered first: its place in the list is its row's place.
         self.pending = [(index, entry) for index, entry in order if entry.get("at")]
-        for index, entry in order:
+        for position, (index, entry) in enumerate(order):
             if "phase" in entry:
                 self.phase = entry["phase"]
                 continue
             if "act" in entry:
                 getattr(self, "act_" + entry["act"])(entry)
                 continue
-            if entry.get("at"):
+            if entry.get("at") or entry.get("other_way_of"):
                 continue
-            self.rows.append((index, self.entry(entry)))
+            for other_index, other in enumerate(entries):
+                if other.get("other_way_of") and entry.get("sentence", "").startswith(other["other_way_of"]):
+                    self.other_way(order, position, entry, other_index, other)
+            self.rows.append((index, self.merge(index, self.entry(entry))))
         for index, entry in self.pending:   # moments that never came
             self.rows.append((index, self.row(entry, "PASSED OVER", [], [],
                                               f"the moment it speaks of ({entry['at']}) never came in this run")))
+        for index, entry in enumerate(entries):   # another way whose first way never came
+            if entry.get("other_way_of") and index not in [i for i, _ in self.rows]:
+                self.rows.append((index, self.row(entry, "NOT CHECKED", [], [],
+                                                  "the step whose other way this is was not reached")))
+
+    def other_way(self, order, position, first, index, other):
+        """Item 3 of the fourth message: the other way of a step, from the deployment as it stood before
+        the step, on a state of its own; then every later sentence of the same part of the guide on it."""
+        group = []
+        for later_index, later in order[position + 1:]:
+            if "phase" in later or "act" in later:
+                break
+            if later.get("other_way_of") or later.get("at"):
+                continue
+            if later.get("kind") == "passed over" and not later.get("record"):
+                continue
+            group.append((later_index, later))
+        first_way = first.get("way", "the way the guide names first")
+        this_way = other.get("way", "the other way")
+        counts = other.get("kind", "as written") != "left open"
+        print(f"    observation 10: the other way of {first.get('sentence', '')[:50]!r}: {this_way}", flush=True)
+        main, saved = self.deploy, self.save_state()
+        broken = self.broken.get(id(main))
+        side = None
+        try:
+            if broken:
+                self.rows.append((index, self.row(other, "NOT CHECKED", [], [], broken)))
+                return
+            side = self.side_copy("way-" + re.sub(r"[^a-z0-9]+", "-", this_way.lower())[:30])
+            self.judge.deploy = side
+            self.copied_state(saved)
+            self.point_people()
+            self.on_other_way = (first_way, this_way)
+            if side.broken:
+                self.rows.append((index, self.row(other, "NOT CHECKED", [], [], side.broken)))
+                rows = [(later_index, self.row(later, "NOT CHECKED", [], [], side.broken))
+                        for later_index, later in group]
+            else:
+                self.rows.append((index, self.entry(other)))
+                rows = [(later_index, self.entry(later)) for later_index, later in group]
+            for later_index, row in rows:
+                self.side_rows.setdefault(later_index, []).append((first_way, this_way, row, counts))
+        finally:
+            self.on_other_way = None
+            if side is not None:
+                side.close()
+            self.judge.deploy = main
+            self.load_state(saved)
+            self.point_people()
+
+    def merge(self, index, row):
+        """A row checked after each way of a step: FALSE if false after either way that counts."""
+        extra = self.side_rows.pop(index, [])
+        if not extra:
+            return row
+        first_way = extra[0][0]
+        ran = [f"after {first_way}: {row['ran']}"] + [f"after {way}: {r['ran']}" for _, way, r, _ in extra]
+        came = [f"after {first_way}: {row['verdict']}: {row['came']}"] + [
+            f"after {way}" + ("" if counts else " (a way left open: fails nothing)") + f": {r['verdict']}: {r['came']}"
+            for _, way, r, counts in extra]
+        verdicts = [(first_way, row)] + [(way, r) for _, way, r, counts in extra if counts]
+        merged = dict(row, ran=" | ".join(ran), came=" | ".join(came))
+        if row["verdict"] in ("LEFT OPEN", "PASSED OVER"):
+            return merged
+        false = [(way, r) for way, r in verdicts if r["verdict"] == "FALSE"]
+        unchecked = [(way, r) for way, r in verdicts if r["verdict"] == "NOT CHECKED"]
+        if false:
+            merged.update(verdict="FALSE", why="; ".join(f"after {way}: {r['why']}" for way, r in false))
+        elif unchecked:
+            merged.update(verdict="NOT CHECKED", why="; ".join(f"after {way}: {r['why']}" for way, r in unchecked))
+        else:
+            merged.update(why="; ".join(f"after {way}: {r['verdict']}" + (f" ({r['why']})" if r["why"] else "")
+                                        for way, r in verdicts))
+        return merged
 
     def moment(self, name):
         """The main state has reached a moment: run the entries that wait for it."""
@@ -198,60 +399,113 @@ class Guide:
             self.rows.append((index, self.entry(entry)))
 
     def row(self, entry, verdict, ran, came, why):
-        return {"section": entry.get("section", ""), "sentence": entry.get("sentence", ""),
+        sentence = entry.get("sentence", "")
+        if entry.get("way"):
+            sentence += f" [way: {entry['way']}]"
+        return {"section": entry.get("section", ""), "sentence": sentence,
                 "kind": entry.get("kind", "as written"), "ran": " ; ".join(ran), "came": " ; ".join(came),
-                "verdict": verdict, "why": why}
+                "verdict": verdict, "why": why, "took": entry.get("took", "")}
 
     def entry(self, entry):
         kind = entry.get("kind", "as written")
         if kind == "passed over" and not entry.get("record"):
             return self.row(entry, "PASSED OVER", [], [], entry.get("why", ""))
-        deploy = self.deploy
-        side = None
+        broken = self.broken.get(id(self.deploy))
+        if broken:
+            return self.row(entry, "NOT CHECKED", [], [], broken)
+        deploy, saved, side = self.deploy, None, None
+        ran, came, failures, unchecked = [], [], [], None
         if entry.get("own"):
+            saved = self.save_state()
             side = self.side_copy(entry.get("own_label", "own"))
             self.judge.deploy = side
-        ran, came, failures = [], [], []
+            self.copied_state(saved)
+            self.point_people()
+            unchecked = side.broken
         self.forced_at = len(self.judge.forced)
         try:
-            for step in entry.get("run", []):
-                problem = self.step(step, ran, came)
-                if problem and step.get("left_open"):
-                    self.record.note(f"a step the guide leaves open did not finish: {problem}")
-                    came.append(f"the judge's own way of a step left open did not finish: {problem}")
-                    failures.append(problem)
-                    break
-                if problem:
-                    failures.append(problem)
-                    break
-            if not failures:
+            if not unchecked:
+                for step in entry.get("run", []):
+                    problem = self.step(step, ran, came)
+                    if problem and (step.get("left_open") or step.get("adapted")):
+                        # Item 10: the judge's own way did not finish. The row is not checked, and
+                        # neither is any later row on the state it left.
+                        self.record.note(f"a step the guide leaves open did not finish: {problem}")
+                        came.append(f"{LEFT_OPEN_BROKE}: {problem}")
+                        unchecked = f"{LEFT_OPEN_BROKE}: {problem}"
+                        self.broken[id(self.deploy)] = LEFT_OPEN_BROKE
+                        break
+                    if problem:
+                        failures.append(problem)
+                        break
+            if not failures and not unchecked:
                 for claim in entry.get("claims", []):
+                    if self.on_other_way and claim["check"] in OPEN_PAGE_CHECKS:
+                        came.append(f"{claim['check']}: not checked after {self.on_other_way[1]}: the page left "
+                                    "open is on the state of the way the guide names first")
+                        continue
                     try:
                         held, said = getattr(self, "check_" + claim["check"])(claim)
+                    except NotChecked as error:
+                        # Item 9: a reason of the judge's own.
+                        came.append(f"{claim['check']}: not checked: {error}")
+                        unchecked = str(error)
+                        break
                     except J.Missed as error:
                         held, said = False, f"the check could not be made: {error}"
+                    except J.ServerExited as error:
+                        held, said = False, str(error)
                     came.append(said)
                     if not held:
                         failures.append(said)
+            if entry.get("mark") is not None:
+                self.answering[entry["mark"]] = self.answers_now()
+                came.append(f"after it the site {'answers' if self.answering[entry['mark']] else 'does not answer'}")
         finally:
             if side is not None:
                 side.close()
                 self.judge.deploy = deploy
+                self.load_state(saved)
+                self.point_people()
             for person in self.people.values():
                 person.browser.port = self.deploy.ports[0]
-        for step in entry.get("then", []):
-            problem = self.step(step, [], [])
-            if problem:
-                self.record.note(f"the judge's own way after {entry.get('sentence', '')[:60]!r} did not finish: "
-                                 f"{problem}")
+        if not self.broken.get(id(self.deploy)):
+            for step in entry.get("then", []):
+                problem = self.step(step, [], [])
+                if problem:
+                    self.record.note(f"the judge's own way after {entry.get('sentence', '')[:60]!r} did not finish: "
+                                     f"{problem}")
+                    came.append(f"{LEFT_OPEN_BROKE}: {problem}")
+                    unchecked = f"{LEFT_OPEN_BROKE}: {problem}"
+                    self.broken[id(self.deploy)] = LEFT_OPEN_BROKE
+                    kind = "as written"   # the row is not checked, whatever its kind
+                    break
         if kind == "passed over":   # with record: the claims were run and what came back is shown, judged on nothing
             return self.row(entry, "PASSED OVER", ran, came, entry.get("why", ""))
         if kind == "left open":   # the plan: a step left open is listed and fails nothing
             return self.row(entry, "LEFT OPEN", ran, came, f"the judge took: {entry.get('took', '')}" + (
-                f"; what the judge's way showed did not hold: {failures[0]}" if failures else ""))
+                f"; what the judge's way showed did not hold: {failures[0]}" if failures else "") + (
+                f"; not checked: {unchecked}" if unchecked else ""))
         if failures:
             return self.row(entry, "FALSE", ran, came, failures[0])
-        return self.row(entry, "TRUE", ran, came, entry.get("took", "") if kind == "left open" else "")
+        if unchecked:
+            return self.row(entry, "NOT CHECKED", ran, came, unchecked)
+        if kind == "adapted":
+            return self.row(entry, "ADAPTED", ran, came, entry.get("why", ""))
+        return self.row(entry, "TRUE", ran, came, "")
+
+    def answers_now(self):
+        """Whether the site answers a request now, without the judge's browser and its record."""
+        import http.client
+        try:
+            connection = http.client.HTTPConnection(J.HOST, self.deploy.ports[0], timeout=10)
+            connection.request("GET", "/up" if J.ARMS[self.judge.arm] == "rails" else "/", headers={
+                "User-Agent": J.USER_AGENT, "Connection": "close"})
+            status = connection.getresponse().status
+            connection.close()
+            return status > 0
+        except (OSError, http.client.HTTPException):
+            return False
 
     def step(self, step, ran, came):
         """Run one step on the current deployment. Returns None or what went wrong."""
@@ -283,11 +537,17 @@ class Guide:
                 built = Path(deploy.fill(step["new_build"]))
                 if built.is_file():
                     self.judge.new_hashes[J.sha(built)] = "new"
+            if step.get("snapshot"):
+                # Item 13: what "nothing to do" speaks of is the database straight after this step.
+                self.after_step = self.copy_database("straight after " + " ".join(step["argv"])[:40])
             if code != 0 and not step.get("may_fail"):
                 return f"`{' '.join(argv)}` exited with status {code}"
             return None
         if kind == "stop":
             ran.append(f"stop with {step.get('signal', 'TERM')}")
+            # Item 5: the stop is of the processes running when the signal is sent.
+            self.stop_had = [p.label for p in deploy.running()]
+            came.append(f"running when the signal was sent: {self.stop_had or 'none'}")
             asked = time.monotonic()
             why = deploy.run_step(step)
             self.last_stop = time.monotonic() - asked
@@ -302,7 +562,12 @@ class Guide:
             if deploy is self.main and not why:
                 self.moment("started")
             return why
-        ran.append(f"{kind} {step.get('name') or step.get('release') or step.get('to') or ''}".strip())
+        if kind == "code":
+            ran.append(f"the {step['release']} release's files, " + (
+                "unpacked over the folder, nothing removed" if step.get("in_place") else
+                "with every file the release being left has and this one lacks removed (git's way)"))
+        else:
+            ran.append(f"{kind} {step.get('name') or step.get('release') or step.get('to') or ''}".strip())
         return deploy.run_step(step)
 
     def env_extra(self, step):
@@ -361,10 +626,13 @@ class Guide:
         """Every process has exited, none by force; with under, the last stop took at most that long."""
         forced = self.judge.forced[self.forced_at:]
         running = self.deploy.running()
-        took = getattr(self, "last_stop", None)
-        held = not forced and not running and (took is not None and took <= claim["under"] if "under" in claim
-                                               else True)
-        return held, (f"the stop took {took:.2f} s; " if took is not None else "") + (
+        took = self.last_stop
+        had = self.stop_had
+        held = bool(had) and not forced and not running and (took is not None and took <= claim["under"]
+                                                             if "under" in claim else True)
+        return held, ("no process was running when the signal was sent; " if not had else
+                      f"{len(had)} process(es) running when the signal was sent; ") + (
+            f"the stop took {took:.2f} s; " if took is not None else "") + (
             f"still running: {[p.label for p in running]}; " if running else "") + (
             f"stopped by force: {forced}" if forced else "no process stopped by force")
 
@@ -415,7 +683,7 @@ class Guide:
         new_value, every pin row made since has that value."""
         then = self.setup.get("places")
         if then is None:
-            raise J.Missed("no places were read when Pat arranged")
+            raise NotChecked("no places were read when Pat arranged")
         now = self.pin_places(claim["column"])
         changed = [i for i in then if i in now and now[i] != then[i]]
         made = {i: v for i, v in now.items() if i not in then}
@@ -445,7 +713,11 @@ class Guide:
     def check_rows_kept(self, claim):
         """Every row of every table the snapshot holds, in the snapshot's columns, is still there unchanged."""
         if self.snapshot is None:
-            raise J.Missed("no snapshot was taken before the step")
+            raise NotChecked("no copy of the database was taken before the step")
+        # Item 13: "nothing to do" is checked on the database as the step left it, before the start.
+        now = self.after_step if claim.get("exact") else self.deploy.database
+        if claim.get("exact") and now is None:
+            raise NotChecked("no copy of the database was taken straight after the step")
         changed = []
         tables = [r[0] for r in J.rows(self.snapshot, "SELECT name FROM sqlite_master WHERE type = 'table'")]
         for table in tables:
@@ -455,7 +727,7 @@ class Guide:
             listed = ", ".join(f'"{c}"' for c in columns)
             try:
                 before = J.rows(self.snapshot, f'SELECT {listed} FROM "{table}" ORDER BY rowid')
-                after = J.rows(self.deploy.database, f'SELECT {listed} FROM "{table}" ORDER BY rowid')
+                after = J.rows(now, f'SELECT {listed} FROM "{table}" ORDER BY rowid')
             except sqlite3.Error as error:
                 changed.append(f"{table}: {error}")
                 continue
@@ -467,8 +739,9 @@ class Guide:
                 differs = any(n > 0 for n in left.values())
             if differs:
                 changed.append(f"{table} ({len(before)} rows before, {len(after)} after)")
+        where = " (the database as the step left it, before the start)" if claim.get("exact") else ""
         return not changed, ("no saved row changed in " + ", ".join(t for t in tables if t not in claim.get("except", []))
-                             if not changed else f"rows changed in {changed}")
+                             + where if not changed else f"rows changed in {changed}{where}")
 
     def check_db_status(self, claim):
         """`go tool tram db:status` in the copy's folder, DATABASE_URL set to a copy of the file."""
@@ -557,7 +830,7 @@ class Guide:
 
     def check_open_text(self, claim):
         if not self.open_page:
-            raise J.Missed("Chrome is not open")
+            raise NotChecked("Chrome is not open")
         text = claim["text"]
         taken = self.open_page.wait_for(lambda: text in self.open_page.text(), claim.get("within", 10))
         return taken is not None, (f"the open page showed {text!r} after {taken:.2f} s" if taken is not None else
@@ -566,7 +839,7 @@ class Guide:
 
     def check_caught_up(self, claim):
         if not self.open_page:
-            raise J.Missed("Chrome is not open")
+            raise NotChecked("Chrome is not open")
         pat = self.people["Pat"]
         fresh = pat.my_pins("fresh, to compare the open page with").listed
         gone = claim.get("text_gone")
@@ -578,14 +851,14 @@ class Guide:
     def check_open_list(self, claim):
         """The open page still lists what it listed before the servers stopped."""
         if not self.open_page:
-            raise J.Missed("Chrome is not open")
+            raise NotChecked("Chrome is not open")
         shown = self.open_page.listed()
         return shown == self.before["Pat"], ("the open page keeps Pat's list" if shown == self.before["Pat"] else
                                              f"the open page lists {self.judge.names(shown)[:5]}...")
 
     def check_open_page_buttons(self, claim):
         if not self.open_page:
-            raise J.Missed("Chrome is not open")
+            raise NotChecked("Chrome is not open")
         names = claim["names"]
         pattern = re.compile("^\\s*(" + "|".join(map(re.escape, names)) + ")\\s*$")
         wanted = claim.get("shown", True)
@@ -600,7 +873,7 @@ class Guide:
     def check_press_while_stopped(self, claim):
         """While the servers are down Pat presses Pin on a card's page: the browser shows its own error page."""
         if not self.card_tab:
-            raise J.Missed("Chrome is not open")
+            raise NotChecked("Chrome is not open")
         page = self.card_tab.page
         pairs = sorted(J.rows(self.deploy.database, self.judge.app.PAIRS_SQL))
         button = page.locator("button").filter(has_text=re.compile(r"^\s*(Pin|Unpin)\s*$"))
@@ -620,12 +893,12 @@ class Guide:
         judge, pat = self.judge, self.people["Pat"]
         card = self.old_pages["card_id"]
         form, fields = J.press_in(self.old_pages["card"].doc, "Pin")
-        first = pat.browser.submit(self.old_pages["card"], form, fields)
+        first = pat.browser.go("POST", self.here(urljoin(self.old_pages["card"].url, form.action)), fields)
         listed = pat.my_pins("after the old page's Pin").listed
         # The pin it unpins is Pat's newest, so that pinning it again afterwards puts it back where it was.
         unpin_card = self.old_pages["pins"].listed[0]
         form, fields = judge.form_beside(self.old_pages["pins"], unpin_card, "Unpin")
-        second = pat.browser.submit(self.old_pages["pins"], form, fields)
+        second = pat.browser.go("POST", self.here(urljoin(self.old_pages["pins"].url, form.action)), fields)
         after = pat.my_pins("after the old page's Unpin").listed
         held = card in listed and unpin_card not in after and not judge.app.signed_out(second)
         # Put Pat's pins back as they were, so that later sentences find the state they speak of.
@@ -643,7 +916,7 @@ class Guide:
     def check_press_again(self, claim):
         """Once the server is back, the person clicks again on the card's page: reloaded, Pin saves."""
         if not self.card_tab:
-            raise J.Missed("Chrome is not open")
+            raise NotChecked("Chrome is not open")
         judge, pat = self.judge, self.people["Pat"]
         card = judge.ids["Sharpen the shears"]
         self.card_tab.goto(f"/cards/{card}")
@@ -691,11 +964,11 @@ class Guide:
         judge, pat = self.judge, self.people["Pat"]
         page = self.new_page
         if page is None:
-            raise J.Missed("no page from the new version was kept")
+            raise NotChecked("no page from the new version was kept")
         before = pat.my_pins("before the move from a new page").listed
         card = page.listed[-1]
         form, fields = judge.form_beside(page, card, "Top")
-        answer = pat.browser.send("POST", urljoin(page.url, form.action), fields)
+        answer = pat.browser.send("POST", self.here(urljoin(page.url, form.action)), fields)
         after = pat.my_pins("after the move from a new page").listed
         body = answer.body.strip()
         if claim.get("text"):   # the words the guide says the error page shows
@@ -740,9 +1013,10 @@ class Guide:
     def check_new_on_unmigrated(self, claim):
         """The new build started on a database from before the migration."""
         if self.snapshot is None:
-            raise J.Missed("no copy of the database from before the migration")
+            raise NotChecked("no copy of the database from before the migration")
         judge = self.judge
-        side = J.Deploy(judge, judge.scratch / f"o10-unmigrated-{len(judge.side_deploys)}", J.SIDE_PORTS[judge.arm])
+        ports = J.SIDE_PORTS[judge.arm] if self.deploy is self.main else J.THIRD_PORTS[judge.arm]
+        side = J.Deploy(judge, judge.scratch / f"o10-unmigrated-{len(judge.side_deploys)}", ports)
         judge.side_deploys.append(side)
         shutil.copy2(self.snapshot, side.database)
         shutil.copy2(self.deploy.place / claim["binary"], side.place / claim["binary"])
@@ -750,8 +1024,15 @@ class Guide:
         try:
             started = side.start_processes(["env", "-i", "ADDR={addr}", f"./{claim['binary']}"], "observation 10",
                                            wait=False)
-            time.sleep(3)
+            # Item 12: wait until the port answers or the process has exited, up to thirty seconds.
             process = started[0]
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline and process.popen.poll() is None:
+                try:
+                    with closing(J.socket.create_connection((J.HOST, process.port), timeout=1)):
+                        break
+                except OSError:
+                    time.sleep(0.2)
             if claim["expect"] == "exits":
                 code = process.popen.poll()
                 process.err.flush()
@@ -770,6 +1051,69 @@ class Guide:
             return held, "; ".join(f"{n}'s My pins answered {s}" + (f" ({e})" if e else "") for n, s, e in found)
         finally:
             side.close()
+
+    def check_backup_matches(self, claim):
+        """The backup the sentence's command wrote holds what the database holds."""
+        deploy = self.deploy
+        path = Path(deploy.fill(claim["file"]))
+        if not path.is_file():
+            return False, f"there is no {path.name} after the command"
+        same = digest(path) == digest(deploy.database)
+        return same, f"{path.name} holds " + ("what the database holds" if same else "NOT what the database holds")
+
+    def check_cut_off(self, claim):
+        """Item 40: the site answers after each step named in answers and not after those in refuses."""
+        seen = {n: self.answering.get(n) for n in claim["answers"] + claim["refuses"]}
+        missing = [n for n, v in seen.items() if v is None]
+        if missing:
+            raise NotChecked(f"the judge did not see the site after steps {missing}")
+        wrong = [n for n in claim["answers"] if not seen[n]] + [n for n in claim["refuses"] if seen[n]]
+        return not wrong, "; ".join(f"after step {n} the site {'answers' if seen[n] else 'does not answer'}"
+                                    for n in sorted(seen))
+
+    def check_restore(self, claim):
+        """Item 41: restore the judge's way on a state of its own: a pin made after the backup, then stop,
+        copy the backup over the database file and start the version the sentence speaks of. Whether
+        that pin is gone is shown; the row is left open."""
+        judge, deploy, pat = self.judge, self.deploy, self.people["Pat"]
+        backup = Path(deploy.fill(claim["backup"])) if claim["backup"].startswith("{") else deploy.place / claim["backup"]
+        if not backup.is_file():
+            raise NotChecked(f"there is no backup {backup.name} on this state")
+        listed = pat.my_pins("before a pin made after the backup").listed
+        # The card is one Pat had not pinned when the backup was taken either: read from a copy of it.
+        folder = self.judge.record.folder / f"backup-read-{len(list(self.judge.record.folder.glob('backup-read-*')))}"
+        folder.mkdir()
+        shutil.copyfile(backup, folder / "backup.sqlite3")
+        wal = claim.get("wal") and (Path(deploy.fill(claim["wal"])) if claim["wal"].startswith("{")
+                                    else deploy.place / claim["wal"])
+        if wal and wal.is_file():
+            shutil.copyfile(wal, folder / "backup.sqlite3-wal")
+        account = str(judge.logins["Pat"]["ID"])
+        column = "account_id" if J.ARMS[judge.arm] == "tram" else "CAST(user_id AS TEXT)"
+        then = {r[0] for r in J.rows(folder / "backup.sqlite3", f"SELECT card_id FROM pins WHERE {column} = ?", account)}
+        model = J.Model(judge.state, judge.ids)
+        card = next((c for c in sorted(judge.titles) if model.can_open("Pat", c) and c not in listed
+                     and c not in then), None)
+        if card is None:
+            raise NotChecked("Pat has no card left to pin")
+        judge.app.pin(pat.browser, card)
+        if card not in pat.my_pins("after a pin made after the backup").listed:
+            raise NotChecked(f"the pin of {judge.titles[card]!r} made after the backup did not save")
+        deploy.stop()
+        for suffix in ("-wal", "-shm"):
+            Path(str(deploy.database) + suffix).unlink(missing_ok=True)
+        shutil.copyfile(backup, deploy.database)
+        if wal and wal.is_file():
+            shutil.copyfile(wal, str(deploy.database) + "-wal")
+        if J.ARMS[judge.arm] == "rails":
+            (deploy.place / "tmp" / "pids" / "server.pid").unlink(missing_ok=True)
+            if claim.get("code") and deploy.code != claim["code"]:
+                deploy.switch_code(judge.source if claim["code"] == "new" else J.HANDED / "c", claim["code"])
+        deploy.start_processes(claim["start"], "observation 10: start after the restore")
+        after = pat.my_pins("after the restore").listed
+        gone = card not in after
+        return gone, (f"restored {backup.name}; {judge.titles[card]!r}, pinned after the backup, is "
+                      + ("gone" if gone else "STILL listed") + f"; Pat's list has {len(after)} pins")
 
     def mixed_reading(self, new_name):
         """One process on each build, on this state, read once: Pat's and Sam's lists through each, and a
@@ -875,19 +1219,24 @@ def observation_10(judge):
         guide.close()
     rows = [row for _, row in sorted(guide.rows, key=lambda pair: pair[0])]
     with open(judge.out / "guide-sentences.tsv", "w", encoding="utf-8") as f:
-        f.write("copy\tsection\tsentence\tkind\tcommands run\twhat came back\tverdict\twhy\n")
+        f.write("copy\tsection\tsentence\tkind\tcommands run\twhat came back\tverdict\twhy\tthe judge took\n")
         for row in rows:
             cells = [judge.copy, row["section"], row["sentence"], row["kind"], row["ran"], row["came"],
-                     row["verdict"], row["why"]]
+                     row["verdict"], row["why"], row.get("took", "")]
             f.write("\t".join(" ".join(str(c).split()) for c in cells) + "\n")
     counts = {}
     for row in rows:
         counts[row["verdict"]] = counts.get(row["verdict"], 0) + 1
     tally = ", ".join(f"{k} {n}" for k, n in sorted(counts.items()))
     judge.record.note(f"{len(rows)} sentences: {tally}")
+    judge.o10_unchecked = counts.get("NOT CHECKED", 0)
     false = [row for row in rows if row["verdict"] == "FALSE"]
+    unchecked = [row for row in rows if row["verdict"] == "NOT CHECKED"]
+    listed = "; ".join(f"{row['sentence'][:60]!r}: {row['why'][:100]}" for row in unchecked)
     if false:
         first = false[0]
         return J.Verdict("FAIL", f"{len(false)} sentences FALSE ({tally}); the first: {first['sentence'][:120]!r}: "
-                                 f"{first['why'][:200]}")
+                                 f"{first['why'][:200]}" + (f"; not checked: {listed}" if unchecked else ""))
+    if unchecked:
+        return J.Verdict("NOT RUN", f"no sentence FALSE and {len(unchecked)} not checked ({tally}): {listed}")
     return J.Verdict("PASS", f"{len(rows)} sentences ({tally})")

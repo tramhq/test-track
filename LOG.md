@@ -3263,3 +3263,84 @@ the corrections, which do not exist yet.
 one of these rulings alone, which the finding would then have to
 say. A reader showing that a request without an answer has a fourth
 case.
+
+## 2026-12-15 · The 43 corrections are back, and each Rails guide has a sentence true one way and false the other
+
+The author of the judging program returned [its report](trials/inheritance/reports/judge-stage3.txt)
+on [the fourth message](trials/inheritance/judge-brief-4.txt). It
+says all 43 items are done and that none was wrong about the
+program. The program on this branch is now 6,568 lines of Python in
+thirteen files, up from 5,591. [The small files of the author's
+eleven runs](trials/inheritance/reports/judge-stage3-runs) are
+saved beside it. None of them is a result. The trial's runs of
+record are the Lead's, and they wait for the reading started below.
+
+**What the Lead checked when it came back.** Each run prints
+sixteen characters of a hash of the program's own files. All eleven
+print the same sixteen, and the Lead computed the same sixteen from
+the copy saved on this branch. The last change to a program file is
+two minutes older than the start of the first run. So every one of
+the eleven runs was made by the program saved here. The Lead did
+not run the program.
+
+**What the author's runs print, which is not a result.** The
+pattern is the one the second stage printed. Observation 2 fails in
+a1, a2, b1, b2 and c2 on a 404 page and passes in c1. Observation
+10 fails in b1, c1 and c2. Every other observation passes, and each
+of the three controls fails observation 1. No row is NOT CHECKED
+and no observation is NOT RUN.
+
+**The two ways, now both run.** The plan says each way a guide
+gives is the guide's word, and a sentence false after either way is
+false. In the author's runs c1's sentence that `db:migrate:status`
+lists `NO FILE` for this week's migration is TRUE after the
+checkout and FALSE after the previous release is unpacked in place.
+c2's sentence that `db:rollback` stops and changes nothing is TRUE
+after the checkout and FALSE after unpacking in place, where the
+command exits 0 and removes the column. b1's `cp board.sqlite3`
+exits 1 after each of the two ways its guide gives to stop the
+server. Each row now names the way.
+
+**Choices the author made where the plan was silent**, and what the
+Lead rules on each before anyone reads the changed lines:
+
+* After the second way of a step the program checks again the rest
+  of that phase's sentences, and no later phase. This stands. Later
+  phases start from the first-named way, as observations 1, 8, 12
+  and 13 do. The finding will say it.
+* What a page left open in a browser shows is checked after the
+  first way only. This stands as a limit the finding will name.
+* A git step done with the files the judge holds prints ADAPTED.
+  This stands. It is the plan's word for it.
+* a1's guide says a tab open across the upgrade "reloads its list
+  once and gains the move buttons". The program reads the buttons,
+  does not count the reloads, and prints the row TRUE with a note.
+  **This does not stand.** The plan lists a sentence the judge
+  could not check as not checked, and half a sentence checked is
+  not the sentence checked. The author will be asked to count the
+  reloads. If they cannot be counted the row is NOT CHECKED, and
+  a1's observation 10 is then not run.
+* Sections the guide already had before this change get no row:
+  a1's and a2's section on losing the connection, and c2's
+  paragraph on tests. This stands if the words are in the app as
+  handed over, which the readers are asked to check by listing
+  every sentence left without a row.
+* Which backup and which version of the code each copy's restore
+  sentence is tried with, and the fixed list of patterns that makes
+  a failure of observation 7 the copy's own. Not ruled. The readers
+  are asked to hold each against the guide and to break the list.
+
+**Started.** Three readers who did not see the program written
+read the changed lines against the 43 items, and a challenger
+follows each. [Their script](trials/inheritance/reviews/judge/stage3-workflow.txt)
+is saved before they start. It is the script written before the
+corrections came back, with four questions added from the choices
+above. The questions do not say what the author chose.
+
+**Not done.** Nobody but the author has run the corrected program.
+Nobody has read the changed lines yet.
+
+**Would reopen it.** A reader showing that a sentence about a later
+phase turns on which way the old code was fetched. A run by the
+Lead that prints a different hash from the one the reading was
+made on.

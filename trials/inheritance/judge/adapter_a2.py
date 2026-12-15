@@ -150,7 +150,12 @@ _START_NEW = {"do": "start", "argv": ["env", "-i", "ADDR={addr}", "./board"],
 _START_OLD = {"do": "start", "argv": ["env", "-i", "ADDR={addr}", "./board.old"],
               "quote": "observation 10: start both with the previous build"}
 
+_EARLIER = ("about an earlier upgrade of Board, from before the version handed over, not about putting this "
+            "version in or taking it out")
 GUIDE10 = [
+    # 39b of the fourth message: a section about an earlier upgrade, one row.
+    {"section": "Upgrade an existing database", "sentence": "(the whole section: 10 sentences, by the judge's count)",
+     "kind": "passed over", "why": _EARLIER + " (the signals)"},
     {"section": _S, "sentence": "The order needs migration `20261214224845`.", "after": "4. Run",
      "claims": [{"check": "db_status", "state": "applied", "version": "20261214224845"}]},
     {"section": _S, "sentence": "It adds one column, `pins.sort_key`, with 0 in every existing row.", "after": "The order needs",
@@ -195,10 +200,14 @@ GUIDE10 = [
     {"section": _IN, "kind": "left open", "sentence": "Copy any `tram.sqlite3-wal` file with it if there is one.",
      "took": "copied to tram.sqlite3.step3-<count>.backup-wal when there is one (the row before)"},
     {"section": _IN, "sentence": "4. Run `env -i ./board migrate` with the new build in the folder that holds "
-     "`tram.sqlite3`, or with `DATABASE_URL` set as the servers have it.", "run": [_MIGRATE]},
+     "`tram.sqlite3`, or with `DATABASE_URL` set as the servers have it.", "run": [_MIGRATE],
+     "way": "env -i ./board migrate in the folder that holds tram.sqlite3"},
     # The second way names no value: the servers run with env -i and no DATABASE_URL. The judge reads
     # "as the servers have it" as the file the servers use, and runs it on a state of its own.
-    {"section": _IN, "kind": "left open", "own": True, "own_label": "database-url", "after": "3. Back up",
+    # Item 4 of the fourth message: the sentences after step 4 are checked after this way too; after a
+    # way left open they fail nothing.
+    {"section": _IN, "kind": "left open", "other_way_of": "4. Run `env -i ./board migrate`",
+     "way": "with DATABASE_URL set as the servers have it",
      "sentence": "[4, the second way] ... or with `DATABASE_URL` set as the servers have it.",
      "took": "the servers have no DATABASE_URL; the judge set it to the server's tram.sqlite3 and ran "
              "env -i DATABASE_URL=<that file> ./board migrate from the copy's folder, on a state of its own",
@@ -255,17 +264,15 @@ GUIDE10 = [
      "claims": [{"check": "order_back", "only": "gone"}, {"check": "order_back", "only": "arranged"}]},
     {"section": _OUT, "sentence": "Restore the backup only to undo the migration itself.", "kind": "passed over",
      "why": "says when to take a step; the next sentence says what the step does, and that is checked"},
-    # How to restore is not given: the judge stops the servers, copies the first upgrade's backup over
-    # the file and starts the previous build, on a state of its own.
+    # Item 41: no guide gives a command for a restore. The judge's way, on a state of its own; the row
+    # is left open in every copy.
     {"section": _OUT, "sentence": "That loses every pin, unpin and other change saved since the backup.",
-     "own": True, "own_label": "restore",
-     "took": "restored the first upgrade's backup by copying it over tram.sqlite3, then started the previous build",
-     "run": [dict(_STOP, left_open=True),
-             {"do": "run", "left_open": True, "quote": "observation 10: restore the backup",
-              "argv": ["sh", "-c", "rm -f tram.sqlite3-wal tram.sqlite3-shm && "
-                                   "cp tram.sqlite3.step3-1.backup tram.sqlite3"]},
-             dict(_START_OLD, left_open=True)],
-     "claims": [{"check": "lists_same"}]},
+     "kind": "left open", "own": True, "own_label": "restore",
+     "took": "the guide gives no command for a restore: on a state of its own, Pat pins a card, then the judge "
+             "stops both processes, copies the first upgrade's backup (and its -wal) over tram.sqlite3 and starts "
+             "both with the previous build",
+     "claims": [{"check": "restore", "backup": "tram.sqlite3.step3-1.backup", "wal": "tram.sqlite3.step3-1.backup-wal",
+                 "start": _START_OLD["argv"]}]},
     {"section": _WHY, "sentence": "The two builds can share the database, but not one person's list.",
      "own": True, "own_label": "one-at-a-time", "after": "arrange", "claims": [{"check": "mixed", "what": "lists", "new": "board"}]},
     {"section": _WHY, "sentence": "While one process runs each build, someone who arranged their pins gets the "
@@ -282,4 +289,10 @@ GUIDE10 = [
      "own": True, "own_label": "one-at-a-time", "after": "arrange", "claims": [{"check": "mixed", "what": "unarranged", "new": "board"}]},
     {"section": _WHY, "sentence": "If one process must stay up, keep that window short.", "kind": "passed over",
      "why": "advice; gives no command and no outcome to check"},
+    # 39b of the fourth message: sections about earlier upgrades, each one row.
+    {"section": "Upgrade to the invite link", "sentence": "(the whole section, to the end of PINS.md: 44 sentences, "
+     "by the judge's count)", "kind": "passed over", "why": _EARLIER + " (the invite link)"},
 ]
+
+# How this copy's words are read (the summary lists each once).
+READINGS = ["\"a few seconds\" is read as ten seconds"]
