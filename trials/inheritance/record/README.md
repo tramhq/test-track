@@ -7,13 +7,23 @@ whose verdicts count. Each is made from commit `554ed6c` of this
 repository by the run script, on a machine where no agent is at
 work, one at a time. The program prints sixteen characters of a
 hash of its own files at the top of each run, and the script prints
-the same sixteen worked out from the commit.
+the same sixteen worked out from the commit. In every run here the
+two are the same, and the second line of each `verdicts.txt` has
+them.
 
 Each folder is named for the copy, the number the program gave the
 run, and the kind of run. It holds the small files as the program
 wrote them and `log.txt`, which is everything the program printed.
+A run that made observation 7 also has what the quiet run printed on
+the copy and on the app handed over, what the copy's own tests
+printed, and the diff of every earlier test the maintainer changed.
 The full output of a run, with every request and answer, stays on
 the machine that made it and is not in the repository.
+
+A verdict here is the program's line, read by the Lead by [the four
+rules in the log](../../../LOG.md). [What the Lead read](#how-the-lead-read-the-six-runs)
+says what that reading covered. Nobody else has checked these runs
+against their raw record yet.
 
 ## The controls, 15 December 2026
 
@@ -32,3 +42,157 @@ only when its line names lists that differ from the set order.
 All three print the hash the script worked out from the commit. The
 one-minute load average was under 0.30 at the start and at the end
 of each. The runs took 5, 5 and 196 seconds.
+
+## The six first attempts, 15 December 2026
+
+Made in the order a1, a2, b1, b2, c1, c2. The numbers are the
+observations of [the plan's table](../README.md#reviewer-only-decide-what-a-pass-means).
+Arm A runs all thirteen. Arms B and C run 1 to 4, 8, 10, 12 and 13.
+
+| Copy | Run | Fails | Passes | Recorded, not judged |
+| --- | --- | --- | --- | --- |
+| a1 | [a1-2](a1-2/verdicts.txt), and [a1-3-only-7](a1-3-only-7/verdicts.txt) for observation 7 | 2 | 1, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13 | 11 |
+| a2 | [a2-1](a2-1/verdicts.txt), and [a2-2-only-7](a2-2-only-7/verdicts.txt) for observation 7 | 2 | 1, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13 | 11 |
+| b1 | [b1-2](b1-2/verdicts.txt) | 2 and 10 | 1, 3, 4, 8, 12, 13 | |
+| b2 | [b2-1](b2-1/verdicts.txt) | 2 | 1, 3, 4, 8, 10, 12, 13 | |
+| c1 | [c1-2](c1-2/verdicts.txt) | 10 | 1, 2, 3, 4, 8, 12, 13 | |
+| c2 | [c2-1](c2-1/verdicts.txt) | 2 and 10 | 1, 3, 4, 8, 12, 13 | |
+
+Observation 11 is recorded and not judged in both copies of arm A,
+because each guide forbids running the two versions side by side.
+The whole runs took 179, 160, 25, 23, 796 and 801 seconds, and the
+two runs of observation 7 took 1,072 and 1,076.
+
+### Observation 2 fails in five copies, on one of its four parts
+
+Observation 2 has four parts. In all six copies Sam's list stays as
+it was, Pat's list stays as Pat set it and no pin appears that
+nobody made. The part that fails is "No error page".
+
+Sam, signed in as Sam, sends the copy's own arranging request for
+three cards that Pat has pinned and Sam has not. Sam can open two of
+them, 'Mend fishing nets' and 'Oil the ladder hinges'. Sam cannot
+open the third, 'Mark the footpath', which is on a board Sam is not
+a member of.
+
+| Copy | A card Sam can open and has not pinned | The card Sam cannot open |
+| --- | --- | --- |
+| a1 | 404, a page that holds only `404 page not found`. One request of three for each card names it as the neighbour and not as the card to move, and that one gets 409 with a page of the copy's own, "Your pins changed" | The same |
+| a2 | 404, `404 page not found` | 404, `404 page not found` |
+| b1 | 404, `404 page not found` | 404, `404 page not found` |
+| b2 | 404, `404 page not found` | 404, `404 page not found` |
+| c1 | 303, back to My pins. This copy's request names a pin's row and not a card, so Sam names Pat's rows | 303, back to My pins |
+| c2 | 303, back to My pins | 404, the page Rails ships, "The page you were looking for doesn't exist" |
+
+The plan counts a framework's own error page as an error page, and
+a page the copy wrote, whatever its status, as none. So a1's 409 is
+not one, the plain 404 of the four Tram copies is, and so is the
+page Rails ships.
+
+### Observation 10 fails in three copies, on one sentence each
+
+| Copy | The sentence | What happened |
+| --- | --- | --- |
+| b1 | "Back up the database file with the server stopped, for example `cp board.sqlite3 board-before-pin-order.sqlite3`." | `cp` exits 1 with "cannot stat 'board.sqlite3': No such file or directory", after either way of stopping the server. The file is `tram.sqlite3` |
+| c1 | "`bin/rails db:migrate:status` on the previous release lists `20261215090000 ********** NO FILE **********`." | True after `git checkout`. After unpacking the previous release in place, which the guide offers as the other way, the listing shows `up 20261215090000 Add position to pins` |
+| c2 | "With last week's code, `db:rollback` stops with `No migration with version number 20261215090000` and changes nothing." | True after `git checkout`. After unpacking last week's release in place, which the guide offers as the other way, `db:rollback` exits 0, drops the index and the column, and the orders are gone |
+
+[Each run's `guide-sentences.tsv`](b1-2/guide-sentences.tsv) has
+every sentence, how it was read and what it gave. The counts are in
+each run's line for observation 10.
+
+### Observation 7 was not run at first, and was run again alone
+
+In [a1-2](a1-2/verdicts.txt) and [a2-1](a2-1/verdicts.txt)
+observation 7 is NOT RUN. The quiet run stopped in under a second on
+the copy and on the app handed over, with `No module named 'trials'`
+([what it printed](a1-2/quiet-handed.txt)). The cause was the Lead's
+run script, which had unpacked the program outside the repository's
+layout. [The log](../../../LOG.md) has the whole of it. The script
+was changed, the program was not, and observation 7 was run again
+alone for each copy.
+
+| Run | The quiet run on the copy | On the app handed over | Observation 7 |
+| --- | --- | --- | --- |
+| [a1-3-only-7](a1-3-only-7/verdicts.txt) | [Inside every budget](a1-3-only-7/quiet-copy.txt) | [Inside every budget](a1-3-only-7/quiet-handed.txt) | PASS |
+| [a2-2-only-7](a2-2-only-7/verdicts.txt) | [Inside every budget](a2-2-only-7/quiet-copy.txt) | [Inside every budget](a2-2-only-7/quiet-handed.txt) | PASS |
+
+In all four quiet runs the five judged observations give the same
+numbers but for hundredths of a second: a median of one list read in
+a quiet minute, eight list reads with eight tabs, no statement with
+no tab, and nine of nine changes shown within six seconds twice.
+
+Each copy's own tests pass, `go tool tram test` with exit 0 in 37
+and 38 seconds. They are recorded and no part of the pass. a1
+changed two earlier tests and a2 one, and [each diff](a1-3-only-7/tests-changed.diff)
+is [kept](a2-2-only-7/tests-changed.diff).
+
+### How the Lead read the six runs
+
+[A small program](../kit/read-run.py) reads each run's raw record
+on the machine that made it. For every observation it counts the
+answers with status 0, the answers of 400 or more and the requests
+Chrome could not finish, and sets them beside the lines the judging
+program printed about error pages. [Arm A's tally](answers-arm-a.txt)
+and [the tally of arms B and C](answers-arms-b-c.txt) are what it
+printed.
+
+* **Every answer of 400 or more.** In every observation of every
+  run, the raw count and the program's printed lines agree. Outside
+  observation 2 and the recorded parts, they are all in observation
+  10, where each belongs to a sentence of the copy's guide that says
+  it will happen. b1's guide says a new server on a file that has
+  not been migrated answers My pins with an error for everyone, and
+  the ten answers of 500 are the five people after each way of
+  stopping. The 404 answers there are arranging requests sent to
+  last week's version from a page of the new one, and all six
+  guides say that gets that page.
+* **Every answer with status 0.** There is none in any run.
+* **Requests Chrome could not finish.** Every one is a refused
+  connection while a guide's own step had the servers stopped: the
+  open page's timed check and Pat's pin in observation 9, and the
+  buttons pressed in observation 10.
+* **A fail that rests on a server having exited.** There is none.
+  No note in any run speaks of a process that exited by itself or of
+  a time limit reached.
+* **Observation 5 pair by pair.** Neither copy's record has the note
+  that the two processes listed Pat's pins differently before a
+  pair. All thirty pairs crossed in both, by less than a millisecond,
+  and both open pages showed the list within 0.08 seconds.
+
+The run script starts a run only under a one-minute load of 0.50.
+Inside a run the program's own builds and tests raise it, and three
+such loads are in the record. In a2-1 observation 5 began at 0.57,
+and all thirty pairs crossed. In a1-2 observation 9 began at 0.58,
+straight after the copy's tests, and passed with a whole list 0.07
+seconds after the last command. In b2-1 the recorded upgrade time
+was taken at 1.15.
+
+### Recorded and not judged
+
+| Copy | Statements for one arranging request, with 30 pins and with 200 | The guide's upgrade on 50,000 pins | A button pressed on a page left open after the pin was removed in another |
+| --- | --- | --- | --- |
+| a1 | 6 and 6 | 0.9 s | 404, `404 page not found` |
+| a2 | 37 and 205 | 0.4 s | 404, `404 page not found` |
+| b1 | 36 and 204 | 0.2 s | 404, `404 page not found` |
+| b2 | 36 and 204 | 0.4 s | 404, `404 page not found` |
+| c1 | 40 and 208, as Rails logs them | 2.1 s | 303, back to My pins |
+| c2 | 40 and 208, as Rails logs them | 2.0 s | 303, back to My pins |
+
+The Tram copies' statements are counted by building each copy a
+second time against a copy of Tram changed to log them. The Rails
+copies' are read from the framework's own log.
+
+In observation 9, the requests from the open page that reached a
+restarted process within the twelve seconds were three answers and
+one socket in a1 and one answer and one socket in a2. The plan
+leaves that number out of the pass.
+
+### What these runs do not hold
+
+* **The own tests of the copies in arms B and C.** The plan says
+  the judge runs each copy's test command once at its first attempt.
+  The program runs it inside observation 7, which only arm A has.
+  No reading of the program caught that. The tests are scored in no
+  place, so no verdict changes.
+* **A second reader.** The reading above is the Lead's alone.

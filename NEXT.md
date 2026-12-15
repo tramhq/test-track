@@ -302,28 +302,36 @@ and not corrected. **The program of record is the one at commit
 four rules for how the Lead reads a run. **The three controls are
 made and each fails observation 1 for its reason**, so the copies of
 every arm may be judged. [The record](trials/inheritance/record/README.md)
-has them. **The six first attempts are made and not yet read.** In a1 and a2
-observation 7 did not run, through the Lead's own script and not
-through a copy, and [the log](LOG.md) says why. It is run again
-alone for both, with the script's phase `seventh`, before any
-verdict is written. No verdict of the six runs is in the
-repository yet.
-Their output is in `/home/user/inherit-record`, outside the
-repository, until the Lead saves each run's small files under
-`trials/inheritance/record`. A copy that has no folder there has no
-run of record: make it with [the script](trials/inheritance/kit/run-of-record.sh)
-from commit `554ed6c`, on a machine where no agent is at work, and
-read every answer of 400 or more and every answer with status 0
-before writing a verdict down. Check the disk before the runs: each
-run keeps its scratch files under `/home/user/inherit-judge/work/runs`
-and the author's runs once filled it. Then come the
-control and the Lead's own judged runs of the first attempts on a
-quiet machine, each made by a program whose printed hash is the one
-that was read. [A script](trials/inheritance/kit/run-of-record.sh)
-makes one such run from a commit and refuses a machine that is not
-quiet, and [a second](trials/inheritance/kit/runs-of-record.sh)
-makes the three controls, the six copies or the two mixed runs one
-after another. Neither has made a run yet. [Another](trials/inheritance/kit/ladder.sh) climbs rungs 1 to
+has them. **The six first attempts are judged, by the Lead's reading alone.**
+[The record](trials/inheritance/record/README.md#the-six-first-attempts-15-december-2026)
+has every run and what the Lead read. Five copies fail observation 2
+on its last part: Sam asks to arrange a card Sam has not pinned,
+nothing changes, and the answer is the framework's own 404 page, in
+all four Tram copies and in c2. Three copies fail observation 10 on
+one sentence of their guide each, b1, c1 and c2. Every other
+observation passes in every copy. In arm A observation 7 did not
+run at first, through the Lead's own script and not through a copy,
+and passed in both copies when run again alone. [The log](LOG.md)
+has that, and what the rule gives from these verdicts. **Next, in
+this order.** Readers who have seen none of this hold each verdict
+line against the raw record, with a script kept at
+`/home/user/inherit-arms/lead-notes/check-record.js` until its
+returns are saved. Then the two mixed runs, with the run script's
+phase `mixed`. Then each copy's own tests in arms B and C, which
+the plan asks for and the program does not run. Then one report to
+each of the six maintainers, since every copy failed something.
+The whole output of the runs is in `/home/user/inherit-record`,
+outside the repository, on the machine that made them. On another
+machine there is none: make a run again with [the script](trials/inheritance/kit/run-of-record.sh)
+as it is on this branch and the program of commit `554ed6c`, with no
+agent at work, and read every answer of 400 or more and every
+answer with status 0 before writing a verdict down. [A small
+program](trials/inheritance/kit/read-run.py) lists them. Check the
+disk before a run: each keeps its scratch files under
+`/home/user/inherit-judge/work/runs`, and 9 GB were free after
+these. [A second script](trials/inheritance/kit/runs-of-record.sh)
+makes the controls, the copies, observation 7 alone or the mixed
+runs one after another. [Another](trials/inheritance/kit/ladder.sh) climbs rungs 1 to
 4 of [the ladder](trials/inheritance/README.md#prove-the-checks-can-fail-and-find-which-check-does)
 on one tree. The Lead tried it once on b1 and on c1 without a fault,
 where every command ended with status 0, and kept no timing from

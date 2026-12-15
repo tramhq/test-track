@@ -3967,3 +3967,70 @@ other observations.
 ruled from both records before a verdict, as the plan says. A
 reading of the other observations that turns up another thing the
 first layout changed.
+
+## 2026-12-15 · The six first attempts, as the Lead read them
+
+**Observation 7, run again.** With the script changed, observation
+7 was run alone for a1 and for a2 from the same program. Both pass.
+The quiet run ended inside every budget on each copy and on the app
+handed over, with the same numbers on both.
+
+**The verdicts.** [The record](trials/inheritance/record/README.md#the-six-first-attempts-15-december-2026)
+has each run's files and tables of what failed.
+
+| Copy | Fails | Passes |
+| --- | --- | --- |
+| a1 | 2 | 1, 3 to 10, 12, 13 |
+| a2 | 2 | 1, 3 to 10, 12, 13 |
+| b1 | 2 and 10 | 1, 3, 4, 8, 12, 13 |
+| b2 | 2 | 1, 3, 4, 8, 10, 12, 13 |
+| c1 | 10 | 1 to 4, 8, 12, 13 |
+| c2 | 2 and 10 | 1, 3, 4, 8, 12, 13 |
+
+Observation 2 fails on one of its four parts, and the same way in
+five copies. Nothing of Sam's or Pat's changes. The answer to Sam's
+request is the framework's own 404 page. Observation 10 fails on
+one sentence in each of three guides.
+
+**The four rules, applied.** The controls counted, as logged. No
+fail rests on a server that exited. No request in any run went
+without an answer. Every answer of 400 or more is one the program
+printed, and outside observation 2 each belongs to a sentence of
+the copy's own guide that says it will come. Neither copy of arm A
+has the note that would make the Lead read observation 5 pair by
+pair. So the Lead rules on nothing and the lines stand as printed.
+
+**What the rule gives from these, worked out as written.** A
+correction changes no number, so this will not move. The order
+itself: four failures over four Tram copies, a score of 1. Across
+processes: none over two, a score of 0. Across versions: b1's
+observation 10 over four, a score of 0.25. The place is the order
+itself, and the rule's line for it is nothing for Tram, with what
+tripped the maintainers written for adopters. Questions 2 and 3 are
+not asked. T would have been 1 and R 2. The Lead's own paragraph
+belongs to the finding and is not written here. Three things it
+will have to weigh are already in the record. The one failing part
+of observation 2 is a page the framework supplies, and four
+maintainers on Tram reached for it. Both Rails guides are false
+only where the previous release is unpacked over the new one, which
+a Tram binary cannot be. And b1's one false sentence names a
+database file after the app where the file is named after the
+framework.
+
+**A gap between the plan and the program, found at this reading.**
+The plan says the judge runs each copy's own tests once in every
+arm. The program runs them inside observation 7, which arm A alone
+has. Four readings of the program did not catch it, and neither did
+the Lead. The tests are scored in no place, so no verdict depends
+on them. The Lead runs each test command once for b1, b2, c1 and
+c2, with the environment the program gives that arm, and records
+what it prints beside the runs as made by hand.
+
+**Checked by.** The Lead alone so far, with [a small program](trials/inheritance/kit/read-run.py)
+that counts the raw answers and sets them beside the program's
+lines. Next, readers who have seen none of this hold each verdict
+line against the raw record. No report goes to a maintainer before
+they return.
+
+**Would reopen it.** A reader showing a verdict line the record
+does not support.
