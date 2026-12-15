@@ -3898,3 +3898,27 @@ time, then the two mixed runs. The disk has 15 GB free.
 
 **Would reopen it.** A control that does not fail for its reason. A
 run of record that prints a hash other than the commit's.
+
+## 2026-12-15 · The three controls fail for their reason
+
+The Lead made the three control runs from commit `554ed6c`, one
+after another, with no agent at work. [The record](trials/inheritance/record/README.md)
+has each run's small files and what it printed.
+
+Each control is the first copy of its arm, changed by the program's
+author so that an order is forgotten at sign-out. Each fails
+observation 1, and each line names what the first rule for reading
+a run asks: after signing out and in, the first browser shows the
+list newest first where the set order begins with other cards, in
+18 of 18 lists read. Each run prints the hash the script worked out
+from the commit. The load average was under 0.30 throughout.
+
+So the program can see an order in all three arms, and the copies
+of each arm may be judged.
+
+**What starts now.** The six first attempts, a1, a2, b1, b2, c1 and
+c2 in that order, one at a time. The Lead starts nothing else on
+the machine until they end.
+
+**Would reopen it.** Nothing in the controls. A copy's run printing
+another hash, or starting on a machine that is not quiet.

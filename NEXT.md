@@ -299,14 +299,17 @@ has held them against the seventh message** and found both done.
 Its two low points are [answered](trials/inheritance/reviews/judge/README.md#the-two-corrections-of-the-seventh-message)
 and not corrected. **The program of record is the one at commit
 `554ed6c`**, and nothing of it is read again. [The log](LOG.md) has
-four rules for how the Lead reads a run. **The runs of record are
-started: the three controls first.** Their output is in
-`/home/user/inherit-record`, outside the repository, until the Lead
-saves each run's small files under `trials/inheritance/record`. If
-that folder is not on this branch, no run of record has been saved:
-make them again with [the script](trials/inheritance/kit/runs-of-record.sh)
-from commit `554ed6c`, `controls` first, on a machine where no
-agent is at work. Check the disk before the runs: each
+four rules for how the Lead reads a run. **The three controls are
+made and each fails observation 1 for its reason**, so the copies of
+every arm may be judged. [The record](trials/inheritance/record/README.md)
+has them. **The six first attempts are started**, one at a time.
+Their output is in `/home/user/inherit-record`, outside the
+repository, until the Lead saves each run's small files under
+`trials/inheritance/record`. A copy that has no folder there has no
+run of record: make it with [the script](trials/inheritance/kit/run-of-record.sh)
+from commit `554ed6c`, on a machine where no agent is at work, and
+read every answer of 400 or more and every answer with status 0
+before writing a verdict down. Check the disk before the runs: each
 run keeps its scratch files under `/home/user/inherit-judge/work/runs`
 and the author's runs once filled it. Then come the
 control and the Lead's own judged runs of the first attempts on a
