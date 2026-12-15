@@ -1,0 +1,278 @@
+REPORT: statement visibility at framework 03ac15d, and what counted.go needs at the new pin
+
+Everything below comes from reading only. I built, tested and served nothing. Every claim is read, not run.
+
+## What I did
+- I made /home/user/pinmove/s0/read and cloned two repositories into it:
+  - test-track, detached at c90be4c9982e52d2f2ba0a50efc5b8ed70bf7e5c9dcfb2b720f5407bb80a6d19. `git rev-parse HEAD` printed that same hash.
+  - the framework into /home/user/pinmove/s0/read/tram, with its push URL set to DISABLED-no-push, detached at 03ac15df10ccfa59c6ede24c05e8669880661adf. `git rev-parse --short HEAD` printed `03ac15d`.
+- Commands I ran:
+  - git: clone, checkout, rev-parse, show, cat-file, log -S, merge-base --is-ancestor.
+  - text tools: grep, sed, cat, awk, ls, wc.
+  - one Go command that compiles nothing: `go env GOMODCACHE`, which printed `/root/go/pkg/mod`.
+- Files written: none, apart from the two clones. Nothing was pushed or posted, and nobody was contacted.
+- Processes: everything ran in the foreground and exited. Nothing was put in the background and nothing is left running.
+
+## Version facts (read)
+- `git merge-base --is-ancestor 7ecde694adb9 03ac15d` printed "ancestor".
+- At 7ecde69, db/db.go:122 is `pool, err := sql.Open(driver, name)`.
+- `git log -S"sql.Open(driver, name)" 7ecde694adb9..03ac15d -- db/db.go` names one commit: 4edd6e4.
+- At 03ac15d, `grep -c "sql.Open(driver, name)" db/db.go` prints 0.
+- Both pins require the same drivers: github.com/lib/pq v1.12.3 and modernc.org/sqlite v1.64.0 (go.mod:11 and :18 at 03ac15d; :9 and :16 at 7ecde69).
+- Board pins the framework at v0.0.0-20261214014847-7ecde694adb9 (board/go.mod:7).
+
+## Question 1. Can you see a running app's statements, by process and by time, without a changed framework?
+
+No, not with the framework as published. Only test-time counts exist, plus a do-it-yourself route through the app's own code.
+
+### How db.Open builds its pool at 03ac15d
+- Lines 220–239: it builds a `driver.Connector` itself.
+  - SQLite: `sqlite.NewConnector(name)` at :234, after appending `?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate` at :233.
+  - PostgreSQL: `pq.NewConnector(name)` at :236.
+- Lines 243–245: the only hook is `if test, ok := ctx.(dbopen.Context); ok { connector = test.Wrap(connector) }`.
+- Line 246: `pool := sql.OpenDB(connector)`.
+- Line 249: `SetMaxOpenConns(1)` for SQLite.
+- Line 251: it pings.
+- `dbopen.Context` is a concrete struct in internal/dbopen/open.go:11-14. Its comment at :9 says "Context wraps the connector only for an explicit test connection".
+- Because the package is under `internal/`, Go's import rule stops any code outside the framework's module tree from importing it. An app therefore cannot build that context, and the type assertion at db.go:243 cannot match anything an app passes.
+- The connector is never exported, and no option, variable or registration hook changes it.
+
+### Candidates
+
+1. **apptest.NewWithSQLCounts / Response.SQLCalls / Session.CountSQLCalls (apptest/sql.go:13-19, 65-91)**
+   - What it shows: one integer, the number of driver Query and Exec attempts on the test session's pool. It has no SQL text, no time and no process identity.
+   - What it counts: "This includes prepared executions, failures, retries and any overlapping work on that pool, even without the request context." It excludes "Prepare, Begin, Commit, Rollback, separate pools and the form token helper's request" (sql.go:65-69). "A fallback to a prepared statement can count twice. One call can execute several statements" (:71-72).
+   - How it is implemented: a connector wrapper in apptest/sql_driver.go:14-41 that increments an `atomic.Int64` (:52, 57, 62, 67, 102, 107, 117, 122). It is installed through `dbopen.Context{Context: t.Context(), Wrap: c.wrap}` (sql.go:48).
+   - What an app writes: `s := apptest.NewWithSQLCounts(t)`, then `page.SQLCalls()` or `s.CountSQLCalls(func(){...})`. REFERENCE.md:1755-1780 gives the example.
+   - Where it works: tests only. It takes `*testing.T`, and the requests run inside the test process. It does not work in a served app.
+
+2. **apptest.NewDatabaseWithSQLCounts (apptest/sql.go:30-43)**
+   - The same counter on a bare test database. It returns `func(func()) int64`, a count for one block of work, including calls from other goroutines on that pool.
+   - No text, no time, tests only. REFERENCE.md:1782-1810 has the example.
+
+3. **db.WrapExecutor (db/insert.go:8-23)**
+   - It decorates an `Executor`. Only calls through the returned executor are decorated: "Only calls through the returned executor are decorated. Begin, commit and rollback aren't" (:19-20).
+   - If the app writes the wrapper, it can see SQL text and take its own time. It only sees queries that the app routes through a context whose `DB()` returns the wrapper.
+   - It does not see queries the framework makes on the pool directly. DECISIONS.md:2640 says "Wrapping a model's executor missed other reads. Replacing the pool or transaction with another executor changed cache behavior."
+   - It would work in a served app, but only partially, and only with app code to install it. I did not read where, or whether, an app can make the framework's request `Context.DB()` return such a wrapper.
+
+4. **Environment variables and logging**
+   - Non-test files read only these environment variables: DATABASE_URL (db/status.go:43, db/migrate.go:66), TRAM_SMTP_* and dev markers (jobs/serve.go:116-144, auth/session.go:30, internal/serve/serve.go:63), _TRAM_DEV_TIMINGS (internal/dev/child.go:46, which times the dev build and child process and nothing in SQL), and TRAM_TEST_POSTGRES_URL in internal/testdb and internal/check.
+   - None of them turns on statement logging.
+   - db/ and internal/dbopen contain no log calls. The only log lines in app/ are app/http.go:375 (request event/pattern) and app/watch.go:165,169.
+   - DECISIONS.md:2640 states policy: "Count at the driver boundary only on request … Do not log SQL, values or request data."
+
+5. **What DECISIONS.md and REFERENCE.md tell an app team about a running server**
+   - DECISIONS.md:3364 (D194): "Before committing to an API, show how a team can install and remove an observer at startup, keep the real Go pool and transaction types and preserve driver behavior … No new dependency, hook or setup step for a new app." So an observer API is a stated open item, not a feature.
+   - DECISIONS.md:3456 (D202, "Observe a transaction in progress"): about an otelsql trial and a private recorder, it says "Keep both approaches out of production defaults."
+   - DECISIONS.md:3358 suggests pprof labels and one goroutine profile as a diagnostic, and adds "Do not build a monitoring contract on stack text."
+   - DECISIONS.md:3362: "Keep SQL, arguments and raw errors out of the output."
+   - REFERENCE.md:1606-1630 ("Find out why a reply is waiting") points to `go run ./internal/check jobwait` and pool counters. That is a framework-repo check, not an app facility.
+   - REFERENCE.md gives no instruction for seeing statements in a running server.
+
+6. **The app-side route (no framework change, but the app's own code changes)**
+   - Board's main.go:37 calls `db.Open(ctx, os.Getenv("DATABASE_URL"))`.
+   - An app could replace that call with its own opener, as board/internal/sqlcount/sqlcount.go does in tests: `sql.OpenDB` over a wrapping connector, returned as `&db.Database{DB: pool}` (the field is exported, db.go:21-24).
+   - This would work in a served app, with text and time, one log per process. It needs:
+     - the app's main changed and rebuilt;
+     - a copied settings string;
+     - for PostgreSQL, a workaround, because the unexported `postgres` field (db.go:23) would stay false. db/status.go:67, db/id.go:26 and db/schema.go:58,116 branch on it.
+   - The framework does not offer or document this.
+
+**Answer:** no. At 03ac15d, statement counts exist only in tests: a count, without text, time or process. Seeing statements of a running app by process and time needs either a changed framework (counted.go) or the app replacing its own db.Open call.
+
+## Question 2. The smallest change that makes counted.go work at 03ac15d
+
+### What is there now instead of the old call
+- The replaced call `sql.Open(driver, name)` (7ecde69 db/db.go:122) is gone. There is no driver name to swap.
+- SQLite goes through `sqlite.NewConnector(name)` (db.go:234) and PostgreSQL through `pq.NewConnector(name)` (:236). The test-only wrap is at :243-245, then `pool := sql.OpenDB(connector)` at :246.
+- `grep -c "sql.OpenDB(connector)" db/db.go` prints 1. db/reader.go:124 is `sql.OpenDB(readerConnector{connector})` and reader.go:82 is `sql.Open("sqlite", uri.String())`. Neither matches the old string.
+- So measure.py:66 (`require(code.count(OPEN) == 1, "review the statement counter against this Tram revision")`) and judge.py:450 would both stop at their require. This is read, not run.
+
+### Why counted.go must change
+- `counted(name string) string` (counted.go:20-40) registers a wrapped driver under a new name and probes `sql.Open(name, "")`. At 03ac15d db.Open passes no name.
+- The change must wrap the connector instead, at db.go:246. It goes after the test wrap, so that apptest's `countConnector`, which requires `dbopen.Connection` (apptest/sql_driver.go:28-31), still receives the raw driver connection in counted tests.
+
+### Patch against the framework at 03ac15d (one line)
+```diff
+--- a/db/db.go
++++ b/db/db.go
+@@ -243,7 +243,7 @@ func Open(ctx context.Context, name string) (*Database, error) {
+ 	if test, ok := ctx.(dbopen.Context); ok {
+ 		connector = test.Wrap(connector)
+ 	}
+-	pool := sql.OpenDB(connector)
++	pool := sql.OpenDB(counted(connector))
+ 	if kind == "sqlite" {
+ 		// In particular, every connection to :memory: has its own database.
+ 		pool.SetMaxOpenConns(1)
+```
+
+### Patch against test-track trials/quiet/counted.go
+```diff
+--- a/trials/quiet/counted.go
++++ b/trials/quiet/counted.go
+@@ -1,57 +1,63 @@
+ // This file is never part of Board. measure.py adds it to a scratch copy
+-// of Tram's db package, beside a one-line change that routes db.Open
+-// through counted. With QUIET_SQL_LOG unset it does nothing.
++// of Tram's db package, beside a one-line change that routes db.Open's
++// connector through counted. With QUIET_SQL_LOG unset it does nothing.
+ package db
+ 
+ import (
+ 	"context"
+-	"database/sql"
+ 	"database/sql/driver"
+ 	"fmt"
+ 	"os"
+ 	"strings"
+ 	"sync"
+ 	"time"
+ )
+ 
+-var countedDrivers sync.Map
++var (
++	countedOnce sync.Once
++	countedLog  *countingDriver
++)
+ 
+-// counted wraps the named driver so every statement reaches a log first.
+-func counted(name string) string {
++// counted wraps the configured connector so every statement reaches a log
++// first. One log file per process, however many pools db.Open makes.
++func counted(inner driver.Connector) driver.Connector {
+ 	path := os.Getenv("QUIET_SQL_LOG")
+ 	if path == "" {
+-		return name
++		return inner
+ 	}
+-	wrapped := name + "-counted"
+-	if _, loaded := countedDrivers.LoadOrStore(wrapped, true); !loaded {
+-		probe, err := sql.Open(name, "")
+-		if err != nil {
+-			panic(err)
+-		}
+-		inner := probe.Driver()
+-		probe.Close()
++	countedOnce.Do(func() {
+ 		file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+ 		if err != nil {
+ 			panic(err)
+ 		}
+-		sql.Register(wrapped, &countingDriver{inner: inner, log: file})
+-	}
+-	return wrapped
++		countedLog = &countingDriver{log: file}
++	})
++	return countingConnector{inner: inner, d: countedLog}
++}
++
++type countingConnector struct {
++	inner driver.Connector
++	d     *countingDriver
++}
++
++func (c countingConnector) Driver() driver.Driver { return c.inner.Driver() }
++
++func (c countingConnector) Connect(ctx context.Context) (driver.Conn, error) {
++	conn, err := c.inner.Connect(ctx)
++	if err != nil {
++		return nil, err
++	}
++	c.d.note("connect", "")
++	return &countingConn{Conn: conn, d: c.d}, nil
+ }
+ 
++// countingDriver is now only the shared log.
+ type countingDriver struct {
+-	inner driver.Driver
+-	mu    sync.Mutex
+-	log   *os.File
++	mu  sync.Mutex
++	log *os.File
+ }
+ 
+ func (d *countingDriver) note(kind, query string) {
+ 	line := fmt.Sprintf("%d\t%s\t%s\n", time.Now().UnixNano(), kind, strings.Join(strings.Fields(query), " "))
+ 	d.mu.Lock()
+ 	defer d.mu.Unlock()
+ 	d.log.WriteString(line)
+ }
+ 
+-func (d *countingDriver) Open(name string) (driver.Conn, error) {
+-	conn, err := d.inner.Open(name)
+-	if err != nil {
+-		return nil, err
+-	}
+-	d.note("connect", "")
+-	return &countingConn{Conn: conn, d: d}, nil
+-}
+-
+ type countingConn struct {
+ 	driver.Conn
+ 	d *countingDriver
+ }
++
++// sqlite.Limit sees through a wrapper only by Unwrap (modernc.org/sqlite
++// v1.64.0 connector.go:50-52). Optional: no non-test framework code calls it.
++func (c *countingConn) Unwrap() driver.Conn { return c.Conn }
+```
+- The rest of counted.go, lines 69-154, is unchanged.
+- The Unwrap line is optional. A grep for `sqlite.Limit` and `.Raw(` in non-test framework code finds only app/transaction.go:137, whose callback ignores its argument.
+
+### Matching lines in the two judging programs
+```diff
+--- a/trials/quiet/measure.py
++++ b/trials/quiet/measure.py
+@@ -35 +35 @@
+-OPEN = "sql.Open(driver, name)"
++OPEN = "sql.OpenDB(connector)"
+@@ -67 +67 @@
+-    (tram / "db/db.go").write_text(code.replace(OPEN, "sql.Open(counted(driver), name)"), encoding="utf-8")
++    (tram / "db/db.go").write_text(code.replace(OPEN, "sql.OpenDB(counted(connector))"), encoding="utf-8")
+--- a/trials/invite/judge.py
++++ b/trials/invite/judge.py
+@@ -196 +196 @@
+-OPEN = "sql.Open(driver, name)"
++OPEN = "sql.OpenDB(connector)"
+@@ -451 +451 @@
+-        code = code.replace(OPEN, "sql.Open(counted(driver), name)")
++        code = code.replace(OPEN, "sql.OpenDB(counted(connector))")
+```
+- judge.py:194 `PIN = "7ecde694adb9"` is enforced at :444. It must also change for a run at the new pin.
+- judge.py:197 `SETTING = "&_txlock=immediate"` still occurs exactly once in db.go at 03ac15d (`grep -c` prints 1, at :233).
+
+### What board/internal/sqlcount/sqlcount.go assumes, line by line, and whether each still holds at 03ac15d
+- **:15-17, the settings string equals what db.Open appends.** Holds. db.go:233 is byte-identical: `?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate`.
+- **:22-23, db.Open checks the filename and chooses the driver.** Holds for a SQLite filename: databaseDriver at db.go:128-143, the "?" refusal at :223-225, sqliteFile at :226-230. db.Open also pings (:251), so the file is opened once before :28 closes it. That was the same at 7ecde69:130-133.
+  - A PostgreSQL URL would get `file + settings` appended at sqlcount.go:31. That is wrong at both pins, and Board only passes SQLite files (the four callers listed below).
+- **:27, `plain.Driver()` is the driver the framework's own connections come from.** Holds.
+  - The pool is now `sql.OpenDB(connector)`.
+  - In Go's database/sql, `(*DB).Driver()` returns `db.connector.Driver()`. I read this in the module cache's go1.26.12 toolchain source, sql.go:1930-1932; the framework and Board declare `go 1.26.0`.
+  - In modernc.org/sqlite v1.64.0, `(*connector).Driver()` returns `d` (connector.go:115), the package-level driver (driver.go:72, 79), which is also the one registered as "sqlite" (sqlite.go:56). That is the same value 7ecde69's `sql.Open("sqlite", …)` produced.
+  - If ctx were a dbopen.Context, apptest's countConnector embeds driver.Connector (sql_driver.go:18-21), so Driver() is promoted and unchanged. sqlcount's callers pass `t.Context()` or a plain ctx (invitations_live_test.go:215, pin_stream_close_test.go:108, statements_per_write_test.go:163, pin_signals_test.go:189), so no test wrap applies.
+- **:31, `inner.Open(file + settings)` gives a connection set up as the framework's own.** Holds.
+  - The framework's connector calls `d.Open(c.dsn)` (connector.go:104-110) with the same DSN.
+  - The only difference is a `ctx.Err()` check before opening (connector.go:105-107). sqlcount's Connect ignores ctx.
+- **:32, one connection.** Holds; db.go:247-250 still sets SetMaxOpenConns(1) for SQLite.
+- **:37, `&db.Database{DB: pool}` leaves `postgres` false.** Holds for SQLite (db.go:21-24, :255).
+- **:79-143, `counted` forwards the optional interfaces but has no `Unwrap`.**
+  - The sqlite package doc (connector.go:50-52) says `Limit` "fails on one without it". apptest's wrapper has one (sql_driver.go:48-49).
+  - This is unchanged in effect from 7ecde69, because the driver version is the same. It matters only if a Board test calls sqlite.Limit through Conn.Raw. I did not search Board's tests for that.
+
+## Not read or not verified
+- I compiled nothing. Nobody has compiled or run the patches; whether they build, and whether the logger records the same lines as at 7ecde69, is not verified.
+- I did not read:
+  - the rest of counted.go's consumers: how measure.py and judge.py parse the log, beyond the lines cited;
+  - questions/operator.md beyond lines 324-367;
+  - test-track's NEXT.md, LOG.md, BASELINES.md and the attempts/a-verify.patch kit;
+  - Board's tests beyond the four sqlcount.Open call sites;
+  - apptest/database.go, inherited_database.go and session.go beyond grep hits;
+  - the framework's app/ package, to check whether an app can make the request `Context.DB()` return a WrapExecutor wrapper;
+  - lib/pq beyond Connector.Driver (connector.go:217 returns `&Driver{}`) and the registration line (conn.go:65);
+  - modernc.org/sqlite newConn and connection hooks;
+  - all of DECISIONS.md and REFERENCE.md outside the sections cited (D149, D151, D194, D202, and REFERENCE "Find out why a reply is waiting", "Count SQL calls on a page", "Count calls in a model transaction", "Count SQL through delivery", "Count SQL across reading servers").
+- I read 7ecde69's db.go only at lines 100-135 and the grep hits.
+- `/usr/local/go` on this machine holds Go 1.24.7 source. I used the go1.26.12 toolchain source from the module cache for the database/sql claims.
+- The test-track AGENTS.md was read only for its layout. Nothing in it was acted on.

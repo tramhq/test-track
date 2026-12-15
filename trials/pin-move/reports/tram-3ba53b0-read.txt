@@ -1,0 +1,23 @@
+$ git rev-list --count 7ecde694adb97a70bc272eeed1f4463cb93c98f6..3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c
+229
+$ git rev-list --count --no-merges 7ecde694adb97a70bc272eeed1f4463cb93c98f6..3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c
+117
+$ git rev-list --count 03ac15df10ccfa59c6ede24c05e8669880661adf..3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c ; git rev-list --count --no-merges 03ac15df10ccfa59c6ede24c05e8669880661adf..3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c
+2
+1
+$ git log --no-merges --format='%h %cI %s' 03ac15df10ccfa59c6ede24c05e8669880661adf..3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c
+c2af1cc 2026-12-15T19:54:04+00:00 Show the last reply on My posts without counting every reply
+$ git show -s --format='%H %cI' 3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c
+3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c 2026-12-15T13:02:52-07:00
+$ git diff --stat 03ac15df10ccfa59c6ede24c05e8669880661adf..3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c | tail -1
+ 14 files changed, 504 insertions(+), 69 deletions(-)
+$ git diff --stat 03ac15df10ccfa59c6ede24c05e8669880661adf..3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c -- . ':!blog' ':!*.md' | wc -l
+0
+$ git diff --name-only 03ac15df10ccfa59c6ede24c05e8669880661adf..3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c | sed 's,/.*,,' | sort | uniq -c
+      1 DECISIONS.md
+      1 DEV_LOOP.md
+      1 NEXT.md
+      1 REFERENCE.md
+     10 blog
+$ git diff 03ac15df10ccfa59c6ede24c05e8669880661adf..3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c | grep -ci 'test.track'
+0

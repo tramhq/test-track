@@ -1,0 +1,114 @@
+REPORT: Stage 1 pin move of Board to public Tram 3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c
+
+Workspace: /home/user/pinmove/s1/move. Clone at /home/user/pinmove/s1/move/test-track, detached at 7ec4831fa4f2884f837db50b28b9acf381c641969dee120b63bf807bbed6a544 ("Start the pin move: its page, and the merge of pull request 16"). TMPDIR=/home/user/pinmove/s1/move/tmp and GOCACHE=/home/user/pinmove/s1/move/gocache. The Go module cache stayed at its default, /root/go/pkg/mod, which is outside the workspace. Logs of every run are in /home/user/pinmove/s1/move/out/logs/. Nothing was committed, pushed or posted.
+
+Rule breach: one command ran `cd /tmp` before `cd /home/user/pinmove/s1/move && go version`. That broke the rule against changing to a folder outside the workspace. The only thing run there was `go version`, and nothing was written there.
+
+Documents consulted: findings/upstream-tram-03ac15d-scout.txt; trials/pin-move/README.md ("Stage 1, the move", plus the stage 3 table and "What is done so far"); AGENTS.md (layout and rules only); bin/try-tram; the BASELINES.md "Pins" table and its "| Tram |" rows; the "board" job in .github/workflows/check.yml.
+
+Versions:
+- In the workspace root: `go version` printed go1.24.7 linux/amd64. In board/ it printed go1.26.0 linux/amd64 (toolchain switch).
+- bin/try-tram reported "Go go1.24.7" and switched to go1.26.12 for the generated app.
+- Pseudo-version now in board/go.mod: v0.0.0-20261215200252-3ba53b01d12b (was v0.0.0-20261214014847-7ecde694adb9).
+
+1. The move (patch /home/user/pinmove/s1/move/out/move.patch)
+- `go get github.com/tramhq/tram@3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c`, exit 0. It printed: "go: upgraded github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9 => v0.0.0-20261215200252-3ba53b01d12b"
+- `go mod tidy`, exit 0. Two new indirect requirements: github.com/fsnotify/fsnotify v1.10.1 and github.com/hashicorp/golang-lru/v2 v2.0.7.
+- `go tool tram generate`, exit 0.
+- bin/try-tram: the revision line is now `revision=3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c`.
+- BASELINES.md line 12 now reads: | Tram pin | `3ba53b01d12b`, resolved as `v0.0.0-20261215200252-3ba53b01d12b` | ...
+
+git diff --stat for move.patch:
+ BASELINES.md                       |  2 +-
+ bin/try-tram                       |  2 +-
+ board/app/models/board_gen.go      |  4 ++--
+ board/app/models/card_gen.go       |  4 ++--
+ board/app/models/invitation_gen.go |  4 ++--
+ board/app/models/invite_use_gen.go |  4 ++--
+ board/app/models/membership_gen.go |  4 ++--
+ board/app/models/pin_gen.go        |  4 ++--
+ board/app/models/pin_signal_gen.go |  4 ++--
+ board/apptest/app_gen.go           | 12 +++++++++++-
+ board/go.mod                       |  4 +++-
+ board/go.sum                       |  6 ++++--
+ 12 files changed, 34 insertions(+), 20 deletions(-)
+
+Generated files that changed: the same eight files, with the same per-file counts, as in the scout.
+- Seven model files changed 2 lines each (1 removed, 1 added in diff terms). In each, `Create` now calls `db.InsertReturning(ctx, read...Projection, ...)` where it used to call `read...Projection(ctx.DB().QueryRowContext(...))`.
+- apptest/app_gen.go: +11/-1. It adds `NewWithSQLCounts(t)` and a shared `withFixtures` helper.
+
+2. Hand-written files: none had to change. No by-hand.patch was made. Board built, and every check below passed without a hand edit.
+
+3. The hosted job's checks (in board/, in order)
+- `go mod verify`: exit 0, printed "all modules verified".
+- `go tool tram generate --check`: exit 0, no output.
+- `go tool tram test`: exit 0.
+  - ok example.com/board/app/controllers 36.259s
+  - ok example.com/board/app/models 0.036s
+  - ok example.com/board/apptest 0.163s
+  - Every other package printed "[no test files]".
+- `go tool tram generate --check` (second run): exit 0.
+- `go vet ./...`: exit 0, no output.
+- `go test -count=1 -v ../trials/titles/queue_test.go`: exit 0. "=== RUN TestWaitingJob / --- PASS: TestWaitingJob (0.07s) / PASS / ok command-line-arguments 0.078s"
+- In place of `git diff --exit-code -- .`: I saved git diff, ran `go tool tram generate` again (exit 0), and saved git diff again. The two diffs are byte-identical (cmp: no difference), so regenerating changed nothing further.
+
+Browser programs, from the repository root, with PY=/home/user/test-track/.local/browser/bin/python and CHROME=/usr/bin/google-chrome:
+
+`"$PY" trials/pins/replay.py` exited 0 and printed:
+- Chromium 158.0.8127.88
+- live.json PASS All nine observed pin lists match. Review the capture separately.
+- live return, sign-in, direct reads and personal unpin passed
+- restart.json PASS All nine observed pin lists match. Review the capture separately.
+- restart return, sign-in, direct reads and personal unpin passed
+- Expected rejection: FAIL moved for Mira expected ['Map'], got ['Map', 'Signal']
+- hidden.json PASS All nine observed pin lists match. Review the capture separately.
+- Expected rejection: hidden Signal in three responses despite matching titles
+
+`"$PY" -m trials.titles.replay` exited 0 on the first run, so no second run was needed. It printed:
+- Chromium 158.0.8127.88
+- both open lists agree with fresh pages, unrelated pins intact
+- revoked open lists agree with fresh pages, unrelated pins intact
+- Expected rejection: a title in Jules's delayed notice despite two correct lists
+- frozen open lists agree with fresh pages, unrelated pins intact
+- recovered from one failed list read, kept keyboard focus and unpinned
+- still watching after a canceled form submission
+- discarded an old list read before the second edit
+- final check delayed until after removal, earlier title briefly displayed: True then matched a fresh read
+- reviewed the saved title and recovered the draft before replacing it
+- switched accounts, used the new form and followed sign-out in another tab
+- kept a focused button in view until the reader scrolled away
+
+Both programs left ignored files in the clone: .local/ (captures) and __pycache__ folders.
+
+4. `./bin/try-tram` (from the repository root): exit 0. Last lines:
+- Go go1.24.7, Tram 3ba53b01d12b7ee8e9cd99df67ee01ab98d5ec3c
+- go: github.com/tramhq/tram@v0.0.0-20261215200252-3ba53b01d12b requires go >= 1.26.0; switching to go1.26.12
+- Created board. Run cd board and go tool tram test.
+- Generated app uses github.com/tramhq/tram v0.0.0-20261215200252-3ba53b01d12b
+- ok example.com/board/app/controllers 0.006s (other packages "[no test files]")
+- Starter passed. The pins trial is a separate check.
+
+Its temporary folder was removed: the workspace tmp is empty.
+
+5. `python3 bin/check-handoff`: exit 1. Full output, 3 lines:
+- BASELINES.md:12: 3ba53b01d12b is neither a commit here nor listed under 'External revisions' in BASELINES.md.
+- this checkout has no address of its own. It would take one from the global settings, which can change without anything here changing. Pin a no-reply address before committing: git config --replace-all user.email <ID+name@users.noreply.github.com>. AGENTS.md has a line that pins the one a tool already brings. Then run the check again.
+- FAIL 2 handoff problems. A fresh Lead would be misled.
+
+The check did not flag the old pin 7ecde694adb9: BASELINES.md line 73 already registers it ("The pin from 14 December 2026. Public `main` early that day."). So I added no row for it. Both failures have other causes, so I changed nothing more as instructed:
+- The new revision 3ba53b01d12b is not registered under External revisions.
+- This clone has no pinned commit address. I set no git config.
+
+move.patch therefore holds only the step 1 change.
+
+6. Not run:
+- trials/quiet/measure.py (excluded by the task).
+- trials/pins/history.py (it runs only on a manual dispatch of the hosted job).
+- `git diff --exit-code` itself (replaced by the regenerate-and-compare check above).
+- Nothing was run on the hosted CI.
+
+Not verified:
+- Whether the hosted runner (setup-go 1.26.x) gives the same results.
+- Anything in stage 3 of the plan.
+
+Processes: all programs ran in the foreground and exited. A final process listing (chrome, tram, board, python) found nothing still running, so there was nothing left to stop.

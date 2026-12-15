@@ -1,4 +1,4 @@
-# Next assignment · The inheritance trial is merged, and Board's pin moves next
+# Next assignment · Board's pin is moving to public Tram
 
 **The inheritance trial has run and its finding is written.**
 [Finding 005](findings/005-arranged-pins.md) answers Drew's question
@@ -146,8 +146,11 @@ counters.
 * Board's pins, titles and quiet list are as `672d8da` left them.
   `477507a` answered a code review's nine points, and `672d8da`
   answered the four code points of the review of the whole branch.
-  Board uses five SQLite migrations. Its pin is
-  public Tram `7ecde694adb9` from the branch `pin/tram-head` on. An
+  Board uses five SQLite migrations. Its pin was
+  public Tram `7ecde694adb9` from the branch `pin/tram-head` on. On
+  the branch `pin/public-tram` it is `3ba53b01d12b` from `ae5edaa`
+  on, and [the move's page](trials/pin-move/README.md#what-is-done-so-far)
+  says which checks of that move are made. An
   open My pins page waits on a WebSocket and reads again under its own
   login. A quiet tab costs 1 list read a minute
   where it cost 19. An edit through the other process shows in about
@@ -244,6 +247,34 @@ counters.
 
 ## In flight
 
+**`pin/public-tram` is Board's move to public Tram, and it is the
+work in hand.** [Its page](trials/pin-move/README.md) has the order,
+what each of the eight things has to show, and what is done so far.
+Stage 0, the Lead's statement log against a plain build at the old
+pin, is done and on that page: by the plan's rule the two do not
+differ, and the rule turned out blunter than the plan assumed,
+which the page says in full. Stages 1 and 2, the move itself and
+the statement log on the new pin, were started at about 20:20 UTC
+on 15 December 2026 with four agents one after another. Agents may
+not push, so until a result is on that page their work is only in
+folders on the machine of the Lead who started them, under
+`/home/user/pinmove`. If you arrive and those folders are gone,
+start the stage again from its page. The move is cheap to make
+again: the first agent's return, which the page quotes, changed no
+hand-written file. **[Pull request 17](https://github.com/tramhq/test-track/pull/17)
+is this branch.** It was opened early so the hosted checks would
+run on the move, and five of five passed on `25b7512`. It is not
+ready to merge: the quiet run's table and a fresh agent's check are
+still to come, and then a blind review. The Lead's machine
+restarted once during this work, at about 20:43 UTC, and nothing
+pushed was lost. **The work is paused since 21:01 UTC on 15
+December 2026, at Drew's word, with nothing running.** The quiet
+run's agent was stopped part of the way through.
+[Where to pick this up](trials/pin-move/README.md#where-to-pick-this-up)
+is five steps in order, and each script they need is saved beside
+that page.
+The branch also records the merge of pull request 16.
+
 **`handoff/addresses` merged as pull request 9 on 14 December 2026**,
 at `877f53e`, by the block in [the Lead's instructions](AGENTS.md#how-a-change-reaches-main).
 That was the block's first use on a real pull request. Drew had asked
@@ -306,9 +337,10 @@ trial](questions/operator.md#when-the-lead-would-recommend-a-separate-trial)
 is applied. The pin move still owes the question its three
 counters.
 
-**`titles/keep-a-route` is named for a change it does not carry.**
-It records the merge of pull request 15 and saves the last two
-returns on the replay's lost read: [a mend of three lines](trials/titles/lost-read/mend.txt)
+**`titles/keep-a-route` merged as [pull request 16](https://github.com/tramhq/test-track/pull/16)
+on 15 December 2026, at `df70635`. It was named for a change it
+does not carry.** It recorded the merge of pull request 15 and
+saved the last two returns on the replay's lost read: [a mend of three lines](trials/titles/lost-read/mend.txt)
 that keeps one route registered on each reader's page, and [the
 attempt to refute it](trials/titles/lost-read/refute.txt). The mend
 stopped the loss, 12 stops in 900 against none. It would also have
@@ -317,11 +349,10 @@ whose page shows a stale list out of the browser's cache, because
 a kept route keeps the page's cache switched off. So the Lead did
 not put it in, and the replay on this branch is the replay on
 `main`. [The page that keeps the sightings](trials/titles/lost-read/README.md#the-mend-an-agent-made-and-why-the-replay-does-not-have-it)
-has the counts and what the next try must do. The branch changes
-no program. It is [pull request 16](https://github.com/tramhq/test-track/pull/16),
-and [its review with the Lead's answers](reviews/pr16/README.md) is
-on the branch. If it is open when you arrive, see that the hosted
-checks pass on its last commit and merge it with [the block](AGENTS.md#how-a-change-reaches-main).
+has the counts and what the next try must do. The branch changed
+no program. Three agents read it blind and a fourth tried to refute
+them: 33 defects, 20 confirmed, and [an answer to every one](reviews/pr16/README.md).
+The same page has [the merge](reviews/pr16/README.md#the-merge).
 
 **`handoff/after-inherit` merged as [pull request 15](https://github.com/tramhq/test-track/pull/15)
 on 15 December 2026, at `c90be4c`.** It recorded the merge of pull
@@ -672,11 +703,14 @@ which on this machine is a fault in a check and not in Board. The
 first mend was turned down and the second is not started.
 [In flight](#in-flight) says where it stands.
 
-**2. Move Board's pin to public Tram.** A branch of its own. Tram's
-`main` was `03ac15df10cc` at 19:31 UTC on 15 December 2026 and will
-have moved. The saved commit by commit reads end one commit before
-it, at `7b08d80dee48`, and [State](#state) says what the one commit
-is. Eight things
+**2. Move Board's pin to public Tram.** On the branch
+`pin/public-tram`, and [its page](trials/pin-move/README.md) is
+where to read what is done. The move itself is one commit of that
+branch, `ae5edaa`, to `3ba53b01d12b`, which was Tram's `main` at
+20:20 UTC on 15 December 2026. The saved commit by commit reads end
+at `7b08d80dee48`. The Lead alone read the two commits after it
+that are not merges, and [the page](trials/pin-move/README.md#the-order)
+says what they are. Eight things
 have to be seen on the new pin, the eighth at the end of this step. Four are old: the quiet run, the
 closes of request U10 with Board's own `ended` taken out, any log
 alert that matches the old text, and the crossed pairs of the invite

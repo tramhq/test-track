@@ -1,0 +1,144 @@
+export const meta = {
+  name: 'pin-move-stage-3-4',
+  description: 'On Board at the new Tram pin: the closes of an abandoned request, the crossed joins, the upgrade test and deployment checks, a page for a missing record, Board\'s statement counter and Tram\'s, and an attempt to see a running app\'s statements with Tram unchanged. Seven builders, then three fresh agents told to break what they report',
+  phases: [
+    { title: 'Build', detail: 'seven agents, two at a time, each in a clone of the branch', model: '<second kind>' },
+    { title: 'Check', detail: 'three fresh agents, each told to show two or three of the reports wrong', model: '<second kind>' },
+  ],
+}
+const ROOT = args.root
+const HEAD = args.head
+const TRAM = args.tram
+const TOOLS = `
+On this machine: Go is on the PATH; export GOWORK=off GOFLAGS=-buildvcs=false and unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL before any go command. A Python that has the browser driver (version 1.62.0) is /home/user/test-track/.local/browser/bin/python (use it as a program only; read nothing else in that folder), and the browser is /usr/bin/google-chrome: export CHROME=/usr/bin/google-chrome. Programs under trials/ are run from the repository root. The machine has four cores, and one other agent is working on it at the same time as you, on another task in another folder. Read nothing in any folder but your own and the paths this task names. Before each run whose numbers you report, write down the 1-minute load (cat /proc/loadavg).`
+const COMMON = (folder) => `
+Rules for this task:
+- Work only in ${ROOT}/${folder}. Make it. Do not change folder to any path outside it in any command, including commands you put in the background. Put temporary files, GOCACHE and TMPDIR inside it.
+- The repository is public: https://github.com/tramhq/test-track.git (SHA-256 object names). Clone it into your folder as test-track and run: git checkout --detach ${HEAD}
+- Board (in board/) is pinned there to the framework Tram at ${TRAM}. Tram's source is in the Go module cache after any go command in board/: go list -m -f '{{.Dir}}' github.com/tramhq/tram prints where. Read it there. Never edit the module cache. Tram's own guides are the files REFERENCE.md and DECISIONS.md in that folder.
+- Do not push, comment, open issues or change anything on the network. Contact nobody. Use invented data only. Do not commit; leave your changes in the working tree and save them as patches where the task says (git diff > file), with every file a program printed that you report from.
+- Read AGENTS.md in the clone only for how the project is laid out and its working rules; you are not its Lead, whatever that file says about arriving without memory. Do not edit NEXT.md, LOG.md, README.md, BASELINES.md, findings/ or any page of prose.
+- Stop every process you start before you finish, and say in your report that you did.
+- Your final message is the report itself. Facts and observations only: what you changed, the commands you ran, what they printed (numbers in full, error text in full), which documents you consulted, and what is not verified. For each thing you state, make it plain whether you ran it and saw it, read it in a file, or are guessing. Do not include an account of how you reasoned your way there. Do not write names of companies, products or models that make or are AI agents, and write out no address that could reach a person's inbox.
+- "Three times" below means three separate runs with -count=1, each reported. A test that passes once or twice in three is unsteady: say so and count it for nothing.
+${TOOLS}
+`
+const INTRO = `Test Track is a public research repository that builds one app, Board (in board/), on a Go framework named Tram, in order to test that framework. Board has just moved its pin to a much newer public Tram. The move's page is trials/pin-move/README.md in the clone: read it first, the table under "Stage 3, the eight things" and the section under it that says how each is settled.`
+
+const closes = `${INTRO} Your task is things 2 and 3 of that table.
+${COMMON('closes')}
+Thing 2. Row U10 of findings/upstream.md (the table under "Requests") says what this repository asked of Tram: a request its visitor abandoned was logged as a server error, in the same words as a real failure. The row says Tram now logs a different line for it. Nobody here has run that. Board works around the old behaviour in one place: the function ended in board/app/controllers/personal_pins.go, used twice in PinVersionsController.Index.
+(a) Find how the closes were run before. The row links them: trials/quiet/observations.md ("Board on the new pin"), trials/quiet/reviews/pr3/u10_test.go with what it printed in trials/quiet/reviews/pr3/out/u10.txt, trials/quiet/reviews/pr3/zz_pr3_test.go with out/zz-own.txt, and Board's own board/app/controllers/pin_stream_close_test.go. Read them and the scripts beside them that ran them.
+(b) On Board as it is in the clone (ended still in), run those closes again and count every kind of line the server logs: lines that begin "controller error on", "request canceled on", "stream canceled on", and any other, by route and by ending. Say how many requests were cut short and how.
+(c) Take ended out of personal_pins.go (both uses return the error itself) and run the same closes again. Count the same way. Save the change as ${ROOT}/closes/out/ended-out.patch. Run Board's tests three times with it (in board/: go tool tram test) and report each.
+(d) Run the test that uses only Tram (u10_test.go) at this pin, in the way its own script ran it, and report what it prints beside what out/u10.txt holds.
+(e) Say, from what you ran, whether an operator reading the log at this pin can tell a visitor who left from a database that failed, for a check (GET /pin-version), a page (GET /pins, GET /cards), a form (a POST cut short) and a stream. For any of those you did not run, say so.
+Thing 3. Tram tells operators to review any alert that matches the old text. Search this repository for every program, test, check, script and guide that matches or quotes the text "controller error on" (git grep). List each place with file and line, say whether it is a program that would now behave differently at this pin or a page that quotes history, and for the programs say what the line must become. Change none of them; a patch of the changes you would make is welcome as ${ROOT}/closes/out/alerts.patch, kept apart from the first.
+Report as the common rules say, with the two tables of counts (ended in, ended out) side by side.`
+
+const pairs = `${INTRO} Your task is thing 4 of that table: the crossed joins of the invite link, on Board as it is at this pin.
+${COMMON('pairs')}
+Background. The invitation trial (trials/invite/README.md, "Decide what a pass means", observation 2) sends thirty pairs of join requests for a link with one place left, one request to each of two server processes on one SQLite file, each held but for its last byte and released together, and counts how many pairs let both people in, one in, or showed an error page. Its judging program, trials/invite/judge.py, was written for the trial's copies of Board at an older pin and refuses any other pin. A smaller program written for this move, trials/pin-move/log-against-plain/compare.py, reuses judge.py's sending and reads only the client's side; trials/pin-move/README.md says what it found at the old pin and, under "What stage 0 does not show", what was weak about it. Board has since taken the link of the trial's copy B into its own code (board/app/controllers/invitations.go and the model beside it).
+Do this:
+1. Write one program, ${ROOT}/pairs/test-track/trials/pin-move/pairs-new-pin/pairs.py, that runs observation 2 against Board as it is in the clone at this pin, built plainly (no replace line, no changed Tram), two processes on a fresh file migrated and seeded with invented people as the trial seeds (trials/invite/seed.go may need adapting to Board's present schema: say exactly what you changed). Reuse judge.py's and compare.py's functions wherever they work unchanged; where one cannot be used, say which and why. Read the client's side as compare.py does, and also, after each run and only then, read the database file for the board's count of members and the link's count of joins, and report whether the two readings agree pair by pair.
+2. A count means nothing unless it can move. Make a control: Board with the join changed to count the places and then add the member in two statements, as trials/invite/controls/b/obs2.patch does for copy B. If that patch does not apply to Board's present code, write the same change by hand and save it as ${ROOT}/pairs/out/control.patch. On the control both people should get in when two requests cross.
+3. Three runs of thirty pairs for Board, and three for the control, taken in turn (Board, control, Board, control, ...). For every run: pairs in which one joined, both joined, neither joined, pairs with an error page, the median time until the slower answer, and the load before the run. Save every run's raw lines, a table (results.tsv) and the console under ${ROOT}/pairs/out/ and copy the program's folder there too.
+4. If and only if time allows after that, a second control: Board unchanged but built against a scratch copy of Tram with the one setting "&_txlock=immediate" taken out of db/db.go (judge.py's scratch_tram shows how a scratch copy is made and names that setting; at this pin the line that opens the pool has changed, so do not use its statement log, only take the setting out). Three runs. The trial saw the person who could not join shown "Internal Server Error" in 87 pairs of 90 at the old pin on copy B. Report what you see here.
+Report as the common rules say: the table in full, every departure from the trial's way of sending a pair, and what you did not verify. Do not say whether Board passes; say what happened.`
+
+const upgrade = `${INTRO} Your task is things 5 and 7 of that table.
+${COMMON('upgrade')}
+Thing 5. Row F15 of findings/upstream.md (under "Friction with no request yet") records that a test of an upgrade could not ask for the database as it was one migration earlier, so a maintainer wrote a migration's row into the table tram_migrations by hand inside a test: board/app/controllers/invitations_live_test.go, around the lines that create and insert into tram_migrations and later delete from it. Tram now has apptest.NewDatabaseBefore and db.ApplyBefore (its decision D204, in DECISIONS.md in the module cache, and REFERENCE.md).
+(a) Read that test, what it is for, and Tram's text for the two new functions.
+(b) Write the test again with Tram's new function so that no row of tram_migrations is written or deleted by hand. Keep what the test asserts. If something it asserts cannot be kept, stop and say exactly which assertion and why. Save the change as ${ROOT}/upgrade/out/upgrade-test.patch.
+(c) Run Board's tests three times with it (in board/: go tool tram test). Then show the new test can fail: make at least three faulty copies of Board, each with one fault in the thing this test guards (for example the migration it steps over made wrong, the code that must work on the older database made to need the newer column, the backfill left out). For each fault run the old test (from the clone as it was) and the new test, and report pass or fail for both, with the failure's text. Save each fault as a patch under ${ROOT}/upgrade/out/faults/.
+(d) Say what the old test did that the new one no longer needs, in lines removed and added, and anything the new function made harder.
+Thing 7. Tram's test database now runs its checks of a deployment on every pending migration (find the decision and the reference section for it in the module cache; the move's page calls them "the checks of a deployment"). For each of Board's five migrations in board/db/migrate, find what those checks are, run them the way Tram's guide says a team should (and the way a test database now does), and report what is printed for each migration: any refusal, warning or advice, word for word, and the command that printed it. If a check refuses one of Board's migrations, do not change the migration: report it.
+Report as the common rules say.`
+
+const page = `${INTRO} Your task is thing 8 of that table: a page for a record that is gone.
+${COMMON('page')}
+Background, to read first in the clone: findings/005-arranged-pins.md, the section "After the finding" (what Tram's decision D227 gives by reading, the limits Tram's own text states, and three ways the Lead's call on row F18 could go), and row F18 of findings/upstream.md. In the framework's folder read the whole of D227 in DECISIONS.md and what REFERENCE.md says of NotFound on a resource. Nobody here has run it.
+On Board today, a person who presses a button on a page left open, for a row that has since been removed (a pin unpinned in another tab, a card or board that is gone, an invitation replaced), gets Tram's plain answer "404 page not found" and nothing else.
+Do this:
+1. List every route of Board where that can happen: each resource and action that reads a row by an id in the path or in a form field. For each, say from the code what answers today when the row is gone, and when the id is not a number.
+2. Add a page with Tram's NotFound to every resource of Board where it can be named, following Tram's guide to the letter. Write what the page says in plain words that are true for every resource that shares it (Tram's generator takes one view with no parameters: say what that stops the page from saying). Keep the change as small as an ordinary team would make it. Add or change tests in Board so that each route's answer for a row that is gone is asserted. Save the change as ${ROOT}/page/out/not-found.patch. Run go tool tram generate and its --check, go vet ./..., and Board's tests three times.
+3. In a browser, with the driver: two tabs, one person. Open a page with a button for a row, remove the row in the other tab, press the button in the first. Do it for each kind of row you listed. Save what the person sees (the page's text and its status) for each, before your change and after it, under ${ROOT}/page/out/seen/. Also run the repository's two browser programs once each after your change, from the repository root: "$PY" trials/pins/replay.py and "$PY" -m trials.titles.replay (the second is known to stop about one time in a hundred with a line ending "no new list", a known fault of the check; if it does, run it once more and report both).
+4. Write down, each with the request that shows it: what the page can say; what it cannot say that the person would want to know (which row, why, what to do next, whether what they did was saved); which refusals on Board still get Tram's plain answer after your change (an id that is not a number in a path, in a form field; a form that cannot be read; a method not allowed; an address with no route; a request from another origin; an expired form token), and what each plain answer is, word for word, with its status.
+5. Say what Tram's guide tells a team to do before going back to an older Tram once NotFound is used, and whether you tried it.
+Report as the common rules say. Do not say whether the page is good enough; say what it does.`
+
+const counterFail = `${INTRO} Your task is thing 6 of that table and one part of stage 4. The plan for stage 4 is in questions/operator.md, the section "The pin move. Three counters": read all of it, and follow the paragraphs "How Board's tests are run here" and "The copied setting must be able to fail" as written.
+${COMMON('counter-fail')}
+Board has a statement counter of its own, board/internal/sqlcount/sqlcount.go, used by four test files. It opens its own pool with a copy of the settings Tram's db.Open adds, and a limit of one connection.
+Thing 6. At this pin Tram's generated Create reads its row back in a transaction of its own (compare any board/app/models/*_gen.go with git show ${HEAD}~1 of the same file: the move is the commit before the head, or the one before that; find the commit whose subject begins "Move Board's pin"). Say, by running, whether Board's counter sees a begin and a commit around a Create now, and list every count of statements that a test of Board's asserts (file, line, the number asserted, and the number counted at this pin), and whether any moved from the pin before. To count at the pin before, use a second clone checked out at the parent of the move commit.
+The copied setting must be able to fail. The four changes to Board's counter, one at a time, exactly as that paragraph says: leave out _txlock=immediate, leave out busy_timeout(5000), leave out foreign_keys(1), and take away the limit of one connection. For each: Board's tests three times with the change and three times without, taken in turn, with go test -json ./... -count=1 in board/, and the list of tests that fail all three times with it and pass all three without. A change no test notices is reported as that. Save each change as a patch under ${ROOT}/counter-fail/out/ and every run's json output beside it. Also do the same four changes to the setting in Tram itself in a scratch copy (copy the module's folder into your folder, change db/db.go there, and point Board at it with a go.mod copy and -modfile, never editing board/go.mod), so that the page can say which of the four Board's tests would notice if Tram's setting and Board's copy drifted apart in the other direction.
+Report as the common rules say, with one table: change, where made, tests that noticed it, tests that were unsteady.`
+
+const counterMove = (up) => `${INTRO} Your task is two parts of stage 4. The plan is in questions/operator.md, the section "The pin move. Three counters": read all of it, and follow "How Board's tests are run here" and "Measured against plain" (the bullet "Tram's counted session") and the table's second row as written.
+${COMMON('counter-move')}
+Another agent has just rewritten one of the four test files for another reason. Its change is at ${ROOT}/upgrade/out/upgrade-test.patch. If that file exists and is not empty, apply it once after the checkout (git apply) and work on top of it; read nothing else in that folder. Its report, for what it changed and why:
+----------
+${up}
+----------
+Part 1. Tram's counted session against a plain one. In a throwaway copy of the clone, every apptest.New(t) in Board's tests becomes apptest.NewWithSQLCounts(t) (the plan says seven calls in four files: count them and say what you find). Board's tests three times each way, taken in turn, go test -json ./... -count=1 in board/. A test that passes all three times one way and fails all three the other is a difference: report it with its message. Report the time each run took as well.
+Part 2. Can Board's own counter be retired for Tram's? For each of the four test files that use board/internal/sqlcount (find them with git grep), try to write it with Tram's apptest.NewWithSQLCounts, Response.SQLCalls, Session.CountSQLCalls or apptest.NewDatabaseWithSQLCounts in place of Board's counter. The rule: a file moves when every assertion in it holds unchanged, in three runs. Tram's comments say what its count includes and leaves out (apptest/sql.go in the module cache); Board's counter records the text and kind of each statement and Tram's gives a number only, so an assertion on text, on kind, on begin or commit, or on a second process cannot be kept. For each file: moved or not; if not, the assertion that could not be kept, quoted with file and line. Then count: the lines of sqlcount.go and of its uses that would go, and the lines that stay. Save the change for the files that move as ${ROOT}/counter-move/out/moved.patch, and run Board's tests three times with it. If every file moves, also remove board/internal/sqlcount in a second patch, removed.patch, and run the tests three times more.
+Part 3. Read Tram's own test of a count across two routers or two servers, if it has one (the plan's table says "Tram's own test across two routers is read"): name the file and say in three sentences what it shows a team can and cannot count across two processes.
+Report as the common rules say.`
+
+const running = `${INTRO} Your task is to try to show a reader wrong.
+${COMMON('running')}
+A reader of Tram's source said this, at a revision two commits before the pin: with Tram as published, a team cannot see the SQL statements of a running app, by process and by time, unless it builds the app against a changed copy of Tram or replaces the app's own call to db.Open. That reader ran nothing and said what it did not read. Its report is in the clone: trials/pin-move/reports/stage0-read.txt. Read it, and the section "What stage 0 found" of trials/pin-move/README.md.
+Try to do what it says cannot be done, on Board at this pin, with Tram exactly as the module cache has it and board/go.mod unchanged:
+1. Any way at all to get, from a running Board (go build in board/, then two server processes on one SQLite file, a person signing in and saving a pin through the browser driver or plain HTTP), a record of each SQL statement with its text, the time, and which process ran it. Try at least: every environment variable and flag Tram or its tool reads; anything in db, app, apptest, internal packages reachable from an app; db.WrapExecutor and whether an app can make the request's own ctx.DB() the wrapped one for every query including the ones Tram's generated models, sessions, jobs and streams make; the driver's own facilities (the SQLite driver's hooks or trace, registered from the app's main without touching Tram); the operating system (strace or the like on the file, if the machine has it); SQLite's own tooling. For each: what you tried, the command, what came out, and whether it gives text, time and process for every statement, for some, or for none.
+2. The route the reader called the app's own: replace db.Open in Board's main with an opener of Board's that wraps the connector and logs. Build it as a patch against Board (${ROOT}/running/out/own-opener.patch) and run it. Count the lines it adds, name every setting it has to copy out of Tram's source and where each is in Tram, and say what would break silently if Tram changed that setting. Then run Board's tests three times with it and both server processes with it on, and compare the statements it logs for one sign-in and one saved pin with the statements Board's own counter (board/internal/sqlcount) sees in a test of the same save.
+3. Say plainly which of the reader's sentences you showed wrong, which you could not, and which you did not try.
+Report as the common rules say, with one table: way tried, needs a changed Tram (yes or no), needs changed app code (lines), gives text, gives time, gives process, covers every statement.`
+
+const check = (name, folder, what, reports) => `You are a fresh checker for a public research repository, Test Track, which builds one app, Board (in board/), on a Go framework named Tram to test that framework. Other agents have just done ${what} on Board at a new Tram pin and reported. Their reports are below and their files are in folders named below. Your task is to show their reports wrong wherever they are wrong: a number that does not recount, a claim wider than what was run, a check that cannot fail, a thing stated as seen that was only read. You were told nothing about what the Lead of this repository hopes to find, and it has no stake in any answer.
+${COMMON(folder)}
+You may read, and not write, the folders named with each report. Make your own clone as the rules say; apply a patch of theirs to it with git apply when you need to run their change.
+For each report:
+1. Recount every number it gives from the raw files it saved. List each mismatch.
+2. Run again, yourself, the command behind each of its main claims, once (three times where it claims "three times" for a decision), and report yours beside theirs.
+3. Where it changed a test or added a check, show blind that the changed check can fail: build faulty copies of your own making, not theirs, without first reading their faults, and report for each whether the check failed.
+4. Try at least three things the report did not try that could show a claim of it wrong, and say what happened.
+5. List every sentence in it that says more than its files bear out, quoted.
+Grade each defect: SHOULD BE FIXED when a reader would believe something false that matters to a decision, MINOR otherwise. End with a list "Checked and found right" and a list "Not checked".
+${reports}
+`
+
+const tell = (title, folder, text) => `
+========== REPORT: ${title} (its files: ${ROOT}/${folder}) ==========
+${text}
+========== END OF REPORT ==========
+`
+const opts = (label, phaseName) => ({ label, phase: phaseName, model: '<second kind>' })
+
+phase('Build')
+const [upgradeR, closesR] = await parallel([
+  () => agent(upgrade, opts('build:upgrade-test', 'Build')),
+  () => agent(closes, opts('build:closes', 'Build')),
+])
+log('upgrade and closes returned')
+const [pairsR, pageR] = await parallel([
+  () => agent(pairs, opts('build:pairs', 'Build')),
+  () => agent(page, opts('build:missing-page', 'Build')),
+])
+log('pairs and page returned')
+const [failR, moveR] = await parallel([
+  () => agent(counterFail, opts('build:counter-fail', 'Build')),
+  () => agent(counterMove(upgradeR || '(that agent returned nothing; work from the checkout alone)'), opts('build:counter-move', 'Build')),
+])
+log('both counter agents returned')
+
+phase('Check')
+const [runningR, checkX] = await parallel([
+  () => agent(running, opts('build:running-statements', 'Build')),
+  () => agent(check('x', 'check-x', 'two pieces of work, the closes of an abandoned request and a page for a missing record,', tell('the closes', 'closes', closesR) + tell('a page for a missing record', 'page', pageR)), opts('check:closes-and-page', 'Check')),
+])
+const [checkY, checkZ] = await parallel([
+  () => agent(check('y', 'check-y', 'two pieces of work, the crossed joins and the upgrade test with the deployment checks,', tell('the crossed joins', 'pairs', pairsR) + tell('the upgrade test and the deployment checks', 'upgrade', upgradeR)), opts('check:pairs-and-upgrade', 'Check')),
+  () => agent(check('z', 'check-z', 'three pieces of work on counting SQL statements,', tell('the copied setting and thing 6', 'counter-fail', failR) + tell('Tram\'s counted session and moving the test files', 'counter-move', moveR) + tell('seeing a running app\'s statements', 'running', runningR)), opts('check:counters', 'Check')),
+])
+return { upgrade: upgradeR, closes: closesR, pairs: pairsR, page: pageR, counterFail: failR, counterMove: moveR, running: runningR, checkX, checkY, checkZ }

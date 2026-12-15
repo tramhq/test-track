@@ -5893,3 +5893,159 @@ A reader who finds one of the answers does not do what it says.
 
 **Next.** Merge this branch. Then the pin move, which starts at the
 old pin: the Lead's statement log against a plain build.
+
+## 2026-12-15 · Pull request 16 is merged, and the pin move starts at the old pin with one control added
+
+**Decided.** Board's move to public Tram runs on the branch
+`pin/public-tram`, in six stages, and its record is [a page of its
+own](trials/pin-move/README.md). Stage 0 has one thing its plan did
+not: a planted difference.
+
+**The merge.** The hosted checks on `ba9125c` were read, five of
+five had succeeded, and the block made `df70635` at about 20:02
+UTC. [Its output](reviews/pr16/merge.txt) is saved.
+
+**Why a page of its own.** The last move's record is a section of
+the quiet trial's observations. This move has eight things to see,
+three counters to settle and two rows of the ledger to try, and
+they belong to four trials. A next Lead who arrives in the middle
+needs one place that says which are done.
+
+**Why the planted difference.** The plan for stage 0 asks whether
+Board built with the Lead's statement log behaves like Board built
+plainly, and its rule says when two ways differ. If the answer is
+that they do not differ, a reader cannot tell a log that changes
+nothing from a rule too blunt to notice. So the agent also runs a
+log that waits 3 milliseconds before each statement and puts it to
+the same rule. That was in its brief before any run, and it is on
+the page before any result. The wait was the Lead's choice of a
+difference a person would call real and small. It is not tuned
+afterwards.
+
+**Why stage 0 was started before this commit.** Its agent works
+from `main`, and pull request 16 changed no program, so nothing it
+reads moved with the merge. The hosted checks took thirteen minutes
+and the machine was idle.
+
+**Rejected.** Moving the pin first and comparing the log afterwards:
+the log changes a line of Tram that the new pin does not have, so
+at the new pin there is nothing to compare until it is rewritten.
+Skipping stage 0 because the scout passed: the scout says the app
+builds, and stage 0 asks whether the counts of two of this
+repository's trials were taken with a tool that changes what it
+counts. That is Drew's question, and it is cheap to ask here.
+
+**Not shown.** Anything of the move but the scout.
+
+**Would reopen it.** A stage whose plan cannot be followed as
+written. Then the stage stops and the change to its plan is written
+here before it runs again.
+
+**Next.** Read stage 0's return and its check. Then the move.
+
+## 2026-12-15 · Stage 0 of the pin move: the statement log and a plain build do not differ by the plan's rule, and the rule is blunter than the plan assumed
+
+**Decided.** The Lead's statement log goes on being used, and its
+earlier results are not reopened. The move goes ahead to Tram
+`3ba53b01d12b`.
+
+**What was run.** [Stage 0](trials/pin-move/README.md#what-stage-0-found-15-december-2026)
+as planned, at the old pin: the invitation trial's copy B and its
+control, each built plainly, with the changed Tram and the log off,
+and with the log on, three runs of thirty pairs each. None of the
+six pairings differ by the rule written beforehand. A log made to
+wait 3 ms before each statement, which the Lead added before any
+run, was reported as a difference. A second agent counted every
+number again and made a round of its own.
+
+**What the Lead got wrong in the plan.** The control was taken so
+that the count of pairs in which both joined would move with
+timing. It sat at 28 to 30 of thirty in every way. So the
+comparison had one number that could see, the median time, and
+that one cannot see under about a millisecond on the control. The
+planted difference was 14 ms. It proves the rule can fire and
+nothing about an effect the size a log is likely to have. The
+checker said this and graded it "should be fixed". It is on the
+page under [what stage 0 does not show](trials/pin-move/README.md#what-stage-0-does-not-show),
+with eight more limits, each marked run, read or guessed.
+
+**What it does give.** Two things that bear on Board having taken
+copy B's link. Copy B let exactly one person in, in all 90 pairs on
+a plain build, as it did on the builds with the log that the trial
+judged. And the control's fault showed 87 times in 90 plain and 88
+in 90 with the log, so the log is not what made that fault show.
+
+**The reader.** An agent read Tram at `03ac15df10cc` and found no
+way to see a running app's statements by process and by time
+without a changed Tram or the app replacing its own call to
+`db.Open`. Nobody was told to show it wrong. That is owed, and it
+is put into stage 4.
+
+**The move's target, and a plan not followed.** The pin move's page
+said the commits since the last read would go to an agent and a
+checker. The Lead read the last four alone. Two are merges. Of the
+other two, one lets a test ask which worker an app has registered
+for a job, and one changes only Tram's own example blog and its
+documents. The page and the baselines say so.
+
+**Rejected.** Running stage 0 again with the two requests set a
+time apart, so that the count sits near the middle: it would show
+more, and no decision here waits on it. Calling the log harmless:
+the runs do not say that.
+
+**Not shown.** Any effect of the log under about a millisecond. The
+same comparison on any request but the join with one place left.
+Copy A, plain.
+
+**Would reopen it.** A verdict that turns on how often a fault
+shows and not on whether it shows, taken with this log. Then the
+comparison is made again with a subject near the middle before the
+verdict is used.
+
+**Next.** The move's agent has returned and changed no hand-written
+file. Its patch goes on the branch as one commit. Then the log on
+both shapes of `db.Open`, the quiet table on the new pin, and the
+fresh agent's check of all three.
+
+## 2026-12-15 · The pin move pauses at Drew's word, with the move and the log on the branch and the hosted checks passed
+
+**Decided.** Stop the agents and leave the branch so that anyone
+can go on from the repository alone. Drew asked for a pause at
+about 21:00 UTC.
+
+**What stands.** Board's pin is `3ba53b01d12b` on the branch
+`pin/public-tram`, in one commit, `ae5edaa`, that changed no
+hand-written file. The statement log is written again for both
+shapes of Tram's `db.Open` at `25b7512`. The five hosted checks
+passed on that commit, read at 20:50 UTC, and two of them run
+Board's tests, both browser programs and the whole quiet
+measurement at the new pin on a machine that is not the Lead's.
+[Pull request 17](https://github.com/tramhq/test-track/pull/17) is
+open and says it is not ready to merge.
+
+**What was cut short.** The quiet run on the Lead's machine, twice:
+by a restart of the machine at about 20:43, and by this pause at
+21:01. The second start had finished one whole run, which is kept
+as it printed and is not a run of record. The fourth agent, the
+check of the move, the log and the table, never started.
+
+**Why stop the agent and not let it finish.** It needed half an
+hour more and the check after it a quarter. Nothing it had done is
+lost that a later start does not make again, and a run left going
+through a pause would have brought the Lead back to work in the
+middle of it.
+
+**Rejected.** Merging pull request 17 on the hosted checks alone.
+They show the move works. The working rules ask for a blind review
+with every point answered, and the move's own page asks for a
+second agent's check, and neither has happened.
+
+**Not shown.** The quiet table on the new pin in three runs beside
+the earlier pins. Any of things 2 to 8. The three counters. That
+Tram offers no way to see a running app's statements, which one
+reader said and nobody has tried to show wrong.
+
+**Would reopen it.** Nothing here is a verdict.
+
+**Next.** [Where to pick this up](trials/pin-move/README.md#where-to-pick-this-up),
+five steps in order.

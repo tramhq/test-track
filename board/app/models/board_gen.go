@@ -35,8 +35,8 @@ func (BoardQuery) Create(ctx db.Context, params BoardParams) (Board, error) {
 	if err := db.ValidateText(params.Name); err != nil {
 		return Board{}, err
 	}
-	return readBoardProjection(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "boards" ("name") VALUES ($1) RETURNING `+boardProjection, params.Name))
+	return db.InsertReturning(ctx, readBoardProjection,
+		`INSERT INTO "boards" ("name") VALUES ($1) RETURNING `+boardProjection, params.Name)
 }
 
 func (BoardQuery) Find(ctx db.Context, id int64) (Board, error) {

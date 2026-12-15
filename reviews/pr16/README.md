@@ -126,3 +126,17 @@ Added after the review and read by nobody but the Lead: the commit
 that answers these points, [the scout](../../findings/upstream-tram-03ac15d-scout.txt),
 the baselines row for Tram at `03ac15df10cc`, and the handoff's
 sentences on Tram's seventh move.
+
+## The merge
+
+All four returns are posted on [the pull request](https://github.com/tramhq/test-track/pull/16),
+each labelled with who wrote it, and so are the Lead's answers. The
+hosted checks on the final commit `ba9125c` were read first, and
+five of five had succeeded. The block in [the working rules](../../AGENTS.md#how-a-change-reaches-main)
+was run once on 15 December 2026 and made `df70635`. [Its output](merge.txt)
+is saved as written, but for the two lines the tool adds to the
+commit message, each of which a note in square brackets replaces.
+The hosted checks on `df70635` itself were read at 20:35 UTC the
+same day, and five of five had succeeded.
+This section and that file were added on the branch
+`pin/public-tram`, since the merge could not record itself.

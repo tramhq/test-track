@@ -1,0 +1,93 @@
+export const meta = {
+  name: 'pin-move-stage-1-2',
+  description: 'Move Board to the newest public Tram in one commit, make the statement log work on both shapes of Tram, run the quiet trial on the new pin, and have a fresh agent check all three',
+  phases: [
+    { title: 'Move', detail: 'the pin, the generated files, the fresh-app check', model: '<second kind>' },
+    { title: 'Log', detail: 'the statement log on the new Tram and still on the old', model: '<second kind>' },
+    { title: 'Quiet run', detail: 'the quiet trial on the new pin, on a quiet machine', model: '<second kind>' },
+    { title: 'Check', detail: 'a fresh agent checks the three', model: '<second kind>' },
+  ],
+}
+const ROOT = args.root
+const HEAD = args.head
+const TRAM = args.tram
+const TOOLS = `
+On this machine: Go is on the PATH; export GOWORK=off GOFLAGS=-buildvcs=false and unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL before any go command. A Python that has the browser driver (version 1.62.0) is /home/user/test-track/.local/browser/bin/python (use it as a program only; read nothing else in that folder), and the browser is /usr/bin/google-chrome: export CHROME=/usr/bin/google-chrome. Programs under trials/ are run from the repository root, for example: "$PY" -m trials.quiet.measure`
+const COMMON = (folder) => `
+Rules for this task:
+- Work only in ${ROOT}/${folder}. Make it. Do not change folder to any path outside it in any command, including commands you put in the background. Put temporary files, GOCACHE and TMPDIR inside it.
+- The repository is public: https://github.com/tramhq/test-track.git (SHA-256 object names). Clone it into your folder as test-track and run: git checkout --detach ${HEAD}
+- Do not push, comment, open issues or change anything on the network. Contact nobody. Use invented data only. Do not commit; leave your changes in the working tree and save them as a patch where the task says.
+- Read AGENTS.md in the clone only for how the project is laid out and its working rules; you are not its Lead, whatever that file says about arriving without memory. Do not edit NEXT.md, LOG.md, README.md, findings/ or any page of prose unless the task names it.
+- Stop every process you start before you finish, and say in your report that you did.
+- Your final message is the report itself. Facts and observations only: what you changed, the commands you ran, what they printed (numbers in full, error text in full), which documents you consulted, and what is not verified. Do not include an account of how you reasoned your way there. Do not write names of companies, products or models that make or are AI agents, and write out no address that could reach a person's inbox.
+${TOOLS}
+`
+const move = `Test Track is a public research repository that builds one app, Board (in board/), on a Go framework named Tram, to test that framework. Board is pinned to Tram 7ecde694adb9. Your task is to move the pin to public Tram ${TRAM}, in the smallest change that does it, and to run Board's own checks on the result. A scout already showed that Board builds and passes its tests there once the generated files are made again: findings/upstream-tram-03ac15d-scout.txt in the clone has the commands and output. The plan for the move is trials/pin-move/README.md, "Stage 1, the move". Read both first.
+${COMMON('move')}
+Do this:
+1. In board/: go get github.com/tramhq/tram@${TRAM} ; go mod tidy ; go tool tram generate. Change the revision in bin/try-tram to the full hash. In BASELINES.md change only the row "Tram pin" of the table under "Pins" to the new 12-character hash and the pseudo-version go.mod now holds. Nothing else in the first patch. Save it: git diff > ${ROOT}/move/out/move.patch (make the folder). Report git diff --stat.
+2. If any hand-written file of Board has to change for the app to build or for a check below to pass, make that change, save it separately as ${ROOT}/move/out/by-hand.patch, and say for each line why. If none has to, say so.
+3. Run, in board/, what the hosted job runs (see .github/workflows/check.yml, the job named "Board, personal pins and delayed titles"): go mod verify ; go tool tram generate --check ; go tool tram test ; go tool tram generate --check ; go vet ./... ; go test -count=1 -v ../trials/titles/queue_test.go ; git diff --exit-code -- . (this last one will show your own uncommitted change, so instead check that running the generator again changes nothing further). Then from the repository root the two browser programs of that job: "$PY" trials/pins/replay.py and "$PY" -m trials.titles.replay . The second is known to stop about one time in a hundred with a line ending "no new list", which is a known fault of the check and not of Board: if it does, run it once more and report both.
+4. Run ./bin/try-tram from the repository root (it makes a fresh app from the new revision in a temporary folder and tests it). Report its last lines.
+5. Run python3 bin/check-handoff. It reads every page of the repository and will fail if the three places that name the pin disagree, or if a page cites a commit that is neither in history nor registered in BASELINES.md. The old pin 7ecde694adb9 is cited on many pages. If the check now wants it registered, add one row for it to the table of outside revisions in BASELINES.md (the rows that begin "| Tram |"), with its full hash 7ecde694adb97a70bc272eeed1f4463cb93c98f6 and the words "Board's pin from 14 to 15 December 2026. Run." and include that row in move.patch. Report the check's last line. If it fails for another reason, report the lines and change nothing more.
+6. Do not run the quiet trial's measuring program (trials/quiet/measure.py): it builds against a changed copy of Tram and is expected to stop on the new revision. Another agent has that.
+Report: the two patches' paths and git diff --stat for each, every command with its exit status and last lines, the generated files that changed and by how many lines, the versions (go version, the pseudo-version in go.mod), and what you did not run.`
+
+const logTask = (moved) => `Test Track is a public research repository that builds one app, Board, on a Go framework named Tram. Its trials count the SQL statements of a running Board with a small statement log, trials/quiet/counted.go, which a measuring program adds to a scratch copy of Tram's db package beside a one-line change that routes db.Open through it (see trials/quiet/measure.py, the function counted_build and the constant OPEN, and trials/invite/judge.py, scratch_tram and OPEN). Board has just been moved from Tram 7ecde694adb9 to ${TRAM}. At the new revision the line those programs change is gone: db.Open now builds its pool with sql.OpenDB over a connector. Your task is to make the log work at the new revision and keep it working at the old shape, and to record what that took.
+${COMMON('log')}
+Then apply the move another agent made, once: git apply ${ROOT}/move/out/move.patch (and ${ROOT}/move/out/by-hand.patch if that file exists and is not empty). Read nothing else in that folder. That agent's report:
+----------
+${moved || '(nothing returned)'}
+----------
+A reader has already proposed the change by reading alone, built nowhere: ${args.readPath} (read that one file). Treat it as a proposal to test, not as right.
+
+What has to hold when you are done:
+a. python -m trials.quiet.measure builds Board at the new pin with the log and runs. Start with one case: "$PY" -m trials.quiet.measure --only quiet .
+b. The same program still builds and runs an app pinned to an older Tram that has the old line. The hosted job (see .github/workflows/check.yml, the job "A quiet list on two server processes") archives Board as it was at commit 3d5b09c and runs "$PY" -m trials.quiet.measure --app <that folder>/board --only quiet, which must exit 1 with the closing line "Outside the budgets: observation 1". Run that step as the job does and report the exit status and the closing line.
+c. So counted.go and measure.py must handle both shapes of db.Open: choose by what db/db.go of the app's own Tram holds, and stop with a clear message if it holds neither. Keep the format of a log line exactly as it is, since other programs parse it. Change trials/invite/judge.py only if a later step of this task needs it; it is the fixed program of a finished trial, so prefer not to, and say what would have to change in it.
+d. Show the log at the new pin records what it recorded at the old pin. Take one fixed, small scenario that needs no browser timing (for example: build Board at the old pin and at the new pin each with the log, on a fresh database seeded the same way, start one server process, sign one invented person in and fetch the list page once with a plain HTTP client) and compare the two logs statement by statement, with the times and literal values left out. Report every difference and say for each whether it is Tram's doing (for example the generated Create now reading its row back in a transaction of its own) or the log's.
+e. Record the time this took you, from your first command to the moment (a), (b) and (d) all held: wall-clock start and end from date -u. The team wants to know what keeping this log across a framework change costs.
+Save the change as ${ROOT}/log/out/log.patch (git diff of only the files you changed for this task, not the move), and the two logs and the comparison of (d) under ${ROOT}/log/out/ . Report: the patch's path and git diff --stat, each command with exit status and last lines, the comparison of (d) in full, the times of (e), what in the reader's proposal held and what did not, and what you did not run.`
+
+const quiet = (moved, logged) => `Test Track is a public research repository that builds one app, Board, on a Go framework named Tram. Board has just been moved to a newer Tram, and the statement log its trials use has been changed to fit. Your task is to run the quiet trial's measurements on Board at the new pin, exactly the ones the last move recorded, and report the numbers beside the old ones. Nothing else heavy is running on this machine while you work; do not start anything that is not asked for. Before each timed run check that the 1-minute load (cat /proc/loadavg) is under 1.5 and wait if it is not.
+${COMMON('quiet')}
+Then apply, in this order, once each: git apply ${ROOT}/move/out/move.patch ; git apply ${ROOT}/move/out/by-hand.patch (only if that file exists and is not empty) ; git apply ${ROOT}/log/out/log.patch . Read nothing else in those folders. The two agents' reports:
+---------- the move
+${moved || '(nothing returned)'}
+---------- the log
+${logged || '(nothing returned)'}
+----------
+The record of the last move is trials/quiet/observations.md, section "Board on the new pin": its table has eleven rows, each a check with its number at the old pin and at the pin of that day. trials/quiet/README.md and the docstrings of trials/quiet/measure.py, trials/quiet/flap.py and trials/quiet/crossed_test.go say how each is run; .github/workflows/check.yml (job "A quiet list on two server processes") has the hosted commands. Read those first.
+Run each row of that table on Board as it now stands in your clone:
+1. In board/: go test -count=1 -v ../trials/quiet/crossed_test.go (both shapes: through Tram's connections, and the control that opens SQLite the earlier way). Twice.
+2. flap.py --app board --after 0.3 and --after 0 , as that section's rows name them. Twice each.
+3. The whole measuring program: "$PY" -m trials.quiet.measure , three times, one after another. It prints for each case what it counted and timed, and a closing line. Its exit status is 0 even when a single case run with --only fails to meet a budget, so read what it prints and not only the status. Keep the full output of each run.
+4. The old app, as the hosted job runs it: archive Board at 3d5b09c and run --only quiet against it; it must exit 1 with the closing line "Outside the budgets: observation 1".
+Save every output under ${ROOT}/quiet/out/ with a name that says what it is. Then write ${ROOT}/quiet/out/table.tsv : one line for each of the eleven rows of the old table, with the old pin's number as the page has it, the number at 7ecde694adb9 as the page has it, and what you got now for each repetition. Where a number moved, say by how much and do not explain it. If a case fails or the program stops, report the output in full and go on with the next row.
+Report: table.tsv in full, each command with exit status and closing lines, the load before each timed run, any line a server process wrote to its error output (the program prints or saves these; say where you looked), and what you did not run.`
+
+phase('Move')
+const moved = await agent(move, { label: 'move:pin', phase: 'Move', model: '<second kind>' })
+phase('Log')
+const logged = await agent(logTask(moved), { label: 'log:both-shapes', phase: 'Log', model: '<second kind>' })
+phase('Quiet run')
+const ran = await agent(quiet(moved, logged), { label: 'quiet:new-pin', phase: 'Quiet run', model: '<second kind>' })
+phase('Check')
+const check = await agent(`Three agents have moved an app to a newer version of its framework, changed a statement log to fit, and run a set of measurements. Your task is to check their work and their reports from a clean clone, and to try to show each wrong. You have not seen the work.
+${COMMON('check')}
+Their three reports follow. Their patches are ${ROOT}/move/out/move.patch, ${ROOT}/move/out/by-hand.patch (may not exist), ${ROOT}/log/out/log.patch ; the outputs of the measurements are under ${ROOT}/quiet/out/ and the log comparison under ${ROOT}/log/out/ . You may read those files by path and copy the patches; read nothing else in those folders.
+---------- the move
+${moved || '(nothing returned)'}
+---------- the log
+${logged || '(nothing returned)'}
+---------- the measurements
+${ran || '(nothing returned)'}
+----------
+Do these, and report each with file and line or command and output:
+1. The move. Apply move.patch to your clone. Is it the smallest change that moves the pin: go.mod, go.sum, generated files, the revision in bin/try-tram, the pin's row and at most one registry row in BASELINES.md, and nothing else? Make the generated files again yourself from a clean copy of board/ at the new revision and compare byte for byte with the patch's. Does go.mod name exactly ${TRAM}? Run Board's own checks as .github/workflows/check.yml's job "Board, personal pins and delayed titles" does, once, and python3 bin/check-handoff. Report anything that differs from the mover's report.
+2. The log. Apply log.patch. Read the changed counted.go and measure.py line by line. Does the log at the new shape miss any statement the old shape logged, or log one twice: prepared statements, statements inside a transaction, begin, commit and rollback, a connection's opening? Does a log line have exactly the old format? What happens when db.go holds neither shape, or both? With the environment variable for the log unset, is the built program's behaviour the same as a plain build's, by reading? Is anything changed in the invitation trial's judging program, and should it have been? Run the old app's step as the hosted job does and say whether it still ends as that job requires. Check the comparison of the two logs: redo it from the two saved logs with a few lines of your own and say whether every difference reported is there and no other.
+3. The measurements. Count every number of table.tsv again from the saved outputs. For each row say whether the number at the new pin is inside what the page recorded before, and name each that is not. Did any run fail to meet a budget in a way the report does not say? Look in the saved outputs for any line a server process wrote and for the words error, panic and canceled, and report each kind of line with its count.
+4. One run of your own, to see the measuring program does not pass by accident: run "$PY" -m trials.quiet.measure --control deaf --only quiet (the program's own control that breaks the reader on purpose; read its docstring and argument help first) on Board at the new pin and report whether it fails as a control should.
+Give each defect a grade: SHOULD BE FIXED when a reader would believe something false that matters or the branch would break, MINOR otherwise. End with "Checked and found right" and "Not checked". Under 1,000 words, not counting quotations.`, { label: 'check:move-log-quiet', phase: 'Check', model: '<second kind>' })
+return { moved, logged, ran, check }

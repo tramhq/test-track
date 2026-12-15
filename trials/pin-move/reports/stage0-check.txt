@@ -1,0 +1,97 @@
+CHECK REPORT: the Lead's statement log against a plain build (agent's folder trials/pin-move/log-against-plain)
+
+**What I did**
+- Made /home/user/pinmove/s0/check. Cloned the repository there and ran `git checkout --detach c90be4c…6d19`, which printed "HEAD is now at c90be4c Merge pull request #15 from tramhq/handoff/after-inherit". Ran the `cp -r` once.
+- Wrote /home/user/pinmove/s0/check/tools/recount.py, which recounts every run from the raw `PAIR` lines.
+- Wrote /home/user/pinmove/s0/check/tools/one_round.py. It uses compare.py's own functions (export_copy_b, control_of, scratch_tram, build_plain, judge.build, built_against, one_run, launch) to make one round of the six ways. Output is under /home/user/pinmove/s0/check/round4, with the console in round4-console.txt.
+- Made env.sh with the same variables as the agent, with GOCACHE and TMPDIR inside my folder.
+- Made a venv, browser-venv, with playwright==1.62.0.
+- `git status --short` in the clone shows only `?? trials/pin-move/`.
+- Documents consulted:
+  - questions/operator.md, lines 324–399.
+  - judge.py: go, scratch_copy, tree_hash, scratch_tram, build, Held, Pair, Stage.open/start/close, follow, answered, release, request_time, arrive, hold, observation_2.
+  - trials/quiet/counted.go, controls/b/obs2.patch, replay.launch.
+  - AGENTS.md, for the layout only.
+
+**1. compare.py against the plan**
+- **"Against Tram as pinned":**
+  - compare.py:134–142 builds with the copied go.mod. Line 138 refuses a go.mod that has a replace line.
+  - The saved go version -m output (built-against.txt) for copy-b-plain and control-plain is `dep github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9 h1:jlZhYOSVC5y8ho5YkNBr3uRpNq6/t2IE/nacwyv/MAM=`, with no `=>` line.
+  - copy-b-logged and control-logged show `=> …/scratch/tram-logged (devel)`. control-slow shows `=> …/scratch/tram-slow (devel)`.
+  - My own builds show the same lines, with my scratch path.
+  - Right.
+- **log-off and log-on:**
+  - Both map to one binary (lines 371–373). They differ only in QUIET_SQL_LOG, which is set for the server processes (lines 165–167). The migrate and seed steps run with env={} (judge.py 916–917).
+  - My round confirms it: the statement files of log-off and plain had 0 and 0 lines. log-on had 792 and 640 (copy B) and 822 and 635 (control).
+  - Right.
+- **Other places checked against the plan:**
+  - Order: one of each, round by round (lines 401–405). Right.
+  - Thirty pairs (line 70). Right.
+  - One request to each process, released together: the release at lines 175–195 equals judge.Stage.release minus `parked` and `request_time`. Right.
+  - The rule, both directions, strictly above, and six against six (lines 276–316 and 461–487). Right.
+- **Departures:**
+  - (a) MINOR. Docstring line 26 says "The database is never read". Stage.open reads it at set-up (judge.py 918–923), and Stage.close reads the statement logs for "prepare" (judge.py 963). Neither is used for results.
+  - (b) MINOR. The plan asks for a quiet machine. The 1-minute load was 1.50–3.54 before runs 2–27, and the report says so.
+  - (c) MINOR. The planted runs are compared with plain runs taken 7–11 minutes earlier, not taken in turn with them (lines 433–435). The three extra runs of each are taken in turn.
+  - (d) The crossing check and void rule are not computed, so no run shows that the pairs crossed. The report says so.
+
+**2. Recount**
+- All 27 runs: every field of results.tsv recomputed from the raw PAIR lines matches. "mismatching runs: 0".
+- I recomputed `joined` from the p0_read and p1_read fields, and slower_ms from max(p0_ms, p1_ms).
+- pairs.tsv equals the raw PAIR lines.
+- Applying the rule by hand gives the same result as the program: none of the six pairs of ways differ. For example, copy-b plain [4.525, 4.46, 4.362] overlaps log-off [4.396, 4.332, 4.358].
+- The planted pair differs by part 2, through the median.
+
+**3. My round**
+Run before it: the 1-minute load was 0.87 before run 101. It was 1.51–2.22 before the later runs.
+
+| Run | Build | Way | Both joined | Median (ms) | Inside the agent's three? |
+| --- | --- | --- | --- | --- | --- |
+| 101 | copy-b | plain | 0 | 4.437 | Both inside |
+| 102 | copy-b | log-off | 0 | 4.466 | Count inside; median above 4.332–4.396 |
+| 103 | copy-b | log-on | 0 | 4.255 | Count inside; median below 4.372–4.419 |
+| 104 | control | plain | 29 | 6.006 | Both inside |
+| 105 | control | log-off | 30 | 5.904 | Count inside; median below 6.116–6.208 |
+| 106 | control | log-on | 29 | 5.848 | Count inside; median below 6.109–6.449 |
+
+Tree hashes 81021eeeeeeeb1dd and 6d011986a21f8395, the same as the agent's.
+
+**4. The planted difference**
+- counted-slow.go differs from counted.go in the header comment and in `if kind != "connect" { time.Sleep(3 * time.Millisecond) }` in note().
+- note() is called for query, exec, prepare, begin, commit and rollback. The build is control with QUIET_SQL_LOG set.
+- The rule reported a difference by part 2, through the median:
+  - slow six [21.162, 20.964, 20.131, 20.316, 20.862, 20.582]
+  - plain six [5.949, 6.316, 6.812, 5.723, 5.766, 6.286]
+  - That is a shift of about 14.5 ms, about 3.4 times the plain value.
+- SHOULD BE FIXED: the report presents the planted result as showing that "the comparison can report a difference". It does show that, but only for a very large shift. It says nothing about smaller ones:
+  - **Control median:** the six plain medians span 5.723–6.812 (1.089 ms), and the log ways span 5.848–6.449 including my round. A way must lie wholly above 6.812, or wholly below 5.723. That is a shift of about 1–1.5 ms (roughly 15–25%) before the rule can report it.
+  - **Copy B median:** the medians span 4.255–4.525 over 12 runs, so a shift of about 0.3 ms (about 7%) is needed.
+  - **Count of pairs where both joined, control:** it sits at 28–30 of 30. An increase cannot be seen, because plain has 30. A fall is seen only if all six runs are 27 or fewer.
+  - **Count, copy B:** it sits at 0. Only a rise can be seen, by part 1 if it shows in all three runs.
+  - So the count is nearly blind on both builds. The plan's premise is that the control makes the count depend on how closely two requests cross. These data do not show that, since 28–30 of 30 pairs joined both ways.
+
+**5. Claims the files do not bear out**
+- MINOR. "`ps` afterwards shows only the machine's init process." At 20:14:58 UTC, ps showed two `./server` processes, pids 20129 and 30973, with cwd under /home/user/catchall/…. Their start times were 17:45:34 and 17:47:14, before run 1. They were idle (0.0% CPU). They are not the agent's processes, and I did not stop them.
+- Everything else I compared matches the files:
+  - compare-output.txt lines 22–24 (load 1.44, 1.12 and 0.87) and line 44 ("540.3 s"). The per-run seconds of runs 1–18 add up to 531.5.
+  - No raw file holds a "wrote" or "stopped with" line.
+
+**Processes:** every process I started has exited; `pgrep` finds none. I did not stop processes I did not start, including a `python3 -` with cwd /home/user/lobby.
+
+**Checked and found right**
+- No replace line in the plain builds.
+- One binary for log-off and log-on, differing only in the environment; the log writes only when it is on.
+- All results.tsv numbers.
+- The "differ or not" verdicts.
+- Run order, thirty pairs, and the release.
+- The planted file and how it was run.
+- The tree hashes.
+- The time and load figures.
+
+**Not checked**
+- The shake-down and the agent's scratch folder (outside what I may read).
+- judge.join_answer and adapter B's JOIN_ANSWERED, line by line.
+- The database contents, against the client-side "joined".
+- Whether the pairs crossed.
+- The rule's extra-run path on the six ways (it never triggered).
+- Whether the agent's builds used toolchain go1.26.12, beyond environment.txt.

@@ -1,6 +1,10 @@
 // This file is never part of Board. measure.py adds it to a scratch copy
 // of Tram's db package, beside a one-line change that routes db.Open
-// through counted. With QUIET_SQL_LOG unset it does nothing.
+// through it. A Tram whose db.Open calls sql.Open(driver, name) takes
+// counted around the driver name. One that builds its pool with
+// sql.OpenDB(connector) takes countedConnector around the connector.
+// Both write the same lines to the same log. With QUIET_SQL_LOG unset
+// neither does anything.
 package db
 
 import (
@@ -14,7 +18,23 @@ import (
 	"time"
 )
 
-var countedDrivers sync.Map
+var (
+	countedDrivers sync.Map
+	countedOnce    sync.Once
+	countedFile    *os.File
+)
+
+// countedLog opens the log once per process, whichever shape asks first.
+func countedLog(path string) *os.File {
+	countedOnce.Do(func() {
+		file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+		if err != nil {
+			panic(err)
+		}
+		countedFile = file
+	})
+	return countedFile
+}
 
 // counted wraps the named driver so every statement reaches a log first.
 func counted(name string) string {
@@ -30,25 +50,49 @@ func counted(name string) string {
 		}
 		inner := probe.Driver()
 		probe.Close()
-		file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
-		if err != nil {
-			panic(err)
-		}
-		sql.Register(wrapped, &countingDriver{inner: inner, log: file})
+		sql.Register(wrapped, &countingDriver{inner: inner, log: countedLog(path)})
 	}
 	return wrapped
 }
 
+// countedConnector wraps the connector db.Open built, so every statement
+// on its pool reaches the log first. Connect logs as countingDriver.Open does.
+func countedConnector(inner driver.Connector) driver.Connector {
+	path := os.Getenv("QUIET_SQL_LOG")
+	if path == "" {
+		return inner
+	}
+	return countingConnector{inner: inner, d: &countingDriver{inner: inner.Driver(), log: countedLog(path)}}
+}
+
+type countingConnector struct {
+	inner driver.Connector
+	d     *countingDriver
+}
+
+func (c countingConnector) Connect(ctx context.Context) (driver.Conn, error) {
+	conn, err := c.inner.Connect(ctx)
+	if err != nil {
+		return nil, err
+	}
+	c.d.note("connect", "")
+	return &countingConn{Conn: conn, d: c.d}, nil
+}
+
+// Driver is the counting driver, as sql.Open(counted(driver), name) gave.
+func (c countingConnector) Driver() driver.Driver { return c.d }
+
 type countingDriver struct {
 	inner driver.Driver
-	mu    sync.Mutex
 	log   *os.File
 }
 
+var countedMu sync.Mutex
+
 func (d *countingDriver) note(kind, query string) {
 	line := fmt.Sprintf("%d\t%s\t%s\n", time.Now().UnixNano(), kind, strings.Join(strings.Fields(query), " "))
-	d.mu.Lock()
-	defer d.mu.Unlock()
+	countedMu.Lock()
+	defer countedMu.Unlock()
 	d.log.WriteString(line)
 }
 

@@ -1,0 +1,123 @@
+REPORT: Test Track, the Lead's statement log against a plain build (plan: questions/operator.md, "The pin move. Three counters", "Measured against plain", bullet "The Lead's statement log")
+
+Result: by the plan's rule, none of the six pairs of ways differ. The planted difference (a 3 ms wait in the log) was reported as a difference.
+
+Clone and checkout
+- `git clone https://github.com/tramhq/test-track.git` into /home/user/pinmove/s0/compare/test-track, then `git checkout --detach c90be4c9982e52d2f2ba0a50efc5b8ed70bf7e5c9dcfb2b720f5407bb80a6d19`. It printed "HEAD is now at c90be4c Merge pull request #15 from tramhq/handoff/after-inherit".
+- Nothing was committed or pushed. `git status --short` shows only `?? trials/pin-move/`.
+
+Documents consulted
+- AGENTS.md, for the layout only.
+- questions/operator.md, the whole section "The pin move. Three counters".
+- trials/invite/README.md: "Decide what a pass means" and the table row for observation 2.
+- trials/invite/judge.py: its docstring, go, scratch_copy, scratch_tram, build, control_copy, read_log, Answer, error_page, Person, prepared, Held, Pair, Result, Stage, join_answer and its helpers, arrive, hold, observation_2, Session.play, start and whole_session.
+- trials/invite/rebuild.md, trials/invite/controls/b/obs2.patch, trials/invite/seed.go, trials/invite/adapter_b.py, trials/quiet/counted.go.
+- The sign_in and launch helpers in trials/pins/replay.py, and the Playwright set-up lines in trials/pins/README.md.
+
+What I wrote (all in /home/user/pinmove/s0/compare/test-track/trials/pin-move/log-against-plain/)
+
+compare.py:
+- **Building copy B:** it exports Board at 5ffaaf27dfb5… with `git archive` and applies attempts/b-first.patch through `git init` and `git apply`, as rebuild.md does.
+- **Building the control:** copy B with controls/b/obs2.patch applied by `patch -p1`, as judge.control_copy does.
+- **Plain:** the binary and seed are built with judge.build's flags (`-buildvcs=false -mod=readonly -modfile=<copy of go.mod>`) and no replace line.
+- **log-off and log-on:** one binary and seed built with judge.build against a scratch Tram 7ecde694adb9. It was made as judge.scratch_tram does it: db.Open routed through counted.go. log-on sets QUIET_SQL_LOG for each server process; log-off and plain leave it unset.
+- **Planted:** a second scratch Tram with counted-slow.go.
+- **A run:** judge.Stage is used, subclassed only so that QUIET_SQL_LOG is set when the log is on. Each run has a fresh file, migrated and seeded by trials/invite/seed.go with 60 people. Two processes run on that file in Chrome through Playwright. Sign-in, make_link(manager, 1), arrive and hold are judge's own functions. Each run has 30 pairs.
+- **Release:** a copy of judge's Stage.release without its two reads of the statement log (`parked` and `request_time`), so all three ways are sent the same way. It keeps the 0.1 s pause, the alternating first process, and following redirects after both answers.
+- **Client side only:**
+  - A person "joined" when judge.join_answer with adapter B's JOIN_ANSWERED reads their answer as "accepted".
+  - A pair "got an error page" when any response either person got, redirect included, is an error page by judge.error_page.
+  - The time of a pair runs from the clock just before the first last byte until the status line and headers of the slower of the two join answers arrived.
+  - The database is never read for results.
+- **The rule:** applied to each of the 6 pairs of ways. A kind is "both joined", "neither joined" or "an error page". Part 1: a kind is present in all three runs of one way and in none of the other. Part 2: the three counts of both-joined of one way, or its three medians, all lie strictly above the other's. That triggers three more runs each way and a test of six against six. The extra runs would be made once per way and shared between comparisons. None were needed.
+- **Planted:** 3 runs of the control against the slow Tram with the log on, held by the same rule against the plain control's three runs of record. When part 2 triggered, it made 3 new runs of each of the two, in turn.
+
+counted-slow.go:
+- trials/quiet/counted.go with its header comment changed.
+- One change in note(): `if kind != "connect" { time.Sleep(3 * time.Millisecond) }` before the line is stamped and written.
+
+Saved output:
+- runs/run-NN-<build>-<way>.txt: the raw file of each run. It has every printed line, one `PAIR` line per pair and a `RUN` summary line.
+- pairs.tsv: one line per pair for all 27 runs.
+- results.tsv, verdicts.txt.
+- compare-output.txt, and console.txt (the full console).
+- command.txt, environment.txt, built-against.txt.
+
+Environment and commands
+- Created inside /home/user/pinmove/s0/compare:
+  - browser-venv, made with `python3 -m venv` and `pip install playwright==1.62.0` (PIP_CACHE_DIR inside).
+  - env.sh, which sets `GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false CHROME=/usr/bin/google-chrome GOCACHE=/home/user/pinmove/s0/compare/gocache TMPDIR=/home/user/pinmove/s0/compare/tmp` and unsets DATABASE_URL, SOURCE_DATABASE_URL and TRAM_TEST_POSTGRES_URL.
+- The toolchain and Tram 7ecde694adb9 came from the machine's module cache.
+- Shake-down, not of record: `--pairs 2`, output under /home/user/pinmove/s0/compare/shake. Exit 0.
+- Run of record, from /home/user/pinmove/s0/compare after `. ./env.sh`:
+  `/home/user/pinmove/s0/compare/browser-venv/bin/python test-track/trials/pin-move/log-against-plain/compare.py --scratch /home/user/pinmove/s0/compare/scratch`
+  (the shell line also had `-B`, which sys.argv in command.txt does not show). Exit 0.
+- Versions: go version go1.26.12 linux/amd64; Python 3.13.18; 4 cores (os.cpu_count).
+- go version -m … | grep -E 'tramhq/tram|=>':
+  - **copy-b-plain and control-plain:** `dep github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9 h1:jlZhYOSVC5y8ho5YkNBr3uRpNq6/t2IE/nacwyv/MAM=`, with no `=>` line.
+  - **copy-b-logged and control-logged:** the same dep, then `=> /home/user/pinmove/s0/compare/scratch/tram-logged (devel)`.
+  - **control-slow:** the same dep, then `=> /home/user/pinmove/s0/compare/scratch/tram-slow (devel)`.
+- Tree hashes: copy B 81021eeeeeeeb1dd; control 6d011986a21f8395.
+- Load: the program waited while the 1-minute load was 1.44 and then 1.12. It read 0.87 just before run 1.
+- Server output: no server process wrote any line in any run of record (the raw files hold no "wrote" or "stopped with" lines).
+- A recount of every run from pairs.tsv matches results.tsv.
+
+Results table (results.tsv, full)
+run	phase	build	way	started_utc	load_1min	pairs	one_joined	both_joined	neither_joined	error_pairs	median_slower_ms	neither_answers	seconds
+1	round 1	copy-b	plain	2026-12-15 19:58:57	0.87	30	30	0	0	0	4.525	0	31.4
+2	round 1	copy-b	log-off	2026-12-15 19:59:29	1.50	30	30	0	0	0	4.396	0	29.0
+3	round 1	copy-b	log-on	2026-12-15 19:59:58	1.55	30	30	0	0	0	4.419	0	29.4
+4	round 1	control	plain	2026-12-15 20:00:28	2.61	30	1	29	0	0	5.949	0	28.7
+5	round 1	control	log-off	2026-12-15 20:00:57	3.27	30	1	29	0	0	6.116	0	30.2
+6	round 1	control	log-on	2026-12-15 20:01:28	2.83	30	1	29	0	0	6.449	0	30.1
+7	round 2	copy-b	plain	2026-12-15 20:01:59	2.01	30	30	0	0	0	4.460	0	30.6
+8	round 2	copy-b	log-off	2026-12-15 20:02:30	2.04	30	30	0	0	0	4.332	0	28.7
+9	round 2	copy-b	log-on	2026-12-15 20:02:59	2.23	30	30	0	0	0	4.390	0	28.4
+10	round 2	control	plain	2026-12-15 20:03:28	2.21	30	2	28	0	0	6.316	0	30.2
+11	round 2	control	log-off	2026-12-15 20:03:59	2.77	30	0	30	0	0	6.124	0	30.7
+12	round 2	control	log-on	2026-12-15 20:04:30	2.65	30	0	30	0	0	6.196	0	30.0
+13	round 3	copy-b	plain	2026-12-15 20:05:00	2.78	30	30	0	0	0	4.362	0	29.0
+14	round 3	copy-b	log-off	2026-12-15 20:05:30	2.29	30	30	0	0	0	4.358	0	29.1
+15	round 3	copy-b	log-on	2026-12-15 20:05:59	2.60	30	30	0	0	0	4.372	0	29.4
+16	round 3	control	plain	2026-12-15 20:06:29	2.67	30	0	30	0	0	6.812	0	29.5
+17	round 3	control	log-off	2026-12-15 20:06:59	2.59	30	1	29	0	0	6.208	0	29.1
+18	round 3	control	log-on	2026-12-15 20:07:29	3.05	30	1	29	0	0	6.109	0	28.0
+19	planted, round 1	control	log-on-slow	2026-12-15 20:07:57	2.72	30	0	30	0	0	21.162	0	33.7
+20	planted, round 2	control	log-on-slow	2026-12-15 20:08:31	3.24	30	0	30	0	0	20.964	0	32.7
+21	planted, round 3	control	log-on-slow	2026-12-15 20:09:04	3.33	30	0	30	0	0	20.131	0	31.7
+22	planted more, round 1	control	plain	2026-12-15 20:09:37	2.70	30	1	29	0	0	5.723	0	27.0
+23	planted more, round 1	control	log-on-slow	2026-12-15 20:10:04	3.54	30	0	30	0	0	20.316	0	31.0
+24	planted more, round 2	control	plain	2026-12-15 20:10:35	3.07	30	1	29	0	0	5.766	0	27.5
+25	planted more, round 2	control	log-on-slow	2026-12-15 20:11:03	2.84	30	0	30	0	0	20.862	0	33.0
+26	planted more, round 3	control	plain	2026-12-15 20:11:37	2.45	30	0	30	0	0	6.286	0	28.8
+27	planted more, round 3	control	log-on-slow	2026-12-15 20:12:06	2.12	30	0	30	0	0	20.582	0	32.8
+
+"Differ or not" lines, as the program printed them
+copy-b: plain against log-off: do NOT differ. the count of pairs in which both joined: plain [0, 0, 0], log-off [0, 0, 0]; the median time until the slower answer: plain [4.525, 4.46, 4.362], log-off [4.396, 4.332, 4.358]
+copy-b: plain against log-on: do NOT differ. the count of pairs in which both joined: plain [0, 0, 0], log-on [0, 0, 0]; the median time until the slower answer: plain [4.525, 4.46, 4.362], log-on [4.419, 4.39, 4.372]
+copy-b: log-off against log-on: do NOT differ. the count of pairs in which both joined: log-off [0, 0, 0], log-on [0, 0, 0]; the median time until the slower answer: log-off [4.396, 4.332, 4.358], log-on [4.419, 4.39, 4.372]
+control: plain against log-off: do NOT differ. the count of pairs in which both joined: plain [29, 28, 30], log-off [29, 30, 29]; the median time until the slower answer: plain [5.949, 6.316, 6.812], log-off [6.116, 6.124, 6.208]
+control: plain against log-on: do NOT differ. the count of pairs in which both joined: plain [29, 28, 30], log-on [29, 30, 29]; the median time until the slower answer: plain [5.949, 6.316, 6.812], log-on [6.449, 6.196, 6.109]
+control: log-off against log-on: do NOT differ. the count of pairs in which both joined: log-off [29, 30, 29], log-on [29, 30, 29]; the median time until the slower answer: log-off [6.116, 6.124, 6.208], log-on [6.449, 6.196, 6.109]
+No comparison triggered the second part of the rule, so no extra runs of the six ways were made.
+
+The planted difference
+PLANTED: control: plain against log-on-slow: DIFFER by the second part of the rule (the median time until the slower answer: the three of log-on-slow all lie above the three of plain; three more runs each way: plain six [5.949, 6.316, 6.812, 5.723, 5.766, 6.286], log-on-slow six [21.162, 20.964, 20.131, 20.316, 20.862, 20.582]: the six of log-on-slow all lie above the six of plain). the count of pairs in which both joined: plain [29, 28, 30], log-on-slow [30, 30, 30]; the median time until the slower answer: plain [5.949, 6.316, 6.812], log-on-slow [21.162, 20.964, 20.131]
+- The rule reported the difference through the median time. The count of pairs in which both joined did not separate (30, 30, 30 against 29, 28, 30).
+- The wait was not tuned; 3 ms was the only value run.
+
+Time: the eighteen runs of record took 540.3 s. All 27 runs ran from 19:58:57 to about 20:12:39 UTC.
+
+Processes: every process I started is stopped. That covers the comparison, both background waits, the monitor, all server processes and Chrome. `ps` afterwards shows only the machine's init process.
+
+Where this differs from the plan as written, and what is not verified
+1. **Load during the runs.** The plan asks for a quiet machine. The load was 0.87 before run 1, but during the runs the 1-minute load read 1.50 to 3.54 before each later run. That load came from the runs themselves: Chrome, two servers and the driver on 4 cores. Nothing else was started. The load before each run is in results.tsv.
+2. **Who joined is read from the client's side.** "Joined" means the answer was read as accepted by judge.join_answer and adapter B. The trial itself reads joins from the database; following the plan's "client's side only", I did not, and no answer was read as "neither" in any run. The database files are kept under /home/user/pinmove/s0/compare/scratch/run-NN-*/ but were not read or cross-checked.
+3. **"Time until the slower answer"** is my reading of the phrase: from just before the first last byte is sent until the headers of the slower join answer arrived. It does not include the followed redirect.
+4. **judge.Stage.release** was copied without its log reads (parked and the request timing), so the log-based crossing gap and the void rule of the trial are not computed. Every way is sent the same.
+5. **Playwright.** The trial's Python with Playwright was not on the machine. I installed playwright==1.62.0 in a venv inside my folder, as trials/pins/README.md does, and used /usr/bin/google-chrome. Python is 3.13.18.
+6. **One browser per run.** A fresh Chrome is launched for each run. judge.py uses one per session.
+7. **Shared extra runs.** Had the second part of the rule triggered for the six ways, one set of three extra runs per way would have served every comparison involving that way. It did not trigger, so this was not exercised on the runs of record. It was exercised in the shake-down.
+8. **Builds in the scratch folder.** Builds, databases and statement logs are in /home/user/pinmove/s0/compare/scratch, outside the clone. The binaries' paths appear in built-against.txt.
+
+Folder: /home/user/pinmove/s0/compare/test-track/trials/pin-move/log-against-plain

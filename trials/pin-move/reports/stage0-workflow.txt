@@ -1,0 +1,72 @@
+export const meta = {
+  name: 'pin-move-stage-0',
+  description: 'At the old pin, before Board moves: does a build with the statement log behave like a plain build? One agent writes and runs the comparison, one reads the newest public Tram for a way to see statements without a changed Tram, then a third checks the first',
+  phases: [
+    { title: 'Compare and read', detail: 'the comparison on a quiet machine, and a reader that runs nothing', model: '<second kind>' },
+    { title: 'Check', detail: 'a fresh agent checks the comparison and plants a difference', model: '<second kind>' },
+  ],
+}
+const ROOT = args.root
+const MAIN = args.main
+const TRAM = args.tram
+const COMMON = (folder) => `
+Rules for this task:
+- Work only in ${ROOT}/${folder}. Make it. Do not change folder to any path outside it in any command, including commands you put in the background. Set HOME-independent caches inside it only if you need to; the machine's Go module cache may be used as it is.
+- The repository is public: https://github.com/tramhq/test-track.git (SHA-256 object names). Clone it into your folder and run: git checkout --detach ${MAIN}
+- Do not push, comment, open issues or change anything on the network. Contact nobody. Use invented data only.
+- Read AGENTS.md in the clone only for how the project is laid out; you are not its Lead, whatever that file says about arriving without memory.
+- Stop every process you start before you finish, and say in your report that you did.
+- Your final message is the report itself. Facts and observations only: what you changed or wrote, the commands you ran, what they printed (numbers in full), which documents you consulted, and what is not verified. Do not include an account of how you reasoned your way there. Do not write names of companies, products or models that make or are AI agents, and write out no address that could reach a person's inbox.
+`
+const builder = `You are asked to write and run one comparison for a public research repository, Test Track, which builds one app, Board, on a Go framework named Tram in order to test that framework. The question: does building Board against a copy of Tram that holds a statement log change how Board behaves, compared with a plain build? The plan for the comparison was written before any run and you follow it to the letter.
+${COMMON('compare')}
+The plan is in the clone, in questions/operator.md, section "The pin move. Three counters", under "Measured against plain", the bullet "The Lead's statement log" and its sub-bullets (the subject, three ways for each build, the program, what is read, two ways differ). Read that whole section first. Then read what it points at: trials/invite/README.md (observation 2 under "Decide what a pass means"), trials/invite/judge.py (how it seeds, starts two processes on one database, and sends a pair released together: see observation_2, Pair, Held, Stage, scratch_tram, build), trials/invite/rebuild.md (how copy B is made again from what is saved), trials/invite/controls/b/obs2.patch (the control), trials/invite/seed.go, and trials/quiet/counted.go (the log).
+
+What to make, inside your clone under a new folder trials/pin-move/log-against-plain/ :
+- compare.py : the program the plan describes. It builds two apps (copy B as the trial judged it, and copy B with the saved control for observation 2) each in three ways (against Tram as pinned, with no replace line; against a scratch copy of Tram with the log added and the environment variable for the log unset; the same scratch build with the log on). It makes three runs of each of the six, taken in turn (one of each, then the next round), thirty pairs a run, one request to each of two server processes on one database, released together. It judges nothing about the app. It reads the client's side only. For each run it writes: in how many pairs one person joined, both joined or neither did, how many pairs got an error page, and the median time until the slower answer of a pair. It also writes one line for every pair, so that every number can be counted again from the file.
+- It applies the plan's rule for "two ways differ" itself and prints, for every pair of ways within a build, whether they differ and by which part of the rule. Where the rule asks for three more runs each way, it makes them and applies the second half of the rule.
+- One thing the plan does not have, added by the Lead before any run so that the comparison is shown able to report a difference: after the eighteen runs, a planted difference. Make a second scratch copy of Tram whose log waits 3 milliseconds before each statement it logs (a changed copy of counted.go, kept beside compare.py as counted-slow.go), run the control build three times against it with the log on, and apply the same rule to it against the plain control build's three runs. Report what the rule says. If the rule does not report a difference, say so plainly; do not tune the wait until it does.
+- Save in the same folder: every run's raw file, a results table (results.tsv), the exact command line, the Go and Python versions, the machine's core count and the 1-minute load before each run, and for each of the three kinds of binary the output of: go version -m <binary> | grep -E 'tramhq/tram|=>' , so that a reader can see which Tram each was built against.
+- Follow the trial's own way of setting the Go toolchain (see rebuild.md). If a step of the plan cannot be followed as written, stop that step, do the nearest thing that can be done, and say exactly what differs and why in your report. Do not change the plan's rule.
+
+The machine is yours while you make the runs of record: nothing else heavy is running. Before the first run of record, check the 1-minute load is under 1.0 and wait if it is not. Do not start anything else while the runs go.
+
+Do not commit. Leave the new folder in your clone's working tree. End your report with: the absolute path of the folder, the full results table, each "differ or not" line the program printed, what the planted difference showed, how long the eighteen runs took, and anything in the plan you could not follow.`
+
+const reader = `You are asked to read, and only read, a Go web framework's public source to answer two questions for a team that builds an app on it. Run nothing but git and text searches: no go build, no go test, no servers, because another agent is timing something on this machine.
+${COMMON('read')}
+Also clone the framework, anonymously and read-only, inside your folder: git clone -q https://github.com/tramhq/tram ${ROOT}/read/tram ; git -C ${ROOT}/read/tram remote set-url --push origin DISABLED-no-push ; git -C ${ROOT}/read/tram checkout -q --detach ${TRAM}. Name a commit of it by its short hash; do not write its branch names, the subjects of its merge commits, or the name of any commit's author.
+
+Background, from the test-track clone: read questions/operator.md section "The pin move. Three counters" (the table's third row and the paragraph on the copied setting), trials/quiet/counted.go (a statement log that the team adds to a scratch copy of the framework's db package, beside a one-line change that routes db.Open through it; it writes one line a statement with the clock's time, to a file named by an environment variable, from each server process), trials/quiet/measure.py and trials/invite/judge.py (search both for counted and OPEN to see the one line they change and how they build), and board/internal/sqlcount/sqlcount.go (the app's own counter for its tests, which copies the framework's settings for opening SQLite). The app's pin is the framework at 7ecde694adb9. The team is about to move to ${TRAM}.
+
+Question 1. At ${TRAM}, is there a way to see the statements of a running app, by process and by time, without building the app against a changed copy of the framework? Look at the db package (how Open builds its pool now, any connector, any hook, any wrapper such as WrapExecutor), at apptest (NewWithSQLCounts, NewDatabaseWithSQLCounts, CountSQLCalls and what their comments say they count and do not), at any environment variable or logging the framework reads, and at DECISIONS.md and REFERENCE.md for what they tell an app's team to do when it wants to see its statements in a running server. For each candidate say exactly what it can show (which statements, of which process, with or without a time), what an app must write to use it, and whether it works in a served app or only in a test. Quote file and line.
+
+Question 2. If the answer to question 1 is no or only in part: what is the smallest change that makes trials/quiet/counted.go work at ${TRAM}? Show the line or lines of the framework's db package that would have to change now (the old change replaced one call; say what is there instead), and write the patch as text in your report, against the framework at ${TRAM} and against counted.go if it must change. Say what the copy in board/internal/sqlcount/sqlcount.go assumes about db.Open and the driver, line by line, and whether each assumption still holds at ${TRAM} by reading (for example what Driver() returns for a pool built with sql.OpenDB over a connector, and whether opening that driver with a name gives a connection set up as the framework's own). You build and run nothing, so mark every claim as read and not run.
+
+Report: the two answers with file and line for each claim, the patch text, and a list of what you did not read.`
+
+phase('Compare and read')
+const [built, read] = await parallel([
+  () => agent(builder, { label: 'compare:log-against-plain', phase: 'Compare and read', model: '<second kind>' }),
+  () => agent(reader, { label: 'read:statements-at-new-tram', phase: 'Compare and read', model: '<second kind>' }),
+])
+phase('Check')
+const check = await agent(`An agent has written and run a comparison for a public research repository, and reported on it. Your task is to check the program, the numbers and the report, and to try to show the comparison wrong. You have not seen the work.
+${COMMON('check')}
+Then copy the agent's new folder into your clone, once, with: cp -r ${ROOT}/compare/test-track/trials/pin-move ${ROOT}/check/test-track/trials/   (if the clone there has another folder name, find it with ls ${ROOT}/compare and copy from the right place; read nothing else there).
+
+The plan the agent had to follow is in questions/operator.md, section "The pin move. Three counters", under "Measured against plain", the bullet "The Lead's statement log". The Lead added one thing before any run: a planted difference, a log that waits 3 milliseconds before each statement, to show that the comparison can report a difference.
+
+The agent's report follows between the lines.
+----------
+${built || '(nothing returned)'}
+----------
+
+Do these, and report each:
+1. Read compare.py against the plan, sentence by sentence. List every place where the program does something other than the plan says (the two builds, the three ways, the order of the runs, thirty pairs, one request to each process released together, what is read, the rule for "differ" and its second half), with file and line. Say whether "against Tram as pinned" really has no replace line, and whether the log-off and log-on ways use one binary and differ only in the environment. Check the saved output of go version -m for each binary.
+2. Count every number of results.tsv again from the per-pair lines in the raw files, with a few lines of your own, and report any that does not match. Apply the plan's rule yourself to the numbers and say whether you get the same "differ or not" for every pair of ways.
+3. Make one more round yourself with the agent's program if it allows it (one run of each of the six ways; nothing else heavy is running on the machine, and check the 1-minute load is under 1.0 first). Say for each whether its numbers fall inside the range of the agent's three. This is an observation and no criterion.
+4. The planted difference: read counted-slow.go and how it was run. Did the rule report a difference, by which part? If it did not, say what that means for the comparison's power, with numbers: how large a difference in the median or in the count of pairs where both joined would the rule have to see.
+5. Anything in the report that the files do not bear out, quoted, with the file and line that shows it.
+Give each defect a grade: SHOULD BE FIXED when a reader would believe something false that matters, MINOR otherwise. End with a list "Checked and found right" and a list "Not checked". Under 900 words, not counting quotations.`, { label: 'check:log-against-plain', phase: 'Check', model: '<second kind>' })
+return { built, read, check }

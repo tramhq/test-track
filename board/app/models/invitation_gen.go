@@ -44,8 +44,8 @@ func (q InvitationQuery) Create(ctx db.Context, params InvitationParams) (Invita
 	if err := db.ValidateText(params.CreatedBy, params.Token); err != nil {
 		return Invitation{}, err
 	}
-	return readInvitationProjection(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "invitations" ("board_id", "created_by", "joins", "max_joins", "token") VALUES ($1, $2, $3, $4, $5) RETURNING `+invitationProjection, q.boardID, params.CreatedBy, params.Joins, params.MaxJoins, params.Token))
+	return db.InsertReturning(ctx, readInvitationProjection,
+		`INSERT INTO "invitations" ("board_id", "created_by", "joins", "max_joins", "token") VALUES ($1, $2, $3, $4, $5) RETURNING `+invitationProjection, q.boardID, params.CreatedBy, params.Joins, params.MaxJoins, params.Token)
 }
 
 func (q InvitationQuery) Last(ctx db.Context) (Invitation, error) {

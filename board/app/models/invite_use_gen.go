@@ -37,8 +37,8 @@ func (InviteUseQuery) Create(ctx db.Context, params InviteUseParams) (InviteUse,
 	if err := db.ValidateText(params.AccountID, params.Token); err != nil {
 		return InviteUse{}, err
 	}
-	return readInviteUseProjection(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "invite_uses" ("account_id", "token") VALUES ($1, $2) RETURNING `+invite_useProjection, params.AccountID, params.Token))
+	return db.InsertReturning(ctx, readInviteUseProjection,
+		`INSERT INTO "invite_uses" ("account_id", "token") VALUES ($1, $2) RETURNING `+invite_useProjection, params.AccountID, params.Token)
 }
 
 func (InviteUseQuery) Find(ctx db.Context, id int64) (InviteUse, error) {

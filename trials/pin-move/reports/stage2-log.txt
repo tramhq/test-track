@@ -1,0 +1,183 @@
+REPORT: the statement log (trials/quiet/counted.go and measure.py) at Tram 3ba53b01d12b, with the old db.Open shape still supported
+
+Summary: (a), (b) and (d) all hold. The two logs in (d) are identical statement by statement. The patch is /home/user/pinmove/s1/log/out/log.patch. trials/invite/judge.py was not changed.
+
+Workspace: /home/user/pinmove/s1/log. Clone: /home/user/pinmove/s1/log/test-track, detached at 7ec4831fa4f2884f837db50b28b9acf381c641969dee120b63bf807bbed6a544 ("Start the pin move: its page, and the merge of pull request 16").
+- `git apply /home/user/pinmove/s1/move/out/move.patch` succeeded. No by-hand.patch exists in that folder (its listing showed only `logs` and `move.patch`), so none was applied.
+- Every go and python command ran with GOWORK=off, GOFLAGS=-buildvcs=false, GOCACHE=/home/user/pinmove/s1/log/gocache and TMPDIR=/home/user/pinmove/s1/log/tmp. DATABASE_URL, SOURCE_DATABASE_URL and TRAM_TEST_POSTGRES_URL were unset. PY=/home/user/test-track/.local/browser/bin/python and CHROME=/usr/bin/google-chrome.
+- The Go module cache is the default, /root/go/pkg/mod, which is outside the workspace. It was only read and downloaded into, by `go mod download`.
+- Nothing was committed, pushed or posted.
+
+## Times (e)
+- Start: Tue Dec 15 20:25:27 UTC 2026 (`date -u`, my first command).
+- End: Tue Dec 15 20:34:08 UTC 2026. This is the `date -u` after the (d) comparison, when (a), (b) and (d) all held.
+- Wall clock: 8 min 41 s. The two browser runs take at least 3 min each by themselves (three quiet minutes per run).
+
+## What changed (patch /home/user/pinmove/s1/log/out/log.patch)
+`git diff --stat -- trials/quiet/counted.go trials/quiet/measure.py`:
+```
+ trials/quiet/counted.go | 64 +++++++++++++++++++++++++++++++++++++++++--------
+ trials/quiet/measure.py | 21 +++++++++++++---
+ 2 files changed, 72 insertions(+), 13 deletions(-)
+```
+
+**counted.go**
+- `counted(name string) string` is kept for the old shape, `sql.Open(counted(driver), name)`.
+- A new `countedConnector(inner driver.Connector) driver.Connector` serves the new shape, `sql.OpenDB(countedConnector(connector))`. It returns a `countingConnector`:
+  - its `Connect` calls the inner connector's `Connect`, then logs `connect` and wraps the conn in the same `countingConn`;
+  - its `Driver()` returns the counting driver, as `sql.Open(counted(...))` did before.
+- Both functions share one log file, opened once per process (`countedLog`, `sync.Once`), and one mutex.
+- Unchanged:
+  - the line format, `fmt.Sprintf("%d\t%s\t%s\n", time.Now().UnixNano(), kind, strings.Join(strings.Fields(query), " "))`;
+  - `countingConn` and `countingTx`.
+- No `Unwrap` was added.
+
+**measure.py**
+- `OPEN` is replaced by `OPENS`, which maps `"sql.Open(driver, name)"` to `"sql.Open(counted(driver), name)"` and `"sql.OpenDB(connector)"` to `"sql.OpenDB(countedConnector(connector))"`.
+- A new `counted_open(code, revision)` checks the app's own Tram `db/db.go` (the copy that `go list -m` finds). It requires exactly one of the two lines, exactly once. Otherwise it stops with: "cannot add the statement log to <tram@version>: its db/db.go must hold exactly one of 'sql.Open(driver, name)' or 'sql.OpenDB(connector)', once. It holds <counts or neither>. Review counted.go and OPENS in trials/quiet/measure.py against this Tram revision".
+- `counted_build` calls `counted_open`. Nothing else in measure.py changed. Nothing else in the repository imported measure.OPEN (grep).
+
+## Commands, exit status and last lines
+
+1. **Shape check of `counted_open` against every Tram in the module cache, plus a made-up db.go with neither line.** Exit 0.
+   - 48de5321250d, 8851fe55dd89, 7ecde694adb9 → `pool, err := sql.Open(counted(driver), name)`
+   - 03ac15df10cc, 3ba53b01d12b → `pool := sql.OpenDB(countedConnector(connector))`
+   - neither → `RuntimeError cannot add the statement log to tram@made-up: its db/db.go must hold exactly one of 'sql.Open(driver, name)' or 'sql.OpenDB(connector)', once. It holds neither. Review counted.go and OPENS in trials/quiet/measure.py against this Tram revision`
+
+2. **(a) `"$PY" -m trials.quiet.measure --only quiet`** (from the repository root): exit 0. Log: /home/user/pinmove/s1/log/out/a-quiet.log
+   - `Counting /home/user/pinmove/s1/log/test-track/board over tram@v0.0.0-20261215200252-3ba53b01d12b`
+   - `Chromium 158.0.8127.88`
+   - Runs 1, 2 and 3 each printed: `1 list reads, 1 session lookups, 1 browser requests {'GET /pin-version': 1}, socket frames {}, stream events 0`
+     - process 0: `1 list read, 31 other, 1 session lookup`
+     - process 1: `no statements`
+   - Run 1's statement texts for process 0:
+     - 30 × `SELECT "id", "account_id", "seq", "server" FROM pin_signals WHERE seq > $1 ORDER BY seq`
+     - 1 × `SELECT COALESCE(MAX(seq), 0) FROM pin_signals`
+     - 1 session lookup
+     - 1 list read
+   - `observation 1: median 1 list reads in a quiet minute, budget 2`
+   - `Inside every budget run`
+
+3. **(b) The hosted job's step, run as written, with RUNNER_TEMP=/home/user/pinmove/s1/log/runner.**
+   - Commands: `git archive 3d5b09c board | tar -x -C "$RUNNER_TEMP/old"`; `test -f .../old/board/go.mod` (0); then the measure command with `--app "$RUNNER_TEMP/old/board" --only quiet > "$RUNNER_TEMP/old-quiet.log" 2>&1 || status=$?`
+   - Log copy: /home/user/pinmove/s1/log/out/b-old-quiet.log
+   - `Counting /home/user/pinmove/s1/log/runner/old/board over tram@v0.0.0-20261213164257-48de5321250d` (old shape, `sql.Open(driver, name)`)
+   - Runs 1, 2 and 3 each printed: `19 list reads, 19 session lookups, 19 browser requests {'GET /pin-version': 19}`
+     - process 0: `19 list read, 19 session lookup`
+     - process 1: `no statements`
+   - `observation 1: median 19 list reads in a quiet minute, budget 2`
+   - Closing line: `Outside the budgets: observation 1`
+   - `The measuring program exited with 1`. `test "$status" -eq 1` gave 0, and `grep -qxF 'Outside the budgets: observation 1'` gave 0.
+
+4. **(d) Scenario program /home/user/pinmove/s1/log/out/scenario.py**, run as `PYTHONPATH=. "$PY" <that file> <app> <work> <log out>`. It uses no browser.
+   - What it does:
+     - builds the app with `counted_build` from measure.py, and builds the seeder with trials/pins/seed.go (no log);
+     - seeds a fresh SQLite database from trials/pins/scenario.json through `seed()`, which uses the randomly generated local sign-ins;
+     - starts one server process with QUIET_SQL_LOG set;
+     - as Jules, through urllib with a cookie jar: GET /sessions, POST /sessions (sign in), GET /pins, GET /cards, POST /pins (the "Pin Tide" form), GET /pins;
+     - stops the server.
+   - Old pin: Board from `git archive HEAD board`, i.e. before the move, tram v0.0.0-20261214014847-7ecde694adb9.
+   - New pin: the working-tree board/ with the move applied.
+   - First attempt: exit 1 for both, `RuntimeError: no form with a 'Pin Tide' button`. My form finder did not read aria-label. I fixed it and reran.
+   - Second run: exit 0 for both. Each printed the six requests with 200, then `lines in log: 28`.
+   - Logs: /home/user/pinmove/s1/log/out/old-pin.tsv and /home/user/pinmove/s1/log/out/new-pin.tsv.
+   - `python3 compare.py old-pin.tsv new-pin.tsv`: exit 0. Output is in /home/user/pinmove/s1/log/out/comparison.txt. Normalisation: the time is removed, `'...'` becomes `'?'`, and numbers not after `$` become `N`.
+   - `diff <(cut -f2- old-pin.tsv) <(cut -f2- new-pin.tsv)`: exit 0. With only the time column removed, kind and text are byte-identical.
+
+## Comparison (d), in full
+- Old: 28 lines. New: 28 lines. Unified diff: `identical`.
+- The sequence, the same in both:
+
+| Lines | Statements |
+|---|---|
+| 1 | connect |
+| 2 | query: count from tram_migrations |
+| 3–5 | exec: the `WHERE false` probes of _tram_mail, _tram_jobs and _tram_schedules |
+| 6 | exec: delete of expired sessions |
+| 7 | exec: insert of an anonymous session |
+| 8, 9 | query: session lookup, twice |
+| 10 | query: `UPDATE _tram_auth_accounts ... RETURNING id, salt, verifier` |
+| 11 | begin |
+| 12 | exec: reset of the attempts update |
+| 13 | exec: delete of the session |
+| 14 | exec: insert of a session |
+| 15 | commit |
+| 16, 17 | session lookup, then the /cards list read (`ORDER BY b.name, c.title, c.id`) |
+| 18, 19 | session lookup, then the /pins read (`WHERE p.id IS NOT NULL ORDER BY p.id DESC`) |
+| 20, 21 | session lookup, then the /cards read |
+| 22 | session lookup |
+| 23 | exec: `INSERT INTO pins ... ON CONFLICT (account_id, card_id) DO NOTHING` |
+| 24 | exec: `INSERT INTO pin_signals ... ON CONFLICT (account_id) DO UPDATE ...` |
+| 25, 26 | session lookup, then the /pins read |
+| 27, 28 | session lookup, then the /pins read |
+
+- Differences: none, so none is either Tram's doing or the log's doing.
+- What this scenario does not cover:
+  - It reaches no generated model `Create`, so it cannot show Tram's new `db.InsertReturning` (its own begin/commit around the insert at 3ba53b01d12b db/insert.go:47-68).
+  - A grep of board/ outside tests finds generated `Create` calls only in internal/demo/cards.go. That package is imported only by cmd/demo/main.go and four controller tests, not by the server's main.go. So Board's server never runs that path, and the difference would show only in a seeder or test process, neither of which is logged by measure.py.
+
+## judge.py (not changed)
+For trials/invite/judge.py to run at the new pin, these would have to change:
+- line 194, `PIN = "7ecde694adb9"`, enforced at line 444 (`module.name.endswith(PIN)`);
+- line 196, `OPEN`;
+- lines 450-451, the require and the replace.
+
+Either use the same OPENS map and choice as measure.py, or replace with `"sql.OpenDB(countedConnector(connector))"`. It copies the same trials/quiet/counted.go (COUNTED, line 192), and that file now carries both entry points, so judge.py at the old pin still works with the old replace text. That last point is not run.
+
+## The reader's proposal: what held and what did not
+The proposal was written against 03ac15d, not 3ba53b01d12b. I checked it against 3ba53b01d12b.
+
+**Held:**
+- At 3ba53b01d12b db/db.go:246 is `pool := sql.OpenDB(connector)`. It occurs once, after the test wrap at :243-245. `sql.Open(driver, name)` is absent.
+- Wrapping the connector after the test wrap works for a served Board.
+- `sql.OpenDB(connector)` occurs exactly once in db.go. db/reader.go uses other spellings: :82 `sql.Open("sqlite", uri.String())` and :124 `sql.OpenDB(readerConnector{connector})`. reader.go was already present at 7ecde69.
+- The old measure.py and judge.py would stop at their require. That was not run with the old code.
+- The settings string is unchanged, at db.go:233.
+
+**Did not hold, or changed:**
+- Its patch replaces the old shape. The task needs both shapes, and a 48de532-pinned app must still build. I kept `counted(name)` and added a separately named `countedConnector`, and measure.py chooses between them.
+- In its connector, `Driver()` returns the inner driver. At the old pin, `pool.Driver()` returned the counting driver. I return the counting driver to keep that behaviour. No non-test Tram code calls `.Driver()` at either revision (grep).
+- The optional Unwrap was not added.
+- Its framework diff and measure.py replace strings used `counted(connector)` for a function whose signature changed. That would have broken the old shape, since one file cannot hold two `counted` functions.
+
+## Processes
+- The measuring programs and the scenario script ran in the foreground and stopped their own servers and browser.
+- A final `ps` for chrome, server, tram, board, python and go build listed nothing.
+- Nothing was put in the background. So no process I started was still running, and none needed stopping.
+
+## Documents consulted
+- /home/user/pinmove/s1/reader-proposal.txt
+- the other agent's report (in the task)
+- trials/quiet/counted.go and trials/quiet/measure.py
+- trials/invite/judge.py, lines 180-210 and 425-470
+- trials/pins/replay.py (seed, server, sign_in, act, build, launch)
+- trials/pins/seed.go (head)
+- .github/workflows/check.yml, the job "quiet"
+- board/app/views/pages/pin_form.html and show.html, and the sessions views (grep)
+- board/main.go and internal/demo (grep)
+- Tram's db/db.go at 3ba53b01d12b, 7ecde694adb9 and 48de5321250d; db/reader.go and db/insert.go at 3ba53b01d12b
+- modernc.org/sqlite v1.64.0 connector.go
+- I did not open AGENTS.md.
+
+## Not run / not verified
+- The full measure.py (all cases) at the new pin, and `--control deaf`.
+- judge.py at either pin.
+- Board's go tests and `go vet`. No Board file changed in this task.
+- The hosted CI.
+- A PostgreSQL database.
+- A logged path through `db.InsertReturning`.
+- counted.go built against 03ac15d. It was only covered by the string check in step 1.
+
+## Files
+- /home/user/pinmove/s1/log/out/log.patch
+- /home/user/pinmove/s1/log/out/a-quiet.log
+- /home/user/pinmove/s1/log/out/b-old-quiet.log
+- /home/user/pinmove/s1/log/out/old-pin.tsv
+- /home/user/pinmove/s1/log/out/new-pin.tsv
+- /home/user/pinmove/s1/log/out/comparison.txt
+- /home/user/pinmove/s1/log/out/scenario.py
+- /home/user/pinmove/s1/log/out/compare.py
+
+The working tree also holds the move's changes, unapplied to no commit. Python left ignored `__pycache__` folders in the clone. Scratch builds are in /home/user/pinmove/s1/log/scen and /home/user/pinmove/s1/log/runner.
+
+Memory: none was used, and nothing new is proposed.

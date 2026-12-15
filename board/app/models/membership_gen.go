@@ -42,8 +42,8 @@ func (q MembershipQuery) Create(ctx db.Context, params MembershipParams) (Member
 	if err := db.ValidateText(params.AccountID, params.DisplayName); err != nil {
 		return Membership{}, err
 	}
-	return readMembershipProjection(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, $3, $4) RETURNING `+membershipProjection, params.AccountID, q.boardID, params.DisplayName, params.Manager))
+	return db.InsertReturning(ctx, readMembershipProjection,
+		`INSERT INTO "memberships" ("account_id", "board_id", "display_name", "manager") VALUES ($1, $2, $3, $4) RETURNING `+membershipProjection, params.AccountID, q.boardID, params.DisplayName, params.Manager)
 }
 
 func (q MembershipQuery) Last(ctx db.Context) (Membership, error) {

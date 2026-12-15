@@ -39,8 +39,8 @@ func (PinSignalQuery) Create(ctx db.Context, params PinSignalParams) (PinSignal,
 	if err := db.ValidateText(params.AccountID, params.Server); err != nil {
 		return PinSignal{}, err
 	}
-	return readPinSignalProjection(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "pin_signals" ("account_id", "seq", "server") VALUES ($1, $2, $3) RETURNING `+pin_signalProjection, params.AccountID, params.Seq, params.Server))
+	return db.InsertReturning(ctx, readPinSignalProjection,
+		`INSERT INTO "pin_signals" ("account_id", "seq", "server") VALUES ($1, $2, $3) RETURNING `+pin_signalProjection, params.AccountID, params.Seq, params.Server)
 }
 
 func (PinSignalQuery) Find(ctx db.Context, id int64) (PinSignal, error) {

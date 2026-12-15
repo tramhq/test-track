@@ -32,7 +32,12 @@ from trials.titles.replay import check_list
 
 HERE = Path(__file__).resolve().parent
 TRAM = "github.com/tramhq/tram"
-OPEN = "sql.Open(driver, name)"
+# The one line of Tram's db.Open that the log goes into, in each shape Tram has had, and what it becomes.
+# At 7ecde694adb9 and before, db.Open passed a driver name to sql.Open. At 03ac15df10cc and after, it builds a connector.
+OPENS = {
+    "sql.Open(driver, name)": "sql.Open(counted(driver), name)",
+    "sql.OpenDB(connector)": "sql.OpenDB(countedConnector(connector))",
+}
 BUDGET = 6.0
 # Two saves crossed if their processes ran the updates within this many seconds of each other.
 TOGETHER = 0.1
@@ -63,8 +68,7 @@ def counted_build(source, program, work):
     for path in [tram, *tram.rglob("*")]:
         path.chmod(path.stat().st_mode | 0o200)
     code = (tram / "db/db.go").read_text(encoding="utf-8")
-    require(code.count(OPEN) == 1, "review the statement counter against this Tram revision")
-    (tram / "db/db.go").write_text(code.replace(OPEN, "sql.Open(counted(driver), name)"), encoding="utf-8")
+    (tram / "db/db.go").write_text(counted_open(code, module.name), encoding="utf-8")
     shutil.copy(HERE / "counted.go", tram / "db/counted.go")
     # The app's own go.mod stays as it is. A copy points Tram at the counted source.
     shutil.copy(source / "go.sum", work / "go.sum")
@@ -73,6 +77,17 @@ def counted_build(source, program, work):
     subprocess.run(["go", "build", "-buildvcs=false", "-mod=readonly", f"-modfile={work / 'go.mod'}",
                     "-o", program, "."], check=True, cwd=source, env=env)
     return module.name
+
+
+def counted_open(code, revision):
+    """db/db.go with its one pool opening routed through counted.go. Stop unless exactly one known shape is there."""
+    found = {line: code.count(line) for line in OPENS if code.count(line)}
+    require(len(found) == 1 and set(found.values()) == {1},
+            f"cannot add the statement log to {revision}: its db/db.go must hold exactly one of "
+            + " or ".join(repr(line) for line in OPENS) + f", once. It holds {found or 'neither'}. "
+            "Review counted.go and OPENS in trials/quiet/measure.py against this Tram revision")
+    (line, ) = found
+    return code.replace(line, OPENS[line])
 
 
 def statements(log, start=0, end=None):
