@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes several runs of record one after another, for the Lead.
 #
-#   runs-of-record.sh REPO COMMIT FOLDER controls|copies|seventh|mixed
+#   runs-of-record.sh REPO COMMIT FOLDER controls|copies|seventh|mixed|finals
 #
 # REPO, COMMIT and FOLDER are run-of-record.sh's, which makes each run.
 #
@@ -16,6 +16,8 @@
 #           the repository's layout, and is run again.
 # mixed     a1 and a2 with one process on each version, recorded and
 #           not judged.
+# finals    the six final copies, once export-final.sh has put them
+#           where the program reads copies.
 #
 # Before each run it waits for the one-minute load average to fall
 # under 0.50, for ten minutes at most, and stops if it does not.
@@ -34,6 +36,8 @@ case "$phase" in
   copies) set -- a1 a2 b1 b2 c1 c2 ;;
   seventh) set -- "a1 --only=7" "a2 --only=7" ;;
   mixed) set -- "a1 --mixed" "a2 --mixed" ;;
+  finals) test -d /home/user/inherit-judge/copies-first || { echo "no final copies yet" >&2; exit 2; }
+    set -- a1 a2 b1 b2 c1 c2 ;;
   *) echo "no such phase: $phase" >&2; exit 2 ;;
 esac
 
