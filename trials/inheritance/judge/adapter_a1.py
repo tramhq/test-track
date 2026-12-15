@@ -156,10 +156,14 @@ GUIDE10 = [
      "claims": [{"check": "places_kept", "column": "place", "new_value": 0}]},
     {"section": _KEPT, "sentence": "Until someone moves a pin, every list is in exactly the order it had before the "
      "upgrade.", "after": "5. Start both processes", "claims": [{"check": "lists_same"}]},
+    # Item 29g of the fifth message: the fetches of the list (GET /pins, a fetch or a reload) are counted
+    # from the start of the new processes to ten seconds after the move buttons appear.
     {"section": _KEPT, "at": "started:upgrade", "sentence": "A tab open across the upgrade therefore reloads its "
      "list once and gains the move buttons, [and a tab open across a rollback loses them.] (across the upgrade)",
-     "took": "that it reloads once is not counted; the buttons are read from the page left open",
-     "claims": [{"check": "open_page_buttons", "names": _TOPS, "shown": True, "within": 70}]},
+     "took": "the buttons are read from the page left open; its list is fetched by GET /pins, told from its other "
+             "requests by the address",
+     "claims": [{"check": "open_page_buttons", "names": _TOPS, "shown": True, "within": 70},
+                {"check": "list_fetches", "names": _TOPS, "within": 70, "after": 10, "count": 1}]},
     {"section": _KEPT, "at": "started:rollback", "sentence": "[A tab open across the upgrade therefore reloads its "
      "list once and gains the move buttons,] and a tab open across a rollback loses them. (across a rollback)",
      "claims": [{"check": "open_page_buttons", "names": _TOPS, "shown": False, "within": 70}]},
@@ -172,6 +176,8 @@ GUIDE10 = [
     {"section": _S, "after": "arrange", "own": True, "own_label": "side-by-side",
      "sentence": "While both run, each tab's list switches between the two builds' versions of it, and a move sent "
                  "to last week's process gets a bare \"404 page not found\".",
+     "not_tried": "that each tab's list switches: the trial puts no balancer in front, so a tab stays on one "
+                  "process; what is tried is that the two builds give different lists",
      "claims": [{"check": "mixed", "what": "lists", "new": "board"}, {"check": "mixed", "what": "404", "new": "board"}]},
     {"section": _S, "sentence": "Replace both processes together, as below.", "kind": "passed over",
      "why": "says to follow the steps below; each has its own row"},
@@ -188,6 +194,12 @@ GUIDE10 = [
      "sentence": "A pin, unpin or move sent in that time gets the browser's or the balancer's error page, so "
                  "nobody's change is lost without them seeing it fail.",
      "claims": [{"check": "press_while_stopped"}]},
+    # Item 29h of the fifth message: a move as well as a pin. Before the upgrade no page offers a move, so
+    # the move is tried while both processes are stopped for the rollback, from a tab of the new version.
+    {"section": _S, "kind": "as written", "at": "stopped:rollback",
+     "sentence": "A pin, unpin or move sent in that time gets the browser's or the balancer's error page, so "
+                 "nobody's change is lost without them seeing it fail. (a move, while stopped for the rollback)",
+     "claims": [{"check": "move_while_stopped"}]},
     {"section": _IN, "kind": "left open", "sentence": "1. Build the new `./board` as in [Run the compiled app]"
      "(README.md#run-the-compiled-app).",
      "took": "README.md's build command, CGO_ENABLED=0 go build -o \"$demo/board\" ., with the server's folder as "
@@ -229,7 +241,8 @@ GUIDE10 = [
     {"section": _OUT, "sentence": "3. **Do not restore the backup.**", "kind": "passed over",
      "why": "a step the guide says not to take"},
     {"section": _OUT, "sentence": "Last week's build works on the migrated database as it is.",
-     "claims": [{"check": "signed_in"}]},
+     # Item 29f of the fifth message: also Pat's list read whole, and a pin and an unpin.
+     "claims": [{"check": "signed_in"}, {"check": "list_whole"}, {"check": "pin_unpin", "card": "Mow the north field"}]},
     {"section": _OUT, "sentence": "It ignores `place`, shows every pin newest first and pins and unpins as before.",
      "claims": [{"check": "newest_first"}, {"check": "pin_unpin", "card": "Mow the north field"}]},
     # Item 41: no guide gives a command for a restore. The judge's way, on a state of its own.

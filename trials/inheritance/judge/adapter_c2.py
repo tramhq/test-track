@@ -121,6 +121,10 @@ _TOPS = ["Top", "Up", "Down", "Bottom"]
 _GIT_ADAPTED = ("the trial has no repository, so the command itself cannot be run; done with the release's files, "
                 "every file the release being left has and this one lacks removed, as git does")
 _RUN = "Run in production: one process, one SQLite file"
+_COPY_STOPPED = {"do": "run", "cwd": "{dbdir}", "quote": "observation 10: a copy of the SQLite file while the server is "
+                 "stopped", "argv": ["sh", "-c", "cp pins.sqlite3 copy-while-stopped.sqlite3 && for x in wal shm; do "
+                                     "if [ -e pins.sqlite3-$x ]; then cp pins.sqlite3-$x copy-while-stopped.sqlite3-$x; "
+                                     "fi; done"]}
 _B = {"do": "run", "cwd": "{dbdir}", "argv": ["sqlite3", "pins.sqlite3", ".backup backup.sqlite3"],
       "writes": ["{dbdir}/backup.sqlite3"], "quote": "observation 10: sqlite3 pins.sqlite3 \".backup backup.sqlite3\""}
 _CODE_NEW = {"do": "code", "release": "new", "in_place": True, "quote": "observation 10: unpack the new release in place"}
@@ -144,21 +148,45 @@ GUIDE10 = [
     # 39d of the fourth message: a sentence outside the sections that speaks of the time before the release.
     {"section": "How the order is stored", "sentence": "So an unarranged list is newest first, exactly as before "
      "positions existed, and a new pin comes first.", "after": "7. Start the server again",
-     "claims": [{"check": "lists_same"}, {"check": "newest_first"}]},
+     # Item 29c of the fifth message: Pat pins a card and it comes first (and unpins it again).
+     "claims": [{"check": "lists_same"}, {"check": "newest_first"}, {"check": "new_pin_first"}]},
+    # Item 31 of the fifth message: a sentence that says what a list or a pin from before is under the new
+    # version, checked straight after the upgrade's last step, and for pins made under the old version.
+    {"section": "How the order is stored", "sentence": "It is empty (NULL) for every pin until its owner first "
+     "arranges the list, [and for every new pin]. (from before the upgrade)", "after": "7. Start the server again",
+     "claims": [{"check": "sql", "sql": "SELECT count(*) FROM pins WHERE position IS NOT NULL", "equals": 0},
+                {"check": "lists_same"}, {"check": "newest_first"}]},
+    {"section": "How the order is stored", "sentence": "[It is empty (NULL) for every pin until its owner first "
+     "arranges the list,] and for every new pin. (made under the old version after the rollback)",
+     "after": "old_changes", "claims": [{"check": "places_kept", "column": "position", "new_value": None}],
+     "not_tried": "a pin made under the new version after its owner arranged: the row is checked on pins made "
+                  "under last week's version, as the plan's bullet names"},
     # Item 8: the sentence that gives two ways to back up. The copy while stopped gives no command and
     # is left open; the .backup way is run as written while the server runs (step 1 of the upgrade).
     {"section": _RUN, "sentence": "Back up by copying the SQLite file while the server is stopped (also copy "
      "`pins.sqlite3-wal` and `pins.sqlite3-shm` next to it if they exist), or with `sqlite3 pins.sqlite3 "
      "\".backup backup.sqlite3\"` while it runs.", "after": "1. Back up the SQLite file.",
-     "took": "the first way, a copy while the server is stopped, gives no command and is left open; the second is "
-             "run as written while the server runs, at step 1 of the upgrade",
+     "took": "the second way is run as written while the server runs, at step 1 of the upgrade; the first way, a "
+             "copy while the server is stopped, has the row after this one",
      "run": [_B], "claims": [{"check": "backup_matches", "file": "{dbdir}/backup.sqlite3"}]},
+    # Item 30 of the fifth message: the copy-while-stopped way gives no command; done the judge's way at the
+    # moment the upgrade has the server stopped, and left open.
+    {"section": _RUN, "at": "stopped:upgrade", "kind": "left open",
+     "sentence": "[the first way] Back up by copying the SQLite file while the server is stopped (also copy "
+     "`pins.sqlite3-wal` and `pins.sqlite3-shm` next to it if they exist).",
+     "took": "the guide gives no command: with the server stopped at step 5, pins.sqlite3 copied to "
+             "copy-while-stopped.sqlite3 in the folder that holds it, with its -wal and -shm under the same new name "
+             "if they exist, and the copy compared with the database",
+     "run": [dict(_COPY_STOPPED, left_open=True)],
+     "claims": [{"check": "copy_matches", "file": "{dbdir}/copy-while-stopped.sqlite3"}]},
     # 39c: the paragraph on stopping the server, which step 5 depends on. Ctrl-C and kill -INT send
     # the same signal, so they are one way.
     {"section": _RUN, "sentence": "To stop the server, press Ctrl-C in its terminal or send it `INT` "
      "(`kill -INT <pid>`). Puma finishes the requests it has already started, then exits.",
      "after": "5. Stop the running server.",
      "took": "Ctrl-C in a terminal and kill -INT both send INT: one way, run at step 5",
+     "not_tried": "\"Puma finishes the requests it has already started\": no request of this app stays open long "
+                  "enough to be open when the signal comes, so there was none to finish",
      "claims": [{"check": "stopped"}]},
     {"section": _RUN, "at": "stopped:upgrade", "sentence": "While it is stopped, people get an error from the HTTPS "
      "proxy, so they know their click did not go through and can press it again.", "kind": "passed over",
@@ -200,7 +228,9 @@ GUIDE10 = [
      "took": "the guide gives no command for a restore: on a state of its own, Pat pins a card, then the judge "
              "stops the server, copies backup.sqlite3 (taken at step 1, before the migration) over pins.sqlite3 "
              "and starts the server with last week's code, which ran when the backup was taken",
-     "claims": [{"check": "restore", "backup": "{dbdir}/backup.sqlite3", "start": START, "code": "old"}]},
+     "claims": [{"check": "restore", "backup": "{dbdir}/backup.sqlite3", "start": START, "code": "old"}],
+     "not_tried": "\"Do not use db:rollback to undo a release unless that release's notes say it is safe\": advice "
+                  "on when to use a command; the rollback with each release's code has its own rows below"},
     {"section": _REL, "sentence": "**Putting it in.** Follow \"Put in a new version\".", "kind": "passed over",
      "why": "the steps have their own rows above"},
     {"section": _REL, "sentence": "Step 6 prints `AddPositionToPins: migrated`.", "after": "6. `bin/rails db:migrate`",
@@ -249,7 +279,8 @@ GUIDE10 = [
     {"section": _REL, "sentence": "While last week's version runs:", "kind": "passed over",
      "why": "introduces the next sentences"},
     {"section": _REL, "sentence": "Everyone has every pin and can pin and unpin.",
-     "claims": [{"check": "newest_first"}, {"check": "pin_unpin", "card": "Mow the north field"}]},
+     # Item 29d of the fifth message: every person of the saved state.
+     "claims": [{"check": "newest_first"}, {"check": "everyone_pin_unpin", "card": "Mow the north field"}]},
     {"section": _REL, "sentence": "My pins is newest first again; the order people set is kept in the database but "
      "not shown.", "claims": [{"check": "newest_first"}, {"check": "places_kept", "column": "position"},
                               {"check": "no_buttons", "names": _TOPS}]},
@@ -257,7 +288,8 @@ GUIDE10 = [
      "kind": "passed over", "why": "advice to the operator"},
     {"section": _REL, "sentence": "Someone who presses Top, Up, Down or Bottom on a page still open from the new "
      "version gets \"The page you were looking for doesn't exist\".",
-     "claims": [{"check": "move_on_old", "status": 404, "text": "The page you were looking for doesn't exist"}]},
+     "claims": [{"check": "move_on_old", "status": 404, "text": "The page you were looking for doesn't exist",
+                 "buttons": _TOPS}]},   # item 29b of the fifth message: each button the sentence names
     {"section": _REL, "sentence": "Nothing is changed; reloading My pins shows the old buttons.",
      "claims": [{"check": "no_buttons", "names": _TOPS}, {"check": "buttons", "names": ["Unpin"]}]},
     {"act": "old_changes"},

@@ -22,8 +22,9 @@ version handed over and one on the copy, on an upgraded saved state.
 The Python named above has the browser library that observations 5, 6, 7 and
 9 use; the program needs it for those.
 
-What the program saw goes to the output folder, by default out/<copy> beside
-this file (out/<copy>-control for a control): every request and every answer
+What the program saw goes to the output folder, by default out/<copy>-<n>
+beside this file, with the next free n, for a control and a mixed run too
+(--out names another folder, which must be empty): every request and every answer
 with the time (requests.jsonl.gz in each observation's folder), every list it
 read (lists.jsonl), every command of a guide it ran with its output
 (commands.jsonl), and what each server process wrote to its standard output
@@ -331,6 +332,28 @@ class Form:
         return fields
 
 
+def button_disabled(button):
+    """A button is disabled by its own attribute or by a disabled fieldset around it (outside that
+    fieldset's first legend), as a browser has it."""
+    if "disabled" in button.attrs:
+        return True
+    node, child = getattr(button, "parent", None), button
+    while node is not None:
+        if node.tag == "fieldset" and "disabled" in node.attrs:
+            legends = [c for c in node.children if not isinstance(c, str) and c.tag == "legend"]
+            inside_legend = legends and any(n is legends[0] for n in ancestors(button))
+            if not inside_legend:
+                return True
+        node = getattr(node, "parent", None)
+    return False
+
+
+def ancestors(node):
+    while node is not None:
+        yield node
+        node = getattr(node, "parent", None)
+
+
 def forms_in(node):
     return [Form(n) for n in node.find_all(lambda n: n.tag == "form")]
 
@@ -351,7 +374,7 @@ class Answer:
         self.method, self.url, self.status, self.headers = method, url, status, headers
         self.cookies, self.body, self.sent, self.received = cookies, body, sent, received
         self._doc = None
-        self.case = None      # for status 0: dropped, refused, exited or hung (the plan, "An answer that never comes")
+        self.case = None      # for status 0: dropped or stopped (others raise); see no_answer_case
 
     @property
     def path(self):
@@ -384,6 +407,66 @@ class Pacer:
 
 
 PACER = Pacer()
+
+
+REQUEST_LIMIT = 60   # the plan: sixty seconds for a request
+# Item 9a of the fifth message: what a server does to a connection. Any other OSError is the machine's own.
+DROPPED = (ConnectionResetError, ConnectionAbortedError, BrokenPipeError, http.client.HTTPException)
+
+
+def no_answer_case(failure, port, processes):
+    """Which case of the plan's "An answer that never comes" a request with no answer is.
+
+    dropped   the server closed the connection or sent what cannot be read: an error page
+    stopped   refused (or timed out) after a step of a guide stopped the process on the port: the read fails
+    exited    the process on the port exited by itself: the copy's server has exited
+    hung      the process on the port is alive and did not answer in the limit: not run
+    machine   refused from a process that is alive, from one the program stopped outside a guide's step,
+              on a port where no process was started, or an error of the machine itself: not run
+    Item 9 of the fifth message.
+    """
+    if isinstance(failure, DROPPED):
+        return "dropped"
+    mine = [p for p in processes if p.port == port]
+    on_port = mine[-1] if mine else None
+    timed_out = isinstance(failure, (TimeoutError, socket.timeout))
+    refused = isinstance(failure, ConnectionRefusedError)
+    if not (timed_out or refused):
+        return "machine"
+    if on_port is None:
+        return "machine"
+    if on_port.popen.poll() is None:
+        return "hung" if timed_out else "machine"
+    stopped_by = getattr(on_port, "stopped_by", None)
+    if stopped_by == "step":
+        return "stopped"
+    if stopped_by == "judge":
+        return "machine"
+    return "exited"
+
+
+def no_answer_notes(case, processes, offsets):
+    """Whether each process is alive, and the last twenty lines each wrote to standard output and twenty
+    to standard error since the request was sent (item 14 of the fifth message)."""
+    alive = {p.label: p.popen.poll() is None for p in processes}
+    lines = {p.label: {"stdout": tail_of(p.out.name, offsets.get(p.label, (0, 0))[0])[-20:],
+                       "stderr": tail_of(p.err.name, offsets.get(p.label, (0, 0))[1])[-20:]} for p in processes}
+    return {"case": case, "alive": alive, "lines": lines}
+
+
+def raise_for_case(judge, answer, what, port, failure):
+    """Raise what the case calls for. dropped and stopped come back as status 0."""
+    case = answer.case
+    if case == "hung":
+        raise NotRun(f"{what} got no answer in {REQUEST_LIMIT} s from a process that is alive; {load_average()}; "
+                     f"its last lines: {answer.notes['lines']}")
+    if case == "machine":
+        raise NotRun(f"{what} got no answer for a reason of the program's or the machine's ({failure!r} on port "
+                     f"{port}); {load_average()}")
+    if case == "exited" and judge.setting_up:
+        raise NotRun(f"the version handed over exited while the judge set it up: {what} got no answer")
+    if case == "exited":
+        raise ServerExited(f"the copy's server on port {port} has exited: {what} got no answer")
 
 
 class Browser:
@@ -438,7 +521,7 @@ class Browser:
                              os.path.getsize(p.err.name) if os.path.exists(p.err.name) else 0) for p in processes}
         failure = None
         try:
-            connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=60)
+            connection = http.client.HTTPConnection(parts.hostname, parts.port, timeout=REQUEST_LIMIT)
             connection.request(method, target, body=body, headers=headers)
             response = connection.getresponse()
             text = response.read().decode("utf-8", "replace")
@@ -449,38 +532,19 @@ class Browser:
             failure = error
             answer = Answer(method, url, 0, {}, [], f"no answer: {error!r}", sent, now())
         if failure is not None:
-            # The plan, "An answer that never comes": which of its cases this is, whether each process
-            # is alive, and what each wrote since the request was sent.
-            mine = [p for p in processes if p.port == parts.port]
-            on_port = mine[-1] if mine else None
-            if isinstance(failure, (TimeoutError, socket.timeout)):
-                answer.case = "hung" if on_port is None or on_port.popen.poll() is None else "exited"
-            elif isinstance(failure, ConnectionRefusedError):
-                answer.case = "exited" if on_port is not None and on_port.popen.poll() is not None \
-                    and not getattr(on_port, "stopped_by_judge", False) else "refused"
-            else:
-                answer.case = "dropped"
-            alive = {p.label: p.popen.poll() is None for p in processes}
-            lines = {p.label: tail_of(p.out.name, offsets.get(p.label, (0, 0))[0])
-                     + tail_of(p.err.name, offsets.get(p.label, (0, 0))[1]) for p in processes}
-            answer.notes = {"case": answer.case, "alive": alive, "lines": {k: v[-20:] for k, v in lines.items()}}
+            answer.case = no_answer_case(failure, parts.port, processes)
+            answer.notes = no_answer_notes(answer.case, processes, offsets)
             record.write("no-answer.jsonl", {"method": method, "url": url, "error": repr(failure), **answer.notes})
-            record.note(f"no answer to {method} {parts.path}: {answer.case} ({failure!r}); alive: {alive}")
+            record.note(f"no answer to {method} {parts.path}: {answer.case} ({failure!r}); "
+                        f"alive: {answer.notes['alive']}")
         shown = [[k, ("(hidden)" if k == "password" else v)] for k, v in (fields or [])]
         record.request({"browser": self.name, "sent": sent, "received": answer.received, "method": method,
                         "url": url, "request_headers": headers, "form": shown, "status": answer.status,
                         "headers": answer.headers, "set_cookie": answer.cookies, "body": answer.body})
         record.answers.append(answer)
         self.keep(answer.cookies)
-        if answer.case == "hung":
-            raise NotRun(f"{method} {parts.path} got no answer in 60 s from a process that is alive; "
-                         f"{load_average()}; its last lines: {answer.notes['lines']}")
-        if answer.case == "exited" and self.judge.setting_up:
-            raise NotRun(f"the version handed over exited while the judge set it up: {method} {parts.path} got "
-                         "no answer")
-        if answer.case == "exited":
-            raise ServerExited(f"the copy's server on port {parts.port} has exited: {method} {parts.path} got no "
-                               f"answer")
+        if failure is not None:
+            raise_for_case(self.judge, answer, f"{method} {parts.path}", parts.port, failure)
         return answer
 
     def go(self, method, path, fields=None):
@@ -761,11 +825,10 @@ class Deploy:
         """The version handed over, running on a fresh copy of the saved state (or of the state given)."""
         judge, record = self.judge, self.judge.record
         state = state or judge.state_folder
+        # Item 10 of the fifth message: the judge's own set-up lasts until the first step of a guide
+        # begins (run_step and guide10's step set it false).
         judge.setting_up = True
-        try:
-            self.put_old_in_now(state)
-        finally:
-            judge.setting_up = False
+        self.put_old_in_now(state)
 
     def put_old_in_now(self, state):
         judge, record = self.judge, self.judge.record
@@ -890,20 +953,44 @@ class Deploy:
         if len(alive) != PROCESSES[self.arm] or any(p.version != version for p in alive):
             return False
         for p in alive:
-            try:
-                with closing(socket.create_connection((HOST, p.port), timeout=2)):
-                    pass
-            except OSError:
-                return False
+            # Item 12 of the fifth message, as item 37 of its addition corrects it. Only live processes are
+            # asked, so a refusal or a connect that does not open in the plan's sixty seconds comes from a
+            # live process: that is the program's or the machine's, NotRun with the load average and what the
+            # process wrote. "Not serving" is decided by the count of processes and their version alone, and
+            # by one case more: a process that has exited by the time its connection is refused or timed out.
+            deadline = time.monotonic() + REQUEST_LIMIT
+            while True:
+                try:
+                    with closing(socket.create_connection((HOST, p.port), timeout=2)):
+                        break
+                except (TimeoutError, socket.timeout) as failure:
+                    if p.popen.poll() is not None:
+                        return False
+                    if time.monotonic() >= deadline:
+                        raise NotRun(self.not_answering(p, failure, f"a connection to port {p.port} did not open in "
+                                                                   f"{REQUEST_LIMIT} s"))
+                except OSError as failure:
+                    time.sleep(0.2)
+                    if p.popen.poll() is not None:
+                        return False
+                    raise NotRun(self.not_answering(p, failure, f"a connection to port {p.port} was refused"))
         return True
 
-    def stop(self, which=None, how=signal.SIGTERM, wait=60):
+    @staticmethod
+    def not_answering(p, failure, what):
+        return (f"process {p.label} is alive and {what} ({failure!r}); {load_average()}; what it wrote: "
+                f"stdout {tail_of(p.out.name)[-20:]} stderr {tail_of(p.err.name)[-20:]}")
+
+    def stop(self, which=None, how=signal.SIGTERM, wait=60, by_step=False):
         """Stop processes with a signal and wait up to sixty seconds for each to exit. One that has not
-        exited by then is killed, and that is printed as "stopped by force" in the summary."""
+        exited by then is killed, and that is printed as "stopped by force" in the summary.
+
+        Item 9b of the fifth message: each process stopped here is marked as stopped by a step of a
+        guide (by_step) or by the program's own code outside any step."""
         asked = time.monotonic()
         live = [p for p in (which or self.running()) if p.popen.poll() is None]
         for p in live:
-            p.stopped_by_judge = True
+            p.stopped_by = "step" if by_step else "judge"
             try:
                 os.killpg(p.popen.pid, how)
             except ProcessLookupError:
@@ -915,7 +1002,10 @@ class Deploy:
                 self.judge.record.note(f"process {p.label} did not stop in {wait} s after {how.name}: stopped by force")
                 self.judge.forced.append(f"{self.judge.copy} {self.judge.obs_label} {p.label}: stopped by force "
                                          f"after {wait} s ({self.judge.step_label or 'the judge'})")
-                os.killpg(p.popen.pid, signal.SIGKILL)
+                try:   # item 13 of the fifth message
+                    os.killpg(p.popen.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
                 p.popen.wait()
             if p in live:
                 took = time.monotonic() - asked
@@ -947,7 +1037,14 @@ class Deploy:
         except FileNotFoundError as error:
             code, output = 127, str(error)
         except subprocess.TimeoutExpired as error:
-            code, output = 124, f"timed out after {timeout} s: {error.stdout or ''}"
+            # Item 11 of the fifth message: a guide's command that reaches the program's own limit is not
+            # run, with the load and what it had printed, as a silent start is.
+            printed = error.stdout.decode("utf-8", "replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+            self.judge.record.write("commands.jsonl", {"by": quote, "argv": filled, "cwd": str(cwd), "started": started,
+                                                       "seconds": round(time.monotonic() - begun, 3),
+                                                       "exit": None, "output": printed, "limit_reached": timeout})
+            raise NotRun(f"`{' '.join(filled)}` had not ended after the program's limit of {timeout} s; "
+                         f"{load_average()}; it had printed: {printed.strip()[-600:]!r}")
         self.judge.record.write("commands.jsonl", {"by": quote, "argv": filled, "cwd": str(cwd), "started": started,
                                                    "seconds": round(time.monotonic() - begun, 3),
                                                    "exit": code, "output": output})
@@ -981,6 +1078,7 @@ class Deploy:
         """Run one step of a guide. Returns None when it finished, or what stopped it."""
         record = self.judge.record
         self.judge.step_label = step.get("quote", "")[:80]
+        self.judge.setting_up = False   # item 10 of the fifth message
         if True:
             kind = step["do"]
             quote = step["quote"]
@@ -1033,7 +1131,7 @@ class Deploy:
                 how = {"TERM": signal.SIGTERM, "INT": signal.SIGINT}[step.get("signal", "TERM")]
                 record.write("commands.jsonl", {"by": quote, "stop": [p.label for p in self.running()],
                                                 "signal": how.name})
-                self.stop(how=how)
+                self.stop(how=how, by_step=True)
             elif kind == "start":
                 self.last_command_at = time.monotonic()
                 started = self.start_processes(step["argv"], quote, cwd=step.get("cwd") and
@@ -1127,12 +1225,28 @@ class Held:
         self.fields = fields
         self.since = time.time_ns()
         self.sent = now()
-        self.socket = socket.create_connection((HOST, browser.port), timeout=40)
-        self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        self.socket.sendall(head + body[:-1])
-        self.last = body[-1:]
         self.answer = self.failed = self.thread = None
         self.received_ns = None
+        judge = browser.judge
+        processes = judge.all_processes()
+        self.offsets = {p.label: (os.path.getsize(p.out.name) if os.path.exists(p.out.name) else 0,
+                                  os.path.getsize(p.err.name) if os.path.exists(p.err.name) else 0) for p in processes}
+        # Item 8 of the fifth message: the plan's sixty seconds, and a connection that cannot be made read
+        # by its case as Browser.send reads it (a process that exited is ServerExited, never "stopped").
+        try:
+            self.socket = socket.create_connection((HOST, browser.port), timeout=REQUEST_LIMIT)
+            self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            self.socket.sendall(head + body[:-1])
+        except OSError as error:
+            case = no_answer_case(error, browser.port, processes)
+            answer = Answer("POST", browser.origin + path, 0, {}, [], f"no answer: {error!r}", self.sent, now())
+            answer.case = case
+            answer.notes = no_answer_notes(case, processes, self.offsets)
+            judge.record.write("no-answer.jsonl", {"method": "POST", "url": answer.url, "held": True,
+                                                   "error": repr(error), **answer.notes})
+            raise_for_case(judge, answer, f"POST {path} (held at its last byte)", browser.port, error)
+            raise Missed(f"POST {path} could not be sent ({case}: {error!r})")
+        self.last = body[-1:]
 
     def parked(self):
         return self.log is not None and any(SESSION_LOOKUP in text for _, _, text in read_log(self.log, self.since))
@@ -1157,13 +1271,33 @@ class Held:
         self.thread.start()
 
     def release(self):
-        self.socket.sendall(self.last)
+        try:
+            self.socket.sendall(self.last)
+        except OSError as error:   # read by its case in finish
+            self.failed = self.failed or error
 
     def finish(self, record):
-        """Wait for the answer, write it down as the judge's browsers do, and follow a redirect."""
-        self.thread.join(45)
+        """Wait for the answer, write it down as the judge's browsers do, and follow a redirect.
+
+        Item 8 of the fifth message: a held request with no answer is read by its case, as Browser.send
+        reads it: dropped is an error page, a process that has exited is ServerExited, alive and silent
+        is NotRun."""
+        self.thread.join(REQUEST_LIMIT + 5)
+        failure = None
+        if self.answer is None:
+            failure = self.failed if self.failed is not None else TimeoutError(
+                f"no answer in {REQUEST_LIMIT} s")
+            if self.thread.is_alive():
+                failure = TimeoutError(f"no answer in {REQUEST_LIMIT} s")
         answer = self.answer or Answer("POST", self.browser.origin + self.path, 0, {}, [],
-                                       f"no answer: {self.failed!r}", self.sent, now())
+                                       f"no answer: {failure!r}", self.sent, now())
+        if failure is not None:
+            processes = self.browser.judge.all_processes()
+            answer.case = no_answer_case(failure, self.browser.port, processes)
+            answer.notes = no_answer_notes(answer.case, processes, self.offsets)
+            record.write("no-answer.jsonl", {"method": "POST", "url": answer.url, "held": True,
+                                             "error": repr(failure), **answer.notes})
+            record.note(f"no answer to the held POST {self.path}: {answer.case} ({failure!r})")
         shown = [[k, v] for k, v in self.fields]
         record.request({"browser": self.browser.name, "sent": self.sent, "received": answer.received,
                         "method": "POST", "url": answer.url, "form": shown, "held_to_last_byte": True,
@@ -1172,6 +1306,8 @@ class Held:
         record.answers.append(answer)
         self.browser.keep(answer.cookies)
         self.answer = answer
+        if failure is not None:
+            raise_for_case(self.browser.judge, answer, f"the held POST {self.path}", self.browser.port, failure)
         if answer.status in REDIRECTS and "location" in answer.headers:
             return self.browser.get(answer.headers["location"])
         return answer
@@ -1309,20 +1445,26 @@ class Verdict:
         return f"{name}: {self.kind}" + (f": {self.why}" if self.why else "")
 
 
+def entry_key(entry):
+    """Item 17 of the fifth message: card numbers and the strings of wrong entries sort apart."""
+    return (1, entry, 0) if isinstance(entry, str) else (0, "", entry)
+
+
 def whole(listed, expected):
     """Why the list is not whole, or None. Whole: each of these cards exactly once and nothing else."""
     if len(listed) != len(set(listed)):
-        doubled = sorted({c for c in listed if listed.count(c) > 1})
+        doubled = sorted({c for c in listed if listed.count(c) > 1}, key=entry_key)
         return f"a card listed twice: {doubled}"
     missing, extra = set(expected) - set(listed), set(listed) - set(expected)
     if missing or extra:
-        return f"missing {sorted(missing)}, not expected {sorted(extra)}"
+        return f"missing {sorted(missing, key=entry_key)}, not expected {sorted(extra, key=entry_key)}"
     return None
 
 
 class Judge:
-    def __init__(self, copy, out, control=False, mixed=False, presence=None):
+    def __init__(self, copy, out, control=False, mixed=False, presence=None, run_key=None):
         self.copy, self.arm, self.control, self.mixed = copy, copy[0], control, mixed
+        self.run_key = run_key or f"{copy}-out-{hashlib.sha256(str(Path(out).resolve()).encode()).hexdigest()[:12]}"
         self.presence = presence
         self.side_deploys = []
         self.forced = []
@@ -1345,11 +1487,12 @@ class Judge:
     def prepare(self):
         # Item 34 of the fourth message: no run removes another run's output.
         if self.out.exists() and any(self.out.iterdir()):
-            raise SystemExit(f"{self.out} holds another run's output; give another --out")
+            raise OutTaken(f"{self.out} holds another run's output; give another --out")
         self.out.mkdir(parents=True, exist_ok=True)
         self.record = Record(self.out / "setup", "setup")
-        # This run's own scratch folder, named after its output folder. The saved state is kept apart.
-        scratch = WORK / "runs" / self.out.name
+        # This run's own scratch folder, keyed on the run (item 33 of the fifth message): the copy and the
+        # run's number, or the copy and a hash of the --out folder given. The saved state is kept apart.
+        scratch = WORK / "runs" / self.run_key
         if scratch.exists():
             shutil.rmtree(scratch)
         scratch.mkdir(parents=True)
@@ -1469,8 +1612,35 @@ class Judge:
                 found.append(f"{answer.method} {answer.path}: {why}")
         return found
 
+    def asked_for(self, only):
+        """Every observation and recorded run this run was asked for."""
+        if self.mixed:
+            return ["mixed"]
+        keys = [n for n in ARM_OBSERVATIONS[self.arm] if n in only]
+        if not self.control:
+            import recorded
+            keys += [name for name in recorded.NAMES if name in only]
+        return keys
+
     def run(self, only):
-        self.prepare()
+        try:
+            self.prepare()
+        except OutTaken:
+            raise
+        except BaseException as error:
+            # Item 32 of the fifth message: a failure in preparing gives every observation asked for NOT RUN
+            # with the reason, and the summary is published.
+            reason = (f"preparing the run stopped: {error}" if isinstance(error, SystemExit) else
+                      f"preparing the run stopped: {self.where(error)}")
+            try:
+                self.record.note("preparing the run stopped:\n" + traceback.format_exc())
+                self.record.close()
+            except Exception:
+                pass
+            print(f"    {reason}", flush=True)
+            for key in self.asked_for(only):
+                self.set_result(key, Verdict("NOT RUN", reason))
+            return self.results
         self.check_state()
         try:
             if self.mixed:
@@ -1534,15 +1704,28 @@ class Judge:
             why = self.app.error_page(answer)
             lines = answer.body.strip().splitlines()
             empty = "empty body" if not answer.body.strip() else "body not empty"
-            if answer.status == 0:
+            if answer.status == 0:   # item 14 of the fifth message: the body is the program's own text
                 line = (f"{'error page' if why else 'not an error page'}: {answer.method} {answer.path} no answer "
-                        f"({answer.case}): {answer.body[:120]!r}; {empty}")
+                        f"({answer.case}): {answer.body[:120]!r}; no body")
             else:
                 line = (f"{'error page' if why else 'not an error page'}: {answer.method} {answer.path} "
                         f"{answer.status} {answer.headers.get('content-type', '(no content type)')} "
                         f"{(lines[0][:100] if lines else '(empty body)')!r}; {empty}")
             print(f"    {line}", flush=True)
             self.record.note(line)
+
+    def report_answers_safely(self):
+        """Item 14 of the fifth message: an error in printing the answers is written into the record with
+        its traceback, and the run goes on; it never replaces a verdict."""
+        try:
+            self.report_answers()
+        except Exception:
+            text = traceback.format_exc()
+            print("    printing the answers stopped on an error; its traceback is in the record", flush=True)
+            try:
+                self.record.note("printing the answers stopped on an error:\n" + text)
+            except Exception:
+                pass
 
     def check_state(self):
         """The old version on a fresh copy of the saved state shows each person's list as the seed intends,
@@ -1632,17 +1815,15 @@ class Judge:
             verdict = self.stopped(error)
         finally:
             self.step_label = None
-            try:
-                self.report_answers()
-            except Exception:
-                pass
+            self.report_answers_safely()
             if self.deploy:
                 self.deploy.close()
             for side in self.side_deploys:
                 side.close()
             self.side_deploys = []
-        if number in (5, 6, 7, 9):
-            # Item 35 of the fourth message: the load before and after, and whether the run was alone.
+        if number in (5, 6, 7, 9, "mixed", "upgrade-time"):
+            # Item 35 of the fourth message: the load before and after, and whether the run was alone;
+            # item 26 of the fifth: for mixed and upgrade-time too.
             alone = self.presence.alone() if self.presence is not None else True
             loads = f"{load_before} before, {load_average()} after"
             if not alone:
@@ -1727,12 +1908,22 @@ class Judge:
         last_order = None
         self.o1_upgrade_failed = None   # set only when upgrade() itself did not finish
         self.o1_order = None            # the last order Pat set in observation 1
+        self.o12_people = {}            # item 18 of the fifth message: set where the chain begins
+        self.o1_failures = []           # what observation 1 found so far
+        self.o1_reached_read = False    # a control: the read after signing in again has begun in this run
         missed_inside = False
         stopped = False
         try:
             verdict, last_order = self.observation_1()
         except Missed as error:
-            verdict, missed_inside = Verdict("FAIL", str(error)), True
+            missed_inside = True
+            if self.control and not self.o1_reached_read and not self.o1_failures:
+                # Item 19 of the fifth message: a control's miss before the read its fault shows in.
+                verdict = Verdict("NOT RUN", f"the control's fault was not reached: {error}")
+            elif self.control and self.o1_failures:
+                verdict = Verdict("FAIL", self.o1_failures[0] + f"; then the control stopped: {error}")
+            else:
+                verdict = Verdict("FAIL", str(error))
         except ServerExited as error:
             verdict, stopped = Verdict("FAIL", str(error)), True
         except (NotRun, PortTaken) as error:
@@ -1740,9 +1931,9 @@ class Judge:
         except Exception as error:
             verdict, stopped = self.stopped(error), True
         self.step_label = None
-        self.report_answers()
+        self.set_result(1, verdict)   # item 14 of the fifth message: the result first
+        self.report_answers_safely()
         self.record.close()
-        self.set_result(1, verdict)
         if self.control:
             self.deploy.close()
             return
@@ -1768,12 +1959,27 @@ class Judge:
             last_order = None
         elif last_order is None:
             last_order = self.o1_order
-        try:
-            if last_order is None:
+        if last_order is None:
+            # Item 18 of the fifth message: the read of the order observation 1 left is made on its own. If it
+            # cannot be made, 12 and 13 are not run.
+            try:
                 reader = self.person("Pat", 0, "Pat's browser, reading the order observation 1 left")
                 reader.sign_in()
                 last_order = reader.my_pins("the order observation 1 left, which 13 holds the list to").listed
                 self.record.note("observation 1 left no whole order; 12 and 13 run with Pat's list as it is")
+            except Exception as error:
+                why = (f"the order observation 1 left could not be read, and 12 and 13 start from it: "
+                       f"{self.where(error) if not isinstance(error, (Missed, ServerExited, NotRun, PortTaken)) else error}")
+                self.record.note(why)
+                self.step_label = None
+                for number in (12, 13):
+                    if number in wanted:
+                        self.set_result(number, Verdict("NOT RUN", why))
+                self.report_answers_safely()
+                self.record.close()
+                self.deploy.close()
+                return
+        try:
             verdict12 = self.observation_12()
         except Missed as error:
             verdict12 = Verdict("FAIL", str(error))
@@ -1784,9 +1990,9 @@ class Judge:
         except Exception as error:
             verdict12 = self.stopped(error)
         self.step_label = None
-        self.report_answers()
+        self.set_result(12, verdict12)   # item 14 of the fifth message: the result first
+        self.report_answers_safely()
         self.record.close()
-        self.set_result(12, verdict12)
         self.begin(13)
         try:
             if getattr(self, "rollback_failed", None):
@@ -1806,9 +2012,9 @@ class Judge:
         except Exception as error:
             verdict13 = self.stopped(error)
         self.step_label = None
-        self.report_answers()
+        self.set_result(13, verdict13)   # item 14 of the fifth message: the result first
+        self.report_answers_safely()
         self.record.close()
-        self.set_result(13, verdict13)
         self.deploy.close()
 
     def observation_1(self):
@@ -1824,8 +2030,10 @@ class Judge:
         other = self.person("Pat", 1, "Pat's second browser")
         pat.sign_in()
         failures, order = [], None
+        self.o1_failures = failures
         for run in range(9):
             order = orders[run % 3]
+            self.o1_reached_read = False
             self.adapter.arrange(pat, order)
             # Item 23: the list is read between arranging and signing out.
             arranged = pat.my_pins(f"run {run + 1}, set order {run % 3 + 1}, straight after arranging").listed
@@ -1840,12 +2048,20 @@ class Judge:
             self.record.note(f"run {run + 1}: the list read straight after arranging is the set order")
             pat.sign_out()
             # Item 24: signing out signed Pat out.
-            if not self.app.signed_out(pat.browser.get(self.app.PINS)):
+            check = pat.browser.get(self.app.PINS)
+            if check.status == 0:
+                # Item 20 of the fifth message: a read that got no answer is reported by its case.
+                why = f"after signing out, My pins got no answer ({check.case})"
+                if self.control:
+                    return Verdict("NOT RUN", f"the control's fault was not reached: {why}"), arranged
+                return Verdict("FAIL", f"run {run + 1}: {why}"), arranged
+            if not self.app.signed_out(check):
                 if self.control:
                     return Verdict("NOT RUN", "signing out did not sign Pat out in the control, so its fault was "
                                               "not reached"), arranged
                 return Verdict("FAIL", f"run {run + 1}: signing out did not sign Pat out"), arranged
             pat.sign_in()
+            self.o1_reached_read = True
             first = pat.my_pins(f"run {run + 1}, set order {run % 3 + 1}, first browser after signing in again")
             if run == 0:
                 other.sign_in()
@@ -2131,6 +2347,10 @@ class NotRun(Exception):
     pass
 
 
+class OutTaken(SystemExit):
+    """The output folder holds another run's output: the run is refused."""
+
+
 class PortTaken(Exception):
     """A port the judge is about to start a server on already answers: another run may be going."""
 
@@ -2215,18 +2435,27 @@ def main():
     suffix = "-control" if options.control else "-mixed" if options.mixed else ""
     if options.out:
         out, number = Path(options.out), None
+        run_key = None
     else:
-        # Item 34: out/<copy>-<n>, the next free n, for every kind of run.
+        # Item 34 of the fourth message: out/<copy>-<n>, the next free n, for every kind of run. Item 33 of
+        # the fifth: the folder is made inside the loop by a mkdir that fails if it exists, so that two runs
+        # cannot take one number.
         number = 1
-        while (HERE / "out" / f"{options.copy}-{number}").exists():
-            number += 1
-        out = HERE / "out" / f"{options.copy}-{number}"
+        (HERE / "out").mkdir(exist_ok=True)
+        while True:
+            out = HERE / "out" / f"{options.copy}-{number}"
+            try:
+                out.mkdir()
+                break
+            except FileExistsError:
+                number += 1
+        run_key = f"{options.copy}-{number}"
     presence = Presence()
     import atexit
     atexit.register(stop_started)
     signal.signal(signal.SIGTERM, stop_started)
     signal.signal(signal.SIGINT, stop_started)
-    judge = Judge(options.copy, out, options.control, options.mixed, presence)
+    judge = Judge(options.copy, out, options.control, options.mixed, presence, run_key)
     label = options.copy + (" control" if options.control else " mixed" if options.mixed else "")
     began = time.monotonic()
     started_at, load_start = now(), load_average()
@@ -2236,7 +2465,8 @@ def main():
     head = [("run", Verdict("RECORDED", f"number {number if number is not None else '(--out ' + str(out) + ')'}, "
                                          f"{label}, started {started_at}")),
             ("program", Verdict("RECORDED", f"sha256 of the judge's own files {program_hash.hexdigest()[:16]}")),
-            ("inputs", Verdict("RECORDED", f"sha256 of the saved state's inputs {inputs_hash(options.copy[0], STATE)[:16]}"))]
+            ("inputs", Verdict("RECORDED", f"sha256 of the saved state's inputs {inputs_hash(options.copy[0], STATE)[:16]}")),
+            ("copy", Verdict("RECORDED", f"sha256 of the copy's own tree {copy_hash(options.copy)[:16]}"))]
     print(f"{label}: started {started_at}, {load_start}, output in {out}", flush=True)
 
     def cell(text):
@@ -2246,15 +2476,20 @@ def main():
         """verdicts.txt and summary.tsv, written again each time a result is set (item 18c)."""
         results = judge.results
         keys = sorted(results, key=order_key)
-        lines = [f"{label} {results[n].line(n)}" for n in keys]
-        extra = list(head) + [("load", Verdict("RECORDED", f"{load_start} at the start"
-                                                + (f", {load_average()} at the end" if final else ", still running")))]
+        top = list(head) + [("load", Verdict("RECORDED", f"{load_start} at the start"
+                                              + (f", {load_average()} at the end" if final else ", still running")))]
+        # Item 34 of the fifth message: run, program, inputs and the copy first, as summary.tsv has them.
+        lines = [f"{label} {key}: {verdict.kind}" + (f": {verdict.why}" if verdict.why else "") for key, verdict in top]
+        lines += [f"{label} {results[n].line(n)}" for n in keys]
+        extra = []
         for part, verdict in getattr(judge, "o2_parts", {}).items():
             extra.append((f"2: {part}", verdict))
         if getattr(judge, "o2_others", None):
             extra.append(("2: the other people's lists", judge.o2_others))
         if getattr(judge, "o10_unchecked", None) is not None:
             extra.append(("10: rows not checked", Verdict("RECORDED", str(judge.o10_unchecked))))
+        if getattr(judge, "o10_not_tried", None) is not None:
+            extra.append(("10: rows with a part not tried", Verdict("RECORDED", str(judge.o10_not_tried))))
         extra.extend(guide_readings(judge.adapter))
         for forced in judge.forced:
             extra.append(("stopped by force", Verdict("RECORDED", forced)))
@@ -2263,11 +2498,11 @@ def main():
         (out / "verdicts.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         with open(out / "summary.tsv", "w", encoding="utf-8") as f:
             f.write("copy\tobservation\tverdict\tfirst failure or reason\n")
-            for key, verdict in extra[:4]:
+            for key, verdict in top:
                 f.write(f"{options.copy}{suffix}\t{key}\t{verdict.kind}\t{cell(verdict.why)}\n")
             for n in keys:
                 f.write(f"{options.copy}{suffix}\t{n}\t{results[n].kind}\t{cell(results[n].why)}\n")
-            for key, verdict in extra[4:]:
+            for key, verdict in extra:
                 f.write(f"{options.copy}{suffix}\t{key}\t{verdict.kind}\t{cell(verdict.why)}\n")
         return lines
 
@@ -2279,6 +2514,16 @@ def main():
     (out / "running-time.txt").write_text(f"{seconds:.0f} seconds\n", encoding="utf-8")
     for line in lines:
         print(line)
+
+
+def copy_hash(copy):
+    """Item 34 of the fifth message: a sha256 over every file of COPIES/<copy>, in the order of their names
+    (each file's name, then its bytes)."""
+    digest = hashlib.sha256()
+    tree = COPIES / copy
+    for path in sorted((p for p in tree.rglob("*") if p.is_file()), key=lambda p: str(p.relative_to(tree))):
+        digest.update(str(path.relative_to(tree)).encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
 
 
 def guide_readings(adapter):

@@ -51,6 +51,14 @@ LIST_JS = """
 """
 
 
+class PageGone(J.NotRun):
+    """Item 3c of the fifth message: the page was closed or the browser has gone. In observation 10 the row
+    is not checked; in observations 5, 6 and 9 the observation is not run."""
+
+
+CLOSED = ("has been closed", "Target closed", "Browser closed", "Connection closed", "browser has disconnected")
+
+
 class Chrome:
     def __init__(self, judge):
         from playwright.sync_api import sync_playwright
@@ -78,6 +86,10 @@ class Chrome:
             self.browser.close()
         finally:
             self.manager.stop()
+
+
+class Loading(Exception):
+    """An error from a page in the middle of loading: the reading holds no list."""
 
 
 class Open:
@@ -142,11 +154,33 @@ class Open:
     def goto(self, path):
         return self.page.goto(path, wait_until="domcontentloaded")
 
-    def listed(self):
-        """The cards the open list shows now, in order, or None when the page shows no list."""
+    def gone(self, error=None):
+        """Whether the page is closed or the browser has gone (as against a page in the middle of loading)."""
         try:
-            pairs = self.page.evaluate(LIST_JS, self.judge.adapter.LIST_SELECTOR)
+            if self.page.is_closed() or not self.chrome.browser.is_connected():
+                return True
         except Exception:
+            return True
+        return error is not None and any(text in str(error) for text in CLOSED)
+
+    def evaluate(self, script, *arguments):
+        """The script's value. A page or browser that has gone raises PageGone; an error while the page is
+        loading raises Loading."""
+        if self.gone():
+            raise PageGone(f"{self.name}: the page is closed or the browser has gone")
+        try:
+            return self.page.evaluate(script, *arguments)
+        except Exception as error:
+            if self.gone(error):
+                raise PageGone(f"{self.name}: the page is closed or the browser has gone "
+                               f"({error.__class__.__name__})") from error
+            raise Loading(str(error)) from error
+
+    def listed(self):
+        """The cards the open list shows now, in order, or None when the page shows no list (or is loading)."""
+        try:
+            pairs = self.evaluate(LIST_JS, self.judge.adapter.LIST_SELECTOR)
+        except Loading:
             return None
         if pairs is None:
             return None
@@ -154,14 +188,15 @@ class Open:
 
     def text(self):
         try:
-            return self.page.evaluate("document.body ? document.body.innerText : ''")
-        except Exception:
+            return self.evaluate("document.body ? document.body.innerText : ''")
+        except Loading:
             return ""
 
     def held(self):
+        """How many timed checks the hold swallowed, or None when unknown."""
         try:
-            return self.page.evaluate("window.__judgeHeld ? window.__judgeHeld.length : null")
-        except Exception:
+            return self.evaluate("window.__judgeHeld ? window.__judgeHeld.length : null")
+        except Loading:
             return None
 
     def press(self, card, name):
@@ -179,7 +214,12 @@ class Open:
         while time.monotonic() - start < limit:
             if test():
                 return time.monotonic() - start
-            self.page.wait_for_timeout(step * 1000)
+            try:
+                self.page.wait_for_timeout(step * 1000)
+            except Exception as error:
+                if self.gone(error):
+                    raise PageGone(f"{self.name}: the page is closed or the browser has gone") from error
+                raise
         return None
 
     def note(self):

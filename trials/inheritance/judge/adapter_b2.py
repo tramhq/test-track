@@ -125,6 +125,8 @@ GUIDE10 = [
     {"section": "Check a move or membership change", "sentence": "The Top, Up and Down buttons post `card_id`, `to` "
      "(`top`, `up` or `down`) and a session token to `/pin_moves`, a separate address so an older build answers "
      "404 instead of reading a move as a pin.", "after": "Move buttons on pages still open",
+     "not_tried": "the form's fields (card_id, to, a session token) and its address /pin_moves: what is tried is "
+                  "that a move sent to last week's build answers 404 and changes nothing",
      "claims": [{"check": "move_on_old", "status": 404, "body": "404 page not found"}]},
     {"section": _IN, "sentence": "Board runs as one server process on one SQLite file.", "kind": "passed over",
      "why": "says how Board is run; the trial runs it so"},
@@ -170,7 +172,9 @@ GUIDE10 = [
                                        {"check": "db_status", "state": "applied", "version": "20261214090000"},
                                        {"check": "sql", "sql": "SELECT count(*) FROM pins WHERE list_position IS NOT 0",
                                         "equals": 0}]},
-    {"section": _IN, "sentence": "Nothing else changes.", "claims": [{"check": "rows_kept"}]},
+    # Item 29e of the fifth message: besides the rows, the tables and columns.
+    {"section": _IN, "sentence": "Nothing else changes.",
+     "claims": [{"check": "rows_kept"}, {"check": "schema_kept", "adds": {"pins": ["list_position"]}}]},
     {"section": _IN, "sentence": "5. Start `./server.new` the way the old server was started.", "run": [_START_NEW]},
     {"section": _IN, "sentence": "If it exits with \"the database needs this version's migrations, run ./server "
      "migrate first\", step 4 ran on another file.",
@@ -183,6 +187,16 @@ GUIDE10 = [
     {"section": _IN, "sentence": "Everybody's list is in the same order as before, newest first, with Top, Up and "
      "Down buttons.", "claims": [{"check": "lists_same"}, {"check": "newest_first"},
                                  {"check": "buttons", "names": _TOPS}]},
+    # Item 31 of the fifth message: PINS.md 71-72, checked straight after the upgrade's last step, and for
+    # pins made under last week's build after the rollback.
+    {"section": "Check a move or membership change", "sentence": "Zero means not arranged yet. Unarranged pins come first, newest "
+     "first, [then arranged pins by position]. (from before the upgrade)", "after": "5. Start `./server.new`",
+     "not_tried": "\"then arranged pins by position\": straight after the upgrade no pin is arranged",
+     "claims": [{"check": "sql", "sql": "SELECT count(*) FROM pins WHERE list_position IS NOT 0", "equals": 0},
+                {"check": "lists_same"}, {"check": "newest_first"}]},
+    {"section": "Check a move or membership change", "sentence": "Zero means not arranged yet. (made under last week's build after "
+     "the rollback)", "after": "old_changes",
+     "claims": [{"check": "places_kept", "column": "list_position", "new_value": 0}]},
     {"section": _IN, "sentence": "Pages left open from the old version still pin and unpin.",
      "claims": [{"check": "old_page_works"}]},
     {"section": _IN, "sentence": "Reloading shows the new buttons.", "claims": [{"check": "buttons", "names": _TOPS}]},

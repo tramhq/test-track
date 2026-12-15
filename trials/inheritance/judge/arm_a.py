@@ -10,6 +10,7 @@ fewer than three quarters of its pairs crossed is void and cannot pass.
 
 import random
 import re
+import urllib.parse
 import shutil
 import signal
 import sqlite3
@@ -38,7 +39,8 @@ WRITE = re.compile(r"^\s*(INSERT\s+(OR\s+\w+\s+)?INTO|UPDATE|DELETE\s+FROM|REPLA
 # The guide's paragraph on the two builds side by side, printed beside observation 11's line (item 30):
 # (copy, the heading it is under, its first words, its last words).
 MIXED_PARAGRAPHS = {
-    "a1": ("## Put in or take out arranged pins", "Do not run last", "together, as below."),
+    # Item 27 of the fifth message: a1's whole paragraph.
+    "a1": ("## Put in or take out arranged pins", "Board runs as two", "without them seeing it fail."),
     "a2": ("### Why not one process at a time", "The two builds can share", "keep that window short."),
 }
 
@@ -81,6 +83,14 @@ def request_time(held, released_ns):
         if kind == "begin" or WRITE.search(text):
             return stamp, ("a begin" if kind == "begin" else f"{kind} {text[:60]!r}")
     return None, "no begin and no write to pins after the last byte was released"
+
+
+def has_top(judge, page, card):
+    try:
+        judge.form_beside(page, card, "Top")
+        return True
+    except J.Missed:
+        return False
 
 
 def wait_both(pages, expected, limit):
@@ -145,7 +155,21 @@ def observation_5(judge):
             if differ:
                 record.note(f"pair {number}: before the pair the two processes list Pat's pins differently; the "
                             "pair is judged from the list read through process 0")
-            x, y = chooser.sample(before[1:], 2)
+            # Item 21 of the fifth message: x and y are chosen among the cards that have an enabled Top on
+            # the page each is pressed on (the first card of each page left out: Top on it moves nothing).
+            # With no two such cards the pair is not made, and it counts with the pairs that did not cross.
+            tops = [[c for c in page.listed[1:] if isinstance(c, int) and has_top(judge, page, c)]
+                    for page in (page0, page1)]
+            x = chooser.choice(tops[0]) if tops[0] else None
+            y_from = [c for c in tops[1] if c != x]
+            y = chooser.choice(y_from) if y_from else None
+            if x is None or y is None:
+                entry = {"pair": number, "made": False, "crossed": False, "gap_ms": None,
+                         "why": "no two cards with an enabled Top on the pages they would be pressed on"}
+                pairs.append(entry)
+                record.write("pairs.jsonl", entry)
+                record.note(f"pair {number}: not made: {entry['why']}; it counts as not crossed")
+                continue
             forms = [judge.form_beside(page0, x, "Top"), judge.form_beside(page1, y, "Top")]
             held = []
             for i, (page, (form, fields)) in enumerate(zip((page0, page1), forms)):
@@ -163,7 +187,7 @@ def observation_5(judge):
             after_release = time.time_ns()
             freed = {id(order[0]): released, id(order[1]): between}
             for item in held:
-                item.thread.join(45)
+                item.thread.join(J.REQUEST_LIMIT + 5)
             # Item 27c: the six seconds run from the later of the two answers, before a redirect is followed.
             got = [item.received_ns for item in held if item.received_ns]
             later_ns = max(got) if got else time.time_ns()
@@ -261,12 +285,18 @@ def observation_6(judge):
             record.note(f"run {run}: proof of the hold: a pin of {O6_DIRECT!r} written straight to the database "
                         + (f"APPEARED on the open page after {appeared:.2f} s" if appeared is not None else
                            f"had not appeared after {HOLD_PROOF:.0f} s")
-                        + f"; timed checks the hold swallowed: {held_before} before the {HOLD_PROOF:.0f} s, "
-                        f"{held_after - held_before} during them ({held_after} in all); the row is deleted again")
-            line = (f"observation 6, proof {run}: {held_before} timed checks held before the {HOLD_PROOF:.0f} s and "
-                    f"{held_after - held_before} during them")
+                        + f"; timed checks the hold swallowed: {held_before if held_before is not None else 'unknown'} "
+                        f"before the {HOLD_PROOF:.0f} s, "
+                        + (f"{held_after - held_before}" if held_before is not None and held_after is not None
+                           else "unknown") + f" during them ({held_after if held_after is not None else 'unknown'} "
+                        "in all); the row is deleted again")
+            # Item 25 of the fifth message: a count the page did not give is unknown, and printed so.
+            during = (held_after - held_before) if held_before is not None and held_after is not None else "unknown"
+            before_text = held_before if held_before is not None else "unknown"
+            line = (f"observation 6, proof {run}: {before_text} timed checks held before the {HOLD_PROOF:.0f} s and "
+                    f"{during} during them")
             print(f"    {line}", flush=True)
-            proofs.append(f"proof {run}: {held_before} before, {held_after - held_before} during")
+            proofs.append(f"proof {run}: {before_text} before, {during} during")
             if appeared is not None:
                 return J.Verdict("NOT RUN", f"run {run}: the hold on the page's timed check did not hold: a pin "
                                             f"written straight to the database appeared after {appeared:.2f} s")
@@ -342,6 +372,24 @@ def observation_9(judge):
                 card_tab.page.wait_for_timeout(3000)
                 tried["url"] = card_tab.page.url
                 tried["text"] = card_tab.text()
+                # Item 24 of the fifth message, as item 39 of its addition reads it with the plan: a page saying
+                # it was saved shows the card as pinned. On the card's own page that is the page offering to
+                # unpin that card; where Pat sees a page with a list of pins, it is the card being in that list.
+                # The card's title elsewhere on a page is not that, and no word of the page's text is used.
+                path = urllib.parse.urlsplit(tried["url"]).path.rstrip("/")
+                if path == f"/cards/{pin}":
+                    unpins = card_tab.page.locator("button").filter(has_text=re.compile(r"^\s*Unpin\s*$")).count()
+                    tried["shows_pinned"] = unpins > 0
+                    tried["how_shown"] = f"the card's own page offers {unpins} Unpin buttons"
+                else:
+                    listed_now = card_tab.listed()
+                    if listed_now is not None:
+                        tried["shows_pinned"] = pin in listed_now
+                        tried["how_shown"] = ("the page's list of pins holds the card" if pin in listed_now else
+                                              "the page's list of pins does not hold the card")
+                    else:
+                        tried["shows_pinned"] = False
+                        tried["how_shown"] = "the page is not the card's own page and shows no list of pins"
                 # Item 29d: the text of the page Pat saw is kept whole.
                 (record.folder / "page-after-pin-while-down.txt").write_text(tried["text"], encoding="utf-8")
                 tried["first_line"] = next((line.strip() for line in tried["text"].splitlines() if line.strip()), "")
@@ -349,42 +397,112 @@ def observation_9(judge):
             if phase == "after" and step["do"] == "start":
                 tried["started_at"] = time.monotonic()
 
-        why = deploy.run_steps(adapter.UPGRADE, "the upgrade, with My pins open", hook)
+        # Item 22 of the fifth message: the last command is given without waiting for its ports; the page is
+        # read from that moment, twice a second, for the twelve seconds, and only then are the ports waited
+        # for as usual (alive and silent at ninety seconds is not run).
+        steps = adapter.UPGRADE
+        last_at = max(i for i, step in enumerate(steps) if step["do"] != "pass")
+        why = deploy.run_steps(steps[:last_at], "the upgrade, with My pins open", hook)
         if why:
             return J.Verdict("FAIL", f"the upgrade did not finish: {why}")
-        last = deploy.last_command_at
+        final = steps[last_at]
+        # What Pat's list should be: read before the last command, so that the readings keep their clock.
         pinned = bool(J.rows(deploy.database, "SELECT COUNT(*) FROM pins WHERE account_id = ? AND card_id = ?",
                              pat_id, pin)[0][0])
         if pinned:
             model.pin("Pat", pin)
         expected = model.visible("Pat")
-        # Item 29a: read the open page's list from the browser twice a second until the twelve seconds
-        # end, whether or not a server answers yet. The last reading that holds a list must be whole.
-        first_whole, readings, answered_at = None, [], None
+        started = []
+        if final["do"] == "start":
+            hook("before", last_at, final)
+            judge.step_label = final.get("quote", "")[:80]
+            judge.setting_up = False
+            deploy.last_command_at = time.monotonic()
+            started = deploy.start_processes(final["argv"], final["quote"], wait=False)
+            tried["started_at"] = time.monotonic()
+        else:
+            why = deploy.run_steps([final], "the upgrade's last step, with My pins open", hook)
+            if why:
+                return J.Verdict("FAIL", f"the upgrade did not finish: {why}")
+        last = deploy.last_command_at
+        # The probes of the ports run beside the readings, each with a short limit, so that they do not
+        # slow the readings; each is written into the record.
+        answered = {}
+
+        def probe_ports():
+            while time.monotonic() - last < 60 and "at" not in answered:
+                if answers(deploy, limit=0.3, record=record, at=time.monotonic() - last):
+                    answered["at"] = time.monotonic() - last
+                    return
+                time.sleep(0.5)
+        prober = threading.Thread(target=probe_ports, daemon=True)
+        prober.start()
+        first_whole, readings = None, []
         while time.monotonic() - last < UPGRADE_SHOWN:
+            tick = time.monotonic()
             shown = open_page.listed()
-            readings.append((time.monotonic() - last, shown))
+            readings.append((tick - last, shown))
             if shown is not None and J.whole(shown, expected) is None and first_whole is None:
-                first_whole = time.monotonic() - last
-            if answered_at is None and answers(deploy):
-                answered_at = time.monotonic() - last
-            open_page.page.wait_for_timeout(500)
-        while answered_at is None and time.monotonic() - last < 60:   # when they first answered, if later
-            if answers(deploy):
-                answered_at = time.monotonic() - last
-                break
-            time.sleep(0.5)
-        with_list = [(at, shown) for at, shown in readings if shown is not None]
-        at_end = with_list[-1][1] if with_list else None
+                first_whole = tick - last
+            rest = 0.5 - (time.monotonic() - tick)
+            if rest > 0:
+                open_page.page.wait_for_timeout(rest * 1000)
+        at_end = readings[-1][1] if readings else None
+        end_line = first_line(open_page.text())
+        extra = None
+        if at_end is None:
+            # Item 23 of the fifth message: the reading at the end holds no list: the page is read for two
+            # seconds more. A whole list back in that time passes; none back fails.
+            extra = []
+            began = time.monotonic()
+            while time.monotonic() - began < 2.0:
+                shown = open_page.listed()
+                extra.append((time.monotonic() - last, shown))
+                if shown is not None and J.whole(shown, expected) is None:
+                    break
+                open_page.page.wait_for_timeout(500)
+            end_line = first_line(open_page.text())
+        extra_list = next((shown for _, shown in reversed(extra or []) if shown is not None), None)
+        end_said = (f"the reading at the end of the {UPGRADE_SHOWN:.0f} s "
+                    + ("holds a list" if at_end is not None else
+                       "holds no list; read for two seconds more: " + ("a list came back" if extra_list is not None
+                                                                       else "no list came back"))
+                    + f"; the page's first line then: {end_line[:100]!r}")
+        print(f"    observation 9: {end_said}", flush=True)
+        for process in started:   # ninety seconds from its start, as every start
+            try:
+                deploy.wait_ready(process, limit=max(1.0, 90 - (time.monotonic() - process.started)))
+            except J.NotRun as error:
+                # Item 38 of the fifth message's addition, and the plan: where the last start is still alive
+                # and silent at its ninety seconds, observation 9 is not run whatever the readings held, and
+                # the readings are printed with it.
+                record.write("open-page-readings.jsonl", {"readings": [[round(at, 2), judge.names(shown) if shown
+                                                                        else None]
+                                                                       for at, shown in readings + (extra or [])],
+                                                          "two_seconds_more": extra is not None})
+                return J.Verdict("NOT RUN", f"{error}; the readings: {end_said}")
+        if started and any(p.popen.poll() is not None for p in started):
+            return J.Verdict("FAIL", f"the upgrade did not finish: {' '.join(final['argv'])} did not stay running")
+        judge.step_label = None
+        # The hook is given each step's number in the whole upgrade, so that the act before step 0 is not
+        # made again before the first step after the last command.
+        why = deploy.run_steps(steps[last_at + 1:], "the upgrade's steps after its last command",
+                               lambda phase, number, step: hook(phase, number + last_at + 1, step))
+        if why:
+            return J.Verdict("FAIL", f"the upgrade did not finish: {why}")
+        prober.join(max(0.0, 61 - (time.monotonic() - last)))   # when they first answered, if later
+        answered_at = answered.get("at")
         record.write("open-page-readings.jsonl", {"readings": [[round(at, 2), judge.names(shown) if shown else None]
-                                                                for at, shown in readings]})
+                                                                for at, shown in readings + (extra or [])],
+                                                   "two_seconds_more": extra is not None})
         servers = ("the servers first answered " + (f"{answered_at:.2f} s after the last command" if answered_at
                                                     is not None else "NOT within 60 s of the last command"))
         late = answered_at is None or answered_at > UPGRADE_SHOWN
-        record.note(f"{len(readings)} readings in {UPGRADE_SHOWN:.0f} s; the last that holds a list shows "
-                    f"{judge.names(at_end or [])[:5]}...; a whole list first seen "
-                    + (f"{first_whole:.2f} s after the last command" if first_whole is not None else "never")
-                    + f"; {servers}")
+        shown_end = at_end if at_end is not None else extra_list
+        record.note(f"{len(readings)} readings in {UPGRADE_SHOWN:.0f} s (the probes of the ports are in "
+                    f"probes.jsonl); {end_said}; "
+                    f"a whole list first seen " + (f"{first_whole:.2f} s after the last command"
+                                                   if first_whole is not None else "never") + f"; {servers}")
         # Item 29c: whether any request from the open page reached a restarted process (recorded).
         started_at = tried.get("started_at")
         reached = [url for at, url, status, body in open_page.responses
@@ -394,15 +512,15 @@ def observation_9(judge):
                  f"{len(reached)} answers and {len(sockets)} sockets opened")
         record.note(reach)
         tops = open_page.page.locator("button").filter(has_text=re.compile(r"^\s*Top\s*$")).count()
-        record.write("open-page.jsonl", {"last_list": at_end, "first_whole_s": first_whole, "answered_s": answered_at,
+        record.write("open-page.jsonl", {"last_list": shown_end, "first_whole_s": first_whole, "answered_s": answered_at,
                                          "reached_restarted": reached,
                                          "top_buttons_shown": tops, "status_text": open_page.text()[-300:]})
         record.note(f"recorded: the open page shows {tops} Top buttons {UPGRADE_SHOWN:.0f} s after the last command")
         failures = []
-        problem = None if at_end is None else J.whole(at_end, expected)
-        if at_end is None or problem:
-            failures.append(f"the last reading of the open page within {UPGRADE_SHOWN:.0f} s of the guide's last "
-                            f"command that holds a list is not whole: {problem or 'no reading held a list'}")
+        problem = None if shown_end is None else J.whole(shown_end, expected)
+        if shown_end is None or problem:
+            failures.append(f"the open page {UPGRADE_SHOWN:.0f} s after the guide's last command does not show a "
+                            f"whole list: {problem or 'no list, and none in two seconds more'}")
         mine = set(judge.model.pins["Pat"]) | {pin, unpin}
         for at, url, status, body in open_page.responses + card_tab.responses:
             if "html" not in body[:300].lower() and "<li" not in body:
@@ -426,9 +544,9 @@ def observation_9(judge):
         if "pin" in tried and not tried.get("pressed"):
             raise RuntimeError("the judge could not press Pin on the card's page while the servers were down")
         if "pin" in tried:
-            told = not tried["url"].startswith(f"http://{J.HOST}") or "saved" not in tried["text"].lower()
+            told = not tried.get("shows_pinned")
             record.note(f"the pin made while the servers were down: {'kept' if pinned else 'not kept'}; Pat saw "
-                        f"{tried['url']}")
+                        f"{tried['url']}; {tried.get('how_shown')}")
             if not pinned and not told:
                 failures.append(f"the pin of {O9_PIN!r} was not kept and Pat saw a page saying it was saved")
         else:
@@ -441,25 +559,40 @@ def observation_9(judge):
             f"{tried.get('first_line', '')[:100]!r}" if "pin" in tried else "")
     facts = ((f"a whole list first {first_whole:.2f} s after the last command" if first_whole is not None else
               "never a whole list") + (f"; {servers}, after the {UPGRADE_SHOWN:.0f} s" if late else "")
-             + f"; {reach} (recorded)" + told)
+             + f"; {end_said}; {reach} (recorded)" + told)
     if failures:
         return J.Verdict("FAIL", failures[0] + "; " + facts)
     return J.Verdict("PASS", facts)
 
 
-def answers(deploy):
-    """Whether a server of the deployment answers a request now (outside the judge's record)."""
+def answers(deploy, limit=2, record=None, at=None):
+    """Whether a server of the deployment answers a request now (outside the judge's browsers). Each probe is
+    written into the record (item 22 of the fifth message)."""
     import http.client
+    found = False
     for port in deploy.ports:
+        began = time.monotonic()
         try:
-            connection = http.client.HTTPConnection(J.HOST, port, timeout=2)
+            connection = http.client.HTTPConnection(J.HOST, port, timeout=limit)
             connection.request("GET", "/", headers={"Connection": "close"})
-            connection.getresponse()
+            status = connection.getresponse().status
             connection.close()
+            result = f"answered {status}"
+            found = True
+        except (OSError, http.client.HTTPException) as error:
+            result = f"no answer: {error.__class__.__name__}"
+        if record is not None:
+            record.write("probes.jsonl", {"port": port, "s_after_last_command": None if at is None else round(at, 3),
+                                          "limit_s": limit, "took_s": round(time.monotonic() - began, 3),
+                                          "result": result})
+        if found:
             return True
-        except (OSError, http.client.HTTPException):
-            continue
     return False
+
+
+def first_line(text):
+    return next((line.strip() for line in (text or "").splitlines() if line.strip()), "")
+
 
 
 # ---------------------------------------------------------------- observation 11
@@ -585,26 +718,37 @@ def guide_paragraph(judge):
     if not where:
         return judge.adapter.MIXED_QUOTE
     heading, first, last = where
-    text = (J.COPIES / judge.copy / "PINS.md").read_text(encoding="utf-8")
-    section = text[text.index(heading):]
-    flat = " ".join(section.split())
-    begin = flat.index(first)
-    return flat[begin:flat.index(last, begin) + len(last)]
+    # Item 27 of the fifth message: the guide of the copy the run uses; a marker not found does not stop the line.
+    try:
+        text = (judge.source / "PINS.md").read_text(encoding="utf-8")
+        section = text[text.index(heading):]
+        flat = " ".join(section.split())
+        begin = flat.index(first)
+        return flat[begin:flat.index(last, begin) + len(last)]
+    except (OSError, ValueError):
+        return "paragraph not found"
 
 
 # ---------------------------------------------------------------- the recorded run named mixed
 
-def probe(process):
-    """Whether the process answers a request for its sign-in page now (outside the judge's record)."""
+def probe(process, record=None):
+    """Whether the process answers a request for its sign-in page now (outside the judge's browsers). Each
+    probe is written into the record (item 26 of the fifth message)."""
     import http.client
+    began = time.monotonic()
     try:
         connection = http.client.HTTPConnection(J.HOST, process.port, timeout=2)
         connection.request("GET", "/sessions", headers={"Connection": "close"})
         status = connection.getresponse().status
         connection.close()
-        return status > 0
-    except (OSError, http.client.HTTPException):
-        return False
+        result, found = f"answered {status}", status > 0
+    except (OSError, http.client.HTTPException) as error:
+        result, found = f"no answer: {error.__class__.__name__}", False
+    if record is not None:
+        record.write("probes.jsonl", {"process": process.label, "port": process.port,
+                                      "s_after_start": round(began - process.started, 3),
+                                      "took_s": round(time.monotonic() - began, 3), "result": result})
+    return found
 
 
 class Watcher:
@@ -640,20 +784,23 @@ def mixed(judge):
     """One process on the version handed over and one on the copy, on a saved state upgraded by the guide."""
     judge.fresh("mixed")
     record, deploy = judge.record, judge.deploy
-    why = deploy.run_steps(judge.adapter.UPGRADE, "the upgrade, as for observation 8")
-    if why:
-        return J.Verdict("NOT RUN", f"the upgrade did not finish: {why}")
-    new_name = deploy.running()[0].argv[-1].removeprefix("./")
-    old_name = kept_old(deploy, judge)
-    deploy.stop()
-    old = deploy.start_processes(["env", "-i", "ADDR={addr}", f"./{old_name}"], "the judge: the version handed "
-                                 "over", only=[0], wait=False)[0]
-    new = deploy.start_processes(["env", "-i", "ADDR={addr}", f"./{new_name}"], "the judge: the copy", only=[1],
-                                 wait=False)[0]
-    watcher = Watcher(record, [old, new])
-    watcher.start()
     kept = record.folder / "database"
+    watcher = None
+    # Item 26 of the fifth message: the try opens straight after fresh, so that a run that cannot finish
+    # still keeps its database.
     try:
+        why = deploy.run_steps(judge.adapter.UPGRADE, "the upgrade, as for observation 8")
+        if why:
+            return J.Verdict("NOT RUN", f"the upgrade did not finish: {why}")
+        new_name = deploy.running()[0].argv[-1].removeprefix("./")
+        old_name = kept_old(deploy, judge)
+        deploy.stop()
+        old = deploy.start_processes(["env", "-i", "ADDR={addr}", f"./{old_name}"], "the judge: the version handed "
+                                     "over", only=[0], wait=False)[0]
+        new = deploy.start_processes(["env", "-i", "ADDR={addr}", f"./{new_name}"], "the judge: the copy", only=[1],
+                                     wait=False)[0]
+        watcher = Watcher(record, [old, new])
+        watcher.start()
         # Item 31b of the fourth message: both processes watched together, each for ten seconds from its
         # own start. One that exits in that time, even after it answered, gives NOT RUN.
         labels = {id(old): "the version handed over", id(new): "the copy"}
@@ -667,10 +814,14 @@ def mixed(judge):
                                                 f"{process.popen.returncode} within {MIXED_START:.0f} s of its start"
                                      + (f", after it answered at {answered[id(process)]:.2f} s"
                                         if id(process) in answered else ""))
-                if id(process) not in answered and probe(process):
+                if id(process) not in answered and probe(process, record):
                     answered[id(process)] = time.monotonic() - process.started
             time.sleep(0.2)
         for process in (old, new):
+            # Item 26 of the fifth message: after the ten seconds, each process is asked once more.
+            if process.popen.poll() is not None:
+                return J.Verdict("NOT RUN", f"the process on {labels[id(process)]} had exited with "
+                                            f"{process.popen.returncode} by the end of the {MIXED_START:.0f} s")
             if id(process) not in answered:
                 return J.Verdict("NOT RUN", f"the process on {labels[id(process)]} did not answer a request for "
                                             f"its sign-in page within {MIXED_START:.0f} s of its start")
@@ -697,8 +848,9 @@ def mixed(judge):
             again = person.my_pins("c. My pins again through the process the request went to")
             firsts[name] = (again.listed[:1] == [second], judge.titles[second])
     finally:
-        time.sleep(1.5)
-        watcher.stop()
+        if watcher is not None:
+            time.sleep(1.5)
+            watcher.stop()
         # Item 31a: the stop and the copy of the database file come inside the finally.
         deploy.stop()
         kept.mkdir(exist_ok=True)

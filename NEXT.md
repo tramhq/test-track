@@ -266,17 +266,22 @@ gives the author 35 corrections. Three more agents then [checked
 the Lead's answers and the message against the plan](trials/inheritance/reviews/judge/README.md#a-check-of-the-answers-and-of-the-fifth-message).
 One ruling of the Lead's was withdrawn and one item corrected, and
 [an addition](trials/inheritance/judge-brief-5-addition.txt) with
-items 36 to 41 went to the author while it worked. If the author's
-report has no heading "The fifth message", or does not list 36 to
-41, they were not made: make the folder
-again with [the script](trials/inheritance/kit/make-judge-folder.sh),
-copy `trials/inheritance/judge`, the five messages and the
-addition into it and
-give them to a fresh author. When they are back, have the lines
-changed for the fifth message read once, by one reader and one
-challenger for each part, with [the third reading's script](trials/inheritance/reviews/judge/stage3-workflow.txt)
-as the model. [The log](LOG.md) says when the reading stops: after
-that one, only a point by which a copy could get a verdict it does
+items 36 to 41 went to the author while it worked. **All 41 are
+back**, with [the author's report](trials/inheritance/reports/judge-stage4.txt)
+and [the small files of its own twelve runs](trials/inheritance/reports/judge-stage4-runs),
+none of which is a result. [The log](LOG.md) says what the Lead
+checked and which of the author's choices it does not yet accept.
+One check cannot run: c2's sentence "a new pin comes first" is NOT
+CHECKED because Pat has no card left. It does not decide c2's first
+attempt and would decide a corrected one, so it is corrected before
+the corrections round. **The last reading of the changed lines is
+started**: one reader and one challenger for each of three parts,
+with [the third reading's script](trials/inheritance/reviews/judge/stage3-workflow.txt)
+as the model and the author's choices named in it. If no return of
+it is saved under `trials/inheritance/reviews/judge` as
+`stage4-*.txt`, it did not come back: run it again on the program
+of this branch. [The log](LOG.md) says when the reading stops: after
+this one, only a point by which a copy could get a verdict it does
 not deserve holds the runs back. Then come the
 control and the Lead's own judged runs of the first attempts on a
 quiet machine, each made by a program whose printed hash is the one

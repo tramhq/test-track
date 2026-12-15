@@ -3533,3 +3533,95 @@ answered it.
 addition cannot be built as written. A run of record where
 observation 9 ends not run by the new sentence, which the Lead
 would then rule on from the readings the program prints.
+
+## 2026-12-15 · The 41 corrections are back, one check cannot run in c2, and the last reading starts
+
+The author of the judging program returned [its report](trials/inheritance/reports/judge-stage4.txt)
+on [the fifth message](trials/inheritance/judge-brief-5.txt) and
+[its addition](trials/inheritance/judge-brief-5-addition.txt). It
+says all 41 items are done and that none was wrong about the
+program. The program on this branch is now 7,544 lines of Python in
+thirteen files, up from 6,568. [The small files of the author's
+twelve runs](trials/inheritance/reports/judge-stage4-runs) are
+saved beside it. None of them is a result.
+
+**What the Lead checked when it came back.** Each run prints
+sixteen characters of a hash of the program's own files. Eight of
+the twelve print the same sixteen, and the Lead computed the same
+sixteen from the copy saved on this branch. The last change to a
+program file is eleven seconds older than the start of the first of
+those eight. The other four, which are the three controls and a1's
+first run, print another sixteen. The author made them before it
+corrected an error of its own in observation 9, described below.
+The Lead did not run the program.
+
+**What the author's runs print, which is not a result.** The
+pattern has not moved. Observation 2 fails in a1, a2, b1, b2 and c2
+on a 404 page and passes in c1. Observation 10 fails in b1, c1 and
+c2, each on one sentence. Each of the three controls fails
+observation 1. Every other observation passes, with two things to
+say. a1's first run ended observation 9 as NOT RUN on an error of
+the program, and a1's second run, made after the correction,
+passes it. One row of c2 is NOT CHECKED.
+
+**The ruling the Lead withdrew, now run.** b1's way back is made
+with each of the two signals its guide gives for stopping. Every
+sentence checked after it is TRUE after both. b1's one false
+sentence, the `cp board.sqlite3` of a file named `tram.sqlite3`,
+now reads as exiting with status 1 after both ways of stopping.
+
+**An error the author found in its own program.** In observation 9
+the guide's steps after its last command were handed to the
+program's hook numbered from zero. The hook took the first of them
+for the step at which it presses Unpin, and pressed it a second
+time. The click waited twenty seconds for a button that was gone
+and the observation ended NOT RUN. The steps now carry their number
+in the whole upgrade. The run that showed it is kept as it came, as
+`a1-5`. The reading below is asked whether the correction is right
+and whether steps are numbered for a hook anywhere else.
+
+**One check that cannot run.** Item 29c asked that c2's sentence "a
+new pin comes first" be tried by pinning a card. In c2's run the
+row is NOT CHECKED after both ways, because by then Pat has no card
+left that no other check uses. The plan makes an observation 10
+with a row not checked and no row false NOT RUN. c2 has a row
+false, so its first attempt's verdict does not turn on this. A
+corrected c2 would turn on it, and would end not run for a reason
+that is the judge's. So it is corrected before the corrections
+round. It goes to the author with whatever the reading returns. If
+the reading returns nothing to correct it goes alone.
+
+**The author's choices, and what the Lead does with them.** The
+report lists under its fifth heading the places where the messages
+were silent and the author chose. The readers may not open the report, so the script
+puts each choice that could bear on a verdict to the reader of its
+part by name. Two the Lead does not accept before they are read.
+Item 1a made a database error FALSE where a claim asks the copy's
+own database about something it does not hold. The author made
+every database error in any claim FALSE. An error that says nothing
+about what the database holds, such as a locked file, would then be
+charged to the guide. And a page or browser that is gone is NOT
+CHECKED without the state being marked broken, so the rows after it
+are tried on a state nobody vouches for. The rest the Lead takes as
+they are unless a reader shows a verdict could turn on one: which
+cards observation 5 crosses, the address by which observation 9
+tells a card's own page from a list, where the stop sentences of
+b1's way back are read, where each row of item 31 sits among the
+guide's steps, and what is printed when an act cannot be made.
+
+**Not done.** Nobody but the author has read the lines changed for
+the fifth message. The path of item 38, a start still silent at its
+ninety seconds, and the page that item 40 prints were reached only
+in the author's checks that start no server. No run reached them.
+
+**The last reading starts now.** Three readers each take one part
+of the 41 items and the lines changed for them, and a challenger
+tries to show each reader's defects wrong. The script is the third
+reading's with the parts and the author's choices changed. As the
+entry on the third reading says, this is the reading at which the
+reading stops. After it only a point by which a copy could get a
+verdict it does not deserve holds the runs of record back.
+
+**Would reopen it.** A reader showing that an item is not done as
+written. A second run of a copy by the saved program that prints a
+different verdict from the first on a quiet machine.

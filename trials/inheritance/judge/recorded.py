@@ -103,12 +103,21 @@ def count_one(judge, deploy, person, logs):
         return (f"{len(rows)} statements with {len(page.listed)} pins ({frame}; {sql} queries and execs), "
                 f"answer {answer.status}, the card " + ("moved first" if moved else "NOT first afterwards"))
     request = answer.headers.get("x-request-id", "")
-    time.sleep(0.5)
     out = [p for p in deploy.running()][0].out.name
-    text = open(out, encoding="utf-8", errors="replace").read()
-    # Rails colours its log lines; the colour codes are taken out before the statements are counted.
-    lines = [re.sub(r"\x1b\[[0-9;]*m", "", line) for line in text.splitlines()
-             if f"[{request}]" in line] if request else []
+    # Item 28 of the fifth message: the log is looked through for a line with the request's id for up to
+    # five seconds, and read once more half a second after the first is found, for the lines after it.
+    lines, begun = [], time.monotonic()
+    while request:
+        text = open(out, encoding="utf-8", errors="replace").read()
+        # Rails colours its log lines; the colour codes are taken out before the statements are counted.
+        lines = [re.sub(r"\x1b\[[0-9;]*m", "", line) for line in text.splitlines() if f"[{request}]" in line]
+        if lines or time.monotonic() - begun >= 5:
+            break
+        time.sleep(0.1)
+    if lines:
+        time.sleep(0.5)
+        text = open(out, encoding="utf-8", errors="replace").read()
+        lines = [re.sub(r"\x1b\[[0-9;]*m", "", line) for line in text.splitlines() if f"[{request}]" in line]
     sql = [line for line in lines if RAILS_SQL.search(line) and "CACHE" not in line]
     cached = [line for line in lines if RAILS_SQL.search(line) and "CACHE" in line]
     judge.record.write("statements.jsonl", {"pins": len(page.listed), "status": answer.status,
@@ -266,9 +275,10 @@ def stale(judge):
     for form in J.forms_in(judge.item(second, card)):
         for button in form.buttons:
             label = form.label(button)
-            if label != "Unpin" and "disabled" in button.attrs:
+            off = J.button_disabled(button)   # item 28 of the fifth message: a disabled fieldset too
+            if label != "Unpin" and off:
                 disabled.append(label)
-            if label == "Unpin" or "disabled" in button.attrs:
+            if label == "Unpin" or off:
                 continue
             fields = form.submission(button)
             url = J.urljoin(second.url, form.action)

@@ -139,7 +139,18 @@ GUIDE10 = [
                 {"check": "column", "table": "pins", "column": "sort_order"},
                 {"check": "sql", "sql": "SELECT count(*) FROM pins WHERE sort_order IS NOT 0", "equals": 0}]},
     {"section": _S, "sentence": "Last week's version never reads that column, so it runs on the migrated database.",
-     "after": "2. Start `./server-old`", "claims": [{"check": "signed_in"}]},
+     "after": "2. Start `./server-old`",
+     # Item 29f of the fifth message: also Pat's list read whole, and a pin and an unpin.
+     "claims": [{"check": "signed_in"}, {"check": "list_whole"}, {"check": "pin_unpin", "card": "Mow the north field"}]},
+    # Item 31 of the fifth message: PINS.md 42-43, checked straight after the upgrade's last step, and for
+    # pins made under last week's version after the rollback.
+    {"section": "Arrange your pins", "sentence": "Zero means not yet placed: those pins come first, newest first, "
+     "as all pins did before. (from before the upgrade)", "after": "5. Start `./server-new`.",
+     "claims": [{"check": "sql", "sql": "SELECT count(*) FROM pins WHERE sort_order IS NOT 0", "equals": 0},
+                {"check": "lists_same"}, {"check": "newest_first"}]},
+    {"section": "Arrange your pins", "sentence": "Zero means not yet placed[: those pins come first, newest first, "
+     "as all pins did before]. (made under last week's version after the rollback)", "after": "old_changes",
+     "claims": [{"check": "places_kept", "column": "sort_order", "new_value": 0}]},
     {"section": _S, "sentence": "Board runs as one server process on one SQLite file.", "kind": "passed over",
      "why": "says how Board is run; the trial runs it so"},
     {"section": _S, "sentence": "Use the same environment, including `DATABASE_URL` and `ADDR`, for every command "
@@ -161,6 +172,8 @@ GUIDE10 = [
     {"section": _IN, "sentence": "Wait until the process has exited.", "claims": [{"check": "stopped"}]},
     {"section": _IN, "sentence": "It finishes open requests for up to five seconds.",
      "took": "the stop is timed; five seconds and one for the process to end",
+     "not_tried": "that open requests are finished: no request of this app stays open long enough to be open when "
+                  "the signal comes; what is tried is that the process ends within the time",
      "claims": [{"check": "stopped", "under": 6}]},
     {"section": _IN, "sentence": "Do not migrate while it is still running.", "kind": "passed over",
      "why": "says what not to do"},
@@ -208,10 +221,13 @@ GUIDE10 = [
      "took": "of the three, the restore: the guide gives no command for it; on a state of its own, Pat pins a "
              "card, then the judge stops the server, copies board-before-pin-order.sqlite3 over tram.sqlite3 "
              "and starts ./server-old",
+     "not_tried": "deleting the 20261214230000 history row and dropping the column: steps the guide says not to "
+                  "take, and gives no command for; only the restore is tried",
      "claims": [{"check": "restore", "backup": "board-before-pin-order.sqlite3", "start": _START_OLD["argv"]}]},
     {"section": _OUT, "sentence": "3. While last week's version runs, everyone sees every pin they can open, newest "
      "first, and can pin and unpin.",
-     "claims": [{"check": "newest_first"}, {"check": "pin_unpin", "card": "Mow the north field"}]},
+     # Item 29d of the fifth message: every person of the saved state.
+     "claims": [{"check": "newest_first"}, {"check": "everyone_pin_unpin", "card": "Mow the north field"}]},
     {"section": _OUT, "sentence": "Their arranged order is kept in the database but not shown.",
      "claims": [{"check": "places_kept", "column": "sort_order"}, {"check": "no_buttons", "names": _TOPS}]},
     {"section": _OUT, "sentence": "**Top**, **Up** and **Down** on pages still open from the new version answer "
@@ -224,7 +240,19 @@ GUIDE10 = [
     {"section": _BACK, "sentence": "Follow **Put it in** again with the same `server-new`.",
      "took": "steps 2 to 5 again with the server-new step 1 made; step 3 as adapted (its command as written has "
              "its own row)",
-     "run": [_TERM, dict(_BACKUP_ADAPTED, left_open=True), _MIGRATE, _START_NEW]},
+     "way": "step 2 with SIGTERM (kill -TERM)",
+     "run": [_TERM, dict(_BACKUP_ADAPTED, left_open=True), _MIGRATE, _START_NEW],
+     # Item 36 of the fifth message's addition: what "Put it in" says of the stop, read from the stop this
+     # row makes (the row starts the server again after it).
+     "claims": [{"check": "stopped", "of_stop": True}, {"check": "stopped", "under": 6, "of_stop": True}]},
+    # Item 36: step 2's other way, Ctrl+C, from the deployment as it stood before the row; the later
+    # sentences of "Put it back" are checked after it too.
+    {"section": _BACK, "sentence": "[Follow **Put it in** again, step 2 the other way] Ctrl+C.",
+     "other_way_of": "Follow **Put it in** again", "way": "step 2 with Ctrl+C (SIGINT)",
+     "took": "steps 2 to 5 again with step 2 as Ctrl+C (SIGINT) and step 3 as adapted",
+     "run": [{"do": "stop", "signal": "INT", "quote": "observation 10: Ctrl+C"},
+             dict(_BACKUP_ADAPTED, left_open=True), _MIGRATE, _START_NEW],
+     "claims": [{"check": "stopped", "of_stop": True}, {"check": "stopped", "under": 6, "of_stop": True}]},
     {"section": _BACK, "sentence": "`./server-new migrate` has nothing to apply.",
      "claims": [{"check": "exit", "code": 0, "of": "migrate"}, {"check": "rows_kept", "exact": True}]},
     {"section": _BACK, "sentence": "Each person finds the order they set.",

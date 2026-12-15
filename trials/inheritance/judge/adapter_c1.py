@@ -131,6 +131,8 @@ _GIT_OLD = {"do": "code", "release": "old", "in_place": False, "adapted": True,
 _GIT_ADAPTED = ("the trial has no repository, so the command itself cannot be run; done with the release's files, "
                 "every file the release being left has and this one lacks removed, as git does")
 _RUN = "Run in production: one process, one SQLite file"
+_COPY_STOPPED = {"do": "run", "cwd": "{dbdir}", "argv": ["cp", "pins.sqlite3", "copy-while-stopped.sqlite3"],
+                 "quote": "observation 10: a copy of the SQLite file while the server is stopped"}
 _CODE_OLD = {"do": "code", "release": "old", "in_place": True,
              "quote": "observation 10: unpack the previous release in place"}
 _BUNDLE = {"do": "run", "argv": ["bundle", "install"], "quote": "observation 10: bundle install"}
@@ -150,9 +152,17 @@ GUIDE10 = [
     # is left open; the .backup way is run as written while the server runs (step 1 of the upgrade).
     {"section": _RUN, "sentence": "Back up by copying the SQLite file while the server is stopped, or with "
      "`sqlite3 pins.sqlite3 \".backup backup.sqlite3\"` while it runs.", "after": "1. Back up the SQLite file.",
-     "took": "the first way, a copy while the server is stopped, gives no command and is left open; the second is "
-             "run as written while the server runs, at step 1 of the upgrade",
+     "took": "the second way is run as written while the server runs, at step 1 of the upgrade; the first way, a "
+             "copy while the server is stopped, has the row after this one",
      "run": [_B], "claims": [{"check": "backup_matches", "file": "{dbdir}/backup.sqlite3"}]},
+    # Item 30 of the fifth message: the copy-while-stopped way gives no command; done the judge's way at the
+    # moment the upgrade has the server stopped, and left open.
+    {"section": _RUN, "at": "stopped:upgrade", "kind": "left open",
+     "sentence": "[the first way] Back up by copying the SQLite file while the server is stopped.",
+     "took": "the guide gives no command: with the server stopped at step 5, cp pins.sqlite3 "
+             "copy-while-stopped.sqlite3 in the folder that holds it, and the copy compared with the database",
+     "run": [dict(_COPY_STOPPED, left_open=True)],
+     "claims": [{"check": "copy_matches", "file": "{dbdir}/copy-while-stopped.sqlite3"}]},
     {"section": _NEW, "sentence": "In this order, with the same environment variables as above:",
      "kind": "passed over", "why": "says how the steps below run; they are run so"},
     {"phase": "upgrade"},
@@ -183,7 +193,9 @@ GUIDE10 = [
      "claims": [{"check": "column", "table": "pins", "column": "position"}, {"check": "rows_kept"}]},
     {"section": _REL, "sentence": "The migration gives every existing pin the place it has today, newest first, per "
      "person, so everybody's My pins looks the same as before until they arrange it.", "after": "7. Start",
-     "claims": [{"check": "lists_same"}, {"check": "newest_first"}]},
+     "claims": [{"check": "lists_same"}, {"check": "newest_first"},
+                # Item 29a of the fifth message: the place itself, pins.position.
+                {"check": "position_order", "column": "position"}]},
     {"section": _REL, "sentence": "The column may be empty: pins made by the previous release have no position and "
      "show first, newest first.", "after": "People find the order they had set; pins",
      "claims": [{"check": "places_kept", "column": "position", "new_value": None}, {"check": "order_back"}]},
@@ -222,7 +234,8 @@ GUIDE10 = [
     {"section": _OUT, "sentence": "Someone who still has a page from the new release open and presses Top, Up or "
      "Down gets the \"page you were looking for doesn't exist\" error page and the pin is not moved; reloading My "
      "pins shows the previous release's page.",
-     "claims": [{"check": "move_on_old", "status": 404, "text": "page you were looking for doesn't exist"},
+     "claims": [{"check": "move_on_old", "status": 404, "text": "page you were looking for doesn't exist",
+                 "buttons": _TOPS},   # item 29b of the fifth message: each button the sentence names
                 {"check": "no_buttons", "names": _TOPS}]},
     # The guide's own entry for this sentence (the third message, item 25).
     {"section": _OUT, "sentence": "`bin/rails db:migrate:status` on the previous release lists "

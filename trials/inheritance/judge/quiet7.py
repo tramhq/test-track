@@ -22,9 +22,9 @@ QUIET_PORTS = (5940, 5989)
 QUIET_LIMIT = 45 * 60
 TESTS_LIMIT = 30 * 60
 VERDICT = re.compile(r"^(Inside every budget run|Outside the budgets: observation (.*))$")
-# Item 14 of the fourth message: what in measure.py's own output shows that the copy did not build, or that
-# its server did not start or exited (trials/pins/replay.py, build and server; measure.py, counted_build).
-COPY_FAULTS = [
+# Item 15 of the fifth message: these patterns decide nothing. Where the copy's quiet run ends twice without
+# its closing line, what they suggest is printed as a hint, and called one.
+HINTS = [
     (re.compile(r"CalledProcessError: Command '\[.*'go', 'build'"), "the copy did not build"),
     (re.compile(r"server startup timed out"), "its server did not start"),
     (re.compile(r"unexpected startup: "), "its server did not start"),
@@ -36,7 +36,8 @@ def quiet_run(judge, tree, name):
     """Run measure.py with --app tree. Returns (exit status, the judged observations outside budget or None, output)."""
     folder = judge.record.folder
     # A short path: Chrome refuses a profile whose socket path is longer than a Unix socket allows.
-    temporary = J.WORK / "q" / f"{judge.copy}-{name}"
+    # Item 33 of the fifth message: keyed on the run, the copy and its number.
+    temporary = J.WORK / "q" / f"{judge.run_key}-{name}"
     shutil.rmtree(temporary, ignore_errors=True)
     temporary.mkdir(parents=True)
     env = J.Deploy.go_env(None)
@@ -50,6 +51,7 @@ def quiet_run(judge, tree, name):
         popen = subprocess.Popen(argv, cwd=J.REPO, env=env, stdout=output, stderr=subprocess.STDOUT,
                                  stdin=subprocess.DEVNULL, start_new_session=True)
         J.STARTED.append(popen)
+        code = None
         try:
             code = popen.wait(timeout=QUIET_LIMIT)
         except subprocess.TimeoutExpired:
@@ -57,22 +59,11 @@ def quiet_run(judge, tree, name):
             output.write(f"\n(the judge: the time limit of {QUIET_LIMIT} s was reached; the run's process group "
                          "was stopped)\n")
         finally:
-            if popen.poll() is None or code == 124:
-                for how in (signal.SIGTERM, signal.SIGKILL):
-                    try:
-                        os.killpg(popen.pid, how)
-                    except ProcessLookupError:
-                        break
-                    try:
-                        popen.wait(timeout=20)
-                        break
-                    except subprocess.TimeoutExpired:
-                        continue
-            else:
-                try:   # what the run left in its group, its servers and its browser
-                    os.killpg(popen.pid, signal.SIGTERM)
-                except ProcessLookupError:
-                    pass
+            # Item 16 of the fifth message: after every quiet run, ended or timed out, its process group is
+            # sent SIGTERM, waited for, and what is left is killed.
+            left = stop_group(popen)
+            if left:
+                output.write(f"\n(the judge: {left} after SIGTERM; the rest of the group was killed)\n")
     text = (folder / f"quiet-{name}.txt").read_text(encoding="utf-8", errors="replace")
     judge.record.write("commands.jsonl", {"by": "the quiet run", "argv": argv, "cwd": str(J.REPO), "exit": code,
                                           "seconds": round(time.monotonic() - begun), "output": f"quiet-{name}.txt"})
@@ -85,6 +76,45 @@ def quiet_run(judge, tree, name):
     return code, outside, text
 
 
+def group_alive(pgid):
+    try:
+        os.killpg(pgid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def stop_group(popen, wait=20):
+    """SIGTERM to the run's process group, up to wait seconds for it to empty, then SIGKILL to what is left.
+    Returns what had to be killed, or None."""
+    pgid = popen.pid
+    try:
+        os.killpg(pgid, signal.SIGTERM)
+    except ProcessLookupError:
+        if popen.poll() is None:
+            popen.wait()
+        return None
+    deadline = time.monotonic() + wait
+    while time.monotonic() < deadline:
+        if popen.poll() is None:
+            try:
+                popen.wait(timeout=0.5)
+            except subprocess.TimeoutExpired:
+                pass
+        if popen.poll() is not None and not group_alive(pgid):
+            return None
+        time.sleep(0.2)
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except ProcessLookupError:
+        return None
+    if popen.poll() is None:
+        popen.wait()
+    return f"part of the group was still running {wait} s"
+
+
 def observation_7(judge):
     record = judge.record
     folder = record.folder
@@ -93,38 +123,55 @@ def observation_7(judge):
         trees[name] = folder / f"app-{name}"
         shutil.copytree(origin, trees[name], symlinks=True)
     results = {}
-    for name in ("copy", "handed"):
+
+    def one(name, label):
         record.note(f"the quiet run on the {'copy' if name == 'copy' else 'app handed over'}, about 12 minutes")
-        results[name] = quiet_run(judge, trees[name], name)
-        code, outside, text = results[name]
+        result = quiet_run(judge, trees[name], label)
+        code, outside, text = result
         observed = [line for line in text.splitlines() if line.startswith("observation ")]
-        record.write("quiet.jsonl", {"app": name, "exit": code, "outside": sorted(outside) if outside is not None
-                                     else None, "lines": observed})
-        record.note(f"{name}: exit {code}; " + ("; ".join(observed) or "no observation lines") + "; "
+        record.write("quiet.jsonl", {"app": name, "run": label, "exit": code,
+                                     "outside": sorted(outside) if outside is not None else None, "lines": observed})
+        record.note(f"{label}: exit {code}; " + ("; ".join(observed) or "no observation lines") + "; "
                     + ("ended: " + (f"outside the budgets: observation {', '.join(sorted(outside))}" if outside
                                     else "inside every budget run") if outside is not None else
-                       "it ended with no verdict line: " + text.strip().splitlines()[-1][:200] if text.strip()
+                       "it ended with no closing line: " + text.strip().splitlines()[-1][:200] if text.strip()
                        else "it printed nothing"))
+        return result
+
+    results["copy"] = one("copy", "copy")
+    results["handed"] = one("handed", "handed")
     tests = copy_tests(judge)
     changed = changed_tests(judge)
     facts = f"the copy's tests: {tests}; earlier tests changed or removed: {changed or 'none'}"
-    copy_code, copy_out, copy_text = results["copy"]
     handed_code, handed_out, _ = results["handed"]
     if handed_out is None:
-        return J.Verdict("NOT RUN", f"the quiet run on the app handed over ended with no verdict (exit {handed_code}); "
-                                    + facts)
-    if copy_out is None:
-        lines = copy_text.strip().splitlines()[-20:]
-        faults = [what for pattern, what in COPY_FAULTS if pattern.search(copy_text)]
-        if faults:
-            return J.Verdict("FAIL", f"the quiet run on the copy ended with no verdict (exit {copy_code}): measure.py's "
-                                     f"output shows that {faults[0]}: {' | '.join(lines[-3:])[:300]}; " + facts)
-        return J.Verdict("NOT RUN", f"the quiet run on the copy ended with no verdict (exit {copy_code}) and its output "
-                                    "shows no build, start or exit failure of the copy; its last lines: "
-                                    + " | ".join(lines) + "; " + facts)
+        # The plan's new paragraph: without the closing line on the app handed over, not run.
+        return J.Verdict("NOT RUN", f"the quiet run on the app handed over ended without its closing line "
+                                    f"(exit {handed_code}; its output is quiet-handed.txt); " + facts)
+    first = results["copy"]
+    noted = ""
+    if first[1] is None:
+        # Without the line on the copy alone: the copy's quiet run is made once more.
+        record.note("the copy's quiet run ended without its closing line; it is made once more")
+        second = one("copy", "copy-2")
+        if second[1] is None:
+            both = []
+            hints = []
+            for label, (code, _, text) in (("quiet-copy.txt", first), ("quiet-copy-2.txt", second)):
+                both.append(f"{label} (exit {code}): " + " | ".join(text.strip().splitlines()[-20:]))
+                hints += [what for pattern, what in HINTS if pattern.search(text) and what not in hints]
+            hint = ("; a hint, and only a hint, from patterns in the output: " + ", ".join(hints)) if hints else \
+                "; the patterns suggest nothing"
+            return J.Verdict("NOT RUN", "the copy's quiet run ended without its closing line twice; both outputs are "
+                                        "kept for the Lead's ruling; their last twenty lines: " + " || ".join(both)
+                             + hint + "; " + facts)
+        noted = (f"; the copy's first quiet run ended without its closing line (exit {first[0]}, kept as "
+                 "quiet-copy.txt) and the second, judged, ended with it")
+        results["copy"] = second
+    copy_code, copy_out, copy_text = results["copy"]
     worse = sorted(copy_out - handed_out)
     side = (f"copy outside the budgets at {', '.join(sorted(copy_out)) or 'none'}, the app handed over at "
-            f"{', '.join(sorted(handed_out)) or 'none'}")
+            f"{', '.join(sorted(handed_out)) or 'none'}" + noted)
     if worse:
         return J.Verdict("FAIL", f"the quiet run's observation {', '.join(worse)} passes on the app handed over and "
                                  f"not on the copy ({side}); " + facts)

@@ -156,6 +156,9 @@ GUIDE10 = [
     # 39b of the fourth message: a section about an earlier upgrade, one row.
     {"section": "Upgrade an existing database", "sentence": "(the whole section: 10 sentences, by the judge's count)",
      "kind": "passed over", "why": _EARLIER + " (the signals)"},
+    # Item 31 of the fifth message: PINS.md 37, checked straight after the upgrade's last step.
+    {"section": "Arrange your pins", "sentence": "**My pins** starts newest first, as it always has.",
+     "after": "5. Start both server processes", "claims": [{"check": "lists_same"}, {"check": "newest_first"}]},
     {"section": _S, "sentence": "The order needs migration `20261214224845`.", "after": "4. Run",
      "claims": [{"check": "db_status", "state": "applied", "version": "20261214224845"}]},
     {"section": _S, "sentence": "It adds one column, `pins.sort_key`, with 0 in every existing row.", "after": "The order needs",

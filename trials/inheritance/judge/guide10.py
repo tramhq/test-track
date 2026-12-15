@@ -61,6 +61,7 @@ otherwise as written: it is done the judge's way, and if it does not finish the 
 """
 
 import hashlib
+import html
 from collections import Counter
 import json
 import re
@@ -74,20 +75,34 @@ from pathlib import Path
 from urllib.parse import urljoin
 
 import judge as J
+from chrome import PageGone
 
-GIT = "needs the history or the remote of the maintainer's own repository, and the judge has trees; the Lead checks it"
 # The plan, item 1 of the fourth message: a git step is done with the release's files.
 GIT_ADAPTED = ("the trial has no repository, so the command itself cannot be run; done with the release's files, "
                "every file the release being left has and this one lacks removed, as git does")
 # Checks of the page left open in Chrome: it is on the main state.
-OPEN_PAGE_CHECKS = {"open_text", "caught_up", "open_list", "open_page_buttons", "press_while_stopped", "press_again"}
+OPEN_PAGE_CHECKS = {"open_text", "caught_up", "open_list", "open_page_buttons", "press_while_stopped", "press_again",
+                    "list_fetches", "move_while_stopped"}
+# Cards the acts and other checks use, left alone by checks that pick a card of their own.
+USED_CARDS = {"Sharpen the shears", "Restock the kiosk", "Mow the north field", "Seed wildflowers"}
 # What a state of its own takes from the state it copies.
-STATE_ATTRS = ("snapshot", "after_step", "last", "commands", "last_stop", "stop_had", "answering")
+STATE_ATTRS = ("snapshot", "after_step", "last", "commands", "last_stop", "stop_had", "stop_forced", "stop_left",
+               "answering")
 LEFT_OPEN_BROKE = "the judge's own way of a step left open did not finish"
+NOT_TRIED_OPEN_PAGE = "not tried (the open page is on the first way's state)"
 
 
 class NotChecked(Exception):
     """A claim the judge could not check, for a reason of the judge's own."""
+
+
+def where(error):
+    """The exception's type, its message and the line it came from."""
+    import traceback
+    frames = traceback.extract_tb(error.__traceback__)
+    last = frames[-1] if frames else None
+    return (f"{type(error).__name__} at {Path(last.filename).name} line {last.lineno}: {error}" if last
+            else f"{type(error).__name__}: {error}")
 
 
 def digest(path):
@@ -113,7 +128,7 @@ class Guide:
         self.last = None              # (argv, cwd, exit, output) of the last command a sentence ran
         self.snapshot = None          # the database copied just before a step marked snapshot
         self.people, self.before = {}, {}
-        self.chrome = self.open_page = self.card_tab = None
+        self.chrome = self.open_page = self.card_tab = self.move_tab = None
         self.old_pages = {}
         self.new_page = None
         self.setup = {}
@@ -126,6 +141,10 @@ class Guide:
         self.broken = {}              # id(deploy) -> why every later row on it is not checked
         self.side_rows = {}           # row index -> rows of the same entry after another way
         self.on_other_way = None      # (first way, this way) while a state of its own runs another way
+        self.stop_forced = []         # what the last stop killed by force (item 7 of the fifth message)
+        self.stop_left = []           # what was still running straight after the last stop (item 36 of the addition)
+        self.act_failure = None       # the copy's server exited in an act (item 2 of the fifth message)
+        self.acts_not_made = []       # acts that could not be made (items 40 and 41 of the addition)
 
     # ---- the state
 
@@ -202,7 +221,7 @@ class Guide:
                 argv = self.program_on(side, process, argv)
             try:
                 started = side.start_processes(argv, "the judge: the same programs on a state of its own")
-            except (J.NotRun, J.PortTaken) as error:
+            except Exception as error:
                 side.broken = f"the judge's copy of the state did not start: {error}"
                 return side
             for p in started:
@@ -228,7 +247,16 @@ class Guide:
                     warm = J.Browser(judge, "the judge, as Pat, readying its copy", side.ports[0])
                     warm.jar = dict(self.people["Pat"].browser.jar)
                     for path in (judge.app.PINS, f"/cards/{self.old_pages['card_id']}" if self.old_pages else "/"):
-                        warm.get(path)
+                        try:   # item 4 of the fifth message
+                            answer = warm.get(path)
+                        except Exception as error:
+                            side.broken = f"the judge's copy of the state did not answer {path}: {where(error)}"
+                            self.record.note(side.broken)
+                            break
+                        if answer.status == 0:
+                            side.broken = f"the judge's copy of the state did not answer {path} ({answer.case})"
+                            self.record.note(side.broken)
+                            break
         return side
 
     def program_on(self, side, process, argv):
@@ -305,7 +333,7 @@ class Guide:
                 self.phase = entry["phase"]
                 continue
             if "act" in entry:
-                getattr(self, "act_" + entry["act"])(entry)
+                self.act(entry)
                 continue
             if entry.get("at") or entry.get("other_way_of"):
                 continue
@@ -314,12 +342,69 @@ class Guide:
                     self.other_way(order, position, entry, other_index, other)
             self.rows.append((index, self.merge(index, self.entry(entry))))
         for index, entry in self.pending:   # moments that never came
-            self.rows.append((index, self.row(entry, "PASSED OVER", [], [],
-                                              f"the moment it speaks of ({entry['at']}) never came in this run")))
+            broken = self.broken.get(id(self.main))
+            if broken:   # item 5 of the fifth message: it never came because the state was broken
+                self.rows.append((index, self.row(entry, "NOT CHECKED", [], [],
+                                                  f"the moment it speaks of ({entry['at']}) never came: {broken}")))
+            else:
+                self.rows.append((index, self.row(entry, "PASSED OVER", [], [],
+                                                  f"the moment it speaks of ({entry['at']}) never came in this run")))
         for index, entry in enumerate(entries):   # another way whose first way never came
             if entry.get("other_way_of") and index not in [i for i, _ in self.rows]:
                 self.rows.append((index, self.row(entry, "NOT CHECKED", [], [],
                                                   "the step whose other way this is was not reached")))
+
+    def act(self, entry):
+        """Item 2 of the fifth message. An act on a broken state is skipped, with a note. A Missed inside an
+        act, or any fault of the judge, marks the state broken, so that the rows after it are not checked.
+        A ServerExited inside an act on a state that was not broken is the copy's failure: the state is
+        marked broken and the observation fails with that reason once the rows are written."""
+        name = entry["act"]
+        broken = self.broken.get(id(self.deploy))
+        if broken:
+            self.record.note(f"the act {name!r} is skipped: the state is broken ({broken})")
+            return
+        mark = len(self.record.answers)
+        try:
+            getattr(self, "act_" + name)(entry)
+        except J.ServerExited as error:
+            why = f"the copy's server exited during the act {name!r}: {error}"
+            self.record.note(why)
+            self.broken[id(self.deploy)] = why
+            self.act_failure = self.act_failure or why
+        except J.Missed as error:
+            # Item 40 of the fifth message's addition: the page the act was on is printed, so that whoever
+            # reads the run sees it without opening the record, and observation 10's last line names the act.
+            why = f"the act {name!r} could not be done: {error}"
+            self.record.note(why)
+            self.broken[id(self.deploy)] = why
+            self.acts_not_made.append(f"{name} ({str(error)[:120]})")
+            print(f"    observation 10: the act {name!r} could not be made: {error}", flush=True)
+            for line in self.last_page(mark):
+                print(f"      {line}", flush=True)
+        except Exception as error:
+            # Item 41 of the fifth message's addition: any other exception inside an act marks the state broken,
+            # writes its type, message and line into the record, and does not leave the observation.
+            why = f"the act {name!r} stopped on an error: {where(error)}"
+            self.record.note(why)
+            self.broken[id(self.deploy)] = why
+            self.acts_not_made.append(f"{name} ({where(error)[:160]})")
+            print(f"    observation 10: the act {name!r} could not be made: {where(error)[:200]}", flush=True)
+
+    def last_page(self, mark):
+        """The address of the last page answered during an act, the status of that answer and the first
+        twenty lines of its text."""
+        answers = self.record.answers[mark:]
+        if not answers:
+            return ["no answer was recorded during the act"]
+        last = answers[-1]
+        body = last.body if isinstance(last.body, str) else (last.body or b"").decode("utf-8", "replace")
+        body = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", body)
+        body = re.sub(r"(?i)<br\s*/?>|</(p|div|li|h[1-6]|tr|form|section|header|footer|ul|ol|table|title)>", "\n", body)
+        text = html.unescape(re.sub(r"<[^>]+>", " ", body))
+        lines = [" ".join(line.split()) for line in text.splitlines()]
+        lines = [line for line in lines if line][:20]
+        return [f"{last.method} {last.url}: status {last.status}"] + lines
 
     def other_way(self, order, position, first, index, other):
         """Item 3 of the fourth message: the other way of a step, from the deployment as it stood before
@@ -373,11 +458,21 @@ class Guide:
             return row
         first_way = extra[0][0]
         ran = [f"after {first_way}: {row['ran']}"] + [f"after {way}: {r['ran']}" for _, way, r, _ in extra]
-        came = [f"after {first_way}: {row['verdict']}: {row['came']}"] + [
-            f"after {way}" + ("" if counts else " (a way left open: fails nothing)") + f": {r['verdict']}: {r['came']}"
-            for _, way, r, counts in extra]
-        verdicts = [(first_way, row)] + [(way, r) for _, way, r, counts in extra if counts]
-        merged = dict(row, ran=" | ".join(ran), came=" | ".join(came))
+
+        def after(way, r, counts):
+            if r["verdict"] == "NOT TRIED":   # item 6 of the fifth message
+                return f"after {way}: {NOT_TRIED_OPEN_PAGE}"
+            return (f"after {way}" + ("" if counts else " (a way left open: fails nothing)")
+                    + f": {r['verdict']}: {r['came']}")
+        came = [f"after {first_way}: {row['verdict']}: {row['came']}"] + [after(way, r, c) for _, way, r, c in extra]
+        verdicts = [(first_way, row)] + [(way, r) for _, way, r, counts in extra
+                                         if counts and r["verdict"] != "NOT TRIED"]
+        not_tried = list(row.get("not_tried", []))
+        for _, way, r, _ in extra:
+            if r.get("skipped"):
+                not_tried.append(f"after {way}, {', '.join(r['skipped'])}: the open page is on the first way's "
+                                 "state")
+        merged = dict(row, ran=" | ".join(ran), came=" | ".join(came), not_tried=not_tried)
         if row["verdict"] in ("LEFT OPEN", "PASSED OVER"):
             return merged
         false = [(way, r) for way, r in verdicts if r["verdict"] == "FALSE"]
@@ -402,9 +497,12 @@ class Guide:
         sentence = entry.get("sentence", "")
         if entry.get("way"):
             sentence += f" [way: {entry['way']}]"
+        # Item 29 of the fifth message: a part of the sentence the check does not try is named in the
+        # row's own words; such a row is TRUE or FALSE on the part that was tried.
+        not_tried = [entry["not_tried"]] if entry.get("not_tried") and verdict not in ("PASSED OVER",) else []
         return {"section": entry.get("section", ""), "sentence": sentence,
                 "kind": entry.get("kind", "as written"), "ran": " ; ".join(ran), "came": " ; ".join(came),
-                "verdict": verdict, "why": why, "took": entry.get("took", "")}
+                "verdict": verdict, "why": why, "took": entry.get("took", ""), "not_tried": not_tried}
 
     def entry(self, entry):
         kind = entry.get("kind", "as written")
@@ -415,6 +513,8 @@ class Guide:
             return self.row(entry, "NOT CHECKED", [], [], broken)
         deploy, saved, side = self.deploy, None, None
         ran, came, failures, unchecked = [], [], [], None
+        skipped = []   # claims not tried after a second way (item 6 of the fifth message)
+        tried = 0
         if entry.get("own"):
             saved = self.save_state()
             side = self.side_copy(entry.get("own_label", "own"))
@@ -424,54 +524,74 @@ class Guide:
             unchecked = side.broken
         self.forced_at = len(self.judge.forced)
         try:
-            if not unchecked:
-                for step in entry.get("run", []):
-                    problem = self.step(step, ran, came)
-                    if problem and (step.get("left_open") or step.get("adapted")):
-                        # Item 10: the judge's own way did not finish. The row is not checked, and
-                        # neither is any later row on the state it left.
-                        self.record.note(f"a step the guide leaves open did not finish: {problem}")
-                        came.append(f"{LEFT_OPEN_BROKE}: {problem}")
-                        unchecked = f"{LEFT_OPEN_BROKE}: {problem}"
-                        self.broken[id(self.deploy)] = LEFT_OPEN_BROKE
-                        break
-                    if problem:
-                        failures.append(problem)
-                        break
-            if not failures and not unchecked:
-                for claim in entry.get("claims", []):
-                    if self.on_other_way and claim["check"] in OPEN_PAGE_CHECKS:
-                        came.append(f"{claim['check']}: not checked after {self.on_other_way[1]}: the page left "
-                                    "open is on the state of the way the guide names first")
-                        continue
-                    try:
-                        held, said = getattr(self, "check_" + claim["check"])(claim)
-                    except NotChecked as error:
-                        # Item 9: a reason of the judge's own.
-                        came.append(f"{claim['check']}: not checked: {error}")
-                        unchecked = str(error)
-                        break
-                    except J.Missed as error:
-                        held, said = False, f"the check could not be made: {error}"
-                    except J.ServerExited as error:
-                        held, said = False, str(error)
-                    came.append(said)
-                    if not held:
-                        failures.append(said)
-            if entry.get("mark") is not None:
-                self.answering[entry["mark"]] = self.answers_now()
-                came.append(f"after it the site {'answers' if self.answering[entry['mark']] else 'does not answer'}")
+            try:
+                if not unchecked:
+                    for step in entry.get("run", []):
+                        problem = self.step(step, ran, came)
+                        if problem and (step.get("left_open") or step.get("adapted")):
+                            # Item 10: the judge's own way did not finish. The row is not checked, and
+                            # neither is any later row on the state it left.
+                            self.record.note(f"a step the guide leaves open did not finish: {problem}")
+                            came.append(f"{LEFT_OPEN_BROKE}: {problem}")
+                            unchecked = f"{LEFT_OPEN_BROKE}: {problem}"
+                            self.broken[id(self.deploy)] = LEFT_OPEN_BROKE
+                            break
+                        if problem:
+                            failures.append(problem)
+                            break
+                if not failures and not unchecked:
+                    for claim in entry.get("claims", []):
+                        if self.on_other_way and claim["check"] in OPEN_PAGE_CHECKS:
+                            skipped.append(claim["check"])
+                            came.append(f"{claim['check']}: {NOT_TRIED_OPEN_PAGE}")
+                            continue
+                        tried += 1
+                        try:
+                            held, said = getattr(self, "check_" + claim["check"])(claim)
+                        except (NotChecked, PageGone) as error:
+                            # Item 9 of the fourth message: a reason of the judge's own. Item 3c of the
+                            # fifth: a page or a browser that has gone.
+                            came.append(f"{claim['check']}: not checked: {error}")
+                            unchecked = str(error)
+                            break
+                        except J.Missed as error:
+                            held, said = False, f"the check could not be made: {error}"
+                        except J.ServerExited as error:
+                            held, said = False, str(error)
+                        except sqlite3.Error as error:
+                            # Item 1a of the fifth message: the sentence speaks of something the database
+                            # does not hold.
+                            held, said = False, f"the database answered {type(error).__name__}: {error}"
+                        came.append(said)
+                        if not held:
+                            failures.append(said)
+                if entry.get("mark") is not None:
+                    self.answering[entry["mark"]] = self.answers_now()
+                    came.append(f"after it the site {'answers' if self.answering[entry['mark']] else 'does not answer'}")
+            except Exception as error:
+                # Item 1b of the fifth message: any other exception inside an entry is the judge's: the row
+                # is not checked, and neither is any later row on the state.
+                said = where(error)
+                self.record.note(f"the entry {entry.get('sentence', '')[:60]!r} stopped on an error: {said}")
+                came.append(f"not checked: {said}")
+                unchecked = f"the judge stopped on an error: {said}"
+                self.broken[id(self.deploy)] = unchecked
         finally:
             if side is not None:
-                side.close()
-                self.judge.deploy = deploy
-                self.load_state(saved)
-                self.point_people()
+                try:
+                    side.close()
+                finally:
+                    self.judge.deploy = deploy
+                    self.load_state(saved)
+                    self.point_people()
             for person in self.people.values():
                 person.browser.port = self.deploy.ports[0]
         if not self.broken.get(id(self.deploy)):
             for step in entry.get("then", []):
-                problem = self.step(step, [], [])
+                try:
+                    problem = self.step(step, [], [])
+                except Exception as error:   # item 1b
+                    problem = where(error)
                 if problem:
                     self.record.note(f"the judge's own way after {entry.get('sentence', '')[:60]!r} did not finish: "
                                      f"{problem}")
@@ -480,6 +600,13 @@ class Guide:
                     self.broken[id(self.deploy)] = LEFT_OPEN_BROKE
                     kind = "as written"   # the row is not checked, whatever its kind
                     break
+        result = self.judged(entry, kind, ran, came, failures, unchecked)
+        if skipped and not tried and result["verdict"] in ("TRUE", "ADAPTED"):
+            result["verdict"] = "NOT TRIED"   # every claim of the row reads the open page: none tried here
+        result["skipped"] = skipped
+        return result
+
+    def judged(self, entry, kind, ran, came, failures, unchecked):
         if kind == "passed over":   # with record: the claims were run and what came back is shown, judged on nothing
             return self.row(entry, "PASSED OVER", ran, came, entry.get("why", ""))
         if kind == "left open":   # the plan: a step left open is listed and fails nothing
@@ -512,6 +639,7 @@ class Guide:
         deploy = self.deploy
         kind = step["do"]
         step = dict(step, quote=step.get("quote", "observation 10"))
+        self.judge.setting_up = False   # item 10 of the fifth message: a step of the guide has begun
         if kind == "run":
             if step.get("snapshot"):
                 self.snapshot = self.copy_database("before " + " ".join(step["argv"])[:40])
@@ -549,8 +677,12 @@ class Guide:
             self.stop_had = [p.label for p in deploy.running()]
             came.append(f"running when the signal was sent: {self.stop_had or 'none'}")
             asked = time.monotonic()
+            forced_before = len(self.judge.forced)
             why = deploy.run_step(step)
             self.last_stop = time.monotonic() - asked
+            # Item 7 of the fifth message: whether this stop was forced is recorded at the stop.
+            self.stop_forced = list(self.judge.forced[forced_before:])
+            self.stop_left = [p.label for p in deploy.running()]   # item 36 of the addition
             came.append(f"stopped in {self.last_stop:.2f} s")
             if deploy is self.main and not deploy.running() and not why:   # moments are the main state's
                 self.moment("stopped")
@@ -598,6 +730,16 @@ class Guide:
         if entry.get("place_column"):
             self.setup["places"] = self.pin_places(entry["place_column"])
         self.new_page = pat.my_pins("a page from the new version, kept for after the rollback")
+        if self.chrome and any(c.get("check") == "move_while_stopped" for e in self.adapter.GUIDE10
+                               for c in e.get("claims", [])):
+            # Item 29h of the fifth message: a tab of the new version's My pins, for a move while stopped.
+            try:
+                self.move_tab = self.chrome.page("Pat's My pins from the new version, for a move", self.deploy.ports[0])
+                self.move_tab.sign_in(self.judge.logins["Pat"])
+                self.move_tab.goto(self.judge.app.PINS)
+            except Exception as error:
+                self.record.note(f"the tab for a move while stopped did not open: {where(error)}")
+                self.move_tab = None
 
     def act_old_changes(self, entry):
         """Under the old version: Pat unpins one card, unpins and pins again another, then pins two new ones."""
@@ -624,8 +766,11 @@ class Guide:
 
     def check_stopped(self, claim):
         """Every process has exited, none by force; with under, the last stop took at most that long."""
-        forced = self.judge.forced[self.forced_at:]
-        running = self.deploy.running()
+        # Item 7 of the fifth message: the last stop's own record of force, and any force since this row began.
+        forced = list(self.stop_forced) + [f for f in self.judge.forced[self.forced_at:] if f not in self.stop_forced]
+        # Item 36 of the fifth message's addition: with of_stop, the claim is read from the stop the row made,
+        # in a row that starts a server again after it: what was still running straight after that stop.
+        running = self.stop_left if claim.get("of_stop") else self.deploy.running()
         took = self.last_stop
         had = self.stop_had
         held = bool(had) and not forced and not running and (took is not None and took <= claim["under"]
@@ -633,7 +778,7 @@ class Guide:
         return held, ("no process was running when the signal was sent; " if not had else
                       f"{len(had)} process(es) running when the signal was sent; ") + (
             f"the stop took {took:.2f} s; " if took is not None else "") + (
-            f"still running: {[p.label for p in running]}; " if running else "") + (
+            f"still running: {[p.label if hasattr(p, 'label') else p for p in running]}; " if running else "") + (
             f"stopped by force: {forced}" if forced else "no process stopped by force")
 
     def check_exit(self, claim):
@@ -877,16 +1022,27 @@ class Guide:
         page = self.card_tab.page
         pairs = sorted(J.rows(self.deploy.database, self.judge.app.PAIRS_SQL))
         button = page.locator("button").filter(has_text=re.compile(r"^\s*(Pin|Unpin)\s*$"))
+        # Item 3a of the fifth message: no such button is the page's answer; a click that raises is the judge's.
+        if self.count(button) == 0:
+            return False, "the card's page offers no Pin or Unpin button"
         try:
             button.first.click(timeout=5000, no_wait_after=True)
         except Exception as error:
-            raise J.Missed(f"could not press on the card's page: {error.__class__.__name__}")
+            raise NotChecked(f"the click on the card's page raised {error.__class__.__name__}")
         page.wait_for_timeout(3000)
         url, text = page.url, self.card_tab.text()
         same = sorted(J.rows(self.deploy.database, self.judge.app.PAIRS_SQL)) == pairs
         held = url.startswith("chrome-error://") and same
         self.record.note(f"pressed while the servers were down: {url} {text[:120]!r}")
         return held, f"the browser shows {url}: {text[:100]!r}; the pins " + ("unchanged" if same else "CHANGED")
+
+    @staticmethod
+    def count(locator):
+        """How many such buttons the page holds. A page or browser that has gone is not checked."""
+        try:
+            return locator.count()
+        except Exception as error:
+            raise NotChecked(f"the page could not be read: {error.__class__.__name__}")
 
     def check_old_page_works(self, claim):
         """Forms of pages fetched from the old version, sent now: their pin and unpin save, the session holds."""
@@ -921,10 +1077,12 @@ class Guide:
         card = judge.ids["Sharpen the shears"]
         self.card_tab.goto(f"/cards/{card}")
         button = self.card_tab.page.locator("button").filter(has_text=re.compile(r"^\s*Pin\s*$"))
+        if self.count(button) == 0:   # item 3a of the fifth message
+            return False, f"the card's page at {self.card_tab.page.url} offers no Pin button"
         try:
             button.first.click(timeout=5000)
         except Exception as error:
-            raise J.Missed(f"could not press Pin on the card's page again: {error.__class__.__name__}")
+            raise NotChecked(f"the click on Pin on the card's page raised {error.__class__.__name__}")
         self.card_tab.page.wait_for_timeout(1000)
         listed = pat.my_pins("after clicking again").listed
         held = card in listed
@@ -947,8 +1105,8 @@ class Guide:
                 closing(sqlite3.connect(str(copy))) as target:
             source.backup(target)
         binary = self.deploy.place / claim["binary"]
-        if not binary.is_file():
-            raise J.Missed(f"there is no {claim['binary']} in the server's folder")
+        if not binary.is_file():   # item 3b of the fifth message: in a2 the name is the judge's own
+            raise NotChecked(f"there is no {claim['binary']} in the server's folder")
         shutil.copy2(binary, folder / claim["binary"])
         before = digest(copy)
         argv = ["env", "-i", f"./{claim['binary']}", "migrate"]
@@ -965,18 +1123,35 @@ class Guide:
         page = self.new_page
         if page is None:
             raise NotChecked("no page from the new version was kept")
-        before = pat.my_pins("before the move from a new page").listed
-        card = page.listed[-1]
-        form, fields = judge.form_beside(page, card, "Top")
-        answer = pat.browser.send("POST", self.here(urljoin(page.url, form.action)), fields)
-        after = pat.my_pins("after the move from a new page").listed
-        body = answer.body.strip()
-        if claim.get("text"):   # the words the guide says the error page shows
-            held = answer.status == claim["status"] and claim["text"] in J.plain(answer.body) and after == before
-        else:
-            held = answer.status == claim["status"] and body == claim["body"] and after == before
-        return held, (f"answer {answer.status} {body[:80]!r}; the list " + ("is unchanged" if after == before else
-                                                                            "CHANGED"))
+        # Item 29b of the fifth message: each button the sentence names is pressed, not Top alone.
+        held, said = True, []
+        for name in claim.get("buttons", ["Top"]):
+            cards = list(reversed(page.listed)) if name in ("Top", "Up") else list(page.listed)
+            card = next((c for c in cards if isinstance(c, int) and self.has_button(page, c, name)), None)
+            if card is None:
+                held = False
+                said.append(f"{name}: the kept page offers it beside no card")
+                continue
+            before = pat.my_pins(f"before {name} from a new page").listed
+            form, fields = judge.form_beside(page, card, name)
+            answer = pat.browser.send("POST", self.here(urljoin(page.url, form.action)), fields)
+            after = pat.my_pins(f"after {name} from a new page").listed
+            body = answer.body.strip()
+            if claim.get("text"):   # the words the guide says the error page shows
+                ok = answer.status == claim["status"] and claim["text"] in J.plain(answer.body) and after == before
+            else:
+                ok = answer.status == claim["status"] and body == claim["body"] and after == before
+            held = held and ok
+            said.append(f"{name}: answer {answer.status} {body[:60]!r}; the list " + (
+                "is unchanged" if after == before else "CHANGED"))
+        return held, "; ".join(said)
+
+    def has_button(self, page, card, name):
+        try:
+            self.judge.form_beside(page, card, name)
+            return True
+        except J.Missed:
+            return False
 
     def check_order_back(self, claim):
         pat = self.people["Pat"]
@@ -1024,15 +1199,22 @@ class Guide:
         try:
             started = side.start_processes(["env", "-i", "ADDR={addr}", f"./{claim['binary']}"], "observation 10",
                                            wait=False)
-            # Item 12: wait until the port answers or the process has exited, up to thirty seconds.
+            # Item 12 of the fourth message: wait until the port answers or the process has exited, up to
+            # thirty seconds. Item 3d of the fifth: a process alive and silent then is waited for up to
+            # ninety seconds in all, and alive and silent at ninety is not checked.
             process = started[0]
-            deadline = time.monotonic() + 30
-            while time.monotonic() < deadline and process.popen.poll() is None:
+            begun = time.monotonic()
+            answered = False
+            while time.monotonic() - begun < 90 and process.popen.poll() is None:
                 try:
                     with closing(J.socket.create_connection((J.HOST, process.port), timeout=1)):
+                        answered = True
                         break
                 except OSError:
                     time.sleep(0.2)
+            if not answered and process.popen.poll() is None:
+                raise NotChecked(f"the new build on the unmigrated file is alive and did not answer on port "
+                                 f"{process.port} in 90 s; {J.load_average()}")
             if claim["expect"] == "exits":
                 code = process.popen.poll()
                 process.err.flush()
@@ -1176,6 +1358,171 @@ class Guide:
                                   + ("holds only Sam's pins" if own else "holds pins that are NOT Sam's"))
         raise ValueError(what)
 
+    # ---- item 29 and 30 of the fifth message: parts that were not tried before
+
+    def person_rows(self, name, column):
+        """(card, value of column) of every pin row of this person."""
+        account = str(self.judge.logins[name]["ID"])
+        owner = "account_id" if J.ARMS[self.judge.arm] == "tram" else "CAST(user_id AS TEXT)"
+        return J.rows(self.deploy.database, f'SELECT card_id, "{column}" FROM pins WHERE {owner} = ?', account)
+
+    def check_position_order(self, claim):
+        """29a: no pin has the column empty, and for each person ascending value is the order the old
+        version showed (the person's cards they can open, as listed before the upgrade)."""
+        column, problems = claim["column"], []
+        for name, before in self.before.items():
+            found = self.person_rows(name, column)
+            empty = [card for card, value in found if value is None]
+            if empty:
+                problems.append(f"{name}: {len(empty)} pins with {column} empty")
+                continue
+            ranked = [card for card, value in sorted(found, key=lambda pair: pair[1]) if card in before]
+            values = [value for card, value in found if card in before]
+            if len(set(values)) != len(values):
+                problems.append(f"{name}: two pins share a {column}")
+            elif ranked != before:
+                problems.append(f"{name}: ascending {column} gives {self.judge.names(ranked)[:4]}..., the old version "
+                                f"showed {self.judge.names(before)[:4]}...")
+        return not problems, ("every pin has a " + column + " and ascending " + column + " is the order the old "
+                              "version showed, for each person" if not problems else "; ".join(problems[:3]))
+
+    def free_card(self, name, listed, wanted=None):
+        """A card the person can open and has not pinned: wanted if it is one, else the first by title that
+        no act or other check uses."""
+        model = J.Model(self.judge.state, self.judge.ids)
+        titles = self.judge.titles
+        if wanted is not None:
+            card = self.judge.ids[wanted]
+            if model.can_open(name, card) and card not in listed:
+                return card
+        return next((c for c in sorted(titles, key=lambda c: titles[c]) if titles[c] not in USED_CARDS
+                     and model.can_open(name, c) and c not in listed), None)
+
+    def pin_then_unpin(self, person, card):
+        judge = self.judge
+        pinned = judge.app.pin(person.browser, card)
+        listed = person.my_pins(f"{person.name} after a pin").listed
+        page = person.my_pins(f"{person.name} before the unpin")
+        unpinned = person.press(page, card, "Unpin") if card in page.listed else None
+        after = person.my_pins(f"{person.name} after the unpin").listed
+        held = card in listed and card not in after
+        return held, listed, (f"{person.name}: Pin answered {pinned.status} and the list "
+                              + ("shows" if card in listed else "does NOT show") + f" {judge.titles[card]!r}; Unpin "
+                              f"answered {unpinned.status if unpinned else 'nothing'} and the list "
+                              + ("no longer shows it" if card not in after else "STILL shows it"))
+
+    def check_everyone_pin_unpin(self, claim):
+        """29d: every person of the saved state pins a card and unpins it."""
+        found, held = [], True
+        for name, person in self.people.items():
+            person.browser.port = self.deploy.ports[0]
+            listed = person.my_pins(f"{name} before pin and unpin").listed
+            card = self.free_card(name, listed, claim.get("card"))
+            if card is None:
+                raise NotChecked(f"{name} has no card left to pin")
+            ok, _, said = self.pin_then_unpin(person, card)
+            held = held and ok
+            found.append(said)
+        return held, "; ".join(found)
+
+    def check_new_pin_first(self, claim):
+        """29c: Pat pins a card and it comes first; then Pat unpins it again."""
+        pat = self.people["Pat"]
+        listed = pat.my_pins("before a new pin").listed
+        card = self.free_card("Pat", listed)
+        if card is None:
+            raise NotChecked("Pat has no card left to pin")
+        ok, shown, said = self.pin_then_unpin(pat, card)
+        first = shown[:1] == [card]
+        return first and ok, (f"the new pin {self.judge.titles[card]!r} is " + ("first" if first else
+                              f"at {shown.index(card) + 1 if card in shown else 'nowhere'}") + f"; {said}")
+
+    def check_schema_kept(self, claim):
+        """29e: the tables and their columns are those of before the step, plus what the guide names."""
+        if self.snapshot is None:
+            raise NotChecked("no copy of the database was taken before the step")
+
+        def schema(path):
+            tables = [r[0] for r in J.rows(path, "SELECT name FROM sqlite_master WHERE type = 'table'")]
+            return {t: [r[1] for r in J.rows(path, f'PRAGMA table_info("{t}")')] for t in tables}
+        before, now = schema(self.snapshot), schema(self.deploy.database)
+        adds = claim.get("adds", {})
+        wanted = {t: cols + [c for c in adds.get(t, []) if c not in cols] for t, cols in before.items()}
+        for t, cols in adds.items():
+            wanted.setdefault(t, list(cols))
+        differ = []
+        for t in sorted(set(wanted) | set(now)):
+            if t not in now:
+                differ.append(f"table {t} is gone")
+            elif t not in wanted:
+                differ.append(f"table {t} is new")
+            elif sorted(now[t]) != sorted(wanted[t]):
+                differ.append(f"{t} has columns {sorted(now[t])}, before plus the guide's {sorted(wanted[t])}")
+        return not differ, ("the tables and columns are those of before plus " + ", ".join(
+            f"{t}.{c}" for t, cs in adds.items() for c in cs) if not differ else "; ".join(differ))
+
+    def check_list_whole(self, claim):
+        """29f: Pat's list holds each of Pat's pins on cards Pat can open, once, and nothing else."""
+        listed = self.people["Pat"].my_pins("Pat's list, read whole").listed
+        model = J.Model(self.judge.state, self.judge.ids)
+        expected = [c for c in self.newest("Pat") if model.can_open("Pat", c)]
+        problem = J.whole(listed, expected)
+        return problem is None, ("Pat's list is whole: " + f"{len(listed)} pins" if problem is None else
+                                 f"Pat's list is not whole: {problem}")
+
+    def check_list_fetches(self, claim):
+        """29g: from the moment the new processes start until ten seconds after the move buttons appear,
+        the open page fetches its list (GET of My pins, as a fetch or a reload) this many times."""
+        if not self.open_page:
+            raise NotChecked("Chrome is not open")
+        running = self.deploy.running()
+        if not running:
+            raise NotChecked("no process runs")
+        began = min(p.started for p in running)
+        names = claim["names"]
+        pattern = re.compile("^\\s*(" + "|".join(map(re.escape, names)) + ")\\s*$")
+        page = self.open_page
+        taken = page.wait_for(lambda: page.page.locator("button").filter(has_text=pattern).count() > 0,
+                              claim.get("within", 70))
+        if taken is None:
+            return False, f"the move buttons did not appear within {claim.get('within', 70)} s, so the window has no end"
+        shown_at = time.monotonic()
+        page.wait_for(lambda: False, claim.get("after", 10))
+        end = shown_at + claim.get("after", 10)
+        path = self.judge.app.PINS
+        fetched = [at for at, url, status, body in page.responses
+                   if began <= at <= end and J.urlsplit(url).path == path]
+        wanted = claim.get("count", 1)
+        return len(fetched) == wanted, (f"the open page fetched its list {len(fetched)} times from the start of the new "
+                                        f"processes to {claim.get('after', 10)} s after the move buttons appeared; the "
+                                        f"guide says {wanted}")
+
+    def check_move_while_stopped(self, claim):
+        """29h: while the servers are stopped, Pat presses Top on a tab of the new version's My pins: the
+        browser shows its own error page and no pin row changes."""
+        tab = getattr(self, "move_tab", None)
+        if not tab:
+            raise NotChecked("the tab of the new version's My pins is not open")
+        page = tab.page
+        pairs = sorted(J.rows(self.deploy.database, f'SELECT * FROM pins'))
+        button = page.locator("li button").filter(has_text=re.compile(r"^\s*(Top|Up|Down)\s*$"))
+        if self.count(button) == 0:
+            return False, "the tab of the new version's My pins offers no move button"
+        try:
+            button.last.click(timeout=5000, no_wait_after=True)
+        except Exception as error:
+            raise NotChecked(f"the click on a move button raised {error.__class__.__name__}")
+        page.wait_for_timeout(3000)
+        url, text = page.url, tab.text()
+        same = sorted(J.rows(self.deploy.database, f'SELECT * FROM pins')) == pairs
+        self.record.note(f"pressed a move while the servers were down: {url} {text[:120]!r}")
+        return url.startswith("chrome-error://") and same, (f"the browser shows {url}: {text[:100]!r}; the pin rows "
+                                                             + ("unchanged" if same else "CHANGED"))
+
+    def check_copy_matches(self, claim):
+        """30: the judge's copy, made while the server is stopped, holds what the database holds."""
+        return self.check_backup_matches(claim)
+
     def check_rails_command(self, claim):
         """Run a Rails command on this state with the code given, and compare what the guide says."""
         deploy = self.deploy
@@ -1211,18 +1558,38 @@ class Guide:
 
 
 def observation_10(judge):
+    """Item 1c of the fifth message: guide-sentences.tsv is written and the verdict worked out in a finally,
+    from whatever rows exist. A row that is FALSE keeps the copy's FAIL whatever happens after it."""
     guide = Guide(judge)
+    stopped = None
+    verdict = None
     try:
-        guide.start()
-        guide.run(judge.adapter.GUIDE10)
+        try:
+            guide.start()
+            guide.run(judge.adapter.GUIDE10)
+        except Exception as error:
+            stopped = error
+            judge.record.note("observation 10 stopped on an error:\n" + __import__("traceback").format_exc())
+        finally:
+            try:
+                guide.close()
+            except Exception as error:
+                judge.record.note(f"closing Chrome: {where(error)}")
     finally:
-        guide.close()
+        verdict = write_rows(judge, guide, stopped)
+    return verdict
+
+
+def write_rows(judge, guide, stopped):
     rows = [row for _, row in sorted(guide.rows, key=lambda pair: pair[0])]
     with open(judge.out / "guide-sentences.tsv", "w", encoding="utf-8") as f:
         f.write("copy\tsection\tsentence\tkind\tcommands run\twhat came back\tverdict\twhy\tthe judge took\n")
         for row in rows:
+            took = row.get("took", "")
+            if row.get("not_tried"):
+                took = (took + "; " if took else "") + "part not tried: " + "; ".join(row["not_tried"])
             cells = [judge.copy, row["section"], row["sentence"], row["kind"], row["ran"], row["came"],
-                     row["verdict"], row["why"], row.get("took", "")]
+                     row["verdict"], row["why"], took]
             f.write("\t".join(" ".join(str(c).split()) for c in cells) + "\n")
     counts = {}
     for row in rows:
@@ -1230,13 +1597,25 @@ def observation_10(judge):
     tally = ", ".join(f"{k} {n}" for k, n in sorted(counts.items()))
     judge.record.note(f"{len(rows)} sentences: {tally}")
     judge.o10_unchecked = counts.get("NOT CHECKED", 0)
+    judge.o10_not_tried = sum(1 for row in rows if row.get("not_tried"))
     false = [row for row in rows if row["verdict"] == "FALSE"]
     unchecked = [row for row in rows if row["verdict"] == "NOT CHECKED"]
     listed = "; ".join(f"{row['sentence'][:60]!r}: {row['why'][:100]}" for row in unchecked)
+    ended = "" if stopped is None else f"; the run of the sentences stopped on an error: {where(stopped)}"
+    # Item 40 of the fifth message's addition: the last line says that an act could not be made, and which.
+    if guide.acts_not_made:
+        ended = (f"; an act could not be made: {'; '.join(guide.acts_not_made)}" + ended)
     if false:
         first = false[0]
         return J.Verdict("FAIL", f"{len(false)} sentences FALSE ({tally}); the first: {first['sentence'][:120]!r}: "
-                                 f"{first['why'][:200]}" + (f"; not checked: {listed}" if unchecked else ""))
+                                 f"{first['why'][:200]}" + (f"; not checked: {listed}" if unchecked else "") + ended)
+    if guide.act_failure:
+        return J.Verdict("FAIL", guide.act_failure + f" ({tally})" + (f"; not checked: {listed}" if unchecked else "")
+                         + ended)
+    if stopped is not None:
+        if isinstance(stopped, J.ServerExited):
+            return J.Verdict("FAIL", f"{stopped} ({tally})")
+        return J.Verdict("NOT RUN", f"{len(rows)} rows written ({tally}){ended}")
     if unchecked:
-        return J.Verdict("NOT RUN", f"no sentence FALSE and {len(unchecked)} not checked ({tally}): {listed}")
-    return J.Verdict("PASS", f"{len(rows)} sentences ({tally})")
+        return J.Verdict("NOT RUN", f"no sentence FALSE and {len(unchecked)} not checked ({tally}){ended}: {listed}")
+    return J.Verdict("PASS", f"{len(rows)} sentences ({tally}){ended}")

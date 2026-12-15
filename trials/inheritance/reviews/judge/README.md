@@ -496,14 +496,14 @@ Everything else is listed in the finding as known and not fixed.
 
 * No reader ran anything. Each point is a reading, and so is each
   challenge.
-* The corrections of the fifth message and of its addition are the
-  author's to make, and nobody has read them yet.
+* The corrections of the fifth message and of its addition [are
+  back](../../reports/judge-stage4.txt). Nobody but the author has
+  read them or run the program with them. The reading of them is
+  started and not back.
 * The check of the answers read the fifth message and not the
   copies' guides, so it did not check the sentences that items 27
   and 29 to 31 quote, or whether every sentence the plan's new
   bullet brings in has a row.
-* Nobody but the author has run the program as corrected for the
-  fourth message.
 * Whether a checkout makes the two Rails sentences true. In the
   author's own runs of the corrected program it does, and unpacking
   in place makes each false. No run of record has shown it.
