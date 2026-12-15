@@ -3844,3 +3844,57 @@ else in the program the same two faults could sit.
 
 **Would reopen it.** That reader showing a copy could still get a
 verdict it does not deserve by one of the four lines.
+
+## 2026-12-15 · The program is fixed at one commit, and the runs of record start
+
+One reader who had seen none of it held the four lines of the
+seventh message's corrections against that message. [The page](trials/inheritance/reviews/judge/README.md#the-two-corrections-of-the-seventh-message)
+answers its two points. The tool counted 24 tool calls and 158
+seconds.
+
+**What came back.** Both items are done and the change is four
+lines and nothing else. The reader was also asked where else the
+same two faults could sit. It found no other place in observation
+10's file where a fault of the machine can become a false sentence.
+In observation 5 it tried every pair the choice allows over all
+orderings of three to five cards. In a2 the model moves a card in
+every one. In a1 it can still move nothing in some pairs where the
+two processes start from different first cards, and never where
+they start from equal lists. It graded that low, and a second point
+low: an error a copy could cause itself, such as a database file
+that cannot be opened, now ends "not checked" as the sixth message
+worded it.
+
+**The decision.** Neither is corrected. The entry before the last
+said what would be: a point by which a copy could still get a
+verdict it does not deserve by one of the lines. The Lead reads
+"could" as "could, without the Lead seeing it in the record". The
+program notes every pair that starts from lists that differ, and a
+row that was not checked prints its error. So both are caught by
+reading, and a fourth rule joins the three of the entry on the last
+reading.
+
+4. An observation 5 that passes while its record notes a pair
+   starting from lists that differ between the two processes is
+   read pair by pair. The Lead rules here before the verdict is
+   written down.
+
+**The program of record.** It is the one at commit `554ed6c`: 7,569
+lines of Python in thirteen files. The author's last three runs
+print sixteen characters of its hash, the Lead computed the same
+from this branch, and [the run script](trials/inheritance/kit/run-of-record.sh)
+refuses a program that differs from the commit's. Seven messages
+went to its author. After its first two stages they carried 119
+numbered corrections: 30 in the third, 43 in the fourth, and 46
+numbered on through the fifth, its addition, the sixth and the
+seventh. Four readings of the program and two checks of
+corrections, by agents who did not write it, came before any
+verdict.
+
+**What starts now.** The three controls, on a machine where no
+agent is at work. Each must fail observation 1 by naming lists that
+differ from the set order. Then the six first attempts, one at a
+time, then the two mixed runs. The disk has 15 GB free.
+
+**Would reopen it.** A control that does not fail for its reason. A
+run of record that prints a hash other than the commit's.

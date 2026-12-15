@@ -295,12 +295,18 @@ author both as items 45 and 46, a line or two each. **Both are
 back**, with [the author's report](trials/inheritance/reports/judge-stage6.txt)
 and [the small files of its three runs](trials/inheritance/reports/judge-stage6-runs).
 The change is four lines and the Lead has read them. **One reader
-is holding them against the seventh message**, with [this script](trials/inheritance/reviews/judge/stage6-workflow.txt).
-If no return is saved beside it as `stage6-read.txt`, it did not
-come back: run the script again with `commit` set to the commit
-that holds the program and `before` set to `cd364e4`. [The log](LOG.md)
-says when this stops. Nothing else of the program is read again.
-Check the disk before the runs: each
+has held them against the seventh message** and found both done.
+Its two low points are [answered](trials/inheritance/reviews/judge/README.md#the-two-corrections-of-the-seventh-message)
+and not corrected. **The program of record is the one at commit
+`554ed6c`**, and nothing of it is read again. [The log](LOG.md) has
+four rules for how the Lead reads a run. **The runs of record are
+started: the three controls first.** Their output is in
+`/home/user/inherit-record`, outside the repository, until the Lead
+saves each run's small files under `trials/inheritance/record`. If
+that folder is not on this branch, no run of record has been saved:
+make them again with [the script](trials/inheritance/kit/runs-of-record.sh)
+from commit `554ed6c`, `controls` first, on a machine where no
+agent is at work. Check the disk before the runs: each
 run keeps its scratch files under `/home/user/inherit-judge/work/runs`
 and the author's runs once filled it. Then come the
 control and the Lead's own judged runs of the first attempts on a

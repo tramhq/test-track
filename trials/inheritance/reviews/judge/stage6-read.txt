@@ -1,0 +1,84 @@
+Clone: /home/user/inherit-judgecheck6/read/repo, at commit 554ed6c. My scratch scripts are in /home/user/inherit-judgecheck6/read/try (t45.py, t46.py). I did not start a server, run judge.py, push anything or open any of the excluded paths.
+
+The diff for trials/inheritance/judge from cd364e4 to 554ed6c is 4 added lines: 2 in arm_a.py at 99-100 and 2 in guide10.py at 881-882. `python3 -c py_compile` of both files printed "ok".
+
+## Item 45 (guide10.py 880-884, `check_rows_kept`)
+
+**a. Done as asked.** The new lines are:
+```
+880  except sqlite3.Error as error:
+881      if not NO_SUCH.search(str(error)):   # item 45 of the seventh message
+882          raise
+883      changed.append(f"{table}: {error}")
+```
+`NO_SUCH` is defined at line 92 as `\bno such (table|column)\b`. An error that is re-raised goes to the claim handler at 562-570, which re-raises anything that is not NO_SUCH (item 43). From there it reaches the entry handler at 575-581, which sets `unchecked` and `self.broken`. `judged` (613-626) then gives NOT CHECKED when `failures` is empty.
+
+**b. Nothing that worked before is broken.** The only behaviour that changed is that a sqlite3.Error whose text is not "no such table/column" now goes to NOT CHECKED instead of FALSE.
+
+**c. Run without a server.** t45.py takes `check_rows_kept` out of guide10.py with ast and runs it with a stub `J.rows`, where the read of `now` raises. It is wrapped in copies of the handlers at 549-570 and 575-581. Output:
+```
+'database is locked' -> NOT CHECKED | failures: [] | broken: the judge stopped on an error: OperationalError: database is locked
+'no such table: pins' -> FALSE | failures: ["rows changed in ['pins: no such table: pins']"] | broken: None
+'disk I/O error' -> NOT CHECKED | ...broken set
+'database disk image is malformed' -> NOT CHECKED | ...broken set
+'no such column: card_id' -> FALSE | ...broken: None
+```
+- **"database is locked":** the row is NOT CHECKED and the state is marked broken, so later rows on that state are not checked.
+- **"no such table":** the row is FALSE and the state is not broken.
+
+**Other places in guide10.py that catch sqlite3.Error or anything wider around a database read:**
+- **562-570 (claim handler):** the only one that can make FALSE from a database error, and only for NO_SUCH text. Any other error is re-raised.
+- **575-581 (entry handler):** gives NOT CHECKED and a broken state. It never gives FALSE. The one exception: if an earlier claim in the same row already failed, the row is FALSE from that real failure.
+- **597-599 ("then" steps):** an exception becomes `problem`, which gives LEFT_OPEN_BROKE and `unchecked`, so NOT CHECKED, never FALSE.
+- **386-395 (acts, which can read through J.rows):** an exception marks the state broken. `act_failure` is set only for ServerExited (371-375), so a database error cannot become a FAIL here.
+- **1582-1585 (observation 10 as a whole):** catches errors raised outside the entry handler, for example from the database copy in `side_copy` at 200-202, which runs before the try at 527. `write_rows` (1627-1632) gives NOT RUN unless a row is FALSE or the error is ServerExited.
+- **177, 225, 234, 253, 744, 1036, 1050, 1090, 1525, 1588:** these wrap Chrome, process starts, HTTP requests, clicks or closing. They are not around a database read. The `J.rows` reads at 1029/1040 and 1519/1529 are outside those try blocks and propagate to 562.
+- **273, 638, 1159, 1219:** these catch only OSError, HTTPException or J.Missed.
+
+So no machine error can still end as FALSE in guide10.py, unless its text contains "no such table" or "no such column".
+
+## Item 46 (arm_a.py 99-100, `pair_choices`)
+
+**a. Done as asked.** The new lines are:
+```
+99   if not listed0 or not listed1 or listed0[0] not in listed1 or listed1[0] not in listed0:
+100      return [], []
+```
+The caller at 171-182 turns empty choices into a pair that is not made and counts as not crossed. Those pairs push the run toward VOID (arm_a.py about 256-257), never toward PASS.
+
+**b. Nothing that worked before is broken.** The empty-list guard is new and only prevents an IndexError.
+
+**c. Run without a server.** t46.py takes `pair_choices` out of arm_a.py and gives Top to every card after the first, as a1's form does (`{{ if i > 0 }}` in /home/user/inherit-count/copies/a1/app/views/pages/pin_order_form.html). Output:
+
+| listed0 | listed1 | choices for x | choices for y |
+|---|---|---|---|
+| [1,2,3,4] | [5,1,2,3,4] | none | none |
+| [1,2,3,4] | [2,1,3,4] | 3, 4 | 3, 4 |
+| [1,2,3,4] | [1,2,3,4] | 2, 3, 4 | 2, 3, 4 |
+| [] | [] | none | none |
+| [1,2,3,4] | [3,1,2,4] | 2, 4 | 2, 4 |
+
+y is also never the same card as x (arm_a.py 174).
+
+I then tried every pair the choice allows over all orderings of 3 to 5 cards (194,640 pairs). For each pair I checked whether a step of `one_way` or `other_way` (arm_a.py 210-211) leaves the order as it was. a1's x form carries `before=listed0[0]` and its y form `before=listed1[0]`; a2's carries `to=top`.
+
+- **adapter_a2.py** (`apply`, lines 31-43): no pair leaves the order unchanged for x or for y. The printed line was `a2 ... pairs with an unchanged step 0`.
+- **adapter_a1.py** (`apply`, lines 31-39): 39,600 pairs still have a step that leaves the order as it was. All of them are for y's request, and in 25,200 the two lists hold the same cards. Example: listed0=[1,2,3,4], listed1=[3,1,2,4], x=4, y=2.
+  - Process 0's request first: x gives [4,1,2,3], and y "before 3" leaves it unchanged because 2 is already directly before 3.
+  - Process 1's request first: y on [1,2,3,4] is also unchanged.
+  - So a copy that loses y's request gives [4,1,2,3], and that matches both sequences.
+  - Such a pair needs the two processes to have different first cards, each on the other's list. With equal lists, or with the same first card, I found 0 such pairs among all orderings of 5 cards.
+
+## Lines the diff changed that neither item asked for
+
+None. The diff is the 4 lines above. In line 99, the `not listed0 or not listed1` part is a guard against empty lists that the item does not state, but it is part of the same condition.
+
+## Can either change give a copy a verdict it does not deserve?
+
+- **Item 45, observation 10, any copy in arms A, B or C (every adapter has a `rows_kept` row):** suppose a guide's own step leaves the live database file missing ("unable to open database file") or not a database ("file is not a database", "malformed"). That row is now NOT CHECKED and the state is broken. If no other row is FALSE, observation 10 is NOT RUN when it deserves FAIL. This follows the brief's wording, and the item 43 handler at 566 treats these errors the same way. I did not check whether any adapter's steps before a `rows_kept` row can leave the file like that.
+- **Item 46, observation 5, a1:** a copy whose two processes list Pat's pins with different first cards, and which loses y's request on a pair like the example above, gets PASS (or VOID) for that pair instead of FAIL. Every other pair still catches a lost request. a2 is not affected.
+
+## Defects
+
+1. **LOW** – arm_a.py 99-102, with adapter_a1.py 31-39. When listed0[0] ≠ listed1[0], a1's y request (`before=listed1[0]`) can be a no-op in the model. Evidence: t46.py found 39,600 such pairs, for example listed0=[1,2,3,4], listed1=[3,1,2,4], x=4, y=2. It only happens when the two processes list differently, which arm_a.py 162-166 notes and does not fail. Smallest fix: return `[], []` unless `listed0[0] == listed1[0]`, or drop any y that is directly before listed1[0] in listed0 and in the list after x's move.
+2. **LOW** – guide10.py 881 (and 566). The NO_SUCH filter also sends errors the copy itself may cause ("file is not a database", "unable to open database file", "malformed") to NOT CHECKED. This is as the brief worded it. Smallest fix, if the brief's author wants it: decide whether those texts count as "the database as it now stands", and add them to NO_SUCH if so.

@@ -653,10 +653,33 @@ neither of the two.
 | Z2 | Item 43 does not reach the check that the saved rows are kept, which has a handler of its own. A locked file or a disk error while it reads still makes the claim false, and all six adapters use the check | Stands, high. One detail is wrong: two of its reads are outside that handler and do reach the narrowed one | Item 45 |
 | Z3 | An empty database file answers "no such table", so a copy the judge made empty would be read as a false sentence | Does not stand. The judge makes its copies with SQLite's own backup, which leaves no empty file, and the one plain copy is of the guide's own backup | No change |
 
-The two corrections are a line or two each, and the reader gave
-both. The Lead reads them when they come back, and one reader who
-has seen none of this holds the two changes against the seventh
-message. The runs of record wait for that and for nothing else.
+### The two corrections of the seventh message
+
+[The author's report on the seventh message](../../reports/judge-stage6.txt) · [The reading](stage6-read.txt) · [The script](stage6-workflow.txt)
+
+One AI coding agent of the second kind, on 15 December 2026, at
+commit `554ed6c`, with `git diff` from commit `cd364e4`. It made
+its own clone, started no server, and called functions it copied
+out of the program. The tool counted 24 tool calls and 158 seconds.
+No challenger read its return. The Lead had read the same four
+lines.
+
+It found items 45 and 46 done and the change to be four lines and
+nothing else. It followed a database error from the check to the
+line that decides the row. It then listed every other place in
+observation 10's file that catches such an error and found none
+where a fault of the machine can still become a false sentence. It
+tried every pair the choice of observation 5 allows over all
+orderings of three to five cards. It graded two points, both low.
+
+| Point | The reader | The Lead's answer |
+| --- | --- | --- |
+| Z4 | In a1 the second request can still move nothing in the model when the two lists have different first cards, each on the other's list: 39,600 of the 194,640 pairs tried. With equal lists, or the same first card, none. In a2 none | Known, not corrected. It needs two processes that disagree when a pair starts, which a right copy never does, and every other pair still catches a lost request. The program notes each pair that starts from lists that differ. The Lead reads those notes, and rules in the log before the verdict on an observation 5 that passes with such a note. |
+| Z5 | The narrowed handlers also send to "not checked" some errors a copy could cause itself: a file that is no database, or one that cannot be opened. If a guide's own step left the file so, observation 10 would end "not run" where it deserves a fail | Known, not corrected. It is as the sixth message worded it. A "not run" is made again, a second one at the same place is the Lead's to rule on, and the row prints the error. Observations 8, 12 and 13 fail on such a file by themselves. |
+
+Neither point is one by which a copy could get a verdict it does
+not deserve without the Lead seeing it in the record. So the
+program at commit `554ed6c` is the one the runs of record use.
 
 ## What nobody has checked
 
@@ -668,8 +691,10 @@ message. The runs of record wait for that and for nothing else.
 * The three corrections of the sixth message [are back](../../reports/judge-stage5.txt)
   and [have been checked](#the-check-of-the-three-corrections).
 * The two corrections of the seventh message [are back](../../reports/judge-stage6.txt),
-  four lines in all. The Lead has read them. One reader is started
-  on them with [this script](stage6-workflow.txt) and is not back.
+  four lines in all, and [one reader has checked them](#the-two-corrections-of-the-seventh-message).
+  No challenger read that reader's return.
+* Nobody but the author has run the program as it now stands. The
+  Lead's runs of record are the first.
 * What the fourth reading's readers said needs a run to tell: when
   the browser's tool reports each answer, whether a stopped Puma
   leaves a write-ahead file behind, what Tram and Rails do on
