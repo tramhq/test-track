@@ -1,0 +1,79 @@
+## Defects
+
+**Set-up.** My clone is at /home/user/inherit-judgecheck4/refute-ways-and-rows/repo, checked out at 745358b. The guide10 diff is in /home/user/inherit-judgecheck4/refute-ways-and-rows/work/g10.diff. I started nothing and did not run judge.py. I did not open any forbidden folder.
+
+**1. HIGH: c2 can never pass observation 10. STANDS, and HIGH is the right grade.**
+- **The code.** guide10.py 87 sets `USED_CARDS = {"Sharpen the shears", "Restock the kiosk", "Mow the north field", "Seed wildflowers"}`. `free_card` (1389-1399) is called with no `wanted` from `check_new_pin_first` (1428-1433) and leaves those four titles out.
+- **What I computed** from seed/state.json, with the `since` removal of Pat from Quarry and the move of Tar the hull seams applied: the only cards Pat can open and has not pinned are exactly those four. So `free_card` returns None, NotChecked is raised, and the row is NOT CHECKED (551-556).
+- **Nothing earlier in the run frees a card for Pat.**
+  - `run_order` (309-325) places the row after the first "7. Start the server again", which is in the upgrade, before `act_old_changes`. That act is the only thing that unpins one of Pat's own pins (744-756).
+  - `check_old_page_works` and `check_press_again` put Pat's pins back as they were.
+  - Any card that stays pinned is in USED_CARDS anyway.
+- **"Seed wildflowers"** appears only in USED_CARDS and arm_a.py 34. No line of guide10 or the adapters uses it.
+- **The effect.** c2, observation 10: the row "So an unarranged list is newest first … and a new pin comes first" (adapter_c2 149-152) is always NOT CHECKED. When nothing is FALSE, write_rows 1618-1620 gives NOT RUN where PASS is deserved. If this sentence is the only false one, the verdict is NOT RUN where FAIL is deserved.
+- Neither brief 5 nor the addition says which card to pin, so nothing in the messages makes the code right.
+
+**2. MEDIUM: an error while copying the state stops all of observation 10. STANDS.**
+- **The code.**
+  - In `entry()`, `self.side_copy(...)` is called at guide10.py 518, before the `try` at 526.
+  - In `other_way` (432) the call sits in a `try` that has only a `finally` (443-449).
+  - Inside `side_copy`, the rmtree, copytree, sqlite backup and copy2 calls (192-209) and `program_on` (221, /proc) have no handler. Only the start (222-226) and the warm-up are guarded.
+- **What follows.** The exception leaves `run()`. `observation_10` (1563-1565) records it as `stopped`. The rows not yet run, and the pending rows (344-355), are never added. If no row is FALSE by then, write_rows 1618 gives NOT RUN.
+- **Against the messages.** Item 1b asks that any exception inside an entry make that row NOT CHECKED, and break only the state the entry was on.
+- **Grade.** It needs a judge or machine fault while copying, such as a full disk or a locked database. Under such a fault, any copy that has an own-state row or an other-way row before a FALSE row gets NOT RUN in observation 10 where FAIL is deserved. By the definition you gave, that is HIGH, but only under such a fault. MEDIUM is a fair reading.
+
+**3. MEDIUM: machine and judge-file errors become FALSE. STANDS.**
+- **The code.** At 561-564, every `sqlite3.Error` from a claim gives FALSE.
+- **Judge-made files and connections that can raise it inside claims:**
+  - `check_schema_kept` reads the judge's snapshot (1449-1450).
+  - `check_migrate_refuses` backs up into the judge's refuse- copy, with a 20 s timeout (1104-1106).
+  - `check_restore` reads the judge's backup-read copy (1275).
+  - `J.rows` opens read-only with a 10 s timeout (judge.py 1390), so "database is locked" and disk errors also reach 561.
+- **Against the messages.** Item 1a limits FALSE to "a claim's own query of the copy's database". The plan, as quoted in brief 5's heading A, says a fault of the judge is never FALSE or FAIL.
+- **Grade.** Under a machine fault, any copy can get FAIL in observation 10 where NOT RUN is deserved. By your definition that is HIGH, conditional on the fault.
+
+**4. LOW: the ServerExited verdict drops the act's name. DOES NOT STAND.**
+- **The code is as stated.** At 1615-1616, the ServerExited verdict leaves out `ended`, and with it `acts_not_made`.
+- **The consequence cannot happen.**
+  - An act is added to `acts_not_made` only after it has marked `self.broken[id(self.deploy)]` (375-392).
+  - Acts always run on the main state.
+  - Once the main state is broken, nothing else talks to the server: entries return NOT CHECKED at 511-513, other ways return early at 428-431, `then` steps are skipped at 589, and later acts are skipped at 363-366. So no ServerExited can leave `run()` after an act failed.
+  - The other path that raises ServerExited out of the run is `Guide.start` (155-177), which runs before any act.
+- **A ServerExited inside an act** goes to `act_failure`, and line 1612-1613 includes `ended`.
+
+**5. LOW: some parts not tried are not named. STANDS, LOW.**
+- **b1, Top, Up and Down.** adapter_b1 233-235 has `move_on_old` with no `buttons`, so only Top is pressed (guide10 1125). The sentence names Top, Up and Down, and the row has no `not_tried`.
+- **a1, unpin.** In adapter_a1 194-202, `press_while_stopped` (1018-1036) presses the first Pin or Unpin button on the Sharpen the shears tab, which is a Pin. The sentence says "A pin, unpin or move", and unpin is not named as not tried.
+- **b1's item-31 row.** adapter_b1 146-149 checks only zero, `lists_same` and `newest_first`.
+- **Effect.** Only the "took" column and the count of rows with a part not tried are affected, never a verdict. Brief 5 item 29 ("name the rest") applies.
+
+**6. LOW: item 30's copy can break the main state. DOES NOT STAND.**
+- **The code is as stated.** In adapter_c1 164 and adapter_c2 180, the step has `left_open=True`. A failing step goes to guide10 531-537 and breaks the main state.
+- **That is what the messages order.** Brief 4 item 10: a left_open step that fails "Note it, stop the entry, and give the row NOT CHECKED. Every later row that runs on the state that step left is NOT CHECKED too." Brief 5 item 30 asks for this row to be left open.
+- **The command can only fail on a machine fault.** The `cp` of pins.sqlite3 in {dbdir} is the same file `_B` already reads (judge.py 789: db/pins.sqlite3). c2's `sh -c … if … fi` exits 0 when the -wal and -shm files are absent. NOT RUN is acceptable for such a fault.
+
+**7. LOW: a gone page in list_fetches breaks the state. STANDS, LOW.**
+- **The code.** At guide10.py 1481-1482, the lambda calls `page.page.locator(...).count()` directly. `Open.wait_for` (chrome.py 210-221) calls `test()` with no handler, so a Playwright error on a closed page or a lost browser reaches the general `except` (571-578). The state is broken, where item 3c asks for NOT CHECKED without breaking it.
+- **Effect.** a1, observation 10, after a browser loss: later rows that read only over HTTP are NOT CHECKED instead of checked. A later FALSE row would then give NOT RUN instead of FAIL. This only happens on a browser fault.
+- The same direct `.count()` is in `check_open_page_buttons` (1010-1011), but that code is older than the diff.
+
+## Three "done" items checked
+- **29b: done.**
+  - adapter_c1 237-238 and adapter_c2 290-292 pass `buttons: _TOPS`; c1's `_TOPS` is Top/Up/Down and c2's adds Bottom (adapter_c1 122, adapter_c2 120).
+  - `check_move_on_old` (1120-1149) presses each one in turn.
+  - `has_button` goes through `form_beside`, `press_in` and `find_button` (judge.py 310-317, 361-367), which skips disabled buttons. So an enabled button is always the one chosen.
+- **36: done.**
+  - The Ctrl+C entry's `other_way_of` matches only "Follow **Put it in** again…" (adapter_b1 240-255). It runs before the main entry (guide10 340-342), on a copy made from the state before the row.
+  - The stop step maps "INT" to SIGINT (judge.py 1130-1134).
+  - `stop_forced` and `stop_left` are recorded at the stop (guide10 680-685), and `check_stopped` with `of_stop` reads them (770-781).
+  - b1 has no `stopped:reupgrade` entries that could run in between. The group of later sentences ends at the next act or phase (412-419), and the printed line names the way (422).
+- **3a: done.**
+  - `check_press_while_stopped` (1018-1036) and `check_press_again` (1074-1085) count the buttons through `self.count`. Zero buttons gives FALSE; a click that raises gives NotChecked.
+  - `check_move_while_stopped` (1500-1520) does the same.
+
+## In the lines the fifth message changed, not named in the report
+- I found no further path in the changed lines of guide10.py, chrome.py or the adapters by which a copy gets a verdict it does not deserve, beyond Defects 1, 2, 3 and 7 above.
+- **a1's move while stopped.** I checked the form against the copy's page. a1's move buttons are plain form POSTs (copies/a1/app/views/pages/pin_order_form.html 2-11). The page's submit listener only stops its own polling (watch_pins.html 191-200). So the `chrome-error://` test in `check_move_while_stopped` (1519) fits a1.
+
+## For memory
+Nothing new about the user. I read no memory notes.

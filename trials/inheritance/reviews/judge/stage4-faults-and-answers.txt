@@ -1,0 +1,167 @@
+Report: items 8–20, 32–35 and 37 of the fifth message (judge.py, quiet7.py)
+
+Clone: /home/user/inherit-judgecheck4/faults-and-answers/repo at 745358b. Line numbers are the file as it stands at 745358b.
+
+Commands run:
+- `python3 -m py_compile judge.py quiet7.py` printed "compiled".
+- [the scratch folder of the session that started the reader]/t1.py. It copies `entry_key`, `whole`, `no_answer_case`, `DROPPED` and `REQUEST_LIMIT` out of judge.py with `ast` and calls them with made-up processes. It printed:
+  - `whole dup mixed: a card listed twice: [3, "(an item with no card: 'x')"]`
+  - `whole missing/extra mixed: missing [1, 5], not expected ["(card 9 titled 'y', not 'z')"]`
+  - reset → dropped; RemoteDisconnected → dropped; IncompleteRead → dropped
+  - refused, alive → machine; refused, exited by itself → exited
+  - refused, stopped by step → stopped; refused, stopped by judge → machine; refused, no process → machine
+  - timeout, alive → hung; timeout, exited → exited; timeout, step-stopped → stopped
+  - EMFILE → machine; EADDRNOTAVAIL → machine; OSError(104) → dropped
+  - step-stopped and then a live process refused → machine; step-stopped and then a newer one exited by itself → exited
+- `python3 -c` in a scratch folder: `issubclass(http.client.InvalidURL, HTTPException)` is True. `HTTPConnection.request('GET','/a b')` raises "InvalidURL URL can't contain control characters".
+- Unix socket path for quiet7's TMPDIR with --out: 104 bytes (numbered run: 90). The limit is 107.
+- /home/user/inherit-count/copies: no symlinks, no unreadable files, no .git.
+
+## Items
+
+**8 (Held).** Done.
+- The connect is guarded at judge.py 1236-1248, and its socket limit is now REQUEST_LIMIT, 60 (1237).
+- finish (1285-1310) sorts an answer that never comes into cases through `no_answer_case`/`raise_for_case`. Dropped comes back as status 0 and is an error page (589/641). A process that has exited raises ServerExited. A process that is alive and silent raises NotRun. release() at 1273-1277 is guarded.
+- A difference from Browser.send: when the connect fails as "dropped" or "stopped", the program raises `Missed("could not be sent")` (1248). The status-0 Answer is not added to `record.answers` or to requests.jsonl.gz. In observation 5, Missed is FAIL (guarded 1809), so the verdict is the same as an error page would give.
+- What broke: in arm_a.py 195 the answers are finished in a list. If the first `finish` raises, the second held answer is never written to the record.
+
+**9.** Done.
+- `no_answer_case` 417-445 and `DROPPED` 414 (9a).
+- `stopped_by` "step"/"judge" is set at 993. Steps pass `by_step=True` at 1134, and guide10's stop goes through run_step (guide10 682) (9b).
+- A timeout asks who stopped the process the same way (440-445) (9c).
+- `stopped_by_judge` has no remaining reader.
+
+**10.** Done.
+- put_old_in sets setting_up at 830 with no reset. It is cleared at 1081 (run_step), guide10 642 and arm_a 419.
+- In observation 8, a process that exited before the upgrade now raises NotRun at 466-467, and guarded gives NOT RUN.
+- Side deploys are built with J.Deploy directly and do not set it.
+
+**11.** Done at 1039-1047: NotRun with the load average and what the command printed, written to commands.jsonl.
+
+**12/37.** Done at 950-977.
+- A timeout loops up to 60 s and then raises NotRun. If the process has exited by then, it returns False.
+- Any other OSError: sleep 0.2 s, ask again whether the process has exited (False if it has), otherwise NotRun with the load average and 20+20 lines (`not_answering` 979-982).
+- What broke: nothing. Callers are 853, 1558, 2096, 2145 and arm_a 131. Each NotRun reaches guarded or the chain as NOT RUN.
+
+**13.** Done at 1005-1008.
+
+**14.** Done.
+- 20 lines of stdout and 20 of stderr kept apart: 448-454 and 982.
+- "no body" for status 0: 1707-1709.
+- set_result before printing the answers: 1934, 1993, 2015.
+- report_answers_safely (1717-1728) is used at 1818, 1935, 1978, 1994 and 2016.
+
+**15.** Done in quiet7.py:
+- HINTS decide nothing: 25-32.
+- No closing line on the app handed over gives NOT RUN: 147-150.
+- No closing line on the copy alone: a second run, labelled copy-2: 153-156.
+- The second run ends with the line: it is judged and the first is noted (168-170, 174).
+- It ends without the line twice: NOT RUN with the last 20 lines of both outputs and the hint (157-167).
+- quiet-copy.txt, quiet-copy-2.txt and quiet-handed.txt are kept. The TMPDIR folder is removed at 70. Server output goes to measure's own output (trials/pins/replay.py 78-95), so no other output file is lost.
+
+**16.** Done in quiet7 61-66 and 89-115.
+
+**17.** Done at 1448-1462; the test output is above.
+
+**18.** Done.
+- `o12_people` is set at 1911.
+- The read is made on its own at 1962-1981. If it fails, 12 and 13 are NOT RUN with the reason and the deploy is closed.
+
+**19.** Done in part, at 1913, 1918-1926, 2036 and 2064. Missing: the flag is set at 2064, before `other.sign_in()` at 2067 (run 1). A Missed from that sign-in, or from the re-sign-in inside my_pins (710-712), in a control with no failures yet gives FAIL "str(error)". Item 19 names signing in as a reason a control is not made for.
+
+**20.** Done at 2051-2057. Only dropped or stopped reach status 0. Every other case raises.
+
+**32.** Done at 1625-1643, OutTaken at 2350-2351 and 1490. Not covered: the copy_hash (2469), inputs_hash, Judge() and Presence() calls in main run before `judge.publish` is set. They are after the numbered folder is made (2448) and outside any try.
+
+**33.** Done.
+- The numbered folder is made by mkdir inside the loop: 2443-2452.
+- `run_key` is set at 1467 and used for the scratch folder at 1495 and for quiet7's folder at quiet7 40.
+
+**34.** Done.
+- Run, program, inputs, the copy and the load come first: 2479-2483 and 2501-2502.
+- copy_hash at 2519-2526 hashes, in the order of the relative names, each file's name, a NUL byte, its bytes and a NUL byte. The first 16 characters are printed.
+- The docstring is at 25-27.
+
+**35.** Done: GIT no longer appears in guide10.py (`grep '\bGIT\b'` gives no line).
+
+## Beyond the items
+
+**1. The lines that tell the cases apart.**
+- Dropped: 414 and 428-429. Wrong case: an `http.client.InvalidURL` or `CannotSendRequest` raised by the program's own request is a subclass of HTTPException, so it reads as "dropped" and an error page. Example: a redirect Location that holds a space.
+- Refused, by who stopped the listening: 433-445 and 993.
+- Process exited: 445 and 468-469. Wrong case: a server killed by the machine, for example the OOM killer (returncode -9, never sent by the judge), reads as the copy's own exit.
+- Alive and silent: 439 and 460-462. No wrong case found against the plan.
+- Refused from a live process: 439 ("machine"). Wrong case: a copy's server that has closed its listener and is still exiting. Browser.send and Held do not ask again, as serving() does. Tram's RunWithDevLink (serve.go in tram@…7ecde694adb9, lines 73-90) closes the listener and then allows up to 5 s for shutdown.
+- A guide's command that does not end: 1039-1047. Wrong case: a command that has ended but left a background child holding its stdout pipe. No adapter has such a step.
+- An error of the machine itself: 434-435 and 972-976. No wrong case found.
+
+**2. FAIL and NOT RUN from the changed lines.**
+
+FAIL:
+- ServerExited (469) reaches FAIL at 1810-1811, 1927, 1986 and 2008. A machine kill can lead there.
+- Dropped as an error page via 589/641: a program's own HTTPException can lead there.
+- Held's Missed at 1248 gives FAIL at 1809.
+- The control's FAIL at 1924, and 1926 (see item 19).
+- 2057.
+- serving() returning False after a machine kill gives FAIL at 1858, 2099, 2147 and 1943.
+
+NOT RUN:
+- 460-467, 970-976 and 1046: a wrong copy that is alive and silent, a deadlocked migration, or a copy that refuses while it exits slowly ends NOT RUN. Except for the slow exit, this is what the plan says. The Lead then rules.
+- 1642: a copy tree that cannot be copied.
+- 1977: 12 and 13 when obs 1 already failed by Missed and the read fails too.
+- quiet7 149 and 165: per the plan.
+- 1922, 2043, 2056 and 2060: controls.
+
+**3. Observation 7.** Each case of the paragraph matches the lines above (item 15). Against the paragraph, no path was found by which a wrong copy ends PASS or NOT RUN where the paragraph calls for FAIL or a second run, or a right copy ends FAIL.
+
+**4. Observations 12/13 and the controls, when the read cannot and can be made.**
+- 12 and 13, read cannot be made: the note "the order observation 1 left could not be read, and 12 and 13 start from it: <error>", then "observation 12: NOT RUN: …" and the same for 13.
+- 12 and 13, read can be made: the note "observation 1 left no whole order; 12 and 13 run with Pat's list as it is", and 12 and 13 then run.
+- Control, Missed before the read with no failures: "1: NOT RUN: the control's fault was not reached: <missed>".
+- Control, with failures already found: "1: FAIL: <first failure>; then the control stopped: <missed>".
+- Control, sign-out check with no answer: "1: NOT RUN: the control's fault was not reached: after signing out, My pins got no answer (dropped|stopped)".
+- Control, exited: "1: FAIL: the copy's server on port … has exited". Hung or machine: NOT RUN with the load.
+- Copy: "1: FAIL: run N: after signing out, My pins got no answer (dropped)".
+
+**5. Summary and folders.**
+- A run ends with no summary when main fails before 2509 (Presence, Judge(), the program hash, inputs_hash, copy_hash). The numbered folder is then left empty.
+- It also ends with no final summary on a signal after prepare: SystemExit passes through run's finally, and publish(final) is never called.
+- During prepare, a signal now becomes NOT RUN rows (1630 catches BaseException), and the run then ends normally.
+- Writing into another run's folder: with --out, an existing empty folder is accepted (1489). That includes a numbered run's folder in the moment between its mkdir and its first write. Two runs given the same --out share the same run_key, and prepare removes the scratch folder at 1496-1497.
+
+**6. Changed lines no item asked for.**
+- guarded 1824-1831 now turns mixed and upgrade-time into NOT RUN when another run was seen during them. Item 26 asked only for the load lines.
+- The "load" row moved up to sit with run, program, inputs and the copy.
+- `button_disabled`/`ancestors` (335-355) are used only by recorded.py (item 28). press_in/find_button still ignore a disabled fieldset.
+
+**7. The author's choices.**
+- Control FAIL with the failures already found (1923-1924): the plan allows it. The failures are the fault's own mismatches. No undeserved verdict.
+- A held request refused after a step's stop is "could not be sent" (1240-1248): the plan allows it, since the read fails. It cannot be reached in observation 5, where the judge restarts the processes (arm_a 127-130).
+- The 0.2 s wait (972-976): the plan is silent on the length. A copy that closes its listener and takes longer than 0.2 s to exit gets NOT RUN in place of FAIL ("not serving") at 1, 8, 12 or 13.
+- The scratch folder named from a hash of the --out path (1467): the plan is silent. No verdict is at stake. The shared-path race is in point 5.
+- A recorded run that is not alone is not run (1794-1798, and 1824-1831 new): no verdict is at stake, because recorded runs are never judged.
+
+Not checked: nothing was run, and stop_group was not executed. arm_a.py and guide10.py were read only where they call the changed lines.
+
+## Defects
+
+1. MEDIUM. judge.py 2064-2067 and 1918-1926. A control can FAIL observation 1 for a reason it was not made for.
+   - Evidence: `o1_reached_read = True` is set before `other.sign_in()` (2067), and my_pins can sign in again (710-712). A Missed there with `o1_failures` empty gives `Verdict("FAIL", str(error))`. A ServerExited in a control also gives FAIL (1927).
+   - Effect: the control's gate (it must fail obs 1) passes although the order was never compared. The control should be NOT RUN.
+   - Fix: in a control, give FAIL only when `o1_failures` is not empty; every Missed or ServerExited without failures is NOT RUN "the control's fault was not reached". Or set the flag after the first read returns.
+2. LOW. judge.py 2465-2469, against item 32. copy_hash, inputs_hash and Judge() run before publish and outside any try, after the numbered folder is made. A copy file that cannot be read stops the run with no summary.
+   - Fix: compute them inside a try, and give NOT RUN rows on failure.
+3. LOW. judge.py 433-439 (Browser.send and Held) against 972-976. A refusal from a process that is exiting is not asked again, so the copy's own exit becomes NotRun. serving() asks again once, after 0.2 s, while Tram allows itself 5 s to shut down.
+   - Fix: in all three places, poll `popen.poll()` for a few seconds before calling a refusal "machine".
+4. LOW. judge.py 414 and 428. `http.client.HTTPException` includes the program's own `InvalidURL` and `CannotSendRequest`, which read as "dropped", an error page and FAIL.
+   - Fix: count `InvalidURL`, `CannotSendRequest` and `ImproperConnectionState` as "machine".
+5. LOW. judge.py 1240-1248. A Held connect failure writes the answer to no-answer.jsonl only, not to requests.jsonl.gz or `record.answers`. In arm_a.py 195, a raise from the first `finish` leaves the second answer unwritten.
+   - Fix: record the answer before raising, and finish both held requests before raising.
+6. LOW. judge.py 1489 and 1495-1497. An empty existing --out folder is accepted, and two runs with the same --out share a scratch folder that prepare removes.
+   - Fix: make the --out folder with `mkdir()` without exist_ok, or take a lock on it.
+7. LOW. judge.py 1824-1831. Recorded runs mixed and upgrade-time become NOT RUN when another run was seen. No item asked for this.
+   - Fix: keep RECORDED and add "not alone" to the reason.
+
+Nothing wrong found on items 9, 10, 11, 13, 14, 15, 16, 17, 18, 20, 33, 34 and 35, or on observation 7's cases.
+
+Nothing new for memory.

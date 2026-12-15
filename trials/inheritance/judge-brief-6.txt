@@ -1,0 +1,38 @@
+The sixth message to the author of the judging program
+
+Three people who have not seen how the program was written read the lines you changed for the fifth message and its addition, against the 41 items and the plan, without running anything. A second reader then tried to show each point wrong. They found all 41 items done, two of them in part, and graded 21 points. This is the last reading. The Lead has ruled that only a point by which a copy could get a verdict it does not deserve is corrected now. There are three, numbered on from the addition's 41. Every other point is listed with the trial as known and is not to be corrected.
+
+Line numbers below are the program's as you returned it.
+
+Do each numbered item. If an item is wrong about the program, do not do it: say why, with the file and lines. Change nothing else. If you see something else wrong while you work, say so in your report and leave it as it is.
+
+Rules as before: facts and observations only in your report, no account of how you reasoned. Work only in /home/user/inherit-judge. Ports 5900 to 5999. Leave no process running. Nothing you print is a result of record.
+
+
+42. guide10.py 1428-1438 with 87 and 1389-1399, and adapter_c2.py 151-152. The check of item 29c can never be made. `check_new_pin_first` asks `free_card` for a card for Pat without naming one, and `free_card` then leaves out the four titles in USED_CARDS. In the saved state those four are the only cards Pat can open and has not pinned. So c2's row "So an unarranged list is newest first, exactly as before positions existed, and a new pin comes first." is NOT CHECKED after both ways in every run, and c2's observation 10 can end as NOT RUN where it deserves PASS or FAIL.
+    Pass the claim's card to `free_card`, as `check_everyone_pin_unpin` does at 1420, and name "Seed wildflowers" in c2's row. No line of observation 10 uses that card, and the check unpins it again. If the named card is not free at that moment the row stays NOT CHECKED and says so.
+
+43. guide10.py 561-564. Item 1a named a claim's own query of the copy's database about something the database does not hold. As built, every `sqlite3.Error` raised in any claim is FALSE. A file that is locked, a disk that is full, or an error on a file the judge itself made (the snapshot of `check_schema_kept`, the copy of `check_migrate_refuses`, the copy of the backup read at 1275) is then charged to the guide, and the copy fails observation 10 for a fault that is not its own.
+    Give FALSE only when the error's own text says there is no such table or no such column. Handle every other `sqlite3.Error` as item 1b handles any other exception: the row is NOT CHECKED with the error's type, message and line, and the state is marked broken.
+
+44. arm_a.py 158-172. Since item 21, y is chosen from process 1's page. When the two processes list Pat's pins differently, y can be the first card of process 0's list, or a card that process 0's list does not hold. The adapters' `apply` then leaves the order as it was (adapter_a1.py 36, adapter_a2.py 34), so a copy that loses y's request still matches one of the two sequences. Before item 21 this could not happen.
+    Choose x and y only among cards that are on both pages' lists, are first on neither, and have an enabled Top on the page each is pressed on. With no two such cards the pair is not made and counts with the pairs that did not cross, as now.
+
+
+Checks and runs
+
+a. Without a server: for item 43, a claim that raises "database is locked" and one that raises "no such column", and what each row and the state are afterwards. For item 44, two lists that differ in their first card and two lists where one holds a card the other lacks, and which cards can be chosen.
+b. Run c2 whole. Give the last line of every observation, and for the row of item 42 what it printed after each way.
+c. Run a1 and a2 with `--only 5`. Give the last line.
+d. Run one other copy of your choice whole, to show nothing else moved. Give the last line of every observation.
+
+
+Your report, under these headings
+
+1. Files changed, with lines.
+2. What each run printed, as b to d ask.
+3. The checks of a, and what each printed.
+4. Choices you made where this message was silent.
+5. What could not be built, run or checked.
+6. Anything else you saw that is wrong and left as it is.
+7. The sixth message: for each of 42, 43 and 44, done with file and lines, or not done and why.

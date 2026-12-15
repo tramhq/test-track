@@ -1,0 +1,61 @@
+Clone: /home/user/inherit-judgecheck4/refute-arm-a-and-recorded/repo at 745358b. Paths below are under trials/inheritance/judge/ and line numbers are for 745358b. I ran nothing except reading files, grep, and a copied-out run of the paragraph extraction on copies/a1 and a2 PINS.md.
+
+## The seven defects
+
+**1. STANDS. MEDIUM is about right; it is not HIGH.** arm_a.py 161-165.
+- The code matches the report. `tops[1]` comes from `page1.listed[1:]`, and `y_from` only leaves out x, so y can be `page0.listed[0]`.
+- The old code, `chooser.sample(before[1:], 2)` (seen in the diff), could not pick that card.
+- adapter_a2.py 31-39: `apply` with `to == "top"` on the card that is already first returns the same order. So if y's request is lost, the result equals other_way, as the report says.
+- For a1 this does not hold the same way. adapter_a1.py 31-40 moves y to just before page1's first card, so it is not a no-op. The report only claimed "a copy like a2", which is correct.
+- The same gap is wider than reported. y can also be a card that is missing from process 0's list altogether. Both adapters' `apply` then return the order unchanged (a1 line 36, a2 line 34), so a lost y matches both sequences. In most such cases `J.whole(after, …)` (line 202) still fails the pair.
+- Why not HIGH: it only happens when the processes list differently, and only in pairs where y lands on that card. Other pairs would still catch a copy that loses updates.
+
+**2. STANDS, LOW.** arm_a.py 422-425 with judge.py 1056-1068.
+- `run_steps` numbers from 0, so `hook("before", 0, final)` runs again and calls `open_page.press(unpin, "Unpin")` (chrome.py 202-209) on a card already gone from the list.
+- The click then times out. The exception reaches `guarded`, which calls `stopped` and gives NOT RUN (judge.py 1814-1815, 1778-1784).
+- a1 and a2 never reach this: their last non-pass step is a start (adapter_a1.py 97, adapter_a2.py 103).
+
+**3. STANDS, LOW.** arm_a.py 379-392.
+- The page is split by its address. On `/cards/{pin}` the code counts any `<button>` reading "Unpin", not one for that card, and not an `<input>` or a link. On any other page it uses `listed()`.
+- Item 39 (judge-brief-5-addition.txt line 18) prescribes this split, so the split itself is not a defect. Missing a non-`<button>` offer to unpin is a defect.
+- a1 and a2 cannot reach it: with both servers down nothing can serve a page that offers Unpin.
+
+**4. STANDS IN PART, LOW.** arm_a.py 432-439.
+- The return at line 483 cannot leave the probe thread running. It comes at about 90 s after the start, and the thread stops at 60 s from `last` (line 434).
+- The thread can outlive the observation after the FAIL at 485, the FAIL at 494, or an exception.
+- It stops at the first answer from any port, including the next observation's servers, so at most one extra GET / per port. Its writes go to observation 9's record.
+
+**5. STANDS, LOW.** arm_a.py 326. `record.note(f"timed checks the hold kept back: {open_page.held()}")` prints "None". Item 25 says to print it as unknown.
+
+**6. STANDS, LOW.** arm_a.py 420. `start_processes(final["argv"], final["quote"], wait=False)` passes no cwd, while judge.py 1137 passes the step's cwd. Neither a1's nor a2's start step has a cwd (adapter_a1.py 97, adapter_a2.py 103).
+
+**7. STANDS, LOW.** judge.py 310-317.
+- `find_button` checks only the button's own `disabled`. `button_disabled` (335-349) is used only at recorded.py 278.
+- Item 28 asked only for recorded.py 265-270, so this is not a miss against the message.
+- `grep -rn fieldset` over copies/ and handed/ printed nothing.
+
+## Three "done" items checked myself
+
+**Item 22/38 (arm_a.py 403-500): done as stated.**
+- Lines 405-411 run steps before the last command. Lines 415-421 start without waiting, with `last_command_at` set just before.
+- The page is read twice a second until 12 s (441-450). The probes run on their own thread with a 0.3 s limit (432-438).
+- `wait_ready` then runs for the rest of 90 s from each start (472-483). NOT RUN comes with `end_said`, and the readings are written to open-page-readings.jsonl.
+- If a process has exited, `wait_ready` returns False, and line 485 gives FAIL.
+- One gap: when process 0 has exited and process 1 is alive and silent, the loop raises NOT RUN for process 1 before line 485 can give FAIL. Item 38 arguably wants exactly that NOT RUN.
+
+**Item 23 (451-470, 503-510): done as stated.**
+- When the reading at the end holds no list, the page is read for 2 s more and the loop stops at the first whole list.
+- `shown_end` is the reading at the end, or else the last list in the extra 2 s. FAIL follows if there is none or it is not whole.
+- A list at the end that is not whole fails without the extra 2 s.
+- The reading at the end, whether the 2 s were used, and the page's first line are printed (470).
+
+**Item 27 (42-44, 715-730): done as stated.**
+- It reads `judge.source / "PINS.md"`. `OSError` and `ValueError` return "paragraph not found".
+- On copies/a1 the markers extract the whole paragraph, PINS.md lines 94-101, "Board runs as two server processes…" to "…without them seeing it fail." (580 characters). Each marker appears once, after its heading. a2 also extracts whole (612 characters).
+
+## Not named in the report
+
+- arm_a.py 161-165, adapter_a1.py 36, adapter_a2.py 34: since item 21, y is drawn from process 1's list. A y that is absent from process 0's list is modelled as a no-op, so a lost Top on y matches a sequence. The old code took y from `before[1:]`, so this could not arise. It is reachable only when the two processes list different cards. `J.whole` on the fresh read through process 0 (line 202) catches most of these cases, but not a card that process 1 shows and the model does not.
+- Nothing else found in the changed lines of arm_a.py or recorded.py by which a copy could get a verdict it does not deserve.
+
+Nothing in this report comes from memory; the memory index was empty.
