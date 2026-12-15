@@ -302,6 +302,80 @@ second agent found.
   history check that the hosted job runs only when asked, and
   anything on the hosted checks.
 
+## Stage 2, the statement log on the new pin
+
+The rule is one sentence of [the order](#the-order): either Tram
+now shows a running app's statements without a changed copy of
+Tram, or the log is written again and the time that takes is
+recorded.
+
+### What it took, 15 December 2026
+
+Tram does not show them, by [the one reader](#what-stage-0-found-15-december-2026)
+of stage 0, so the log was written again. One agent of the second
+kind did it, with the reader's proposal in hand.
+[Its return](reports/stage2-log.txt) is saved as it came, and what
+its programs printed is in [a folder beside this page](statement-log).
+Everything below is that agent's until a second has checked it.
+
+* **The time.** 8 minutes 41 seconds on the clock, from its first
+  command to the last comparison holding. At least six of those
+  are two browser runs of three quiet minutes each. The reader's
+  time before it is not counted in that, and nobody measured it.
+* **What changed.** Two files, 72 lines added and 13 removed.
+  [`counted.go`](../quiet/counted.go) keeps `counted` for a Tram
+  whose `db.Open` passes a driver's name, and gains
+  `countedConnector` for a Tram that builds a connector. Both
+  write the same lines to one log a process. It is 198 lines now.
+  [`measure.py`](../quiet/measure.py) looks for either of the two
+  lines in the app's own Tram, wants exactly one of them exactly
+  once, and otherwise stops and names both.
+* **Why both shapes.** The hosted job for the quiet list also
+  measures the app as it was before the quiet trial, which is
+  pinned to an older Tram with the older line, and expects it to
+  fail. So the old shape cannot be dropped while that control is
+  kept.
+* **The reader's proposal did not fit as written.** It replaced
+  the old shape where both were needed, and its connector answered
+  `Driver()` with the driver underneath where the old log answered
+  with the counting one. The agent kept the old answer.
+* **Seen on the new pin:** `measure --only quiet` on Board counted
+  1 list read in a quiet minute in each of three runs, with a
+  budget of 2, and exited 0. [What it printed](statement-log/quiet-new-pin.log).
+* **Seen on the old shape:** the hosted job's own step on the app
+  archived at `3d5b09c` counted 19 list reads in each of three
+  runs, closed with `Outside the budgets: observation 1` and
+  exited 1, which is what the job requires. [What it printed](statement-log/quiet-old-app.log).
+* **The same six requests before the move and after it**, a
+  sign-in, three pages and one pin saved, with no browser:
+  [28 lines at the old pin](statement-log/old-pin.tsv) and
+  [28 at the new](statement-log/new-pin.tsv), the same in kind and
+  text once the time is taken off each line.
+  [The comparison](statement-log/comparison.txt) and
+  [the program that made the requests](statement-log/scenario.py)
+  are kept.
+* **Found on the way, and it changes thing 6.** No request that
+  Board's server answers runs a generated `Create`. Only the demo
+  seeder and four tests call one. So Tram's new way of reading a
+  row back after an insert can show in a test or a seeder and not
+  in a served Board. Read by that agent with a search, not run.
+* **Changed by the Lead:** one comment of the patch, which named
+  the wrong revision as the one where the line changed.
+* **Not run by anyone:** the invitation trial's judging program
+  with the new `counted.go`, at either pin, and so stage 0's
+  program, which builds through it. The log on a request that
+  goes through Tram's new insert. PostgreSQL. `counted.go` built
+  against `03ac15df10cc`.
+
+**What this says for [the operator question](../../questions/operator.md#the-pin-move-three-counters).**
+The Lead's counter is still a separate build: a file of 198 lines
+copied into a scratch copy of Tram, and a program that changes one
+line of Tram's and must be looked at again whenever that line
+moves. It moved once in the 229 commits between the two pins, which
+is under two days of Tram's work. Putting that right took one agent
+under nine minutes with a proposal already written, and the
+proposal did not fit in two places.
+
 ## Stage 3, the eight things
 
 Each is seen on the branch, on Board at the new pin, and written
@@ -385,6 +459,10 @@ move. The second is making the statement log work on both shapes of
 `db.Open`, the third runs the quiet trial's table on the new pin,
 and the fourth checks all three from a fresh clone. Nothing of the
 last three is on this branch until this section says so.
+
+**Stage 2's change is on this branch** in the commit after this
+section was written, and [what it took](#what-it-took-15-december-2026)
+is above. One agent's work, not yet checked by the fourth.
 
 **Things 2 to 8 and stage 4 are not started.** How each is settled
 is written [above](#how-each-is-settled), and the script that

@@ -136,5 +136,7 @@ five of five had succeeded. The block in [the working rules](../../AGENTS.md#how
 was run once on 15 December 2026 and made `df70635`. [Its output](merge.txt)
 is saved as written, but for the two lines the tool adds to the
 commit message, each of which a note in square brackets replaces.
+The hosted checks on `df70635` itself were read at 20:35 UTC the
+same day, and five of five had succeeded.
 This section and that file were added on the branch
 `pin/public-tram`, since the merge could not record itself.

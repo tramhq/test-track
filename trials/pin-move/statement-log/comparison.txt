@@ -1,0 +1,59 @@
+old: 28 lines, new: 28 lines
+old  1  connect	
+old  2  query	SELECT count(*) FROM tram_migrations WHERE version IN ($1, $2)
+old  3  exec	SELECT id, queue, available_at, attempts, sender, recipient, subject, body FROM _tram_mail WHERE false
+old  4  exec	SELECT id, queue, name, available_at, attempts, scheduled FROM _tram_jobs WHERE false
+old  5  exec	SELECT queue, name, expression, next_at FROM _tram_schedules WHERE false
+old  6  exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT N)
+old  7  exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, '?'), $4)
+old  8  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+old  9  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+old 10  query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN N ELSE attempts + N END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < N) RETURNING id, salt, verifier
+old 11  begin	
+old 12  exec	UPDATE _tram_auth_accounts SET attempts=N, retry_at=N WHERE id=$1 AND salt=$2
+old 13  exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+old 14  exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, '?'), $4)
+old 15  commit	
+old 16  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+old 17  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+old 18  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+old 19  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id WHERE p.id IS NOT NULL ORDER BY p.id DESC
+old 20  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+old 21  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+old 22  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+old 23  exec	INSERT INTO pins (account_id, card_id) SELECT $1, c.id FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 WHERE c.id = $2 ON CONFLICT (account_id, card_id) DO NOTHING
+old 24  exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), N) + N FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+old 25  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+old 26  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id WHERE p.id IS NOT NULL ORDER BY p.id DESC
+old 27  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+old 28  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id WHERE p.id IS NOT NULL ORDER BY p.id DESC
+new  1  connect	
+new  2  query	SELECT count(*) FROM tram_migrations WHERE version IN ($1, $2)
+new  3  exec	SELECT id, queue, available_at, attempts, sender, recipient, subject, body FROM _tram_mail WHERE false
+new  4  exec	SELECT id, queue, name, available_at, attempts, scheduled FROM _tram_jobs WHERE false
+new  5  exec	SELECT queue, name, expression, next_at FROM _tram_schedules WHERE false
+new  6  exec	DELETE FROM _tram_auth_sessions WHERE digest IN (SELECT digest FROM _tram_auth_sessions WHERE expires_at <= $1 ORDER BY expires_at LIMIT N)
+new  7  exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, '?'), $4)
+new  8  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+new  9  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+new 10  query	UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THEN N ELSE attempts + N END, retry_at = CASE WHEN retry_at <= $1 THEN $2 ELSE retry_at END WHERE email = $3 AND development = $4 AND (retry_at <= $1 OR attempts < N) RETURNING id, salt, verifier
+new 11  begin	
+new 12  exec	UPDATE _tram_auth_accounts SET attempts=N, retry_at=N WHERE id=$1 AND salt=$2
+new 13  exec	DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2 AND expires_at > $3
+new 14  exec	INSERT INTO _tram_auth_sessions (digest, development, account_id, expires_at) VALUES ($1, $2, NULLIF($3, '?'), $4)
+new 15  commit	
+new 16  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+new 17  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+new 18  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+new 19  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id WHERE p.id IS NOT NULL ORDER BY p.id DESC
+new 20  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+new 21  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id ORDER BY b.name, c.title, c.id
+new 22  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+new 23  exec	INSERT INTO pins (account_id, card_id) SELECT $1, c.id FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 WHERE c.id = $2 ON CONFLICT (account_id, card_id) DO NOTHING
+new 24  exec	INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT COALESCE(MAX(seq), N) + N FROM pin_signals), $2) ON CONFLICT (account_id) DO UPDATE SET seq = excluded.seq, server = excluded.server
+new 25  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+new 26  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id WHERE p.id IS NOT NULL ORDER BY p.id DESC
+new 27  query	SELECT COALESCE(a.id, '?'), COALESCE(a.email, '?') FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a ON a.id = s.account_id AND a.development = s.development WHERE s.digest = $1 AND s.development = $2 AND s.expires_at > $3
+new 28  query	SELECT c.id, c.board_id, c.title, b.name, p.id IS NOT NULL FROM cards c JOIN boards b ON b.id = c.board_id JOIN memberships m ON m.board_id = b.id AND m.account_id = $1 LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id WHERE p.id IS NOT NULL ORDER BY p.id DESC
+--- unified diff (old -> new), normalized ---
+identical
