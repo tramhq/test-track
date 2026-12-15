@@ -394,6 +394,48 @@ database file, and once a second the list of the two processes. It
 is made after the first attempts are judged. No observation above
 reads it and no verdict changes. Observation 11 stays as it is.
 
+**How a guide is read.** Added on 15 December 2026, after the
+judging program's first stage had printed on its author's own runs
+and before any run of record. Observation 8 says "to the letter"
+and observation 10 judges the guide's own words. The plan did not
+say what the judge does when the letter cannot be done. [A reader of the program](reviews/judge/README.md)
+found eight places in five copies where it did something other
+than the words say.
+
+* **A slip in a guide is charged once, at observation 10.** Every
+  other observation that puts a version in or takes it out does
+  what the guide says. Where a command the guide gives cannot be
+  done as written, the judge does the nearest thing an operator
+  holding only the guide would do, the same in every run, and
+  records the step as adapted with the words as written. Where the
+  guide gives a step in prose and leaves a name, a place or an
+  order to the operator, the judge records the step as left open
+  with what it took. The program prints how many of each a copy
+  has.
+* **Observation 10 runs the words.** A command a guide gives is run
+  as the guide gives it, an example included, with only the trial's
+  ports in place of the guide's. If it fails, the sentence is
+  false. Where a guide says what a command prints, the output is
+  compared and a difference makes the sentence false. A step left
+  open has nothing to run as written and fails nothing.
+* **The deployment follows the guide.** Where a later command of a
+  guide depends on a name from the guide's own setup, the judge
+  deploys with that name.
+* **A tool a guide names is on the machine.** Two guides in arm C
+  give a `sqlite3` command. The machine had none while the copies
+  were written. The Lead installed it, version 3.45.1, on 15
+  December 2026.
+
+**Recorded and never judged: a page left open after an unpin, in
+every copy, named `stale`.** Added on the same day and for the same
+reason. Sam opens My pins twice, unpins one of Sam's own cards on
+the first page and then presses each arranging button for that card
+on the second. The program keeps each answer. In five copies the
+requests of observation 2 are what such a page sends. In c1 they
+are not, because its request carries a row's number. This run shows
+what each copy answers a person, so the six verdicts of observation
+2 can be read side by side. Observation 2 stays as it is.
+
 ### Prove the checks can fail, and find which check does
 
 **A control first.** The copies of an arm are numbered 1 and 2 in

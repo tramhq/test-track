@@ -237,9 +237,15 @@ observations 5, 6, 7, 9, 10 and 11, what the plan records without
 judging, and the run that is recorded for Drew's second question. If
 you arrive and the program has no observation 5, the second stage did
 not come back: make the folder again, copy `trials/inheritance/judge`
-into it and give a fresh author both briefs. After the program come
-a check of it by a second agent, the control, and the Lead's own
-judged runs of the first attempts on a quiet machine. On 14 December 2026 Drew
+into it and give a fresh author both briefs. Two agents have read
+the first stage without running it, and [every point is answered](trials/inheritance/reviews/judge/README.md).
+[A third message](trials/inheritance/judge-brief-3.txt) gives the
+author thirty corrections, and the plan now says [how a guide is read](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+when its words cannot be done as written. If the author's report has
+no heading "The third message", the corrections were not made: give
+them to whoever holds the program. After the program come a second
+reading of all of it, the control, and the Lead's own judged runs of
+the first attempts on a quiet machine. On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)

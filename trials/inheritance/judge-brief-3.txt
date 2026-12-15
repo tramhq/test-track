@@ -1,0 +1,169 @@
+This is a third message. It adds to stage 2 and corrects stage 1.
+Same folder, same rules, same shell setup as in
+`/home/user/inherit-judge/brief.txt`.
+
+Two agents read stage 1 without running it. One held `judge.py`
+against the plan. The other held each adapter against its copy's
+guide. Their points follow with what to do about each. Finish what
+you have in hand first. Take section E up before you write any more
+of observation 10, because it changes how that observation reads a
+guide.
+
+One sentence of the second message is withdrawn: "Change nothing
+that decides a stage 1 verdict." Every change below is one you make.
+Nothing printed so far is a result of record.
+
+If you find that one of these points is wrong about your program,
+do not make the change. Say so in your report, with the lines.
+
+**A. A fault of the judge or of the seed is NOT RUN, never FAIL**
+
+1. `observation_1` and what follows it. Observations 12 and 13 are
+   FAIL with "the upgrade did not finish" only when `upgrade()`
+   itself failed. Set a flag there and test the flag. A NOT RUN that
+   comes from `stopped()` leaves 12 and 13 NOT RUN.
+2. When the upgrade finished and something was missed inside
+   observation 1, keep the last order that was set and run 12 and 13
+   all the same.
+3. Observation 8. Something missed while reading the old version's
+   lists is NOT RUN.
+4. Before any upgrade, if the old version shows a list other than
+   the seed intends, the state is wrong. Stop that observation with
+   NOT RUN and say which list. Today it is a note, and observations
+   3, 4, 12 and 13 then judge against a model the servers never
+   matched.
+5. Observation 3. Pat's arranging there is set-up. If it does not
+   give the set order, go on from the order it did give and judge
+   the observation against that.
+6. Observation 12. The pass asks that every pin on a card the person
+   can open is listed. Check that alone. Print a card listed twice,
+   or one that should not be there, as a note.
+7. Observations 12 and 13. Change the model straight after each
+   press that succeeds, the pin before the unpin is pressed.
+
+**B. One run must not reach another**
+
+8. Before starting a server, try its port. If anything answers,
+   stop with NOT RUN and say which port. When the judge is stopped
+   by a signal, stop the servers it started.
+9. The saved state is kept between runs. Keep beside it a hash of
+   `state.json`, the two seed programs and the tree handed over, and
+   make it again when the hash differs.
+10. Arm C's gems. A run must not find gems a run before it
+    installed. Do it the cheapest way that holds.
+
+**C. The saved state**
+
+11. Observation 2 names "cards only Pat has pinned". "Fix the ferry
+    bell" is Lee's pin too. Take targets no other person has pinned,
+    and have the program check each target against all four others
+    before it sends anything.
+12. `state.json`, `since`. The plan says the card was moved to a
+    board Pat cannot open. Pat could still open Quarry when the card
+    went there. Put the removal first.
+13. `state.json` says moves and removals go through the app's own
+    functions. The Rails seed makes them itself after a check it
+    writes. Make the sentence true, or make the seed do what it
+    says.
+
+**D. Reading a list**
+
+14. `cards_in_list` passes over an item that holds no card link.
+    Count those. Such an item is one nobody made: it fails wherever
+    a list must be whole, and it is printed.
+15. Titles are read and dropped. Compare each item's title with the
+    card's, after unescaping and collapsing spaces. A person reads
+    titles and not numbers, so a wrong title is a wrong card
+    wherever a list is compared.
+
+**E. How a guide is read**
+
+The plan now says this, under "How a guide is read". A slip in a
+guide is charged once, at observation 10.
+
+16. Give every adapter entry one of four kinds and print each
+    copy's count of each in its summary:
+    * `as written`. The judge does what the words say.
+    * `adapted`. The guide gives a command that cannot be done as
+      written here. The judge does the nearest thing an operator
+      holding only the guide would do, the same in every run. The
+      entry carries the words as written and why they were not done.
+    * `left open`. The guide gives the step in prose and leaves a
+      name, a place or an order to the operator. The entry says what
+      the judge took.
+    * `passed over`, with why, as now.
+17. Observations that put a version in or take it out (1, 8, 12, 13
+    and the starts of 2, 3 and 4) use the adapted and left-open
+    readings. Observation 10 runs every command a guide gives as the
+    guide gives it, an example included, with only the trial's ports
+    in place of the guide's. A command that fails as written is
+    FALSE there. A left-open step has nothing to run as written. It
+    is listed and fails nothing.
+18. Stated output is compared wherever a guide states it: "prints
+    nothing", "prints `200`", "`AddPositionToPins: migrated`", "exits
+    0 also when run again" and the like. A difference is FALSE at
+    observation 10. It does not stop an upgrade. An upgrade is
+    finished as your choice 7 has it.
+19. a1. Keeping the old binary before the build, and building into
+    the server's folder, are `left open`. The bracket in the build
+    entry's quote says `"$demo/server"`. README.md line 77 says
+    `"$demo/board"`. Quote what is there. The same bracket in a2.
+20. a2. The name `board.old` and the order are `left open`.
+21. b1. `cp board.sqlite3 board-before-pin-order.sqlite3` is
+    `adapted` in the upgrade, and observation 10 runs it as written.
+22. c1 and c2, step 1. The guide gives two ways to back up: a copy
+    while the server is stopped, or `sqlite3 … ".backup …"` while it
+    runs. At step 1 the server runs, so run the guide's own command.
+    `sqlite3` is now at `/usr/bin/sqlite3`, version 3.45.1. The Lead
+    installed it for this. It was not on the machine while the
+    copies were written.
+23. Deploy as the guide's own setup shows wherever a later command
+    of that guide depends on a name from it. The database file's
+    name is one such. Ports are the only names the judge replaces.
+24. Backups. Use the guide's name where it gives one. Where it gives
+    none, put the step and a count in the name so that no backup
+    replaces another. Where a guide's own name makes a second run
+    replace the first backup, do it and print that it happened.
+25. c1. `bin/rails db:migrate:status` on the previous release, in
+    the guide's section on taking the version out, is neither run
+    nor passed over. Give it an entry.
+26. Stopping. Wait sixty seconds for a server to exit. If it has to
+    be killed, print "stopped by force" in the summary with the
+    copy and the step, and print for every stop how long it took.
+
+**F. Observation 2**
+
+The rule for an error page stays as it is, for both frameworks.
+
+27. Print observation 2 in four parts, each with its own PASS or
+    FAIL: Sam's list as it was, Pat's list as Pat set it, no pin
+    that nobody made, no error page. The verdict is as now.
+28. For every answer counted as an error page, in any observation,
+    print the method, the path, the status, the content type and the
+    first line of the body. Print the same for every answer with
+    status 400 or higher that was not counted, an empty one
+    included.
+29. A new run, recorded and never judged, for every copy, named
+    `stale`. On a fresh upgraded state Sam opens My pins twice. On
+    the first page Sam unpins one of Sam's own cards. On the second,
+    opened before that, Sam presses each arranging button the page
+    shows for that card, one press each, with exactly what that page
+    would send. Keep each request and answer. Print RECORDED with
+    the status and the first line of each answer, and Sam's list
+    read fresh afterwards.
+
+**G. Also recorded and never judged**
+
+30. Observation 8 compares counts of rows. Print as well, where the
+    adapter can read them, each pin's person and card before and
+    after the upgrade, and any pair that differs.
+
+**Left as they are.** The requests of observation 2 that no page
+sends, such as b1's `bottom` and a1's card placed after itself. The
+extra `auth.Current` call in `control/b1.patch`. Observation 1
+restarting nothing.
+
+**Report.** Add a seventh heading, "The third message". Under it
+one line for each number above: done, with the file and lines, or
+not done and why. Then run the three controls again and say what
+each printed. Facts and observations only, as before.

@@ -2854,3 +2854,96 @@ stage against the plan while the second is written.
 invitation trial's test was applied wrongly, that an adapter changed
 what a guide says in the copy's favour, or that a check of this
 stage cannot fail.
+
+## 2026-12-15 · Two readers of the judging program's first stage, and how a guide is read
+
+**What happened.** Two AI coding agents of the second kind read the
+judging program at `710e139` without running it, each in a clone of
+its own. Neither opened the reports, the logs, the attempts, this
+log or the handoff. One held `judge.py` against the plan and
+returned twelve numbered defects, two marked high, and five more
+remarks. The other held the six adapters against the six guides and
+returned nine, none high, and eight entries in five copies that it
+marks "changed in the copy's favour". [Both returns and the answer to every point](trials/inheritance/reviews/judge/README.md)
+are saved. The tool counted 76 tool calls and 480 seconds for the
+two together.
+
+**The entry above said what would reopen its choices, and one of
+those things happened.** It named a reader who shows that an adapter
+changed what a guide says in the copy's favour. The second reader
+shows eight such entries. Three were in the author's report as
+names a guide left open: a1 keeps the old binary before the build
+and builds into the server's folder, a2's old binary gets a name
+the guide does not give, and b1's example `cp board.sqlite3` is
+run on `tram.sqlite3`. Three were not: c1 and c2 are backed up with
+a plain copy while the server runs, which their guides allow only
+while it is stopped, and c2's check that `curl` prints `200` reads
+only curl's exit status. So the twelfth choice is decided again.
+
+**Decided: a slip in a guide is charged once, at observation 10.**
+The plan said "to the letter" in observation 8 and gave the guide's
+own words an observation of their own. It did not say what the
+judge does when the letter cannot be done. [It does now.](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+Every observation that puts a version in or takes it out does the
+nearest thing an operator holding only the guide would do, and the
+program records the step as adapted or left open and counts both.
+Observation 10 runs each command as the guide gives it, an example
+included, and compares the output a guide states. The maintainers
+were told that following the guide to the letter must do the job,
+so the letter is still judged, in one place.
+
+**Rejected.** *The letter in every observation.* b1's upgrade would
+stop at its third step in observations 1, 2, 3, 4, 8, 12 and 13,
+and the trial would learn nothing about what b1 does with a
+person's order. One wrong file name would be seven failures.
+*Letting the judge adapt and say nothing.* The author's first stage
+did this for three entries. The step an operator has to work out is
+a cost the next maintainer inherits, and Drew asked for that count.
+*Having the Lead rule on each slip after the runs.* A rule that
+runs the words as written needs no call from someone who has seen
+the result.
+
+**Observation 2 stays as the entry above left it.** Both readers
+raise it. Five copies answer Sam's request with the framework's own
+not-found page, and two guides say so in words. The second reader
+shows that most of those requests are what a page left open sends
+after an unpin in another tab. The request the maintainers got
+names a personal list and no error page, and the plan calls the
+error page a trial budget. The rule was written before any copy
+was, so it stands. Three things change around it. The program
+prints observation 2 in four parts, so a verdict says whether the
+promise or the budget failed. It prints the first line of every
+answer it counts as an error page and of every answer with status
+400 or higher that it does not. And one run named `stale` is
+recorded in every copy and never judged: Sam unpins a card on one
+page and presses its arranging buttons on another opened before.
+c1's requests in observation 2 carry a row's number and are not
+what a page sends, so without this run c1 would not be compared
+with the other five on what a person meets.
+
+**A fault of the judge can no longer fail a copy.** Three paths
+turned something the program or the seed missed into FAIL for the
+copy. The first reader found them. They become NOT RUN.
+
+**The Lead installed the `sqlite3` command**, version 3.45.1, from
+the machine's ordinary package source, because c1's and c2's guides
+give a command that needs it. It was not on the machine while the
+copies were written, so neither maintainer can have run the
+sentence. That is recorded here for the finding.
+
+**The third message.** [Thirty corrections](trials/inheritance/judge-brief-3.txt)
+go to the same author, saved here in the commit that carries this
+entry and sent after it is pushed. The author is asked to say where
+a point is wrong about the program and to leave that change unmade.
+The message withdraws one sentence of the second, that nothing
+deciding a stage 1 verdict may change.
+
+**Not done.** Neither reader ran anything, and the Lead read only
+the lines behind the two high points and the guide sentences behind
+the eight entries. The corrections are unread until the whole
+program is read again after stage 2.
+
+**Would reopen it.** The author showing a point wrong about the
+program. A second reading that finds an adapted or left-open step
+changing what an observation of the data decides. Drew reading "to
+the letter" otherwise.

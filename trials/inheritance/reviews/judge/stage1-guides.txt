@@ -1,0 +1,289 @@
+Check of the six adapters against their copies' guides. Clone: /home/user/inherit-judgecheck/guides/repo at trial/inheritance, commit 710e139. Paths below are relative to that clone (judge = trials/inheritance/judge/) or to /home/user/inherit-judge/copies/<copy>.
+
+Commands run:
+- I wrote and ran /home/user/inherit-judgecheck/guides/scratch/quotes.py. It loads each adapter and looks for every "quote" in the copy's PINS.md and README.md after collapsing whitespace. Every main quote was found except the bracketed README parts of the a1 and a2 build entries. The script printed a NOT FOUND for c2 UPGRADE[0], but that is only because its bracket format differs: I checked that quote by hand and it is word for word (see c2).
+- `grep -rn 'go build -o' copies/*/README.md handed/*/README.md` printed `"$demo/board"` for a1, a2 and handed/a (line 77), and `"$demo/server"` for b1, b2 and handed/b.
+- `which sqlite3` printed nothing and exited 1.
+- From the seed: Pat's targets for observation 2 are Oil the ladder hinges (Orchard), Fix the ferry bell (Harbor) and Mark the footpath (Meadow). Sam's boards are Harbor, Orchard and Quarry. Sam was never on Meadow, and the seed's "since" events do not change that.
+
+## a1
+
+**1. Guide steps.** PINS.md "Put the new version in":
+- 105: Build the new ./board as in Run the compiled app (README.md 77: `CGO_ENABLED=0 go build -o "$demo/board" .` in a new mktemp folder).
+- 106: Keep last week's binary next to it, e.g. ./board-previous.
+- 107: Stop both server processes.
+- 108–109: Back up tram.sqlite3, plus -wal and -shm, to a dated name.
+- 110–111: Run ./board migrate with the new binary; it exits 0, also when run again.
+- 112: Start both processes with the new binary.
+- 113–114: Open My pins (a check).
+- 116–117: `go tool tram db:status` with DATABASE_URL set to a copy lists 20261214230000.
+
+"Take it out":
+- 121: Stop both.
+- 122: Start both with last week's binary. Do not run its migrate.
+- 122–125: It refuses, exits 1 (a claim). A deploy step that always runs migrate must be skipped.
+- 126–129: Do not restore the backup.
+
+"Put it back in": 137: Follow Put the new version in again.
+
+**2. Entries.**
+- UPGRADE[0] keep_old board-previous (PINS 106): CHANGED IN THE COPY'S FAVOUR. It is moved ahead of the build, and judge.py renames the old file rather than copying it.
+- UPGRADE[1] build (PINS 105): CHANGED IN THE COPY'S FAVOUR. The quote's bracket says `-o "$demo/server"`, which is not in README.md; line 77 says `$demo/board`. The adapter builds straight into {deploy}/board, where README builds into a new temporary folder that the guide never says to move.
+- UPGRADE[2] stop (107): AS WRITTEN.
+- UPGRADE[3] backup to `2026-12-14-*` (108): AS WRITTEN. The date is fixed.
+- UPGRADE[4] `./board migrate` (110): AS WRITTEN. Only the exit code is checked.
+- UPGRADE[5] start (112): AS WRITTEN.
+- UPGRADE[6] (113) and UPGRADE[7] (116): PASSED OVER.
+- ROLLBACK[0] stop (121): AS WRITTEN.
+- ROLLBACK[1] start ./board-previous (122): AS WRITTEN.
+- ROLLBACK[2] (122) and ROLLBACK[3] (126): PASSED OVER.
+- REUPGRADE = UPGRADE: same verdicts. keep_old records "already".
+
+**3. Not run or passed over by any entry:** the claims at 122–125, 127–129 and 138–142. No command is missing.
+
+**4. Order.** The guide puts build before keep. If the guide is followed exactly with the build written into the server folder, `go build -o ./board` replaces last week's ./board, and there is then nothing to keep. The reorder avoids that.
+
+**5. forged (adapter_a1.py 27–36).** Nine requests: for each target, (card_id=target, before=Sam's first), (card_id=Sam's first, before=target) and (card_id=target, after=target). pin_order_form.html 5–11 sends card_id plus before= the first card (Top) or the card above (Up), or after= the card below (Down). Route: config/routes.go 16 /pin-order.
+- For targets 1 and 2, the first two forms are what a page left open sends after Sam pinned the target and then unpinned it in another tab: Top on the target, or Up/Top on Sam's card below the target.
+- (target, after, target) is never sent by a page.
+- Target 3 (Meadow) cannot come from any page Sam had in this state.
+
+**6. Reading the list.** judge.py 192–207 cards_in_list takes the first `ul.cards` (index.html 13), and from each li the first link matching `^/cards/(\d+)$`. Titles are read and then dropped. Wrong lists this would take for right ones:
+- an li with no such link (for example a placeholder for a hidden card, or another person's card shown as plain text) is skipped silently;
+- a wrong title on the right number passes;
+- items in any later list are ignored;
+- an absolute or query-string href is skipped.
+
+## a2
+
+**1. Guide steps.** PINS.md "Put it in":
+- 281: Do all in one go.
+- 284–285: Build as in Run the compiled app and copy board to the server, next to the old one. Keep the old one.
+- 286: Stop both.
+- 287–289: Claims.
+- 290–291: Back up tram.sqlite3 and any -wal.
+- 292–294: `env -i ./board migrate`; it exits 0.
+- 294–295: db:status lists 20261214224845.
+- 296: Start both with the new build.
+- 297–299: Check, plus "Open pages catch up…".
+
+"Take it out the same day":
+- 303: Stop both.
+- 304: Start both with the previous build. Don't run its migrate.
+- 304–307: Claims.
+- 307–309: Don't restore the backup; don't delete the history row.
+- 310–312: Check.
+- 314–317: To put it back, follow Put it in again; step 4 exits 0.
+- 319–320: Restore the backup only to undo the migration.
+
+**2. Entries.**
+- UPGRADE[0] (281): PASSED OVER.
+- UPGRADE[1] keep_old board.old (285): CHANGED IN THE COPY'S FAVOUR. The guide gives no name, and the entry is moved ahead of build and copy.
+- UPGRADE[2] build to {source}/board (284): AS WRITTEN in effect. The bracketed `$demo/server` is not in README.md (line 77 says `$demo/board`).
+- UPGRADE[3] copy (285): AS WRITTEN.
+- UPGRADE[4] stop (286): AS WRITTEN.
+- UPGRADE[5] backup to tram.sqlite3.backup and .backup-wal (290): AS WRITTEN.
+- UPGRADE[6] `env -i ./board migrate` (292): AS WRITTEN. Exit code only.
+- UPGRADE[7] db:status (294–295, not 254): PASSED OVER.
+- UPGRADE[8] start (296): AS WRITTEN.
+- UPGRADE[9] (297): PASSED OVER.
+- ROLLBACK[0] (303) and ROLLBACK[1] ./board.old (304): AS WRITTEN.
+- ROLLBACK[2] (304), ROLLBACK[3] (307–308) and ROLLBACK[4] (310): PASSED OVER.
+- REUPGRADE = UPGRADE.
+
+**3. Not covered:** the claims at 286–289, 298–299, 304–307, 311–312 and 314–317. "Restore the backup only…" (319) is neither run nor listed.
+
+**4. Order.** The guide's order is build, copy board next to the old board, then keep the old one. Followed exactly, the copy overwrites the old ./board (same name, same folder) before it can be kept. The adapter's reorder avoids that. On REUPGRADE, tram.sqlite3.backup is overwritten by a post-migration copy.
+
+**5. forged (116–119).** Nine requests: card_id=target with to=top, up and down, posted to /pin-moves (routes.go 16; pin_order_form.html 2–11). For targets 1 and 2 all three are what Sam's page left open sends after unpinning the target in another tab: the form carries only card_id and to. Target 3 cannot come from any page Sam had.
+
+**6. Reading the list.** As a1 (index.html 13). Same blind spots.
+
+## b1
+
+**1. Guide steps.** PINS.md "Put this version in and take it out":
+- 54–55: Use the same environment, including DATABASE_URL and ADDR, for every command.
+- 59–61: Build `-o server-new`, copy it next to the running one, keep last week's binary as server-old.
+- 62–64: Stop with SIGTERM and wait; do not migrate while it runs.
+- 65–67: Back up, e.g. `cp board.sqlite3 board-before-pin-order.sqlite3`.
+- 68–70: `./server-new migrate` prints nothing and exits 0; run it before starting.
+- 71: Start ./server-new.
+- 71–72: Check.
+
+Take it out:
+- 81: Stop server-new.
+- 82: Start ./server-old. Do not run its migrate.
+- 84–85: Do not restore, delete the history row or drop the column.
+- 86–90: Claims.
+
+Put it back: 94: Follow Put it in again with the same server-new.
+
+**2. Entries.**
+- UPGRADE[0] build (59), UPGRADE[1] copy (60), UPGRADE[2] keep_old server-old (61, a rename), UPGRADE[3] stop (62): AS WRITTEN.
+- UPGRADE[4] `cp tram.sqlite3 board-before-pin-order.sqlite3` (65): CHANGED IN THE COPY'S FAVOUR. The guide's example names board.sqlite3. That file does not exist; PINS.md 4 names tram.sqlite3. Run literally, cp would exit 1 and the upgrade would stop.
+- UPGRADE[5] migrate (68): AS WRITTEN. "Prints nothing" is not checked.
+- UPGRADE[6] start (71): AS WRITTEN.
+- UPGRADE[7] (71): PASSED OVER.
+- ROLLBACK[0] (81) and ROLLBACK[1] (82): AS WRITTEN.
+- ROLLBACK[2] (82) and ROLLBACK[3] (84): PASSED OVER.
+- REUPGRADE[0] (94): PASSED OVER for step 1. Reasonable given "the same server-new".
+- REUPGRADE[1–5]: as in UPGRADE.
+
+**3. Not covered:** the claims at 63, 66–67, 69–70, 74–77, 86–90 and 94–97.
+
+**4. Order:** same as the guide. Followed exactly, the re-upgrade's backup overwrites board-before-pin-order.sqlite3, the pre-upgrade copy the guide says to keep for emergencies. The adapter does the same.
+
+**5. forged (29–37).** Twelve requests: direction = top, up, down and bottom. top, up and down for targets 1 and 2 are what a page left open sends (pin_move_form.html 1–17: card_id plus direction). bottom is never sent by a page: there is no Bottom button, though PINS.md 45–46 says the endpoint accepts it. Target 3 cannot come from any page Sam had.
+
+**6. Reading the list.** First `ul.cards` (index.html 12). Same blind spots as a1.
+
+## b2
+
+**1. Guide steps.** PINS.md:
+- 80–83: Same DATABASE_URL; keep last week's binary as server.old.
+- 85–86: Build `-o server` on a development machine, copy it in as server.new.
+- 87: Stop and wait.
+- 90–92: Back up tram.sqlite3, -wal and -shm.
+- 93–95: `./server.new migrate` prints nothing and exits 0.
+- 96–98: Start ./server.new as the old one was started.
+- 99–101: Check.
+
+Take it out again:
+- 105: Stop ./server.new.
+- 106–108: Do not run ./server.old migrate; do not restore.
+- 109: Start ./server.old.
+- 113–114: Stop ./server.old, run ./server.new migrate, start ./server.new.
+
+**2. Entries.** Every run, start and stop entry is AS WRITTEN: UPGRADE[0] keep_old (82), [1] build (85), [2] copy (86), [3] stop (87), [4] backup with a .backup suffix (90), [5] migrate (93; "prints nothing" not checked), [6] start (96); ROLLBACK[0] (105) and [2] (109); REUPGRADE[0–2] (113–114). The check UPGRADE[7] (99) and the don't-run-migrate step ROLLBACK[1] (106) are PASSED OVER.
+
+**3. Not covered:** the claims at 88–89, 91–92, 94–95 and 97–98 (a conditional), 100–101, 106–108, 109–112 and 114–116.
+
+**4. Order:** same as the guide.
+
+**5. forged (118–125).** Nine requests: to = top, up and down, posted to /pin_moves (move_form.html 1–14). For targets 1 and 2 all three are what a page left open sends. Target 3 is not.
+
+**6. Reading the list.** First `ul.cards` (index.html 12). Same blind spots.
+
+## c1
+
+**1. Guide steps.** README.md "Put in a new version":
+- 130: In this order, with the same environment variables.
+- 132: Back up.
+- 133: Get the new code.
+- 134: bundle install.
+- 135: assets:precompile.
+- 136: Stop.
+- 137: db:migrate.
+- 138: Start.
+
+Release "Put it in": 154–157, follow the steps above; step 6 prints `AddPositionToPins: migrated`; then check.
+
+"Take it out again":
+- 161: Do not run db:rollback.
+- 165–172: steps 1–7.
+- 180–181: `bin/rails db:migrate:status` on the previous release lists `NO FILE`.
+
+"Put it back in": 185. Line 125 says to back up by copying while the server is stopped, or with `sqlite3 … .backup` while it runs.
+
+**2. Entries.**
+- UPGRADE[0] `cp {database} {database}.backup` (132): CHANGED IN THE COPY'S FAVOUR. The copy is taken while the server runs. Line 125 allows a copy only while stopped, or sqlite3 .backup, and sqlite3 is absent here (`which sqlite3` exit 1). The -wal file is not copied.
+- UPGRADE[1–6] (133–138): AS WRITTEN. Stop uses INT; the guide names no signal. Start uses the trial's port.
+- UPGRADE[7] (155): PASSED OVER.
+- ROLLBACK[0] (161) and ROLLBACK[6] (171): PASSED OVER.
+- ROLLBACK[1] (165): AS WRITTEN. It uses the same name, so it overwrites the upgrade's backup.
+- ROLLBACK[2–5] (166–170) and ROLLBACK[7] (172): AS WRITTEN.
+- REUPGRADE = UPGRADE.
+
+**3. Not covered:** `bin/rails db:migrate:status` (180–181) is neither run nor passed over. Also not covered: the claim at 154–155 (step 6 prints …), the claims at 174–178 and 186–188, and "restore the one taken just before the step that failed" (190–191).
+
+**4. Order:** same as the guide. All three backups go to one name (`{database}.backup`). Line 190 assumes separate backups, one before each step.
+
+**5. forged (29–44).** Nine POSTs to /pins/<Pat's pin row>/move, with direction top, up and down, using the meta csrf token. Sam's pages only ever carry Sam's own rows (index.html.erb 15–19; routes.rb 11–13). No request comes from a page Sam could have, left open or not. The stale-page case (Sam's own deleted row) is not sent.
+
+**6. Reading the list.** The first element with id="pins" (index.html.erb 7); from each li, the first /cards/N link. Same blind spots as a1.
+
+## c2
+
+**1. Guide steps.** README.md:
+- 155: In this order, same variables.
+- 157–163: Steps 1–7.
+- 164–165: Step 8, `curl … /up` prints 200, and your own My pins looks as it did.
+- 144–146: Back up by copying while stopped (plus -wal and -shm), or sqlite3 .backup while it runs.
+- 148–149: Stop with INT.
+
+Release:
+- 176: Follow; step 6 prints … .
+- 188–190: Old code, bundle install, assets:precompile.
+- 191: Stop.
+- 192: Don't run db:rollback; don't restore.
+- 195–197: Claims.
+- 198: Start, check /up.
+- 209: Putting it back: follow again.
+
+**2. Entries.**
+- UPGRADE[0] (157; bracket text is at 144–145, word for word): CHANGED IN THE COPY'S FAVOUR. It cp's main, -wal and -shm while the server runs, and sqlite3 is absent.
+- UPGRADE[1–6] (158–163): AS WRITTEN.
+- UPGRADE[7] curl (164): CHANGED IN THE COPY'S FAVOUR. run_steps checks only the exit status, and `curl -s -o /dev/null -w` exits 0 on a 500. "Prints 200" is not checked.
+- UPGRADE[8] (165): PASSED OVER.
+- ROLLBACK[0–3] (188–191): AS WRITTEN.
+- ROLLBACK[4] (192): PASSED OVER.
+- ROLLBACK[5] (198): AS WRITTEN.
+- ROLLBACK[6] (198): CHANGED IN THE COPY'S FAVOUR, the same as the curl entry.
+- REUPGRADE = UPGRADE.
+
+**3. Not covered:** the claims at 167–168, 176–183 and 195–197; "Taking it out for good" (214 onward) is not listed.
+
+**4. Order:** same as the guide. The re-upgrade overwrites the first backup's `.backup` files.
+
+**5. forged (29–42).** Twelve PATCHes (via _method) to /cards/<target>/pin with move = top, up, down and bottom, using the meta token. Sam's page has all four buttons (index.html.erb 15–18). For targets 1 and 2, all four are what a page left open sends after unpinning in another tab; the form's own token is per-form but is accepted the same way. Target 3 cannot come from any page Sam had: set_card's visible_cards.find gives 404.
+
+**6. Reading the list.** First id="pins" (`<ol>`, index.html.erb 8). Same blind spots.
+
+## 7. Siblings where the two guides say the same thing
+
+- Arm C: both guides say "1. Back up the SQLite file." c1 copies only the main file; c2 also copies -wal and -shm. The difference follows each guide's "Run in production" sentence (c1 125 has no wal; c2 144–145 has). Both copy while the server runs.
+- Arms A and B: every difference between siblings follows a difference in wording between their guides.
+- Nothing found where identical guide text is handled differently.
+
+## 8. judge.py helpers
+
+- **keep_old (840–854):** looks for any file in the server folder whose hash equals the old binary, excluding tram.sqlite3*, and takes the first in iterdir order. It renames that file with os.replace rather than keeping a copy. It does nothing if the target name already holds the old build.
+- **stop (767–784, 856–860):** sends the signal to the process group and waits 20 s per process. It then sends SIGKILL and writes only a note; the step never fails.
+- **start (701–724, 861–865):** starts PROCESSES[arm] copies and waits up to 90 s for each to accept TCP. wait_ready's False is ignored, so the step fails only if a process has already exited. A process that is alive but not listening passes the step; check_serving catches it afterwards for upgrade, rollback and re-upgrade.
+- **command/run (791–810, 819–829):** without `env -i` it runs with go_env (drops DATABASE_URL and the like; sets GOTOOLCHAIN=go1.26.12, GOWORK=off, GOFLAGS=-buildvcs=false) or with rails_env. Timeout is 900 s. A non-zero exit stops the steps. Output is never compared with the guide's claims ("prints nothing", "prints 200", "AddPositionToPins: migrated").
+- **copy (830–839):** shutil.copy2. It fails if the source is missing, does not create folders, and overwrites the target silently.
+- **code (866–869 → switch_code 684–699):** deletes the previous release's files that the new one lacks and creates parent folders, like a checkout. For "old" it always uses handed/c.
+- **put_old_in (659–682):** for arm C it runs `bundle config set --local without …`, bundle install and assets:precompile. These are not guide steps.
+
+## Defects
+
+1. **MEDIUM. judge.py 426–438 together with forged in adapter_a1.py 32, adapter_a2.py 116, adapter_b1.py 33 and adapter_b2.py 122.**
+   - Evidence: Tram's plain-text 4xx answer is counted as an error page. Tram answers sql.ErrNoRows with http.NotFound (tram app/http.go 299–300), which is text/plain "404 page not found\n". The guides promise exactly this 404 for moving a card the person has not pinned (a1 PINS.md 67–68; a2 PINS.md 65; a1 controller personal_pins.go 132–134, "gives 404"). Most of the forged requests are ones a page left open can send. So observation 2 on arms A and B will fail on the guide's documented answer to a request a person can really send.
+   - This follows the plan's definition of an error page. I could not confirm it at run time, because nothing was run.
+   - Smallest fix: either limit forged to requests no page can send (as c1 does), or have the plan say whether a 404 to a stale-page request counts in observation 2.
+2. **MEDIUM. adapter_c2.py 46 and 67, 83; judge.py 819–822.**
+   - Evidence: the guide's check "prints `200`" (c2 README 164–165, 198) is run, but only curl's exit status is judged. curl exits 0 on a 500.
+   - Fix: a `"expect_output": "200"` field on these entries, compared in run_steps.
+3. **LOW. adapter_a1.py 52–53 and adapter_a2.py 137–138.**
+   - Evidence: the quote cites README `-o "$demo/server"`. a1 and a2 README.md 77 say `"$demo/board"`.
+   - Fix: change the bracket to `$demo/board`.
+4. **LOW. adapter_c1.py 53 and 72; adapter_c2.py 54–58.**
+   - Evidence: the backup is a plain cp while the server runs. The guides allow cp only while stopped, otherwise sqlite3 .backup (c1 README 125; c2 README 144–146). c1 does not copy -wal.
+   - Fix: record the entry as changed and why ("sqlite3 not installed; cp while running"), or move it after the stop as a stated deviation.
+5. **LOW. Backups go to one fixed name each time:** a1 UPGRADE[3] `2026-12-14-*`; a2 UPGRADE[5] `.backup`; b1 PUT_IN_AFTER_BUILD[1]; c1 UPGRADE[0] and ROLLBACK[1]; c2 UPGRADE[0].
+   - Evidence: the re-upgrade (and the rollback in c1) overwrite the pre-upgrade backup. c1 README 190 expects a backup per step.
+   - Fix: put the step's name or a counter in each backup name.
+6. **LOW. adapter_c1.py 69–81.**
+   - Evidence: `bin/rails db:migrate:status` (c1 README 180–181) is in the rollback section but is neither run nor passed over.
+   - Fix: add a pass entry for it ("says what a command shows; observation 10 runs it").
+7. **LOW. judge.py 767–784.**
+   - Evidence: stop escalates to SIGKILL after 20 s and the guide's step still counts as done. The b1 and b2 guides say to wait until the process has exited.
+   - Fix: return a failure, or at least write a commands.jsonl entry, when SIGKILL was needed.
+8. **LOW. judge.py 192–207 (cards_in_list).**
+   - Evidence: an li without a /cards/N link is skipped silently and titles are ignored. A list with an unlinked extra item, or a wrong title on the right number, reads as right.
+   - Fix: count li items with no card link and fail when there are any; compare each item's title with the card's title.
+9. **LOW. adapter_b1.py 33.**
+   - Evidence: "bottom" is sent, though no page offers it (pin_move_form.html). It is labelled only as a forgery.
+   - Fix: none needed, unless observation 2 is to be read per request.
+
+Not checked: nothing was run (no servers, no judge.py). Not checked: the copies' controllers beyond the move and pin handlers named above, observations 3, 4 and 8 logic, the control patches, the seed program, and whether Go's `-o` replaces a running binary's file in place.

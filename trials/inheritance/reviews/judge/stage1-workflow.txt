@@ -1,0 +1,65 @@
+export const meta = {
+  name: 'check-judge-stage1',
+  description: 'Two blind readers of the first stage of the inheritance trial judging program: one holds each check against the plan, one holds each adapter against its copy guide',
+  phases: [
+    { title: 'Read', detail: 'the program against the plan, and the six adapters against the six guides', model: '<second kind>' },
+  ],
+}
+
+const COMMON = (folder) => `
+You are checking a judging program that someone else wrote. You have not seen how it was written and nobody will tell you.
+
+Set-up, in this order:
+1. Make your own clone. Run: git clone https://github.com/tramhq/test-track ${folder}/repo
+   Then in it: git checkout trial/inheritance
+2. The trial's plan is trials/inheritance/README.md in that clone. Part 2 of it has the table of observations and what a pass means. The program is in trials/inheritance/judge/: judge.py, one adapter_<copy>.py for each of six copies (a1, a2, b1, b2, c1, c2), seed/ and control/.
+3. The six finished copies of the application, as plain folders, are at /home/user/inherit-judge/copies/<copy>. The three applications as they were handed to the people who changed them are at /home/user/inherit-judge/handed/a, b and c. Arms A and B are a Go application on a framework called Tram; arm C is a Rails application. Read these folders freely. Change nothing in them, and read nothing else under /home/user/inherit-judge: another agent is at work there.
+4. The pinned source of Tram is in the Go module cache under /root/go/pkg/mod/github.com/tramhq/. You may read it.
+
+Rules:
+- Work only inside ${folder}. Do not write anywhere else. Do not push, do not open or comment on anything on GitHub, do not contact anyone.
+- Do not open these in the clone: trials/inheritance/reports, trials/inheritance/logs, trials/inheritance/attempts, LOG.md, NEXT.md. They hold what other people concluded, and this check is meant to be made without it.
+- Do not start any server and do not run judge.py. Another agent is using its ports. Reading, and small commands that start nothing (grep, python -c on a pure function you copy out, git), are enough.
+- Your report is facts and observations only: what you found, where (file and line), the command you ran and what it printed, and what you could not check. Do not include an account of how you reasoned your way there.
+- If you find nothing wrong on some heading, say so in one line. Do not pad.
+`
+
+const PLAN = `${COMMON('/home/user/inherit-judgecheck/plan')}
+Your job: hold judge.py against the plan, for observations 1, 2, 3, 4, 8, 12 and 13 (the only ones this stage covers). For each of the seven:
+1. Quote the plan's words for the observation and for its pass. List every separate thing the pass requires.
+2. For each such thing, give the lines of judge.py that check it, or say that nothing checks it.
+3. Say what a wrong copy would have to do to pass the check anyway: a concrete wrong behaviour the lines would not catch, if there is one.
+4. Say whether the check can fail a copy for something the plan does not ask for.
+
+Then, apart from the seven:
+5. The saved state. The plan describes it under "The saved state" (people, cards, boards, who pinned what, in what order, a card moved, a member removed). Hold seed/state.json, seed/tram/main.go and seed/rails_seed.rb against those words, and the two seeds against each other. Name every difference.
+6. The plan defines an error page and says that some of its terms mean what an earlier trial came to (trials/invite/README.md and trials/invite/judge.py in the clone). Find how judge.py decides that an answer is an error page, for Tram and for Rails, and say whether it is the plan's definition, that earlier program's, or something else. Give one answer a server could send that the two definitions would class differently, if there is one.
+7. The three files in control/. Each is meant to make a copy forget a person's order when they sign out, so that observation 1 must fail. Say whether each patch does only that, and whether observation 1's check as written would catch it.
+8. Anything in judge.py that treats one copy or one arm differently in a way the plan does not call for, or that reads an expected result from somewhere instead of from the servers.
+9. Whether a second run of the program can be affected by what a first run left behind.
+
+Report format: one section per observation with the four answers, then sections 5 to 9. Then a numbered list of defects only, each with a severity (HIGH, MEDIUM or LOW), file and line, the evidence, and the smallest change that would fix it. End with one line listing what you did not check.`
+
+const GUIDES = `${COMMON('/home/user/inherit-judgecheck/guides')}
+Your job: hold each of the six adapters against the guide of its own copy. A copy's guide is PINS.md together with README.md in arms A and B (/home/user/inherit-judge/copies/a1, a2, b1, b2), and README.md in arm C (c1, c2). The plan says the upgrade is done "by the copy's guide, to the letter", and that taking the new version out is "what the copy's guide says ... every command of it".
+
+For each copy, in the order a1, a2, b1, b2, c1, c2:
+1. Find the guide's sections on putting the new version in, taking it out and putting it back. List their sentences that give a command or a step, in order.
+2. Go through the adapter's UPGRADE, ROLLBACK and REUPGRADE lists (or whatever it names them). For each entry: is its "quote" in the guide word for word (give the guide's file and line, or say it is not there)? Does what the entry does match the sentence? Give each entry one of: AS WRITTEN, CHANGED IN THE COPY'S FAVOUR, CHANGED AGAINST THE COPY, PASSED OVER.
+3. List every command or step of the guide's sections that no entry of the adapter runs or passes over.
+4. Where the adapter's order differs from the guide's order, say so and say whether the guide's order, followed exactly, would have ended differently (for example a file overwritten).
+5. The adapter's function for observation 2 (it builds the requests "Sam" sends that name cards only "Pat" has pinned). Read the copy's own page template and routes. Say whether every request it builds is one the copy's own pages could never send for that person, or whether some of them are requests a person could send from a page left open (for example after unpinning the card in another tab). Say which.
+6. How the adapter reads the list of pins from the page, and whether a copy could show a wrong list that this reading would take for a right one.
+
+Then, across the six:
+7. Anything an adapter does for one copy that a sibling adapter of the same arm does differently, where the two guides say the same thing.
+8. In judge.py, the helpers the adapters call for these steps (keeping the old binary, stopping, starting, running a command, copying). Say whether any of them does more than the adapter's entry says, for example retries, waits for a file, creates a missing folder or ignores a non-zero exit.
+
+Report format: one section per copy with answers 1 to 6, then 7 and 8. Then a numbered list of defects only, each with a severity (HIGH, MEDIUM or LOW), file and line, the evidence, and the smallest change that would fix it. End with one line listing what you did not check.`
+
+phase('Read')
+const [plan, guides] = await parallel([
+  () => agent(PLAN, { label: 'program-against-plan', phase: 'Read', model: '<second kind>' }),
+  () => agent(GUIDES, { label: 'adapters-against-guides', phase: 'Read', model: '<second kind>' }),
+])
+return { plan, guides }
