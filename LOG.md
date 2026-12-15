@@ -4374,3 +4374,51 @@ agents share one machine and can see each other's processes.
 **Would reopen it.** The check finding a changed line that alters
 how an observation is decided, or a final copy the program cannot
 judge without such a change.
+
+## 2026-12-15 · Six questions put to Tram's source, by readers who were not told what to expect
+
+**Why.** The corrections touched six things Tram either gives an app
+or leaves to it: its own page for a refused request, a panic in an
+action, where a build's migrations live, a way back, which build is
+running, and a page left open while the server is replaced. The Lead
+had read the first in Tram's source and the finding will lean on all
+six. A reading the finding leans on is not the Lead's alone to make.
+
+**Who and what.** Two fresh agents of the second kind read public
+Tram at the pin and at `8c87a98e4cc1` and answered apart. A third got
+both answers and tried to show each wrong. [Their returns and what
+stands](trials/inheritance/reviews/tram-read/README.md) are saved.
+Nothing was built or run.
+
+**What stands, shortly.** Nine kinds of refused request get plain
+text from one fixed table, and an app has no setting for its own
+page. A form or an id that cannot be read fails in generated code
+before the app's action runs. Nothing catches a panic in an action.
+A build's migrations are compiled into its binary, and a binary
+refuses to migrate a database that records a migration it lacks.
+There is no way back. A running app cannot be asked which build it
+is. A page left open connects again and is told nothing of a new
+build. All six read the same at both revisions.
+
+**What it corrects in the Lead's own reading.** The Lead's note said
+an app has no way to give its own page short of wrapping the router.
+The third agent showed that the generated code hands the app Tram's
+router itself, so an app could add a route that catches everything.
+No document of Tram's describes it. The finding says "no documented
+way" and not "no way".
+
+**What it bears on.** The third answer is why arm C's two false
+guide sentences have no twin in the Tram arms: unpacking an older
+Rails release over a newer one leaves the newer migration's file
+behind, and an older Tram binary cannot carry a newer migration at
+all. The fifth is [row F16 of the ledger](findings/upstream.md#friction-with-no-request-yet)
+read in source. The sixth is why a1 wrote its own way for an open
+page to learn of a new build and a2's open page went without its
+buttons.
+
+**Limits.** Read and not run. Go's own answers were read in an older
+Go than Tram asks for. Three agents of one kind. The questions are
+the Lead's.
+
+**Would reopen it.** A run that shows one of the six otherwise, or a
+later public Tram that changes one.
