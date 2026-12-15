@@ -1,0 +1,118 @@
+The return of the agent that built the small Rails app of arm C, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. Its brief is in ../../bases-workflow.txt.
+
+Note on the relayed user request about VISION.md: I did not edit any VISION.md. The computed task restricts writes to /home/user/inherit-arms/c-base, and the user asked for the work to go on uninterrupted. The main session should capture that direction itself. It is: Board as a future public, interactive demonstration of building a substantial Rails app in Tram, recognisable to people who know Fizzy. Visitors could use it, inspect the code, and explore reproducible comparisons of productivity, performance, operational complexity and cost. It must be honest about where Tram falls short, keep the investigations independent, and let real requirements drive development. There is no parity, service, deploy or presentation work now; revisit it when the evidence warrants. VISION.md files exist in several places, for example /home/user/tramhq/tram/VISION.md and /home/user/test-track/VISION.md. I did not check which one is canonical.
+
+1. Versions and commands
+- ruby 3.3.6 (system), Rails 8.1.4.1, Bundler 2.5.22 (system's), sqlite3 gem 2.10.2 (x86_64-linux-gnu). The gems are under /home/user/inherit-arms/c-base/gems, and /home/user/inherit-arms/c-base/env.sh sets GEM_HOME, GEM_PATH, BUNDLE_PATH and PATH.
+- rails new command: `rails new app --database=sqlite3 --skip-action-mailer --skip-action-mailbox --skip-action-text --skip-active-storage --skip-action-cable --skip-jbuilder --skip-solid --skip-kamal`
+  - The app has no mail, inbound mail, rich text, uploads, websockets or JSON views, so those parts are skipped.
+  - `--skip-solid` drops the Solid Cache and Solid Queue databases, so production uses one SQLite file.
+  - `--skip-kamal` because the guide runs one server process and does not deploy with Kamal.
+  - A first try without `--skip-solid --skip-kamal` was deleted and redone.
+- Generators:
+  - `bin/rails generate authentication`. I removed its password-reset parts (controller, views, route, test) because they need a mailer.
+  - `bin/rails g migration AddNameToUsers name:string`
+  - `bin/rails g model Board name:string`
+  - `bin/rails g model Membership board:references user:references manager:boolean`
+  - `bin/rails g model Card board:references title:string`
+  - `bin/rails g model Pin user:references card:references`
+  - `bin/rails g controller Cards index show`
+  - `bin/rails g controller Pins index`
+
+2. What the app has
+- Tables and models:
+  - users (email_address, password_digest, name) and sessions, from the auth generator.
+  - boards (name).
+  - memberships (board, user, manager boolean default false; unique user+board).
+  - cards (board, title).
+  - pins (user, card; unique user+card).
+- Routes:
+  - `resource :session` (new, create, destroy)
+  - `resources :cards` (index, show)
+  - nested under cards: `resource :pin` (create, destroy) and `resource :move` (create), using the cards module
+  - `resources :pins` (index)
+  - `boards/:board_id/memberships/:id` (destroy, boards module)
+  - `/up`
+  - root is cards#index
+- Pages:
+  - /session/new: sign in.
+  - /cards: cards by board. Managers also see members, with a "Remove X" button for each member who is not a manager.
+  - /cards/:id: Pin or Unpin; managers also get a "Move to" select.
+  - /pins: My pins, newest first, each with Unpin.
+- How each sentence is answered:
+  - "pin a card": the Pin button on /cards/:id posts to Cards::PinsController#create.
+  - "find it in my list after signing in again": /pins. Pins are rows tied to the user. Test: "pins survive signing out and in again".
+  - "remove it without changing anyone else's list": Unpin calls Cards::PinsController#destroy, which only deletes Current.user's pins.
+  - "A teammate can pin the same card": the unique index is per user+card. Test: "two people can pin the same card".
+  - "Cards sometimes move and board membership changes": Cards::MovesController#create and Boards::MembershipsController#destroy.
+  - "show me only cards I can still open. Keep my other pins intact": User#visible_pins (app/models/user.rb line 21). It filters pins to cards on the person's current boards. Hidden pins are kept, not deleted.
+  - "usable by two people in separate sessions": cookie sessions. Tested with open_session, and by the scenario with separate cookie jars.
+  - "short guide": README.md.
+  - Extra sentence, move: Cards::MovesController needs the person to manage the source board and the target board (`managed_boards.find`).
+  - Extra sentence, removal: Boards::MembershipsController#destroy refuses to remove managers and gives 404 to non-managers.
+
+3. Migrations, on a development database after db:seed (3 users, 2 boards, 5 memberships, 5 cards)
+- Taking back, one `bin/rails db:rollback` at a time. Each printed "reverted" with no error:
+  - CreatePins: remove_index, then drop_table(:pins)
+  - CreateCards: drop_table(:cards)
+  - CreateMemberships: remove_index, then drop_table
+  - CreateBoards: drop_table
+  - AddNameToUsers: remove_column(:users, :name, :string, {null: false, default: ""})
+  - CreateSessions: drop_table
+  - CreateUsers: remove_index, then drop_table
+- Running again, `bin/rails db:migrate:up VERSION=...` for each in order. Each printed "migrated":
+  - CreateUsers: create_table plus unique index on email_address
+  - CreateSessions
+  - AddNameToUsers: add_column
+  - CreateBoards
+  - CreateMemberships: create_table plus unique index
+  - CreateCards
+  - CreatePins: create_table plus unique index
+- Re-seeding afterwards gave the same counts [3, 2, 5, 5].
+- The rollback dropped the seeded rows with the tables, as expected. I did not run rollback on a database that had pins in it, because the seed makes no pins.
+
+4. Tests
+- `bin/rails test`: "33 runs, 81 assertions, 0 failures, 0 errors, 0 skips". Exit 0. "Finished in 2.52s", 3.8 s wall time.
+- bin/rubocop: 57 files, no offenses.
+- bin/brakeman: 1 warning. It is about the system's Ruby 3.3.6 (CVE-2026-132825, upgrade to 3.3.14), which I may not change.
+
+5. Scenario
+- Command: `cd /home/user/inherit-arms/c-base && . ./env.sh && python3 -I scenario/play.py app 5601 scenario/observed.json && python3 -I spec/check.py scenario/observed.json`
+- What the program does:
+  - Starts the app with production mode over plain HTTP on 127.0.0.1:5601, on a fresh SQLite file.
+  - Makes the people, boards and cards with `bin/rails runner`. Lee is a manager of both boards, because he is the one who moves and revokes.
+  - Signs each person in with their own cookie jar and plays every action through the pages' forms.
+- check.py printed: `PASS All nine observed pin lists match. Review the capture separately.`
+- Broken copy: a temporary copy where `pins.where(card_id: visible_cards.select(:id)).includes` became `pins.includes`, run on port 5602.
+  - check.py printed `FAIL moved for Mira expected ['Map'], got ['Signal', 'Map']`. Exit 1.
+  - The copy was then deleted.
+- No server is left running (puma count 0).
+
+6. Counts
+- Written by hand:
+  - In the app, 5 new files: the three controllers under boards/ and cards/, and two tests. Together with scenario/play.py (232 lines), these 6 files are 351 lines.
+  - 24 generated files I replaced completely, 527 lines: 5 models, 2 controllers, 3 views, 6 controller and model tests, 5 fixtures, README.md, db/seeds.rb, config/routes.rb.
+- 10 generated files edited:
+  - 5 migrations (null constraints, defaults, unique indexes)
+  - layouts/application.html.erb (+11 −1)
+  - sessions/new.html.erb (removed flash and the reset link)
+  - test/models/user_test.rb (example.test, plus visible_pins tests)
+  - config/database.yml (+2 −1, DATABASE_PATH)
+  - config/environments/production.rb (+2 −2: RAILS_ASSUME_SSL and RAILS_FORCE_SSL switches)
+- Generated and left as is: 86 files, 2172 lines not counting images. This includes the auth generator's files, the 2 users and sessions migrations, cards_helper and pins_helper, and schema.rb.
+
+7. Not done or not verified
+- I did not walk through the README's two-window steps in a browser. Two sessions were checked only by tests and by the scenario over HTTP.
+- In the README production steps, I did not run `bundle config set --local without ...` or the `sqlite3 .backup` line. I did run assets:precompile, db:prepare, db:seed and server in production on one file, and signed in. SQLite also creates -wal and -shm sidecar files next to that file.
+- I could not run spec/test_check.py. It imports a `replay` module that is not among the four allowed files.
+- No sign-up and no password reset, on purpose.
+- Pins on cards that become unreachable are kept and reappear if access returns. This is a design choice, not something the request asked for.
+- No CSS work.
+
+8. Paths and checksums
+- App: /home/user/inherit-arms/c-base/app (Git repository, 2 commits)
+- handover: /home/user/inherit-arms/c-base/handover, one commit 4dd91bb3a655a64d411855dae12b576a6ee863ce "A small app with personal pins". It has 125 files, the same file list as the app, including Gemfile.lock, with no master.key, database or logs.
+- Bundle: /home/user/inherit-arms/c-base/app.bundle, sha256 e3cf7f09a6b421b4e5a38984866c546dcc0ba766741108ce978cc3732c9d80f1
+- Scenario program: /home/user/inherit-arms/c-base/scenario/play.py. Records are in /home/user/inherit-arms/c-base/scenario/observed.json and observed-broken.json.
+- The fetched trial files are in /home/user/inherit-arms/c-base/spec/.

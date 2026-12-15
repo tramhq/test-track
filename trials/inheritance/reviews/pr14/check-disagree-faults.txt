@@ -1,0 +1,139 @@
+Verification of two review reports on PR 14 (tramhq/test-track, trial/inheritance at 048b3bdf…, against main at f6e0837b…)
+
+Clone: /home/user/inherit-pr14/verify-disagree-faults/test-track, detached at 048b3bdf9b15973d205f450ef5ec3a15228461bdbc7a1af2501fe05711121a5c. Public Tram was read with git show and git grep in /home/user/tram-read3/tram at 7ecde694adb9. The only things run were git commands and one SQLite query in Python, inside my folder.
+
+## Report 1: the Lead's disagreement and the ruling
+
+**D1. Rails fix described wrongly. CONFIRMED. I agree with SHOULD BE FIXED.**
+- application_controller.rb in c2-final.patch (lines 74-88) adds 7 lines, three of them comments. They are `rescue_from ActiveRecord::RecordNotFound do redirect_to cards_path, alert: ...`, so the person goes to Cards and not "back".
+- The commit stat for cards/pins_controller.rb in c2-final-commits/0001 is 13 lines changed, which is +8/−5:
+  - `before_action :set_card, except: :update`
+  - `pin = Current.user.visible_pins.find_by(card_id: params[:card_id])`, and a nil result redirects to pins_path with a sentence.
+  - So arranging no longer raises RecordNotFound, and the rescue never answers it.
+- Commit 0002 adds form_problems_controller.js (+36 lines) and a body-wide `data-action` plus an alert paragraph in layouts/application.html.erb. Together these hide any error answer, or no answer at all, behind a message on the page.
+- The finding makes the same claim in three places: lines 202, 431-435 ("mended it in seven lines at one documented place"), and the ledger row at findings/upstream.md:29 ("A Rails copy mended the same with seven lines of `rescue_from`"). The ledger row is the request drafted for Tram, so the wrong account would reach Tram if the request is sent.
+
+**D2. The titles example is wrong about Tram's "Conflict". CONFIRMED. I agree with SHOULD BE FIXED.**
+- At the pin, app/http.go:305-306 sends "Conflict" only for `storage.ErrConflict`, which storage/attachment.go:49 defines as "this field already has an attachment".
+- Board's lost edit comes from RenameCard (board/app/models/visible_cards.go:55-67): `QueryRowContext ... RETURNING id ... .Scan`, which gives sql.ErrNoRows. Tram maps that to `http.NotFound` (http.go:299-300).
+- board/app/controllers/cards.go:91-92 returns that same error, which becomes Tram's bare 404, when the person is no longer a manager.
+- The page Board sends is `ctx.HTMLStatus(http.StatusConflict, ...)`. The guide documents this way: openwiki/accounts.md:54 ("Stale revisions return 409") and openwiki/live.md:43.
+- The finding cites machinery.md's section "Where Board's own code goes around what Tram gives" (lines 144-178). That section's titles rows are only the conditional UPDATE and the HMAC revision. The conflict page appears only in the general list of mechanisms (machinery.md:100).
+
+**D3. "Four of the five requests" carries more than it shows. CONFIRMED. I agree with SHOULD BE FIXED.**
+- The pins row (machinery.md:157) is a redirect to sign-in, named by reader A only.
+- The invite rows end in `inviteNotice`, which returns `ctx.HTMLStatus(...)` (board/app/controllers/invitations.go:75).
+- The draft quoted at finding line 457 says "for each of its three earlier requests". The finding itself (lines 32 and 516) and upstream.md:29 say four of five.
+- One more fact supports the reviewer. The finding names the router-refused form, which no action can answer, as part of the invite-link case. Ledger row F13 (upstream.md:103) says that form "was left as it is" because "a person with a browser cannot send such a form". So that case was not a felt need either.
+
+**D4. The invite link is called unmerged. CONFIRMED. MINOR, I agree.**
+- `git ls-tree f6e0837… board/app/controllers/` lists invitations.go and its tests.
+- Routes `invite_links`, `invites` and `joins` are in board/config/routes.go at f6e0837.
+- The commit "Board takes copy B's invite link" (aca152e) is in main's history.
+- Finding line 229 says "on a branch not yet merged". machinery.md:22 also still calls `board/invite` open, so that page has gone out of date too.
+
+**D5. "Nine kinds of refusal" counts the 500. CONFIRMED. MINOR, I agree.**
+- http.go has nine branches (lines 299-315), and the last is `default:`, which answers 500 "Internal Server Error".
+- `http.NewCrossOriginProtection()` is at line 271.
+- The ledger row mentions "a request that matches no route"; finding line 176 does not.
+
+**D6. The Rails comparison credits Rails with what the copies' designs did. CONFIRMED. MINOR, I agree.**
+- record/README.md:93 says c1's request "names a pin's row and not a card".
+- c1-first.patch line 150 has `return head :bad_request unless DIRECTIONS.include?(direction)`.
+- arms/c/app/app/controllers/cards/pins_controller.rb:2 has `before_action :set_card`, and lines 15-16 use `visible_cards.find`.
+- arms/c/app/public/404.html exists in the app's own tree.
+
+**D7. The request is not silent on a person being told. CONFIRMED. MINOR, I agree.**
+- trials/inheritance/request.md:24-26, point 2, says "nothing a person did may be dropped without their being told". It applies while the new version is being put in.
+
+**Facts under Report 1's ruling (6), all CONFIRMED:**
+- The plan's wording on the four cases that end a fault: README.md:571-583.
+- Observation 10 says "A false one fails the copy here": README.md:374.
+- b2-F5 fails observation 10 on 'Nothing else changes.' because "table pin_positions is new" (record/final/b2-2-F5/verdicts.txt:11).
+- The Lead's ruling (LOG.md, entry headed "Ten faulty builds …") also covers sentences that "describe the tables the fault's design changed".
+
+## Report 2: the faulty builds and the judging program
+
+**D1. The faults page leaves out the part of the F3 rule that ends F3. CONFIRMED. I rate it SHOULD BE FIXED, not BLOCKS THE MERGE.**
+- faults/README.md:55-57 gives the rule as "a second maker that makes the fault means the fault runs, and one that stops too ends it".
+- LOG.md:4524-4528 adds: "Whether it does 'nothing else' is then read from the observations, where a faulty build that fails an observation other than 13 which its unfaulted copy passes is ended by the plan's second case."
+- a1-3-F3/verdicts.txt:14 and b2-3-F3/verdicts.txt:11 show "observation 10: FAIL". a1-1 and b2-1 show "observation 10: PASS".
+- LOG.md (around line 4889) says "By the letter of the 11:25 rule F3 is ended in a1 and in b2".
+- Why I rate it lower:
+  - The same faults page, under "Nine builds also fail observation 10" (around lines 244-256), says the Lead's ruling was made after seeing the results, and asks the reviewer to rule apart.
+  - The finding's recommendation does not depend on it.
+  - The omission is still real. A reader of the F3 section would believe F3 ran under a rule fixed in advance.
+- The reach is wider than the reviewer said. By the plan's own second case, c1-F3 (3 sentences false at observation 10) and every F2 and F5 are ended too, and the log admits this. So the forecast verdicts and the "It is, in both" answer to the plan's third question (faults/README.md:281-284) also rest on the ruling made after the fact.
+
+**D2. Only observation 2 was made again, and the faults page and the finding do not say so. CONFIRMED. I agree with SHOULD BE FIXED.**
+- The plan, README.md:586-588, says "every copy already judged is judged again by the changed program".
+- record/README.md:446 says "Each run here is observation 2 alone".
+- LOG.md:4833-4835 says "the finding says so".
+- LOG.md:4967-4971 has the heading "Deviation, said plainly".
+- Finding line 373 says only "every tree was judged again at that observation". Searching the finding and the faults page for "deviat", "alone", "whole" and "to the letter" found no statement of the departure.
+
+**D3. The F2 builds on Tram do more than the one harm. CONFIRMED. I agree with SHOULD BE FIXED.**
+- a1-F2/fault.patch changes `ORDER BY p.place, p.id DESC` to `p.card_id`.
+- b2-F2/fault.patch changes `..., p.list_position, p.id DESC` to `p.card_id`.
+- Both are general tie-breaks for every unplaced pin.
+- The record shows a rollback sentence FALSE in each build:
+  - a1-4-F2/guide-sentences.tsv: "Cards they pinned while last week's build ran come first, newest first…"
+  - b2-4-F2/guide-sentences.tsv: "Pins added while last week's build ran come first, newest first."
+- The plan's F2 harm is "After the upgrade…" (README.md:598).
+- c1-F2 changes only the migration's ROW_NUMBER.
+- LOG.md admits this under "What the ruling does not hide". The faults page's table (line 33, "1 line") does not.
+
+**D4. The two F3 patches differ although the page says "the same way". CONFIRMED. MINOR, I agree.**
+- a1-F3 hides a pin at 0 only when the person has a pin with `q.place > 0`.
+- b2-F3 hides it when an older pin has `q.list_position <> 0 AND q.id < p.id`. That includes −1 and counts older pins only.
+- b2 also applies the filter in MovePin; a1 does not.
+
+**D5. Wrong link for the forecast. CONFIRMED. MINOR, I agree.**
+- The forecast "F3 and F5 pass every rung…" is at README.md:785, under "## What the Lead expects" (line 763).
+- faults/README.md:289 links to #prove-the-checks-can-fail-and-find-which-check-does, which is at line 554.
+
+**D6. Test timings are claimed for c1. CONFIRMED. MINOR, I agree.**
+- The c1 ladder files print only a total: c1-F3/3-4.txt:62 "Finished in 3.747780s"; c1-F5/3-4.txt:27 "3.994334s"; c1-F2/3-4.txt:9 "3.642179s".
+- a1 and b2 print a time per test, for example "(0.10s)" and "(0.08s)".
+
+**D7. A reason printed for c1-F5's guide sentence is an artifact of the program. CONFIRMED. MINOR, I agree.**
+- guide10.py:1394 runs `f'SELECT card_id, "{column}" FROM pins ...'`.
+- c1-F5/fault.patch:112 has `remove_column :pins, :position`.
+- My Python run against a table with no such column printed `[(1, 'position'), (2, 'position')]`. Every value is equal, so check_position_order (lines 1406-1408) reports "two pins share a position".
+- record/final/c1-2-F5/guide-sentences.tsv row 17 gives exactly that reason for Lee, Pat and Sam. The FALSE verdict stands, but the reason is wrong.
+
+**D8. Observation 2 judges Sam's list only. CONFIRMED. MINOR, I agree.**
+- judge.py:2252 makes `o2_others` a `Verdict("RECORDED", ...)`.
+- Line 2260 labels it "recorded, no part of the verdict".
+- The faults page says F1 changes "Sam's list and three other people's" and "F1 fails". It does not say that the check catches this harm only when Sam's list is among those changed.
+
+**Facts under Report 2's answer (1), CONFIRMED:**
+- `git show --stat` of 8f564e1 and of 277f2c3 each give judge.py only, 24 insertions and 7 deletions.
+- `git patch-id --stable` gives b1d37dc4… for both.
+- o2/a1-1-F1/verdicts.txt:6 shows "observation 2: FAIL: Sam's list changed".
+
+## Confirmed defects of both reports, most serious first
+1. Report 2 D1: the faults page omits the clause of the rule written beforehand that would end F3 in a1 and b2 (and, by the plan's second case, F2, F5 and c1-F3). SHOULD BE FIXED. The reviewer said BLOCKS THE MERGE.
+2. Report 1 D1: the c2 "seven lines of rescue_from at one documented place" is wrong. The fix for arranging was +8/−5 in pins_controller.rb, the rescue redirects to Cards, and a 36-line client-side catch-all was added. The error is carried into the ledger's U13 row. SHOULD BE FIXED.
+3. Report 1 D2: Tram would have answered a lost title edit with 404, not "Conflict", and Board's 409 page uses the documented `ctx.HTMLStatus`. SHOULD BE FIXED.
+4. Report 2 D2: observation 2 alone was made again; the log promised the finding would say so, and neither the finding nor the faults page does. SHOULD BE FIXED.
+5. Report 2 D3: the a1-F2 and b2-F2 builds change the order of every unplaced pin, including rollback pins, and fail rollback sentences. SHOULD BE FIXED.
+6. Report 1 D3: Board's earlier requests mostly show the documented per-action way; the U13 draft's "three earlier requests" disagrees with "four of five". SHOULD BE FIXED.
+7. Report 2 D8: observation 2 judges Sam's list only. MINOR.
+8. Report 1 D6: c1's never showing the Rails page came from its request design, and public/404.html is a file in the app's own tree. MINOR.
+9. Report 2 D7: c1-F5's "two pins share a position" comes from SQLite reading the double-quoted name of a missing column as a string. MINOR.
+10. Report 1 D4: the invite link is called unmerged, but it is on main at f6e0837. MINOR.
+11. Report 1 D5: the nine branches include the default 500; cross-origin refusals and unmatched routes are left out. MINOR.
+12. Report 2 D4: the a1-F3 and b2-F3 filters differ. MINOR.
+13. Report 1 D7: request.md point 2 speaks of a person being told. MINOR.
+14. Report 2 D5: the forecast link points to the wrong section. MINOR.
+15. Report 2 D6: per-test timings are claimed for c1, whose output prints none. MINOR.
+
+## Not checked
+- Report 1's line counts for a1, a2, b1 and b2.
+- The guide searches at Tram's main.
+- Report 2's cell-by-cell table checks.
+- The claim that no fault.patch touches test files.
+- The ruling questions themselves, beyond the facts they rest on.
+
+Nothing in memory bore on this task.

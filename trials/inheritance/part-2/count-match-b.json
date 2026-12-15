@@ -1,0 +1,1024 @@
+{
+ "arm": "b",
+ "copies": [
+  {
+   "copy": "b1",
+   "rows": [
+    {
+     "heading": "uses",
+     "what": "go tool tram generate --check",
+     "where": "commands/b1.log lines 4, 21, 28, 32",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "commands/b1.log 1-33",
+     "note": "Reader 2 gave line 20 (a go doc call) for 21. It also said four runs in board and two in trial/clean. The log has three in board (4, 21, 28) and one in trial/clean (32)."
+    },
+    {
+     "heading": "uses",
+     "what": "go tool tram test",
+     "where": "commands/b1.log lines 5, 30, 33",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "commands/b1.log 5, 30, 33"
+    },
+    {
+     "heading": "uses",
+     "what": "go tool tram generate (regenerates pin_gen.go, page_gen.go, index_gen.go, pin_move_form_gen.go, router_gen.go, aliases_gen.go, paths_gen.go; db/schema.json also changed)",
+     "where": "commands/b1.log line 17",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "commands/b1.log 17; patches/b1.patch file list",
+     "note": "Reader 2 gave line 16, which is a go doc call. Reader 2 also left schema.json off the list."
+    },
+    {
+     "heading": "uses",
+     "what": "go tool tram db:migrate",
+     "where": "commands/b1.log line 19",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "commands/b1.log 19",
+     "note": "Reader 2 gave line 18, which is a go build."
+    },
+    {
+     "heading": "uses",
+     "what": "db.Migration with Migrator.AddInteger adds pins.sort_order (BIGINT NOT NULL DEFAULT 0)",
+     "where": "copies/b1/db/migrate/20261214230000_pin_order.go:5-13",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/db/migrate/20261214230000_pin_order.go 1-13; tram db/table.go 147-152"
+    },
+    {
+     "heading": "uses",
+     "what": "db.Collect and db.Scanner read the account's pins",
+     "where": "copies/b1/app/models/pin_order.go:56-60",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/models/pin_order.go 56-60"
+    },
+    {
+     "heading": "uses",
+     "what": "auth.Require, ctx.Form, ctx.FormInt64, ctx.File, ctx.TextStatus and ctx.Redirect (with generated routes.PersonalPinsPath) in the new controller",
+     "where": "copies/b1/app/controllers/pin_moves.go:19-41",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves.go 1-42; tram app/files.go 33",
+     "note": "Reader 1's separate ctx.Redirect row is merged here, following reader 2's coarser split."
+    },
+    {
+     "heading": "uses",
+     "what": "ctx.Transaction with app.Tx around MovePin",
+     "where": "copies/b1/app/controllers/pin_moves.go:35-37",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves.go 35-37"
+    },
+    {
+     "heading": "uses",
+     "what": "route.Map entry pin_moves (Only: route.Create, Form: true) and the generated routes.PinMovesPath it produces, called from the new view and tests",
+     "where": "copies/b1/config/routes.go:12; copies/b1/app/views/pages/pin_move_form.html:2; copies/b1/app/controllers/pin_moves_test.go:52",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/config/routes.go 1-17; pin_move_form.html 2; pin_moves_test.go 52",
+     "note": "Reader 2's separate path-helper row is merged here. PinMovesPattern, which reader 2 also named, is not called anywhere."
+    },
+    {
+     "heading": "uses",
+     "what": "Generated view PinMoveForm rendered from the index template",
+     "where": "copies/b1/app/views/pages/index.html:21",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/views/pages/index.html 13-27"
+    },
+    {
+     "heading": "uses",
+     "what": "Generated writer Memberships().Create in a new test",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:123",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves_test.go 123",
+     "note": "The inherited tests already call it. The call in this new file is new."
+    },
+    {
+     "heading": "uses",
+     "what": "apptest Session, Form, FormToken, NewBrowser().As, DB, Post/Get/AssertRedirect/AssertStatus in the new tests",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:15-187",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves_test.go 1-187"
+    },
+    {
+     "heading": "adapts",
+     "what": "PinMovesController.Create copies the inherited PersonalPinsController.Create (Require, Form, FormInt64 card_id, model call, redirect). It changes the second field to direction, wraps the write in a transaction and adds a #pin- anchor.",
+     "where": "copies/b1/app/controllers/pin_moves.go:18-42",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves.go 18-42; copies/b2/app/controllers/personal_pins.go 19-40 (same inherited Create)"
+    },
+    {
+     "heading": "adapts",
+     "what": "MovePin reuses the inherited accessibleCards membership join inside an EXISTS to mark each pin visible",
+     "where": "copies/b1/app/models/pin_order.go:48-52",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/models/pin_order.go 48-52; copies/b1/app/models/visible_cards.go 16-23"
+    },
+    {
+     "heading": "adapts",
+     "what": "The inherited ListCards pins-only query changes ORDER BY p.id DESC to pinOrder",
+     "where": "copies/b1/app/models/visible_cards.go:35",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "diff handed/b vs copies/b1 app/models/visible_cards.go (only line 35 changed)"
+    },
+    {
+     "heading": "adapts",
+     "what": "The index template adds a row id pin-ID and a loop index. On My pins only, it wraps the inherited PinForm and the new move form in a pin-controls block.",
+     "where": "copies/b1/app/views/pages/index.html:13-27",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/views/pages/index.html 1-30"
+    },
+    {
+     "heading": "adapts",
+     "what": "New tests reuse the inherited newTeam and pinForm test setup",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:50-187",
+     "named_by": "reader 1",
+     "stands": false,
+     "checked_at": "copies/b1/app/controllers/pin_moves_test.go 50-187; handed/b/app/controllers/personal_pins_test.go 33-35",
+     "note": "The tests call newTeam and pinForm unchanged. That is reuse. Nothing is copied and changed, and nothing generated is wrapped, so it does not belong under adapts."
+    },
+    {
+     "heading": "adapts",
+     "what": "The test form builder pinMoveForm copies the inherited pinForm builder and changes the second field to direction",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:42-44",
+     "named_by": "reader 2",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves_test.go 42-44; handed/b/app/controllers/personal_pins_test.go 33-35"
+    },
+    {
+     "heading": "adapts",
+     "what": "The new pin_move_form.html copies the inherited pin_form.html (hidden _csrf and card_id, conditional buttons) and changes it to Top/Up/Down buttons that are disabled at the ends",
+     "where": "copies/b1/app/views/pages/pin_move_form.html:1-17",
+     "named_by": "reader 2",
+     "stands": true,
+     "checked_at": "copies/b1/app/views/pages/pin_move_form.html 1-17; handed/b/app/views/pages/pin_form.html 1-10"
+    },
+    {
+     "heading": "adapts",
+     "what": "The inherited layout CSS gains pin-controls and pin-move rules and a narrow-screen rule",
+     "where": "copies/b1/app/views/layouts/page.html:49-54",
+     "named_by": "reader 2",
+     "stands": false,
+     "checked_at": "copies/b1/app/views/layouts/page.html 40-56",
+     "note": "The lines are there and were added. They are style rules for new elements. They do not wrap generated code and do not copy one of the app's mechanisms, so they do not fit adapts by the brief's table."
+    },
+    {
+     "heading": "adapts",
+     "what": "A test copies the inherited SetPinned INSERT and DELETE to stand in for last week's release",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:170-175",
+     "named_by": "reader 2",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves_test.go 170-175; handed/b/app/models/visible_cards.go 50-58",
+     "note": "The INSERT is the inherited one with accessibleCards written out. The DELETE is simplified: it drops the inherited card_id IN (access target) clause."
+    },
+    {
+     "heading": "bypasses",
+     "what": "Hand-written SELECT on pins with an EXISTS access join, ordered by pinOrder, through ctx.DB().QueryContext. The generated PinQuery reads per card only.",
+     "where": "copies/b1/app/models/pin_order.go:48-52",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/models/pin_order.go 48-55; copies/b1/app/models/pin_gen.go",
+     "inherited_code_does_the_same": false,
+     "note": "pin_order.go is a new file. The inherited visible_cards.go writes its pins SQL by hand the same way."
+    },
+    {
+     "heading": "bypasses",
+     "what": "Hand-written UPDATE pins SET sort_order, one per row, through ctx.DB().ExecContext. Tram generates no update.",
+     "where": "copies/b1/app/models/pin_order.go:96-102",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/models/pin_order.go 96-102",
+     "inherited_code_does_the_same": false,
+     "note": "New file."
+    },
+    {
+     "heading": "bypasses",
+     "what": "Changed hand-written ORDER BY in the inherited ListCards query",
+     "where": "copies/b1/app/models/visible_cards.go:35",
+     "named_by": "reader 1",
+     "stands": true,
+     "checked_at": "diff handed/b vs copies/b1 visible_cards.go",
+     "inherited_code_does_the_same": true,
+     "note": "This edits an inherited hand-written query. The same line is also counted under adapts."
+    },
+    {
+     "heading": "bypasses",
+     "what": "A test deletes a membership with raw SQL through Session.DB().ExecContext",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:116",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves_test.go 116; handed/b/app/controllers/personal_pins_test.go 127",
+     "inherited_code_does_the_same": false,
+     "note": "New file. The inherited personal_pins_test.go:127 runs the same DELETE."
+    },
+    {
+     "heading": "bypasses",
+     "what": "A test runs a copy of last week's INSERT and DELETE on pins with raw SQL through Session.DB().ExecContext",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:171-185",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves_test.go 170-187",
+     "inherited_code_does_the_same": false,
+     "note": "New file. Reader 2 gave 171-181. The calls run on to line 185."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Zero means not yet placed: sort_order defaults to 0, and ORDER BY puts zero rows first, newest first, then placed rows by number. Old pins, new pins and pins written by last week's build come first without any write.",
+     "where": "copies/b1/app/models/pin_order.go:10-15; copies/b1/app/models/pin_order.go:52; copies/b1/app/models/visible_cards.go:35; copies/b1/db/migrate/20261214230000_pin_order.go:7-11; copies/b1/PINS.md:42-43",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "the files and lines listed",
+     "lines": 15,
+     "carries_a_rule": true,
+     "repeated_or_new": "new",
+     "note": "Only reader 1 included PINS.md:42-43. The migration places are corrected to 7-11 (comment plus AddInteger)."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Access and ownership checked inside the move: only the account's pins are read, each is marked visible through the membership join, an unpinned, hidden or missing card gives sql.ErrNoRows (404), and every UPDATE is limited to the account",
+     "where": "copies/b1/app/models/pin_order.go:48-52; copies/b1/app/models/pin_order.go:64-72; copies/b1/app/models/pin_order.go:98",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/models/pin_order.go 44-104",
+     "lines": 15,
+     "carries_a_rule": true,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Access through the membership join; Permission checked inside the write",
+     "note": "Reader 2's places omitted line 98 and its row named only the membership join."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Renumber the whole list on each move: inside a transaction, read every pin of the account (hidden ones included), move one relative to its visible neighbours, and rewrite sort_order 1..n",
+     "where": "copies/b1/app/models/pin_order.go:39-113; copies/b1/app/controllers/pin_moves.go:35-37; copies/b1/PINS.md:43-45",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/models/pin_order.go 39-113; pin_moves.go 35-37; PINS.md 42-45",
+     "lines": 81,
+     "carries_a_rule": true,
+     "repeated_or_new": "new",
+     "note": "The count overlaps the access mechanism (pin_order.go 48-52, 64-72, 98) and the zero mechanism (52, PINS.md 43)."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "One value per form field: a move is refused with 400 unless exactly one direction value, not a file part, from the allowed set is posted",
+     "where": "copies/b1/app/controllers/pin_moves.go:31-34; copies/b1/app/models/pin_order.go:17-31",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves.go 31-34; pin_order.go 17-31",
+     "lines": 19,
+     "carries_a_rule": true,
+     "repeated_or_new": "repeated",
+     "machinery_row": "One value per text field",
+     "note": "Reader 1 set carries_a_rule false. The places include the allowed set of directions (top, up, down, bottom), which is a product rule."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Return to the moved row by anchor: each row gets id pin-ID, and a move redirects to My pins#pin-ID",
+     "where": "copies/b1/app/controllers/pin_moves.go:41; copies/b1/app/views/pages/index.html:14",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "pin_moves.go 41; index.html 14",
+     "lines": 2,
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Refused form re-shown in place, with an anchor"
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Separate address for moves: moves post to /pin_moves, so last week's build answers 404 instead of reading a move as a pin",
+     "where": "copies/b1/config/routes.go:12; copies/b1/PINS.md:86-90",
+     "named_by": "reader 1",
+     "stands": true,
+     "checked_at": "copies/b1/config/routes.go 12; PINS.md 86-90",
+     "lines": 6,
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Separate version-check address"
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Test helpers: a regex reads the pin-ID row ids off My pins, assertOrder compares them with the expected cards, pinMoveForm builds a move form and movedTo builds the expected redirect",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:15-48",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves_test.go 15-48",
+     "lines": 34,
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Two-person test setup and form builders; Invite test helpers",
+     "note": "Reader 1's coarser single row is used. Reader 2 split it into a page-order reader (15-40, matched to Invite test helpers) and form builders (42-48)."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "A test replays last week's pin and unpin statements through the driver, to show that such pins come first and the arranged order returns",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:158-187",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/app/controllers/pin_moves_test.go 158-187; handed/b/app/models/visible_cards.go 50-58",
+     "lines": 30,
+     "carries_a_rule": true,
+     "repeated_or_new": "new",
+     "note": "Reader 2 set carries_a_rule false. The test asserts the product rule that pins saved by the previous release come first. The INSERT matches the inherited one. The DELETE is simpler than the inherited one, which deletes only accessible cards."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Guide: put in (build, SIGTERM stop, back up, migrate before start, start), take out (start the old binary without its migrate and without restoring), put back",
+     "where": "copies/b1/PINS.md:49-97; copies/b1/README.md:3",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 49-97; README.md 3",
+     "lines": 50,
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Guide: stop, back up, migrate; Guide: roll back without migrate",
+     "note": "Reader 1's coarser single row is used. Reader 2 split it into 49-77 and 79-97."
+    },
+    {
+     "heading": "tables_and_columns",
+     "what": "pins.sort_order BIGINT NOT NULL DEFAULT 0, migration 20261214230000",
+     "where": "copies/b1/db/migrate/20261214230000_pin_order.go:11",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "migration 1-13; tram db/table.go 147-152",
+     "note": "Reader 1 wrote integer. AddInteger makes BIGINT NOT NULL DEFAULT 0."
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Use the same environment, including `DATABASE_URL` and `ADDR`, for every command below.",
+     "where": "copies/b1/PINS.md:54-55",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 54-55"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Build the new server on the commit you are deploying with `CGO_ENABLED=0 go build -o server-new .` and copy it next to the running one. Keep last week's binary as `server-old`.",
+     "where": "copies/b1/PINS.md:59-61",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 59-61",
+     "note": "Reader 2 split this into two sentences. The coarser single row is used."
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Stop the running server with `SIGTERM` (Ctrl+C or `kill -TERM`). Wait until the process has exited.",
+     "where": "copies/b1/PINS.md:62-63",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 62-63"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Do not migrate while it is still running.",
+     "where": "copies/b1/PINS.md:64",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 64"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Back up the database file with the server stopped, for example `cp board.sqlite3 board-before-pin-order.sqlite3`. Keep this copy for emergencies only.",
+     "where": "copies/b1/PINS.md:65-67",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 65-67",
+     "note": "Reader 2 split this into two sentences. The coarser single row is used."
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Run `./server-new migrate`.",
+     "where": "copies/b1/PINS.md:68",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 68"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Run it before starting the server.",
+     "where": "copies/b1/PINS.md:68-69",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 68-69"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Start `./server-new`. Sign in and open **My pins**.",
+     "where": "copies/b1/PINS.md:71",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 71"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Stop `server-new` with `SIGTERM` and wait until it has exited.",
+     "where": "copies/b1/PINS.md:81",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 81"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Start `./server-old` on the same file.",
+     "where": "copies/b1/PINS.md:82",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 82"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Do **not** run `./server-old migrate`.",
+     "where": "copies/b1/PINS.md:82-83",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 82-83"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Do not restore the backup, delete the `20261214230000` history row or drop the column.",
+     "where": "copies/b1/PINS.md:84-85",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 84-85"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Follow **Put it in** again with the same `server-new`.",
+     "where": "copies/b1/PINS.md:94",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b1/PINS.md 94"
+    },
+    {
+     "heading": "tests_added",
+     "what": "TestArrangePinsIsPersonalAndKept",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:50",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "pin_moves_test.go 50"
+    },
+    {
+     "heading": "tests_added",
+     "what": "TestArrangeOnlyVisibleOwnPins",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:105",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "pin_moves_test.go 105"
+    },
+    {
+     "heading": "tests_added",
+     "what": "TestPinsSavedByPreviousReleaseComeFirst",
+     "where": "copies/b1/app/controllers/pin_moves_test.go:161",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "pin_moves_test.go 161"
+    }
+   ],
+   "steps_to_put_in": 5,
+   "steps_to_take_out": 3,
+   "steps_note": "Both readers agree with me: 5 numbered steps under Put it in (PINS.md:59-72) and 3 under Take it out (PINS.md:81-90). Take-out step 3 describes the state and gives no instruction. The unnumbered Put it back paragraph (PINS.md:92-97) is not counted."
+  },
+  {
+   "copy": "b2",
+   "rows": [
+    {
+     "heading": "uses",
+     "what": "go tool tram generate --check",
+     "where": "commands/b2.log lines 5, 29",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "commands/b2.log 1-31"
+    },
+    {
+     "heading": "uses",
+     "what": "go tool tram test",
+     "where": "commands/b2.log lines 6, 30",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "commands/b2.log 6, 30"
+    },
+    {
+     "heading": "uses",
+     "what": "go tool tram db:migrate",
+     "where": "commands/b2.log line 10",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "commands/b2.log 10"
+    },
+    {
+     "heading": "uses",
+     "what": "go tool tram generate (regenerates pin_gen.go, page_gen.go, index_gen.go, move_form_gen.go, router_gen.go, aliases_gen.go, paths_gen.go; db/schema.json also changed)",
+     "where": "commands/b2.log lines 14, 18",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "commands/b2.log 14, 18; patches/b2.patch file list"
+    },
+    {
+     "heading": "uses",
+     "what": "go tool tram routes",
+     "where": "commands/b2.log line 17",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "commands/b2.log 17"
+    },
+    {
+     "heading": "uses",
+     "what": "db.Migration with Migrator.AddInteger adds pins.list_position (BIGINT NOT NULL DEFAULT 0)",
+     "where": "copies/b2/db/migrate/20261214090000_pin_order.go:5-14",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "migration file 1-14; tram db/table.go 147-152"
+    },
+    {
+     "heading": "uses",
+     "what": "db.Collect and db.Scanner read the account's pins; db.Invalid for an unknown direction",
+     "where": "copies/b2/app/models/visible_cards.go:105-109, 137",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/app/models/visible_cards.go 105-109, 136-137; tram db/db.go 21-25",
+     "note": "Reader 2's coarser row is used, with reader 1's separate db.Invalid row merged in. Reader 2 gave line 133 for db.Invalid, which is line 137."
+    },
+    {
+     "heading": "uses",
+     "what": "auth.Require, ctx.Form, ctx.FormInt64, ctx.TextStatus and ctx.Redirect (with generated routes.PersonalPinsPath) in the new controller",
+     "where": "copies/b2/app/controllers/personal_pins.go:46-69",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/app/controllers/personal_pins.go 42-70",
+     "note": "Reader 1's separate ctx.Redirect row is merged in."
+    },
+    {
+     "heading": "uses",
+     "what": "ctx.Transaction with app.Tx around MovePin",
+     "where": "copies/b2/app/controllers/personal_pins.go:63-65",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins.go 63-65"
+    },
+    {
+     "heading": "uses",
+     "what": "route.Map entry pin_moves (Only: route.Create, Form: true) and the generated routes.PinMovesPath, called from the new view and tests",
+     "where": "copies/b2/config/routes.go:14; copies/b2/app/views/pages/move_form.html:2; copies/b2/app/controllers/personal_pins_test.go:204",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "routes.go 1-19; move_form.html 2; personal_pins_test.go 204",
+     "note": "Reader 2's separate path-helper row is merged here."
+    },
+    {
+     "heading": "uses",
+     "what": "Generated view MoveForm rendered from the index template",
+     "where": "copies/b2/app/views/pages/index.html:21",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "index.html 13-22"
+    },
+    {
+     "heading": "uses",
+     "what": "Generated reader Pins().All and the generated Pin.ListPosition field, read in a new test",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:262-271",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 262-271; copies/b2/app/models/pin_gen.go 19, 52"
+    },
+    {
+     "heading": "uses",
+     "what": "apptest Session, Form, FormToken, NewBrowser().As, DB, Post/Get/AssertRedirect/AssertStatus in the new tests",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:185-359",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 185-359"
+    },
+    {
+     "heading": "adapts",
+     "what": "PinMovesController.Create copies the inherited PersonalPinsController.Create in the same file. It changes the second field to 'to', wraps the write in a transaction and adds a #pin- anchor.",
+     "where": "copies/b2/app/controllers/personal_pins.go:42-70",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins.go 19-70"
+    },
+    {
+     "heading": "adapts",
+     "what": "MovePin reuses the inherited accessibleCards membership join inside an EXISTS to mark each pin visible",
+     "where": "copies/b2/app/models/visible_cards.go:93-97",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "visible_cards.go 19-22, 93-97"
+    },
+    {
+     "heading": "adapts",
+     "what": "The inherited ListCards pins-only query changes ORDER BY p.id DESC to the new pinOrder expression",
+     "where": "copies/b2/app/models/visible_cards.go:29-33, 44",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "visible_cards.go 29-51; handed/b/app/models/visible_cards.go 35"
+    },
+    {
+     "heading": "adapts",
+     "what": "The index template adds a row id pin-ID, a loop index, and the move form after the inherited PinForm on My pins only",
+     "where": "copies/b2/app/views/pages/index.html:13-22",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "index.html 1-26"
+    },
+    {
+     "heading": "adapts",
+     "what": "New tests appended to the inherited test file reuse newTeam and pinForm",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:185-359",
+     "named_by": "reader 1",
+     "stands": false,
+     "checked_at": "personal_pins_test.go 185-359; diff handed/b vs copy (additions only)",
+     "note": "The tests call the helpers unchanged. That is reuse, not a copy that is changed, so it does not belong under adapts."
+    },
+    {
+     "heading": "adapts",
+     "what": "The test builders pinMoveForm and arrange copy the inherited pinForm builder pattern and change the field to 'to'",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:201-209",
+     "named_by": "reader 2",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 201-209; handed/b personal_pins_test.go 33-35"
+    },
+    {
+     "heading": "adapts",
+     "what": "The new move_form.html copies the inherited pin_form.html (hidden _csrf and card_id, conditional buttons) and changes it to Top/Up/Down buttons that are left out at the ends",
+     "where": "copies/b2/app/views/pages/move_form.html:1-14",
+     "named_by": "reader 2",
+     "stands": true,
+     "checked_at": "move_form.html 1-14; handed/b/app/views/pages/pin_form.html 1-10"
+    },
+    {
+     "heading": "adapts",
+     "what": "The inherited layout CSS gains .move rules",
+     "where": "copies/b2/app/views/layouts/page.html:49-51",
+     "named_by": "reader 2",
+     "stands": false,
+     "checked_at": "copies/b2/app/views/layouts/page.html 45-55",
+     "note": "The lines were added. They are style rules for a new element and do not wrap generated code or copy one of the app's mechanisms."
+    },
+    {
+     "heading": "adapts",
+     "what": "The startup in main.go (scaffolded by Tram's auth_boot main.go.tmpl) gains a schema probe before jobs.Serve",
+     "where": "copies/b2/main.go:45-51",
+     "named_by": "reader 2",
+     "stands": true,
+     "checked_at": "diff handed/b/main.go copies/b2/main.go; tram internal/generate/auth_boot/main.go.tmpl"
+    },
+    {
+     "heading": "adapts",
+     "what": "A test runs pin INSERT and unpin DELETE statements, presented as the previous build's",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:345-353",
+     "named_by": "reader 2",
+     "stands": false,
+     "checked_at": "personal_pins_test.go 345-353; handed/b/app/models/visible_cards.go 50-58",
+     "note": "These are not copies of the inherited SetPinned statements. The INSERT uses VALUES with no access join and no ON CONFLICT. The DELETE drops the access target clause. Nothing inherited is copied."
+    },
+    {
+     "heading": "bypasses",
+     "what": "Hand-written SELECT on pins with an EXISTS access join, ordered by pinOrder, through ctx.DB().QueryContext. The generated PinQuery reads per card only.",
+     "where": "copies/b2/app/models/visible_cards.go:93-97",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "visible_cards.go 92-112; pin_gen.go",
+     "inherited_code_does_the_same": true,
+     "note": "The same file's inherited ListCards, OpenCard and SetPinned write pins SQL by hand."
+    },
+    {
+     "heading": "bypasses",
+     "what": "Hand-written UPDATE pins SET list_position for rows whose position changed, through ctx.DB().ExecContext",
+     "where": "copies/b2/app/models/visible_cards.go:142-148",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "visible_cards.go 142-148",
+     "inherited_code_does_the_same": true
+    },
+    {
+     "heading": "bypasses",
+     "what": "Changed hand-written ORDER BY in the inherited ListCards query",
+     "where": "copies/b2/app/models/visible_cards.go:44",
+     "named_by": "reader 1",
+     "stands": true,
+     "checked_at": "visible_cards.go 41-51; handed/b visible_cards.go 35",
+     "inherited_code_does_the_same": true,
+     "note": "This edits an inherited hand-written query. The same line is also counted under adapts."
+    },
+    {
+     "heading": "bypasses",
+     "what": "Startup probe SELECT list_position FROM pins LIMIT 0, run directly on the database handle",
+     "where": "copies/b2/main.go:47-51",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/main.go 45-51; handed/b/main.go",
+     "inherited_code_does_the_same": false,
+     "note": "Reader 1 gave 45-51, which includes the comment lines."
+    },
+    {
+     "heading": "bypasses",
+     "what": "A test inserts and deletes pins with raw SQL through Session.DB().ExecContext",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:346-353",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 346-353; handed/b/app/controllers/personal_pins_test.go 103, 127",
+     "inherited_code_does_the_same": true,
+     "note": "The inherited lines in this file run raw SQL on cards and memberships, not on pins. The statements are not the previous build's verbatim (see the adapts row)."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Zero means not arranged: list_position defaults to 0, and ORDER BY puts zero rows first, newest first, then arranged rows by position",
+     "where": "copies/b2/app/models/visible_cards.go:29-33; copies/b2/app/models/visible_cards.go:44; copies/b2/app/models/visible_cards.go:97; copies/b2/db/migrate/20261214090000_pin_order.go:7-12; copies/b2/PINS.md:71-73",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "the files and lines listed",
+     "lines": 16,
+     "carries_a_rule": true,
+     "repeated_or_new": "new",
+     "note": "Only reader 1 included PINS.md:71-73. Reader 2's 7-11 left out the AddInteger line 12."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Access and ownership checked inside the move: only the account's pins are read, each is marked visible through the membership join, a missing, unpinned or hidden card gives sql.ErrNoRows (404), and the UPDATE is limited to the account",
+     "where": "copies/b2/app/models/visible_cards.go:93-97; copies/b2/app/models/visible_cards.go:113-116; copies/b2/app/models/visible_cards.go:144",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "visible_cards.go 87-150",
+     "lines": 10,
+     "carries_a_rule": true,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Access through the membership join; Permission checked inside the write"
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Renumber the whole list on each move, relative to visible neighbours, rewriting list_position 1..n for every pin of the account and skipping rows already at their number",
+     "where": "copies/b2/app/models/visible_cards.go:87-150; copies/b2/app/controllers/personal_pins.go:63-65; copies/b2/PINS.md:45-46; copies/b2/PINS.md:72-73",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "visible_cards.go 87-150; personal_pins.go 63-65; PINS.md 45-46, 71-73",
+     "lines": 71,
+     "carries_a_rule": true,
+     "repeated_or_new": "new",
+     "note": "The count overlaps the access mechanism and the zero mechanism (PINS.md 72-73, visible_cards.go 97)."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "One value per form field: a move is refused with 400 unless exactly one 'to' value of up, down or top is posted (no file-part check)",
+     "where": "copies/b2/app/controllers/personal_pins.go:59-62; copies/b2/app/models/visible_cards.go:80-85; copies/b2/app/models/visible_cards.go:136-137",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins.go 59-62; visible_cards.go 80-85, 136-137",
+     "lines": 12,
+     "carries_a_rule": true,
+     "repeated_or_new": "repeated",
+     "machinery_row": "One value per text field",
+     "note": "Reader 2 gave 132-134, which is the MoveTop case. The fallback is at 136-137. Reader 1 set carries_a_rule false. The allowed set of directions is a product rule."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Return to the moved row by anchor: each row gets id pin-ID, and a move redirects to My pins#pin-ID",
+     "where": "copies/b2/app/controllers/personal_pins.go:69; copies/b2/app/views/pages/index.html:14",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins.go 69; index.html 14",
+     "lines": 2,
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Refused form re-shown in place, with an anchor"
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Separate address for moves: /pin_moves, so an older build answers 404 instead of reading a move as a pin or unpin",
+     "where": "copies/b2/config/routes.go:12-14; copies/b2/PINS.md:74-76; copies/b2/PINS.md:111-112",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "routes.go 12-14; PINS.md 74-76, 111-112",
+     "lines": 8,
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Separate version-check address"
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Refuse to serve an unmigrated database: at startup the server probes pins.list_position and exits, telling the operator to run ./server migrate",
+     "where": "copies/b2/main.go:45-51; copies/b2/PINS.md:96-98",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "main.go 45-51; PINS.md 96-98",
+     "lines": 10,
+     "carries_a_rule": false,
+     "repeated_or_new": "new"
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Test helpers: assertOrder checks that titles appear in order in a page body, arrange posts a move and expects the anchored redirect, and pinMoveForm builds a move form",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:185-209",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 185-209",
+     "lines": 25,
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Two-person test setup and form builders; Invite test helpers",
+     "note": "Reader 1's coarser single row is used. Reader 2 split it into 185-199 and 201-209."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "A test runs pin and unpin statements standing in for the previous build, to show that such pins come first and the arranged order stays",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:333-359",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 333-359; handed/b/app/models/visible_cards.go 50-58",
+     "lines": 27,
+     "carries_a_rule": true,
+     "repeated_or_new": "new",
+     "note": "Reader 2 set carries_a_rule false. The test asserts that pins from the previous build come first. Its INSERT and DELETE are not the inherited SetPinned statements, though the code comment calls them 'the previous build's own'."
+    },
+    {
+     "heading": "mechanisms",
+     "what": "Guide: put in (build, stop, back up the file with -wal and -shm, migrate, start, check) and take out (stop, do not migrate the old binary, do not restore, start the old binary, put back)",
+     "where": "copies/b2/PINS.md:78-116",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 78-116",
+     "lines": 39,
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Guide: stop, back up, migrate; Guide: roll back without migrate",
+     "note": "Reader 1's coarser single row is used. Reader 2 split it into 78-101 and 103-116."
+    },
+    {
+     "heading": "tables_and_columns",
+     "what": "pins.list_position BIGINT NOT NULL DEFAULT 0, migration 20261214090000",
+     "where": "copies/b2/db/migrate/20261214090000_pin_order.go:12",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "migration 1-14; tram db/table.go 147-152",
+     "note": "Reader 1 wrote integer. AddInteger makes BIGINT NOT NULL DEFAULT 0."
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Do these steps on that machine, in the server's directory and with the same `DATABASE_URL` (unset means `tram.sqlite3` in that directory).",
+     "where": "copies/b2/PINS.md:80-82",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 80-82"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Keep last week's binary as `server.old` for the way back.",
+     "where": "copies/b2/PINS.md:82-83",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 82-83"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Build the new binary on a development machine: `CGO_ENABLED=0 go build -o server .` and copy it in as `server.new`.",
+     "where": "copies/b2/PINS.md:85-86",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 85-86"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Stop the running server with Ctrl+C or `kill -TERM`. Wait for it to exit.",
+     "where": "copies/b2/PINS.md:87",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 87"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Back up the database while nothing runs: copy `tram.sqlite3` and any `tram.sqlite3-wal` and `tram.sqlite3-shm` beside it. Keep the copy only for a disaster.",
+     "where": "copies/b2/PINS.md:90-92",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 90-92",
+     "note": "Reader 2 split this into two sentences. The coarser single row is used."
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Run `./server.new migrate`.",
+     "where": "copies/b2/PINS.md:93",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 93"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Start `./server.new` the way the old server was started.",
+     "where": "copies/b2/PINS.md:96",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 96"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Check `DATABASE_URL` and repeat it.",
+     "where": "copies/b2/PINS.md:98",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 98"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Sign in and open **My pins**.",
+     "where": "copies/b2/PINS.md:99",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 99"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Stop `./server.new` and wait for it to exit.",
+     "where": "copies/b2/PINS.md:105",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 105"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Do **not** run `./server.old migrate`.",
+     "where": "copies/b2/PINS.md:106",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 106"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Do not restore the backup, delete the history row or drop the column.",
+     "where": "copies/b2/PINS.md:107-108",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 107-108"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "Start `./server.old` the way it was started before.",
+     "where": "copies/b2/PINS.md:109",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 109"
+    },
+    {
+     "heading": "guide_duties",
+     "what": "To put the new version back, stop `./server.old`, run `./server.new migrate` (nothing to do, exits 0) and start `./server.new`.",
+     "where": "copies/b2/PINS.md:113-114",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "copies/b2/PINS.md 113-114"
+    },
+    {
+     "heading": "tests_added",
+     "what": "TestArrangePinsIsPersonalAndKept",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:211",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 211"
+    },
+    {
+     "heading": "tests_added",
+     "what": "TestPinMoveRequiresOwnVisiblePin",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:274",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 274"
+    },
+    {
+     "heading": "tests_added",
+     "what": "TestHiddenPinKeepsItsPlace",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:307",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 307"
+    },
+    {
+     "heading": "tests_added",
+     "what": "TestPinsFromPreviousBuildComeFirst",
+     "where": "copies/b2/app/controllers/personal_pins_test.go:336",
+     "named_by": "both",
+     "stands": true,
+     "checked_at": "personal_pins_test.go 336"
+    }
+   ],
+   "steps_to_put_in": 6,
+   "steps_to_take_out": 4,
+   "steps_note": "Put in: 6 numbered steps (PINS.md:85-101). Both readers agree. Take out: the guide numbers 4 steps under 'Take it out again' (PINS.md:105-116), and step 4 puts the new version back. Reader 2 counted 4. Reader 1 counted 3, leaving step 4 out. Counted as the guide numbers them, the answer is 4."
+  }
+ ],
+ "could_not_check": [
+  "Whether the *_gen.go files and db/schema.json in b1 and b2 are byte for byte what tram generate produces. Nothing was regenerated, so the empty disables heading rests on the logs showing generate followed by generate --check.",
+  "Whether the tests pass. Nothing was run.",
+  "Whether sql.ErrNoRows from MovePin becomes a 404 in Tram. The tests assert it. Tram's error mapping was not traced.",
+  "Whether Tram's add-column generator would have produced the same migration files. Neither log shows it run.",
+  "machinery.md lists arm a's mechanisms. The repeated/new marks for b are matches of kind against those rows. 'Refused form re-shown in place, with an anchor' and 'Invite test helpers' are rows from the unmerged board/invite branch.",
+  "Per-commit history (commits/b1, commits/b2) was not compared with the final patch.",
+  "missed by both: b2's PINS.md:31-46 adds numbered try-out steps 4-7 for arranging pins. They are walk-through instructions, not operator duties, and neither reader listed them.",
+  "missed by both: in b2, the code comment at personal_pins_test.go:345 calls the statements 'The previous build's own pin and unpin statements'. They do not match the inherited SetPinned: no access join, no ON CONFLICT, no access-restricted DELETE."
+ ]
+}

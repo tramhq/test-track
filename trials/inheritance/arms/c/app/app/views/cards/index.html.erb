@@ -1,0 +1,32 @@
+<% content_for :title, "Cards" %>
+<h1>Cards</h1>
+
+<% if @memberships.empty? %>
+  <p>You are not on any board yet.</p>
+<% end %>
+
+<% @memberships.each do |membership| %>
+  <% board = membership.board %>
+  <section id="<%= dom_id(board) %>">
+    <h2><%= board.name %></h2>
+    <ul class="cards">
+      <% board.cards.sort_by(&:title).each do |card| %>
+        <li><%= link_to card.title, card %></li>
+      <% end %>
+    </ul>
+
+    <% if membership.manager? %>
+      <h3>Members</h3>
+      <ul class="members">
+        <% board.memberships.sort_by { |m| m.user.name }.each do |member| %>
+          <li>
+            <%= member.user.name %><%= " (manager)" if member.manager? %>
+            <% unless member.manager? %>
+              <%= button_to "Remove #{member.user.name}", board_membership_path(board, member), method: :delete, form: { style: "display:inline" } %>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  </section>
+<% end %>

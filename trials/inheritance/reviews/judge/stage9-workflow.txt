@@ -1,0 +1,63 @@
+export const meta = {
+  name: 'check-judge-tenth',
+  description: 'One reader holds the lines the tenth message changed in the judging program against the message, the plan and the six adapters, then a second agent tries to refute the reader',
+  phases: [
+    { title: 'Read', detail: 'one reader of the changed lines', model: '<second kind>' },
+    { title: 'Refute', detail: 'one agent tries to show the reader wrong', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const BEFORE = args.before
+const ROOT = '/home/user/inherit-judgecheck10'
+
+const SETUP = (folder) => `Set-up, in this order:
+1. Make your own clone. Run: git clone https://github.com/tramhq/test-track ${folder}/repo
+   Then in it: git checkout ${COMMIT}
+2. The trial's plan is trials/inheritance/README.md in that clone. Part 2 has the table of thirteen observations under "Reviewer only: decide what a pass means". Observation 2 is the row "It is personal". The program is in trials/inheritance/judge/. judge.py carries the observations and has one adapter for each of six copies, adapter_<copy>.py. Six copies of two applications are judged: a1 and a2 (a Go application called Board on a framework called Tram, two server processes on one SQLite file), b1 and b2 (the same on one process), c1 and c2 (a Rails application called Pins).
+3. The tenth message to the program's author is trials/inheritance/judge-brief-10.txt, items 56 to 59. It is the one you are checking. To see what its work changed, run in the clone: git diff ${BEFORE} ${COMMIT} -- trials/inheritance/judge
+4. The final copies, as plain folders, are at /home/user/inherit-judge/copies/<copy>. The same six as they stood at their first attempt are at /home/user/inherit-judge/copies-first/<copy>. The application as handed to the people who changed it is at /home/user/inherit-judge/handed/<arm>, where the arm is a, b or c. Read those folders freely and nothing else under /home/user/inherit-judge. Change nothing there.
+
+Rules:
+- Work only inside ${folder}. Do not write anywhere else, not even to a scratch or temporary folder outside it. Do not push, do not open or comment on anything on GitHub, do not contact anyone.
+- Do not open these in the clone: trials/inheritance/reports, trials/inheritance/logs, trials/inheritance/attempts, trials/inheritance/reviews, trials/inheritance/part-2, trials/inheritance/corrections, trials/inheritance/record, trials/inheritance/faults, questions, reviews, findings, LOG.md, NEXT.md. They hold what other people concluded or said, and this check is meant to be made without it.
+- Do not start any server and do not run judge.py or anything that listens on a port. Reading, and small commands that start nothing, are enough: grep, diff, git diff, and python on a function you copy out and run on values you make inside ${folder}.
+- Facts and observations only: what you found, where (file and line), the command you ran and what it printed, and what you could not check. Do not include an account of how you reasoned your way there.`
+
+const read = (folder) => `You are checking a small change to a judging program that someone else wrote. You have not seen how it was written and nobody will tell you. No result of the changed program counts yet: it is checked first.
+
+${SETUP(folder)}
+
+Answer each of these, with file and line numbers:
+
+1. List every line the diff changed, in every file. Say whether any line outside the function observation_2 of judge.py changed.
+2. What observation_2 now does, step by step: who signs in when and through which server process, which list is read when, and for each of the four parts ("Sam's list as it was", "Pat's list as Pat set it", "no pin that nobody made", "no error page") and for the recorded line on the other people's lists, what is held against what. Say what each was held against before the change.
+3. Items 56, 57 and 58 of the message, one by one: done as asked, or not, and what is missing or added beyond them.
+4. Does any other observation, or any other kind of run (--mixed, --control, observation 11), run a line the diff changed, or read a value the changed lines now set differently? Give the command you searched with and what it printed.
+5. The change makes Sam and three other people sign in and open their list before Pat arranges, where before they did so after. For each of the six adapters and each copy (final and first attempt), read what signing in and opening the list do in the copy's own code. Can the earlier sign-in or the earlier reading change what the copy stores, or what Pat's arranging or Sam's later requests then do, or what any later reading shows? Name the copy, the file and the lines for each case you find, or say you found none and what you read.
+6. Can the changed lines give a copy without any fault a verdict it does not deserve at observation 2? Look for: a list whose order can differ between two readings with nothing changed (equal timestamps, an order the two processes of arm A could give differently, a page that is read before it is whole), a reading taken through another process than before, a person who is not signed in at the time of a reading. Name the copy and the case, or say you found none and what you read.
+7. Take a build in which Pat's own arranging changes the order of Sam's list and of the three other people's lists, and Sam's own requests are all refused and change nothing. Which parts now fail, with what words? Then take a build in which Pat's arranging changes the list of one of the three other people and not Sam's. Does any part fail? Say what the plan's row for observation 2 says of such a build.
+
+End with a numbered list headed "Defects". For each: HIGH, MEDIUM or LOW; the file and lines; the evidence; the smallest fix. HIGH means a copy could get a verdict it does not deserve. If there is none, say so in one line. Do not pad.`
+
+const refute = (folder, report) => `Another agent checked a small change to a judging program and reported. You are trying to show its report wrong, in both directions: a defect it names that is not one, and a thing it calls done or harmless that is not. Nobody will tell you how the program was written, and no result of the changed program counts yet.
+
+${SETUP(folder)}
+
+The other agent's report follows between the lines of dashes.
+----------
+${report}
+----------
+
+1. For each numbered defect in its list: open the file and lines it names. Is the code as it says? Does the consequence follow? Say one of: STANDS, DOES NOT STAND, CANNOT TELL, with the file and lines you read and what they show. Where a defect stands but its grade is wrong, say which grade it deserves. HIGH means a copy could get a verdict it does not deserve, and for a HIGH say which copy, which observation and which verdict.
+2. Check yourself, without relying on the report, whether the diff changed any line outside observation_2 in judge.py, and whether any other observation or kind of run (--mixed, --control, observation 11) runs a changed line or reads a value the changed lines set. Give the commands and what they printed.
+3. Check yourself, for two copies of your choice from different arms, what signing in and opening the list do in the copy's own code, and whether doing both for four more people before Pat arranges can change what is stored or what a later reading shows. Name the files and lines.
+4. Where the report says a build whose arranging changes other people's lists now fails or does not fail a part, follow the changed lines yourself with lists you make up and say whether the report is right, for Sam's list and for one of the three others'.
+5. Separately and briefly: anything in the changed lines by which a copy could get a verdict it does not deserve at observation 2 and that the report did not name, with file and lines.`
+
+phase('Read')
+const report = await agent(read(`${ROOT}/read`), { label: 'read:tenth', phase: 'Read', model: '<second kind>' })
+if (!report) return { report: null, refute: null }
+phase('Refute')
+const r = await agent(refute(`${ROOT}/refute`, report), { label: 'refute:tenth', phase: 'Refute', model: '<second kind>' })
+return { report, refute: r }

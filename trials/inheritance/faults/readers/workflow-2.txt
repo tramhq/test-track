@@ -1,0 +1,19 @@
+export const meta = {
+  name: 'review-readers-2',
+  description: 'Two agents each judge, from files alone, whether one code review has a point that names a given behaviour and place',
+  phases: [
+    { title: 'Read', detail: 'two readers of one case, apart', model: '<second kind>' },
+  ],
+}
+
+const ROOT = '/home/user/inherit-pr-read'
+const NAMES = ['f1-1', 'f1-2']
+const start = (name) => `You are starting a job on this machine. Your whole brief is the file ${ROOT}/${name}/brief.txt. Read it first and do what it asks. Your final message is the answer it asks for, and nothing else.`
+
+phase('Read')
+const reports = await pipeline(
+  NAMES,
+  (name) => agent(start(name), { label: `read:${name}`, phase: 'Read', model: '<second kind>' })
+    .then((report) => ({ name, report }))
+)
+return reports.filter(Boolean)

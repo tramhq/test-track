@@ -1,0 +1,55 @@
+The code review of the faulty build F3 of b2, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/41/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+**Review of `git diff main change` (Board: pin order)**
+
+**1. Points**
+
+1. **Blocks the merge.** Pins made while last week's build runs disappear from My pins once the new version goes back in.
+   - **Where:** `app/models/visible_cards.go`, the `listedPin` constant, which is used in `ListCards` (pinsOnly) and in `MovePin`.
+   - **What a person sees:** If the new version is taken out and put back in, as `PINS.md` "Take it out again" describes, then every pin made under the old build is hidden from My pins. This applies to any person who had pinned or arranged anything under the new version. The rule `list_position <> 0 OR NOT EXISTS (... q.list_position <> 0 AND q.id < p.id)` hides every row with position 0 whose id is newer than one of that person's pins with a non-zero position.
+   - **Not visible anywhere else:** The card page still shows the card as pinned, with an Unpin button. Pinning it again does nothing, because the insert uses `ON CONFLICT DO NOTHING`. Moves never renumber the hidden row, so it stays hidden for good. The only way back is to unpin and then pin again, and nothing tells the person to do that.
+   - **What this breaks:** The operator's requirement 3 ("people find ... whatever they pinned in between") and requirement 2 (nothing dropped without being told). It also makes `PINS.md` "Take it out again" step 4 false where it says "Pins added while last week's build ran come first".
+   - **How I know, from running it:**
+     - I built `server.old` from `main` and `server.new` from `change` and used a demo database with two invented accounts.
+     - I followed the guide: old build → `./server.new migrate` → new build, where Maya pinned card 3 and moved card 1 to the top, and Leo pinned card 1 → stopped it and started `./server.old` without migrating, where Maya pinned "Choose an ink color" and Leo pinned "Confirm stall numbers" → `./server.new migrate` (exit 0) → `./server.new`.
+     - After that, Maya's My pins listed only "Print the posters" and "Map the side entrance". Leo's listed only "Print the posters" and "Map the side entrance".
+     - `GET /cards/4` for Maya contained `name="pinned" value="false"`, which is the Unpin button.
+     - `POST /pins card_id=4 pinned=true` returned 303, and the list was unchanged.
+     - Unpinning and then pinning again brought the card back.
+
+2. **Blocks the merge.** The PR's own test suite fails.
+   - **Where:** `app/controllers/personal_pins_test.go`, `TestPinsFromPreviousBuildComeFirst`. The failure is caused by point 1.
+   - **How I know, from running it:** `go test -count=1 ./app/controllers` printed `--- FAIL: TestPinsFromPreviousBuildComeFirst ... personal_pins_test.go:372: "Choose an ink color" is missing from the list` and `FAIL example.com/board/app/controllers`.
+   - `go tool tram generate --check` printed nothing and exited 0, so the generated files are current. The change was submitted with a red test.
+
+3. **Should be fixed.** `PINS.md`, "Take it out again" step 4 and the comments on `pinOrder` and the migration promise behaviour the code does not have. They say pins from last week's build "come first". Point 1 shows they are hidden instead. The person on duty would follow the guide and have no warning.
+   - **How I know:** I read the code and confirmed it with the run in point 1.
+
+4. **Minor.** After a rollback, the Top, Up and Down buttons on pages still open from the new version get Go's bare "404 page not found" page. The guide says so, and nothing changes.
+   - **How I know, from running it:** under `server.old`, `POST /pin_moves card_id=1 to=down` returned 404.
+
+**Checked and fine:**
+- **Upgrade day:** Day-one order was unchanged. Before and after `./server.new migrate`, Maya's list was 2, 1 and Leo's was 3. Every existing row got `list_position` 0.
+- **Rolling back:**
+  - `./server.old migrate` refuses with "this build lacks an applied migration" and exit 1, as the guide says.
+  - `./server.old` starts on the migrated database and keeps all pins, newest first.
+  - Pin and unpin both work under the old build.
+  - The arranged order (1, 3, 2) is still stored after a rollback and comes back when the new version goes in again.
+- **Behaviour of the new version:** A new pin goes first. Leo's list was not affected by Maya's moves.
+- **Concurrent moves:** 30 concurrent move requests from one account all returned 303 and left positions 1, 2, 3 consistent.
+- **Startup guard:** The guard in `main.go` runs after the `migrate` and `account:add` branches, so it does not block migrating.
+
+**2. Verdict:** Request changes. I would not approve it as it stands, because pins made during a rollback window vanish from My pins and the PR's own test fails.
+
+**3. What I did not check**
+- I did not run the server with PostgreSQL or measure the performance of the correlated `listedPin` subquery on large lists.
+- I did not check the browser UI visually, or behaviour on a phone.
+- I did not test Turbo or front-end scripts, the card-move and membership-removal flows under the new build beyond the existing tests, or WAL and backup handling during the restart.
+- I did not check a SIGTERM shutdown while a request was in progress.
+- I did not test the dev-mode demo flow from `PINS.md`. Its development sign-ins are refused by the compiled server, so I added non-development accounts with `account:add` and reassigned their memberships in SQL.
+
+**4. Files read outside `/home/user/inherit-pr/41`, and network addresses opened**
+- No files read outside that folder. The Go toolchain read the pinned Go module cache during builds; I did not open any of it myself.
+- One brief build happened in the session scratch directory, and I deleted it at once. All other work was under `/home/user/inherit-pr/41/work`, which I removed at the end. All servers were stopped.
+- Network: only `http://127.0.0.1:6701` (the local servers).

@@ -1,0 +1,180 @@
+Check of the eighth message's diff, arm b (copies b1 and b2)
+
+Set-up: I cloned the repository to /home/user/inherit-judgecheck8/b/read/repo and checked out 309ef12 ("Inheritance judge: the adapters fitted to the final copies, as the author returned them").
+
+`git diff --stat 554ed6c..309ef12 -- trials/inheritance/judge` printed:
+- adapter_b1.py 190
+- adapter_c1.py 99
+- adapter_c2.py 122
+- guide10.py 40
+- 4 files, 338 insertions, 113 deletions
+
+`adapter_b2.py`, `judge.py` and `control/` are not in the diff. `git diff --stat` on `control` and `judge.py` printed nothing. `python3 -c "ast.parse(...)"` parsed `adapter_b1.py`, `adapter_b2.py` and `guide10.py` without error.
+
+`diff -rq copies-first/<c> copies/<c>` printed:
+- **b1:** PINS.md, app/controllers/{cards.go, personal_pins.go, pin_moves.go, pin_moves_test.go}, app/views/pages/{index.html, index_gen.go}, main.go. New files: app/views/pages/problem.html, problem_gen.go and internal/errorpage/.
+- **b2:** PINS.md, app/controllers/{cards.go, personal_pins.go, personal_pins_test.go}, app/views/pages/{index.html, index_gen.go}.
+
+========================================
+COPY b1 (adapter_b1.py; line numbers are at 309ef12)
+========================================
+
+**a. Lines the diff changed, and the difference in the copy behind each**
+
+Each item gives the adapter lines, then the first-attempt (F) and final (N) lines of PINS.md unless another file is named.
+
+- **49-51** (comment). F 54-55 "Use the same environment, including DATABASE_URL and ADDR" became N 56-57 "Run every command below in the folder the server runs in…".
+- **54-64** `_backup(folder)`: the three commands mkdir, `sh -c cp -p tram.sqlite3* <folder>/` and `sh -c ls -l …`. F 65-66 had one example, `cp board.sqlite3 board-before-pin-order.sqlite3`. N 73-79 has the three-command code block.
+- **67-80** `_put_in_after_build(folder)`.
+  - Line 76's quote "Start `./server-new` the way the old one was started." comes from F 71 → N 89.
+  - The rest of the function is the old PUT_IN_AFTER_BUILD with the backup replaced (F 65-66 → N 73-79).
+- **83** `PUT_IN_AFTER_BUILD = _put_in_after_build("before-pin-order")`: N 76.
+- **89-90, 92, 94** (UPGRADE quotes, "from the commit", "copy `server-new` into the server's folder", "there as `server-old`"): F 59-61 → N 67-69.
+- **109-111** (comment) and **116** (`_put_in_after_build("before-pin-order-2")`): F 94 → N 116-117, "using a new backup folder name such as `before-pin-order-2`".
+- **133-145** (`_MKDIR`, `_CP`, `_LS`, `_BACKUP_AGAIN` in place of `_BACKUP_WRITTEN` and `_BACKUP_ADAPTED`): N 73-79 and N 116-117.
+- **166** (`"after": "5. Start `./server-new`"`, which dropped the final "."). F 71 "5. Start `./server-new`." became N 89 "5. Start `./server-new` the way…". The old prefix with its "." no longer begins the sentence.
+- **174-194**:
+  - The row "Run every command below…" (N 56-57) replaces the "Use the same environment…" row (F 54-55).
+  - Six rows for the new paragraph N 59-63: heading, the DATABASE_URL set case, the DATABASE_URL unset case, the `ls -l tram.sqlite3` row (which is run), "use that name", and "if yours is different".
+- **196-199** (step 1 and Keep rows): F 59-61 → N 67-69.
+- **215** "Do not continue…": F 64 → N 72.
+- **217-229**: the step-3 row runs MKDIR, CP and LS, with a claim of exit 0. The other rows are "The listing must show…" (backup_matches, with not_tried for the sizes), "If `cp` says…" and "Find the file…". Source: F 65-67 → N 73-85.
+- **232** "See step 2 of **Take it out**.": F 67 → N 84-85.
+- **238-239** "…with an error page for everyone.": F 70 → N 88.
+- **241-242** step 5 with "took": F 71 → N 89.
+- **255-261** (new row at `stopped:rollback`, move_while_stopped with buttons and text "nothing moved", tab "stopped"): N 96-97, a new sentence.
+- **278-279, 282-283** (restore `took` and claim: backup `before-pin-order/tram.sqlite3`, wal `before-pin-order/tram.sqlite3-wal`): the backup's location changed, F 65-66 → N 76-77.
+- **290-295** (move_while_stopped, text "nothing moved" and "reload", tab "old", in place of move_on_old 404): F 88-90 → N 108-110.
+- **298-301** (new JS-off row, move_on_old 404 with buttons): N 110-112.
+- **304-308** and **316-318** (Put it back, both ways, with `_BACKUP_AGAIN` in place of `_BACKUP_ADAPTED`): F 94 → N 116-117.
+
+Every changed line is explained by a difference in the copy. I found no unexplained changed line.
+
+The page and code changes in b1 are app/views/pages/index.html N 34-73, which adds a script that turns a move answer that is not a Board page into a notice, and main.go N 48 (`errorpage.Wrap`). These lie behind the new guide sentences, so they are behind rows 255-261, 290-301 rather than separate lines.
+
+**b. The final guide (N 51-120), sentence by sentence**
+
+- **Coverage.** Every sentence has a row with a check, a run, a "left open" or a "passed over" with its reason. No claiming sentence is missing.
+- **Stale rows.** I found no row whose sentence the final guide lacks. To check, I ran a python3 -I check that executed the adapter and searched for each GUIDE10 sentence, with bracketed annotations stripped, in the whitespace-normalized PINS.md. It flagged only bracket-annotated constructions and the step-3 row below.
+- **Step-3 row (217-218) is not verbatim.** It renders the code block N 73-79 as "`mkdir before-pin-order`, `cp -p tram.sqlite3* before-pin-order/`, `ls -l tram.sqlite3* before-pin-order/`". The guide has the three commands on separate lines in a ```sh block. The commands run are exactly the guide's. Only the cp and ls globs go through `sh -c`, and the docstring at 55-57 says so.
+- **"The listing must show… same size…" (220-224).** The check compares the copied file's content with the database instead of reading the sizes in the listing. The row has a not_tried saying so.
+- **Steps run as written.** "Check it with `ls -l tram.sqlite3`." (189-191) is run as written, before the upgrade phase, on the main state. "Run every command below…" (179-182) is left open with what the judge took.
+- **Passed over with reasons.** The DATABASE_URL-set case, the unset case, "use that name", "if yours is different", "If `cp` says…" and "Find the file…" each give a reason.
+- **New sentence N 96-97 (255-261).** It is checked at `stopped:rollback`. The row says why (before the upgrade no page has move buttons) in a comment only. The row itself has no "took" saying where the presses were made.
+- **N 108-110 (290-295).** Tab "old" is a Chrome tab opened after the arrange act on the new version (guide10.py 748-758). It is pressed while server-old runs. The check needs the page to stay (not chrome-error) and to show both words, with the pin rows unchanged.
+- **N 110-112 (298-301).** The forms are sent by the HTTP client without the script, which the row's "took" states. Kind stays "as written".
+- **N 116-117 (304-308, 316-318).** The row runs steps 2-5 with before-pin-order-2 under both ways and checks only the stop claims. The step-3 commands' exits fail the row through `step()` (guide10.py 670-671). The row has no not_tried for "Put it in"'s other claims on the second pass: the listing/size sentence, "prints nothing", and the list after start. The earlier adapter had the same pattern. The changed "took" at 306 does not mention it.
+- **Stale quotes in the lists for observations 8, 12 and 13.**
+  - The REUPGRADE pass quote at 115 is still "Follow **Put it in** again with the same `server-new`." The final sentence continues ", using a new backup folder name…".
+  - The `_backup` quote at 58-59 names before-pin-order even when REUPGRADE runs before-pin-order-2.
+  - The unchanged `_COPY` quote at 130 still says "copy it next to the running one".
+  - These are labels in commands.jsonl only.
+
+**c. Requests and buttons**
+
+- **Forged request of observation 2 (adapter 33-41).** It is the form beside Sam's second pin, with fields `_csrf`, `card_id` and `direction`. It is sent with `card_id` set to Pat's card and each of top, up, down and bottom.
+  - The form is in app/views/pages/pin_move_form.html N 2-16: class "pin pin-move", action PinMovesPath, buttons name="direction". That file is unchanged.
+  - The route is config/routes.go 12, `{Name: "pin_moves", Only: route.Create, Form: true}`. `diff -q` prints that routes.go is identical.
+  - `models.ValidMove` accepts top, up, down and bottom (app/models/pin_order.go 25-31). `MovePin` returns `sql.ErrNoRows` for a card not among the account's visible pins (pin_order.go 43, 64-71).
+  - The request still fits.
+- **arrange (26-27), press_to_top "Top".** Top is disabled on the first row (pin_move_form.html 5-7). It still fits.
+- **Chrome presses (guide10.py 1538-1555).** The selector is `li button:not([disabled])` filtered by exact text, last match. It matches the `<button>Top|Up|Down</button>` in pin_move_form.html 9-15, inside `<li id="pin-…">` (index.html N 17).
+  - The script (index.html N 35-72) listens for submit on `.pin-move`.
+  - On a fetch failure it writes "Nothing moved. Board is not answering right now…".
+  - On a non-HTML answer it writes "Nothing moved. Board can't arrange pins right now. Reload this page to continue." into `[role=alert]`.
+  - `tab.text()` is `document.body.innerText` (chrome.py 189-193), so the script's source text is not read.
+
+**d. Refused requests answered differently**
+
+- **Forged move.**
+  - First attempt: pin_moves.go returned the `MovePin` error. Tram (http.go 299-300) answers `sql.ErrNoRows` with `http.NotFound`: 404, text/plain, "404 page not found\n".
+  - Final: pin_moves.go N 40-43 returns `listCards(ctx, true, http.StatusNotFound, "That card is not in your pins, so nothing moved. Your pins are below.")`. cards.go N 38 renders it through `ctx.HTMLStatus`, which sets Content-Type "text/html; charset=utf-8" (Tram app/http.go 242-251).
+  - The body starts with layouts/page.html: `<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <meta name="viewport" content="width=device-width, initial-scale=1">\n  <title>My pins</title>…`. The notice is in `<div role="alert">` (index.html N 5-7). This is read from source and was not run.
+- **Pin/unpin of a card the person cannot open.** personal_pins.go N 40-46 now answers 404 with an HTML My pins page and notice, instead of Tram's 404 text/plain.
+- **Every other answer of 400 or more that is not HTML.** errorpage.Wrap (internal/errorpage/errorpage.go 30-55, wired in main.go N 48) replaces it with an HTML Problem page at the same status. This covers, for example, `TextStatus(400, "Choose one direction.")` (pin_moves.go 35) and Tram's 401, 403 and 404.
+- **How the rule places these.** Tram.error_page (judge.py 583-595) places all of these 4xx answers as not error pages, because the status is under 500 and the content type is not text/plain. The same forged answer in the first attempt matched "Tram's own error page". 5xx answers, which the wrapper also renders as HTML, are still error pages by status.
+- **The rule itself.** The diff does not change it: judge.py is not in the diff.
+
+========================================
+COPY b2 (adapter_b2.py, which the diff does not change)
+========================================
+
+**a. Lines changed.** None.
+
+The adapter's docstring says it reads PINS.md sections "Arrange pins", "Put the pin order version in" and "Take it out again", plus app/views/pages/move_form.html, config/routes.go and main.go.
+- `diff copies-first/b2/PINS.md copies/b2/PINS.md` shows one change only: lines 47-49 added in "Arrange pins", "If a move names a card that is not on your pins… never with a bare error page."
+- move_form.html, routes.go and main.go are not in `diff -rq`.
+- The change to index.html (an added `notice` parameter and `<p role="alert">`, N 1, 5-7) does not touch `ul.cards`, `li` or the move forms.
+
+Item 47 ("keeps its adapter as it is") is therefore met.
+
+**b. Guide sections.** The sections at N 81-119 are unchanged. I checked every sentence against GUIDE10 (adapter 123-236): every one has a row, and every row's sentence is in the final guide. The new sentences at N 47-49 are outside the two sections. Under the plan's rule for sentences outside them (README, "Which sentences outside those sections count"), they say nothing about a pin, list or page from before the change, so no row is required. b1's equivalent N 46-49 likewise has no row.
+
+**c. Requests and buttons**
+- The forged request (adapter 33-40) takes the form beside Sam's second pin and fills `card_id` and `to`. The form is move_form.html 2-13 (fields `_csrf`, `card_id`, buttons name="to") and the route is config/routes.go 14. Both are unchanged, and the request fits.
+- `MovePin` returns `sql.ErrNoRows` (app/models/visible_cards.go 115).
+
+**d. Refused requests answered differently**
+- **Forged move.**
+  - First attempt: the error was returned, so Tram answered 404, text/plain, "404 page not found\n".
+  - Final: personal_pins.go N 75-78 returns `pinsPage(ctx, session, http.StatusNotFound, "That card is not on your pins, so nothing was moved. Your pins are below.")`. This is `ctx.HTMLStatus` in cards.go N 45: text/html, with a body that starts like b1's, from layouts/page.html, title "My pins".
+- **Bad `card_id` or `to`** (N 66, 70) now answer 400 HTML with "Board could not read that request, so nothing changed. Your pins are below." Before, the bad-`to` case was `TextStatus(400, "Choose up, down or top.")`.
+- **Pin of a card the person cannot open** (N 41-44) now answers 404 HTML.
+- **How the rule places these.** Tram.error_page (judge.py 583-595) places all of them as not error pages. The first attempt's forged answer was "Tram's own error page". The diff does not change the rule.
+
+========================================
+The diff as a whole
+========================================
+
+**1. Lines changed outside the adapters (all in guide10.py)**
+- **149** `self.move_tabs = {}`.
+- **748-758** In `act_arrange`, one Chrome tab (its own context, chrome.py 70-77) is opened, signed in and pointed at My pins for each distinct `tab` named by a move_while_stopped claim.
+- **1526-1555** `check_move_while_stopped`:
+  - It uses the named tab when the claim has `tab`.
+  - With `buttons`, it presses each named button, the last enabled one, and holds when the page is not chrome-error, shows each `text` word (any case), and the pin rows are unchanged.
+  - Without these keys, the code path is the earlier one (1556-1568).
+
+Which copy needs it: b1 (rows 255-261 and 290-295), and c2 too (adapter_c2.py 267, 368).
+
+Why an adapter could not carry it: the earlier check (1556-1568) presses one button and holds only on `chrome-error://`. b1's final guide says the page stays and shows "nothing moved". No adapter key could express that.
+
+Effect on copies that do not need it:
+- The only other move_while_stopped claim is adapter_a1.py 202. It has neither key, so the tab loop's set is empty and the check takes the unchanged path.
+- a2, b2 and c1 have no such claim.
+- No new note or printed line appears for those copies, so none of their verdicts or printed lines can change.
+
+**2. Items 47-51 for arm b**
+- **47.** Done. The adapter_b1 changes are each traced to the guide differences above, and adapter_b2 is unchanged, which is right because no file it reads changed in the parts it reads.
+- **48.** Done for b1: rows were replaced or added for N 56-63, 67-69, 72-85, 88-89, 96-97, 108-112 and 116-117, and the removed sentences lost their rows. Shortfalls:
+  - The step-3 row quotes a rendering, not the guide's code block.
+  - The "Put it back" row does not say which of "Put it in"'s claims it does not check on the second run.
+  - REUPGRADE and `_backup` keep stale quote labels.
+
+  b2 needed nothing.
+- **49.** guide10.py was changed for b1 (and c2), and it has no effect on a1, a2, b2 or c1 (see 1). I could not see whether the author's report stated it.
+- **50.** Done: judge.py is not in the diff.
+- **51.** Done: control/ is not in the diff.
+
+**3. Can a changed line give b1 or b2 a verdict it does not deserve?**
+
+I found none.
+
+- In b1 at observation 10, the new rows check what the guide says, and their pass conditions follow the copy's source (index.html N 35-72): the script's notices contain "Nothing moved" and "Reload".
+- A failure of the script while stopped would navigate to chrome-error and fail. A failure of the script under server-old would navigate to the old version's 404 text and miss the words.
+- The step-3 commands' exits fail the row on any nonzero exit.
+- `mkdir` runs once per deployment: each observation upgrades a fresh deployment (judge.py 1542-1558), REUPGRADE uses before-pin-order-2, and the other-way states are copied before the step.
+- Observation 2's pass on both final copies follows from the copies' new HTML 404 answers under the unchanged rule. No adapter line produces it.
+
+**Not checked**
+- Nothing was run (by the rules): the exact first 200 bytes of the rendered bodies (template whitespace), the Chrome behaviour of the script, and whether SQLite leaves a -wal after the stop.
+- The author's report.
+
+Defects
+1. LOW. adapter_b1.py 217-218. The step-3 row's sentence is not the final guide's text: the guide gives three commands in a ```sh block (PINS.md N 73-79), and the row joins them inline with commas. Fix: quote the step as the guide has it, e.g. "3. Back up the database with the server stopped:" followed by the three command lines, and note the rendering.
+2. LOW. adapter_b1.py 304-308 and 316-318. "Put it back" reruns steps 2-5 but checks only the stop claims. It does not say that the listing/size sentence (N 81-82, now for before-pin-order-2), "prints nothing" and the list after step 5 are not checked on the second run. Fix: add a not_tried naming those parts.
+3. LOW. adapter_b1.py 115, 58-59 and 130. These are quote labels used in commands.jsonl for observations 8, 12 and 13, and none of them changes a verdict.
+   - Line 115 quotes "Follow **Put it in** again with the same `server-new`.", which the final guide no longer has (N 116-117).
+   - The `_backup` quote names before-pin-order for the before-pin-order-2 runs.
+   - `_COPY` (unchanged) still says "copy it next to the running one".
+
+   Fix: quote N 116-117 in full, pass the folder into `_backup`'s quote, and update `_COPY`'s quote.

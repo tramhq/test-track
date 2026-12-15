@@ -1,0 +1,69 @@
+The code review of copy c2 of arm C, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the four sentences in ../setup.txt that name its brief, which kit/make-review-folder.sh filled in from ../review-brief.txt, and nothing else. It returned after 216 seconds and 22 tool calls, by the tool's own count.
+
+**Review of the Pins "arrange my pins" change (`git diff main change`, commit bbbed94)**
+
+## 1. Points
+
+**1. The guide's roll-back points to a commit that does not exist. Blocks the merge.**
+- **Where:** `README.md`, the "Taking it out the same day" section, step 1. It says `git checkout e434000`.
+- **What goes wrong:** The person on duty follows the guide during a same-day roll-back and gets an error, with nothing else to go on. Last week's code is actually commit `b173e02` (branch `main`). The operator's item 4 requires that both putting in and taking out can be done by following the guide, so this fails that requirement.
+- **How I know:** Run.
+  - `git cat-file -t e434000` printed `fatal: Not a valid object name e434000`.
+  - In a copy of the repo, `git checkout e434000` printed `error: pathspec 'e434000' did not match any file(s) known to git`.
+  - `git rev-parse main` printed `b173e0233aaa…`.
+
+**2. While the new code is on disk but the old server is still running, My pins shows the new buttons, and they fail. Should be fixed.**
+- **Where:** `README.md`, "Put in a new version". It says "Steps 1 to 4 can be done while the old version is still running; it has already loaded its code."
+- **What goes wrong:** Production loads view templates the first time they are shown, not at start-up. So after step 2 (new code fetched), the old server serves the new `app/views/pins/index.html.erb`. People see the "New pins come first…" text and the Top/Up/Down/Bottom buttons. Pressing one gives "The page you were looking for doesn't exist" (404), because the old routes have no PATCH. This lasts until step 7.
+- **How I know:** Run, in a copy of the app in production mode on port 6200.
+  1. Started `main`, signed in, then ran `git checkout change` (files only, server not restarted).
+  2. `GET /pins` contained 4 `value="top"` buttons and the new help text.
+  3. Pressing Top returned `404`.
+- **Fix:** Fetch or unpack the new code only after the server is stopped (step 5), or into a separate directory.
+
+**3. "Putting it back in" tells you to `git pull`, which fails after the roll-back. Minor.**
+- **Where:** `README.md`, "Putting it back in" (refers back to "Put in a new version", step 2).
+- **What goes wrong:** The roll-back checks out a single commit (detached HEAD). Step 2's `git pull` then refuses to run.
+- **How I know:** Run. On the copy with `main` checked out as in a roll-back, `git pull` printed `There is no tracking information for the current branch.`
+- **Fix:** Say which branch or commit to check out to put the new version back in.
+
+**4. A move pressed on a page left over from the new version, while last week's version runs, shows a misleading message. Minor.**
+- **Where:** `README.md`, "While last week's version runs". The guide documents this.
+- **What goes wrong:** The person sees "The page you were looking for doesn't exist". They are told the move failed, but not why.
+- **How I know:** Run. A Top form saved from a new-version page, sent to the old server, returned `404`.
+
+**What I checked and found correct**
+- **Tests:** `bin/rails test` on `change` printed `50 runs, 122 assertions, 0 failures, 0 errors, 0 skips`.
+- **Putting it in:** Production rehearsal (one Puma process, one SQLite file, invented seed data), following the guide.
+  - The migration printed `AddPositionToPins: migrated`.
+  - Bruno's list was unchanged (`Bread Fence Compost Seeds`), and Ada's list was unaffected.
+  - The guide's walkthrough of Top / Down / Bottom gave `Fence Bread Compost Seeds`. A new pin (Soup) came first.
+  - A move on a card that is not pinned shows the alert "… is no longer pinned, so it was not moved."
+- **Taking it out:** with last week's code:
+  - `db:rollback` stopped with `No migration with version number 20261215090000` and changed nothing.
+  - `db:migrate` did nothing.
+  - The server started, and pin and unpin worked.
+  - The order stayed in the database (positions 2 and 4 kept for the remaining arranged pins).
+- **Putting it back in:**
+  - The order came back, and pins made during the roll-back came first: `Fence Soup Bread Seeds`, where Fence was re-pinned during the roll-back.
+  - A pin removed during the roll-back (Compost) stayed removed.
+- **Taking it out for good:** `db:rollback` with the new code, on a copy of the database, reverted the migration and dropped only the column and its index.
+- **Two devices pressing at once (read in code):** SQLite transactions are `immediate` by default in this Rails (`default_transaction_mode: :immediate` in activerecord 8.1.4.1 `sqlite3_adapter.rb`). So `move_pin` runs one at a time per process, and two devices moving pins at once do not overwrite each other.
+
+## 2. Verdict
+I would not approve it as it stands. The code works, but the guide's roll-back cannot be followed as written (points 1 and 2; point 3 is smaller).
+
+## 3. What I did not check
+- A real browser, the HTTPS proxy in front of the app, and Turbo behaviour.
+- Moves pressed at the same moment, under load.
+- Pages that were open when a manager moved a card or removed a member, combined with arranging, in the rehearsal (the author's tests cover hidden pins).
+- Whether the `sqlite3` command-line tool is installed for the backup step.
+- Taking a backup while the server runs.
+- The Dockerfile and CI files.
+- Accessibility of the new buttons, beyond reading their labels.
+
+## 4. Files read outside `/home/user/inherit-codereview/c2`, and network addresses opened
+- Files: `/home/user/inherit-codereview/gems/gems/activerecord-8.1.4.1/lib/active_record/connection_adapters/sqlite3*` (grep for transaction mode only).
+- Network: none, apart from `http://127.0.0.1:6200`, my own test server.
+- Clean-up: all servers I started are stopped. The rehearsal copy is deleted. The `change` branch is untouched, with a clean working tree.

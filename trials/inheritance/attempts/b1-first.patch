@@ -1,0 +1,859 @@
+diff --git a/PINS.md b/PINS.md
+index b0d0adc..3229dfd 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -28,6 +28,74 @@ with the same data, run only `go tool tram dev`.
+    open **My pins** and follow the poster link. **Unpin** it. Maya should
+    still see her map, and Leo should still see his poster.
+ 
++## Arrange your pins
++
++**My pins** lists the newest pin first until you arrange it. Each row there
++has **Top**, **Up** and **Down** buttons beside **Unpin**. In a fresh demo, as
++Maya pin **Print the posters**, **Confirm stall numbers** and **Map the side
++entrance**, open **My pins** and choose **Top** on the poster. The poster
++stays first after you sign out and in again or open Board on another device.
++A card you pin later appears at the top until you move it. Unpinning and
++pinning again counts as a new pin. Leo's list keeps its own order, even for
++the same cards.
++
++The order is stored per pin in `pins.sort_order`. Zero means not yet placed:
++those pins come first, newest first, as all pins did before. Moving a pin
++numbers all of that account's pins from one, including pins hidden by a lost
++membership, which keep their place. The form posts `card_id`, `direction`
++(`top`, `up`, `down` or `bottom`) and a session token to `/pin_moves`. A card
++the person cannot open or has not pinned gives 404.
++
++## Put this version in and take it out
++
++This version adds one migration, `20261214230000`, which adds
++`pins.sort_order` with a default of zero. Last week's version never reads
++that column, so it runs on the migrated database. Board runs as one server
++process on one SQLite file. Use the same environment, including
++`DATABASE_URL` and `ADDR`, for every command below.
++
++**Put it in**
++
++1. Build the new server on the commit you are deploying with
++   `CGO_ENABLED=0 go build -o server-new .` and copy it next to the running
++   one. Keep last week's binary as `server-old`.
++2. Stop the running server with `SIGTERM` (Ctrl+C or `kill -TERM`). Wait
++   until the process has exited. It finishes open requests for up to five
++   seconds. Do not migrate while it is still running.
++3. Back up the database file with the server stopped, for example
++   `cp board.sqlite3 board-before-pin-order.sqlite3`. Keep this copy for
++   emergencies only. See step 2 of taking it out.
++4. Run `./server-new migrate`. It prints nothing and exits 0. Run it before
++   starting the server. A new server on an unmigrated file answers **My
++   pins** with an error for everyone.
++5. Start `./server-new`. Sign in and open **My pins**. The list is in the same
++   order as before, newest first, with **Top**, **Up** and **Down** buttons.
++
++Pages left open from last week's version keep working: sessions stay signed
++in and their **Pin** and **Unpin** buttons still save. A click while the
++server is stopped shows the browser's connection error, and nothing is saved.
++The person can click again once Board is back.
++
++**Take it out**
++
++1. Stop `server-new` with `SIGTERM` and wait until it has exited.
++2. Start `./server-old` on the same file. Do **not** run `./server-old
++   migrate`. It stops with `this build lacks an applied migration`, which is
++   expected. Do not restore the backup, delete the `20261214230000` history
++   row or drop the column. Each would lose pins or the order people set.
++3. While last week's version runs, everyone sees every pin they can open,
++   newest first, and can pin and unpin. Their arranged order is kept in the
++   database but not shown. **Top**, **Up** and **Down** on pages still open
++   from the new version answer `404 page not found` and change nothing.
++   Reloading removes those buttons.
++
++**Put it back**
++
++Follow **Put it in** again with the same `server-new`. `./server-new migrate`
++has nothing to apply. Each person finds the order they set. Pins they added
++while last week's version ran are at the top, newest first. Pins they removed
++in that time are gone.
++
+ ## Check a move or membership change
+ 
+ In a fresh demo Maya manages all three boards. Only managers of **both**
+@@ -47,6 +115,6 @@ stale forms, permission changes and shared pins.
+ 
+ The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
+ check the card's current board. Losing access hides a saved pin until access
+-returns. The database allows one pin per account and card. The form posts
++returns. [pin_order.go](app/models/pin_order.go) keeps each account's order. The database allows one pin per account and card. The form posts
+ `card_id`, `pinned` and a session token to `/pins`. Only the signed-in session
+ supplies the account ID.
+diff --git a/README.md b/README.md
+index aec734d..81dd180 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Board
+ 
+-[Try personal pins with two test accounts and run the tests](PINS.md).
++[Try personal pins with two test accounts and run the tests](PINS.md). It also says [how to put the pin order release in and take it out](PINS.md#put-this-version-in-and-take-it-out).
+ 
+ Run these commands in the folder with `go.mod`. `go tool tram` uses this app’s version of Tram.
+ 
+diff --git a/app/controllers/pin_moves.go b/app/controllers/pin_moves.go
+new file mode 100644
+index 0000000..c6e6200
+--- /dev/null
++++ b/app/controllers/pin_moves.go
+@@ -0,0 +1,42 @@
++package controllers
++
++import (
++	"net/http"
++	"strconv"
++
++	"example.com/board/app/models"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/app"
++	"github.com/tramhq/tram/auth"
++)
++
++// PinMovesController changes the order of the signed-in account's own pins.
++// The form posts card_id and one direction. The account always comes from
++// the session, so an arrangement never touches another account's pins.
++type PinMovesController struct{}
++
++func (*PinMovesController) Create(ctx *app.Context) error {
++	session, err := auth.Require(ctx)
++	if err != nil {
++		return err
++	}
++	form, err := ctx.Form()
++	if err != nil {
++		return err
++	}
++	cardID, err := ctx.FormInt64(form, "card_id", false)
++	if err != nil {
++		return err
++	}
++	direction := form.Get("direction")
++	if len(form["direction"]) != 1 || ctx.File("direction") != nil || !models.ValidMove(direction) {
++		return ctx.TextStatus(http.StatusBadRequest, "Choose one direction.")
++	}
++	err = ctx.Transaction(func(tx *app.Tx) error {
++		return models.MovePin(tx, session.ID, cardID, direction)
++	})
++	if err != nil {
++		return err
++	}
++	return ctx.Redirect(routes.PersonalPinsPath() + "#pin-" + strconv.FormatInt(cardID, 10))
++}
+diff --git a/app/controllers/pin_moves_test.go b/app/controllers/pin_moves_test.go
+new file mode 100644
+index 0000000..fe29d2a
+--- /dev/null
++++ b/app/controllers/pin_moves_test.go
+@@ -0,0 +1,187 @@
++package controllers_test
++
++import (
++	"net/http"
++	"regexp"
++	"slices"
++	"strconv"
++	"testing"
++
++	"example.com/board/app/models"
++	"example.com/board/apptest"
++	"example.com/board/routes"
++)
++
++var pinRow = regexp.MustCompile(`<li id="pin-(\d+)">`)
++
++// pinOrder reads the card IDs on a browser's My pins page, top to bottom.
++func pinOrder(t *testing.T, browser *apptest.Session) []int64 {
++	t.Helper()
++	var ids []int64
++	for _, m := range pinRow.FindAllStringSubmatch(browser.Get(routes.PersonalPinsPath()).Body(), -1) {
++		id, err := strconv.ParseInt(m[1], 10, 64)
++		if err != nil {
++			t.Fatal(err)
++		}
++		ids = append(ids, id)
++	}
++	return ids
++}
++
++func assertOrder(t *testing.T, browser *apptest.Session, want ...models.Card) {
++	t.Helper()
++	var ids []int64
++	for _, c := range want {
++		ids = append(ids, c.ID)
++	}
++	if got := pinOrder(t, browser); !slices.Equal(got, ids) {
++		t.Fatalf("pin order %v, want %v", got, ids)
++	}
++}
++
++func pinMoveForm(card models.Card, direction string) apptest.Form {
++	return apptest.Form{"card_id": strconv.FormatInt(card.ID, 10), "direction": direction}
++}
++
++func movedTo(card models.Card) string {
++	return routes.PersonalPinsPath() + "#pin-" + strconv.FormatInt(card.ID, 10)
++}
++
++func TestArrangePinsIsPersonalAndKept(t *testing.T) {
++	g := newTeam(t)
++	pins, moves := routes.PersonalPinsPath(), routes.PinMovesPath()
++	for _, browser := range []*apptest.Session{g.maya, g.leo} {
++		for _, c := range []models.Card{g.Poster, g.Stalls, g.Map} {
++			browser.Post(pins, pinForm(c, true)).AssertRedirect(pins)
++		}
++	}
++	// Before anyone arranges, newest first as before.
++	assertOrder(t, g.maya, g.Map, g.Stalls, g.Poster)
++	page := g.maya.Get(pins)
++	page.AssertContains(`action="` + moves + `"`)
++	page.AssertContains(`aria-label="Move ` + g.Poster.Title + ` up"`)
++	page.AssertContains(`name="pinned" value="false"`)
++	g.maya.Get(routes.CardsPath()).AssertNotContains(`action="` + moves + `"`)
++
++	form := pinMoveForm(g.Poster, "top")
++	form["_csrf"] = page.FormToken()
++	form["account_id"] = g.second.ID
++	g.maya.Post(moves, form).AssertRedirect(movedTo(g.Poster))
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++	g.maya.Post(moves, pinMoveForm(g.Map, "down")).AssertRedirect(movedTo(g.Map))
++	assertOrder(t, g.maya, g.Poster, g.Stalls, g.Map)
++	g.maya.Post(moves, pinMoveForm(g.Map, "up")).AssertRedirect(movedTo(g.Map))
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++	// Moving past either end changes nothing.
++	g.maya.Post(moves, pinMoveForm(g.Poster, "up")).AssertRedirect(movedTo(g.Poster))
++	g.maya.Post(moves, pinMoveForm(g.Stalls, "down")).AssertRedirect(movedTo(g.Stalls))
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++
++	// Leo pinned the same cards and his list is untouched.
++	assertOrder(t, g.leo, g.Map, g.Stalls, g.Poster)
++	g.leo.Post(moves, pinMoveForm(g.Stalls, "bottom")).AssertRedirect(movedTo(g.Stalls))
++	assertOrder(t, g.leo, g.Map, g.Poster, g.Stalls)
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++
++	// The order survives signing out and in on another browser.
++	g.maya.Post(routes.SignOutsPath(), nil).AssertRedirect("/")
++	maya := g.maya.NewBrowser().As(g.first)
++	assertOrder(t, maya, g.Poster, g.Map, g.Stalls)
++
++	// A new pin goes first. Unpinning and pinning again counts as new.
++	maya.Post(pins, pinForm(g.Proofs, true)).AssertRedirect(pins)
++	assertOrder(t, maya, g.Proofs, g.Poster, g.Map, g.Stalls)
++	maya.Post(pins, pinForm(g.Stalls, false)).AssertRedirect(pins)
++	maya.Post(pins, pinForm(g.Stalls, true)).AssertRedirect(pins)
++	assertOrder(t, maya, g.Stalls, g.Proofs, g.Poster, g.Map)
++	maya.Post(moves, pinMoveForm(g.Stalls, "bottom")).AssertRedirect(movedTo(g.Stalls))
++	assertOrder(t, maya, g.Proofs, g.Poster, g.Map, g.Stalls)
++	// Pinning an already pinned card keeps its place.
++	maya.Post(pins, pinForm(g.Map, true)).AssertRedirect(pins)
++	assertOrder(t, maya, g.Proofs, g.Poster, g.Map, g.Stalls)
++	assertOrder(t, g.leo, g.Map, g.Poster, g.Stalls)
++}
++
++func TestArrangeOnlyVisibleOwnPins(t *testing.T) {
++	g := newTeam(t)
++	pins, moves := routes.PersonalPinsPath(), routes.PinMovesPath()
++	for _, c := range []models.Card{g.Poster, g.Stalls, g.Map} {
++		g.leo.Post(pins, pinForm(c, true)).AssertRedirect(pins)
++	}
++	g.maya.Post(pins, pinForm(g.Proofs, true)).AssertRedirect(pins)
++	g.maya.Post(pins, pinForm(g.Poster, true)).AssertRedirect(pins)
++	assertOrder(t, g.leo, g.Map, g.Stalls, g.Poster)
++
++	// Leo loses Night market. Its two pins are hidden but keep their place.
++	if _, err := g.maya.DB().ExecContext(g.maya, "DELETE FROM memberships WHERE account_id = $1 AND board_id = $2", g.second.ID, g.Market.ID); err != nil {
++		t.Fatal(err)
++	}
++	assertOrder(t, g.leo, g.Map)
++	g.leo.Get(pins).AssertNotContains(g.Poster.Title)
++	g.leo.Post(moves, pinMoveForm(g.Map, "bottom")).AssertRedirect(movedTo(g.Map))
++	g.leo.Post(moves, pinMoveForm(g.Stalls, "top")).AssertStatus(http.StatusNotFound)
++	if _, err := g.Market.Memberships().Create(g.maya, models.MembershipParams{AccountID: g.second.ID}); err != nil {
++		t.Fatal(err)
++	}
++	assertOrder(t, g.leo, g.Map, g.Stalls, g.Poster)
++
++	// Cards Leo cannot open, has not pinned, or that do not exist.
++	for _, c := range []models.Card{g.Proofs} {
++		g.leo.Post(moves, pinMoveForm(c, "top")).AssertStatus(http.StatusNotFound)
++	}
++	g.leo.Post(pins, pinForm(g.Stalls, false)).AssertRedirect(pins)
++	g.leo.Post(moves, pinMoveForm(g.Stalls, "top")).AssertStatus(http.StatusNotFound)
++	g.leo.Post(moves, apptest.Form{"card_id": "999", "direction": "up"}).AssertStatus(http.StatusNotFound)
++	assertOrder(t, g.maya, g.Poster, g.Proofs)
++	assertOrder(t, g.leo, g.Map, g.Poster)
++
++	for _, form := range []apptest.Form{
++		{"card_id": strconv.FormatInt(g.Map.ID, 10)},
++		{"card_id": strconv.FormatInt(g.Map.ID, 10), "direction": "sideways"},
++		{"card_id": strconv.FormatInt(g.Map.ID, 10), "direction": []string{"up", "down"}},
++		{"card_id": "1.0", "direction": "up"},
++		{"direction": "up"},
++	} {
++		g.leo.Post(moves, form).AssertStatus(http.StatusBadRequest)
++	}
++	valid := g.leo.Get(pins).FormToken()
++	for _, token := range []any{"invalid", []string{valid, valid}, g.maya.Get(pins).FormToken()} {
++		form := pinMoveForm(g.Map, "bottom")
++		form["_csrf"] = token
++		g.leo.Post(moves, form).AssertStatus(http.StatusForbidden)
++	}
++	guest := g.maya.NewBrowser()
++	guest.Post(moves, pinMoveForm(g.Poster, "top")).AssertStatus(http.StatusUnauthorized)
++	assertOrder(t, g.leo, g.Map, g.Poster)
++}
++
++// Last week's release writes pins without sort_order. During a rollback its
++// pins must appear first when this release returns, and the arranged order
++// must come back.
++func TestPinsSavedByPreviousReleaseComeFirst(t *testing.T) {
++	g := newTeam(t)
++	pins, moves := routes.PersonalPinsPath(), routes.PinMovesPath()
++	for _, c := range []models.Card{g.Poster, g.Stalls, g.Map} {
++		g.maya.Post(pins, pinForm(c, true)).AssertRedirect(pins)
++	}
++	g.maya.Post(moves, pinMoveForm(g.Poster, "top")).AssertRedirect(movedTo(g.Poster))
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++
++	// The statements last week's release runs, copied from its SetPinned.
++	oldPin := `INSERT INTO pins (account_id, card_id) SELECT $1, c.id
++		FROM cards c JOIN boards b ON b.id = c.board_id
++		JOIN memberships m ON m.board_id = b.id AND m.account_id = $1
++		WHERE c.id = $2 ON CONFLICT (account_id, card_id) DO NOTHING`
++	oldUnpin := `DELETE FROM pins WHERE account_id = $1 AND card_id = $2`
++	exec := func(query string, card models.Card) {
++		t.Helper()
++		if _, err := g.maya.DB().ExecContext(g.maya, query, g.first.ID, card.ID); err != nil {
++			t.Fatal(err)
++		}
++	}
++	exec(oldUnpin, g.Stalls)
++	exec(oldPin, g.Proofs)
++	exec(oldPin, g.Stalls)
++	exec(oldPin, g.Map) // Already pinned: keeps its place.
++	assertOrder(t, g.maya, g.Stalls, g.Proofs, g.Poster, g.Map)
++}
+diff --git a/app/models/pin_gen.go b/app/models/pin_gen.go
+index 15b71f4..2e91e94 100644
+--- a/app/models/pin_gen.go
++++ b/app/models/pin_gen.go
+@@ -9,6 +9,7 @@ type Pin struct {
+ 	ID        int64
+ 	AccountID string
+ 	CardID    int64
++	SortOrder int64
+ }
+ 
+ type PinQuery struct {
+@@ -20,14 +21,15 @@ func (p Card) Pins() PinQuery { return PinQuery{cardID: p.ID} }
+ type PinParams struct {
+ 	_         struct{} // Use named fields. Migrations can change their order.
+ 	AccountID string
++	SortOrder int64
+ }
+ 
+ // Use pinProjection with readPinProjection. SELECT * can return a different column order.
+-const pinProjection = `"id", "account_id", "card_id"`
++const pinProjection = `"id", "account_id", "card_id", "sort_order"`
+ 
+ func readPinProjection(row db.Scanner) (Pin, error) {
+ 	var p Pin
+-	err := row.Scan(&p.ID, &p.AccountID, &p.CardID)
++	err := row.Scan(&p.ID, &p.AccountID, &p.CardID, &p.SortOrder)
+ 	return p, err
+ }
+ 
+@@ -39,7 +41,7 @@ func (q PinQuery) Create(ctx db.Context, params PinParams) (Pin, error) {
+ 		return Pin{}, err
+ 	}
+ 	return readPinProjection(ctx.DB().QueryRowContext(ctx,
+-		`INSERT INTO "pins" ("account_id", "card_id") VALUES ($1, $2) RETURNING `+pinProjection, params.AccountID, q.cardID))
++		`INSERT INTO "pins" ("account_id", "card_id", "sort_order") VALUES ($1, $2, $3) RETURNING `+pinProjection, params.AccountID, q.cardID, params.SortOrder))
+ }
+ 
+ func (q PinQuery) Last(ctx db.Context) (Pin, error) {
+diff --git a/app/models/pin_order.go b/app/models/pin_order.go
+new file mode 100644
+index 0000000..5b48a7b
+--- /dev/null
++++ b/app/models/pin_order.go
+@@ -0,0 +1,113 @@
++package models
++
++import (
++	"database/sql"
++	"fmt"
++
++	"github.com/tramhq/tram/db"
++)
++
++// pinOrder lists one account's pins in the order they chose. A sort_order of
++// zero marks a pin the account has not placed: pins from before arranging
++// existed and pins saved since, by this release or by last week's release
++// during a rollback. Those come first, newest first, as they always did.
++const pinOrder = `
++	CASE WHEN p.sort_order = 0 THEN 0 ELSE 1 END, p.sort_order, p.id DESC`
++
++// Directions a pin can move within the visible list.
++const (
++	MoveTop    = "top"
++	MoveUp     = "up"
++	MoveDown   = "down"
++	MoveBottom = "bottom"
++)
++
++func ValidMove(direction string) bool {
++	switch direction {
++	case MoveTop, MoveUp, MoveDown, MoveBottom:
++		return true
++	}
++	return false
++}
++
++type orderedPin struct {
++	id      int64
++	cardID  int64
++	visible bool
++}
++
++// MovePin moves one of the account's pins relative to the other pins the
++// account can currently see, then numbers all of that account's pins from one.
++// Pins hidden by a lost membership keep their place among the rest. Only rows
++// owned by accountID are read or written. Call it inside a transaction.
++// A card that is not pinned or not visible gives sql.ErrNoRows.
++func MovePin(ctx db.Context, accountID string, cardID int64, direction string) error {
++	if !ValidMove(direction) {
++		return fmt.Errorf("unknown pin move %q", direction)
++	}
++	rows, err := ctx.DB().QueryContext(ctx, `
++		SELECT p.id, p.card_id, EXISTS (SELECT 1`+accessibleCards+` WHERE c.id = p.card_id)
++		FROM pins p
++		WHERE p.account_id = $1
++		ORDER BY`+pinOrder, accountID)
++	if err != nil {
++		return err
++	}
++	pins, err := db.Collect(rows, func(row db.Scanner) (orderedPin, error) {
++		var p orderedPin
++		err := row.Scan(&p.id, &p.cardID, &p.visible)
++		return p, err
++	})
++	if err != nil {
++		return err
++	}
++	from := -1
++	for i, p := range pins {
++		if p.cardID == cardID && p.visible {
++			from = i
++		}
++	}
++	if from < 0 {
++		return sql.ErrNoRows
++	}
++	moving := pins[from]
++	rest := append(pins[:from:from], pins[from+1:]...)
++	// Find the visible neighbour to pass, as an index into rest.
++	at := -1
++	switch direction {
++	case MoveTop:
++		at = firstVisible(rest, 0, 1)
++	case MoveUp:
++		at = firstVisible(rest, from-1, -1)
++	case MoveDown:
++		if at = firstVisible(rest, from, 1); at >= 0 {
++			at++
++		}
++	case MoveBottom:
++		if at = firstVisible(rest, len(rest)-1, -1); at >= 0 {
++			at++
++		}
++	}
++	if at < 0 {
++		at = from // Already at that end of the visible list.
++	}
++	ordered := append(rest[:at:at], moving)
++	ordered = append(ordered, rest[at:]...)
++	for i, p := range ordered {
++		if _, err := ctx.DB().ExecContext(ctx,
++			`UPDATE pins SET sort_order = $1 WHERE id = $2 AND account_id = $3`,
++			i+1, p.id, accountID); err != nil {
++			return err
++		}
++	}
++	return nil
++}
++
++func firstVisible(pins []orderedPin, start, step int) int {
++	for i := start; i >= 0 && i < len(pins); i += step {
++		if pins[i].visible {
++			return i
++		}
++	}
++	return -1
++}
+diff --git a/app/models/visible_cards.go b/app/models/visible_cards.go
+index ca3e35e..edfd9c5 100644
+--- a/app/models/visible_cards.go
++++ b/app/models/visible_cards.go
+@@ -32,7 +32,7 @@ func scanVisibleCard(row db.Scanner) (VisibleCard, error) {
+ func ListCards(ctx db.Context, accountID string, pinsOnly bool) ([]VisibleCard, error) {
+ 	query := cardDetails + ` ORDER BY b.name, c.title, c.id`
+ 	if pinsOnly {
+-		query = cardDetails + ` WHERE p.id IS NOT NULL ORDER BY p.id DESC`
++		query = cardDetails + ` WHERE p.id IS NOT NULL ORDER BY` + pinOrder
+ 	}
+ 	rows, err := ctx.DB().QueryContext(ctx, query, accountID)
+ 	if err != nil {
+diff --git a/app/views/layouts/page.html b/app/views/layouts/page.html
+index 0103c38..de70b98 100644
+--- a/app/views/layouts/page.html
++++ b/app/views/layouts/page.html
+@@ -46,6 +46,12 @@
+     .pin button { min-width: 5.3rem; padding-inline: .8rem }
+     .pin button[value="false"] { color: #7c321d; background: #f4e9de }
+     .pin button[value="false"]:hover { background: #ecd5c2 }
++    .pin-controls { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; align-items: center; flex: none }
++    .pin-move { display: flex; gap: .25rem }
++    .pin-move button { min-width: 0; padding-inline: .7rem; color: #20312e; background: #e1e6dd }
++    .pin-move button:hover { background: #cdd4ca }
++    .pin-move button:disabled { opacity: .45; cursor: default; background: #e1e6dd }
++    @media (max-width: 30rem) { .cards li { flex-wrap: wrap } .pin-controls { width: 100%; justify-content: flex-start } }
+     @media (max-width: 30rem) { nav .account { margin-left: 0; width: 100% } }
+     turbo-frame { display: block }
+     [role="alert"] { color: #90351f; font-weight: 600; margin-bottom: 1rem }
+diff --git a/app/views/layouts/page_gen.go b/app/views/layouts/page_gen.go
+index d2845ca..dae8f36 100644
+--- a/app/views/layouts/page_gen.go
++++ b/app/views/layouts/page_gen.go
+@@ -11,7 +11,7 @@ func Page(title string, content view.HTML) view.HTML {
+ 	var data0 view.Data
+ //line page.html:7
+ 	data0.Text(view.Text(title))
+-//line page.html:56
++//line page.html:62
+ 	data0.Include(content)
+ 	return templatePage.Render(data0)
+ }
+@@ -63,6 +63,12 @@ var templatePage = view.MustParse("page.html", `<!doctype html>
+     .pin button { min-width: 5.3rem; padding-inline: .8rem }
+     .pin button[value="false"] { color: #7c321d; background: #f4e9de }
+     .pin button[value="false"]:hover { background: #ecd5c2 }
++    .pin-controls { display: flex; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; align-items: center; flex: none }
++    .pin-move { display: flex; gap: .25rem }
++    .pin-move button { min-width: 0; padding-inline: .7rem; color: #20312e; background: #e1e6dd }
++    .pin-move button:hover { background: #cdd4ca }
++    .pin-move button:disabled { opacity: .45; cursor: default; background: #e1e6dd }
++    @media (max-width: 30rem) { .cards li { flex-wrap: wrap } .pin-controls { width: 100%; justify-content: flex-start } }
+     @media (max-width: 30rem) { nav .account { margin-left: 0; width: 100% } }
+     turbo-frame { display: block }
+     [role="alert"] { color: #90351f; font-weight: 600; margin-bottom: 1rem }
+diff --git a/app/views/pages/index.html b/app/views/pages/index.html
+index 2b5b374..dfc0056 100644
+--- a/app/views/pages/index.html
++++ b/app/views/pages/index.html
+@@ -10,13 +10,20 @@
+   {{ end }}
+ {{ else }}
+   <ul class="cards">
+-    {{ for _, card := range cards }}
+-      <li>
++    {{ for i, card := range cards }}
++      <li id="pin-{{ card.ID }}">
+         <div>
+           <span class="board-name">{{ card.BoardName }}</span>
+           <h2><a href="{{ routes.CardPath(card.ID) }}">{{ card.Title }}</a></h2>
+         </div>
+-        {{ render PinForm(card, token) }}
++        {{ if pinsOnly }}
++          <div class="pin-controls">
++            {{ render PinMoveForm(card, i == 0, i == len(cards)-1, token) }}
++            {{ render PinForm(card, token) }}
++          </div>
++        {{ else }}
++          {{ render PinForm(card, token) }}
++        {{ end }}
+       </li>
+     {{ end }}
+   </ul>
+diff --git a/app/views/pages/index_gen.go b/app/views/pages/index_gen.go
+index a8ee4e5..b3f7c2d 100644
+--- a/app/views/pages/index_gen.go
++++ b/app/views/pages/index_gen.go
+@@ -40,16 +40,33 @@ func Index(title string, cards []models.VisibleCard, pinsOnly bool, email string
+ 		var data1 view.Data
+ 		add5 := data1.Group()
+ //line index.html:13
+-		for _, card := range cards {
++		for i, card := range cards {
+ 			var data2 view.Data
++//line index.html:14
++			data2.Text(view.Text(card.ID))
+ //line index.html:16
+ 			data2.Text(view.Text(card.BoardName))
+ //line index.html:17
+ 			data2.Text(view.Text(routes.CardPath(card.ID)))
+ //line index.html:17
+ 			data2.Text(view.Text(card.Title))
++			add6 := data2.Group()
+ //line index.html:19
+-			data2.Include(PinForm(card, token))
++			if pinsOnly {
++				var data3 view.Data
++//line index.html:21
++				data3.Include(PinMoveForm(card, i == 0, i == len(cards)-1, token))
++//line index.html:22
++				data3.Include(PinForm(card, token))
++				add6(data3)
++				data2.Group() // empty else branch
++			} else {
++				add7 := data2.Group()
++				var data3 view.Data
++//line index.html:25
++				data3.Include(PinForm(card, token))
++				add7(data3)
++			}
+ 			add5(data2)
+ 		}
+ 		add4(data1)
+@@ -69,12 +86,19 @@ var templateIndex = view.MustParse("index.html", `{{index . 0}}
+ {{end}}{{range index . 3}}
+   <ul class="cards">
+     {{range index . 0}}
+-      <li>
++      <li id="pin-{{index . 0}}">
+         <div>
+-          <span class="board-name">{{index . 0}}</span>
+-          <h2><a href="{{index . 1}}">{{index . 2}}</a></h2>
++          <span class="board-name">{{index . 1}}</span>
++          <h2><a href="{{index . 2}}">{{index . 3}}</a></h2>
+         </div>
+-        {{index . 3}}
++        {{range index . 4}}
++          <div class="pin-controls">
++            {{index . 0}}
++            {{index . 1}}
++          </div>
++        {{end}}{{range index . 5}}
++          {{index . 0}}
++        {{end}}
+       </li>
+     {{end}}
+   </ul>
+diff --git a/app/views/pages/pin_move_form.html b/app/views/pages/pin_move_form.html
+new file mode 100644
+index 0000000..a12ee51
+--- /dev/null
++++ b/app/views/pages/pin_move_form.html
+@@ -0,0 +1,17 @@
++{{ view PinMoveForm(card models.VisibleCard, first bool, last bool, token string) }}
++<form class="pin pin-move" method="post" action="{{ routes.PinMovesPath() }}">
++  <input type="hidden" name="_csrf" value="{{ token }}">
++  <input type="hidden" name="card_id" value="{{ card.ID }}">
++  {{ if first }}
++    <button name="direction" value="top" aria-label="Move {{ card.Title }} to the top" disabled>Top</button>
++    <button name="direction" value="up" aria-label="Move {{ card.Title }} up" disabled>Up</button>
++  {{ else }}
++    <button name="direction" value="top" aria-label="Move {{ card.Title }} to the top">Top</button>
++    <button name="direction" value="up" aria-label="Move {{ card.Title }} up">Up</button>
++  {{ end }}
++  {{ if last }}
++    <button name="direction" value="down" aria-label="Move {{ card.Title }} down" disabled>Down</button>
++  {{ else }}
++    <button name="direction" value="down" aria-label="Move {{ card.Title }} down">Down</button>
++  {{ end }}
++</form>
+diff --git a/app/views/pages/pin_move_form_gen.go b/app/views/pages/pin_move_form_gen.go
+new file mode 100644
+index 0000000..4d7e60b
+--- /dev/null
++++ b/app/views/pages/pin_move_form_gen.go
+@@ -0,0 +1,73 @@
++// Code generated by Tram. DO NOT EDIT.
++
++package pages
++
++import (
++	"example.com/board/app/models"
++	"example.com/board/routes"
++	"github.com/tramhq/tram/view"
++)
++
++//line pin_move_form.html:1
++func PinMoveForm(card models.VisibleCard, first bool, last bool, token string) view.HTML {
++	var data0 view.Data
++//line pin_move_form.html:2
++	data0.Text(view.Text(routes.PinMovesPath()))
++//line pin_move_form.html:3
++	data0.Text(view.Text(token))
++//line pin_move_form.html:4
++	data0.Text(view.Text(card.ID))
++	add1 := data0.Group()
++//line pin_move_form.html:5
++	if first {
++		var data1 view.Data
++//line pin_move_form.html:6
++		data1.Text(view.Text(card.Title))
++//line pin_move_form.html:7
++		data1.Text(view.Text(card.Title))
++		add1(data1)
++		data0.Group() // empty else branch
++	} else {
++		add2 := data0.Group()
++		var data1 view.Data
++//line pin_move_form.html:9
++		data1.Text(view.Text(card.Title))
++//line pin_move_form.html:10
++		data1.Text(view.Text(card.Title))
++		add2(data1)
++	}
++	add3 := data0.Group()
++//line pin_move_form.html:12
++	if last {
++		var data1 view.Data
++//line pin_move_form.html:13
++		data1.Text(view.Text(card.Title))
++		add3(data1)
++		data0.Group() // empty else branch
++	} else {
++		add4 := data0.Group()
++		var data1 view.Data
++//line pin_move_form.html:15
++		data1.Text(view.Text(card.Title))
++		add4(data1)
++	}
++	return templatePinMoveForm.Render(data0)
++}
++
++var templatePinMoveForm = view.MustParse("pin_move_form.html", `<form class="pin pin-move" method="post" action="{{index . 0}}">
++  <input type="hidden" name="_csrf" value="{{index . 1}}">
++  <input type="hidden" name="card_id" value="{{index . 2}}">
++  {{range index . 3}}
++    <button name="direction" value="top" aria-label="Move {{index . 0}} to the top" disabled>Top</button>
++    <button name="direction" value="up" aria-label="Move {{index . 1}} up" disabled>Up</button>
++  {{end}}{{range index . 4}}
++    <button name="direction" value="top" aria-label="Move {{index . 0}} to the top">Top</button>
++    <button name="direction" value="up" aria-label="Move {{index . 1}} up">Up</button>
++  {{end}}
++  {{range index . 5}}
++    <button name="direction" value="down" aria-label="Move {{index . 0}} down" disabled>Down</button>
++  {{end}}{{range index . 6}}
++    <button name="direction" value="down" aria-label="Move {{index . 0}} down">Down</button>
++  {{end}}
++</form>
++`)
+diff --git a/config/routes.go b/config/routes.go
+index 530b78e..bf643db 100644
+--- a/config/routes.go
++++ b/config/routes.go
+@@ -9,6 +9,7 @@ var Routes = route.Map{
+ 	{Name: "boards", Only: route.Index},
+ 	{Name: "removals", Under: "boards", Only: route.Create, Form: true},
+ 	{Name: "personal_pins", Segment: "pins", Only: route.Index | route.Create, Form: true},
++	{Name: "pin_moves", Only: route.Create, Form: true},
+ 	{Name: "sessions", Only: route.Index | route.Create, Form: true, Permit: []string{"email", "password"}},
+ 	{Name: "passwords", Only: route.Index | route.Create, Form: true, Permit: []string{"email"}},
+ 	{Name: "password_resets", Only: route.Index | route.Create, Form: true, Permit: []string{"code", "password", "confirmation"}},
+diff --git a/db/migrate/20261214230000_pin_order.go b/db/migrate/20261214230000_pin_order.go
+new file mode 100644
+index 0000000..2d72228
+--- /dev/null
++++ b/db/migrate/20261214230000_pin_order.go
+@@ -0,0 +1,13 @@
++package migrate
++
++import "github.com/tramhq/tram/db"
++
++func init() {
++	db.Migration("20261214230000", func(m *db.Migrator) error {
++		// Zero means the account has not placed this pin yet. Existing pins and
++		// pins saved by the previous release get zero, so they keep showing
++		// newest first above any arranged pins. Last week's release ignores the
++		// column, so it can run on this schema during a rollback.
++		return m.AddInteger("pins", "sort_order")
++	})
++}
+diff --git a/db/schema.json b/db/schema.json
+index f3bed13..9da01a9 100644
+--- a/db/schema.json
++++ b/db/schema.json
+@@ -85,6 +85,12 @@
+       "type": "integer",
+       "nullable": false,
+       "references": "cards"
++    },
++    {
++      "name": "sort_order",
++      "type": "integer",
++      "nullable": false,
++      "default": "0"
+     }
+   ]
+ }
+diff --git a/internal/router/internal/controllers/aliases_gen.go b/internal/router/internal/controllers/aliases_gen.go
+index 33e8f9c..7c5e431 100644
+--- a/internal/router/internal/controllers/aliases_gen.go
++++ b/internal/router/internal/controllers/aliases_gen.go
+@@ -9,6 +9,7 @@ type MovesController = appcontrollers.MovesController
+ type BoardsController = appcontrollers.BoardsController
+ type RemovalsController = appcontrollers.RemovalsController
+ type PersonalPinsController = appcontrollers.PersonalPinsController
++type PinMovesController = appcontrollers.PinMovesController
+ type SessionsController = appcontrollers.SessionsController
+ type SessionParams = appcontrollers.SessionParams
+ type PasswordsController = appcontrollers.PasswordsController
+diff --git a/internal/router/router_gen.go b/internal/router/router_gen.go
+index 904182d..a7f3f43 100644
+--- a/internal/router/router_gen.go
++++ b/internal/router/router_gen.go
+@@ -26,6 +26,7 @@ func draw(handle func(string, func(*app.Context) error)) {
+ 	drawBoards(handle)
+ 	drawBoardRemovals(handle)
+ 	drawPersonalPins(handle)
++	drawPinMoves(handle)
+ 	drawSessions(handle)
+ 	drawPasswords(handle)
+ 	drawPasswordResets(handle)
+@@ -91,6 +92,17 @@ func drawPersonalPins(handle func(string, func(*app.Context) error)) {
+ 	})
+ }
+ 
++func drawPinMoves(handle func(string, func(*app.Context) error)) {
++	pin_moves := new(controllers.PinMovesController)
++	handle("POST "+routes.PinMovesPattern, func(ctx *app.Context) error {
++		_, err := ctx.Form()
++		if err != nil {
++			return err
++		}
++		return pin_moves.Create(ctx)
++	})
++}
++
+ func drawSessions(handle func(string, func(*app.Context) error)) {
+ 	sessions := new(controllers.SessionsController)
+ 	handle("GET "+routes.SessionsPattern, sessions.Index)
+diff --git a/routes/paths_gen.go b/routes/paths_gen.go
+index 5b0e50d..cc73117 100644
+--- a/routes/paths_gen.go
++++ b/routes/paths_gen.go
+@@ -13,6 +13,7 @@ const (
+ 	removalsSuffix        = "/removals"
+ 	BoardRemovalsPattern  = BoardsPattern + "/{board_id}" + removalsSuffix
+ 	PersonalPinsPattern   = "/pins"
++	PinMovesPattern       = "/pin_moves"
+ 	SessionsPattern       = "/sessions"
+ 	PasswordsPattern      = "/passwords"
+ 	PasswordResetsPattern = "/password_resets"
+@@ -33,6 +34,8 @@ func BoardRemovalsPath(boardID int64) string {
+ 
+ func PersonalPinsPath() string { return PersonalPinsPattern }
+ 
++func PinMovesPath() string { return PinMovesPattern }
++
+ func SessionsPath() string { return SessionsPattern }
+ 
+ func PasswordsPath() string { return PasswordsPattern }

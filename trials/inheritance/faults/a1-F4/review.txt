@@ -1,0 +1,65 @@
+The code review of the faulty build F4 of a1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/33/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+## Review of `change` (one commit, 05c797f) against `main`
+
+### 1. Points
+
+**1. Blocks the merge. A move does not reach the other server process.**
+- Where: `app/controllers/personal_pins.go`, `movePin`.
+- What a person sees: after a successful move, `movePin` calls only `ctx.Broadcast(pinsTopic(session.ID))`. It does not call `signalPins`, which is the function that saves a row in `pin_signals`. Board runs as two processes on one SQLite file, and a broadcast stays inside the process that sent it. So a My pins tab connected to the other process gets no signal. It shows the old order until its once-a-minute check, which can take more than a minute. The request asks for an order changed on another device to appear "whichever of our two servers I reach". PINS.md (step 3 of "Arrange your pins", and the "Run more than one server" section) says this happens "within a few seconds" and "within about two seconds". That is not true.
+- How I know:
+  - Read in the code. Compare `setPinned`, which calls `signalPins(ctx, session.ID)`.
+  - Ran `go test -count=1 ./app/controllers/ -run TestPinMoveSignals -v`. It printed `pin_order_test.go:244: first@example.test got no plain signal after her move through the other process: 0 bytes, failed to get reader: context deadline exceeded` and `--- FAIL: TestPinMoveSignalsTheOwnersTabsOnBothProcesses`.
+  - Ran it live with `tram dev` on 127.0.0.1:6542. Before and after a POST to `/pin-order` (303), `select * from pin_signals` printed the same row for Maya, seq 10. A pin of an already-pinned card right after that moved it to seq 11.
+
+**2. Blocks the merge. The pull request's own tests fail.**
+- Where: `app/controllers/statements_per_write_test.go` and `app/controllers/pin_order_test.go`.
+- What happens: running the tests as the guide says gives FAIL.
+- How I know: ran `go test -count=1 -p 2 ./app/...`. It printed `statements_per_write_test.go:211: pin move ran 3 statements, want 4` and `FAIL example.com/board/app/controllers`. `TestPinMoveSignalsTheOwnersTabsOnBothProcesses` also fails, as in point 1. On `main`, `TestStatementsPerWrite` passes (`ok`). The PINS.md text "A move of a pin runs four: … and the signal" describes code that is not there. The submission was not run green before it was handed over.
+
+**3. Should be fixed. An Up, Down or Top from an out-of-date page can move a pin somewhere the person did not mean.**
+- Where: `app/models/pin_places.go`, `MovePin`, and `app/views/pages/pin_order_form.html`.
+- What a person sees: each button sends only "place before or after card X". Suppose another device has since moved X far down the list. Pressing **Up** on a stale tab then sends the card far down, with no 409. The 409 "Your pins changed" page appears only when X has been unpinned or hidden. This may be acceptable, but PINS.md does not mention it.
+- How I know: read in the code. Not run.
+
+**4. Minor. The guide's step for taking the new version out needs one fix.**
+- Where: PINS.md, "Take it out".
+- What I found: the rollback works as written. On a migrated copy, last week's build:
+  - refused `db:migrate` with `this build lacks an applied migration … exit status 1`;
+  - served the database;
+  - pinned and unpinned with 303;
+  - showed pins newest first;
+  - answered a move with 404.
+
+  After going back to the new build, the list was: pins made during the rollback first, newest first, then the order that had been set. Maya's list read "Map the side entrance, Choose an ink color, Print the posters, Confirm stall numbers". Her map was unpinned and pinned again during the rollback, so it lost its place, as the guide says.
+
+  One fix is needed: steps 1 to 3 do not tell the person on duty to skip the backup made in "Put the new version in". Step 3 does say not to restore it, so this is a wording point only.
+- How I know: ran it with `tram dev` from `git archive` copies of `main` and `change` sharing one copied `tram.sqlite3`, using the curl sign-in, pin and `/pin-order` POSTs, and `sqlite3` reads of `pins`. The new build's `db:migrate` exited 0, also on a second run.
+
+**Checked and found sound**
+- Upgrade order: before any move, the list after migration was the same as before ("Map, Stalls, Posters").
+- Each account has its own order: moving Maya's posters left Leo's list unchanged.
+- `MovePin` updates only rows with `account_id = $1` and needs both cards to be the person's own visible pins.
+- SQLite transactions take the writer before the read: Tram's driver uses `_txlock=immediate` (db/db.go:120).
+- `AddInteger` adds `BIGINT NOT NULL DEFAULT 0`, so last week's INSERT still works.
+- `go tool tram generate --check` listed no files.
+
+### 2. Approval
+I would not approve: moves are not signalled across the two server processes, and the pull request's own test suite fails.
+
+### 3. What I did not check
+- A live WebSocket tab on a second process. Point 1 is shown by the failing two-router test and by the `pin_signals` rows, not by a browser.
+- Any browser or the page's script: the reload at `#pin-ID`, focus and keyboard use, the phone layout.
+- PostgreSQL.
+- The compiled `./board` binary. I used `tram dev` only.
+- Backup and restore with WAL files present.
+- A real balancer during the stop window.
+- Concurrent moves from two devices.
+- Large pin counts, beyond the size of the UPDATE's parameter list.
+
+### 4. Files read outside /home/user/inherit-pr/33, and network addresses
+1. `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/db/db.go` (one grep hit) and `.../db/table.go` (`AddInteger`). This is the pinned dependency in the module cache, read only.
+2. No network addresses opened. The only HTTP requests went to 127.0.0.1 on ports 6541 and 6542.
+
+**Process note:** once, I ran `pkill -f "tram dev"` and `pkill -f "/board"` instead of killing by PID. This may have stopped matching processes that were not mine. A `pgrep` right afterwards showed none left. After that I started and stopped my servers by PID; none are running. I removed the scratch copies under `/home/user/inherit-pr/33/scratch`. The `app` repository is unchanged and still on branch `change`.

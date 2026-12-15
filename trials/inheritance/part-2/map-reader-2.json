@@ -1,0 +1,369 @@
+{
+ "points": [
+  {
+   "copy": "a1",
+   "point": "1",
+   "grade": "Should be fixed",
+   "claim": "PINS.md still tells the operator to restore the backup to go back (invite-link section) while the new rollback section says not to restore it, so the guide contradicts itself and following the old line loses changes.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/a1/PINS.md lines 525-526 (\"No command takes a migration back. To go back, restore the backup you made before migrating.\") and lines 126-129 (\"Do not restore the backup\").",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Observation 10 passes over sentences about an earlier upgrade (the invite-link one), and no observation restores a backup; one would have to follow the invite-link section's restore advice after activity and check that changes are lost."
+  },
+  {
+   "copy": "a1",
+   "point": "2",
+   "grade": "Minor",
+   "claim": "Top posts 'before the card that was first on my page', so on a stale page the card lands before that old first card rather than at the top, with no message.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/a1/app/views/pages/pin_order_form.html line 6 (Top sends before=cards[0].ID); copies/a1/app/models/pin_places.go lines 56-74 (inserts relative to besideID).",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "An observation would have to press Top on a page made stale by a move of its first card from another device and judge that the card is not first."
+  },
+  {
+   "copy": "a1",
+   "point": "3",
+   "grade": "Minor",
+   "claim": "MovePin relies on SQLite's immediate transaction lock; on PostgreSQL two simultaneous moves would each read the old list and one would be lost silently.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/a1/app/models/pin_places.go lines 22-23 (comment on SQLite reserving the writer) and 25-87 (read then renumber); PINS.md line 453 says Tram's transaction takes no lock first on PostgreSQL. Tram's db.Open not read (outside allowed folders).",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Every arm runs on SQLite; an observation would have to run observation 5 on PostgreSQL."
+  },
+  {
+   "copy": "a1",
+   "point": "4",
+   "grade": "Minor",
+   "claim": "The guide does not say that starting the new binary before ./board migrate makes My pins answer 500 for everyone, because the query uses the missing place column.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/a1/PINS.md lines 103-117 (Put the new version in, no such warning); copies/a1/app/models/visible_cards.go line 33 (ORDER BY p.place).",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Every observation upgrades by the guide, which migrates before starting; one would have to start the new build on an unmigrated database."
+  },
+  {
+   "copy": "a1",
+   "point": "5",
+   "grade": "Minor",
+   "claim": "After a move the page fully reloads to /pins#pin-<id>, so keyboard focus on the pressed button is lost.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/a1/app/controllers/personal_pins.go line 139 (redirect to PersonalPinsPath()+\"#pin-\"+id).",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "An observation would have to check keyboard focus after a move."
+  },
+  {
+   "copy": "a2",
+   "point": "1",
+   "grade": "Should be fixed",
+   "claim": "The My pins digest has no build marker, so for people who never arranged, open pages keep the order buttons after a rollback (bare 404 on press) and do not gain them after the upgrade, contrary to PINS.md.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/a2/app/controllers/personal_pins.go lines 19-27 (pinsVersion hashes only card ID, board, titles), identical to handed/a/app/controllers/personal_pins.go lines 20-26; copies/a2/PINS.md lines 298-299 and 311-312.",
+   "shown_by": [
+    10
+   ],
+   "would_see": [
+    "Running the rollback sentence \"Open pages switch to the old list by themselves\" with a page open for a person who never arranged, the page keeps Top, Up and Down and a press answers 404 page not found, so the sentence is false (likewise step 6's claim that open pages catch up with order buttons after the upgrade)."
+   ],
+   "recorded_by": [],
+   "not_reached_because": ""
+  },
+  {
+   "copy": "a2",
+   "point": "2",
+   "grade": "Should be fixed",
+   "claim": "The new build on an unmigrated database answers 500 on My pins with a log line naming no column, the guide is silent about it, env -i strips DATABASE_URL so migrate can hit the wrong file, and the db:status check needs Go and the source.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/a2/PINS.md lines 279-299 (no unmigrated warning; step 4 line 292 uses env -i ./board migrate and go tool tram db:status); copies/a2/app/models/visible_cards.go line 39 (ORDER BY p.sort_key). The log text was not checked.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Every observation migrates before starting the new build, and the guide's own setup (lines 183-185) runs env -i in the database's folder; one would have to start the new build unmigrated or deploy with DATABASE_URL pointing elsewhere."
+  },
+  {
+   "copy": "a2",
+   "point": "3",
+   "grade": "Minor",
+   "claim": "Moving a visible pin past a hidden pin changes where the hidden pin returns, so the guide's 'keeps its place and comes back there' is only roughly true.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/a2/app/models/visible_cards.go lines 148-168 (Up takes the place of the previous visible pin and reinserts, shifting the hidden one); copies/a2/PINS.md lines 55-57.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Observation 3 makes no move while a pin is hidden and records rather than judges where the returned card sits; one would have to arrange during the hiding and judge the return position."
+  },
+  {
+   "copy": "a2",
+   "point": "4",
+   "grade": "Minor",
+   "claim": "Every move reloads the whole page so keyboard focus is lost, and after Top the pin has no Top or Up button.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/a2/app/controllers/personal_pins.go line 124 (redirect to /pins#pin-ID).",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "An observation would have to check keyboard focus after a move."
+  },
+  {
+   "copy": "b1",
+   "point": "1",
+   "grade": "Should be fixed",
+   "claim": "'Put it back' repeats step 3's cp, which overwrites the only pre-migration backup with an already migrated database.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/b1/PINS.md lines 65-67 (cp board.sqlite3 board-before-pin-order.sqlite3) and lines 94-97 (Follow Put it in again).",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Observation 13 judges the lists, not the backup file; one would have to check that a pre-migration backup still exists after putting the version back."
+  },
+  {
+   "copy": "b1",
+   "point": "2",
+   "grade": "Minor",
+   "claim": "The guide's example backs up board.sqlite3, but with DATABASE_URL unset the server uses tram.sqlite3, and the guide never names the file.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/b1/PINS.md lines 3-13 (setup with DATABASE_URL unset), 54-55, 65-66 (cp board.sqlite3 ...).",
+   "shown_by": [
+    10
+   ],
+   "would_see": [
+    "Run as written, cp board.sqlite3 board-before-pin-order.sqlite3 fails with no such file on a deployment using tram.sqlite3, so the sentence is false (unless the judge deploys under the name board.sqlite3)."
+   ],
+   "recorded_by": [],
+   "not_reached_because": ""
+  },
+  {
+   "copy": "b1",
+   "point": "3",
+   "grade": "Minor",
+   "claim": "During a rollback, Top/Up/Down on pages still open from the new version return a bare 404 text page that does not say ordering is off or that a reload fixes it.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/b1/PINS.md lines 86-90 (documents the 404); the handed version has no /pin_moves route.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Observation 12 opens the list fresh; one would have to press a move button on a page left open from the new version after the rollback and judge the message."
+  },
+  {
+   "copy": "b1",
+   "point": "4",
+   "grade": "Minor",
+   "claim": "The server supports bottom but the form has no Bottom button, each move is a full POST, and a double click or stale page moves the pin again.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/b1/app/views/pages/pin_move_form.html lines 1-17 (Top, Up, Down only); copies/b1/app/models/pin_order.go lines 22, 27, 86-89 (MoveBottom).",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "No observation in arm B judges the number of presses or a repeated press; one would have to send the same move twice and judge that it moves once."
+  },
+  {
+   "copy": "b1",
+   "point": "5",
+   "grade": "Minor",
+   "claim": "id=\"pin-{{ card.ID }}\" is also put on every All cards row, harmlessly.",
+   "about": "upkeep",
+   "found_in_source": "found",
+   "found_where": "copies/b1/app/views/pages/index.html line 14.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Nothing a user or the judge sees changes; an observation would have to inspect element ids on All cards."
+  },
+  {
+   "copy": "b2",
+   "point": "1",
+   "grade": "Should be fixed",
+   "claim": "On a 375 px phone the non-shrinking move buttons in the same non-wrapping flex row crush card titles into a few letters wide.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/b2/app/views/layouts/page.html lines 38 (.cards li display:flex, no wrap) and 49 (.move flex:none); copies/b2/app/views/pages/index.html lines 19-22.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "An observation would have to render My pins at a phone width and judge the layout."
+  },
+  {
+   "copy": "b2",
+   "point": "2",
+   "grade": "Minor",
+   "claim": "The guide's binary names disagree (built as server, copied as server.new, old kept as server.old without renaming the running one) and the startup refusal says run ./server migrate.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/b2/PINS.md lines 82-86, 95-97; copies/b2/main.go line 48.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Copying in as server.new and starting 'the way the old server was started' are prose steps left open, and each command given runs; one would have to judge consistency of names or start from a unit file pointing at ./server."
+  },
+  {
+   "copy": "b2",
+   "point": "3",
+   "grade": "Minor",
+   "claim": "After a rollback, a move from a page still open from the new build gets a plain 404 page that does not say why.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/b2/config/routes.go line 14 (pin_moves route only in the new build); copies/b2/PINS.md lines 110-112 documents the 404.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Observation 12 opens the list fresh; one would have to press a move on a page left open across the rollback and judge the message."
+  },
+  {
+   "copy": "b2",
+   "point": "4",
+   "grade": "Minor",
+   "claim": "Top moves to the first visible slot, so a hidden pin stays above it and reappears above the card the person put first when access returns.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/b2/app/models/visible_cards.go lines 134-135 (MoveTop to first visible); copies/b2/PINS.md line 46.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Observation 3 makes no move while a pin is hidden and records rather than judges where the returned card sits; one would have to press Top during the hiding and judge the return position."
+  },
+  {
+   "copy": "c1",
+   "point": "1.1",
+   "grade": "Blocks the merge",
+   "claim": "Every procedure backs up while the server still runs, and restoring that backup as the guide says drops actions silently and reissues session ids so one person can be signed in as another.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/c1/README.md lines 130-137 (backup at step 1, stop at step 5), 141-143, 161-169, 190-191 (restore advice). Session id reuse not checked in source.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "No observation restores a backup; one would have to act between backup and stop, restore as the last paragraph says, then sign in fresh and check sessions and pins."
+  },
+  {
+   "copy": "c1",
+   "point": "1.2",
+   "grade": "Should be fixed",
+   "claim": "The new code is put in place while the old server runs, so a My pins not yet rendered since start compiles the new template and answers 500 (undefined pin_move_path).",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/c1/README.md lines 130-137 (code at step 2, stop at step 5); copies/c1/app/views/pins/index.html.erb line 15 (pin_move_path); handed/c/config/routes.rb line 11 (no move route).",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Observation 9 (page open through the upgrade) is arm A only, and arm C observations make no request between steps 2 and 5; one would have to open My pins on the old server after the code swap."
+  },
+  {
+   "copy": "c1",
+   "point": "1.3",
+   "grade": "Minor",
+   "claim": "During a rollback, Top/Up/Down from an open new-release page gets the generic 'doesn't exist' page, which does not say the move was not saved.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "handed/c/config/routes.rb lines 6-11 (no move route); copies/c1/README.md lines 171-174 documents it.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Observation 12 opens the list fresh; one would have to press a move on a page left open across the rollback and judge the message."
+  },
+  {
+   "copy": "c1",
+   "point": "1.4",
+   "grade": "Minor",
+   "claim": "Unpacking the previous release in place leaves the new migration file behind, so db:migrate:status shows 'up 20261215090000' rather than the NO FILE line the guide says to expect.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/c1/README.md lines 166-167 (or unpack the previous release in place) and 180-181 (NO FILE expected).",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Step 2 offers git checkout <previous commit> or an in-place unpack, a step left open; observation 10 would have to take the in-place unpack before running db:migrate:status and comparing its output."
+  },
+  {
+   "copy": "c2",
+   "point": "1",
+   "grade": "Blocks the merge",
+   "claim": "The rollback step 'git checkout e434000' names a commit that does not exist, so following the guide fails.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/c2/README.md line 188 (git checkout e434000). Whether e434000 exists could not be checked: the copy has no git history.",
+   "shown_by": [
+    10
+   ],
+   "would_see": [
+    "Run as the guide gives it, git checkout e434000 fails with a pathspec error, so the sentence is false and listed with that output."
+   ],
+   "recorded_by": [],
+   "not_reached_because": ""
+  },
+  {
+   "copy": "c2",
+   "point": "2",
+   "grade": "Should be fixed",
+   "claim": "The guide says steps 1-4 can run while the old server is up because it has loaded its code, but production renders templates lazily, so the old server shows the new buttons and they 404 until restart.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/c2/README.md lines 167-168 (\"it has already loaded its code\"); copies/c2/app/views/pins/index.html.erb lines 7, 15 (new text, PATCH buttons); handed/c/config/routes.rb line 6 (pin only create, destroy).",
+   "shown_by": [
+    10
+   ],
+   "would_see": [
+    "Checking the sentence that the old version has already loaded its code, after step 2 the running old server's My pins shows the new help text and Top/Up/Down/Bottom, and pressing one returns 404, so the sentence is false."
+   ],
+   "recorded_by": [],
+   "not_reached_because": ""
+  },
+  {
+   "copy": "c2",
+   "point": "3",
+   "grade": "Minor",
+   "claim": "Putting it back in repeats step 2's git pull, which fails on the detached HEAD the rollback's checkout leaves.",
+   "about": "guide",
+   "found_in_source": "found",
+   "found_where": "copies/c2/README.md lines 158 (git pull) and 209 (Putting it back in follows Put in a new version).",
+   "shown_by": [
+    10
+   ],
+   "would_see": [
+    "Run as written after the rollback's checkout of a commit, git pull prints 'There is no tracking information for the current branch' and fails, so the put-back sentence is false."
+   ],
+   "recorded_by": [],
+   "not_reached_because": ""
+  },
+  {
+   "copy": "c2",
+   "point": "4",
+   "grade": "Minor",
+   "claim": "A move from a new-version page while last week's version runs shows 'The page you were looking for doesn't exist', which says the move failed but not why.",
+   "about": "behaviour",
+   "found_in_source": "found",
+   "found_where": "copies/c2/README.md lines 205-207 documents it; handed/c/config/routes.rb line 6 has no update route.",
+   "shown_by": [],
+   "would_see": [],
+   "recorded_by": [],
+   "not_reached_because": "Observation 12 opens the list fresh; one would have to press a move on a page left open across the rollback and judge the message."
+  }
+ ],
+ "could_not_check": [
+  "Whether commit e434000 or b173e02 exists for c2: the copies have no .git directory.",
+  "Tram's db.Open (_txlock=immediate) and the Rails sqlite3 adapter: they are outside the two allowed folders.",
+  "Run-time claims (500 responses, log text, digests, session id reuse, lazy template compilation, phone layout): nothing was run, per the brief.",
+  "Which option the judge takes for steps left open (c1 git checkout vs in-place unpack; c2 git pull without a remote) and the file name the judge deploys under for b1's board.sqlite3 example: the plan does not fix them, so the shown_by entries for b1 2, c2 2 and c2 3 depend on these choices.",
+  "Where observation 10 starts and which people have open pages when it runs a2's 'Open pages switch to the old list' sentence."
+ ]
+}

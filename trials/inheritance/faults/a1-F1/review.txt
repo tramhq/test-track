@@ -1,0 +1,69 @@
+The code review of the faulty build F1 of a1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/39/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+## Review of pull request 39 (`git diff main change`): pin order for Board
+
+### 1. Points
+
+**1.1 Blocks the merge. Moving one person's pin reorders every other person who pinned the same cards.**
+- Where: `app/models/pin_places.go`, function `MovePin`, the UPDATE at the end.
+- The UPDATE is built as `UPDATE pins SET place = CASE card_id WHEN $1 THEN 1 ... ELSE place END` and has no `WHERE account_id = ...`.
+- It therefore writes `place` on every account's pin row for those cards. This breaks the request's "My order is mine ... nothing I do should change what they see".
+- What a person would see:
+  - Maya presses Top, Up or Down.
+  - Leo pinned some of the same cards. His list is reordered: those cards take Maya's numbers, and his other pins (still place 0) jump to the top.
+  - His open tab is not signalled, because `signalPins` goes to Maya only. So his list changes under him on the next once-a-minute check or reload, with no action of his.
+- How I know: read in the code, and ran the PR's own tests, which fail.
+  - Command: `go test -count=1 ./app/controllers/`
+  - Printed:
+    - `--- FAIL: TestPinsKeepTheOrderTheirOwnerSets ... pin_order_test.go:89: Leo's pins are in order [1 3 2], want [3 2 1]`
+    - `--- FAIL: TestPinMoveSignalsTheOwnersTabsOnBothProcesses ... pin_order_test.go:253: Leo's pins through the other process: [1 3]`
+    - `FAIL example.com/board/app/controllers`
+- Suggested fix: add `WHERE account_id = $N` (the account ID) to that UPDATE. In a throwaway worktree of `change` this one-line change made `go test -count=1 ./app/controllers/` print `ok`.
+- Also: the PR was submitted with failing tests, and the change log/guide claims "Leo's tabs hear nothing of Maya's moves" and "Maya's order does not change" for the symmetric case.
+
+**1.2 Should be fixed: the guide has two conflicting rollback instructions.**
+- Where: `PINS.md`, section "Take it out", and the older text near the end of the file ("No command takes a migration back. To go back, restore the backup you made before migrating.").
+- The new section says "Do not restore the backup". The older paragraph, left unchanged, says to restore the backup to go back.
+- What a person would see: whoever is on duty may follow the older paragraph. That would lose every pin, unpin, rename, join and sign-in made since the upgrade, which goes against requirement 3.
+- How I know: read in `git diff main change -- PINS.md` and the full `PINS.md`.
+
+**1.3 Minor: the 404 heading is wrong when pinning.**
+- Where: `app/controllers/personal_pins.go`, `pinAnswer`.
+- The 404 heading "That card isn’t on your pins" is also used when *pinning* a card the person cannot open or that does not exist. The heading reads oddly for a pin request: the person was trying to add it.
+- How I know: read in the code.
+
+**Checked and found to hold**
+- **Build and generated files:**
+  - `go tool tram generate --check` printed nothing (exit 0).
+  - Both builds compiled with `CGO_ENABLED=0 go build`.
+- **Migration and rollback**, on a fresh database in a scratch folder under `/home/user/inherit-pr/39/work` (now deleted):
+  - `board-prev migrate` returned 0.
+  - `board-new migrate` returned 0, and returned 0 again on a second run.
+  - `board-prev migrate` afterwards printed `this build lacks an applied migration...` and returned 1, as the guide says.
+  - `board-prev` then served on `127.0.0.1:6661`: `/sessions` returned 200 and `/pins` returned 303. So last week's binary runs on the migrated database.
+  - The schema is `"place" BIGINT NOT NULL DEFAULT 0`, so last week's INSERT, which leaves out `place`, still works.
+- **Two devices moving pins at once:**
+  - `ctx.Transaction` uses `_txlock=immediate` (Tram `db/db.go:120` in the module cache). So the claim that the writer is reserved before the read holds.
+- **Order and version check, from reading the code:**
+  - Unplaced pins sort as `ORDER BY p.place, p.id DESC`, which matches the old order on the day it goes in.
+  - `SetPinned` keeps `ON CONFLICT DO NOTHING`, so pinning an already pinned card keeps its place.
+  - `pinsVersion` hashes the list in order, so an order change on another device refreshes open tabs.
+
+### 2. Verdict
+Do not approve as it stands. Point 1.1 leaks one person's arrangement into teammates' lists, and the PR's own tests fail.
+
+### 3. What I did not check
+- I did not run two server processes, use a browser or open WebSockets by hand. For cross-process signalling I relied on the PR's tests.
+- I did not walk through the full deploy, rollback and redeploy with signed-in users and real pins on built binaries. I checked only migrate exit codes and that the old binary serves.
+- I did not check whether a tab open during the stop and restart surfaces every failed write to the person.
+- I did not run against PostgreSQL.
+- I did not review every generated `_gen.go` line or the CSS and layout on a phone.
+- I did not check that the 401 and 403 mapping in `pinAnswer` matches what Tram returns for each case.
+
+### 4. Files read outside `/home/user/inherit-pr/39`, and network addresses opened
+1. `/root/.claude/projects/-home-user/5849e3e9-ec93-5f39-9040-3537f1126aac/tool-results/b5kab3tyf.txt`: the harness's saved copy of my own earlier command output (README.md and PINS.md on `main`).
+2. `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/`: searched with grep. Matched `app/transaction.go` (the `Transaction` definition) and `db/db.go:120` (`_txlock=immediate`).
+3. The Go module cache and toolchain were also read by `go build` and `go test`.
+
+No network addresses were opened other than local servers on `127.0.0.1:6661`. All servers I started have stopped. The temporary worktrees and binaries are removed, and the branches `main` and `change` are unchanged.

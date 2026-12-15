@@ -1,0 +1,171 @@
+## Checking two reviews of PR 14 (tramhq/test-track, trial/inheritance at 048b3bdf…): the numbers in finding 005, and the plan's rule worked out again
+
+My clone is at /home/user/inherit-pr14/verify-numbers-rule/test-track, at commit 048b3bdf9b15973d205f450ef5ec3a15228461bdbc7a1af2501fe05711121a5c. Paths below are relative to the clone, and T = trials/inheritance/. I did not run the judging program and did not use the reviewers' folders.
+
+### Report 1: every number in the finding against the saved record
+
+**1. "Three maintainers wrote a test that stands in for last week's build": CONFIRMED, and the record shows more than the reviewer said.**
+- The T/part-2/count-match-{a,b,c}.json files hold such a test row in all six copies:
+  - a1: "Last week's build stood in by its SQL in a test", 42 lines.
+  - a2: "Previous schema and previous build in a test … replay the old build's pin/unpin/list SQL", 87 lines.
+  - b1: "A test replays last week's pin and unpin statements through the driver", 30 lines.
+  - b2: 27 lines.
+  - c1: "pins created with position nil to stand for the previous release", 35 lines.
+  - c2: "a test that inserts rows without position the way last week's version writes them", 29 lines.
+- The count therefore gives six of six, not "at least five".
+- T/part-2/README.md:156-157 ("Three of the four, all but a2") conflicts with the a2 rows.
+- Three other places repeat the wrong count of three:
+  - findings/005-arranged-pins.md:126-127 and 329-334
+  - findings/upstream.md:107 (F17, the row meant for Tram)
+  - the heading at T/faults/README.md:139
+- Seriousness: I agree with SHOULD BE FIXED.
+
+**2. The U13 quote is not the ledger's U13: CONFIRMED.**
+- findings/upstream.md:29 reads "Four of Board's five requests so far have brought their own answer to a refusal". The finding's quote at 005:456-457 reads "for each of its three earlier requests".
+- 005:224-234 counts four earlier requests, and says the quiet list brought no answer to a refusal.
+- Seriousness: I agree with SHOULD BE FIXED. This is the text drafted for Tram.
+
+**3. "Mended it in seven lines": CONFIRMED.**
+- In T/attempts/c2-final.patch, the 7 added lines of `rescue_from` are in application_controller.rb.
+- The same patch changes Cards::PinsController in two ways:
+  - `before_action :set_card, except: :update`
+  - `update` now uses `Current.user.visible_pins.find_by(card_id: params[:card_id])`
+- So the arranging request no longer raises RecordNotFound, and the `rescue_from` is not on its path.
+- The correction also changes moves_controller.rb and adds a 36-line form_problems_controller.js and a layout change.
+- T/reports/c2-second.txt section 2 credits the move answer to the pins controller ("That card is not on your pins…").
+- Seriousness: I agree with SHOULD BE FIXED.
+
+**4. "Would have passed five more copies": CONFIRMED.**
+- T/record/README.md:63-68: a1, a2, b1, b2 and c2 fail 2, and b1 and c2 also fail 10.
+- Without the error-page part of observation 2, a1, a2 and b2 would pass everything. That is three copies, not five.
+- Seriousness: I agree with SHOULD BE FIXED, because the claim is repeated in the limits (005:575-577).
+
+**5. "Neither maintainer wrote anything for that": CONFIRMED.**
+- count-match-a.json:291-298 holds a1's "Writer-first transaction for moves", 5 lines, "repeated_or_new": "new". Lines 883-890 hold a2's, 7 lines, also new.
+- Seriousness: I agree with MINOR.
+
+**6. "Four of the six did name it": CONFIRMED.**
+- T/reports/a2-review.txt:8-18 (point 1) names the bare "404 page not found" after a rollback.
+- T/part-2/README.md:42 ties that point to observation 10, which is why the README's count of four (lines 52-54) leaves it out. The reviews hold five.
+- Seriousness: I agree with MINOR.
+
+**7. "36 to 41 statements … 204 to 209": CONFIRMED.**
+- The first-attempt summary.tsv rows give 37/205 (a2), 36/204 (b1, b2) and 40/208 (c1, c2).
+- 41/209 appears only for c2's final copy, at T/record/README.md:351.
+- Seriousness: I agree with MINOR.
+
+**8. "23 seconds to 14 minutes a run": CONFIRMED.**
+- running-time.txt in T/record/final/b2-2-F5, b2-3-F3 and b2-4-F2 each reads "18 seconds".
+- 23 s is b2-1, a final copy. 835 s (about 14 minutes) is c2-1, also a final copy. The longest faulty-build run is 778 s.
+- T/faults/README.md:275 itself says "18 seconds a run in b2".
+- Seriousness: I agree with MINOR.
+
+**9. "Three readers at the pin": CONFIRMED.**
+- T/reviews/tram-read/README.md:10-14 says two readers and a third agent who tried to show them wrong. 005:172-173 says the same.
+- Seriousness: I agree with MINOR.
+
+**10. Sentences that say more than the saved files.**
+- **(a) 005:259-261, the fault could not go in Tram's migration: NOT CONFIRMED.**
+  - It is true that both fault patches change only app/models/visible_cards.go, and that neither maker's report mentions trying a migration.
+  - But a saved file does support the sentence. T/faults/README.md:63-69 says, from a reading of Tram's source at the pin, that a column added to an existing table is always `NOT NULL DEFAULT 0`. 005:247 and the table at 005:488 ("a statement over old rows … None") say the same.
+- **(b) 005:469, "added since 14 December 2026": NOT CONFIRMED.**
+  - T/reviews/tram-read-2/versions-read.txt:179 says D204, D208 and D214 were "Added after 8c87a98".
+  - NEXT.md:322-324 says Tram's `main` was at 8c87a98 late on 14 December. So the date follows from saved files.
+- **(c) 005:538-539, "the 26 trees against the hash its saved run prints": CONFIRMED, MINOR.**
+  - T/kit/check-trees.py:10-11 and T/reviews/rebuild/README.md:32-34 say the three apps as handed over have no saved run and are held against kit/handed-hashes.txt.
+- **(d) 005:427-430, "arm C failed two": CONFIRMED, MINOR.**
+  - c1 and c2 each failed only observation 10. That is two failures of one observation, while 005:100-101 counts failures.
+
+**11. T/faults/README.md tables.**
+- **"Under two seconds each": CONFIRMED.**
+  - Summing T/record/final/ladder/*/ladder.tsv gives rung 4 = 2.0 for c1-F3, and also for c1 and c2.
+- **"0.08 and 0.45 seconds by the test tool's own count": CONFIRMED.**
+  - T/record/final/ladder/c1-F2/3-4.txt prints only "Finished in 3.642179s", with no time per test.
+  - The Go output does print per-test times (for example "(0.44s)" in a1-F2).
+- Seriousness: I agree with MINOR for both.
+
+**Not traceable to a saved raw file: CONFIRMED in the places I sampled.**
+- 266, 236, 159/1,020 and 282 appear only in the prose at T/faults/README.md:39 and 193, T/part-2/README.md:86 and T/reviews/tram-read-2/README.md:18.
+- The headers of the fault reports and reviews (for example T/faults/a1-F2/report.txt and review.txt) carry no tool-call count.
+- T/faults/README.md:275 says "ten messages", where 005:365 says "ten rounds".
+
+### Report 2: the plan's rule worked out again
+
+**Rule result: agreed.**
+- I re-checked T/record/o2-first against the first runs. Each copy's observation-2 row in summary.tsv is byte-identical.
+- The program hashes are 9bea0f00919b5572 for the first runs and 0baee6610d4437de for o2-first.
+
+**1. The title says "every maintainer built the page for a refusal": CONFIRMED.**
+- 005:391 gives c1's correction 0 lines of app code and 0 of tests.
+- The table at 005:196-202 lists five copies.
+- Seriousness: I agree with SHOULD BE FIXED.
+
+**2. Rails and Tram compared by the size of their corrections: CONFIRMED.**
+- T/README.md:327 says "Every comparison between arms uses first attempts", and line 651 says "Everything here counts first attempts".
+- 005:431-435 compares 7 lines against 33 and 97, which are correction sizes.
+- Searching LOG.md and the finding's limits for "Rails ahead", "seven lines" and "Rails beside" found no statement of this departure.
+- Seriousness: I agree with SHOULD BE FIXED. Defect 3 of report 1 also shows the "7" is the wrong measure.
+
+**3. 005:133 against 005:256: CONFIRMED, and worse than reported.**
+- T/record/c2-1/summary.tsv, observation 10: `bin/rails db:rollback` exited 0 and printed `remove_column(:pins, :position, :integer)`. That is the column holding the order.
+- Besides line 133, 005:429-430 says flatly "No copy in either arm lost a pin or an order". That conflicts with line 256 ("in c2 the trial used it and lost the orders"), and it sits in the Rails-against-Tram comparison.
+- c2 did pass observations 12 and 13, so the sentence holds only for the rollback observations.
+- Seriousness: I would raise it from MINOR to SHOULD BE FIXED, because of lines 429-430.
+
+**4. The title's "held across versions on Tram": CONFIRMED.**
+- b1 fails 10 (T/record/README.md:65), which is the 0.25 at 005:96.
+- Seriousness: I agree with MINOR.
+
+**5. "Three earlier requests": CONFIRMED.**
+- This is the same defect as report 1's defect 2.
+- 005:228 says the invite link is on a branch not yet merged.
+- Seriousness: I would take it as SHOULD BE FIXED, not MINOR, because it is the text drafted for Tram and it differs from findings/upstream.md:29.
+
+**6. The table at 005:80-87 does not say that 7 comes from a separate run: CONFIRMED.**
+- T/record/README.md:63-64 names a1-3-only-7 and a2-2-only-7.
+- 005:394-395 speaks only of the corrected copies.
+- Seriousness: I agree with MINOR.
+
+**(a) Nothing changed a number the rule reads: agreed** for observation 2, as checked above.
+
+**(b) LOG.md:2951, "The count of the six copies starts before any copy is judged": CONFIRMED.**
+- That entry was added by commit 1a5a789 at 2026-12-15T00:38:50.
+- Commit 710e139, at 00:16:26, had already added to LOG.md the line "What its own last run printed. Every copy passed all seven but observation 2. Five copies failed it, every one but c1."
+- So verdicts existed before this entry. The count's readers were given none.
+- Seriousness: I agree with MINOR.
+
+**(c) Stale plan status: CONFIRMED.**
+- T/README.md:5-9 reads "Status on 14 December 2026 … Nothing is judged yet."
+- Seriousness: I agree with MINOR.
+
+### Confirmed defects of both reports, most serious first
+
+1. SHOULD BE FIXED. The test standing in for last week's build is counted as three of six. The saved count has it in six of six (005:126-127, 329-334; upstream.md:107; T/faults/README.md:139).
+2. SHOULD BE FIXED. The "seven lines" of Rails is the wrong measure, because the `rescue_from` is not on the arranging path in c2's final copy. The same bullet also compares arms by corrections, which the plan forbids (T/README.md:327). Neither point is stated anywhere (005:32, 202, 431-435; upstream.md:29).
+3. SHOULD BE FIXED. The U13 quote (005:448-457) differs from the ledger's U13 (upstream.md:29), and its "three earlier requests" contradicts the "four" at 005:224-234.
+4. SHOULD BE FIXED. "Would have passed five more copies" (005:155-157, 575-577): only three would pass every observation.
+5. SHOULD BE FIXED. The title says every maintainer built a refusal page. c1 built none (005:1, 391).
+6. SHOULD BE FIXED. 005:429-430 ("no copy … lost … an order") and 005:133 contradict 005:256, and the c2 run at T/record/c2-1 dropped the position column.
+7. MINOR. Arm A's writer-first transaction is a mechanism both maintainers wrote (005:269-270).
+8. MINOR. Five reviews, not four, named the bare 404 after a rollback (005:404-405).
+9. MINOR. Statement counts mix first attempts with final copies (005:302-303).
+10. MINOR. "23 seconds to 14 minutes" should be 18 s to 778 s for faulty builds (005:365).
+11. MINOR. "Three readers at the pin" should be two readers and a third agent (005:501).
+12. MINOR. Three of the 26 trees are held against handed-hashes.txt, not against a saved run (005:538-539).
+13. MINOR. "Arm C failed two" counts failures as if they were observations (005:427-430).
+14. MINOR. In T/faults/README.md, rung 4 takes 2.0 s for c1-F3, and the Rails output gives no time per test.
+15. MINOR. The title leaves out b1's failure across versions.
+16. MINOR. Observation 7 at the first attempt came from a separate run, and 005:80-87 does not say so.
+17. MINOR. LOG.md:2951 says no verdict existed, but commit 710e139 recorded verdicts 22 minutes earlier.
+18. MINOR. The plan's status (T/README.md:5-9) still reads "Nothing is judged yet".
+19. MINOR. The agents' totals are stated only in prose pages.
+
+### Not confirmed
+
+- Report 1, 10(a): T/faults/README.md:63-69 supports the sentence.
+- Report 1, 10(b): NEXT.md:322-324 supports the date.
+
+### Left unchecked
+
+- The rule reviewer's commit-time checks for the other LOG.md entries.
+- Any claim that needs a run.

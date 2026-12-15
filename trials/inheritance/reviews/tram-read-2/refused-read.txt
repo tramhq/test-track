@@ -1,0 +1,143 @@
+Tram refusals, SQL counting and flash messages: findings at 2f377935961d704a9f5cc0ce4caa07ecb4f89529 (HEAD) and the pin 7ecde694adb97a70bc272eeed1f4463cb93c98f6
+
+Working tree: `git rev-parse HEAD` prints 2f377935961d704a9f5cc0ce4caa07ecb4f89529, and `git status --short | wc -l` prints 0. I made /home/user/tram-read3/refused-read and wrote no notes there; everything is in this report. The standard-library bodies quoted below come from the Go 1.26.0 source in the local module cache, /root/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.26.0.linux-amd64/src/net/http/. go.mod says `go 1.26.0` at both HEAD and the pin.
+
+## 1. What Tram sends at HEAD
+
+**How errors are turned into replies (app/http.go 278-322).**
+- `Router.Handle` turns an error returned by an action into a reply, but only if the action has not already written one.
+- Every reply goes through `http.Error`, which sends `Content-Type: text/plain; charset=utf-8` and `X-Content-Type-Options: nosniff`. The body is the string plus a newline (net/http/server.go 2301-2319).
+- Every body below is plain text. None of them is a page.
+
+**Replies from `Router.Handle` for errors an action returns:**
+
+| Kind | Status | Body | Lines in app/http.go |
+|---|---|---|---|
+| Record not found (`sql.ErrNoRows`) or a bad path ID (`badID` from `ctx.ID`) | 404 | `404 page not found` | 300-301, via `http.NotFound` |
+| Not signed in (`app.Unauthorized`) | 401 | `Unauthorized` | 302-303 |
+| Missing, repeated or wrong `_csrf` (`app.Forbidden`) | 403 | `Forbidden` | 304-305 |
+| Conflict (`storage.ErrConflict`) | 409 | `Conflict` | 306-307 |
+| Form too large (`largeForm`) | 413 | `Form too large` | 308-309 |
+| Malformed query (`badQuery`) | 400 | `Invalid query` | 310-311 |
+| Form that cannot be read (`badForm`) | 400 | `Invalid form` | 312-313 |
+| Value the database layer calls invalid (`db.Invalid` / `app.Invalid`) | 422 | the message itself, from `invalid.Error()` | 314-315 |
+| Any other error | 500 | `Internal Server Error` | 316-318 |
+
+Notes on these rows:
+- **Not found, other sources.** `LeadingSegment`, `SuffixedSegment` and `Segment` also return `sql.ErrNoRows` for bad segments (app/http.go 95-130), so those give the same 404.
+- **Not signed in.** The error comes from `auth.Require` (auth/session.go 97-104).
+- **Wrong `_csrf`.** It comes from `checkForm` (auth/session.go 56-66), from `Require` on non-GET requests (105-110), from `checkLoginForm` (165-182), from `SignOut` (225-227) and from the live stream (app/stream.go 155).
+- **Conflict.** `storage.ErrConflict` is defined at storage/attachment.go 51.
+- **Form too large.** The limits are 1 MiB for URL-encoded forms (app/http.go 147) and 6 MiB for multipart forms (154-168). An oversized URL-encoded body comes back as `badForm`, which means 400 `Invalid form`, not 413 (147-150).
+- **Malformed query.** The error comes from `ctx.Query` (app/http.go 134-140).
+- **Unreadable form.** The error comes from `Form`, `FormBool`, `FormInt64` and `singleFormValue` (app/http.go 143-222).
+- **Invalid value.** `db.Invalid` is a string type, and the message is the reply body (db/db.go 26-30). Auth's own `db.Invalid` messages are at auth/password.go 22, 56, 73 and 80.
+- **Any other error.** Only the route pattern is logged (`logActionError`, app/http.go 332-349).
+- `TestActionErrors` (app/http_test.go 17-37) checks the bodies `Unauthorized`, `Forbidden`, `404 page not found`, `missing title` and `Internal Server Error`.
+
+**Refusals made before any action runs:**
+- **No route matches.** Go's `ServeMux` replies 404 with body `404 page not found`, using `NotFoundHandler` (net/http/server.go 2322 and 2710). The mux is built in `NewRouter` (app/http.go 268-273).
+- **Method not allowed.** `ServeMux` replies 405 with body `Method Not Allowed` and an `Allow` header (net/http/server.go 2700-2708).
+- **Cross-origin forged request.** `NewRouter` wraps the mux in `http.NewCrossOriginProtection()` (app/http.go 272). Its rejection is 403, with body `cross-origin request detected from Sec-Fetch-Site header` or `cross-origin request detected, and/or browser is out of date: Sec-Fetch-Site is missing, and Origin does not match Host` (net/http/csrf.go 176-180 and 206-216). The protection object is not stored on `Router`, so an app cannot call its `SetDenyHandler`. The decision is D37 (DECISIONS.md 403-408).
+- **Generated routers.** They call `ctx.ID`, `ctx.Form`, `ctx.FormInt64` and `ctx.FormBool` before the controller action and return those errors to `Router.Handle` (internal/generate/router.go 254-294; example: blog/internal/router/router_gen.go 52-66). So a bad ID (404), a bad form (400) or a large form (413) never reaches app code.
+- **Panic in a controller.** `Router.Handle` has no `recover`. I searched with grep for `recover|panic` in the framework .go files and found none in the request path. Go's `conn.serve` recovers the panic, logs `http: panic serving …` and closes the connection (net/http/server.go 1902-1920). No status and no body are sent unless the handler had already written them.
+  - Under `tram dev`, requests go through an `httputil.ReverseProxy` with no custom error handler (internal/dev/child.go 279). Its default handler sends 502 with an empty body (net/http/httputil/reverseproxy.go 376-379).
+  - When no app is running, `tram dev` sends 503 with `Waiting for the app. Check the tram dev terminal.` (internal/dev/dev.go 96).
+  - Separately, a panic while rendering a shared public-stream refresh is recovered and turned into the error `app: public stream render panicked` (app/public_stream.go 112-123).
+- **Mail preview.** It sends 404, `Method not allowed` 405, or `Cannot display mail preview` 500 (mail/preview.go 51-65).
+
+## 2. Answering with the app's own page at HEAD
+
+I found no hook, option, error template or handler setting that replaces Tram's bodies.
+- **Search 1.** `git grep -n -i "error page|errorpage|NotFoundHandler|error handler|OnError|ErrorHandler|middleware|own 404|custom 404|not-found page|missing-page"` across the repository (excluding rounds/ and the openwiki claims). It found no such API. The matches were D37, the D69/D84 notes on missing pages, cache middleware and logging.
+- **Search 2.** The guide (openwiki/*.md, README.md, REFERENCE.md) for 404, 401, 403, 405, 409, 413, 422, 500, panic, Unauthorized, Forbidden, TextStatus, HTMLStatus and ErrNoRows.
+
+What the documentation does describe: the action catches the error itself before returning it and writes its own reply with `ctx.HTMLStatus(status, view)` (a full page that can use the app's layout; app/http.go 242-253) or `ctx.TextStatus(status, text)` (plain text; app/http.go 224-227).
+- **openwiki/requests.md 44.** On `app.Invalid`, `PostsController.Create` re-renders `posts.Index` with 422.
+- **openwiki/requests.md 47.** "Any other error is returned. `Router.Handle` … turns it into a status…"
+- **openwiki/accounts.md.**
+  - 46: re-render with 422 for `app.Invalid`.
+  - 54: drafts give 422 with the token, and stale revisions give 409.
+  - 60 and 76: an expired form is rendered as the app's own 403 page with its own words.
+- **auth/doc.go 56-59.** A blank body gives 422 with the fields, a guest POST gets 401, and a bad `_csrf` gets 403. The 401 and 403 here are Tram's plain bodies.
+- **Generated scaffold.** internal/generate/seed/controller.tmpl 72-88 renders the 422 page with `HTMLStatus`. When `db.ValidateText` fails on a top-level resource, it returns `err` instead, which gives Tram's plain 422 (line 76-77).
+- **Generated auth templates.** internal/generate/seed/auth/app/controllers/passwords.go.tmpl 26-27 and password_resets.go.tmpl 26-27 render 403 pages with their own sentence.
+- **Blog examples.** blog/app/controllers/drafts.go 55, 70, 73; corrections.go 49, 62; publications.go 91, 104 use `HTMLStatus` for 422 and 409. `TextStatus` 400 is used in posts.go 27, comments.go 27, and others.
+- **Not found with the app's own body.**
+  - The DECISIONS.md 960 example (D69) uses `ctx.TextStatus` to return the old plain text "Not found" for `sql.ErrNoRows`: internal/check/testdata/rails/reader/app/controllers/chapters.go 19-20 and books.go 19-20, cited from REFERENCE.md 1746. That body is plain text, not a page.
+  - DECISIONS.md 1359 says "Return the publisher's complete error response."
+  - REFERENCE.md 1413 with internal/project/testdata/journal/app/controllers/citations.go 31-32 maps `sql.ErrNoRows` to an app-written `TextStatus` 422.
+
+**What this covers:**
+- Errors the action itself sees after it starts: record not found, `Invalid`, `Unauthorized` and `Forbidden` from `auth.Require` / `checkForm` called inside the action, a storage conflict, a 500 from the app's own errors, and form, query or ID parsing the action does itself.
+- No documentation page shows an HTML page for 404, 401 or 500. The examples are 422, 409 and 403 pages, plus plain-text 404 and 400.
+
+**What it does not cover:**
+- No route match (404) and wrong method (405).
+- The cross-origin 403.
+- Bad ID, bad form and large form in generated routes, because these are refused in the generated router before the action runs.
+- A panic.
+- Anything returned after the response has started (app/http.go 294-296).
+
+Not described anywhere in the guide: wrapping the `http.Handler` that `router.New` returns in app middleware to rewrite these replies.
+
+## 3. The pin, and the commits since
+
+At the pin, the answers to questions 1 and 2 are the same:
+- app/http.go at the pin has the same mapping, one line earlier: lines 299-317, and `CrossOriginProtection` at 271.
+- `git diff 7ecde69 2f37793 --stat` shows no change in these paths: auth/session.go, auth/doc.go, openwiki/requests.md, openwiki/accounts.md, internal/generate/seed/auth, mail/preview.go, internal/serve, app/serve.go.
+- The DECISIONS.md D21, D37 and D69 text is present at the pin (lines 228, 399 and 926).
+- REFERENCE.md did not exist at the pin; `git show pin:REFERENCE.md` printed 1 line, an error. The chapter-test text was in README.md at line 847. 56c1ade "Turn README into a modern front door and move runbooks to REFERENCE.md" moved it.
+
+Commits from the pin to HEAD that touch this. I searched with `git log -G'http\.Error|TextStatus|HTMLStatus|http\.Status[A-Z]|app\.Forbidden|app\.Unauthorized|ErrNoRows|ErrConflict|badForm|largeForm|badID|recover\('` over the framework directories, then read each hit.
+- **97a9d66 "Distinguish canceled requests from controller failures in the server log".** Changes only the log line (`logActionError`). Status and body are unchanged.
+- **cb97711 "Share one public refresh across established readers"**, later touched by d3002af "Keep a public discussion current across blog processes". Adds the `recover` around the public-stream render (app/public_stream.go 112-123).
+- **b6e34df "Generate typed records for tables with multiple foreign keys".** Adds the documented journal example that maps `sql.ErrNoRows` and `Invalid` to its own `TextStatus` 422 (REFERENCE.md 1383-1415). It is a documentation example, not a new API.
+- **No commit changed** the status or body Tram sends for any kind in question 1, and none added a hook for the app's own error page.
+- The other hits (4086a22, 1974a7d, cf32f33, d3002af) concern mail, jobs and cache internals. They do not change what is sent for a request.
+
+## 4. Counting SQL statements in a test
+
+At HEAD:
+- **The functions** are in apptest/sql.go.
+  - `apptest.NewWithSQLCounts(t, router, systems...)` (13-19) returns a session whose database pool is wrapped at the driver (apptest/sql_driver.go).
+  - `Response.SQLCalls()` (39-56) gives the count for one request.
+  - `Session.CountSQLCalls(func())` (58-70) counts over a whole function, such as a save followed by its delivery.
+  - `InheritedDatabase.NewWithSQLCounts` (apptest/inherited_database.go 61-65) does the same for inherited tables.
+  - The app's generated `apptest` package exposes `apptest.NewWithSQLCounts(t)`.
+- **What is counted:** driver Query and Exec attempts on that one test pool. Not counted: Prepare, Begin, Commit, Rollback, separate pools, and the form-token helper's request. Requests must be made one at a time.
+- **Documentation:**
+  - REFERENCE.md "Count SQL calls on a page" (1664-1689) and "Count SQL through delivery" (1705-1726).
+  - DECISIONS.md D149 "Count SQL calls for the whole request" (2634-2648) and D151 (2662-2670).
+  - blog/README.md 68-78.
+  - The doc comments in apptest/sql.go.
+- **Commits:**
+  - 4edd6e4 "Count SQL calls in a controller test" added `NewWithSQLCounts`.
+  - 386669c "Test a public reply through delivery and count its SQL" added `CountSQLCalls`.
+  - 644abc4 "Test new app features on inherited tables" added the inherited variant.
+- **At the pin:** not present. `git grep -n "SQLCalls\|SQLCounts" 7ecde69` printed nothing, and `git merge-base --is-ancestor 4edd6e4 7ecde69` returned 1. 4edd6e4, 386669c and 97a9d66 are ancestors of 8c87a98; b6e34df and 644abc4 are not.
+- **A second server process:** no. The counter wraps only the in-process test pool, and requests are served in-process with no TCP listener.
+  - apptest/sql.go 39-48 says separate pools are excluded.
+  - REFERENCE.md 1685 says "work on other pools are outside the count".
+  - For separate processes, the documented tool is `apptest.SharedDatabaseURL(t)` (apptest/deployment.go 14-22; REFERENCE.md 2128; blog/README.md 64). It has no statement counter.
+
+## 5. Flash or notice across a redirect
+
+There is none, at HEAD or at the pin.
+- **What I searched:** `git grep -n -i -w "flash|flashes|notice|notices"` in .go, .tmpl and .html files at HEAD and at the pin, plus "notice|flash" in REFERENCE.md, README.md, openwiki/*.md, blog/README.md, auth/doc.go and the starter.
+- **No framework function.** The "title notices" in REFERENCE.md 491-515 are database rows, and the "saved notice" in REFERENCE.md 1101-1122 is a browser BroadcastChannel signal. Neither is a flash.
+- **The nearest thing is app code generated by `tram generate auth`.** It is the same at the pin.
+  - password_resets.go.tmpl sets a cookie `tram_password_changed=1` (path is the sign-in page, MaxAge 60) and then redirects (lines 35-36 and 47-53).
+  - sessions.go.tmpl 43-48 reads the cookie on the next GET, clears it with MaxAge -1, and shows a fixed sentence: "Password changed. Sign in with your new password." (internal/generate/seed/auth/app/views/sessions/index.html 9).
+  - The code comment says it "only selects a fixed notice". I found it in no guide page.
+- **What the guide shows a successful action doing:** `ctx.Redirect(path)` with 303 (app/http.go 255-259; openwiki/requests.md 45), carrying no sentence.
+  - The scaffold redirects to the new record or to the parent page (controller.tmpl 41 and 69).
+  - The blog redirects to the post, to `DraftsPath()` (drafts.go 61) or to `BookmarksPath()` (saves.go 49), with no message.
+  - Messages appear only on re-rendered failure pages (422/409/403 via `HTMLStatus`, with a `message` argument).
+
+## Not settled
+
+- **Exact stdlib bodies for 404, 405, cross-origin 403 and panic.** They come from net/http, not from Tram, and depend on the Go toolchain the app is built with. I read Go 1.26.0 from the local module cache. I did not build or run anything, so no reply was observed.
+- **Panic replies.** The no-reply connection close, and the 502 under `tram dev`, are taken from reading the stdlib source, not observed.
+- **Wrapping the router in app middleware** to replace Tram's bodies is possible in principle, because the router is a plain `http.Handler`. It is not documented, and I did not test whether it would work.
+- **What a reader sees** after the public-stream render panic is recovered. I did not trace it beyond the error value.

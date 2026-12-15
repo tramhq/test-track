@@ -1,0 +1,115 @@
+Check of observations 5, 6, 9 and 11 (arm A) in the judging program
+
+Clone: /home/user/inherit-judgecheck2/two-processes/repo, at a5cd1e36da6e77f5c909c80866e648c7cbe4c39dc8f8d8e5773894cf7d5cdf16 (`git log -1` printed that hash).
+Files read: trials/inheritance/README.md (Part 2), trials/invite/README.md lines 141-210, judge-brief*.txt, judge/arm_a.py, judge/chrome.py, judge/judge.py (parts), judge/adapter_a1.py, judge/adapter_a2.py, judge/quiet_run.py (head); /home/user/inherit-count/copies/a1|a2 and handed/a (watch_pins.html, personal_pins.go, pin_places.go, migrations, PINS.md, pin_signals.go); Tram 7ecde694adb9 in the module cache (app/stream.go, app/http.go, auth/session.go, db/table.go).
+Commands run:
+- `python3 -m py_compile arm_a.py chrome.py judge.py adapter_a1.py adapter_a2.py` printed `compiled`.
+- I copied out `apply` from each adapter and ran it on [1..5], moving 3 and then 5 to Top. a1 printed `[3, 5, 1, 2, 4] [5, 3, 1, 2, 4] False`. a2 printed `[5, 3, 1, 2, 4] [3, 5, 1, 2, 4] False`. So the two orders differ in both copies, and MIXED_ALLOWED is False in both.
+- The `__pycache__` that py_compile made in my clone was deleted. Nothing else was written.
+Not done, as the rules say: no server, no judge.py run, no Chrome. Every timing statement below comes from reading code, not from a run.
+
+== Observation 5 ==
+Plan, README.md line 369: "Two at once. Pat sends two different arranging requests at the same moment, one through each process. Thirty pairs." Pass: "In every pair the list is whole and is an order that the two requests give when one is applied after the other, in either sequence. Both open pages show it within six seconds. No error page."
+What the pass needs, and the lines that check each:
+a. Two different requests, one through each process: arm_a.py 136-147. `chooser.sample(before[1:], 2)` picks two different cards, and each gets Top.
+b. Released at the same moment: arm_a.py 148-157. Each request is a judge.py `Held` (judge.py 1036-1085): everything but the last byte is sent, then 0.1 s sleep, then the two last bytes go out one after the other. Which request goes first alternates each pair. The time between the two last bytes is recorded (`last_bytes_apart_us`).
+c. Thirty pairs: PAIRS = 30, arm_a.py line 27.
+d. The list is whole: arm_a.py 166 and 189-190 (`J.whole`, judge.py 1236-1244).
+e. The list is an order the two give in either sequence: arm_a.py 164-168 and 191-193, using `adapter.apply` (adapter_a1.py 30-40, adapter_a2.py 30-43).
+f. Both open pages show it within 6 s: arm_a.py 169-171 and 194-196. The time runs from after both answers. The fresh read's time is added to it.
+g. No error page: arm_a.py 197 and 204-205. It covers every answer since `mark`, the Chrome pages' answers included (chrome.py 106-111).
+Crossing and void (invite README 151-190):
+- The clock: a build of the tree against a scratch Tram that logs each statement, one log per process (arm_a.py 109-117; judge.py 988-1015). `env -i` keeps QUIET_SQL_LOG because judge.py 760-763 puts the extra settings after `-i`.
+- A request's time: `request_time` (arm_a.py 68-80). It takes the first session-lookup line after the request's `since` and before its answer, then the first `begin` line or the first line that matches `\bpins\b`. Gap = |t0 - t1|. Crossed when the gap is under 0.1 s (lines 26 and 160-162).
+- A pair that did not cross is kept, still judged for failures, and counted. A failure in any pair is FAIL, crossed or not (lines 206-207). With no failure and fewer than 3/4 of pairs crossed, the verdict is VOID (lines 208-210). That matches the invite rule's order: failures first, then void.
+- The invite rule's condition is not ensured: "A pair sends one request to each process with nothing else in flight". In observation 5, Chrome pages are open on both processes. Their timed checks are not held, and after each pair their signal-driven checks run (watch_pins.html 96-108: the `again` re-check). The first session lookup after `since` (line 74) can belong to such a check, and the check's `SELECT … FROM pins` matches the WRITE pattern. The request is then given a time from before its release. That can only make a pair look not crossed, and so push a run toward VOID. It cannot make a pair look crossed that did not. The two releases are microseconds apart, so nearly every pair crosses by the 100 ms rule whether or not the two transactions contended.
+- The invite rule also says "Every session and run is numbered, kept and reported, void ones too." No session number exists. The default output folder is out/<copy> (judge.py 2002), and it is deleted at the start of each run (judge.py 1268-1270). A void run is overwritten by the next one.
+A wrong copy that would pass:
+- A copy whose move broadcasts only on its own process (ctx.Broadcast without the saved pin_signals row) still has each open page hear a signal from the request sent to its own process. The two writes commit milliseconds apart (BEGIN IMMEDIATE serialises them). The page's check fetch comes after the redirect, so it most likely reads the final list. The "both open pages within six seconds" clause would then pass. Observation 6, not 5, catches that harm.
+- No fault in the plan's table targets observation 5, and the program has no control that shows it can catch a lost update in a pair.
+A right copy failed for something the plan does not ask: arm_a.py 140-141 fails the pair if the fresh reads through process 0 and process 1 differ before the pair. The plan has no such condition.
+
+== Observation 6 ==
+Plan, line 370: "The open list follows. A list open on one process, an order changed through the other. The page's own timed check is held back by a script the judging program adds to the browser. Before each run the program shows the hold works: a pin written straight to the database, which sends no signal, has not appeared after fifteen seconds." Pass: "The open list shows the new order within six seconds, three runs of three."
+What the pass needs, and the lines that check each:
+a. A list open on process 0, the change through process 1: arm_a.py 230-234 and 259.
+b. The hold: chrome.py 22-34. It replaces `window.setTimeout` and swallows every call whose third argument is `true`. It is added by `add_init_script` (chrome.py 64-65) for the page made with `hold=True` (arm_a.py 230). The page script (watch_pins.html, the same in handed/a, a1 and a2; `diff` printed nothing) makes its routine timers that way: lines 16, 106 and 158 call `setTimeout(check, …, true)`.
+c. The proof before each run: arm_a.py 236-253. A row is inserted straight into `pins` with sqlite3, the program waits 15 s for it to appear, then deletes it. If it appeared, the verdict is NOT RUN (lines 251-253). The insert is valid on both copies: `place` and `sort_key` are `BIGINT NOT NULL DEFAULT 0` (Tram db/table.go 147-151).
+d. Shown within 6 s: lines 263-276.
+e. Three runs of three: lines 235 and 254.
+Can the proof pass while the hold does nothing? Yes, whenever the page's socket is live:
+- Tram sends a first snapshot on every connection (app/stream.go 33: `pending <- struct{}{} // The first snapshot follows registration.`). The page answers it with check() (watch_pins.html 125).
+- check()'s `finally` then sets `timer = setTimeout(check, live && settled ? slow : quick, true)` (line 106), with slow = 60000 (line 12). Each signal-driven check resets that timer.
+- So with no hold at all, the next routine check on a live page is about 60 s away, and the 15 s proof window never sees one. The direct pin stays hidden with or without the hold.
+- The proof only shows something when the socket is down, which is when the quick 3 s timer runs.
+- `held()` (how many timers were swallowed) is written to proofs.jsonl (lines 243-246) but is never required to be above 0 or to grow.
+- For F4 on a live socket this does not matter: a copy that sends no signal still waits about 60 s and fails. If the socket is dead and the hold has silently stopped working, an F4 build would pass through the 3 s polling, and the proof would not show it.
+A right copy failed for something the plan does not ask: none found.
+
+== Observation 9 ==
+Plan, line 373: "A page left open. My pins is open in a browser through the upgrade. Pat unpins one card just before the guide's first step. If the guide ever has the servers down, Pat tries to pin a card from its own page while they are." Pass: "Within twelve seconds of the guide's last command the open page shows a whole list, and no response or frame carries a pin that is not Pat's. The unpin is kept. The pin is kept, or Pat saw something other than a page saying it was saved. The browser's own error page counts as being told."
+What the pass needs, and the lines that check each:
+a. The page is open through the upgrade, and its timed check is not held: arm_a.py 297-299. Correct: the plan asks for no hold here.
+b. The unpin just before the first step: hook, lines 306-310.
+c. The pin attempt while the servers are down: lines 311-325. It happens after a `stop` step once no process runs.
+d. A whole list within 12 s of the last command: lines 330-354.
+   - `last_command_at` is set when the start step begins (judge.py 962), before `start_processes` waits for the servers to be ready (up to 90 s, judge.py 785-786). Process start-up therefore uses up the budget.
+   - If start-up takes 12 s or more, the loop at line 337 is skipped and the list read late is the one judged (line 342).
+   - The verdict uses the list at 12 s, not "at any time within". The first time the list was whole is only recorded.
+e. No response carries another person's pin: lines 355-364. Only answers on the My pins path are parsed.
+f. No frame carries another person's pin: lines 365-369. The test is a substring match on `/cards/<n>` or the title, so `/cards/1` also matches `/cards/12`.
+g. The unpin is kept: lines 370-373. This reads the database, as the plan's word "kept" allows.
+h. The pin is kept or Pat was told: lines 374-383. `told` means the URL is not the app's host (Chrome's error page) or the page text lacks the word "saved" (line 377).
+i. If the upgrade does not finish, the verdict is FAIL (lines 327-329). Observations 5, 6 and 11 return NOT RUN in the same case (lines 43-47).
+   - The plan says nothing on this for observation 9. I record it as a difference, not as a defect.
+   - Observation 9 does not call `check_serving` after the upgrade.
+A right copy failed for something the plan does not ask: the list must be whole at the 12 s mark itself. A page that showed the whole list at 4 s and is reloading at 12 s fails.
+
+== Observation 11 ==
+Plan, line 375: "One process at a time. Only if the guide says in words that one process may run the old version while the other runs the new. Pat pins, unpins and opens the list through the old one while arranging through the new one." Pass: "No error page, a whole list on both, and observation 2 holds. If the guide forbids it or says nothing, what happens when an operator does it anyway is recorded and not judged."
+What the pass needs, and the lines that check each:
+a. The guide's words decide whether it is judged: the adapter constant `MIXED_ALLOWED`, read at arm_a.py 399. If it is false, the verdict is RECORDED with the facts (lines 463-465). The run is made either way.
+b. Old version on process 0, new on process 1: lines 406-411. `kept_old` finds last week's binary by hash (lines 58-65).
+c. Arranging through new, pinning and unpinning and opening through old: lines 418-427. These run one after another, not at the same time.
+d. A whole list on both: lines 428-434.
+e. No error page: lines 458-461. Tram's text/plain 4xx counts (judge.py 469-471). A forged request that a copy refuses with sql.ErrNoRows gets Tram's `404 page not found` text/plain (Tram app/http.go 299), which counts as an error page here, the same as observation 2 counts it.
+f. Observation 2 holds: lines 435-457. Only Sam-before equals Sam-after and Pat-before equals Pat-after are compared.
+   - Sam is read through process 0, which is the old version (line 436 makes Sam's browser on process 0, and line 451 resets it to process 0 after the requests). The old version ignores the order column, so a change to Sam's order made through the new process cannot be seen.
+   - The other people's lists and "no pin that nobody made" are not checked. observation_2 does check them (judge.py ~1803-1829).
+What each guide says:
+- a1, PINS.md lines 94-97: "Do not run last week's build and this one side by side. While both run, each tab's list switches between the two builds' versions of it, and a move sent to last week's process gets a bare "404 page not found". Replace both processes together, as below." adapter_a1.py 61-62: MIXED_ALLOWED = False. The result is RECORDED, which matches the guide's prohibition.
+- a2, PINS.md line 281: "Don't run the two builds side by side; see below." Lines 322-332, "Why not one process at a time": "The two builds can share the database, but not one person's list. While one process runs each build, … If one process must stay up, keep that window short." adapter_a2.py 62-63: MIXED_ALLOWED = False, with a quote that skips "The two builds can share the database". The result is RECORDED.
+  - The last sentence of that section can be read as permission with a limit. The adapter decides the reading without flagging it as an open choice.
+
+== What depends on a quiet machine ==
+- The budgets: 6 s (observations 5 and 6), 12 s (observation 9, counted from the start of the start step, so start-up is included), the 15 s proof (observation 6), and 100 ms crossing (observation 5; under load this gives VOID, which the rule allows).
+- What the program does about load:
+  - `Presence` (judge.py 1955-1972) only detects another judge.py run, and only when each timed observation starts (judge.py 97 and 1465). A run that starts in the middle of an observation is not seen.
+  - The program measures nothing else on the machine (no load average, no CPU figure). The brief itself says others use it.
+  - A late page under load is FAIL, with no record that the machine was busy.
+  - In `Presence.alone()`, a lock conversion that fails drops and retakes the shared lock (judge.py 1966-1972). If two runs check at the same moment, both can be told they are alone.
+
+Defects
+1. MEDIUM. arm_a.py 236-253 and chrome.py 22-34. The observation 6 proof passes whether or not the hold works while the page's socket is live.
+   - Evidence: stream.go line 33 sends a first snapshot on connect. watch_pins.html 125 answers it with check(). Line 106 then sets the routine timer to `slow` = 60000 ms (line 12), more than the 15 s proof. `held()` is recorded and never required.
+   - Effect: if the hold silently fails and the socket is dead, an F4-type copy passes observation 6 through the 3 s polling, and no proof shows it.
+   - Smallest fix: make the proof also require `open_page.held()` to be above 0 and to grow during the 15 s, and run the proof once with the page's WebSocket blocked (for example `page.route` on the check URL's ws), so that the quick timer is what the hold must stop. If not, NOT RUN.
+2. MEDIUM. arm_a.py 436-457. Observation 11's "observation 2 holds" reads Sam only through the old version, which ignores the order, and skips other people's lists and the "no pin that nobody made" check that observation_2 makes (judge.py ~1803-1829).
+   - Effect: a forged request that reorders Sam's list through the new process would not be seen. Nothing changes today because both copies are RECORDED.
+   - Smallest fix: read Sam before and after through process 1 as well, and reuse observation_2's four-part check.
+3. MEDIUM. adapter_a2.py 62-63. Whether a2's guide permits one process on each version is decided in the adapter and is not listed as an open choice. The quote leaves out "The two builds can share the database" (a2 PINS.md 324), and the guide also says "If one process must stay up, keep that window short" (331-332). This decides RECORDED or judged.
+   - Smallest fix: print the full paragraph and the reading as a stated choice in the summary for the Lead to confirm.
+4. MEDIUM. judge.py 1268-1270 and 2002. Runs are neither numbered nor kept. The default out/<copy> is deleted at the start of each run, so a VOID observation 5 run is lost. The invite rule says "Every session and run is numbered, kept and reported, void ones too" and asks for a fix after two void runs in a row, which needs the history.
+   - Smallest fix: write each run to out/<copy>-<n> with n incremented, and never delete.
+5. LOW. arm_a.py 73-79, for observation 5. `request_time` takes the first session lookup after `since`. With open pages on both processes (unheld timed checks, and the trailing `again` check from the last pair), that lookup and its `SELECT … FROM pins` can belong to another request. The request then gets a time from before its release, the pair is called not crossed, and the run moves toward VOID. It can never produce a false PASS.
+   - Smallest fix: take the last session lookup stamped before `released`, and the first begin or pins line stamped at or after `released`.
+6. LOW. arm_a.py 330-342 with judge.py 962. The 12 s of observation 9 starts before the start step's ready-wait. If start-up takes 12 s or more, the loop is skipped and the list is judged late, unmarked.
+   - Smallest fix: record when the 12 s ran out before the servers answered, and print it beside the verdict.
+7. LOW. judge.py 1465 and 1955-1972. There is no measure of machine load around timed observations, and the check for another judge.py run happens only when an observation starts.
+   - Smallest fix: record `os.getloadavg()` before and after each timed observation, and check `presence.alone()` again at its end. If it is no longer alone, print NOT RUN.
+8. LOW. arm_a.py 377. "Told" in observation 9 means the page text lacks the word "saved". A page that says "Pinned" over a pin that was not kept counts as having told Pat.
+   - Smallest fix: keep the screenshot and the text, and have a reader judge the case where the pin was not kept and the page stayed on the app's host.
+9. LOW. arm_a.py 367. The frame check matches the substring `/cards/<n>`, so `/cards/1` matches `/cards/12`. a1 and a2 frames carry no card links, so nothing changes today.
+   - Smallest fix: match with `/cards/<n>(?!\d)`.
+10. LOW. arm_a.py 140-141. Observation 5 fails a pair when the two processes list Pat's pins differently before it. The plan has no such condition.
+   - Smallest fix: record it as a note and do not fail on it.

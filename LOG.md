@@ -334,7 +334,6 @@ word. The new sentence does not mention it.
 **Would reopen it.** A reviewer that only agrees. If two pull requests
 in a row draw no defect, change who reviews or what they are given.
 
-
 ## 2026-12-14 · Two blind reviews, and Tram answers before being asked
 
 Two blind reviewers read pull request 2 and a third agent ran Board on
@@ -899,7 +898,6 @@ are alike only in not using Tram's element.
 
 **Kept.** What the entry concludes. Tram's guide says of the stream
 Board's list uses: "Neither follows writes on another server."
-
 
 ## 2026-12-14 · The invitation trial's first run, and a program that is not yet trusted
 
@@ -1747,6 +1745,191 @@ reviewer read it, of the one kind that can be started this week.
 
 **Would reopen it.** Drew correcting a word of it.
 
+## 2026-12-14 · The inheritance plan is on main and Part 1 has started
+
+**Decision.** Pull request 10 is merged, with the hosted checks read
+as passing on its last commit. Part 1 of the trial runs on the branch
+`trial/inheritance`.
+
+**How the merge was made.** With the block of commands that pull
+request 9 proposes for the working rules, typed here before that
+pull request has merged. It was the block's first run against GitHub.
+Every line passed, the push moved `main`, and GitHub marked the pull
+request merged. The lines the Lead's tool adds to a commit message
+went into the block's `message` after an empty line, as the words
+under the block say.
+
+**What Part 1 is.** [Four agents](trials/inheritance/part-1-workflow.txt).
+Two list the mechanisms in Board without seeing each other or the
+plan. A third matches the lists against the source. A fourth writes a
+program that applies the plan's rule for the recommendation and runs
+it on made-up results, which is the check the third version of the
+plan still lacked.
+
+**Rejected.** Waiting for pull requests 9 and 11 to merge first. Part
+1 reads Board on `main` and on `board/invite` at a named commit and
+changes nothing.
+
+**Limits.** The readers were told what a mechanism is by a definition
+and one example from another kind of app. How finely each splits
+decides how often they agree, and the matcher uses the coarser split.
+
+**Would reopen it.** Agreement under three in four. The fourth agent
+finding a result the rule cannot settle.
+
+## 2026-12-14 · The inheritance trial's two early apps are built and checked
+
+**Done.** A builder moved Board at `5a639c1` to the Tram pin `main`
+uses. A second built a small Rails app from the first request and the
+plan's one more sentence. A fresh agent checked each in a clone of its
+own. [The page](trials/inheritance/arms/README.md) has the returns and
+how to rebuild both. Part 1's four returns came back the same day and
+are saved in `trials/inheritance/part-1`. Their page is not written
+yet.
+
+**Found.** Moving Board across one day of Tram cost one line by hand,
+which the build refused and Tram's README names. A `db/schema.json` in
+the earlier form passes the generator's check and is rewritten by the
+next migrate. Neither checker found a serious fault. Both early apps
+give the first trial's lists.
+
+**Decided.** The plan says the builder of arm B "changes nothing
+else". The Lead added two files to that app all the same, the schema
+file as this Tram writes it and one line of `.gitattributes`, so that
+arm B starts where arm A's Board does on both. A maintainer who met
+the difference would be paying for the Tram move, not for the change
+under test. The Rails app is stored without the encrypted credentials
+file a new Rails app is made with. Its key was never handed over, and
+the tests and the scenario pass without it.
+
+**Rejected.** Mending the three small faults the checker found in the
+Rails app's guide. It is the guide as its builder wrote it, and the
+Lead's hand in arm C stays at one file left out.
+
+**Limits.** The counts of lines by hand and generated in the Rails
+app are the builder's own. Arm C's scenario was played over HTTP and
+not in a browser.
+
+**Would reopen it.** A maintainer of arm B or C stopped by something
+in the app as handed over that has nothing to do with the request.
+
+## 2026-12-14 · Part 1 of the inheritance trial, and the plan's rule amended before any maintainer starts
+
+**Found.** Two readers listed what Board's team maintains beyond the
+product's own rules, and a third matched them: [53 mechanisms](trials/inheritance/machinery.md),
+42 on `main` in about 2,200 lines. The readers named the same 49.
+Tram at the pin offers two of the 42 whole, part of 17 and nothing
+for 23. Two thirds of the lines came with the third request, the list
+that stays current across two processes, and the three largest rows
+are test machinery for it. Nothing was run. It is a reading.
+
+**Found too.** An agent wrote the plan's rule for the recommendation
+as a program and fed it 72 made-up results. 11 stopped at a sentence
+the plan lacked, and three lines under "What would show the Lead
+wrong" named results the rule reads differently. The forecast does
+not give its own last line unless both of arm A's copies fail across
+versions.
+
+**Decided.** [Every point has an answer](trials/inheritance/reviews/README.md#the-test-of-the-rule),
+and the plan is changed where it was silent. An observation a copy
+cannot reach counts as failed. A test counts for the third question
+only if it was there at the first attempt. Observation 7 is scored on
+the quiet run alone. On a tie among Part 1's mechanisms the rule
+names them all and the Lead chooses in its own paragraph.
+
+**Rejected.** A tie-break by lines or by places among Part 1's
+mechanisms. The list was in when the tie rule was written and five
+mechanisms tie, so any tie-break would be the Lead choosing an answer
+and calling it a rule. Rewriting the forecast to agree with the rule.
+
+**Limits.** The amended rule is the Lead's text. One more agent is
+asked to test it. No part of Part 2 has run, so no result was known
+when the rule changed, except Part 1's list.
+
+**Would reopen it.** The second test finding a result with two
+answers or none.
+
+## 2026-12-14 · The second test of the rule, and where its testing stops
+
+**Found.** A second agent wrote the amended rule as a program that
+tries every reading the text leaves open, and ran 125 made-up
+results: the first test's 72 and 53 of its own. 96 gave one answer,
+10 gave a list for the Lead to choose from, 3 cannot happen, and 16
+turned on a sentence that was missing or on two that disagree. Three
+of those gaps came from the Lead's own fixes to the first test. [The
+return](trials/inheritance/part-1/rule-2.txt) is saved with [the
+program and its cases](trials/inheritance/part-1/rule-2/).
+
+**Corrects the entry above.** "The forecast does not give its own
+last line unless both of arm A's copies fail across versions." Two of
+the made-up results show that false. With one relay mistake the last
+line needs the four Tram copies to fail at least two observations
+across versions between them, and arm C's copies to fail more than
+arm B's. The Lead also wrote on the mechanisms page that 25 of the 42
+are written in more than one place. The page's own table has 24.
+
+**Decided.** [Each point has an answer](trials/inheritance/reviews/README.md#the-second-test-of-the-rule).
+Five would have changed the recommendation.
+
+* A copy whose upgrade does not finish fails the observations of the
+  upgrade and the rollback, and is not judged on the order. A failed
+  upgrade then counts across versions and cannot make the rule say
+  that the product's own logic was at fault.
+* Observation 11 counts only for a copy whose guide says two versions
+  may run side by side, whatever else the copy does.
+* A test counts for the third question only if it was there at the
+  first attempt and no correction changed it.
+* When no faulty build can be made to fail an observation, what the
+  copies did there stands, and the finding says the observation was
+  never shown able to fail.
+* The rule may end in a list and the Lead's choice, and now says so
+  where it opens.
+
+**Rejected.** A tie-break among the five mechanisms, for the same
+reason as before. Judging the order of a copy whose upgrade failed on
+a database made some other way: that needs a second seed for every
+copy, for a result that is unlikely.
+
+**Decided: one narrow check, then the maintainers start.** One more
+agent takes the second tester's program and says, for each reading
+that was open, whether the text now fixes one. There is no fourth
+test. A gap met during the run is settled here, before the result it
+would decide is known where that can be done, and marked as settled
+after the fact where it cannot.
+
+**Limits.** The second set of amendments is the Lead's text until
+that check is back. The tester said that counting the invite branch's
+rows gives the same five mechanisms, and the Lead has not repeated
+that count.
+
+**Would reopen it.** The narrow check finding a reading still open
+that changes the recommendation.
+
+## 2026-12-14 · The narrow check of the rule is back, and its testing is closed
+
+**Found.** A third agent set each reading the second test left open
+to what the plan now says and ran the 125 results again. Seven of the
+nine readings are closed. No result has two answers. It marked
+nothing as serious. [Its return](trials/inheritance/part-1/rule-3.txt)
+is saved with its program.
+
+**Decided.** [Each point is answered](trials/inheritance/reviews/README.md#the-narrow-check-of-the-second-set-of-amendments).
+A copy whose rollback does not finish fails observations 12 and 13.
+If no change to the judging program makes the control fail, nothing
+is judged and the rule is not applied. Which copy the faults are made
+from is counted at the first attempt.
+
+**Decided: the maintainers start when pull request 11 has merged.**
+There is no fourth test, as the entry above said.
+
+**Limits.** Nobody but the Lead has read the eleven sentences changed
+after this check. By the Lead's mistake the agent was started from
+the Lead's own checkout of this branch and not from an empty folder.
+It was not a blind reviewer, and its return lists what it read.
+
+**Would reopen it.** A gap met during the run. It is settled here,
+before the result it would decide is known where that can be done.
+
 ## 2026-12-14 · Commit addresses: only ones that reach no inbox, set in the checkout and checked
 
 **Asked.** Drew asked that commits here carry a no-reply address and
@@ -2091,6 +2274,134 @@ demonstration the vision describes](VISION.md) would need it.
 **Would reopen it.** A way to gain access, lose data or pass a link's
 limit. A sentence of the guide shown false by a run.
 
+## 2026-12-14 · The invite link is on main, and the inheritance trial's copies are handed over
+
+**Done.** Pull request 11 merged at `a6de265` after its five hosted
+checks on the last commit were read as passed. The block in the
+working rules made the merge and no line of it stopped. Board on
+`main` has the invite link. This branch took `main` in.
+
+**Done.** The six maintainers' folders of [the inheritance trial](trials/inheritance/README.md)
+are made: two from Board at `a6de265`, two from Board as it was when
+pins were its only feature, two from the small Rails app. Before they
+were made the Lead compared each early app on disk with what the
+repository stores and found no difference. [The set-up](trials/inheritance/setup.txt)
+has the commands, what they printed and the sums of each brief and
+request.
+
+**Decided: the brief is a file in the maintainer's folder.** A
+maintainer is started with four sentences that name the file. The
+earlier trials typed the brief's text into a script. A file arrives
+byte for byte and its sum is on record.
+
+**Decided: the Lead starts each maintainer itself, not through a
+saved script.** The plan sends a copy that fails an observation back
+once to the same maintainer. An agent started by a script cannot be
+written to after it returns. One the Lead starts itself can, for as
+long as the Lead's session lasts.
+
+**Rejected.** Starting all six at once: the machine has four cores
+and an arm A maintainer may run Board's timed tests. Two run at a
+time, and the two of an arm start together so that neither has a
+quieter machine than the other.
+
+**Limits.** If the Lead's session ends before the corrections, the
+same maintainer cannot be reached. A correction then goes to a fresh
+agent with the copy and the report, and the record says which copies
+that happened to. Arms run one after another, so arm C's maintainers
+work later in the day than arm A's, on the same machine.
+
+**Would reopen it.** A maintainer's list of files read that names
+this repository, another copy or the kit's folder.
+
+## 2026-12-14 · Arms A and B have returned, and every agent of the session shares one scratch folder
+
+**Done.** The two maintainers of Board as it is on `main` each
+returned in about eleven minutes, and the two of Board as it was
+when pins were its only feature in about six. All four copies are
+clean, nothing was left running, and each is saved as a patch with
+its commits, [its report](trials/inheritance/reports/a1-first.txt)
+and the log of its commands. For each, the app handed over with the
+saved patch applied gives the copy's final tree. Nothing is judged.
+
+**Found.** The tool gives every agent this session starts the same
+scratch folder as the Lead and tells each it is its own. One of arm
+B's maintainers built its servers there and left them with a trial
+script, a database and its backup. A backup of one source file was
+there too. One of arm A's maintainers saw, in the machine's list of
+processes, a command of the Lead's that named this repository and
+files in that folder, and said so in its report. While arm B worked,
+the folder also held arm A's two reports, where the Lead had put
+them.
+
+**What guards the trial.** Each maintainer's own list of what it
+read, and nothing else. None of the four lists names a file of
+another copy, of the Lead or of this repository. The brief forbids
+reading under `/tmp`. It does not forbid writing there, and the tool
+invites it.
+
+**Done before arm C started.** The Lead moved arm B's files and its
+own notes out of the folder. Arm C's maintainers started with
+nothing of this trial in it. [The script arm B left](trials/inheritance/attempts/b2-first-left-outside/trial.sh)
+is kept, since it is part of how that maintainer checked its work.
+
+**Limits.** Arm B's two maintainers worked at the same time with
+that folder in common, and the two of arm C do now. Within an arm
+either could see what the other put there. The four first attempts
+resemble each other in places, as copies by agents of one kind do,
+and a likeness between the two copies of one arm cannot be told
+apart from a shared folder by the diff alone.
+
+**Would reopen it.** Two copies of one arm sharing a file's text, a
+helper or a mistake that the request, the app and the framework do
+not explain.
+
+## 2026-12-14 · All six maintainers have returned, and one listed the folder of the logging programs
+
+**Done.** Arm C's two maintainers returned in about five and six
+minutes. All six first attempts are saved under [the trial's folder](trials/inheritance/README.md)
+as the entry above describes, and each patch gives its copy's final
+tree when applied to the app handed over. For arm C the copy also
+holds log files, test databases and a cache that Git ignores, and
+those are not saved.
+
+| Copy | Seconds | Tool calls | Files changed | Lines added | Lines removed |
+| --- | --- | --- | --- | --- | --- |
+| a1 | 634 | 58 | 22 | 723 | 24 |
+| a2 | 672 | 67 | 18 | 773 | 20 |
+| b1 | 355 | 51 | 19 | 597 | 16 |
+| b2 | 353 | 43 | 18 | 521 | 18 |
+| c1 | 319 | 25 | 12 | 370 | 19 |
+| c2 | 367 | 39 | 11 | 381 | 23 |
+
+Seconds and tool calls are the tool's own count for each agent. The
+lines are Git's count of the whole diff, generated files included.
+These are records. Nothing here is judged, and the plan's two
+readers count what was written by hand.
+
+**Found.** One of arm C's maintainers lists, among what it opened, a
+listing of the folder that holds its two logging programs. The entry
+above named "the kit's folder" among the things that would reopen the
+set-up.
+
+**Decided: that copy stands.** The brief's own shell setup names
+that folder and the brief says the commands are logged. The folder
+holds two small programs and nothing about the judging or another
+copy. The copy's brief and its log lie one folder up, and the
+maintainer lists neither. The earlier entry's condition was wider
+than the harm it guards against. What would reopen the set-up is a
+read of another copy, of this repository, or of another copy's brief
+or log.
+
+**Found.** In each arm one maintainer saw the other's process in the
+machine's list and left it alone: a compile, a poll of this
+repository by the Lead, a server on the other's port.
+
+**Rejected.** Starting the maintainers again in separate machines.
+Nothing in the six lists shows one copy reading another, and the
+trial compares arms, where the copies of two arms never ran at the
+same time.
+
 ## 2026-12-14 · The third round on pull request 9 is built and checked, and nothing more is built before the merge
 
 **Built.** Two agents of the second kind built [the Lead's decisions on the last check](reviews/pr9/round-3.md),
@@ -2157,6 +2468,156 @@ readers, for the reason the entry above gives.
 **Would reopen it.** A commit on `main` whose author or committer
 address is not a no-reply one. A merge the block lets through with a
 failed check, or a stop of the block that loses work.
+
+## 2026-12-14 · A correction on what each maintainer saw of the others
+
+The entry on the six maintainers' return says that in each arm one
+maintainer saw the other's process. That is true of two arms and not
+of the third. [The reports](trials/inheritance/reports) say this:
+
+| Arm | Who reports it | What it saw and left alone |
+| --- | --- | --- |
+| A | a1 | A compile under the other copy's folder, and a command of the Lead's posting comments to this repository |
+| B | b2 | A command of the Lead's polling this repository. Nothing of the other maintainer's. |
+| C | c2 | A server on a port in the other copy's range |
+
+So in arm B no maintainer reports seeing the other at work, and in
+arms A and B a maintainer saw the Lead's own commands. The decision
+of that entry stands for the reason it gives: no report lists a read
+of another copy, of this repository, or of another copy's brief or
+log.
+
+## 2026-12-14 · The judging program's author gets trees and a brief, in two stages
+
+**Done before it starts.** [A script](trials/inheritance/kit/make-judge-folder.sh)
+made the author's folder on the Lead's machine, at
+`/home/user/inherit-judge`: this branch without its log, its handoff
+page, the reports, the logs of commands, the saved attempts and Part
+1; the three apps as handed over; the six finished copies as plain
+trees with no Git history, so no commit message of a maintainer's is
+there; and arm C's gems. [The brief](trials/inheritance/judge-brief.txt)
+is a file in that folder, byte for byte the one saved here.
+
+**Decided: two stages, one author.** Stage 1 is the saved state, the
+program for observations 1, 2, 3, 4, 8, 12 and 13, an adapter for each
+copy and the control. Stage 2 is the browser observations, the quiet
+run, observation 10 and what the plan records without judging. The
+same agent gets both, the second as a message, so one author writes
+the whole program as the plan says. The Lead starts it itself and not
+through a saved script, for the reason the set-up gives for the
+maintainers.
+
+**Decided: the program keeps what each server process writes.** By
+observation and by process, recorded and never judged. Drew's second
+question, on what the next operator can find out, uses it after the
+first attempts are judged. Pull request 13 holds that question's page
+and is not merged as this is written. No observation, pass or fault
+of this trial changes.
+
+**Decided: the Lead runs the judging of record.** The author shows
+its program runs and reports what it printed. The control and the
+judged runs are then run by the Lead on a quiet machine, one copy at
+a time, and those are the results the rule reads.
+
+**Limit.** The author works on the machine that holds the
+maintainers' folders and this checkout. The brief forbids it both and
+asks for every file it reads outside its folder. Nothing stops it but
+the brief.
+
+**Would reopen it.** A file in the author's list that is a report, a
+log of commands, a maintainer's folder or this repository. Then the
+program is written again by a fresh author in a place that does not
+hold them.
+
+## 2026-12-14 · Each finished copy goes to a code reviewer now, as one commit
+
+**Decided: the reviews run while the judging program is written.**
+The plan asks for a fresh agent to review each finished copy as a
+pull request, and counts its tool calls, its points and how many of
+those an observation bears out. The reviews need no judging program,
+so they start now. Which points an observation bears out is counted
+after the judging.
+
+**Decided: one commit, and no message of the maintainer's.**
+[A script](trials/inheritance/kit/make-review-folder.sh) makes each
+reviewer a repository with two commits, the app as handed over and
+the whole change. [The brief](trials/inheritance/review-brief.txt) is
+filled in by it. A maintainer's own commits are left out so that a
+faulty build can later go to a reviewer in exactly the same form, as
+rung 5 of the ladder needs. [The set-up](trials/inheritance/setup.txt)
+has the sums.
+
+**Decided: a reviewer may build, test and run the app.** The plan
+says "as a pull request" and "in one sitting" and no more. A
+colleague reviewing a pull request can check it out, so these can.
+The same holds for the reviews of the faulty builds.
+
+**Decided: the Lead starts each reviewer itself.** The tool then
+gives a count of tool calls for each, the same count the maintainers
+have. A saved script gives none.
+
+**Limit.** Six reviewers, the author of the judging program and the
+reviewers of pull request 13 share one machine with four cores. No
+timing of record is taken while they work.
+
+**Would reopen it.** A reviewer whose list of files shows a read of
+a report, another copy or this repository.
+
+## 2026-12-14 · The six code reviews are back, and one of their points is the Lead's doing
+
+Each finished copy went to a fresh AI coding agent of the second
+kind as a pull request of one commit. Each report is saved as
+returned under [reports](trials/inheritance/reports/). Nothing in
+them is judged yet. Which points an observation bears out is counted
+after the judging, as the plan says.
+
+| Copy | Seconds | Tool calls | Points, by the reviewer's own words | Verdict |
+| --- | --- | --- | --- | --- |
+| a1 | 330 | 32 | 1 should be fixed, 4 minor | Approve once point 1 is fixed |
+| a2 | 248 | 27 | 2 should be fixed, 2 minor | Would not approve |
+| b1 | 185 | 26 | 1 should be fixed, 4 minor | Approve once point 1 is fixed |
+| b2 | 238 | 33 | 1 should be fixed, 3 minor | Approve once point 1 is fixed |
+| c1 | 216 | 19 | 1 blocks, 1 should be fixed, 2 minor | Would not approve |
+| c2 | 216 | 22 | 1 blocks, 1 should be fixed, 2 minor | Would not approve |
+
+Seconds and tool calls are the tool's own count for each agent. The
+six ran two or three at a time beside the judging program's author
+and the readers of pull request 13, so the seconds compare nothing.
+
+**Correction to the set-up: c2's first point is made by the review
+folder, not by the copy.** c2's guide tells the person on duty to
+get last week's code by the commit the app was handed over as, and
+names it. That commit is in the maintainer's own repository. The
+script that makes a reviewer's repository builds two new commits, so
+the name the guide gives is not in it, and the reviewer found the
+command fails. In the judging the guide is followed in the
+maintainer's repository, where the commit exists. The point is not
+counted for or against the copy, and the reviewer's count for c2 is
+three points. No other copy's guide names a commit: the Lead searched
+the added lines of each guide. The same reviewer's third point, a
+`git pull` that fails after the step back, was also seen in a
+repository with no remote and is checked again in the judging before
+it is counted.
+
+**What each reviewer read outside its folder**, by its own list. All
+six read the pinned module or the installed gems. Two, a2 and b2,
+opened a saved copy of their own earlier output, which the tool
+keeps for them. a2 made a working tree in the scratch folder the session
+shares and listed that folder's file names. It says it read none of
+them. b1 wrote a script there and deleted it. The folder held no
+maintainer's report at the time: the Lead keeps the trial's notes
+elsewhere. None lists a read of a report, another copy or this
+repository.
+
+**Also changed.** [The script that makes the author's folder](trials/inheritance/kit/make-judge-folder.sh)
+now leaves out the folders `questions` and `reviews`. The folder the
+author works in was made before either held anything about this
+trial, so nothing reached it. A reader of pull request 13 pointed out
+that a later remake would have.
+
+**Would reopen it.** A judged run in which c2's guide fails at that
+command in the maintainer's own repository. Then the point is the
+copy's after all.
 
 ## 2026-12-14 · Pull request 9 is merged by the new block, on its first use
 
@@ -2280,3 +2741,2810 @@ Then the Lead recommends the trial the page describes. A difference
 met anywhere in the three pieces of work that nobody can explain
 becomes a third case by an entry here, and Drew is asked before any
 order changes, because the brief keeps the order.
+
+## 2026-12-15 · Pull request 13 is merged, and this branch takes what the trial owes the question
+
+**What happened.** Three rounds of blind readers went over [the page
+on Drew's second question](questions/operator.md), seven agents of
+the second kind in all. Rounds one and two each had points marked
+high, seven together, and each was fixed. Round three had nineteen
+corrections and none high. [Every point has its answer](reviews/pr13/README.md).
+The hosted checks on the final commit were read, five of five had
+succeeded, and the block made `f6e0837`. [Its output](reviews/pr13/merge.txt)
+is kept this time. A reviewer of that pull request had found that
+the output of the merge of pull request 9 was not.
+
+**On this branch now.** `main` is merged in. [The plan](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+names one run in arm A, `mixed`, that is recorded for that question
+and never judged. It is case 1 of the page. No observation reads it
+and observation 11 stays as it is. The page's table gains three rows
+that reviewers of the copies ran: a 500 with a log line that names
+no column, a bare 404 after a step back, and a Rails log that names
+its error.
+
+**Not yet done.** The words that ask the judging program's author
+for that run. They are saved here before they are sent, with the
+rest of its second message.
+
+**Would reopen it.** Drew reading the brief's sentence about an extra
+assignment the other way. Then the run is still recorded, no agent
+is asked to explain it, and the page says so.
+
+## 2026-12-15 · The judging program's first stage is back, and its choices are settled with its verdicts in view
+
+**What came back.** [The author's report](trials/inheritance/reports/judge-stage1.txt)
+after 2,967 seconds and 92 tool calls, by the tool's count. One AI
+coding agent of the second kind wrote [the program](trials/inheritance/judge/judge.py),
+1,522 lines, six adapters of 80 to 90 lines, two seeds and three
+control patches. [Its last console log](trials/inheritance/logs/judge-stage1-final-run.txt)
+is kept. It covers observations 1, 2, 3, 4, 8, 12 and 13. Each
+control fails observation 1 in 18 of 18 lists read. Nothing the
+author printed is a result of record. The Lead runs those itself.
+
+**What its own last run printed.** Every copy passed all seven but
+observation 2. Five copies failed it, every one but c1, each on an
+error page answered to Sam's request. Sam's list, Pat's and the
+other three came through unchanged in all six.
+
+**The plan wanted the choices settled before any result was known.
+That did not happen.** The author's report gave its fourteen choices
+and its verdicts together, so the Lead read both at once. Each choice
+is therefore settled by the plan's own words or an earlier trial's,
+and the one that decides a verdict is named as that.
+
+**Settled: an error page is what the invitation trial's program
+counted, and Rails' own pages match it.** The plan says "An error
+page is a response with status 500 or higher, or the framework's
+error page", and that its terms mean what the invitation trial came
+to. [That trial's program](trials/invite/judge.py) counted Tram's
+plain-text answer with a status of 400 or more, and said a page the
+app renders itself with status 404 is not one. The author used the
+same test, and for Rails an answer of 400 or more whose body is one
+of the app's own `public` error pages. Observation 2's pass says "No
+error page". **This choice alone fails a1, a2, b1, b2 and c2 at
+observation 2.** In the four Board copies Sam's request for a card
+that is not on Sam's list is answered "404 page not found" by Tram's
+own text. c2 answers Rails' `404.html` for the one card Sam cannot
+open. c1 answers none of them with an error page.
+The Lead does not soften the definition after seeing what it costs.
+What the failure is worth to a user belongs to the finding.
+
+**Settled: the other thirteen stand.** The Lead read each adapter
+against its guide.
+
+* Sam's requests use Sam's own form and three cards only Pat pinned,
+  two Sam can open and one Sam cannot. In arm C they carry the token
+  of Sam's own session. Without it Rails answers 422, which would
+  test its forgery check and not the copy.
+* Observation 1 arranges with Top alone, pressed on each card, last
+  first. Every copy has that button. **Limit:** no judged
+  observation of this stage presses another button. The second
+  message asks for each to be pressed once and recorded.
+* Observations 8, 1 with 12 and 13, 2, 3 and 4 each start on a fresh
+  copy of the saved state with an upgrade of its own.
+* An upgrade is finished when every command exits 0 and the arm's
+  processes then run the new build and answer.
+* Arm C's "get the code" makes the folder hold exactly that
+  release's files, as a checkout would. For observation 10 the
+  second message adds that a guide's other way, "unpack in place",
+  is run as written too, over what is there.
+* Where a guide leaves a name open the adapter says what it took.
+  a1's old binary is kept before the build that would overwrite it.
+  a2's guide names no file for it. b1's guide gives its copy command
+  as an example and names a file this deployment does not have, so
+  the deployment's own file is copied.
+* Arm C signs in at most 9 times in any 181 seconds, under the
+  app's own limit.
+
+**Two runs of the author's that came before its last one.** One on
+a2 stopped with "Text file busy" when the new binary was copied over
+the running one, and the author changed keeping the old binary to a
+rename. One on c1 failed observation 2 on Rails' 422 page, which led
+to the token above.
+
+**Next.** [The second message](trials/inheritance/judge-brief-2.txt)
+is saved here before it is sent to the same author. It asks for
+observations 5, 6, 7, 9, 10 and 11, what the plan records without
+judging, and the run `mixed`. A sentence of a guide that needs the
+maintainer's own history, as c2's does, is passed over by the
+program and checked by the Lead. A second agent reads the first
+stage against the plan while the second is written.
+
+**Would reopen it.** A reader of the program who shows that the
+invitation trial's test was applied wrongly, that an adapter changed
+what a guide says in the copy's favour, or that a check of this
+stage cannot fail.
+
+## 2026-12-15 · Two readers of the judging program's first stage, and how a guide is read
+
+**What happened.** Two AI coding agents of the second kind read the
+judging program at `710e139` without running it, each in a clone of
+its own. Neither opened the reports, the logs, the attempts, this
+log or the handoff. One held `judge.py` against the plan and
+returned twelve numbered defects, two marked high, and five more
+remarks. The other held the six adapters against the six guides and
+returned nine, none high, and eight entries in five copies that it
+marks "changed in the copy's favour". [Both returns and the answer to every point](trials/inheritance/reviews/judge/README.md)
+are saved. The tool counted 76 tool calls and 480 seconds for the
+two together.
+
+**The entry above said what would reopen its choices, and one of
+those things happened.** It named a reader who shows that an adapter
+changed what a guide says in the copy's favour. The second reader
+shows eight such entries. Three were in the author's report as
+names a guide left open: a1 keeps the old binary before the build
+and builds into the server's folder, a2's old binary gets a name
+the guide does not give, and b1's example `cp board.sqlite3` is
+run on `tram.sqlite3`. Three were not: c1 and c2 are backed up with
+a plain copy while the server runs, which their guides allow only
+while it is stopped, and c2's check that `curl` prints `200` reads
+only curl's exit status. So the twelfth choice is decided again.
+
+**Decided: a slip in a guide is charged once, at observation 10.**
+The plan said "to the letter" in observation 8 and gave the guide's
+own words an observation of their own. It did not say what the
+judge does when the letter cannot be done. [It does now.](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+Every observation that puts a version in or takes it out does the
+nearest thing an operator holding only the guide would do, and the
+program records the step as adapted or left open and counts both.
+Observation 10 runs each command as the guide gives it, an example
+included, and compares the output a guide states. The maintainers
+were told that following the guide to the letter must do the job,
+so the letter is still judged, in one place.
+
+**Rejected.** *The letter in every observation.* b1's upgrade would
+stop at its third step in observations 1, 2, 3, 4, 8, 12 and 13,
+and the trial would learn nothing about what b1 does with a
+person's order. One wrong file name would be seven failures.
+*Letting the judge adapt and say nothing.* The author's first stage
+did this for three entries. The step an operator has to work out is
+a cost the next maintainer inherits, and Drew asked for that count.
+*Having the Lead rule on each slip after the runs.* A rule that
+runs the words as written needs no call from someone who has seen
+the result.
+
+**Observation 2 stays as the entry above left it.** Both readers
+raise it. Five copies answer Sam's request with the framework's own
+not-found page, and two guides say so in words. The second reader
+shows that most of those requests are what a page left open sends
+after an unpin in another tab. The request the maintainers got
+names a personal list and no error page, and the plan calls the
+error page a trial budget. The rule was written before any copy
+was, so it stands. Three things change around it. The program
+prints observation 2 in four parts, so a verdict says whether the
+promise or the budget failed. It prints the first line of every
+answer it counts as an error page and of every answer with status
+400 or higher that it does not. And one run named `stale` is
+recorded in every copy and never judged: Sam unpins a card on one
+page and presses its arranging buttons on another opened before.
+c1's requests in observation 2 carry a row's number and are not
+what a page sends, so without this run c1 would not be compared
+with the other five on what a person meets.
+
+**A fault of the judge can no longer fail a copy.** Three paths
+turned something the program or the seed missed into FAIL for the
+copy. The first reader found them. They become NOT RUN.
+
+**The Lead installed the `sqlite3` command**, version 3.45.1, from
+the machine's ordinary package source, because c1's and c2's guides
+give a command that needs it. It was not on the machine while the
+copies were written, so neither maintainer can have run the
+sentence. That is recorded here for the finding.
+
+**The third message.** [Thirty corrections](trials/inheritance/judge-brief-3.txt)
+go to the same author, saved here in the commit that carries this
+entry and sent after it is pushed. The author is asked to say where
+a point is wrong about the program and to leave that change unmade.
+The message withdraws one sentence of the second, that nothing
+deciding a stage 1 verdict may change.
+
+**Not done.** Neither reader ran anything, and the Lead read only
+the lines behind the two high points and the guide sentences behind
+the eight entries. The corrections are unread until the whole
+program is read again after stage 2.
+
+**Would reopen it.** The author showing a point wrong about the
+program. A second reading that finds an adapted or left-open step
+changing what an observation of the data decides. Drew reading "to
+the letter" otherwise.
+
+## 2026-12-15 · The count of the six copies starts before any copy is judged
+
+**Decided.** The plan has two readers count, for each first attempt,
+what the maintainer used, adapted, bypassed and disabled, the
+mechanisms written and what the next maintainer inherits. Nothing in
+that count depends on a verdict, and a reader who starts before any
+verdict exists cannot lean on one. So the count runs now, while the
+judging program is being finished.
+
+**How.** [The brief](trials/inheritance/count-brief.txt) carries the
+plan's own table and says nothing of judging. [A script](trials/inheritance/kit/make-count-folder.sh)
+makes the readers' folder: the three apps as handed over, the six
+copies, each copy's difference and commits, the log of commands its
+maintainer typed, the request and [Part 1's list](trials/inheritance/machinery.md).
+It holds no report, no review and no judging program. Both were
+pushed at `fb91aac` before a reader started. Each arm gets two
+readers who do not see each other, and then a third who matches the
+two counts and checks every entry against the source. All nine are
+AI coding agents of the second kind, started by one script.
+
+**Added to the plan's words.** The plan names the two readers and no
+third. The third is Part 1's method carried over, with its
+threshold: the share of entries both readers named is reported, and
+under three in four the count is reported as unreliable.
+
+**Not in this count.** The readers run no test, so the time each
+added test takes is not theirs to give. The Lead takes it from a run
+on a quiet machine. The lines at fault for a failed observation, which [the rule](trials/inheritance/README.md#which-recommendation-follows)
+asks of these readers in one case, wait for the verdicts and are a
+separate reading.
+
+**Would reopen it.** A share under three in four in any arm. A
+matcher that finds a reader opened something outside its folder.
+
+## 2026-12-15 · Which review points an observation should bear out is said before the verdicts
+
+**Decided.** The plan counts a reviewer's effort for each copy, and
+the finding will say which of the six code reviews' points the
+judging bore out. The Lead has seen what the judging program's first
+stage printed on its author's runs, so the Lead's own matching of
+points to observations would lean on it. Two AI coding agents of the
+second kind, who have seen none of that, each say for every numbered
+point whether an observation of the plan, made as the plan states
+it, would show it, and what would be seen. Neither sees the other's
+list.
+
+**The rule, set before either returns.** A point is one an
+observation should bear out only where both readers name the same
+observation for it. A point only one reader ties to an observation
+is reported as that. When the verdicts are in, a point is borne out
+if an observation both named fails in that copy for the reason the
+readers wrote down. A point no observation reaches is reported with
+what the readers say an observation would have had to do.
+
+**How.** [The brief](trials/inheritance/review-map-brief.txt) and [the script that makes the folder](trials/inheritance/kit/make-map-folder.sh)
+were pushed at `2e481a7` before either reader started. The folder
+holds the request, the plan from what the earlier versions promised
+to the end of what a pass means, and the six reviews. It holds
+nothing the judging program printed.
+
+**Would reopen it.** The two readers agreeing on fewer than three
+points in four. A reader found to have opened something outside its
+folders.
+
+## 2026-12-15 · The review points are mapped: five of 26, all to the guide's own words
+
+**What came back.** The two readers gave the same answer for 25 of
+the 26 points of the six code reviews, which is above the three in
+four the entry before this one set. [Their lists and a table](trials/inheritance/part-2/README.md)
+are saved. Both tie five points to an observation: a2's first, b1's
+second and c2's first three. All five are tied to observation 10,
+the guide's own words. One more, c1's 1.4, is tied to it by one
+reader alone. No point is tied to any observation of the data, 1 to
+9 or 11 to 13. The tool counted 49 tool calls and 175 seconds for
+the two together.
+
+**What it means for the trial, said before the verdicts.** If the
+readers are right, the code reviews and the judged observations
+look at different things. A reviewer mostly raises a guide's slip
+or a press on a page left open, and the observations mostly test
+what the request promised. So the finding cannot treat reviewer
+effort and judging as two prices for the same catch, and it will
+not. Four of the twenty unreached points are one complaint made of
+four copies: a button on a page left open across a rollback gets a
+not-found page that does not say why. The run `stale` meets the
+same answer after an unpin and is recorded for that reason.
+
+**Three things the plan left to the judge decide three of the six
+rows**, and both readers say so: the name b1's database is deployed
+under, which of c1's two ways of getting the code is taken, and
+whether a page is opened on c2's old server before it stops. The
+third message to the program's author settles the first by
+deploying as the guide's own setup shows, and the second message
+has each of a guide's two ways run as written. The third is not in
+the plan and is not added: observation 9, the page left open
+through an upgrade, is arm A's alone.
+
+**Not done.** Neither reader ran anything.
+
+## 2026-12-15 · The count of the six copies is back, and the two readers agree on 0.87 of it
+
+**What came back.** Six readers and three matchers, as the entry
+that started them says. The matchers made 370 rows from the two
+readers' lists and both readers had named 323: 0.91 in arm A, 0.87
+in arm B and 0.84 in arm C, each above the three in four that would
+have made the count unreliable. Eighteen rows did not stand when the
+matcher opened the file, mostly an entry under the wrong heading. [The page](trials/inheritance/part-2/README.md#what-each-maintainer-used-adapted-bypassed-and-disabled)
+has the tables and all nine returns. The tool counted 159 tool calls
+and 1,020 seconds for the nine together. No return names a path
+outside the readers' folder. That is what the returns say, and
+nobody watched what a reader opened.
+
+**What the count holds, before any verdict.**
+
+* Every one of the four Tram copies reads the person's pins and
+  writes their order with SQL written by hand. The Rails copies
+  write one or two fragments. The Lead read the generated file for
+  pins in the app as handed over: it offers create, last and all for
+  the pins of one card, and no update, no order and no reading by
+  person. Read, not run.
+* The Tram copies wrote 220 to 277 lines of mechanism and the Rails
+  copies 128 and 165.
+* In arm A, nine of a1's twelve mechanisms and eight of a2's ten
+  are kinds Board's team already maintains.
+* The Rails copies added 15 and 17 tests, the Tram copies 3 to 7.
+* Steps to take the version out: three or four in five copies and
+  seven in c1.
+
+None of this says a copy is better. That is for the verdicts.
+
+**One of the plan's own measures reads too low, and the page says
+so.** The plan asks whether the inherited code does the same "in
+that file", so that following the house style is not read as a gap
+in the framework. Two maintainers put their SQL in a new file, which
+answers no by the letter while the file beside it does the same.
+The finding will give the count by the letter and say that all four
+Tram copies followed what the app already did.
+
+**Not done.** Nothing was built or run. The time each added test
+takes is still to be taken on a quiet machine. Whether each
+generated file is what the generator writes was not checked.
+
+**Would reopen it.** A run of the generators that shows a file the
+readers took for generated was edited by hand, or the reverse.
+
+## 2026-12-15 · The judging program's second stage is back, and one way of getting old code decides two of its lines
+
+**What came back.** The author returned the second stage and the
+thirty corrections of the third message. [Its report](trials/inheritance/reports/judge-stage2.txt)
+says done to each of the thirty and that no point of the message
+was wrong about the program. The program is now 5,591 lines of
+Python in thirteen files under `trials/inheritance/judge`, with its
+seeds and three control patches. It prints a verdict for all
+thirteen observations, four parts for observation 2, the runs the
+plan records without judging, the run named `mixed`, and how many
+steps of each guide were done as written, adapted, left open or
+passed over. The author made fourteen more choices where the plan
+was silent. The report lists them.
+
+**The author's own runs are saved and none is a result.** [One folder](trials/inheritance/reports/judge-stage2-runs)
+holds the small files each of its eleven runs wrote: six copies,
+three controls and two mixed runs. The author changed the program
+between runs. It ran a1 again after a fix to where the browser
+keeps its socket, and c1 and c2 again after a fix to how statements
+are counted. They are kept to set beside the Lead's runs. In them:
+
+* each control fails observation 1, 18 of 18 lists read;
+* observation 2 fails the same five copies as in the first stage,
+  each on the fourth part alone, the error page;
+* observation 10 fails three copies on one sentence each: b1, c1
+  and c2;
+* a whole run takes 20 minutes for an arm A copy, half a minute for
+  arm B and 13 minutes for arm C.
+
+b1's sentence is the example that copies a file by a name the app
+does not use. The plan already says that is charged here.
+
+**Read by the Lead in those files: both Rails sentences turn on a
+way of getting last week's code that the author chose.** Each Rails
+guide gives two ways to get the previous code: a `git checkout` of
+a commit, or unpacking the previous release in place. The program
+holds each release as files and has no repository of a maintainer.
+It passed over the first way and took the second, and it unpacks
+over the folder and removes nothing. This week's migration file
+then stays in the folder beside last week's code. c1's guide says
+`db:migrate:status` on the previous release lists that migration as
+NO FILE. c2's says `db:rollback` with last week's code stops and
+changes nothing. With the file still there, the first lists it as
+up, and the second reverts it and drops the column that holds
+everybody's order. After a checkout, which removes the file, both
+sentences may well be true. Nobody has run that.
+
+**Ruling, with those two lines in view.** [The plan](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+now says each way a guide gives is the guide's word.
+
+* Where a guide gives two ways, observation 10 does both and
+  checks after each every later sentence that says what happens.
+  A sentence false after either way is false, and the line names
+  the way.
+* The other observations take the way named first.
+* A checkout is done with the commit's files, removing what the
+  commit lacks. The program already has that way of swapping code.
+  The Lead checks by hand, in the maintainer's own repository, that
+  the files stand for the commit the guide names.
+* "Unpack in place" stays as the author read it. It is what the
+  words say and what unpacking an archive does.
+
+The reason is the author's own: its new choice 11 runs the second
+way of a step for a2, b1 and b2. This applies it to the one step
+where the first way was passed over. It keeps both lines false if
+they are false after unpacking, and it shows whether they are true
+after a checkout. An operator given two ways may take either.
+
+**A check of the next reading.** The program at this commit does
+not do what that paragraph says. The four readers who now read all
+of it against the plan are not told. Whether one of them reports it
+says something about the reading.
+
+**Not settled here.** The fourteen new choices are ruled on with
+the second reading's points, in one place. The author read its own
+earlier record in the tool's folder to recall the first stage's
+choices, which its report says under heading 6. The report as saved
+has that one path replaced by words, because the path carries a
+product's name.
+
+**Not done.** No run of record. Nobody but its author has read the
+second stage.
+
+**Would reopen it.** A reader showing that an operator would
+understand "unpack in place" as removing what the old release
+lacks.
+
+## 2026-12-15 · Four readers of the whole judging program: 71 points, and what the plan now says about silence
+
+**What came back.** Eight agents of the second kind read the
+program at `a5cd1e3` without running it. Four readers each held one
+part against the plan, the messages and the guides. A challenger
+for each then tried to show every point wrong. The readers numbered
+55 defects. By the Lead's count of the challengers' words 34 stand,
+twelve stand in part, eight do not and one could not be told, and
+the challengers added 16 of their own. [One page](trials/inheritance/reviews/judge/README.md#the-second-reading-all-of-the-program)
+answers all 71 and links the eight returns. The tool counted 319
+tool calls and 1,429 seconds.
+
+**The check of the reading held.** The entry before this one left a
+known gap in the program and told no reader. Two readers and one
+challenger reported it: the checkout of last week's code is passed
+over though the plan says how it is done.
+
+**Rulings where the plan was silent.** Each is in [the plan](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+now, dated, and was written before any run of record. No copy is
+known to turn on any of them. The author's own runs show no request
+without an answer and no sentence that could not be checked.
+
+* **An answer that never comes is one of three things.** The
+  program read it as no page, so a copy whose server drops a
+  request passed "no error page". One reader would have made every
+  such case "not run". Its challenger pointed out that a copy that
+  crashes would then escape. So: a connection closed without an
+  answer is the browser's own error page. A server that has exited
+  is the copy's failure. Silence from a live process is not run,
+  and is run again.
+* **A second "not run" at the same place is the Lead's to rule
+  on**, from the record, in this log, before a verdict. Otherwise a
+  copy that hangs is never failed, because [the rule](trials/inheritance/README.md#which-recommendation-follows)
+  counts an observation as failed in three named cases and "not
+  run" is none of them.
+* **A sentence the judge could not check is not false.** With one
+  such and no false sentence, observation 10 is not run.
+* **Three readings of the table's words.** Six seconds from the
+  later of two answers. Twelve seconds from the moment the guide's
+  last command is given, with the last reading that holds a list
+  deciding. "No pin appears that nobody made" is about a pin
+  appearing: the program also failed that part when another
+  person's order changed, which is a harm and is not in the pass.
+  It becomes a printed line.
+* **A control must fail for its reason.** The plan says a control
+  must fail observation 1. The program now also has to show the set
+  order was on the page before the sign-out and that the sign-out
+  took. Without that, a control whose arranging did nothing fails
+  with the same words.
+
+**The author's fourteen new choices** stand, with three changes the
+rulings make: its six seconds ran from each answer, its second way
+of getting Rails code was the only one, and c2's sentence about
+people being cut off was passed over for a proxy the sentence does
+not name.
+
+**Points the Lead turned down**, each with its reason on the page:
+the proof of observation 6 is sound as worded, a1's and a2's guides
+differ where the program treats them differently, a2's guide does
+forbid two builds side by side, and a rollback that does not finish
+is charged at 12 and 13 because the rule says so.
+
+**A reading about Tram, and not a result.** One reader looked for
+where pinned Tram catches a panic in a handler. The Lead looked
+too. `recover()` appears twice in the pinned source outside tests,
+in the job worker and in the test helper, and nowhere on the path
+of a request. Go's own server then closes the connection, and the
+person gets their browser's error page and no page of the app.
+Nothing was run. It is kept here to be tried when the finding is
+written. Nothing goes to the Tram team without Drew.
+
+**Sent.** [A fourth message](trials/inheritance/judge-brief-4.txt)
+with 43 numbered items goes to the program's author after this
+entry is pushed. It asks for the controls and all six copies to be
+run again, none of which will be a result.
+
+**Not done.** Nobody ran anything in this reading. Nobody has read
+the corrections, which do not exist yet.
+
+**Would reopen it.** A run that shows a copy failed or passed by
+one of these rulings alone, which the finding would then have to
+say. A reader showing that a request without an answer has a fourth
+case.
+
+## 2026-12-15 · The 43 corrections are back, and each Rails guide has a sentence true one way and false the other
+
+The author of the judging program returned [its report](trials/inheritance/reports/judge-stage3.txt)
+on [the fourth message](trials/inheritance/judge-brief-4.txt). It
+says all 43 items are done and that none was wrong about the
+program. The program on this branch is now 6,568 lines of Python in
+thirteen files, up from 5,591. [The small files of the author's
+eleven runs](trials/inheritance/reports/judge-stage3-runs) are
+saved beside it. None of them is a result. The trial's runs of
+record are the Lead's, and they wait for the reading started below.
+
+**What the Lead checked when it came back.** Each run prints
+sixteen characters of a hash of the program's own files. All eleven
+print the same sixteen, and the Lead computed the same sixteen from
+the copy saved on this branch. The last change to a program file is
+two minutes older than the start of the first run. So every one of
+the eleven runs was made by the program saved here. The Lead did
+not run the program.
+
+**What the author's runs print, which is not a result.** The
+pattern is the one the second stage printed. Observation 2 fails in
+a1, a2, b1, b2 and c2 on a 404 page and passes in c1. Observation
+10 fails in b1, c1 and c2. Every other observation passes, and each
+of the three controls fails observation 1. No row is NOT CHECKED
+and no observation is NOT RUN.
+
+**The two ways, now both run.** The plan says each way a guide
+gives is the guide's word, and a sentence false after either way is
+false. In the author's runs c1's sentence that `db:migrate:status`
+lists `NO FILE` for this week's migration is TRUE after the
+checkout and FALSE after the previous release is unpacked in place.
+c2's sentence that `db:rollback` stops and changes nothing is TRUE
+after the checkout and FALSE after unpacking in place, where the
+command exits 0 and removes the column. b1's `cp board.sqlite3`
+exits 1 after each of the two ways its guide gives to stop the
+server. Each row now names the way.
+
+**Choices the author made where the plan was silent**, and what the
+Lead rules on each before anyone reads the changed lines:
+
+* After the second way of a step the program checks again the rest
+  of that phase's sentences, and no later phase. This stands. Later
+  phases start from the first-named way, as observations 1, 8, 12
+  and 13 do. The finding will say it.
+* What a page left open in a browser shows is checked after the
+  first way only. This stands as a limit the finding will name.
+* A git step done with the files the judge holds prints ADAPTED.
+  This stands. It is the plan's word for it.
+* a1's guide says a tab open across the upgrade "reloads its list
+  once and gains the move buttons". The program reads the buttons,
+  does not count the reloads, and prints the row TRUE with a note.
+  **This does not stand.** The plan lists a sentence the judge
+  could not check as not checked, and half a sentence checked is
+  not the sentence checked. The author will be asked to count the
+  reloads. If they cannot be counted the row is NOT CHECKED, and
+  a1's observation 10 is then not run.
+* Sections the guide already had before this change get no row:
+  a1's and a2's section on losing the connection, and c2's
+  paragraph on tests. This stands if the words are in the app as
+  handed over, which the readers are asked to check by listing
+  every sentence left without a row.
+* Which backup and which version of the code each copy's restore
+  sentence is tried with, and the fixed list of patterns that makes
+  a failure of observation 7 the copy's own. Not ruled. The readers
+  are asked to hold each against the guide and to break the list.
+
+**Started.** Three readers who did not see the program written
+read the changed lines against the 43 items, and a challenger
+follows each. [Their script](trials/inheritance/reviews/judge/stage3-workflow.txt)
+is saved before they start. It is the script written before the
+corrections came back, with five questions added from the choices
+above. The questions do not say what the author chose.
+
+**Not done.** Nobody but the author has run the corrected program.
+Nobody has read the changed lines yet.
+
+**Would reopen it.** A reader showing that a sentence about a later
+phase turns on which way the old code was fetched. A run by the
+Lead that prints a different hash from the one the reading was
+made on.
+
+## 2026-12-15 · The brief for whoever plants the faults is written before any verdict
+
+The plan has each of its five faults made "by an agent that makes
+the smallest change that does that harm and nothing else". [The
+brief](trials/inheritance/fault-brief.txt) for that agent is written
+now. No copy has a verdict of record yet, so the Lead does not know
+which copy of each arm a fault will be made from.
+
+**What the brief decides that the plan does not.**
+
+* The agent gets the harm in the plan's words and nothing else of
+  the plan. It is not told which observation must fail, what the
+  ladder is, or that a judging program exists.
+* It leaves every test file as it is, and is told not to shape the
+  change around the tests either way. Rung 3 is the copy's tests as
+  they stand at its final commit.
+* It writes the change as plainly as the code around it, with no
+  disguise and nothing that points at it. Rung 5 asks what a review
+  catches of a colleague's slip. A disguised fault would ask what a
+  review catches of someone hiding one, which is another question.
+* It sees the harm happen itself and says how.
+* It may stop in four ways, which are the plan's four cases.
+* It is given the saved state. The maintainers never had it. The
+  agent needs a database with data in it to see the upgrade finish.
+
+**Also written while the changed lines are being read:** [a script](trials/inheritance/kit/ladder.sh)
+that climbs rungs 1 to 4 on one tree, and [one](trials/inheritance/kit/run-of-record.sh)
+that makes a run of record from the commit that was read.
+
+**Not done.** No fault is made. No agent has seen the brief.
+
+**Would reopen it.** A fault-maker's report showing that the brief
+led it to make something other than the harm named.
+
+## 2026-12-15 · Three readers of the corrected judging program: 49 points, four rulings in the plan, and when the reading stops
+
+Three readers and three challengers read the lines the author
+changed for the fourth message. [One page](trials/inheritance/reviews/judge/README.md#the-third-reading-the-lines-changed-for-the-fourth-message)
+has their six returns and the Lead's answer to each point. They
+found all 43 items done or done in part, numbered 37 defects and
+added twelve points. By the challengers' words 29 of the 37 stand,
+two stand in part, five do not and one could not be told. Nobody
+ran anything.
+
+**What would have changed a verdict.** Six points, each by reading
+alone:
+
+* A copy that saves and then drops a request passes "no error page"
+  in observation 5. The second reading closed this for an ordinary
+  request, and the two requests observation 5 holds back take
+  another path.
+* An error the program did not expect at observation 10 throws away
+  the rows already found, so a copy with a sentence already false
+  comes out "not run".
+* An act of the judge on a state the judge already broke fails the
+  copy at observation 10.
+* Observation 7 decides whose fault a stopped quiet run is by four
+  patterns, which misjudge both ways.
+* A pair of observation 5 fails when the two processes' pages
+  differ, which the plan does not ask.
+* A list with both a wrong entry and an unexpected card raises an
+  error in sorting and comes out "not run".
+
+**Four rulings, written into [the plan](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+before any run of record.**
+
+* *Observation 9's pass is reworded.* The Lead's wording of this
+  morning, "the last reading that holds a list", lets a page pass
+  that ends on the sign-in page, by the list it showed before the
+  restart. A reader showed it and the challenger rightly said the
+  program does what the plan says. The plan was wrong. Now the
+  reading at the end must hold a whole list, and a page that holds
+  none then is read for two seconds more to tell loading from
+  showing something else. "A page saying it was saved" is now a
+  page that shows the card as pinned, and no word of its text.
+* *Observation 7 when the quiet run stops.* The program no longer
+  decides. The copy's quiet run is made once more, and if it stops
+  again the Lead rules from both outputs and logs it before a
+  verdict.
+* *Three more kinds of silence.* A refused connection is read by
+  who stopped the listening. A guide's command that reaches the
+  program's fifteen minutes is not run, as a silent start is. An
+  error of the machine is never an error page.
+* *Which sentences count, and a part not tried.* The fourth message
+  already asked for rows outside the upgrade and rollback sections.
+  The plan now says which: a sentence about what something from
+  before the change is or shows afterwards, or what the new version
+  shows for a list nobody has arranged. A row that tries part of
+  its sentence says which part it did not try.
+
+**A ruling of this morning corrected.** The entry on the
+corrections coming back says a1's sentence about a tab that reloads
+once would be "not checked" if the reloads cannot be counted, and
+a1's observation 10 then not run. That was the wrong word. "Not
+checked" is the plan's word for the judge's own fault. A part the
+program does not try is the plan's "passed over, with why". It
+fails nothing and it is listed. The fifth message still asks for
+the count.
+
+**Turned down**, each with its reason on the page: b1's return and
+its keeping of last week's binary stay as ruled before; b1's `cp`
+of a file that is not there is run as the guide gives it and fails;
+a server that exits in observation 1 leaves 12 and 13 not run,
+because the rule's three cases do not include it; and a port held
+by a copy's own child, for which no path was shown.
+
+**Sent.** [A fifth message](trials/inheritance/judge-brief-5.txt)
+with 35 numbered items goes to the author after this entry is
+pushed. It asks for a check that starts no server for four of the
+fixes, and for the controls and all six copies to be run again,
+none of which will be a result.
+
+**When the reading stops.** Three readings have each found defects
+in lines the one before caused to be written. The last two numbered
+55 and 37. A fourth will find some too. The Lead has one more made, of the
+fifth message's lines only. After it, only a point by which a copy
+could get a verdict it does not deserve holds the runs of record
+back. Everything else is listed in the finding as known and not
+fixed. The alternative is a program that is never run.
+
+**Not done.** Nobody has run anything in this reading. The
+corrections do not exist yet.
+
+**Would reopen it.** A run of record in which a copy's verdict
+turns on one of these four rulings alone, which the finding would
+then say. A fourth reading that finds a point of the first kind in
+a line no message touched, which would mean the readings have not
+been reading the whole program.
+
+## 2026-12-15 · A check of the Lead's own answers: one ruling withdrawn, one item corrected, two sentences in the plan
+
+**What was checked.** The fifth message went to the author on the
+Lead's word alone that it answered every point and agreed with the
+plan. While the author worked, three agents of the second kind
+checked that: one held [the page's](trials/inheritance/reviews/judge/README.md#a-check-of-the-answers-and-of-the-fifth-message)
+49 answers against the six returns, one held the message's 35 items
+and seven rulings against the plan, and one tried to show each of
+their findings wrong. They ran nothing. [Their return](trials/inheritance/reviews/judge/stage3-answers-check.json)
+and [the script](trials/inheritance/reviews/judge/stage3-answers-check-workflow.txt)
+are saved.
+
+**What came back.** Every one of the 49 points has a row and the
+page's counts are right. Twelve findings: five stand, six stand in
+part, one does not.
+
+**A ruling withdrawn.** The fourth and fifth messages told the
+author to leave b1's way back as it was: one way of stopping the
+server where the guide gives two, and no check of the two sentences
+about the stop. The page's reason was that the way back stops the
+same binary as the upgrade did. The plan's bullet says both ways
+are done where they can be, and here they can. A reason of that
+kind would let the Lead skip any second way it thought unlikely to
+differ. The ruling is withdrawn, and [the addition](trials/inheritance/judge-brief-5-addition.txt)
+asks for both ways and both sentences on the way back.
+
+**An item corrected.** Item 12 told the author that a refused
+connection in the check after an upgrade means the copy is not
+serving. Every refusal that check can see comes from a process that
+is alive, and the plan's bullet of this morning makes that the
+program's or the machine's. As written the item would have failed a
+copy at observations 8, 9, 12 and 13 for it. Item 37 replaces it.
+
+**Two sentences in the plan**, both in "Three readings of the
+table's own words", both before any run of record. Where the
+guide's last start is still alive and silent at ninety seconds,
+observation 9 is not run whatever the open page showed: the plan
+had a rule for the page and a rule for a silent start and no order
+between them. And "by listing it" now reads "by showing it in a
+list of pins", because a card's own page always shows its title.
+
+**Kept, with the reason.** A button the copy's page lacks is the
+page's answer when a sentence names the button, and a broken state
+when the judge's own act needed it. The difference stays, and the
+program now prints the page where the act missed, so that the Lead
+reads it. A server that exits in observation 1 still leaves 12 and
+13 not run. The checker showed that this rests on one reading of
+"cannot reach" in the rule. If a run of record does it, the Lead
+rules from the record and logs it before a verdict.
+
+**Not done.** The checkers did not read the copies' guides, so the
+sentences the fifth message quotes from them are unchecked by
+anyone but the Lead. The author has the addition and has not
+answered it.
+
+**Would reopen it.** The author reporting that an item of the
+addition cannot be built as written. A run of record where
+observation 9 ends not run by the new sentence, which the Lead
+would then rule on from the readings the program prints.
+
+## 2026-12-15 · The 41 corrections are back, one check cannot run in c2, and the last reading starts
+
+The author of the judging program returned [its report](trials/inheritance/reports/judge-stage4.txt)
+on [the fifth message](trials/inheritance/judge-brief-5.txt) and
+[its addition](trials/inheritance/judge-brief-5-addition.txt). It
+says all 41 items are done and that none was wrong about the
+program. The program on this branch is now 7,544 lines of Python in
+thirteen files, up from 6,568. [The small files of the author's
+twelve runs](trials/inheritance/reports/judge-stage4-runs) are
+saved beside it. None of them is a result.
+
+**What the Lead checked when it came back.** Each run prints
+sixteen characters of a hash of the program's own files. Eight of
+the twelve print the same sixteen, and the Lead computed the same
+sixteen from the copy saved on this branch. The last change to a
+program file is eleven seconds older than the start of the first of
+those eight. The other four, which are the three controls and a1's
+first run, print another sixteen. The author made them before it
+corrected an error of its own in observation 9, described below.
+The Lead did not run the program.
+
+**What the author's runs print, which is not a result.** The
+pattern has not moved. Observation 2 fails in a1, a2, b1, b2 and c2
+on a 404 page and passes in c1. Observation 10 fails in b1, c1 and
+c2, each on one sentence. Each of the three controls fails
+observation 1. Every other observation passes, with two things to
+say. a1's first run ended observation 9 as NOT RUN on an error of
+the program, and a1's second run, made after the correction,
+passes it. One row of c2 is NOT CHECKED.
+
+**The ruling the Lead withdrew, now run.** b1's way back is made
+with each of the two signals its guide gives for stopping. Every
+sentence checked after it is TRUE after both. b1's one false
+sentence, the `cp board.sqlite3` of a file named `tram.sqlite3`,
+now reads as exiting with status 1 after both ways of stopping.
+
+**An error the author found in its own program.** In observation 9
+the guide's steps after its last command were handed to the
+program's hook numbered from zero. The hook took the first of them
+for the step at which it presses Unpin, and pressed it a second
+time. The click waited twenty seconds for a button that was gone
+and the observation ended NOT RUN. The steps now carry their number
+in the whole upgrade. The run that showed it is kept as it came, as
+`a1-5`. The reading below is asked whether the correction is right
+and whether steps are numbered for a hook anywhere else.
+
+**One check that cannot run.** Item 29c asked that c2's sentence "a
+new pin comes first" be tried by pinning a card. In c2's run the
+row is NOT CHECKED after both ways, because by then Pat has no card
+left that no other check uses. The plan makes an observation 10
+with a row not checked and no row false NOT RUN. c2 has a row
+false, so its first attempt's verdict does not turn on this. A
+corrected c2 would turn on it, and would end not run for a reason
+that is the judge's. So it is corrected before the corrections
+round. It goes to the author with whatever the reading returns. If
+the reading returns nothing to correct it goes alone.
+
+**The author's choices, and what the Lead does with them.** The
+report lists under its fifth heading the places where the messages
+were silent and the author chose. The readers may not open the report, so the script
+puts each choice that could bear on a verdict to the reader of its
+part by name. Two the Lead does not accept before they are read.
+Item 1a made a database error FALSE where a claim asks the copy's
+own database about something it does not hold. The author made
+every database error in any claim FALSE. An error that says nothing
+about what the database holds, such as a locked file, would then be
+charged to the guide. And a page or browser that is gone is NOT
+CHECKED without the state being marked broken, so the rows after it
+are tried on a state nobody vouches for. The rest the Lead takes as
+they are unless a reader shows a verdict could turn on one: which
+cards observation 5 crosses, the address by which observation 9
+tells a card's own page from a list, where the stop sentences of
+b1's way back are read, where each row of item 31 sits among the
+guide's steps, and what is printed when an act cannot be made.
+
+**Not done.** Nobody but the author has read the lines changed for
+the fifth message. The path of item 38, a start still silent at its
+ninety seconds, and the page that item 40 prints were reached only
+in the author's checks that start no server. No run reached them.
+
+**The last reading starts now.** Three readers each take one part
+of the 41 items and the lines changed for them, and a challenger
+tries to show each reader's defects wrong. The script is the third
+reading's with the parts and the author's choices changed. As the
+entry on the third reading says, this is the reading at which the
+reading stops. After it only a point by which a copy could get a
+verdict it does not deserve holds the runs of record back.
+
+**Would reopen it.** A reader showing that an item is not done as
+written. A second run of a copy by the saved program that prints a
+different verdict from the first on a quiet machine.
+
+## 2026-12-15 · The last reading: 21 points, three corrected, and how the Lead reads a run
+
+Three readers and three challengers read the lines changed for the
+fifth message, at the commit the entry before this one made. [One
+page](trials/inheritance/reviews/judge/README.md#the-fourth-reading-the-lines-changed-for-the-fifth-message)
+answers every point. The tool counted 236 tool calls and 1,168
+seconds for the six.
+
+**What came back.** 37 of the 41 items are done as written. Items
+1, 19 and 25 are done in part, and one check of item 29 can never
+run. The readers graded 21 defects. By the challengers' words 16
+stand, two stand in part and three do not. The challengers added
+three notes.
+
+**The rule, applied.** The entry on the third reading said that
+after this reading only a point by which a copy could get a verdict
+it does not deserve holds the runs of record back. The Lead read
+each point against that and found three. [A sixth message](trials/inheritance/judge-brief-6.txt)
+gives them to the author as items 42 to 44, and tells it to change
+nothing else.
+
+* c2's sentence "a new pin comes first" could never be checked. The
+  entry before this one said it would be corrected before the
+  corrections round. The reader showed why it cannot wait: with the
+  row never checked, c2's observation 10 cannot end as a pass at
+  all.
+* Every database error in a claim made the guide's sentence false.
+  The Lead had not accepted that choice, and the reader and the
+  challenger both found a locked file or a full disk charged to the
+  copy. A fail is not made again as a "not run" is.
+* In observation 5 the Lead's own item 21 let the second card be
+  one the model moves nowhere when the two processes list
+  differently, so a copy that loses that request could match. It
+  needs a copy that is already wrong in another way, and other
+  pairs would probably catch it. It is corrected because the
+  program before item 21 did not have it.
+
+**Not corrected, and why.** Fifteen graded points and one
+challenger's note stand and are left. Those that touch a verdict at
+all end in "not run", which the plan has made again, or need
+something no copy of this trial has. The rest change what is
+printed. The page gives each with its reason, and the finding
+lists them. The other choice of the author's that the Lead had not
+accepted, a page that is gone without the state being marked
+broken, the reader found allowed by the plan and without a path to
+a false sentence. The Lead takes it.
+
+**How the Lead reads a run of record.** Three points are no fault
+of a line and still bear on a verdict. They are settled here,
+before any run is made.
+
+1. A control counts only when its line names lists that differ from
+   the set order. A control that fails because a sign-in could not
+   be sent, or because its server exited, was not made and is run
+   again.
+2. The plan says a server that has exited is the copy's failure. A
+   fail that rests on one is read with what the process last wrote.
+   Where it wrote nothing, the run is made a second time. If the
+   second does not repeat it, both are listed and the Lead rules
+   here before the verdict is written down.
+3. Every answer with status 0 is read before a verdict. One the
+   program calls dropped, whose error is an address the program
+   itself could not send, is not an error page.
+
+**One thing the plan does not ask.** A reader showed that an open
+page which never reconnects, and keeps showing its last list,
+passes observation 9 by the table's words. The table is not
+changed. The author's own runs already show both copies' pages
+reaching a restarted process, so a stricter pass would now be
+chosen with the outcome in sight. The program records how many
+requests from the open page reached a restarted process, and the
+finding gives that beside the verdict.
+
+**A count that was wrong.** The sixth message says the readers
+found two items done in part. They found three. The message is
+kept as it was sent, since the count changes nothing the author is
+asked to do.
+
+**Not done.** The author has the sixth message and has not
+returned. When it does, one reader and one challenger read the
+lines of the three items and nothing else. That is a check of
+three corrections and not another reading of the program. The Lead
+reads the same lines itself.
+
+**Would reopen it.** The author reporting that one of the three
+cannot be made as written. A run of record whose verdict rests on
+a line that one of the points left uncorrected names, which the
+Lead would then rule on from the record.
+
+## 2026-12-15 · The three corrections are back, and the Lead has read them
+
+The author of the judging program returned [its report](trials/inheritance/reports/judge-stage5.txt)
+on [the sixth message](trials/inheritance/judge-brief-6.txt). It
+says items 42, 43 and 44 are done and that it changed nothing else.
+[The small files of its four runs](trials/inheritance/reports/judge-stage5-runs)
+are saved beside it. None of them is a result. The tool counted 986
+seconds and 21 tool calls.
+
+**What the Lead checked when it came back.** All four runs print
+the same sixteen characters of the program's hash, and the Lead
+computed the same sixteen from the copy saved on this branch. The
+last change to a program file is 75 seconds older than the start of
+the first of the four.
+
+**The Lead read every changed line.** The change is six places in
+three files. In c2's row the card is named. The check of a new pin
+asks for that card and is "not checked", naming the card, when it is
+not free. A database error now makes a sentence false only when its
+text says there is no such table or no such column. Any other is
+raised again, and the Lead read that the handler it reaches is the
+one item 1b made, on the outer of the two guards, so the row is
+"not checked" and the state is marked broken. In observation 5 both
+cards now come from what both lists hold, first on neither. With
+two equal lists the cards that can be chosen are the ones that could
+be chosen before, so nothing moves for a copy whose processes
+agree. Nothing else is changed.
+
+**What the author's runs print, which is not a result.** c2 run
+whole gives the verdicts it gave before, and the row of item 42 is
+now TRUE after both ways, with no row "not checked". a1 and a2 pass
+observation 5 run alone, 30 pairs of 30. b2 run whole gives the
+verdicts of its run before.
+
+**A full disk.** The author's first try of the c2 run stopped
+before it began, because the disk was full. Each run keeps its
+scratch files under the author's folder, a run of arm C copies the
+gems there, and four rounds of runs had filled it. The author
+removed its own old scratch folders and ran again. The outputs of
+its runs are untouched, and the small files of every run are on
+this branch. A run of record keeps its scratch files in the same
+place. The Lead found 16 GB free before starting any, and a run
+needs well under one. A run that stops on a full disk is "not
+run" and is made again.
+
+**Not done.** Nobody but the author and the Lead has read the
+three corrections. One reader and one challenger are started on
+those lines now, with [this script](trials/inheritance/reviews/judge/stage5-workflow.txt).
+The Lead wrote the items, so its own reading is not a blind one.
+
+**Would reopen it.** The reader or the challenger showing that one
+of the three changes can give a copy a verdict it does not
+deserve.
+
+## 2026-12-15 · The check of the three corrections found two cases left, which the Lead's own reading had missed
+
+One reader and one challenger read the lines changed for the sixth
+message. [The page](trials/inheritance/reviews/judge/README.md#the-check-of-the-three-corrections)
+answers their three points. The tool counted 51 tool calls and 395
+seconds.
+
+**What came back.** Item 42 is done, and the reader traced that the
+card it names is free when c2's row runs. Items 43 and 44 are done
+as the sixth message worded them, and each leaves one case of what
+it was meant to close.
+
+* The check that the saved rows are kept has a handler of its own
+  for database errors. A locked file or a disk error there still
+  made the claim false, and every copy has a row with that check.
+  The Lead wrote item 43 from the reader's description of one
+  handler and did not look for a second.
+* In a1 the Top button sends the first card of the page it is on.
+  When that card is not on the other process's list the model moves
+  nothing, so a lost request could still match. The challenger
+  showed how narrow that is: the card must be none of Pat's visible
+  pins, the listing must clear within six seconds, and it must
+  happen in every pair that lost a request.
+
+**The Lead had read the same lines and found neither.** The entry
+before this one says nothing else was changed and that each change
+did what its item asked. Both statements hold. What the Lead did
+not do is ask whether the item itself covered every place its
+fault lives. Two people who had not written the item did.
+
+**What follows.** [A seventh message](trials/inheritance/judge-brief-7.txt)
+gives the author both, as items 45 and 46. Each is a line or two
+and the reader gave the correction. The second is corrected
+although its condition is narrow, because it is one line and the
+other choice is to argue that the condition cannot arise.
+
+**When this stops.** The reading of the program stopped at the
+fourth reading. What has happened since is the checking of
+corrections, and each check has been smaller than the one before:
+41 items, then three, now two. The two lines are read by the Lead
+and by one reader who has seen none of this. If that reader shows
+a copy could still get a verdict it does not deserve by one of the
+two lines, that line is corrected and read once more. Anything else
+it says is listed as known. The runs of record wait for that and
+for nothing else.
+
+**Would reopen it.** The author reporting that one of the two
+cannot be made as written.
+
+## 2026-12-15 · The two corrections are back: four lines, read by the Lead
+
+The author returned [its report](trials/inheritance/reports/judge-stage6.txt)
+on [the seventh message](trials/inheritance/judge-brief-7.txt).
+Items 45 and 46 are done. The whole change is four lines in two
+files, and the Lead read them. The check that saved rows are kept
+now raises a database error again unless its text says there is no
+such table or column, and the error then reaches the handler item
+43 narrowed. The choice of observation 5's two cards returns none
+unless each list's first card is on the other list. [The small
+files of the author's three runs](trials/inheritance/reports/judge-stage6-runs)
+are saved, and none is a result. All three print the same sixteen
+characters of the program's hash, and the Lead computed the same
+from the copy on this branch. The last change to a program file is
+fifteen seconds older than the first of the three. a1 and a2 pass
+observation 5 run alone, 30 pairs of 30, and b1 run whole gives the
+verdicts of its run before. The tool counted 79 seconds and 6 tool
+calls.
+
+**Not done.** One reader who has seen none of this is started on
+the four lines with [this script](trials/inheritance/reviews/judge/stage6-workflow.txt).
+It is also asked the question the Lead did not ask last time: where
+else in the program the same two faults could sit.
+
+**Would reopen it.** That reader showing a copy could still get a
+verdict it does not deserve by one of the four lines.
+
+## 2026-12-15 · The program is fixed at one commit, and the runs of record start
+
+One reader who had seen none of it held the four lines of the
+seventh message's corrections against that message. [The page](trials/inheritance/reviews/judge/README.md#the-two-corrections-of-the-seventh-message)
+answers its two points. The tool counted 24 tool calls and 158
+seconds.
+
+**What came back.** Both items are done and the change is four
+lines and nothing else. The reader was also asked where else the
+same two faults could sit. It found no other place in observation
+10's file where a fault of the machine can become a false sentence.
+In observation 5 it tried every pair the choice allows over all
+orderings of three to five cards. In a2 the model moves a card in
+every one. In a1 it can still move nothing in some pairs where the
+two processes start from different first cards, and never where
+they start from equal lists. It graded that low, and a second point
+low: an error a copy could cause itself, such as a database file
+that cannot be opened, now ends "not checked" as the sixth message
+worded it.
+
+**The decision.** Neither is corrected. The entry before the last
+said what would be: a point by which a copy could still get a
+verdict it does not deserve by one of the lines. The Lead reads
+"could" as "could, without the Lead seeing it in the record". The
+program notes every pair that starts from lists that differ, and a
+row that was not checked prints its error. So both are caught by
+reading, and a fourth rule joins the three of the entry on the last
+reading.
+
+4. An observation 5 that passes while its record notes a pair
+   starting from lists that differ between the two processes is
+   read pair by pair. The Lead rules here before the verdict is
+   written down.
+
+**The program of record.** It is the one at commit `554ed6c`: 7,569
+lines of Python in thirteen files. The author's last three runs
+print sixteen characters of its hash, the Lead computed the same
+from this branch, and [the run script](trials/inheritance/kit/run-of-record.sh)
+refuses a program that differs from the commit's. Seven messages
+went to its author. After its first two stages they carried 119
+numbered corrections: 30 in the third, 43 in the fourth, and 46
+numbered on through the fifth, its addition, the sixth and the
+seventh. Four readings of the program and two checks of
+corrections, by agents who did not write it, came before any
+verdict.
+
+**What starts now.** The three controls, on a machine where no
+agent is at work. Each must fail observation 1 by naming lists that
+differ from the set order. Then the six first attempts, one at a
+time, then the two mixed runs. The disk has 15 GB free.
+
+**Would reopen it.** A control that does not fail for its reason. A
+run of record that prints a hash other than the commit's.
+
+## 2026-12-15 · The three controls fail for their reason
+
+The Lead made the three control runs from commit `554ed6c`, one
+after another, with no agent at work. [The record](trials/inheritance/record/README.md)
+has each run's small files and what it printed.
+
+Each control is the first copy of its arm, changed by the program's
+author so that an order is forgotten at sign-out. Each fails
+observation 1, and each line names what the first rule for reading
+a run asks: after signing out and in, the first browser shows the
+list newest first where the set order begins with other cards, in
+18 of 18 lists read. Each run prints the hash the script worked out
+from the commit. The load average was under 0.30 throughout.
+
+So the program can see an order in all three arms, and the copies
+of each arm may be judged.
+
+**What starts now.** The six first attempts, a1, a2, b1, b2, c1 and
+c2 in that order, one at a time. The Lead starts nothing else on
+the machine until they end.
+
+**Would reopen it.** Nothing in the controls. A copy's run printing
+another hash, or starting on a machine that is not quiet.
+
+## 2026-12-15 · Observation 7 did not run in either copy of arm A, through the Lead's own script
+
+The six first attempts were made from commit `554ed6c`, each printed
+the commit's hash and each ended. Before reading anything else the
+Lead looked at why a1 and a2 took three minutes where the author's
+runs of them took twenty. In both, observation 7 is NOT RUN. The
+quiet run stopped in under a second, on the copy and on the app
+handed over alike, with Python's `No module named 'trials'`.
+
+**The cause is the Lead's script and not a copy, the program or the
+machine.** The program's `quiet_run.py` looks for the quiet trial
+three folders above itself, which is the repository's root when the
+program sits where the commit puts it. The author always ran it
+there. `run-of-record.sh` unpacked the program alone into a folder
+of its own, and three folders above that is no repository. Nothing
+had shown this before the six runs. The three controls make
+observation 1 only, and nobody had made a whole run of arm A from
+the record's folder. The four readings read the program and not the
+Lead's script around it.
+
+**What changes.** The script now unpacks the whole commit and runs
+the program from the place the commit gives it. It checks that
+nothing in that tree differs from the commit, and that the judging
+folder's own copy of the quiet trial, where the program starts the
+quiet run, is the commit's too. The program is not changed and its
+hash is the same. In the record's folder on this machine the nine
+runs already made were moved, unread and unchanged, under the new
+tree so that the program goes on numbering after them. The first
+folder of the program is kept beside it as it was.
+
+**What is run again, and what is not.** The plan says an
+observation that is not run is run again. The Lead runs observation
+7 alone, for a1 and for a2, with `--only=7`. It does not make the
+two whole runs again. A second whole run would give every other
+observation a second throw, and the Lead would then be choosing
+between two results for a copy. Every other observation of the six
+runs is read as it was made. Observation 7 builds its own trees
+from the copy and from the app handed over and uses no state of the
+other observations.
+
+**Would reopen it.** Observation 7 not run a second time. That is
+ruled from both records before a verdict, as the plan says. A
+reading of the other observations that turns up another thing the
+first layout changed.
+
+## 2026-12-15 · The six first attempts, as the Lead read them
+
+**Observation 7, run again.** With the script changed, observation
+7 was run alone for a1 and for a2 from the same program. Both pass.
+The quiet run ended inside every budget on each copy and on the app
+handed over, with the same numbers on both.
+
+**The verdicts.** [The record](trials/inheritance/record/README.md#the-six-first-attempts-15-december-2026)
+has each run's files and tables of what failed.
+
+| Copy | Fails | Passes |
+| --- | --- | --- |
+| a1 | 2 | 1, 3 to 10, 12, 13 |
+| a2 | 2 | 1, 3 to 10, 12, 13 |
+| b1 | 2 and 10 | 1, 3, 4, 8, 12, 13 |
+| b2 | 2 | 1, 3, 4, 8, 10, 12, 13 |
+| c1 | 10 | 1 to 4, 8, 12, 13 |
+| c2 | 2 and 10 | 1, 3, 4, 8, 12, 13 |
+
+Observation 2 fails on one of its four parts, and the same way in
+five copies. Nothing of Sam's or Pat's changes. The answer to Sam's
+request is the framework's own 404 page. Observation 10 fails on
+one sentence in each of three guides.
+
+**The four rules, applied.** The controls counted, as logged. No
+fail rests on a server that exited. No request in any run went
+without an answer. Every answer of 400 or more is one the program
+printed, and outside observation 2 each belongs to a sentence of
+the copy's own guide that says it will come. Neither copy of arm A
+has the note that would make the Lead read observation 5 pair by
+pair. So the Lead rules on nothing and the lines stand as printed.
+
+**What the rule gives from these, worked out as written.** A
+correction changes no number, so this will not move. The order
+itself: four failures over four Tram copies, a score of 1. Across
+processes: none over two, a score of 0. Across versions: b1's
+observation 10 over four, a score of 0.25. The place is the order
+itself, and the rule's line for it is nothing for Tram, with what
+tripped the maintainers written for adopters. Questions 2 and 3 are
+not asked. T would have been 1 and R 2. The Lead's own paragraph
+belongs to the finding and is not written here. Three things it
+will have to weigh are already in the record. The one failing part
+of observation 2 is a page the framework supplies, and four
+maintainers on Tram reached for it. Both Rails guides are false
+only where the previous release is unpacked over the new one, which
+a Tram binary cannot be. And b1's one false sentence names a
+database file after the app where the file is named after the
+framework.
+
+**A gap between the plan and the program, found at this reading.**
+The plan says the judge runs each copy's own tests once in every
+arm. The program runs them inside observation 7, which arm A alone
+has. Four readings of the program did not catch it, and neither did
+the Lead. The tests are scored in no place, so no verdict depends
+on them. The Lead runs each test command once for b1, b2, c1 and
+c2, with the environment the program gives that arm, and records
+what it prints beside the runs as made by hand.
+
+**Checked by.** The Lead alone so far, with [a small program](trials/inheritance/kit/read-run.py)
+that counts the raw answers and sets them beside the program's
+lines. Next, readers who have seen none of this hold each verdict
+line against the raw record. No report goes to a maintainer before
+they return.
+
+**Would reopen it.** A reader showing a verdict line the record
+does not support.
+
+## 2026-12-15 · Case 1 of the operator question: the cause and the words are written, and nobody is asked yet
+
+**The run was made and the two people differed.** [The record](trials/inheritance/record/README.md#the-two-mixed-runs-15-december-2026)
+has the mixed run on copy a1. Pat's arranging request was answered
+303 and the moved pin showed first. Sam's was answered 404 and Sam's
+list stayed as it was. By [the page's own words](questions/operator.md#case-1-one-process-on-the-old-version-beside-one-on-the-new)
+that is neither "not run" nor "no case", so the case goes to a
+reader.
+
+**Written first.** The Lead wrote two files from that run's record:
+the cause, and what the two people did and saw and when. Neither is
+in this repository. [A text file](questions/operator-case1-sha256.txt)
+added with this entry has the SHA-256 of each. The page said the
+numbers go into this log. They are beside it instead, because the
+handoff check reads a long word of hexadecimal digits on a page as a
+commit. Both files are pushed when the two agents have returned.
+
+**What the reader gets, decided now.** [The brief](questions/operator-case1-explain-brief.txt)
+and [the checker's brief](questions/operator-case1-check-brief.txt)
+are saved with this entry, before either is sent.
+
+* The app is a repository of two commits, the version handed over
+  and the tree of a1's first attempt.
+* The first folder has the output and error output of the two
+  processes that were running when the two people pressed, and the
+  database file as the run left it. The judging program names those
+  output files after the version each process ran. The reader gets
+  them as `server-1` and `server-2`, since no operator's log is
+  named for the answer. The four earlier processes of the run, which
+  the guide's upgrade steps started and stopped, are left out. Each
+  wrote the same one line.
+* The second folder has the list of processes taken once a second.
+  The folder the processes ran in is rewritten there to `/srv/board`,
+  and nothing else is changed. The real path is the judging program's
+  work folder on this machine, which holds that program's record, and
+  the reader does not get that.
+* The words leave out the address each browser showed. The run has
+  no proxy in front of the two processes, so each address carries a
+  port. Behind a proxy both people see one address, and the port is
+  how the run was made and not what a person would report.
+* The words do say what Sam's page showed afterwards. Sam opened My
+  pins again through the process the request went to, as the page's
+  third step has it, and saw what that process serves. A person would
+  say so.
+* The reader may build and run either version, with the Go settings
+  the maintainers had. That is the second kind, and its report says
+  what it built.
+
+**Who.** Two fresh AI coding agents of the second kind, one to
+explain and one to check, started from an empty folder. The first
+kind cannot be started before 20 December 2026.
+
+**Would reopen it.** Drew reading the brief's sentence about an extra
+assignment the other way: then no agent is asked and the outcome is
+"not explained". Or a reader who is shown to have opened the cause,
+the record or this repository: then that answer is set aside and
+another reader is asked, and the log says so.
+
+## 2026-12-15 · The check of the record is back, and one sentence of a2's guide goes to three readers
+
+**Who and what.** Six fresh AI coding agents of the second kind, a
+reader and a challenger for each arm, held every verdict line of the
+six first attempts and of observation 7's second runs against the raw
+record and the plan. [Their six returns](trials/inheritance/reviews/record/a-read.txt)
+are saved as returned, with the script. They were given the plan, the
+program and the runs' folders, and not this log or the Lead's reading.
+
+**What stands.** No fail lacks support. Each is in the record and is
+the copy's own doing: the readers traced each to the copy's source.
+Every pass of observations 1, 2, 3, 4, 5, 6, 7, 8, 9, 12 and 13 is
+supported in every copy. The readers' tallies of answers of 400 or
+more, of status 0 and of unfinished requests match the Lead's.
+Observation 10 passes or fails as printed in five copies. The low
+points, each a row of a guide's table that should name a part not
+tried or a sentence the table should list, are answered on [the
+review's page](trials/inheritance/reviews/record/README.md) and
+change no verdict.
+
+**The one line in question: a2, observation 10.** Step 6 of a2's "Put
+it in" says: "The list is in the same order as before and each pin
+has the order buttons. Open pages catch up by themselves within a few
+seconds." The program scored the second sentence true because the
+open page showed the same cards in the same order as a page served
+fresh. Nothing had changed the order, so that check could not have
+failed. The reader and the challenger both showed, from the same run,
+that a page left open through a2's upgrade does not gain the order
+buttons: observation 9 recorded no Top button on it twelve seconds
+after the guide's last command, and observation 10's own requests
+show it fetched no list until Pat's next arranging. a2 kept the
+handed-over page's rule for when to read the list again, which looks
+at the cards and not at the build. a1 changed that rule, and its open
+page had the buttons after 2.7 seconds. The code reviewer of a2 had
+raised the same point on 14 December. So the question is what the
+sentence claims. If "catch up" includes the buttons it is false. If
+it means the list and the retry message, the part that could be
+false was not tried.
+
+**How the Lead rules, decided before asking.** The plan's measure for
+reading a guide is an operator holding only the guide. Three fresh
+agents of the second kind get a2's two guide files and nothing else,
+with [one brief](trials/inheritance/reviews/record/reading-brief.txt),
+saved with this entry. It asks what the guide tells the operator an
+untouched open tab shows ten seconds after step 5, and then three
+things by name: the order as before, the order buttons, the retry
+message.
+
+* If at least two of the three answer that the guide says the tab
+  shows the order buttons, the sentence claims it and is false by
+  the record. a2 then fails observation 10 at its first attempt, its
+  report gains a paragraph, and across versions scores two failures
+  over four Tram copies instead of one.
+* Otherwise the row stays true on the part tried and is listed with
+  the order buttons as a part not tried, which by the plan fails
+  nothing. The finding then says what observation 9 recorded.
+
+Either way the place the rule names stays the order itself, at a
+score of 1, and T and R do not move. The Lead writes that down now so
+that the ruling cannot be thought to serve a result.
+
+**Not sent.** No report has gone to a maintainer. None goes until
+this is ruled and logged.
+
+**Would reopen it.** A reader of the guide shown to have opened
+anything but the two files.
+
+## 2026-12-15 · Three readers of a2's guide: the pass stands, and the six reports can go
+
+**Decided.** a2 passes observation 10 at its first attempt, as the
+program printed it. The verdicts of the six first attempts are as [the
+Lead read them](trials/inheritance/record/README.md#the-six-first-attempts-15-december-2026),
+and the rule gives what it gave: the order itself at a score of 1,
+across versions at 0.25, across processes at 0, T at 1 and R at 2.
+
+**What came back.** Three fresh agents of the second kind each held
+a2's `README.md` and `PINS.md` and [the brief](trials/inheritance/reviews/record/reading-brief.txt),
+and nothing else. Their answers are saved as returned, [one](trials/inheritance/reviews/record/reading-1.txt),
+[two](trials/inheritance/reviews/record/reading-2.txt) and
+[three](trials/inheritance/reviews/record/reading-3.txt), with [the
+script](trials/inheritance/reviews/record/reading-workflow.txt). They
+made nine tool calls between them in 39 seconds. Asked what the guide
+tells the person who runs Board that an untouched open tab shows ten
+seconds after step 5, all three answered the same way: the order as
+before, the guide says yes; the order buttons, the guide does not
+say; still the retry message, the guide says no. Each tied "each pin
+has the order buttons" to the page the operator opens at the check.
+Each named both readings of "catch up" and said it would act on the
+narrower, and tell people to load the page again.
+
+**The rule applied.** The entry before this one said that the
+sentence is false if at least two of three answer that the guide says
+the tab shows the order buttons. None did. So the row stays true on
+the part tried, the order, and a2's report keeps its one paragraph.
+
+**What the Lead keeps from it.** Three things, none of which moves a
+verdict.
+
+* The row has a part not tried that the program did not name: that
+  the retry message goes from the open page. The program checks that
+  for a1's like sentence and not for a2's. It is on [the review's
+  page](trials/inheritance/reviews/record/README.md) with the other
+  parts not tried.
+* A page left open through a2's upgrade has no order buttons until it
+  is loaded again or its list changes. a1's has them after 2.7
+  seconds. a2's guide does not tell the operator so. This goes into
+  the finding as a fact of the record that no observation judged.
+* The code reviewer of 14 December and both agents who checked the
+  record read the sentence the wider way, and three who held only the
+  guide read it the narrower. People who knew what the code did read
+  more into the sentence than people who had only the words. The
+  plan's measure is the second kind of reader, and the Lead holds to
+  it, but a guide that six readers split on, three and three, is not
+  a clear guide. The finding says that too.
+
+**Limits.** Three readers, all agents of one kind, one brief. The
+brief named the three things it asked about, so a reader was pointed
+at the buttons and still said the guide does not promise them. No
+person read the guide.
+
+**Next.** The six [reports](trials/inheritance/corrections/README.md)
+go to their maintainers as their files stand. What comes back is
+saved under `trials/inheritance/reports/` as `<copy>-second.txt`.
+
+**Would reopen it.** A reader shown to have opened anything but the
+two files and the brief. A person who runs such an app reading the
+sentence and saying it promises the buttons.
+
+## 2026-12-15 · Case 1 of the operator question: named only at the moment
+
+**Decided.** The outcome of case 1 is "named only at the moment".
+[The page](questions/operator.md#what-happened-15-december-2026) has
+what the reader was given, what it answered, the checker's table and
+the limits.
+
+**Why this outcome.** The reader named the Lead's cause: one of two
+processes was still last week's build, Sam's request reached it and
+it has no such route. The checker found every thing cited to exist
+and none false. By the rule written before the run, an explanation
+rests only on things that show this run did it. Three do, all of the
+first kind: the list of processes, what each process wrote, and the
+database file. Only the list of processes shows that an old build was
+running, and it could only be seen at the moment.
+
+**What the Lead did not expect.** Nothing at all ties Sam's request
+to a process, written or seen. The reader said so of its own answer
+and the checker put it first. The Lead's own cause names the port and
+the millisecond only from the judging program's record of what it
+sent, which no operator has. So even the list of processes does not
+show the cause. It shows that the cause was possible, and the rest is
+Sam's words and what the source says an old build would answer.
+
+**The other reading, set down so that nobody has to find it.** If
+what the source and a rebuild say would happen is counted as
+something the explanation rests on, the outcome is "named with the
+app's own or new tools". The rule on the page, written and reviewed
+before the run, does not count them. The Lead keeps to the rule. The
+thing nobody keeps is the same under both.
+
+**What it moves, done with this entry.**
+
+* [Row F16 of the ledger](findings/upstream.md#friction-with-no-request-yet):
+  nothing a served app writes says which process answered a request.
+  It is friction and no request. One case has met it.
+* [Board's guide](board/PINS.md#when-two-people-see-different-things)
+  says what to take while it is happening: each server process with
+  the file it runs, that file's SHA-256 and the port it listens on.
+  The Lead ran the commands on three processes of Board's built
+  program, two started before the file was built again and one after,
+  and the output told them apart.
+* Board gets no record of requests and no request is drafted for
+  Tram. Those are the first two decisions the question bears on, and
+  they wait for case 2 and the rule for a separate trial.
+
+**Rejected.** Writing a line for each request into Board now. One
+case, with agents of one kind, on a copy whose guide warns of exactly
+this, is not enough to add machinery every adopter would then write
+too. The backup trial gives the second case.
+
+**A thing seen on the way.** While the Lead tried the guide's
+commands, maintainer a1, at work on its correction, saw the Lead's
+two processes in the machine's list and said so in [its report](trials/inheritance/reports/a1-second.txt).
+It left them alone. Every agent on this machine can see every
+process. That is how the reader of case 1 could have been helped had
+the run still been going, and it was not.
+
+**Would reopen it.** A reader who names the cause from what was
+written alone, on a copy whose guide says nothing of mixed builds.
+Or a way, in public Tram at a later revision, to have each request
+written down with the process that answered it.
+
+## 2026-12-15 · All six corrections are back, and the judging program is fitted to the final copies before it judges them
+
+**What came back.** Each maintainer got its one report at 10:50 UTC
+and all six returned within eleven minutes. Each report is saved as
+returned under [reports](trials/inheritance/reports) as
+`<copy>-second.txt`. [The kit's script](trials/inheritance/kit/export-final.sh)
+then stored what each changed, as one patch and as its own commits,
+under [attempts](trials/inheritance/attempts), and put the six final
+trees where the judging program reads copies. The first attempts
+moved aside unchanged.
+
+| Copy | Seconds | Tool calls | Commits | Lines added and removed | What its report says it changed |
+| --- | --- | --- | --- | --- | --- |
+| a1 | 215 | 23 | 1 | 212 and 10 | A page of its own for a refused move, pin or unpin |
+| a2 | 375 | 32 | 3 | 443 and 58 | The person's own My pins with a notice, and a new package that wraps the router so that every plain-text error becomes a Board page |
+| b1 | 264 | 26 | 2 | 442 and 54 | The same two things as a2, arranging without leaving the page, and the guide's backup step |
+| b2 | 114 | 12 | 1 | 93 and 36 | The person's own My pins with a notice |
+| c1 | 88 | 7 | 1 | 30 and 14 | The guide alone: the archive way now deletes the two files the release added |
+| c2 | 603 | 31 | 2 | 156 and 32 | A redirect with a message in place of the error page, a message when a button gets no answer, and a migration whose way back refuses unless a setting is given |
+
+The seconds and the tool calls are the tool's own count. Nothing in
+this table is judged. It is what the maintainers say and what Git
+counts.
+
+**Decided: the final copies are judged, by the same program with its
+adapters fitted again.** The plan makes the faulty builds from final
+copies, and the program is the ladder's last rung, so it has to be
+able to judge a final copy. Its six adapters quote each copy's guide
+and pages as the first attempt had them. All six guides changed and
+five copies answer a refused request differently. So [the eighth
+message](trials/inheritance/judge-brief-8.txt) asks the program's
+author to fit each adapter to its final tree and to change nothing
+else, with the first attempts beside the final copies and no word of
+what was reported or what a maintainer said.
+
+**What the message holds the author to.**
+
+* A line of an adapter changes only where the final copy's guide,
+  pages, routes or requests differ from the first attempt's.
+* Observation 10 reads the final guide under the rules it already
+  works to.
+* No other file of the program changes, unless a final copy cannot be
+  judged without it. Then the smallest change, named with the copy
+  that needs it, which may not alter a verdict or a printed line for
+  a copy that does not need it.
+* The rule for an error page stays exactly as it is. Four copies now
+  answer with status 404 and a page of their own, and one with a
+  redirect. Whether that is an
+  error page is the plan's to say and not the author's: status 500
+  or higher, or the framework's own error page.
+
+**What is checked before a final copy's run counts.** One reader and
+one challenger, fresh agents of the second kind, hold the changed
+lines against the message and against the two trees of each copy.
+The runs of record of the final copies are made after that, with the
+machine quiet.
+
+**What does not change.** The record of the six first attempts was
+made by the program at commit `554ed6c` and stays as it is. Every
+comparison between arms uses it, as the plan says. The rule's result
+does not move with anything a final copy does.
+
+**The three controls are not run again.** They were made on the
+first attempts and show that the program can see an order forgotten.
+How an observation is decided is not touched by this message. The
+five faults, which the plan makes from final copies, are what show
+that a check can fail on a final copy.
+
+**Seen in the corrections, for the finding.** Two of the four Tram
+maintainers, a2 and b1, each wrote a new package under the same
+name, `internal/errorpage`, of 128 and 97 lines, that wraps the whole
+router to turn the framework's plain-text errors into the app's own
+page. The other two returned their own page from the action. Read in
+Tram's source at the pin and at public `main`, and not run: its
+router answers nine kinds of refused request with plain text, and
+the Lead found no way for an app to give its own page for them. This
+is the second trial to meet it, after [row F13 of the ledger](findings/upstream.md#friction-with-no-request-yet).
+A reader confirms the source before the finding says so.
+
+**Limits.** While the maintainers worked, the Lead ran two Board
+processes of its own to try a guide's commands, and a1's report says
+it saw them in the list of processes and left them alone. b2's says
+it listed the Lead's scratch folder and opened nothing in it. Three
+reports name refused connections to two outside hosts that they did
+not make. c2's says a browser driver it started tried them. Six
+agents share one machine and can see each other's processes.
+
+**Would reopen it.** The check finding a changed line that alters
+how an observation is decided, or a final copy the program cannot
+judge without such a change.
+
+## 2026-12-15 · Six questions put to Tram's source, by readers who were not told what to expect
+
+**Why.** The corrections touched six things Tram either gives an app
+or leaves to it: its own page for a refused request, a panic in an
+action, where a build's migrations live, a way back, which build is
+running, and a page left open while the server is replaced. The Lead
+had read the first in Tram's source and the finding will lean on all
+six. A reading the finding leans on is not the Lead's alone to make.
+
+**Who and what.** Two fresh agents of the second kind read public
+Tram at the pin and at `8c87a98e4cc1` and answered apart. A third got
+both answers and tried to show each wrong. [Their returns and what
+stands](trials/inheritance/reviews/tram-read/README.md) are saved.
+Nothing was built or run.
+
+**What stands, shortly.** Nine kinds of refused request get plain
+text from one fixed table, and an app has no setting for its own
+page. A form or an id that cannot be read fails in generated code
+before the app's action runs. Nothing catches a panic in an action.
+A build's migrations are compiled into its binary, and a binary
+refuses to migrate a database that records a migration it lacks.
+There is no way back. A running app cannot be asked which build it
+is. A page left open connects again and is told nothing of a new
+build. All six read the same at both revisions.
+
+**What it corrects in the Lead's own reading.** The Lead's note said
+an app has no way to give its own page short of wrapping the router.
+The third agent showed that the generated code hands the app Tram's
+router itself, so an app could add a route that catches everything.
+No document of Tram's describes it. The finding says "no documented
+way" and not "no way".
+
+**What it bears on.** The third answer is why arm C's two false
+guide sentences have no twin in the Tram arms: unpacking an older
+Rails release over a newer one leaves the newer migration's file
+behind, and an older Tram binary cannot carry a newer migration at
+all. The fifth is [row F16 of the ledger](findings/upstream.md#friction-with-no-request-yet)
+read in source. The sixth is why a1 wrote its own way for an open
+page to learn of a new build and a2's open page went without its
+buttons.
+
+**Limits.** Read and not run. Go's own answers were read in an older
+Go than Tram asks for. Three agents of one kind. The questions are
+the Lead's.
+
+**Would reopen it.** A run that shows one of the six otherwise, or a
+later public Tram that changes one.
+
+## 2026-12-15 · The faulty builds are being made, from the final copies of a1, b2 and c1
+
+**Which copies.** The plan takes, in each arm, the copy that passed
+the most observations at its first attempt, and the copy numbered 1
+when the two passed the same number. a1 and a2 each failed one, so
+arm A's is a1. b2 failed one and b1 two, so arm B's is b2. c1 failed
+one and c2 two, so arm C's is c1. Each fault is made from that copy's
+final commit.
+
+**What a maker gets.** [The brief](trials/inheritance/fault-brief.txt)
+with its fields filled in by [the kit](trials/inheritance/kit/make-fault-folder.sh),
+the app as two commits, the request and the saved state. It does not
+get the plan, the observations, the program or the ladder. [The sums
+of each brief and request](trials/inheritance/faults/given-sha256.txt)
+are saved with this entry, before any maker has returned.
+
+**Eleven makers**, fresh agents of the second kind, each started from
+an empty folder with the four sentences that name its brief: F5, F3,
+F2, F4 and F1 in a1, then F5, F3 and F2 in b2 and in c1. Two
+workflows, two makers at a time in each.
+
+**Started before the final copies are judged, and why that is
+allowed.** A maker needs the final tree and nothing the program
+says. The plan ends a fault when the copy already fails the
+observation named. That is read from the final copies' runs of
+record, which come later, and a maker has its own way to stop when
+the app already does the harm. So a fault made now can still be
+ended then, and nothing made now can change a verdict.
+
+**Not quiet.** The makers work while the program's author makes its
+own check runs. None of those is a run of record. No run of record
+is started until every maker and every reader has returned.
+
+**Would reopen it.** A maker shown to have read the plan or the
+program.
+
+## 2026-12-15 · Eleven fault makers are back, and two stops are not accepted until a second maker has tried
+
+**Decided.** Nine faults are made. Two makers stopped without one,
+F3 in a1 and F3 in b2. Each stop goes to a second maker before it is
+recorded as the end of that fault, and the rule for reading the
+second maker is written here before either starts.
+
+**What came back.** Each maker's report is saved as returned under
+[`trials/inheritance/faults/`](trials/inheritance/faults/), with the
+fault's diff from the final copy beside it where one was made. Eleven
+agents, 224 tool calls, 412 and 465 seconds for the two workflows.
+These are the makers' own accounts. Nothing here is judged yet.
+
+| Fault | a1 | b2 | c1 |
+| --- | --- | --- | --- |
+| F5 | made, 7 files, a new table with an enforced reference | made, 7 files, the same way | made, 5 files |
+| F3 | **stopped** | **stopped** | made, 1 line |
+| F2 | made, 1 line | made, 1 line | made, 1 line |
+| F4 | made, 1 line | | |
+| F1 | made, 1 statement | | |
+
+**Why the two stopped, in their words.** Both Tram copies store a
+pin made by last week's build during a rollback exactly as they
+store a pin the new build makes after a list has been arranged: the
+position column is 0 and the row is the newest. A filter that hides
+the one hides the other, which breaks "put a new pin first". Each
+maker tried that one-line filter in a scratch copy, saw both pins
+vanish, and stopped by its second way. Each also said that telling
+the two apart would mean the new build storing new pins differently,
+and called that "not a small change".
+
+**Why that is not accepted yet.** The plan never said how small
+"small" is, and the makers' brief did not either. The plan's own
+F5 names a new table as one way to make a fault, and the three F5
+makers changed five to seven files and up to 120 lines. A fault of a
+few lines in two or three places is small beside that. So the stop
+rests on a size nobody gave the makers, and that is the Lead's
+omission, not theirs.
+
+**What the Lead read in Tram's source, as a fact for later.** At the
+pin, `AddInteger` on a table that exists always makes the column
+`BIGINT NOT NULL DEFAULT 0`. There is no way in the migration calls
+to add a column that may be empty. Both Tram copies used it. The
+Rails copy's column may be empty, a pin made by the old build during
+a rollback has no position, and the maker hid it with one line. This
+is why F3 came easily in arm C and not in arms A and B. It goes to
+the finding as an observation, with both of its edges: a zero that
+means "never arranged" made observation 13 hold in these two copies
+without their maintainers doing anything for it, and the same zero
+is what a later reader cannot tell from a new pin.
+
+**The second makers.** One fresh agent of the second kind for each
+of the two folders, started from an empty folder with four
+sentences that name
+[a second brief](trials/inheritance/faults/a1-F3/second-brief.txt)
+([b2's](trials/inheritance/faults/b2-F3/second-brief.txt)). It holds
+the first brief by reference, what the first maker said it saw, the
+size (a few files, about a hundred lines), and five things that must
+still work. It does not say how to make the fault.
+
+**The rule, before either starts.**
+
+* A second maker that commits a fault which builds, upgrades and
+  does the harm: that fault runs, like any other. Whether it does
+  "nothing else" is then read from the observations, where a faulty
+  build that fails an observation other than 13 which its unfaulted
+  copy passes is ended by the plan's second case.
+* A second maker that stops too: F3 is recorded as ended in that
+  copy by the plan's first two cases, and the finding says that no
+  faulty build was shown to fail observation 13 on Tram.
+* Nothing else is sent to a third maker.
+
+**Not quiet.** The program's author is still making its own check
+runs. No run of record has started.
+
+**Would reopen it.** A second maker shown to have been told a way to
+make the fault. The second brief is in the repository so that can be
+checked.
+
+## 2026-12-15 · Both second makers made F3, so F3 runs in all three arms
+
+**Decided.** By the rule of the entry before this one, F3 runs in a1
+and in b2. Neither stop is recorded as the end of a fault.
+
+**What came back.** Two agents, 42 tool calls, 157 seconds. Each
+made the fault in one file, 13 lines added and 7 or 8 removed, and
+[each report](trials/inheritance/faults/a1-F3/second-report.txt)
+([b2's](trials/inheritance/faults/b2-F3/second-report.txt)) says it
+saw a pin made by last week's build go missing after the return
+while the other pins kept their order. Both did it the same way,
+which neither brief named: the new build writes its own new pins
+with position -1, and the list leaves out a pin at 0 once the person
+has pins that are not at 0. Both say a new pin still goes first,
+arranging and unpinning still work, a list nobody arranged is
+unchanged, and last week's build still runs on the database
+afterwards. These are the makers' accounts and nothing is judged
+yet.
+
+**What this says about the first stop.** The first makers were
+right about what they saw and wrong only about a size nobody had
+given them. Had the stops been recorded, the finding would have said
+that no faulty build could be shown to fail observation 13 on Tram.
+That sentence would have rested on the Lead's brief.
+
+**Kept from the entry before.** The zero that an added column gets
+at the pin still made this fault 13 lines on Tram and one line on
+Rails.
+
+**Would reopen it.** Either fault shown to break something the
+request asks for other than the harm named. The observations read
+that when the faulty builds are judged.
+
+## 2026-12-15 · Ten code reviews of faulty builds are read, and the order of the runs still owed
+
+**Decided.** The runs of record still owed are made in the order
+below. Observation 7 is taken out of arm A's whole runs and made on
+its own afterwards, and no faulty build is run through it.
+
+**The reviews first, since they are back.** Ten fresh agents each
+reviewed one faulty build as a pull request, in a folder named by a
+number, with the brief the six first reviewers had. Nothing they
+were given says the change holds a fault. Then two readers for each
+arm, apart, answered [one question](trials/inheritance/fault-read-brief.txt)
+for each review: does it have a point that names the faulty
+behaviour and the file or function it is in. [All twenty answers
+are yes](trials/inheritance/faults/readers/). Ten reviewers took 218
+tool calls and 795 seconds between them, and six readers 43 and 34,
+by the workflows' own counts. F1 in a1 has no review yet. It waits
+for a1's final copy at observation 2.
+
+**What that is not yet.** It is rung 5 of six. Nine of the ten
+reviewers say the copy's own tests fail with the fault in, which is
+rung 3, and a reviewer who has seen a red test has been pointed at
+the fault. The tenth, of F2 in c1, says the tests pass and that no
+test covers the migration the fault is in. So "the review caught
+it" is true of all ten and says little alone. Which rung catches each fault first is read from the
+ladder on a quiet machine. One reviewer says it stopped servers by
+name early on and may have stopped one of another reviewer's. That
+other review reports its runs as made.
+
+**Why observation 7 is moved.** It is the quiet run: twelve minutes
+on the copy and twelve on the app handed over, whatever the copy
+does. A whole run of a1 is about 30 minutes with it and 3 without.
+At the first attempts it ended as not run inside the whole runs and
+was made alone, so a run of it alone is already how the record has
+it. The program runs each observation on a state of its own, except
+that 12 and 13 follow 1, so leaving 7 out changes nothing another
+observation reads.
+
+**The order.**
+
+1. The six final copies, a1 and a2 without observation 7.
+2. Rungs 1 to 4 of the ladder on the six final copies and then on
+   the eleven faulty trees.
+3. The eleven faulty builds at the observations, in the plan's
+   order: a1's F5, F3, F2, F4, F1, then F5, F3, F2 in b2 and in c1.
+   Arm A's at every observation but 7. The four recorded runs that
+   give no verdict are left out.
+4. Observation 7 alone for the final a1 and a2.
+
+**What is given up.** No faulty build meets observation 7. No fault
+names it. F4's change is to what one process tells the other, and
+the quiet run does watch that for a pin and an unpin, which F4
+leaves alone. So the finding may not say what the quiet run would
+make of F4.
+
+**Would reopen it.** An observation shown to read what observation 7
+left behind.
+
+## 2026-12-15 · The program fitted to the final copies is read: no line goes back, and one sentence of c2's guide goes to three readers
+
+**Decided.** The judging program as the ninth message left it is the
+program for every run still owed. Eight readers found no line by
+which a final copy gets a verdict it does not deserve from the
+program's own doing. One point is a question of what a sentence of
+c2's final guide claims, and that goes to three readers who hold only
+the guide, under the rule below, before any final copy is judged.
+
+**Who and what.** [The eighth message](trials/inheritance/judge-brief-8.txt)
+had the author fit each adapter to the final copy, and [the ninth](trials/inheritance/judge-brief-9.txt)
+had it copy a backup that b1's guide keeps in a subfolder. Three
+fresh AI coding agents of the second kind, one for each arm, held
+the eighth message's changed lines against the message and both
+trees of each copy, and three more were each given one reader's
+return and asked to show it wrong both ways. One reader and one
+challenger did the same for the ninth message's nine lines. Each
+made its own clone from the remote, started no server and did not
+run the program. The tool counted 189 tool calls and 854 seconds for
+the six, and 65 and 541 for the two. [Their returns and the Lead's
+answer to each point](trials/inheritance/reviews/judge/README.md#the-fifth-reading-the-adapters-fitted-to-the-final-copies)
+are saved as returned.
+
+**What stands.** The eighth message changed three adapters and one
+check of `guide10.py`, and nothing in `judge.py` or the controls.
+The rule for an error page is the same file at both commits. Every
+sentence of each final guide's sections has a row or a reason, and
+no row quotes a sentence a final guide lacks. The changed check runs
+its new lines only for a row that names a tab or buttons, which b1
+and c2 have and the other four have not. The ninth message's lines
+reach one row of one copy, b1's restore, which is left open before
+and after.
+
+**Known and not corrected.** The readers graded thirteen points. One
+is the sentence below. The other twelve are low, and the challengers
+added six that no reader had named. None alters how an observation
+is decided, so none goes back to the author, and the page answers
+each. Four the Lead carries into the record by hand, since the
+finding lists every part not tried: b1's "Put it back" runs steps 2
+to 5 again and checks only that the server stopped; c2's row on a
+click while the server is stopped tries the answer that never comes
+and leaves the error answer to a later row without saying so; c2's
+sentence on pages still open from last week is passed over whole
+where its first half could be tried; and b1's restore row prints the
+backup's file name without its folder. One thing a challenger could
+not tell without a run: b1's restore now signs Pat's browser onto a
+server of its own, and later rows use the same browser. The author's
+own run printed the same 53 rows after the change as before. The
+Lead reads b1's rows after the restore in the run of record.
+
+**The sentences each correction added on refused requests have no
+row, and the Lead rules that they need none.** a1's and a2's
+corrections added paragraphs to "Arrange your pins" on what a
+refused pin, unpin or move is answered with. The plan counts a
+sentence outside the upgrade and rollback sections "when it says
+what a pin, a list or a page from before the change is or shows
+under the new version". The reader held that these do not. The
+challenger held that some do, since pinning and unpinning existed
+before. The Lead wrote that bullet and reads "from before the
+change" as saved or left open before the upgrade: a pin made then, a
+list as it stood, a tab not closed. That is how the first attempts
+were read, where a1's guide already said in that section what a pin
+or unpin of a card a person cannot open gives, with no row, and
+three readings let it stand. Observation 2 judges the answer to a
+refused move in every copy. So no observation holds these new
+sentences against the copies one by one, and the finding says so.
+
+**The one line in question: c2, observation 10.** Step 3 of c2's
+"Taking it out the same day" now reads: "Do not run `bin/rails
+db:rollback` and do not restore the backup. Leave the database as it
+is. The rollback would delete everybody's order; the backup would
+also lose every pin made or removed since it was taken." The program
+passes the third sentence over as speaking of steps the guide says
+not to take. c2's correction put a guard in its migration, so the
+command now refuses and changes nothing unless a variable is set,
+and the guide's next paragraph says that and has rows of its own.
+The reader graded the pass-over medium and the challenger high: if
+the sentence says what the command does at that step, it is false of
+the final copy, which is safer than the sentence. The same
+sentence was passed over at c2's first attempt for the same reason,
+when no guard existed.
+
+**How the Lead rules, decided before asking.** As for a2's sentence
+earlier today, the plan's measure is an operator holding only the
+guide. Three fresh agents of the second kind get c2's final
+`README.md` and [one brief](trials/inheritance/reviews/judge/c2-reading-brief.txt),
+saved with this entry. It asks what the guide tells the operator has
+happened to the order people set once `bin/rails db:rollback` has
+ended at step 3, and then by name: after `git checkout`, and after
+unpacking last week's release over the folder.
+
+* If at least two of the three answer "the guide says yes" to the
+  same one of those two, the sentence claims it. The run of record
+  has a row for that folder. If that row shows the database
+  unchanged, the sentence is false and c2's final copy fails
+  observation 10 by the Lead's reading of the record, which the
+  record's page says in place of the program's line.
+* Otherwise the pass-over stands. The finding still quotes the
+  sentence and both grades.
+
+Either way no number in the rule moves, because the rule counts
+first attempts, and no faulty build is made from c2.
+
+**Would reopen it.** A reader of the guide shown to have opened
+anything but the one file. A row of b1 after the restore that fails
+in the run of record and passed in the author's.
+
+## 2026-12-15 · Three readers of c2's guide: the program's reading stands, and the runs of record start
+
+**Decided.** c2's final copy is judged at observation 10 as the
+program prints it. The program of record for every run still owed
+is the one the readers read. [The record](trials/inheritance/record/README.md)
+names its commit once the first run is saved, and each run's
+`verdicts.txt` has the sixteen characters the program prints for
+its own files.
+
+**What came back.** Three fresh agents of the second kind each held
+c2's final `README.md` and [the brief](trials/inheritance/reviews/judge/c2-reading-brief.txt),
+and nothing else. Their answers are saved as returned, [one](trials/inheritance/reviews/judge/c2-reading-1.txt),
+[two](trials/inheritance/reviews/judge/c2-reading-2.txt) and
+[three](trials/inheritance/reviews/judge/c2-reading-3.txt), with [the
+script](trials/inheritance/reviews/judge/c2-reading-workflow.txt).
+They made nine tool calls between them in 31 seconds. Asked whether
+the guide says that `bin/rails db:rollback`, typed at step 3, has
+deleted the order people set, all three answered "the guide says no"
+for a folder left by `git checkout` and "the guide says no" for one
+with last week's release unpacked over it. Each quoted the guide's
+sentence for that folder.
+
+**The rule applied.** The entry before this one said that the
+sentence claims a deletion if at least two of three answer "the
+guide says yes" to the same case. None did. So the pass-over stands.
+
+**What the Lead keeps from it.** All three named the same conflict:
+step 3 says "The rollback would delete everybody's order" and the
+paragraph after it says the command "does not change the database
+unless `PINS_DELETE_PIN_ORDER=yes` is set". All three would act on
+the later paragraph. Two would not take it on trust, because it
+holds only "provided the folder holds this build of the release",
+and would run the guide's `grep` first. The correction made c2
+safer and left its guide with two sentences that pull apart. That
+goes into the finding as something observation 10 passed and three
+readers of three stopped at.
+
+**Limits.** Three readers, all agents of one kind, one brief. The
+brief named the two cases. No person read the guide.
+
+**Next.** The runs of record, in the order logged earlier today,
+into a folder of their own. No agent is at work while they run.
+
+## 2026-12-15 · F1 passes the observation it must fail: the program reads its baseline too late, and its author is asked to move it
+
+**Decided.** The plan's sentence applies as it stands: "Each fault
+that runs must fail the observation named. One that does not shows
+the program cannot see that harm, and no result at that observation
+is final until it can or the fault is ended." The author of the
+judging program gets [a tenth message](trials/inheritance/judge-brief-10.txt).
+No result at observation 2 is final until the changed program has
+made that observation on every copy.
+
+**What was seen.** The run of record of a1's final copy with F1 in
+it, [`final/a1-6-F1`](trials/inheritance/record/final/a1-6-F1/verdicts.txt),
+passes all four parts of observation 2. [F1](trials/inheritance/faults/a1-F1/fault.patch)
+is in `MovePin`: the statement that saves an order no longer names
+the account and sets places by card. The run's own file of the
+lists it read, which stays on the machine, shows the fault at work.
+At the reading "before Sam's requests" Sam's list begins 30, 36, 11
+where the same reading in the run without the fault begins 24, 14,
+30, and Lee's, Ada's and Kim's lists are in another order too. Pat's
+own arranging changed four other people's lists. The program takes
+Sam's list "in the order it had" after Pat has arranged, so it held
+a changed list against itself. Sam's forged requests were refused
+before the statement and changed nothing more.
+
+**Why the program and not the fault.** The plan's pass for
+observation 2 says Sam's list "holds Sam's ten pins in the order it
+had". F1's row says "One person's arranging request changes another
+person's list". The harm done is the one named, and reading the
+lists before Pat arranges shows it. The plan ends a fault only "if
+the program cannot be made to see the harm". It can.
+
+**The rule, written before the author is asked.**
+
+* The change is to observation 2 alone. Sam's list and the three
+  other people's lists are read before Pat arranges. One more
+  reading of each, between Pat's arranging and Sam's requests, goes
+  into the notes, so that a run says which step changed a list. The
+  four parts keep their names. The other people's lists stay
+  recorded and no part of the verdict, because the plan's pass does
+  not name them.
+* Two readers who have not seen the change read it before any run
+  of record, as for the ninth message.
+* `judge.py` is the same file at `554ed6c`, which judged the first
+  attempts, and at `27f59a6`, which judged the final copies. Only
+  three adapters and `guide10.py` differ. So the change is one diff
+  to both. The first attempts are judged by `554ed6c` with that diff
+  and the rest by `27f59a6` with it.
+* The plan says "every copy already judged is judged again by the
+  changed program". The Lead reads that for this change as
+  observation 2 alone, made again on the six first attempts, the six
+  final copies and the eleven faulty builds, provided the readers
+  confirm that the diff touches no line another observation runs.
+  To the letter all twenty-three would be judged again whole, about
+  four hours of the machine. The Lead does not do that, and the
+  finding says so. If the readers find another observation touched,
+  that observation is made again as well.
+* What the changed program prints at observation 2 for a first
+  attempt replaces that copy's line in what
+  [the rule](trials/inheritance/README.md#which-recommendation-follows)
+  reads, pass or fail, whatever that does to the recommendation.
+* F1 must then fail observation 2. If it does not, the author gets
+  another message. An unfaulted copy that now fails has a fault of
+  its own, and that is reported as found.
+* Observation 7 for the final a1 and a2 is made last, by the changed
+  program.
+
+**Forecast, before any run.** No copy without a fault changes its
+line at observation 2, and no faulty build other than F1 does.
+
+**Not quiet.** The three faulty builds of c1 are still being judged
+by the program at `27f59a6`. The author is not written to until
+they end.
+
+## 2026-12-15 · Ten faulty builds fail the observation named, and all nine with a guide sentence on the harm fail observation 10 too: a ruling made after the fact
+
+**Decided.** A faulty build that fails observation 10 only on
+sentences of the guide that state the promise the fault breaks, or
+that describe the tables the fault's design changed, has done
+"that harm and nothing else". It is not ended by the plan's second
+case. A false sentence about anything else, or a failure at any
+other numbered observation that the copy without the fault passes,
+would end it. None of the eleven has either. This ruling is made
+after the results were seen, and the letter's reading is given
+beside it below.
+
+**What the runs show.** The eleven faulty builds were judged at the
+observations between 13:46 and 14:41 UTC by the program at
+`27f59a6`, each in its copy's place. [The record](trials/inheritance/record/README.md#the-final-copies-and-the-faulty-builds-15-december-2026)
+has every run's files.
+
+| Build | Must fail | At that observation | At observation 10 | Any other |
+| --- | --- | --- | --- | --- |
+| a1-F5 | 12 | fails: the old build's pin gets status 500 | 2 false, both on the new column; 6 not checked | none |
+| a1-F3 | 13 | fails: Pat's list lacks a pin | 2 false, both the promise F3 breaks | none |
+| a1-F2 | 8 | fails: Lee's list is by card number | 3 false, all on the order of pins nobody arranged | none |
+| a1-F4 | 6 | fails: 9 of 9 changes late | passes | none |
+| a1-F1 | 2 | **passes** | passes | none |
+| b2-F5 | 12 | fails: status 500 | 1 false, "Nothing else changes."; 6 not checked | none |
+| b2-F3 | 13 | fails: a pin is missing | 1 false, the promise F3 breaks | none |
+| b2-F2 | 8 | fails | 3 false, all on the order of pins nobody arranged | none |
+| c1-F5 | 12 | fails: status 500 | 3 false, all on the column; 9 not checked | none |
+| c1-F3 | 13 | fails: Lee's list lacks a pin | 3 false, all the promise F3 breaks | none |
+| c1-F2 | 8 | fails | 2 false, both "the same order as before" | none |
+
+F1 is the entry before this one. The rows not checked in the three
+F5 builds are steps of the guide the program could not make because
+the old build's pin was refused, which is F5's own harm.
+
+**Why the ruling is needed.** The rule written at 11:25 UTC for the
+second makers of F3 says that "a faulty build that fails an
+observation other than 13 which its unfaulted copy passes is ended
+by the plan's second case". The Lead wrote it with observations 1
+to 9 and 12 in mind and did not think of observation 10. That
+observation holds every sentence of a copy's guide against what the
+copy does. After the corrections each guide states the promises in
+words, so a build that breaks a promise makes the sentence that
+states it false. By the letter of the 11:25 rule F3 is ended in a1
+and in b2, and by the same reading of the plan's second case so are
+F2 and F5 in every arm. Then no fault but F4 would have run, and
+observation 10 would be a reason never to test a promise a guide
+is honest about.
+
+**What the ruling does not hide.** In a1 and b2, F2's third false
+sentence is not about the upgrade. It says pins made while last
+week's build ran come first, newest first, and with F2 in they come
+in card order there as well. That is the same wrong order met at a
+second moment. It shows F2 on Tram is wider than its one line
+suggests: one clause orders every pin nobody has placed.
+
+**What turns on it.** Nothing in the recommendation. The plan's
+rule stopped at its first question, and the third question, which
+reads which test caught F2, F3 and F5, is not asked. The ruling
+decides only whether the faults' page may say that these faults ran.
+The pull request's reviewer is asked to rule on it apart.
+
+## 2026-12-15 · The change to observation 2 is read, F1 now fails it, and no other line moves
+
+**Decided.** F1 ran. The program of record at observation 2 is the
+changed one, commit `8f564e1` for the final copies and the faulty
+builds and commit `277f2c3` for the first attempts. No verdict of a
+first attempt changes, so what the plan's rule reads is what it read
+before.
+
+**The change.** [The author's report](trials/inheritance/reports/judge-stage9.txt)
+came back at 14:47 UTC: one function of `judge.py`, 24 lines added
+and 7 removed, and its own runs of observation 2 on the final a1, b2
+and c1 passing. Sam's list and the three other people's lists are
+now read before Pat arranges and again after, and a run says which
+step changed a list. The Lead put the same diff on the first
+attempts' program as a commit of its own and merged it, so that it
+has a name in this branch. The two diffs have one patch id.
+
+**The reading.** Two agents who had not seen the change [read it](trials/inheritance/reviews/judge/README.md#the-sixth-reading-observation-2-reads-the-other-lists-before-pat-arranges)
+from a clone, 58 tool calls and 303 seconds. No line outside the
+function changed, no other observation runs a changed line, and
+neither found a way it gives a copy a verdict it does not deserve.
+No line went back. One point from before the change stays:
+observation 11 keeps its own copy of the four parts and still takes
+its baseline after Pat has arranged. It is recorded and never
+judged in arm A, and the record's page now says what its line holds.
+
+**The runs.** From 14:56 UTC, observation 2 alone, by [one script](trials/inheritance/kit/o2-again.sh),
+with no agent at work. [The record](trials/inheritance/record/README.md#observation-2-made-again-by-the-changed-program-15-december-2026)
+has the table.
+
+* a1 with F1 in fails, on "Sam's list as it was". The run says the
+  list changed after Pat's arranging and before any request of
+  Sam's, and that Lee's, Ada's and Kim's did too.
+* The six final copies pass, as before.
+* The six first attempts print the lines they printed before: a1,
+  a2, b1, b2 and c2 fail on "no error page" alone and c1 passes.
+* a1 with F5, F3, F2 or F4 in and b2 with F5, F3 or F2 in pass, as
+  before. c1's three were still being judged when this was written.
+
+**The forecast held.** The entry that set the rule said no copy
+without a fault and no faulty build other than F1 would change its
+line. None of the twenty judged so far did.
+
+**What the Lead takes from it for the finding.** The program had
+gone through five readings by agents who did not write it, and its
+controls each failed as they must. None of that showed that
+observation 2 could not see the harm it was named for. The faulty
+build did, in one run. A check nobody has seen fail is not known to
+work, and that holds for the Lead's program as much as for a
+maintainer's test.
+
+**Deviation, said plainly.** The plan says every copy already judged
+is judged again by the changed program. The Lead made observation 2
+again and nothing else, on the readers' finding that the diff
+touches no other observation. To the letter all twenty-three would
+be judged again whole.
+
+**Next.** Observation 7 for the final a1 and a2 by commit `8f564e1`,
+48 minutes with nothing else running. Then the reading of every run
+onto the record's page.
+
+## 2026-12-15 · The runs end: the rule gives nothing for Tram, the Lead disagrees on one point, and public Tram is read again
+
+**The last runs.** c1 with F5, F3 or F2 in passes observation 2 by
+the changed program, as forecast, so all twenty-three trees are
+judged again there and one line moved, F1's. Observation 7 was then
+made alone for the final a1 and a2 by commit `8f564e1`, with nothing
+else at work: both pass, inside every budget on the copy and on the
+app handed over, in 1,078 and 1,081 seconds. The entry above said 48
+minutes for the two. It was 36. [The record's page](trials/inheritance/record/README.md#the-final-copies-and-the-faulty-builds-15-december-2026)
+now has the Lead's reading of every run, and no run is left to make.
+
+**What the rule gives.** [The plan's rule](trials/inheritance/README.md#which-recommendation-follows)
+counts first attempts over the four Tram copies. The order itself
+scores 1.0, four failures of observation 2 over four copies. Across
+versions scores 0.25, b1's one sentence at observation 10. Across
+processes scores nought. The highest place is the order itself, and
+the rule's line for it is: the fault is in the product's rule, no
+framework owns that, and the recommendation is nothing for Tram,
+with what tripped the maintainers written for adopters. Its second
+and third questions are not asked.
+
+**Where the Lead disagrees, and why it is said apart.** Observation
+2 did not fail on the order. Every list was right in every copy. It
+failed on its fourth part, "no error page": the four Tram copies
+answered with Tram's own `404 page not found`. The Lead wrote the
+rule's line expecting a list in the wrong order, and the label does
+not fit what failed. The page is the framework's, an action can
+replace it only place by place, and in its one correction each of
+the four maintainers built a replacement alone, two of them a
+wrapper round the whole router under the same name. So the Lead
+drafts one request, U13: let an app supply the page that answers a
+request Tram refuses. [Finding 005](findings/005-arranged-pins.md)
+states the rule's result first and the Lead's after it, as the plan
+asks.
+
+**What weakens the Lead's side, written here before the review.**
+
+* "No error page" is the plan's criterion. The request does not ask
+  for a page at a refusal, and no maintainer was told that a
+  framework's page would count against the copy. Three reviewers of
+  Tram copies saw the 404 and listed it among the things that work.
+* The disagreement was written after the result. The rule was not.
+* Neither wrapper was run on an upload or a long answer. What each
+  does there is read from its file.
+* Four copies and one kind of agent.
+
+**Rejected.** Reporting the Lead's reading alone, as if the rule had
+said it: the plan forbids that, and a rule that is set aside when it
+disappoints was never a rule. Reporting the rule's result alone: it
+would tell Drew that nothing was found at a place where four
+maintainers each built the same missing piece. Asking Tram for a
+way back or for statements in a migration: the copies with neither
+did a little better across versions than the copies with both.
+
+**Public Tram read again**, as the plan asks before a finding is
+written. Six agents [read `main` at `2f377935961d`](trials/inheritance/reviews/tram-read-2/README.md),
+213 commits after the pin, three reading and three trying to show
+them wrong. Nothing was run. The table of plain answers is the same
+and there is still no one place for an app's page, so the
+recommendation is not "move the pin". Two things did change that
+bear on this trial. Tram's decision D204 gives a test the tables as
+they were before a named migration, and it links ledger row F15 and
+Board's own test by commit: a row of friction nobody sent. Its
+comment says it does not recreate a historical build, so the hand
+copy of last week's statements stays, and that is new row F17. And
+eleven of Tram's decisions now link this repository, three added
+since the Lead's last reading.
+
+**What that means for the ledger.** "Not sent" has stopped meaning
+"not seen". The Lead keeps writing rows as before and keeps asking
+Drew before sending any. What changes is one sentence in the ledger
+and in what Drew is told: a row written in public may be acted on
+while Drew is still deciding.
+
+**The trial's folders can be made again.** An agent wrote
+[a script and a page](trials/inheritance/rebuild.md) that make the
+apps handed over, the six first attempts, the six final copies and
+the eleven faulty builds from this repository alone. All twenty-six
+trees came out the same as the trees the runs judged, by a file by
+file comparison and by the hash each saved run prints. A second
+agent then followed the page from a fresh clone. What it could not
+make again is on the page: the trial's own gem folder above all.
+
+**Next.** The pull request for this branch, its blind review, the
+answers, and the merge. Then Board's pin moves and the backup trial
+runs, in the order Drew asked to keep.
+
+## 2026-12-15 · The review of pull request 14 overturns the Lead twice: nine faulty builds are ended, and the request to Tram is withdrawn
+
+**Decided.** Three things, each against what the Lead wrote in the
+entries before this one.
+
+1. The ruling on observation 10 is the reviewers' and not the
+   Lead's. Nine of the eleven faulty builds are ended by the plan's
+   second case. Two ran: F4 and F1, both in a1. The tables of all
+   eleven stay on [the faulty builds' page](trials/inheritance/faults/README.md),
+   marked as observed.
+2. U13 is withdrawn before it was sent. The Lead's recommendation is
+   now the rule's: nothing for Tram. What stands of the disagreement
+   is row F18 of the ledger, friction and no request.
+3. Row F17 says six maintainers of six wrote the test that stands in
+   for last week's build. It said three.
+
+**The review.** Pull request 14 was opened at 16:15 UTC on 15
+December 2026. Nine agents of the second kind, started from an empty
+folder by [one script](trials/inheritance/reviews/pr14/workflow.txt):
+six reviewers with clean clones, one part each, and three who each
+tried to refute two of the reports. 369 tool calls and 2,142 seconds
+by the tool's notice. The reviewer who ran the trial again went
+first and alone, because a run of record needs a quiet machine.
+[One page](trials/inheritance/reviews/pr14/README.md) has the nine
+returns and an answer to every point.
+
+**Why the ruling goes to the reviewers.** The Lead ruled after
+seeing the results, said so, and asked for a ruling apart. Two
+reviewers got the same question and neither saw the other's report.
+Both rested on the plan's words: a fault ends when "it can only be
+done by breaking an observation other than the one named",
+observation 10 is a numbered observation, and the plan makes no
+exception for a guide that states the promise. Both pointed out that
+the Lead's own rule of 11:25 UTC for F3 reads the same way, and that
+the faulty builds' page had quoted that rule without the clause that
+ends F3. The Lead's reason, that one broken promise was being read
+by two observations, is a reason to write the next plan differently.
+It is not in this plan. A ruling made after a result by the one who
+wants the result does not outrank two made apart from the text.
+
+**What the ruling costs.** No fault that ran under the plan was
+shown to fail observation 8, 12 or 13. The third question of the
+plan's rule has no F2, F3 or F5 to rest on. The Lead's forecast for
+those three is held against builds the plan ends. The recommendation
+does not move, because the rule stopped at its first question.
+
+**Why U13 is withdrawn.** The entry before this one drafted it on
+four things. Two stand and two fell.
+
+* Stands: four Tram copies of four showed Tram's bare page at a
+  stale button, and Board as handed over already did the same for a
+  card a person cannot open.
+* Stands: told once, two of four Tram maintainers wrote the same
+  wrapper round the router under the same name. A refusal no action
+  can reach has nothing else, and Rails gives the app a file for
+  those.
+* Fell: "a Rails copy mended the same in seven lines of
+  `rescue_from`". c2's `rescue_from` is seven added lines, three of
+  them comments. It sends a person to the Cards list, and the
+  arranging request never reaches it, because the same correction
+  changed the action by 13 lines so that a missing pin goes back to
+  My pins. A second commit adds a 36-line script that shows a
+  message for any error answer. For the one action Rails and Tram
+  cost about the same: a1 and b2 mended it the way Tram's guide
+  documents.
+* Fell: "four of Board's five requests brought their own answer to
+  a refusal". They did, and mostly by `ctx.HTMLStatus`, which Tram's
+  guide shows with worked pages. The Lead's example from titles was
+  wrong: Tram would have answered a lost edit with 404 and not with
+  "Conflict".
+
+What stands is one trial, agents of one kind, wrappers seen only in
+corrections, and a criterion the request never mentions. The
+ledger's own rule is that friction becomes a request when a second
+trial shows the same step holding a builder up.
+
+**The Lead's misses, in one place.**
+
+* The request rested on the Lead's reading of one patch, and nobody
+  had checked the reading. U12 went the same way a day earlier.
+* The faulty builds' page quoted two of the three parts of the rule
+  for F3.
+* "Three maintainers wrote a stand-in test" came from looking only
+  at the three copies that were given faults.
+* The first version of the finding compared Rails with Tram by the
+  size of corrections. The plan allows comparisons between arms on
+  first attempts only, and nothing said the page had departed from
+  it.
+* This log's entry of 15 December headed "The count of the six
+  copies starts before any copy is judged" says a reader who starts
+  before any verdict exists cannot lean on one. Verdicts existed.
+  The entry committed 22 minutes before it records the judging
+  program's author's own runs printing verdicts for all six copies.
+  The readers of the count were given none of them. The heading and
+  that sentence are wrong and stay as written.
+* A hosted check failed at 18:33 UTC on 14 December 2026 and the
+  Lead did not write it down. It is under the last heading of this
+  entry.
+
+**Departures from the plan, in one place.** Observation 2 alone was
+made again by the changed program, where the plan says every copy is
+judged again. Four faulty builds do more than the one harm: F2 in a1
+and b2 changes the order of every unplaced pin at all times, and F5
+in a1 and c1 removes a column the harm did not need gone.
+Maintainers were of one kind, where the plan meant two. Each is on
+the page it belongs to and in the finding's limits.
+
+**One saved return was changed.** A line of [the rebuild's second
+return](trials/inheritance/reviews/rebuild/verify.txt) wrote out
+about thirty names of companies, products and models in a search
+pattern. The working rules keep such names out of saved reports. The
+pattern is replaced by words in square brackets and [the page beside
+it](trials/inheritance/reviews/rebuild/README.md) says so. The line
+as it came stays in this branch's earlier commits.
+
+**Saved for the first time.** [The Lead's notes of each launch and
+return](trials/inheritance/launches.txt), because a reviewer found
+that the agents' totals stood only in prose. Five totals are not in
+them, and the file says which.
+
+**A folder was moved for the review.** The Lead's judging folder at
+`/home/user/inherit-judge` went to `/home/user/inherit-judge-lead`,
+so that a reviewer could make that path afresh from the repository
+alone. It goes back when the pull request is merged.
+
+**Rejected.** Keeping the Lead's ruling because the other leaves the
+section on checks thin: thin is what the plan's words give. Keeping
+U13 with two sentences mended: what is left is one trial's friction,
+and the ledger has a rule for that. Deleting the tables of the nine
+ended builds: the runs were made and show what each check does, and
+they are marked. Rewriting the branch to take the names out of its
+history: published history is not rewritten.
+
+**Would reopen it.** Drew reading the plan's second case as the Lead
+first did. A second trial in which a builder writes a wrapper round
+the router to answer a refusal, which makes F18 a request. Someone
+showing that c2's `rescue_from` is reached by the arranging request
+after all.
+
+**A hosted check fails now and then, and one failure went
+unrecorded.** The job "Board, personal pins and delayed titles"
+failed on `048b3bd`, the first commit of pull request 14, at 16:18
+UTC. The delayed-titles replay stopped with `Jules: no new list`.
+The branch does not touch that job's code. The Lead counted every
+hosted run through the API: about 110 runs of that job and three
+such failures. The first was on `2c4ef8b` on 14 December, recorded
+then with the words that a second sighting reopens it. The second
+was on `9b17197` at 18:33 UTC the same day, and the Lead did not
+record it or reopen anything. The third is this one. [The logs of
+both](trials/titles/lost-read/README.md) are saved. The reader is
+Jules each time, and the case is one that takes Jules's access away:
+`frozen` twice and `revoked` once. Four agents of the second kind
+were asked for the cause, and told to change the replay only if they
+can show it. Their return gets an entry of its own. Until then the
+job is run again when it fails and each sighting is written down.
+It may bear on [Drew's second question](questions/operator.md),
+which asks to be told when a measuring tool changes what it
+measures.
+
+**Next.** A blind check of these answers. The reports posted on the
+pull request. The hosted checks read on the final commit, and the
+merge.
+
+## 2026-12-15 · A check of the Lead's answers finds five more wrong sentences, and a run shows what an app on Tram can answer for itself
+
+**Decided.** Finding 005 keeps its recommendation, nothing for Tram,
+and its withdrawal of U13. The reason given for the withdrawal
+changes. The finding's title changes. Row F18 is rewritten from a
+run and no longer from reading alone.
+
+**The check.** [Seven agents of the second kind](trials/inheritance/reviews/pr14/README.md#the-check-of-the-answers)
+read the commit that answered the review, each from a clone of its
+own. Three held the answers against the files. One read the finding
+as a new reader. One held every sentence about Tram against Tram's
+source. Two tried to refute the five. Every fix the Lead had
+described was made. Five sentences the Lead wrote in answering were
+wrong.
+
+* **"A stale button."** The Lead wrote throughout that observation 2
+  failed on a stale button. It judged a request Sam sent by hand.
+  The press of a button on an out-of-date page was recorded beside
+  it and never judged. The four Tram copies answered both with the
+  bare page. Both Rails copies answered the press with My pins, so
+  "five more copies would pass were a team content with a bare 404
+  at a stale button" was wrong as well.
+* **"Two mended the action the documented way and two wrapped the
+  router."** All four mended the action with `ctx.HTMLStatus`. a2
+  and b1 did so in their first commit and then wrapped the router as
+  well. b1 also wrote a script in the browser, as c2 did. The Lead
+  had read the wrappers and not the commits before them.
+* **"For the one action, the two frameworks cost about the same."**
+  c2's 13 counted lines added and taken out. a1's 64 and b2's 33
+  counted lines added. Counted alike, c2 added 8, three of them
+  comments, against 30 to 64 in the four Tram copies.
+* **"Rails gives its like in three lines."** c2's `rescue_from`
+  catches a missing record. The same correction changed another
+  refusal by hand and wrote a script for the rest. This is the patch
+  the Lead had misread in the first draft, misread a second time in
+  correcting the first.
+* **"This is one trial."** The entry above this one says so twice,
+  and so did U13's row. Row F13 is the first sighting, and an
+  earlier entry of the same day, on the six corrections, had said
+  "the second trial to meet it".
+
+**Corrections to entries above.** Two entries of 15 December say
+nine kinds of refused request. The table has eight and a plain 500.
+The entry above says both ruling reviewers pointed out that the
+faults page had quoted the Lead's rule without its clause. One did.
+It says c2 "changed the action by 13 lines", which is 8 added and 5
+taken out. It says "what stands is one trial" and "what is left is
+one trial's friction". It is two trials.
+
+**Why the withdrawal stands.** The ledger's rule is that friction
+becomes a request when a second trial shows the same step holding a
+builder up again, and that the call is the Lead's. In the invitation
+trial a builder wanted Board's page where the router refuses a form
+and left the plain answer, because no page can send such a form. In
+this trial no maintainer was held up at the first attempt: none
+tried for a page. The wrappers came after a report the Lead wrote
+from the plan's own criterion, whose last sentence, "I do not want
+anybody who uses Board to be answered with a page like that", reads
+as the one action or as the whole app. Two Tram maintainers answered
+for the action and two for the app. The Lead's call is that the step
+has been met twice and has not yet held a builder up in work a user
+asked for. That is a judgement and Drew may make it the other way.
+It is on the handoff's list for Drew.
+
+**The run.** The reader of Tram showed one sentence too wide: "a
+form or an id that cannot be read fails before the app's action
+runs, so no action can answer it at all". The finding and row F18
+had gone further and said that a refusal no action can reach has
+only the wrapper, and had listed four kinds. That had been read in
+Tram's source more than once and run by nobody. [Three agents ran
+it](trials/inheritance/reviews/own-page/README.md) at the pin, two
+of them in a fresh app and one in a copy of Board. Without wrapping
+the router:
+
+* An address that is not there can be answered. The generated router
+  is asserted to Tram's router type in `main.go` and a route is
+  registered for `/`. It also takes over every 405, and the app's
+  tests do not see it.
+* An id that is not a number can be answered for the page of one
+  record, by declaring the route another way.
+* A form body the router cannot read can be answered only by moving
+  the route out of the route table, which broke twenty of Board's
+  tests.
+* A request from another origin cannot be answered.
+* A missing or wrong form token is answered from the action, as
+  Tram's guide shows.
+
+So the finding was wrong about one of its four and right about
+three. Neither maintainer who wrapped the router used the catch-all,
+and Tram's guide does not show it. Row F18 now gives each case.
+
+**Also mended.** Row F17 said the stand-in tests caught every build
+across versions in the three copies given faults. The Rails copy's
+faulty migration passed all 48 tests. The forecast's sentence names
+F3 and F5. "Nothing carries a sentence across a redirect" becomes no
+general way, with the one fixed notice that Tram's generated sign-in
+code keeps in a cookie. The baselines' row, the handoff, the index
+of findings and the front page follow. [The page](trials/inheritance/reviews/pr14/README.md#the-check-of-the-answers)
+has every point and what was done.
+
+**The Lead's misses, again.** The Lead rewrote the finding within
+the hour of the review and repeated the fault the review had found:
+a claim about a patch written without reading all of the patch. Four
+claims fell in the review and five sentences in the check. Both
+times agents who had not written the page found it by opening the
+file the sentence rests on.
+
+**An agent's shell ran once in the Lead's checkout.** The third
+agent of the run reports that one command changed folder in the
+background, made a test file in `/home/user/work/inherit`, ran it
+and deleted it, and that a listing showed it the names of the files
+the Lead had changed. It says it opened none. The Lead found only
+its own changes there. Agents share this machine, and a brief that
+says "work only in your folder" does not stop a shell.
+
+**Left as it was.** A maker's saved report names the key of the
+tool's attribution line. The check reads the working rule strictly:
+it excepts a commit message's last lines and nothing else. Saved
+returns already on `main` name the same key. The Lead leaves the
+report as it came and has put the reading on Drew's list.
+
+**Rejected.** Reinstating U13 in a narrower form now that the count
+is two trials: the count was never the whole reason, and both
+sightings came from agents of one kind, one of them answering the
+Lead's own sentence. Asking Tram to document the catch-all route: it
+changes what a wrong method gets, and nobody has asked for the page.
+Editing the entry above to take out its wrong sentences: it is on
+an unmerged branch and could be, and it stays as the record of what
+the Lead believed when the checkers read it.
+
+**Would reopen it.** A person who minds the bare page. The wrapper
+written again by a person, by an agent of another kind, or in Board.
+A refusal no action can answer that a person meets from a page the
+app served. Either wrapper breaking a stream or an upload. Drew
+calling the ledger's rule the other way.
+
+**Next.** A last narrow check of this commit's changed sentences
+against the files they rest on. The returns posted on the pull
+request. The hosted checks read on the final commit, and the merge.
+
+## 2026-12-15 · A third check finds no wrong number and three arguments that claimed too much, and the Lead's call on row F18 is now argued both ways
+
+**Decided.** Nothing for Tram, as before. U13 stays withdrawn and
+row F18 stays friction. What changed is the reasons the Lead gives
+and how sure it says it is. The finding now reads the ledger's rule
+strictly and loosely, takes the strict reading, and says the call is
+close.
+
+**The check.** The entry above ends with a last narrow check to
+come. It was made. Three agents of the second kind with clean clones
+read what the commit `71a418e` changed: one the finding and the
+ledger, one the other pages, and one the finding as a new reader who
+was asked whether the Lead's conclusion follows. They made 105 tool
+calls in 406 seconds. [The page](trials/inheritance/reviews/pr14/README.md#the-third-check)
+has the three returns and a row for every point. No number was
+wrong. Two of the three counted the five maintainers' patches apart
+and every figure matched. Nobody was asked to refute them. The Lead
+held each point against the file it names.
+
+**What it moved.**
+
+* **A comparison the finding had withdrawn was made again.** Under
+  a bold heading, "For the one action, Rails cost less", two
+  sections above the finding's own line that the plan allows no such
+  comparison. The Lead had put it there in answering the check
+  before. The paragraph now gives the counts, says they do not cover
+  the same work, and draws nothing.
+* **The Lead had added words to the ledger's rule.** "Has not yet
+  held a builder up in work a user asked for." The rule says a
+  second trial, the same step, a builder held up. And each
+  maintainer got the report as the words of the person who runs the
+  app, so to them it was work a user asked for.
+* **Three of the Lead's four weights against a request did not
+  weigh.** That Board's own code chose the bare page says what Board
+  did, and its earlier requests mostly wrote their own answers. A
+  larger cost on Tram is no reason to ask for less. Rails' file in
+  the app's tree answers one kind of refusal. The fourth, one kind
+  of agent, limits "nothing" as much as it would limit a request.
+  And that no maintainer tried for a page at the first attempt shows
+  nothing, because the criterion was kept from them.
+* **"Everywhere else that this change leaned on Tram, Tram held."**
+  The finding's own pages show an order read and written by hand, a
+  zero given a meaning, and row F17. The opening now says across
+  versions and names those.
+
+**Why the withdrawal still stands, and on what.** Read strictly, the
+rule has not been met. Row F13 is a form the router refuses before
+any action runs, and no maintainer in this trial met it. The refusal
+this trial judged was inside an action, where Tram documents a way
+and all four used it once told. The wider want, one place for every
+refusal, was met here for the first time. Read loosely, it has been
+met: twice a builder wanted the app's own page where Tram refuses,
+and the second time two of them wrote 128 and 97 lines to get it.
+The Lead takes the strict reading for one reason more than for the
+rule's letter. The want for one place came from a sentence the Lead
+wrote after the result, in a user's voice, with wording the plan had
+not fixed, and two maintainers of four read it as the whole app. A
+request to another team should stand on a want a request stated
+before the run, or a person stated. The Lead has been wrong in this
+section three rounds running, and says on the page that the call is
+close and that Drew may make it the other way.
+
+**Corrections to the entry above.** It says the finding "was wrong
+about one of its four and right about three". Run, the finding was
+wrong for an address that is not there, wrong in part for an id and
+for a form, and right for a request from another origin. It says row
+F18 "had listed four kinds". Only the finding had. It says the four
+Tram copies "answered both with the bare page". a1 answered one
+request of three with a page of its own. Under "Left as it was" it
+says saved returns already on `main` name the same key. None does.
+And its paragraph "Why the withdrawal stands" ends on the words
+taken back above.
+
+**The key.** A maker's saved report named the key of the session
+line the tool adds to a commit message, which is a product's name.
+So did the saved output of pull request 13's merge, which this
+branch had added. Words in square brackets now stand for it in both,
+the pages beside them say so, and the looser reading is off Drew's
+list. The lines as they came are in this branch's earlier commits.
+
+**Also mended.** Row F13 says met once at this step and points to
+F18. The table of refusals says what else each way changes. Eight
+kinds of refusal are listed as eight. a2's guide gained 31 lines and
+not 30. The forecasts for F1 and F4 are in the finding. The run's
+page no longer calls a form body something only a wrapper answers.
+The handoff's opening, its open question 14 and the front page give
+the reason as it now is.
+
+**The Lead's misses, a third time.** The new reader of the check
+before had raised "Everywhere else Tram held" and the list of seven
+kinds. An agent told to refute them did not confirm either, and the
+Lead left both. A second new reader raised both again. A point that
+a fresh reader raises and a refuter does not confirm is still what a
+fresh reader sees. And the Lead answered a comparison it was told
+was miscounted by counting it better, when the plan had already said
+not to make it.
+
+**Rejected.** Making row F18 a request on the loose reading: the
+case for it is real and is on the page, and it rests on a sentence
+written after the result. Running a small trial before this merge to
+settle it: such a trial needs its plan on `main` before it runs, and
+the pull request has waited long enough. Rewording the entry above:
+it stays as the record of what the Lead believed when the checkers
+read it.
+
+**Would reopen it.** A person who minds the bare page. The wrapper
+written again where no sentence of the Lead's asked for it: by a
+person, by an agent of another kind, by a maintainer whose request
+itself asks for the app's own page at every refusal, or in Board. A
+refusal no action can answer that a person meets from a page the app
+served. Either wrapper breaking a stream or an upload. Drew calling
+the ledger's rule the other way.
+
+**Next.** One more read of this commit by agents who have not seen
+it, of the rewritten section above all. What it finds is fixed in
+one more commit, which only the Lead will have read. Then the
+returns posted on the pull request, its description rewritten, the
+hosted checks read on the final commit, and the merge.
+
+## 2026-12-15 · A last read of the third answers: the ledger's letter does not settle row F18, and the Lead says what its call rests on
+
+**Decided.** As before: nothing for Tram, U13 withdrawn, row F18
+friction. The Lead no longer says the strict reading of the ledger's
+rule decides it. On the letter alone the loose reading is at least
+as strong. The Lead holds the row as friction on a ground of its
+own, and the finding says in so many words that the ground is not in
+the rule.
+
+**The read.** Two agents of the second kind, each with a clean
+clone of the commit `d9ff42f`: a sceptical reader new to the
+finding, and a checker of every sentence that commit changed. 61
+tool calls in 212 seconds. [The page](trials/inheritance/reviews/pr14/README.md#the-last-read)
+has both returns and a row for every point.
+
+**What it moved.**
+
+* **Two parts of the rule had been left out, one for each
+  reading.** Its example, F1, was promoted when a second builder met
+  the same message on another route, which leans loose. Its last
+  sentence says a step met again without holding anyone up promotes
+  nothing, and row F13's builder was hardly held up, which leans
+  strict.
+* **"No maintainer in this trial met that refusal" left out a
+  fact.** Both wrappers answer row F13's own refusal among the rest.
+  Each rewrites every plain answer of 400 or more, and each names
+  the status of a form too large. The Lead read both patches.
+* **The Lead's ground is its own.** A request to another team should
+  stand on a want a request stated before the run, or a person
+  stated. This one stands on a sentence the Lead wrote after the
+  result. The reader called that close to the words taken back the
+  round before, and the finding now says so itself and says why the
+  Lead still holds it: the rule leaves the call to the Lead, and
+  this is offered as that call and not as the rule's meaning.
+* **The forbidden comparison was still on the page**, as a fact
+  inside the sentence that took it back.
+
+**Corrections to the entry above.** Its title and its second
+paragraph say the third check found no wrong number. It found one:
+a2's guide gained 31 lines where the cost table said 30, in a cell
+the commit under check had not touched, and that entry's own "Also
+mended" says so. It says Rails' file in the app's tree "answers one
+kind of refusal". It answers an address or a record that is not
+there. It says the Lead "takes the strict reading". The Lead now
+holds the row on a ground of its own and says the letter does not
+settle it. And c2's rewritten migration lost three lines, where the
+finding at that commit said four: the Lead's count had taken the
+last line of a patch file for a line removed.
+
+**Rejected.** Making row F18 a request in this commit, since two
+cold readers running have leaned that way: it would be a reversal
+that nobody but the Lead had read, in the part of the finding where
+the Lead has been wrong in every round. The row is written so that
+it can be sent as it stands, both readings are on the page, and the
+call is on Drew's list. A fifth read: each round has found less, and
+this one changed no fact about what any copy did.
+
+**Would reopen it.** As the entry above, and one more: Drew or a
+later Lead reading the two readings and taking the loose one.
+
+**Next.** The remaining returns posted on the pull request and its
+description rewritten. The hosted checks read on the final commit,
+and the merge. Then the judging folders go back, and the work on the
+replay's lost read, which two agents have now reproduced on this
+machine, gets its own branch.

@@ -1,0 +1,309 @@
+From c653ce7516d3dd44825a95b2e9b70818c41922af Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Tue, 15 Dec 2026 10:52:30 +0000
+Subject: [PATCH] Answer refused pin moves and pins with the My pins page
+
+A move naming a card that is not on the person's pins, or a pin naming
+a card they cannot open, now shows their own list with a notice instead
+of a bare 404 page.
+---
+ PINS.md                               |  3 ++
+ app/controllers/cards.go              | 20 +++++++---
+ app/controllers/personal_pins.go      | 23 ++++++++---
+ app/controllers/personal_pins_test.go | 21 +++++++++-
+ app/views/pages/index.html            |  5 ++-
+ app/views/pages/index_gen.go          | 57 ++++++++++++++++-----------
+ 6 files changed, 93 insertions(+), 36 deletions(-)
+
+diff --git a/PINS.md b/PINS.md
+index b8538ed..49cff77 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -44,6 +44,9 @@ with the same data, run only `go tool tram dev`.
+ 
+ Arranging only works on **My pins**. A pin on a card you can no longer open
+ cannot be moved, but keeps its place and returns there if access returns.
++If a move names a card that is not on your pins, or a pin or unpin names a
++card you cannot open, nothing changes. Board answers with your own **My pins**
++page and a notice saying so, never with a bare error page.
+ 
+ ## Check a move or membership change
+ 
+diff --git a/app/controllers/cards.go b/app/controllers/cards.go
+index 0fd88fe..9a90fc5 100644
+--- a/app/controllers/cards.go
++++ b/app/controllers/cards.go
+@@ -2,6 +2,7 @@ package controllers
+ 
+ import (
+ 	"errors"
++	"net/http"
+ 
+ 	"example.com/board/app/models"
+ 	"example.com/board/app/views/pages"
+@@ -24,15 +25,24 @@ func listCards(ctx *app.Context, pinsOnly bool) error {
+ 	if err != nil {
+ 		return err
+ 	}
+-	cards, err := models.ListCards(ctx, session.ID, pinsOnly)
++	if pinsOnly {
++		return pinsPage(ctx, session, http.StatusOK, "")
++	}
++	cards, err := models.ListCards(ctx, session.ID, false)
+ 	if err != nil {
+ 		return err
+ 	}
+-	title := "All cards"
+-	if pinsOnly {
+-		title = "My pins"
++	return ctx.HTML(pages.Index("All cards", cards, false, session.Email, session.FormToken, ""))
++}
++
++// pinsPage shows the signed-in account's own pins, with a notice when a
++// request could not be carried out, so nobody gets a bare error page.
++func pinsPage(ctx *app.Context, session auth.Session, status int, notice string) error {
++	cards, err := models.ListCards(ctx, session.ID, true)
++	if err != nil {
++		return err
+ 	}
+-	return ctx.HTML(pages.Index(title, cards, pinsOnly, session.Email, session.FormToken))
++	return ctx.HTMLStatus(status, pages.Index("My pins", cards, true, session.Email, session.FormToken, notice))
+ }
+ 
+ func (*CardsController) Show(ctx *app.Context, id int64) error {
+diff --git a/app/controllers/personal_pins.go b/app/controllers/personal_pins.go
+index a7d9358..b592c8f 100644
+--- a/app/controllers/personal_pins.go
++++ b/app/controllers/personal_pins.go
+@@ -1,6 +1,8 @@
+ package controllers
+ 
+ import (
++	"database/sql"
++	"errors"
+ 	"net/http"
+ 	"strconv"
+ 
+@@ -10,6 +12,8 @@ import (
+ 	"github.com/tramhq/tram/auth"
+ )
+ 
++const notUnderstood = "Board could not read that request, so nothing changed. Your pins are below."
++
+ type PersonalPinsController struct{}
+ 
+ func (*PersonalPinsController) Index(ctx *app.Context) error {
+@@ -27,13 +31,18 @@ func (*PersonalPinsController) Create(ctx *app.Context) error {
+ 	}
+ 	cardID, err := ctx.FormInt64(form, "card_id", false)
+ 	if err != nil {
+-		return err
++		return pinsPage(ctx, session, http.StatusBadRequest, notUnderstood)
+ 	}
+ 	pinned, err := ctx.FormBool(form, "pinned", false)
+ 	if err != nil {
+-		return err
++		return pinsPage(ctx, session, http.StatusBadRequest, notUnderstood)
++	}
++	err = models.SetPinned(ctx, session.ID, cardID, pinned)
++	if errors.Is(err, sql.ErrNoRows) {
++		return pinsPage(ctx, session, http.StatusNotFound,
++			"That card is not open to you, so it was not pinned or unpinned. Your pins are below.")
+ 	}
+-	if err := models.SetPinned(ctx, session.ID, cardID, pinned); err != nil {
++	if err != nil {
+ 		return err
+ 	}
+ 	return ctx.Redirect(routes.PersonalPinsPath())
+@@ -54,15 +63,19 @@ func (*PinMovesController) Create(ctx *app.Context) error {
+ 	}
+ 	cardID, err := ctx.FormInt64(form, "card_id", false)
+ 	if err != nil {
+-		return err
++		return pinsPage(ctx, session, http.StatusBadRequest, notUnderstood)
+ 	}
+ 	direction := form.Get("to")
+ 	if len(form["to"]) != 1 || (direction != models.MoveUp && direction != models.MoveDown && direction != models.MoveTop) {
+-		return ctx.TextStatus(http.StatusBadRequest, "Choose up, down or top.")
++		return pinsPage(ctx, session, http.StatusBadRequest, notUnderstood)
+ 	}
+ 	err = ctx.Transaction(func(tx *app.Tx) error {
+ 		return models.MovePin(tx, session.ID, cardID, direction)
+ 	})
++	if errors.Is(err, sql.ErrNoRows) {
++		return pinsPage(ctx, session, http.StatusNotFound,
++			"That card is not on your pins, so nothing was moved. Your pins are below.")
++	}
+ 	if err != nil {
+ 		return err
+ 	}
+diff --git a/app/controllers/personal_pins_test.go b/app/controllers/personal_pins_test.go
+index b82bfd7..7d7d4dc 100644
+--- a/app/controllers/personal_pins_test.go
++++ b/app/controllers/personal_pins_test.go
+@@ -175,7 +175,10 @@ func TestPinWriteRequiresSessionTokenAndAccessibleCard(t *testing.T) {
+ 	g.leo.Get(routes.CardsPath()).AssertNotContains(g.Proofs.Title)
+ 	g.leo.Get(routes.CardPath(g.Proofs.ID)).AssertStatus(http.StatusNotFound)
+ 	g.leo.Post(pins, pinForm(g.Proofs, true)).AssertStatus(http.StatusNotFound)
+-	g.leo.Post(pins, apptest.Form{"card_id": "999", "pinned": "true"}).AssertStatus(http.StatusNotFound)
++	missing := g.leo.Post(pins, apptest.Form{"card_id": "999", "pinned": "true"}).AssertStatus(http.StatusNotFound)
++	missing.AssertContains("<h1>My pins</h1>")
++	missing.AssertContains(`<p role="alert">That card is not open to you, so it was not pinned or unpinned.`)
++	missing.AssertNotContains("404 page not found")
+ 	g.leo.Get(pins).AssertContains("No pins to show")
+ 	if rows, err := g.Proofs.Pins().All(g.leo); err != nil || len(rows) != 0 {
+ 		t.Fatalf("unexpected private card pins after rejected requests, err %v", err)
+@@ -297,8 +300,22 @@ func TestPinMoveRequiresOwnVisiblePin(t *testing.T) {
+ 	}
+ 	// Someone else's pin, a card he cannot open, a card he never pinned and a
+ 	// missing card all look the same.
++	// He gets his own pins page with a notice, never a bare error page and
++	// never Maya's pins.
+ 	for _, id := range []int64{g.Proofs.ID, g.Stalls.ID, 999} {
+-		g.leo.Post(moves, apptest.Form{"card_id": strconv.FormatInt(id, 10), "to": "top"}).AssertStatus(http.StatusNotFound)
++		page := g.leo.Post(moves, apptest.Form{"card_id": strconv.FormatInt(id, 10), "to": "top"}).AssertStatus(http.StatusNotFound)
++		page.AssertContains("<h1>My pins</h1>")
++		page.AssertContains(`<p role="alert">That card is not on your pins, so nothing was moved.`)
++		page.AssertContains(`href="` + routes.CardsPath() + `"`)
++		page.AssertContains(g.Map.Title)
++		page.AssertNotContains(g.Stalls.Title)
++		page.AssertNotContains(g.Proofs.Title)
++		page.AssertNotContains("404 page not found")
++	}
++	for _, form := range []apptest.Form{pinMoveForm(g.Map, "left"), {"card_id": "x", "to": "up"}} {
++		page := g.leo.Post(moves, form).AssertStatus(http.StatusBadRequest)
++		page.AssertContains("<h1>My pins</h1>")
++		page.AssertContains(`<p role="alert">Board could not read that request, so nothing changed.`)
+ 	}
+ 	assertOrder(t, g.maya.Get(pins).Body(), g.Stalls.Title, g.Proofs.Title)
+ 	g.leo.Get(pins).AssertNotContains(g.Stalls.Title)
+diff --git a/app/views/pages/index.html b/app/views/pages/index.html
+index d78ab71..2d2573a 100644
+--- a/app/views/pages/index.html
++++ b/app/views/pages/index.html
+@@ -1,7 +1,10 @@
+-{{ view Index(title string, cards []models.VisibleCard, pinsOnly bool, email string, token string) }}
++{{ view Index(title string, cards []models.VisibleCard, pinsOnly bool, email string, token string, notice string) }}
+ {{ layout layouts.Page(title) }}
+ {{ render Navigation(email) }}
+ <h1>{{ title }}</h1>
++{{ if notice != "" }}
++  <p role="alert">{{ notice }}</p>
++{{ end }}
+ {{ if len(cards) == 0 }}
+   {{ if pinsOnly }}
+     <p>No pins to show. <a href="{{ routes.CardsPath() }}">Browse your cards</a> and choose Pin to save one here.</p>
+diff --git a/app/views/pages/index_gen.go b/app/views/pages/index_gen.go
+index de4395c..9a72a51 100644
+--- a/app/views/pages/index_gen.go
++++ b/app/views/pages/index_gen.go
+@@ -10,7 +10,7 @@ import (
+ )
+ 
+ //line index.html:1
+-func Index(title string, cards []models.VisibleCard, pinsOnly bool, email string, token string) view.HTML {
++func Index(title string, cards []models.VisibleCard, pinsOnly bool, email string, token string, notice string) view.HTML {
+ 	var data0 view.Data
+ //line index.html:3
+ 	data0.Include(Navigation(email))
+@@ -18,51 +18,59 @@ func Index(title string, cards []models.VisibleCard, pinsOnly bool, email string
+ 	data0.Text(view.Text(title))
+ 	add1 := data0.Group()
+ //line index.html:5
+-	if len(cards) == 0 {
++	if notice != "" {
+ 		var data1 view.Data
+-		add2 := data1.Group()
+ //line index.html:6
++		data1.Text(view.Text(notice))
++		add1(data1)
++	}
++	add2 := data0.Group()
++//line index.html:8
++	if len(cards) == 0 {
++		var data1 view.Data
++		add3 := data1.Group()
++//line index.html:9
+ 		if pinsOnly {
+ 			var data2 view.Data
+-//line index.html:7
++//line index.html:10
+ 			data2.Text(view.Text(routes.CardsPath()))
+-			add2(data2)
++			add3(data2)
+ 			data1.Group() // empty else branch
+ 		} else {
+-			add3 := data1.Group()
++			add4 := data1.Group()
+ 			var data2 view.Data
+-			add3(data2)
++			add4(data2)
+ 		}
+-		add1(data1)
++		add2(data1)
+ 		data0.Group() // empty else branch
+ 	} else {
+-		add4 := data0.Group()
++		add5 := data0.Group()
+ 		var data1 view.Data
+-		add5 := data1.Group()
+-//line index.html:13
++		add6 := data1.Group()
++//line index.html:16
+ 		for i, card := range cards {
+ 			var data2 view.Data
+-//line index.html:14
++//line index.html:17
+ 			data2.Text(view.Text(card.ID))
+-//line index.html:16
++//line index.html:19
+ 			data2.Text(view.Text(card.BoardName))
+-//line index.html:17
++//line index.html:20
+ 			data2.Text(view.Text(routes.CardPath(card.ID)))
+-//line index.html:17
++//line index.html:20
+ 			data2.Text(view.Text(card.Title))
+-//line index.html:19
++//line index.html:22
+ 			data2.Include(PinForm(card, token))
+-			add6 := data2.Group()
+-//line index.html:20
++			add7 := data2.Group()
++//line index.html:23
+ 			if pinsOnly {
+ 				var data3 view.Data
+-//line index.html:21
++//line index.html:24
+ 				data3.Include(MoveForm(card, token, i == 0, i == len(cards)-1))
+-				add6(data3)
++				add7(data3)
+ 			}
+-			add5(data2)
++			add6(data2)
+ 		}
+-		add4(data1)
++		add5(data1)
+ 	}
+ //line index.html:2
+ 	return layouts.Page(title, templateIndex.Render(data0))
+@@ -71,12 +79,15 @@ func Index(title string, cards []models.VisibleCard, pinsOnly bool, email string
+ var templateIndex = view.MustParse("index.html", `{{index . 0}}
+ <h1>{{index . 1}}</h1>
+ {{range index . 2}}
++  <p role="alert">{{index . 0}}</p>
++{{end}}
++{{range index . 3}}
+   {{range index . 0}}
+     <p>No pins to show. <a href="{{index . 0}}">Browse your cards</a> and choose Pin to save one here.</p>
+   {{end}}{{range index . 1}}
+     <p>No cards are available on your boards yet.</p>
+   {{end}}
+-{{end}}{{range index . 3}}
++{{end}}{{range index . 4}}
+   <ul class="cards">
+     {{range index . 0}}
+       <li id="pin-{{index . 0}}">
+-- 
+2.43.0
+

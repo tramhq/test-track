@@ -1,0 +1,1982 @@
+{
+ "mechanisms": [
+  {
+   "name": "Access by membership join",
+   "does": "Every read of a card joins the card to its current board's memberships in the same query, so a pin or an old link never grants access.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/models/visible_cards.go",
+     "lines": "18-27",
+     "line_count": 10,
+     "also_carries_a_rule": true,
+     "rule": "A card is visible only to members of its current board; a pin never grants access."
+    },
+    {
+     "file": "board/app/models/visible_cards.go",
+     "lines": "29-43",
+     "line_count": 15,
+     "also_carries_a_rule": true,
+     "rule": "All cards ordered by board name and title; My pins newest pin first."
+    },
+    {
+     "file": "board/app/models/visible_cards.go",
+     "lines": "45-51",
+     "line_count": 7,
+     "also_carries_a_rule": true,
+     "rule": "A card opens only for a member; the manager flag comes from the same row."
+    }
+   ],
+   "brought_by_commit": "807f1a1",
+   "brought_by_subject": "Keep the independent first build of Board with personal pins",
+   "brought_for_request": "Keep my pins personal (show only cards I can still open)",
+   "changed_by": [
+    {
+     "commit": "fbc5446",
+     "what": "Card read also returns m.manager.",
+     "request": "Keep my pinned card up to date"
+    },
+    {
+     "commit": "43655a2",
+     "what": "Split into summaryFields and cardsWithPins; list reads only list fields (CardSummary).",
+     "request": "Keep my pinned card up to date"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "The same membership test is written again inline: board/app/models/board_access.go 22, 52, 60-61; board/app/models/visible_cards.go 61 (RenameCard EXISTS); board/app/models/pin_signals.go 45-50 and 63-79 (signal recipients); on board/invite, board/app/models/invitations.go 71 and 101.",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram README.md 931: generated queries cover Create, Last, All and top-level Find; custom reads go in ordinary Go beside the model.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Permission checked inside the write",
+   "does": "Each write puts the permission test in its own WHERE or EXISTS clause, so a stale form or lost right changes zero rows and returns not found.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/models/visible_cards.go",
+     "lines": "70-91",
+     "line_count": 22,
+     "also_carries_a_rule": true,
+     "rule": "Only a card the account can open can be pinned or unpinned."
+    },
+    {
+     "file": "board/app/models/visible_cards.go",
+     "lines": "53-68",
+     "line_count": 16,
+     "also_carries_a_rule": true,
+     "rule": "Only a manager of the card's current board renames it."
+    },
+    {
+     "file": "board/app/models/board_access.go",
+     "lines": "47-54",
+     "line_count": 8,
+     "also_carries_a_rule": true,
+     "rule": "A manager removes only non-manager members of a board they manage."
+    },
+    {
+     "file": "board/app/models/board_access.go",
+     "lines": "56-62, 77-83",
+     "line_count": 14,
+     "also_carries_a_rule": true,
+     "rule": "A move needs management of both boards."
+    }
+   ],
+   "brought_by_commit": "807f1a1",
+   "brought_by_subject": "Keep the independent first build of Board with personal pins",
+   "brought_for_request": "Keep my pins personal",
+   "changed_by": [
+    {
+     "commit": "5322b73",
+     "what": "Added RemoveMember, destinations and MoveCard with the same pattern.",
+     "request": "Keep my pins personal (cards move, membership changes)"
+    },
+    {
+     "commit": "fbc5446",
+     "what": "Added RenameCard with the manager EXISTS check.",
+     "request": "Keep my pinned card up to date"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "Four write functions above; on board/invite also board/app/models/invitations.go 68-76 (SaveInviteLink) and 151-154 (JoinWithInvite UPDATE).",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram README.md 610-612: keep a decision and its write in one ctx.Transaction; on PostgreSQL choose the row lock or conditional write. DECISIONS.md 2453-2470 (D145). No helper for a conditional write.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Idempotent save through a unique index",
+   "does": "A repeated pin is absorbed by a unique index and ON CONFLICT DO NOTHING instead of failing or duplicating.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/db/migrate/20261213171600_create_boards.go",
+     "lines": "34-40",
+     "line_count": 7,
+     "also_carries_a_rule": true,
+     "rule": "One pin per account and card."
+    },
+    {
+     "file": "board/app/models/visible_cards.go",
+     "lines": "75-78",
+     "line_count": 4,
+     "also_carries_a_rule": true,
+     "rule": "One pin per account and card."
+    }
+   ],
+   "brought_by_commit": "807f1a1",
+   "brought_by_subject": "Keep the independent first build of Board with personal pins",
+   "brought_for_request": "Keep my pins personal",
+   "changed_by": [],
+   "written_in_more_than_one_place": true,
+   "where_else": "Same pattern: board/app/models/pin_signals.go 21-22 with migration 20261213231000_pin_signals.go 22 (one signal row per account, upsert); on board/invite, invitations.go 73-75 with unique board_id (migration 20261214090000 22) and invite_uses unique index (20261214190000 20).",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Board calls Tram's m.AddUniqueIndex (board/db/migrate/20261213171600_create_boards.go 40). The ON CONFLICT statement is hand-written. I did not open Tram's migrator source.",
+   "tram_main_since": "8690dab (blog only, exact retry of a form): \"It is a pattern in the blog that Board could copy; Tram offers no API for it.\""
+  },
+  {
+   "name": "Read again after a write that changed nothing",
+   "does": "When a write affects zero rows, one more read tells an allowed repeat from a missing or forbidden record, and a stale edit from a lost right.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/models/visible_cards.go",
+     "lines": "84-90",
+     "line_count": 7,
+     "also_carries_a_rule": true,
+     "rule": "Missing and inaccessible cards both answer 404."
+    },
+    {
+     "file": "board/app/controllers/cards.go",
+     "lines": "83-101",
+     "line_count": 19,
+     "also_carries_a_rule": true,
+     "rule": "Only a current manager is shown the saved title and offered a retry."
+    }
+   ],
+   "brought_by_commit": "807f1a1",
+   "brought_by_subject": "Keep the independent first build of Board with personal pins",
+   "brought_for_request": "Keep my pins personal",
+   "changed_by": [
+    {
+     "commit": "d7f8d36",
+     "what": "Rename path re-reads the card on sql.ErrNoRows and answers 409 with a review page.",
+     "request": "Keep my pinned card up to date"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "On board/invite: board/app/controllers/invitations.go 44-55 and 62-72 (inviteNotice re-reads MyBoards to tell a stale manager from a non-manager).",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram app/http.go 299-300 maps sql.ErrNoRows to 404; nothing more.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Stale-edit check with a review page",
+   "does": "A save matches the value the form showed; if it changed, the user gets 409, the saved value and their draft to compare.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/models/visible_cards.go",
+     "lines": "53-68",
+     "line_count": 16,
+     "also_carries_a_rule": true,
+     "rule": "Title text and board are the compared values; managers only."
+    },
+    {
+     "file": "board/app/views/pages/rename_form.html",
+     "lines": "1-17",
+     "line_count": 17,
+     "also_carries_a_rule": true,
+     "rule": "Title must contain a non-space character."
+    },
+    {
+     "file": "board/app/views/pages/review_title.html",
+     "lines": "1-8",
+     "line_count": 8,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/cards.go",
+     "lines": "83-101",
+     "line_count": 19,
+     "also_carries_a_rule": true,
+     "rule": "Only a current manager sees the review."
+    }
+   ],
+   "brought_by_commit": "fbc5446",
+   "brought_by_subject": "Keep the inherited Board maintainer's first delayed title implementation",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [
+    {
+     "commit": "d7f8d36",
+     "what": "Added the 409 review page and the form that keeps the draft.",
+     "request": "Keep my pinned card up to date"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "On board/invite: board/app/models/invitations.go 53-77 compares the token the page showed; board/app/views/pages/invite_link_form.html 17 sends it.",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram README.md 580-584 shows the same pattern in its reference blog (revision column, 409), D81; no framework API.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "One value per form field",
+   "does": "Each text field must arrive exactly once and not as a file, and a title must be one trimmed line.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/cards.go",
+     "lines": "74-82",
+     "line_count": 9,
+     "also_carries_a_rule": true,
+     "rule": "A card title is one line."
+    },
+    {
+     "file": "board/app/controllers/boards.go",
+     "lines": "42-44",
+     "line_count": 3,
+     "also_carries_a_rule": true,
+     "rule": "Remove exactly one member."
+    }
+   ],
+   "brought_by_commit": "5322b73",
+   "brought_by_subject": "Let managers move a card and remove a member in signed-in sessions",
+   "brought_for_request": "Keep my pins personal (membership changes)",
+   "changed_by": [
+    {
+     "commit": "fbc5446",
+     "what": "Same check for original and title in the rename action.",
+     "request": "Keep my pinned card up to date"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "cards.go 74-78 and boards.go 42-44; on board/invite, invitations.go 29-33, 124 and 136-138.",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/http.go 172-220: FormInt64 and FormBool reject duplicates and file parts; no string reader. README.md 929: Permit binds typed string params.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Required text rules",
+   "does": "Validate methods reject blank required text before any generated insert.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/models/validation.go",
+     "lines": "9-19",
+     "line_count": 11,
+     "also_carries_a_rule": true,
+     "rule": "Board name, card title and account are required."
+    }
+   ],
+   "brought_by_commit": "807f1a1",
+   "brought_by_subject": "Keep the independent first build of Board with personal pins",
+   "brought_for_request": "Keep my pins personal",
+   "changed_by": [],
+   "written_in_more_than_one_place": true,
+   "where_else": "RenameCard reuses CardParams.Validate (board/app/models/visible_cards.go 54-56).",
+   "tram_at_pin": "offers it",
+   "tram_read_where": "Tram README.md 1017-1031: generated Create calls Validate; the app writes the rules.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Close the generated insert",
+   "does": "A Validate that always fails stops the generated Create, so rows are written only by the guarded hand-written function.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/models/pin_signals.go",
+     "lines": "14-19",
+     "line_count": 6,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [],
+   "written_in_more_than_one_place": true,
+   "where_else": "On board/invite: board/app/models/invitations.go 27-37 (two more).",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram README.md 1017-1031 (Validate hook); no switch to turn Create off.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Fold a join into nested records",
+   "does": "One query joins parent and child rows; a loop groups them into parents with child lists.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/models/board_access.go",
+     "lines": "18-45",
+     "line_count": 28,
+     "also_carries_a_rule": true,
+     "rule": "Only managers see members; managers are not listed for removal."
+    }
+   ],
+   "brought_by_commit": "5322b73",
+   "brought_by_subject": "Let managers move a card and remove a member in signed-in sessions",
+   "brought_for_request": "Keep my pins personal (membership changes)",
+   "changed_by": [
+    {
+     "commit": "aca152e",
+     "what": "(board/invite) Adds a LEFT JOIN on invitations for managers and three scanned columns.",
+     "request": "Invite people with a link"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram README.md 931.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Session-bound list digest",
+   "does": "An HMAC over the visible list, keyed by the session's form token, tells a page whether its list or session changed.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/personal_pins.go",
+     "lines": "18-26",
+     "line_count": 9,
+     "also_carries_a_rule": true,
+     "rule": "Card ID, board ID, board name and title make the version."
+    },
+    {
+     "file": "board/app/controllers/cards.go",
+     "lines": "34-40",
+     "line_count": 7,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "fbc5446",
+   "brought_by_subject": "Keep the inherited Board maintainer's first delayed title implementation",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [
+    {
+     "commit": "43655a2",
+     "what": "Digest takes CardSummary instead of VisibleCard.",
+     "request": "Keep my pinned card up to date"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram app/assets/streams.js 70-86 compares a numeric data-tram-revision inside stream content; nothing for a private list.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Separate version-check address",
+   "does": "GET /pin-version answers the digest as text, so a page can check cheaply and an older build answers 404 instead of a full page.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/config/routes.go",
+     "lines": "13",
+     "line_count": 1,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/personal_pins.go",
+     "lines": "28-48",
+     "line_count": 21,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "fbc5446",
+   "brought_by_subject": "Keep the inherited Board maintainer's first delayed title implementation",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [
+    {
+     "commit": "e64af7c",
+     "what": "Moved from ?version on /pins to its own route /pin-version.",
+     "request": "Keep my pinned card up to date (rollback)"
+    },
+    {
+     "commit": "c32db1f",
+     "what": "A WebSocket request to the same path opens the signal stream.",
+     "request": "Keep my list current while I work"
+    },
+    {
+     "commit": "477507a",
+     "what": "Errors pass through ended().",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Not found in Tram README.md or app/stream.go.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Ignore errors of abandoned requests",
+   "does": "If the browser left while a check or stream was in flight, the action returns nil so nothing is logged as a server error.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/personal_pins.go",
+     "lines": "36-38, 44-46, 50-58",
+     "line_count": 15,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/pin_signals.go",
+     "lines": "60-70",
+     "line_count": 11,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/pin_relay.go",
+     "lines": "104-107",
+     "line_count": 4,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "477507a",
+   "brought_by_subject": "Board: answer the nine points of the code review",
+   "brought_for_request": "Keep my list current while I work (review point F3)",
+   "changed_by": [
+    {
+     "commit": "672d8da",
+     "what": "Relay guard lost a clause that decided nothing.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "Three files listed.",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram app/http.go 292-317 logs \"controller error on %q: HTTP 500\" for any unrecognized error.",
+   "tram_main_since": "97a9d66: \"The router now logs 'request canceled on <pattern>: HTTP 500' when the request context was canceled ...\" and for_board: \"The workaround that swallows the error in board/app/controllers/personal_pins.go could be tested without.\""
+  },
+  {
+   "name": "Timed version polling",
+   "does": "The page fetches the version on a timer with no-store, manual redirect and a 15 s timeout, and reloads parts only when it changed.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "8-12, 24-28, 42-43",
+     "line_count": 12,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "75-109",
+     "line_count": 35,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "fbc5446",
+   "brought_by_subject": "Keep the inherited Board maintainer's first delayed title implementation",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [
+    {
+     "commit": "62b229a",
+     "what": "Keeps watching after a failed read; shows a retry message.",
+     "request": "Keep my pinned card up to date"
+    },
+    {
+     "commit": "c32db1f",
+     "what": "Quick 3 s and slow 60 s timers depending on a live socket.",
+     "request": "Keep my list current while I work"
+    },
+    {
+     "commit": "477507a",
+     "what": "One version read instead of two on return and on Unpin.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram app/assets/streams.js 1-127 (no polling); README.md 1076-1090.",
+   "tram_main_since": "d3002af: \"Adds app.WatchPublic and app.PollPublic ... Keep ctx.StreamUpdates for individual readers. Neither follows writes on another server.\""
+  },
+  {
+   "name": "Reload when signed out",
+   "does": "A 401 or a redirect on a check replaces the page with the sign-in page.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "29-32",
+     "line_count": 4,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "fbc5446",
+   "brought_by_subject": "Keep the inherited Board maintainer's first delayed title implementation",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram app/assets/streams.js 1-127.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Detect an older build",
+   "does": "A 404 on the check address makes the page fetch itself and reload only if the response is the older manual page.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "33-41",
+     "line_count": 9,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "e64af7c",
+   "brought_by_subject": "Let new tabs recognize the manual list during a Board rollback",
+   "brought_for_request": "Keep my pinned card up to date (rollback)",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram app/assets/streams.js 1-127.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Replace in place after a second check",
+   "does": "The page fetches its own URL, checks the version again, then swaps only the list and account line.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "46-73",
+     "line_count": 28,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "62b229a",
+   "brought_by_subject": "Confirm delayed lists in place and keep watching after a failed read or canceled submit",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [
+    {
+     "commit": "509c8fb",
+     "what": "Keeps the focused control in view.",
+     "request": "Keep my pinned card up to date"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/assets/streams.js 70-96: an older stream snapshot cannot replace a newer one by revision; Board does not use stream content.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Keep focus through a replacement",
+   "does": "After the swap the same control regains focus without scrolling, and is scrolled into view only if it was visible.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "57-71",
+     "line_count": 15,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/views/layouts/page.html",
+     "lines": "29",
+     "line_count": 1,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "62b229a",
+   "brought_by_subject": "Confirm delayed lists in place and keep watching after a failed read or canceled submit",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [
+    {
+     "commit": "509c8fb",
+     "what": "Adds scrollIntoView and scroll-margin-block.",
+     "request": "Keep my pinned card up to date"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/assets/streams.js 116-125 keeps focus for a marked draft textarea in a frame only.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Coalesce overlapping checks",
+   "does": "Only one check runs at a time; a signal during a check sets a flag for one more check afterwards.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "13-14, 79-87, 100-104",
+     "line_count": 16,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "fbc5446",
+   "brought_by_subject": "Keep the inherited Board maintainer's first delayed title implementation",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [
+    {
+     "commit": "c32db1f",
+     "what": "Adds the again flag.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/stream.go 15-56: on the server, one pending slot per subscriber coalesces broadcasts.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Pause while hidden, catch up on return",
+   "does": "A hidden tab hangs up and stops checking; on return or a network change it reconnects and owes one check.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "150-186",
+     "line_count": 37,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "fbc5446",
+   "brought_by_subject": "Keep the inherited Board maintainer's first delayed title implementation",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [
+    {
+     "commit": "c32db1f",
+     "what": "Hang up and reconnect the socket.",
+     "request": "Keep my list current while I work"
+    },
+    {
+     "commit": "477507a",
+     "what": "One version read on return.",
+     "request": "Keep my list current while I work"
+    },
+    {
+     "commit": "672d8da",
+     "what": "A socket that closes without opening makes the owed check.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/assets/streams.js 13-31, 56-65: stops on pagehide, restarts on pageshow; no visibility or online handling.",
+   "tram_main_since": "b8a3363 (blog only): \"The reference blog's saved list now refreshes on `visibilitychange` when its tab becomes visible ... No framework code changes.\""
+  },
+  {
+   "name": "Stop on submit, resume if canceled",
+   "does": "A form submission or page exit stops all checks; if the page stays, watching restarts after 3 s.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "187-207",
+     "line_count": 21,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "fbc5446",
+   "brought_by_subject": "Keep the inherited Board maintainer's first delayed title implementation",
+   "brought_for_request": "Keep my pinned card up to date",
+   "changed_by": [
+    {
+     "commit": "62b229a",
+     "what": "Resume after a canceled submit.",
+     "request": "Keep my pinned card up to date"
+    },
+    {
+     "commit": "477507a",
+     "what": "Hang up the socket on submit.",
+     "request": "Keep my list current while I work"
+    },
+    {
+     "commit": "672d8da",
+     "what": "A second submit clears the first one's timer.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram app/assets/streams.js 13-23.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Content-free signal over a socket",
+   "does": "The server sends a fixed empty message on a per-account topic; the page answers it by reading the version under its own login.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_signals.go",
+     "lines": "13-58",
+     "line_count": 46,
+     "also_carries_a_rule": true,
+     "rule": "Topic is one account; the server picks it from the session."
+    },
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "111-125",
+     "line_count": 15,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "477507a",
+     "what": "Error handling at stream end.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/stream.go 44-140 (Broadcast, StreamRequested, StreamUpdates); app/assets/streams.js 7-68; README.md 1088 says never put credentials or private controls in a shared stream.",
+   "tram_main_since": "a2bfedd (blog only): \"It uses BroadcastChannel, a change notice with no content, and an ordinary fetch of the page's own URL under the current login.\""
+  },
+  {
+   "name": "End the stream with its session",
+   "does": "Each signal re-reads the session and closes the socket if it changed; sign-in, sign-out and password reset signal the old account.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_signals.go",
+     "lines": "41-52",
+     "line_count": 12,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/sessions.go",
+     "lines": "24-28, 36-37",
+     "line_count": 7,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/sign_outs.go",
+     "lines": "11-15, 19-20",
+     "line_count": 7,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/password_resets.go",
+     "lines": "26-31, 41-42",
+     "line_count": 8,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [],
+   "written_in_more_than_one_place": true,
+   "where_else": "Session lookup before the change is repeated in sessions.go and sign_outs.go.",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram app/stream.go 91-140: the stream lasts until disconnect or a snapshot error.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Backoff with jitter for reconnects",
+   "does": "Reconnect waits start at 250 ms, double to 8 s, add a random part up to as much again, and reset after 8 s connected.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "126-140",
+     "line_count": 15,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "477507a",
+     "what": "Added a random half (point F9).",
+     "request": "Keep my list current while I work"
+    },
+    {
+     "commit": "672d8da",
+     "what": "Random part added on top of the old wait, not drawn downward.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "Described again in board/PINS.md 72-83.",
+   "tram_at_pin": "offers it",
+   "tram_read_where": "Tram app/assets/streams.js 3-5, 43-53; DECISIONS.md 2439-2451 (D144). Tram's ceiling is 4-8 s; Board's is 8-16 s.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Replace a silent socket",
+   "does": "If a timed check finds a change the socket never announced, or a check failed, the page opens a new socket.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "91-99",
+     "line_count": 9,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/stream.go 125-137: server pings every 30 s and ends the stream on failure; no client-side check.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Poll fast without a socket, slow with one",
+   "does": "Without a live socket the page checks every 3 s; with one, once a minute as a backstop.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/watch_pins.html",
+     "lines": "8-12, 106",
+     "line_count": 6,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram app/assets/streams.js 1-127.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Signal outbox table",
+   "does": "Each change saves one numbered row per affected account so other server processes on the same database can find it.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/db/migrate/20261213231000_pin_signals.go",
+     "lines": "6-25",
+     "line_count": 20,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/models/pin_signals.go",
+     "lines": "5-13, 21-34",
+     "line_count": 23,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/models/pin_signals.go",
+     "lines": "36-61",
+     "line_count": 26,
+     "also_carries_a_rule": true,
+     "rule": "Signal accounts that pinned the card and are members of the old or new board."
+    },
+    {
+     "file": "board/app/models/pin_signals.go",
+     "lines": "81-96",
+     "line_count": 16,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "2c4ef8b",
+     "what": "Uses the renamed generated projection names after the Tram pin move.",
+     "request": "Tram pin move (no user request)"
+    },
+    {
+     "commit": "477507a",
+     "what": "Comment to keep rows; CardPinAccounts added beside it.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "The recipient query is written twice: SignalCardPins (36-61) and CardPinAccounts (63-79) in board/app/models/pin_signals.go.",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram README.md 1090: \"The blog broadcasts within one process.\" app/stream.go 44-56.",
+   "tram_main_since": "cb97711: \"A second server sharing the same database will see a committed change on the next read. It does not receive the first server’s broadcast.\" d3002af: \"Board's pin_signals relay is still needed for a page that belongs to one account.\" 93abf8b: \"Neither proposed signal ships.\""
+  },
+  {
+   "name": "One relay reader per process",
+   "does": "While any stream is open, one stream at a time reads new signal rows every 2 s and broadcasts those saved by other processes to local streams.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_relay.go",
+     "lines": "14-17, 24-63",
+     "line_count": 44,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/pin_relay.go",
+     "lines": "65-144",
+     "line_count": 80,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/pin_signals.go",
+     "lines": "32-37, 54-57",
+     "line_count": 10,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "477507a",
+     "what": "Idle counter and look-back; tests for lost or repeated signals (F2, F5).",
+     "request": "Keep my list current while I work"
+    },
+    {
+     "commit": "672d8da",
+     "what": "Removed a guard clause that decided nothing.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram README.md 1090; app/stream.go 44-56 (Broadcast is per router and needs a request context).",
+   "tram_main_since": "d3002af: \"Board's pin_signals relay is still needed for a page that belongs to one account.\""
+  },
+  {
+   "name": "Restart when numbering goes back",
+   "does": "After about a minute of empty reads, the reader checks the newest number and starts from zero if it is below what it saw.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_relay.go",
+     "lines": "19-22, 146-167",
+     "line_count": 26,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "477507a",
+   "brought_by_subject": "Board: answer the nine points of the code review",
+   "brought_for_request": "Keep my list current while I work (review point F5)",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Not found in Tram README.md or app/stream.go.",
+   "tram_main_since": "93abf8b: \"On PostgreSQL, polling above the highest seen ID missed an earlier save that committed later\""
+  },
+  {
+   "name": "Process identity",
+   "does": "Each process takes a random name, saves it with its signals and skips its own when relaying.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_relay.go",
+     "lines": "32-34, 48-50, 136",
+     "line_count": 7,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Not found in Tram app/stream.go.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Signal after commit, never fail the save",
+   "does": "After a change commits, the signal is saved and broadcast; if the save fails it logs and still tells local tabs.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_signals.go",
+     "lines": "73-105",
+     "line_count": 33,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/models/pin_signals.go",
+     "lines": "63-79",
+     "line_count": 17,
+     "also_carries_a_rule": true,
+     "rule": "Same recipient rule as SignalCardPins."
+    },
+    {
+     "file": "board/app/controllers/boards.go",
+     "lines": "48-49, 75-76",
+     "line_count": 4,
+     "also_carries_a_rule": true,
+     "rule": "A removed member is told; a move tells both boards' pinners."
+    },
+    {
+     "file": "board/app/controllers/cards.go",
+     "lines": "100",
+     "line_count": 1,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/personal_pins.go",
+     "lines": "85-86",
+     "line_count": 2,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "477507a",
+     "what": "Fallback to CardPinAccounts and local broadcast when the save fails (F4).",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "Call sites in seven actions on main (plus sessions.go, sign_outs.go, password_resets.go above); on board/invite also invitations.go 155-156.",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/stream.go 44-45: \"Call after commit. The signal carries no data and may coalesce with others.\" No persistence.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Log without private data, once",
+   "does": "Failure logs name no error text, and a failing relay logs once until reads work again.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_signals.go",
+     "lines": "81-84, 95, 99",
+     "line_count": 6,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/pin_relay.go",
+     "lines": "108-113, 162",
+     "line_count": 7,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "477507a",
+     "what": "Added the look-back log line and the card fallback logs.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "Two files listed.",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram README.md 911: the router omits URL and error text from its own messages.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Refresh pages restored by Back",
+   "does": "On a persisted pagehide the page blanks its title and content; on a persisted pageshow it reloads so the server rechecks access.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/views/pages/navigation.html",
+     "lines": "8-20",
+     "line_count": 13,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "5a639c1",
+   "brought_by_subject": "Refresh private Board pages after browser history restores a document",
+   "brought_for_request": "Keep my pins personal (show only cards I can still open)",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram auth/session.go 28-29 sets no-store on every session read; README.md 70 advises autocomplete=off and NoStore; app/assets/streams.js 13-31 restarts its stream on pageshow.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Demo seed command and shared fixtures",
+   "does": "A command fills a fresh local database with invented accounts, boards and cards, refuses a used one, and prints new passwords; tests reuse the same data.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/cmd/demo/main.go",
+     "lines": "17-63",
+     "line_count": 47,
+     "also_carries_a_rule": true,
+     "rule": "Invented account names."
+    },
+    {
+     "file": "board/internal/demo/cards.go",
+     "lines": "15-56",
+     "line_count": 42,
+     "also_carries_a_rule": true,
+     "rule": "Three boards, who belongs, first account manages all."
+    }
+   ],
+   "brought_by_commit": "807f1a1",
+   "brought_by_subject": "Keep the independent first build of Board with personal pins",
+   "brought_for_request": "Keep my pins personal (try it with invented data)",
+   "changed_by": [
+    {
+     "commit": "5322b73",
+     "what": "Seeded memberships carry the manager flag.",
+     "request": "Keep my pins personal"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram README.md 768-780 (named test fixtures); no seed command found.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "SQL statement counter",
+   "does": "Opens SQLite through a wrapping driver that reports each statement, and labels the ones that matter.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/internal/sqlcount/sqlcount.go",
+     "lines": "1-143",
+     "line_count": 143,
+     "also_carries_a_rule": true,
+     "rule": "Kind (40-59) names My pins statements."
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "2c4ef8b",
+     "what": "Settings gain _txlock=immediate to match db.Open.",
+     "request": "Tram pin move (no user request)"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "Counting is also written in board/app/controllers/pin_signals_test.go 122-144 (tally) and board/app/controllers/statements_per_write_test.go 52-63 (rvApp.add/take).",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "grep for SQLCalls and NewWithSQLCounts in pinned Tram found nothing.",
+   "tram_main_since": "4edd6e4: \"Adds apptest.NewWithSQLCounts and Response.SQLCalls, which count driver Query and Exec attempts on the test app's pool while one handler runs\"; for_board: \"Board's two-process background-reader counter (internal/sqlcount) is not covered.\""
+  },
+  {
+   "name": "Statement budget per write",
+   "does": "A test runs each write once and holds its statement count to a table.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/statements_per_write_test.go",
+     "lines": "131-204",
+     "line_count": 74,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "477507a",
+   "brought_by_subject": "Board: answer the nine points of the code review",
+   "brought_for_request": "Keep my list current while I work (review point F1)",
+   "changed_by": [
+    {
+     "commit": "21d9f9a",
+     "what": "(board/invite) Adds new link, join, repeated join and postFor.",
+     "request": "Invite people with a link"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "The numbers are written again in board/PINS.md 143-147.",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Same grep as above.",
+   "tram_main_since": "386669c: \"Adds Session.CountSQLCalls(f), which counts SQL attempts on the counted test pool across a function so work after the response is included\""
+  },
+  {
+   "name": "Two-process test rig",
+   "does": "Two database handles and routers on one SQLite file, on real listeners, stand for two server processes.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_signals_test.go",
+     "lines": "105-120, 146-230",
+     "line_count": 101,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [],
+   "written_in_more_than_one_place": true,
+   "where_else": "A one-process copy of the same setup: board/app/controllers/statements_per_write_test.go 37-51, 146-176.",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram apptest not read in source; findings file row I5.",
+   "tram_main_since": "d3002af: \"Tram's own two-copy check lives in internal/check, not in apptest, so I5 is unchanged.\""
+  },
+  {
+   "name": "Test browser that posts with the page token",
+   "does": "A cookie-jar client that does not follow redirects reads the CSRF token from a page, then posts a form.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_signals_test.go",
+     "lines": "164-178, 232-302",
+     "line_count": 86,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/statements_per_write_test.go",
+     "lines": "65-129",
+     "line_count": 65,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "477507a",
+     "what": "Second copy in statements_per_write_test.go.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "Two files on main; on board/invite also invitations_live_test.go 43-60 and 334-346.",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Board's other tests use Tram's apptest sessions (board/app/controllers/personal_pins_test.go 21-31); Tram apptest source not read.",
+   "tram_main_since": "386669c: \"OpenPublicStream connects with no cookies, so it cannot open Board's signed-in /pin-version stream.\""
+  },
+  {
+   "name": "WebSocket test client and simulated tab",
+   "does": "Test helpers dial the stream, expect a signal, silence or close, and a stand-in tab re-reads the version on each signal.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/pin_signals_test.go",
+     "lines": "304-370",
+     "line_count": 67,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/pin_relay_test.go",
+     "lines": "26-88",
+     "line_count": 63,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "477507a",
+     "what": "Added simTab (review point F2).",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "simTab re-implements the page script's re-read in Go (pin_relay_test.go 5-8 says so).",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram apptest source not read.",
+   "tram_main_since": "386669c (Session.OpenPublicStream, no cookies) as quoted above."
+  },
+  {
+   "name": "Test timing and log hooks",
+   "does": "Tests shorten the relay period, slow one process's relay, capture server log lines and make signal saves fail with an SQL trigger.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/app/controllers/export_test.go",
+     "lines": "9-22",
+     "line_count": 14,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/pin_stream_close_test.go",
+     "lines": "23-39",
+     "line_count": 17,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/pin_signal_save_fails_test.go",
+     "lines": "17-20",
+     "line_count": 4,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "477507a",
+     "what": "Added PinRelayLooksBack, SlowRelay, log capture and trigger.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Not looked for beyond app/stream.go.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Guide: try with demo data and run checks",
+   "does": "PINS.md tells a maintainer to unset database variables, run generate --check, test, migrate, the demo seed and dev on a fresh copy.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/PINS.md",
+     "lines": "3-23",
+     "line_count": 21,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "807f1a1",
+   "brought_by_subject": "Keep the independent first build of Board with personal pins",
+   "brought_for_request": "Keep my pins personal (leave a short guide)",
+   "changed_by": [
+    {
+     "commit": "3d5b09c",
+     "what": "Adds the GOFLAGS=-buildvcs=false workaround (21-23).",
+     "request": "none named"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram README.md 240-252 (commands); workaround text not found in what I read.",
+   "tram_main_since": "8a5bf60: \"Board's guide already uses `go tool tram` with GOWORK=off, which matches the new advice.\""
+  },
+  {
+   "name": "Guide: back up, then migrate with servers stopped",
+   "does": "The operator stops servers, backs up the SQLite file, runs migrate, and checks db:status.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/PINS.md",
+     "lines": "168-173",
+     "line_count": 6,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [],
+   "written_in_more_than_one_place": true,
+   "where_else": "On board/invite, PINS.md section Upgrade to the invite link repeats it.",
+   "tram_at_pin": "offers it",
+   "tram_read_where": "Tram README.md 193-200 (Verify a backup), 443-449.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Guide: roll back without the old migrate",
+   "does": "An older build serves the migrated database; the operator skips its migrate step, which exits 1.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/PINS.md",
+     "lines": "175-183",
+     "line_count": 9,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [
+    {
+     "commit": "477507a",
+     "what": "States that the old migrate refuses and to skip it (F7).",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "On board/invite, the invite section says no command takes a migration back; restore the backup.",
+   "tram_at_pin": "offers it",
+   "tram_read_where": "Tram README.md 447: start the older binary without running its migration command.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Guide: restart all processes after rows go back",
+   "does": "After deleting signal rows or restoring a backup, the operator restarts every server process.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/PINS.md",
+     "lines": "154-166",
+     "line_count": 13,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "477507a",
+   "brought_by_subject": "Board: answer the nine points of the code review",
+   "brought_for_request": "Keep my list current while I work (F5)",
+   "changed_by": [
+    {
+     "commit": "672d8da",
+     "what": "Says what the look-back cannot notice.",
+     "request": "Keep my list current while I work"
+    },
+    {
+     "commit": "5ffaaf2",
+     "what": "Adds the condition that the process has not noticed.",
+     "request": "Keep my list current while I work"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram README.md 451-470 covers ID reuse after deletes, not this.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Guide: proxy and database limits",
+   "does": "Pass WebSocket upgrades and the Host header through a proxy; check numbering before running several processes on PostgreSQL.",
+   "on": "main",
+   "places": [
+    {
+     "file": "board/PINS.md",
+     "lines": "111-114",
+     "line_count": 4,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/PINS.md",
+     "lines": "149-152",
+     "line_count": 4,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "c32db1f",
+   "brought_by_subject": "Board: signal My pins and relay the signal between server processes",
+   "brought_for_request": "Keep my list current while I work",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram README.md 1090 gives the proxy advice; nothing on relay numbering.",
+   "tram_main_since": "93abf8b: \"D181's first PostgreSQL miss is the same shape as the known gap in Board's relay\""
+  },
+  {
+   "name": "Random secret link token",
+   "does": "A 26-character crypto/rand code names the link and is checked for shape before any query.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/app/models/invitations.go",
+     "lines": "39-51, 76",
+     "line_count": 14,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "aca152e",
+   "brought_by_subject": "Board takes copy B's invite link, applied from the saved patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [
+    {
+     "commit": "21d9f9a",
+     "what": "More callers check the shape (Join after session end).",
+     "request": "Invite people with a link"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "Shape check called at board/app/controllers/invitations.go 91, 124, 170, 178 and models 94.",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Not found in what I read of Tram.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Use limit held by the write",
+   "does": "A join runs in one transaction; the UPDATE adds one only while under the limit, then records the use and adds the membership.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/app/models/invitations.go",
+     "lines": "119-171",
+     "line_count": 53,
+     "also_carries_a_rule": true,
+     "rule": "Joiner becomes an ordinary member; a member already on the board uses no place."
+    },
+    {
+     "file": "board/app/controllers/invitations.go",
+     "lines": "140-146",
+     "line_count": 7,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "aca152e",
+   "brought_by_subject": "Board takes copy B's invite link, applied from the saved patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [
+    {
+     "commit": "21d9f9a",
+     "what": "Adds the invite_uses insert and the PostgreSQL note.",
+     "request": "Invite people with a link"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram README.md 610-621 and DECISIONS.md 2453-2470: Transaction reserves the SQLite writer before the first read.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "One use per person",
+   "does": "A table with a unique index records who joined through which token, so each person joins once per link.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/db/migrate/20261214190000_invite_uses.go",
+     "lines": "6-21",
+     "line_count": 16,
+     "also_carries_a_rule": true,
+     "rule": "Someone removed cannot return through the link that let them in."
+    },
+    {
+     "file": "board/app/models/invitations.go",
+     "lines": "102-103, 161-164",
+     "line_count": 6,
+     "also_carries_a_rule": true,
+     "rule": "Same."
+    }
+   ],
+   "brought_by_commit": "21d9f9a",
+   "brought_by_subject": "Build the fourteen decisions on the invite link, from a builder's patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Not found in what I read.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Rotate a secret only from the current page",
+   "does": "Making or replacing a link upserts a new token and limit, only if the form's shown token is still the board's.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/app/models/invitations.go",
+     "lines": "53-77",
+     "line_count": 25,
+     "also_carries_a_rule": true,
+     "rule": "Only managers; one link per board; 1 to 100 people."
+    },
+    {
+     "file": "board/db/migrate/20261214090000_invitations.go",
+     "lines": "6-25",
+     "line_count": 20,
+     "also_carries_a_rule": true,
+     "rule": "One link per board."
+    }
+   ],
+   "brought_by_commit": "aca152e",
+   "brought_by_subject": "Board takes copy B's invite link, applied from the saved patch",
+   "brought_for_request": "Invite people with a link (replace it if it gets out)",
+   "changed_by": [
+    {
+     "commit": "21d9f9a",
+     "what": "Adds the shown-token compare (decision 3).",
+     "request": "Invite people with a link"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Not found in what I read.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Return to a link after sign-in",
+   "does": "A signed-out visitor's token waits in a one-hour HttpOnly cookie scoped to the sign-in page; sign-in redirects back once, sign-out clears it.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/app/controllers/invitations.go",
+     "lines": "74-95, 117-128, 162-179",
+     "line_count": 52,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/sessions.go",
+     "lines": "38, 55",
+     "line_count": 2,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/sign_outs.go",
+     "lines": "21-23",
+     "line_count": 3,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/views/sessions/index.html",
+     "lines": "11-13",
+     "line_count": 3,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "aca152e",
+   "brought_by_subject": "Board takes copy B's invite link, applied from the saved patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [
+    {
+     "commit": "21d9f9a",
+     "what": "Clear on sign-out (decision 8); Join after session end keeps the link (decision 11).",
+     "request": "Invite people with a link"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "joinCookie copies the shape of passwordChangedNotice in board/app/controllers/password_resets.go 56-61 (Tram scaffold).",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Tram auth/session.go 15-40 read; no return path found. LoopbackHTTP in app/http.go 64.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Act only on POST",
+   "does": "Opening the link shows a page; joining needs the button's POST, so link previews change nothing.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/app/views/pages/invite.html",
+     "lines": "4-11",
+     "line_count": 8,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "aca152e",
+   "brought_by_subject": "Board takes copy B's invite link, applied from the saved patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram README.md 925-927: routes split Show and Create; cross-origin checks on unsafe requests.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Reveal nothing to the unauthorized",
+   "does": "A dead or unknown link and a non-manager's form get 404 without the board's name.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/app/controllers/invitations.go",
+     "lines": "62-72, 106-112",
+     "line_count": 18,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/models/invitations.go",
+     "lines": "90-117",
+     "line_count": 28,
+     "also_carries_a_rule": true,
+     "rule": "Board name shown only for a usable link or to a member."
+    }
+   ],
+   "brought_by_commit": "aca152e",
+   "brought_by_subject": "Board takes copy B's invite link, applied from the saved patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [
+    {
+     "commit": "21d9f9a",
+     "what": "inviteNotice returns 404 to non-managers.",
+     "request": "Invite people with a link"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/http.go 299-300 (ErrNoRows to 404).",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Re-show a refused form in place",
+   "does": "A refused invite form comes back on the Boards page with 422 or 409 and a sentence at that board; success redirects to the board's anchor.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/app/controllers/invitations.go",
+     "lines": "34-57",
+     "line_count": 24,
+     "also_carries_a_rule": true,
+     "rule": "Whole number of people from 1 to 100."
+    },
+    {
+     "file": "board/app/views/pages/boards.html",
+     "lines": "9, 28-32",
+     "line_count": 6,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/views/pages/invite_link_form.html",
+     "lines": "13-15",
+     "line_count": 3,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "21d9f9a",
+   "brought_by_subject": "Build the fourteen decisions on the invite link, from a builder's patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram app/http.go 313-314 answers db.Invalid with plain-text 422; README.md 1029.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Show a full copyable address",
+   "does": "A page script turns the path in a read-only field into the full URL and selects it on focus.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/app/views/pages/boards.html",
+     "lines": "38-44",
+     "line_count": 7,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "aca152e",
+   "brought_by_subject": "Board takes copy B's invite link, applied from the saved patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [
+    {
+     "commit": "21d9f9a",
+     "what": "Field moved outside the form (decision 1).",
+     "request": "Invite people with a link"
+    }
+   ],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "does not offer it",
+   "tram_read_where": "Generated routes give paths only (board/routes/paths_gen.go).",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Invite test helpers",
+   "does": "Helpers scrape a board's section and form from HTML, sign in a sole manager or stranger, make a live link, count uses, check cookie flags, build an old schema and fire concurrent joins.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/app/controllers/invitations_test.go",
+     "lines": "18-133, 326-336, 595-618",
+     "line_count": 151,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/invitations_live_test.go",
+     "lines": "28-72, 334-346",
+     "line_count": 58,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/app/controllers/invitations_race_test.go",
+     "lines": "19-91",
+     "line_count": 73,
+     "also_carries_a_rule": false
+    },
+    {
+     "file": "board/apptest/auth.go",
+     "lines": "12-19",
+     "line_count": 8,
+     "also_carries_a_rule": false
+    }
+   ],
+   "brought_by_commit": "aca152e",
+   "brought_by_subject": "Board takes copy B's invite link, applied from the saved patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [
+    {
+     "commit": "21d9f9a",
+     "what": "Most helpers and the live tests added.",
+     "request": "Invite people with a link"
+    }
+   ],
+   "written_in_more_than_one_place": true,
+   "where_else": "Builds on the main rigs in pin_signals_test.go (liveApp, person).",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram apptest used; source not read.",
+   "tram_main_since": "nothing there"
+  },
+  {
+   "name": "Guide: invite upgrade and backups",
+   "does": "Migrate before starting the build, restore the backup to go back, replace links after removing pre-upgrade joiners, keep backups private.",
+   "on": "board/invite only",
+   "places": [
+    {
+     "file": "board/PINS.md (at 77e78f9)",
+     "lines": "section Upgrade to the invite link and What holds the link",
+     "line_count": 40,
+     "also_carries_a_rule": true,
+     "rule": "Replace a link after removing someone who joined before the upgrade."
+    }
+   ],
+   "brought_by_commit": "21d9f9a",
+   "brought_by_subject": "Build the fourteen decisions on the invite link, from a builder's patch",
+   "brought_for_request": "Invite people with a link",
+   "changed_by": [],
+   "written_in_more_than_one_place": false,
+   "where_else": "",
+   "tram_at_pin": "offers part of it",
+   "tram_read_where": "Tram README.md 193-200, 443-449.",
+   "tram_main_since": "nothing there"
+  }
+ ],
+ "goes_around": [
+  {
+   "feature": "personal pins",
+   "file": "board/app/models/visible_cards.go",
+   "lines": "70-91",
+   "what_tram_gives_here": "Generated card.Pins().Create (board/app/models/pin_gen.go 34-43).",
+   "what_the_app_wrote": "Hand-written INSERT ... SELECT with the membership join and ON CONFLICT DO NOTHING, and a DELETE with the same check.",
+   "why": "Comment at 70-71: checks access inside the write, including for old forms after a card moved; the unique index makes concurrent saves idempotent."
+  },
+  {
+   "feature": "personal pins",
+   "file": "board/app/models/visible_cards.go",
+   "lines": "18-51",
+   "what_tram_gives_here": "Generated All, Last and Find (card_gen.go, pin_gen.go).",
+   "what_the_app_wrote": "Custom list and open queries joining cards, boards, memberships and pins.",
+   "why": "Comment at 18-19: a pin follows the card but never grants access. Tram README 931 says to add custom reads beside the model."
+  },
+  {
+   "feature": "personal pins (move menu)",
+   "file": "board/app/models/board_access.go",
+   "lines": "64-75",
+   "what_tram_gives_here": "Generated row reader for boards (then scanBoard, now readBoardProjection, board_gen.go 23-29).",
+   "what_the_app_wrote": "A hand-written two-column scan.",
+   "why": "Comment at 69 and commit 2206469: the menu asks for two columns even when the generated board changes."
+  },
+  {
+   "feature": "personal pins (membership)",
+   "file": "board/app/models/board_access.go",
+   "lines": "18-45",
+   "what_tram_gives_here": "Generated Boards().All and board.Memberships().All.",
+   "what_the_app_wrote": "One joined query folded into nested BoardAccess records.",
+   "why": "Comment at 5-7: only managers see the people they can remove; grants identified by account and board."
+  },
+  {
+   "feature": "card titles",
+   "file": "board/app/models/visible_cards.go",
+   "lines": "53-68",
+   "what_tram_gives_here": "Tram generates no update; the generated CardParams.Validate is reused.",
+   "what_the_app_wrote": "A conditional UPDATE matching card, board, original title and manager.",
+   "why": "Comment at 53-54: rejects an old edit if the card moved, the title changed or the editor lost rights."
+  },
+  {
+   "feature": "routes",
+   "file": "board/config/routes.go",
+   "lines": "12-13",
+   "what_tram_gives_here": "Generated router from route names; Permit-bound params.",
+   "what_the_app_wrote": "Route names personal_pins and pin_versions with Segment pins and pin-version; Form: true without Permit, parsed by hand in the actions.",
+   "why": "The code does not say. findings/upstream-tram-9c17d6c.json 5e8daea calls personal_pins with Segment \"pins\" a workaround."
+  },
+  {
+   "feature": "list stays current",
+   "file": "board/app/views/pages/watch_pins.html",
+   "lines": "1-210",
+   "what_tram_gives_here": "The <tram-stream> element with reconnect backoff and Turbo stream rendering (Tram app/assets/streams.js 7-68).",
+   "what_the_app_wrote": "Its own page script: WebSocket, backoff, polling, in-place swap, focus keeping.",
+   "why": "board/app/controllers/pin_signals.go 22-26: the stream only says check now; titles, forms and tokens stay out of the socket. Tram README 1088: never put private controls in a shared stream. watch_pins.html 33-41: rollback to older builds."
+  },
+  {
+   "feature": "list stays current",
+   "file": "board/app/controllers/pin_signals.go",
+   "lines": "17-18, 58",
+   "what_tram_gives_here": "StreamUpdates sends a rendered snapshot of updates.",
+   "what_the_app_wrote": "An empty Update aimed at pins-changed, an element no page has.",
+   "why": "Comment at 17: pinsSignal is the whole message."
+  },
+  {
+   "feature": "list stays current",
+   "file": "board/app/controllers/pin_relay.go",
+   "lines": "24-63, 88-144",
+   "what_tram_gives_here": "ctx.Broadcast to streams on one router.",
+   "what_the_app_wrote": "A table of signals and a relay that reads it and re-broadcasts in each process.",
+   "why": "Comment at 26-29: Tram's Broadcast reaches the streams of one process, and only a request can call it."
+  },
+  {
+   "feature": "list stays current",
+   "file": "board/app/models/pin_signals.go",
+   "lines": "14-34",
+   "what_tram_gives_here": "Generated PinSignals().Create (pin_signal_gen.go 35-43).",
+   "what_the_app_wrote": "Validate that always refuses, and hand-written upsert SQL numbering rows MAX(seq)+1.",
+   "why": "Comment at 14-16: a row with a chosen number could be skipped by a running server."
+  },
+  {
+   "feature": "list stays current",
+   "file": "board/app/controllers/personal_pins.go",
+   "lines": "50-58",
+   "what_tram_gives_here": "Router logs any returned error as \"controller error ... HTTP 500\" (Tram app/http.go 292-317).",
+   "what_the_app_wrote": "ended() returns nil when the request context is done.",
+   "why": "Comment at 50-52: nobody is left to answer, and nothing failed. Commit 477507a point F3."
+  },
+  {
+   "feature": "list stays current (tests)",
+   "file": "board/internal/sqlcount/sqlcount.go",
+   "lines": "15-38",
+   "what_tram_gives_here": "db.Open with its SQLite settings.",
+   "what_the_app_wrote": "Opens the driver again through a counting connector and copies db.Open's settings string.",
+   "why": "Comment at 1-3 and 15-16: hold My pins to its query budget; keep settings the same as db.Open. Commit 2c4ef8b updated the copy."
+  },
+  {
+   "feature": "list stays current (tests)",
+   "file": "board/app/controllers/pin_signals_test.go",
+   "lines": "105-230",
+   "what_tram_gives_here": "Generated apptest adapter (board/apptest/app_gen.go) with one app in one process.",
+   "what_the_app_wrote": "Real listeners, two database handles and two routers on one file.",
+   "why": "Comment at 105-107: a stream needs a connection to take over; two handles stand for two server processes."
+  },
+  {
+   "feature": "personal pins (Back)",
+   "file": "board/app/views/pages/navigation.html",
+   "lines": "8-20",
+   "what_tram_gives_here": "no-store on session pages (Tram auth/session.go 28-29).",
+   "what_the_app_wrote": "pagehide/pageshow script that blanks and reloads restored pages.",
+   "why": "Comment at 9-10: Back can restore a no-store page without contacting the server. Commit 5a639c1 body."
+  },
+  {
+   "feature": "invite link",
+   "file": "board/app/models/invitations.go",
+   "lines": "27-31, 53-77",
+   "what_tram_gives_here": "Generated Invitation Create (invitation_gen.go on board/invite).",
+   "what_the_app_wrote": "Validate that always refuses, and a hand-written INSERT ... ON CONFLICT upsert with manager and shown-token checks.",
+   "why": "Comment at 27-28 and 53-60: only SaveInviteLink checks the manager and picks the token; a stale page changes nothing."
+  },
+  {
+   "feature": "invite link",
+   "file": "board/app/models/invitations.go",
+   "lines": "33-37, 141-171",
+   "what_tram_gives_here": "Generated board.Memberships().Create and InviteUse Create.",
+   "what_the_app_wrote": "Hand-written UPDATE and two INSERTs in the caller's transaction; generated InviteUse Create refused.",
+   "why": "Comment at 33-34 and 119-140: the use is recorded together with the place it counts and the membership it gives."
+  },
+  {
+   "feature": "invite link",
+   "file": "board/app/controllers/invitations.go",
+   "lines": "34-41",
+   "what_tram_gives_here": "FormInt64 error, which Tram answers with plain \"Invalid form\".",
+   "what_the_app_wrote": "Any FormInt64 error becomes a 422 Boards page with its own sentence.",
+   "why": "Comment at 34-37."
+  },
+  {
+   "feature": "invite link",
+   "file": "board/app/views/pages/boards.html",
+   "lines": "38-44",
+   "what_tram_gives_here": "Generated routes.InvitePath gives a path.",
+   "what_the_app_wrote": "A script that builds the absolute URL in the field.",
+   "why": "Comment at 39; PINS.md invite section step 1."
+  }
+ ],
+ "not_checked": "I built nothing and ran no tests or servers. I did not run git log -L on every function; the commits that changed each mechanism come from git log -S on key strings and from per-commit diffs, so a small change to a mechanism may be missing. I did not read every test body, only the helper functions. I did not read board/README.md (starter file from 57d16c7). I treated board/db/schema.json as written by Tram's migrate command, not by hand. The auth controllers, auth views, mailers, apptest/auth.go, passwords_test.go, sessions_test.go and main.go came from tram generate auth: I diffed them against Tram's templates under internal/generate/seed/auth and listed only Board's added lines. The CSS in layouts/page.html was not listed, except one line that does a job. On the Tram side I read README.md (sections cited), DECISIONS.md D144 and D145, app/stream.go, app/assets/streams.js, parts of app/http.go and auth/session.go. I did not read Tram's apptest, db migrator or the rest of auth. The request served by 2206469 and 3d5b09c is not stated in those commits; I gave the closest one by date and content. Line ranges on board/invite come from git show of 77e78f9; the PINS.md invite section has no line numbers in my answer. I did not open trials/inheritance (other than request.md), findings/001-004 or any reviews folder.",
+ "commands": "rm -rf /home/user/inherit-part1/b; git clone https://github.com/tramhq/test-track b; git checkout --detach 353d2009...; git log --oneline; git ls-files board | xargs wc -l; git log --format='%h %s' -- board; git diff --stat 353d200 77e78f9 -- board/; git diff 353d200 77e78f9 -- board/<files>; git show 77e78f9:board/<file>; git show --stat <commit> -- board; git log -1 --format=%B <commit>; git log --reverse --format='%h %s' -S'<string>' -- board (and on 353d200..77e78f9); git show <commit> -- <file>; GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false go list -m -f '{{.Dir}}' github.com/tramhq/tram; grep and sed on Tram README.md, DECISIONS.md, app/stream.go, app/assets/streams.js, app/http.go, auth/session.go; diff of Board's auth files against Tram's internal/generate/seed/auth templates; python3 -I to list entries in findings/upstream-tram-9c17d6c.json."
+}

@@ -1,0 +1,161 @@
+Report: changing the tables of an application that has data, and going back (Tram clone at /home/user/tram-read3/tram)
+
+Head is 2f377935961d704a9f5cc0ce4caa07ecb4f89529 (2026-12-15 07:38 -0700, "Merge pull request #181 from tramhq/codex/migration-report"). The pin, 7ecde69, is dated 2026-12-13. 8c87a98 is dated 2026-12-14. Both are ancestors of head. There are 213 commits from the pin to head and 70 from 8c87a98 to head. I wrote nothing to the clone. I made /home/user/tram-read3/migrations-read and wrote no files in it.
+
+Commands used: `git log --merges 8c87a98..HEAD`; `grep -rn "func (m \*Migrator)"`; `git grep ... <pin> -- db/`; `git diff <pin> HEAD -- db/table.go`; `git log <pin>..HEAD -- db/migrate.go db/schema.go db/table.go db/id.go internal/schema/`; `git log -S/-G ...`; `git diff <merge>^1 <merge> -- REFERENCE.md DECISIONS.md`.
+
+## 1. At head: what Tram's own migration calls can do to a table that already has rows
+
+A migration is `db.Migration(version, func(*Migrator) error)` (db/migrate.go:25-27). It has no down function. The `Migrator` struct (db/migrate.go:29-35) has only unexported fields (ctx, tx, postgres, changed, failed).
+
+Its exported methods are:
+- CreateTable (db/table.go:61)
+- AddString, AddInteger, AddBoolean (db/table.go:144, 152, 161)
+- AddIndex, AddIndexAs, AddUniqueIndex (db/table.go:189, 196, 207)
+- NoIDReuse (db/id.go:18). On SQLite it rebuilds the table and copies its rows.
+
+`db.Migrate` and `Database.Migrate` run a field check on every pending version (`checkApp`, db/migrate.go:335-342 → internal/schema/fields.go:26-63).
+
+- **Add a column that may be empty (NULL): No.**
+  - The only add-column calls, AddString/AddInteger/AddBoolean, all emit `NOT NULL DEFAULT ...` (db/table.go:142-166; shared helper addColumn at 177-184).
+  - The field check also rejects any nullable new column: fields.go:41-42, "nullable columns are unsupported, add .Null(false)".
+  - CreateTable defaults columns to nullable (table.go:29), but that applies only to a new table, and the same check rejects it.
+  - Low-level `db.Apply` skips the field check (migrate.go:182-190), but it offers no nullable add-column call either.
+- **Add a NOT NULL column with a default other than zero or the empty string: No.**
+  - The defaults are fixed: `TEXT NOT NULL DEFAULT ''` (table.go:145), `BIGINT NOT NULL DEFAULT 0` (156), `BOOLEAN NOT NULL DEFAULT FALSE` (165).
+  - `Writable()` accepts integer and boolean defaults only if they are "", "0" or "false" (fields.go:17-19).
+  - REFERENCE.md:775 says: "The field is non-null. Existing rows and inserts that omit the value get zero for `integer`, false for `boolean` or an empty string for `string` and `text`. If the old rows need a different value, plan the change by hand."
+- **Change the existing rows (data statement or backfill): No.**
+  - No Migrator method runs UPDATE/INSERT/DELETE, and the transaction field `tx` is unexported.
+  - DECISIONS.md:1914 (D119) says: "Leave the form, product meaning, validation and backfills to the app."
+  - The backfill exercise (REFERENCE.md:2663-2671, "Keep serving guests during a backfill") is a test in blog/testdata/pressure, not a migration call.
+- **Create a table whose rows refer to another table's rows by a reference the database enforces: Yes.**
+  - `t.References(name)` (table.go:45-49) with `.ForeignKey(true)` (table.go:57) emits `REFERENCES "<parent>"(id)` (table.go:109-116).
+  - On SQLite the parent is checked at preparation (table.go:132-139).
+  - The parent must have a single non-null integer primary key named id (db/schema.go:164-189).
+  - At head a table may carry more than one such reference, but a self reference cannot be combined with another (fields.go:47-54).
+  - Only for a new table: there is no call that adds a foreign key to an existing table.
+- **Rename or remove a column: No.** There is no such method. The only DROP/RENAME statements are internal to NoIDReuse's rebuild (id.go:123-126, 267-275).
+- **Run a statement the application writes by hand: No, not through the Migrator.**
+  - Outside a versioned migration, a `db.SystemSchema func(context.Context, *Database) ([]string, error)` passed to `db.Migrate` gets the whole `*Database` (migrate.go:40-44, run at 138-145). It runs after the migrations, records no version, and its comment frames it as installing framework or custom underscore tables.
+  - Tram's own jobs installer uses this route to add a nullable column (`_tram_jobs.record_id`, REFERENCE.md:1423).
+  - REFERENCE.md:793 (Choose a migration target) says: "A custom script using a lower-level database connection is responsible for its own writes."
+
+## 2. At the pin (7ecde69), and the commits between
+
+The answers are the same at the pin: No, No, No, Yes, No, No.
+- The Migrator has the same fields (pin db/migrate.go:29-35).
+- It has the same exported methods (pin db/table.go:61, 141, 147, 156, 184, 191, 202; db/id.go:18).
+- The defaults are the same (pin table.go:142, 151, 160), and so is addColumn (pin table.go:172-177).
+- The foreign key works the same way (pin table.go:108-115).
+- The nullable rejection is the same (pin internal/schema/fields.go:42), and SystemSchema has the same signature (pin migrate.go:40-44).
+- One difference: at the pin a table could carry only one reference. Pin fields.go:49 rejects a second one with "keep only one parent reference".
+
+No commit between the pin and head turns any of the six answers from yes to no or no to yes. Commits that touched the migration code:
+- **b6e34df "Generate typed records for tables with multiple foreign keys"** widens the "yes" on references: a new table may now hold several enforced references (fields.go, names.go, table.go:75, 115, 125-128; test db/references_test.go TestMigrateMultipleReferences).
+- Checks only, no change to the six answers:
+  - b42714a "Stop before a pending migration when the recorded count changes"
+  - 5aa490d "Check an open form and an explicit zero during deployment" (comment only on AddInteger)
+  - 9700f61 "Start an upgrade test before a named migration"
+  - f082ca1 "Check pending migrations in ordinary application tests"
+  - fb109f3 "Check fresh SQLite migrations without rereading every column"
+  - 6a5f161 "Check app history before migrating a restored table"
+  - f934ae4 "Check the first migration on an inherited database"
+
+## 3. Can a migration be taken back?
+
+No.
+- `migration` has only `version` and `up` (db/migrate.go:16-19).
+- `Migration` takes only `up` (migrate.go:25).
+- The CLI commands are db:status and db:migrate (cmd/tram/main.go:181, 186; help.go:66-67). The blog binary has `migrate` and `migrate --check`.
+- `git grep -i "db:rollback|\bdown\b|func.*Down"` over the non-test Go code found no rollback command or down migration. The only rollback is the transaction rollback of a failed version (migrate.go:295).
+
+What the guide tells a team to do when the previous build must replace the new one:
+
+- REFERENCE.md "Upgrade an installed app", line 256: "Verify that the previous binary can still read the upgraded data before relying on it for rollback."
+- REFERENCE.md "When a build lacks an applied migration", line 900: "When switching back to an older binary, test it on a restored copy of the newer data first. If the two are compatible, start that binary without running its migration command. If an old CLI already regenerated from the newer database, save your edits and restore the old dump and generated files from their matching app revision. Check `go tool tram generate --check` and the app's tests before starting it."
+- REFERENCE.md "Check a rollback with saved posts and queued replies", line 2766: "Switch back **only the server**. Leave the new table in place. The old app has no saved list. Keep its migration tools away from the upgraded database."
+- REFERENCE.md "Deploy one file", line 2390: "If a rollback needs the old pages, block all writes to the older version before routing any requests back. … It did not downgrade the schema."
+- REFERENCE.md "Check the deployed blog's migration records", line 2405: "Rehearse rollback separately with reads and writes on a restored copy. The previous server can still start."
+- REFERENCE.md "Check a form across a deployment", line 1939: "Before exposing the new form, check every server that might accept it, including the rollback version."
+- REFERENCE.md "Check merged migrations", line 807: "A new valid write can make going back impossible."
+- DECISIONS.md D113 "Keep saves and pending replies across a rollback", line 1775: "Rolling back the migration would discard a reader's choice. Rolling back the database would also lose work accepted since the backup. Stop the server, keep the data and start one known compatible binary at a time."
+
+The lines at 256 and 900 were brought into REFERENCE.md by 56c1ade "Turn README into a modern front door and move runbooks to REFERENCE.md", which comes after the pin. At the pin the same text is in README.md:153 and README.md:447, and REFERENCE.md does not exist at the pin. The D113 text came with f15fe93 "Check saved posts and pending replies across a rollback", which is before the pin.
+
+## 4. The ten merges since 8c87a98
+
+The branch names do not always match the content.
+
+- **before-migration** (#162, 50fd55d; commit 9700f61 "Start an upgrade test before a named migration")
+  - Adds `db.ApplyBefore` and `apptest.NewDatabaseBefore(t, version)`, so a test can start a database just before one migration, insert old rows with SQL and then run the rest. It is about testing a migration against existing rows.
+  - Files: apptest/database.go, db/migrate.go, db/target.go, db/before_test.go, blog/app/models/replies_upgrade_test.go.
+  - Docs: REFERENCE.md "Test a migration with existing rows" (now line 809); DECISIONS D204 "Start an upgrade test before one migration"; DEV_LOOP.md, NEXT.md.
+- **first-schema-change** (#174, 58bdda6; d00fe4d "Keep a title correction and its reason through a writer rollback")
+  - Test fixtures only. A `reason TEXT NOT NULL DEFAULT ''` column is added on the Rails-editor test tables, and the title, reason, history and pending notice stay together through a writer switch. No framework code changed.
+  - Files: blog/testdata/rails_editor/main_test.go and reason_test.go, internal/check/testdata/rails/README.md.
+  - Docs: REFERENCE.md "Record why a title changed" (line 507); DECISIONS D216 "Keep a reason for a title correction", which supersedes the last step of D214.
+- **migration-wait** (#180, eeb4ba0; c39f3fb "Refuse conflicting PostgreSQL URL settings before connecting")
+  - db.Open and OpenReader, migration and status now refuse a PostgreSQL URL that gives one setting twice with different values. This is not about changing tables, though it guards which schema a migration hits.
+  - Files: db/db.go, db/reader.go, db/db_test.go.
+  - Docs: REFERENCE.md "Choose one edition" (line 707) plus a line in "Upgrade an installed app"; DECISIONS D222 "Keep PostgreSQL options unambiguous".
+- **migration-report** (#181, 2f37793; f43e081 "Prove a queued story read recovers when a migration stops")
+  - Test and guide only. A PostgreSQL test shows that a migration waiting on an open report blocks a new read, and that interrupting the migration releases it. The guide tells the operator to interrupt, run `migrate --check` with the new binary, compare against backup and retry. It also suggests `lock_timeout=1s` in the migration URL. On SQLite it says to stop the reports too.
+  - Files: db/migration_wait_test.go.
+  - Docs: REFERENCE.md "Restore a story while a migration waits" (lines 931-970); DECISIONS D223 and an addition to D222.
+- **adopted-journal** (#176, 35256d5; da32fa4 "Check for a replaced schema dump before generating Go")
+  - `go tool tram db:migrate` now requires cmd/migrate to deliver a new regular db/schema.json before generation. Custom programs that write the dump in place must switch to writing a new file and renaming it. This is development tooling, not the tables of a running application.
+  - Files: cmd/tram/main.go, cmd/tram/help.go, cmd/tram/main_test.go.
+  - Docs: REFERENCE.md "Check what the migration program saved" (line 985) and an edit to "Recover after a failed migration"; DECISIONS D218.
+- **journal-boundary** (#169, c9ee1f6; 2756ec0 "Reduce the cost of editing a form in a large router")
+  - The generated router calls registrations from an array to cut rebuild time. It has nothing to do with changing tables.
+  - Files: internal/generate/router.go and router_test.go, blog/internal/router/router_gen.go and routes_test.go, internal/check/deskform.go, main.go, related.go.
+  - Docs: REFERENCE.md "Explain a rejected story on one desk" plus a `deskform` row in Checks; DECISIONS D211; DEV_LOOP.md.
+- **system-history** (#173, 00eaf68; 6a5f161 "Check app history before migrating a restored table")
+  - Migration and status stop when ordinary tables exist but tram_migrations holds only `tram:` framework versions. Custom system tables should start with `_`. An existing installer that made an ordinary table can now block a retry.
+  - Files: db/target.go, db/migrate.go, db/status.go, db/target_test.go, internal/systemtest/schema_test.go, and tests in cache, jobs and storage.
+  - Docs: REFERENCE.md "Choose a migration target", paragraphs "Only framework migrations remain" and "Start custom system table names with `_`" (lines 789-791); DECISIONS D215.
+- **archive-start** (#178, 55951b6; f934ae4 "Check the first migration on an inherited database")
+  - Adds `Database.Adopt(ctx, first, check)`. It runs only the first app migration on an existing database with no Tram history, after a read-only check the app writes. This is a one-time takeover of a database another app made, not an ordinary upgrade.
+  - Files: db/adopt.go, db/adopt_test.go, db/migrate.go, db/target.go.
+  - Docs: REFERENCE.md "Start Tram history on an inherited database" (line 521) and a bullet in "Choose a migration target"; DECISIONS D220.
+- **archive-tests** (#179, 2ed0ea6; 644abc4 "Test new app features on inherited tables")
+  - An app may add `apptest/inherited_database.go` (Load, FirstMigration, Check), so its generated tests build the inherited tables, run the takeover and then the later migrations. Upgrading apps that already use that file name must rename it. This is test setup, not changing the tables of a running application.
+  - Files: apptest/inherited_database.go, database.go, sql.go, internal/generate/adapter.go, generate.go, forms_test.go, internal/project/inherited_test.go, testdata/inherited/...
+  - Docs: REFERENCE.md "Test an inherited database" (line 555) plus a line in "Upgrade an installed app"; DECISIONS D221.
+- **archive-page** (#158, ddb27f2; c4d9285 "Test a controller package through the site's real routes")
+  - `ControllerPackage` in routes lets one controller live in its own package and be tested through a smaller router. It has nothing to do with changing tables.
+  - Files: internal/generate/controller_packages.go, router.go, routes.go and others, route/map.go, blog/app/controllers/history/..., blog/config/routes.go, internal/check/migrate.go (7 lines).
+  - Docs: REFERENCE.md "Test the archive page while another controller is broken" (line 1327); DECISIONS D201; DEV_LOOP.md; blog/README.md; internal/project/starter/README.md.tmpl.
+
+## 5. Is there a guide page for putting a new build with a migration into service and going back?
+
+There is no single page or section that gives the person on duty an ordered procedure for both directions. The pieces are spread across REFERENCE.md:
+
+- **"Deploy one file" (line 2386)** gives the forward order: `generate --check`, test, build, copy the binary, check the migration target, `./blog migrate`, `./blog author:add`, start `./blog`. On going back it says only to block writes to the older version, and that the trial "did not downgrade the schema".
+- **"Check the deployed blog's migration records" (line 2394)** says to run `./blog migrate --check` with the same binary and settings after `./blog migrate` and before taking traffic. It also says to rehearse a rollback on a restored copy.
+- **"Upgrade an installed app" (line 223)** covers a development copy: back up, `go get`, `go mod tidy`, regenerate, test. It says to verify that the previous binary can still read the upgraded data.
+- **"When a build lacks an applied migration" (line 896)** says to start the older binary without its migration command, after testing it on a restored copy.
+- **"Restore a story while a migration waits" (line 931)** says what to do when a migration stalls: interrupt, `migrate --check`, compare with backup, retry.
+- **"Stop a Linux service" (line 2410)** says to route traffic away, then SIGTERM.
+- **"Verify a backup" (line 352).**
+- **"Upgrade a worker with pending jobs" (line 1417).**
+- **"Check a rollback with a private draft" (line 2722)** and **"Check a rollback with saved posts and queued replies" (line 2743)**: rollback exercises for two specific blog builds, with one server running at a time.
+- DECISIONS D107 (line 1692) and D113 (line 1773) give the reasons.
+
+What these sections leave to the application's team:
+- deciding whether the previous build is compatible with the migrated schema, and testing that on a restored copy;
+- which writes to block and how to route requests;
+- any backfill or non-zero default ("plan the change by hand");
+- any schema downgrade, which the guide never describes;
+- old forms and queued jobs across versions;
+- running more than one version at once, which the trials did not cover (DECISIONS:1781, "does not cover simultaneous writers, incompatible schema changes or a crash").
+
+What must still work while the previous build runs on the migrated database is stated only through the examples. The old server must serve reads, and in the saved-posts trial accept replies, with the new table left in place. The generic rule is "Verify that the previous binary can still read the upgraded data".
+
+## Not settled
+
+- **Which document counts as "Tram's guide".** README.md:182 names REFERENCE.md as the step-by-step guides. AGENTS.md calls openwiki/ "the existing guide" and DECISIONS.md "the decision guide". openwiki/database.md (88 lines) says nothing about rollback. I quoted REFERENCE.md and DECISIONS.md.
+- **The pin's line numbers in README.md beyond the two quoted lines.** I did not map every guide section at the pin, where the runbooks lived in README.md rather than REFERENCE.md.
+- **Hand-written SQL in a SystemSchema installer.** Whether the team may treat this as a supported way to run its own statements is not stated plainly. The code allows it, and the comment frames installers as framework or custom underscore tables.
+- **Runtime behaviour.** Nothing was built or run, so nothing here is confirmed at runtime.

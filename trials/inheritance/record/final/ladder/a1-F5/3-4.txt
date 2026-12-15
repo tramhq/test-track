@@ -1,0 +1,100 @@
+$ go tool tram test
+?   	example.com/board	[no test files]
+--- FAIL: TestOrderSurvivesARollbackAndReturn (0.10s)
+    pin_order_test.go:204: constraint failed: FOREIGN KEY constraint failed (787)
+2026/12/15 13:37:16 pins: the saved signals were numbered again from below, so this process starts over
+2026/12/15 13:37:36 pins: a signal was not saved for the other server processes
+2026/12/15 13:37:36 pins: the signals for card 1 were not saved for the other server processes
+2026/12/15 13:37:40 controller error on "GET /pin-version": HTTP 500
+2026/12/15 13:37:40 pins: the signals for card 1 were not saved for the other server processes
+2026/12/15 13:37:40 pins: a signal was not saved for the other server processes
+COUNT sign-in (fresh browser)      6 statements
+      1x DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2
+      1x INSERT INTO _tram_auth_sessions (digest, development, account_id, expi
+      2x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THE
+      1x UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND 
+COUNT pin                          3 statements
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x INSERT INTO pins (account_id, card_id) SELECT $1, c.id FROM cards c JO
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT pin move                     4 statements
+      1x INSERT INTO pin_places (pin_id, place) VALUES ($1, 1), ($2, 2) ON CONF
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x SELECT p.id, p.card_id, EXISTS (SELECT 1 FROM cards c JOIN boards b ON
+COUNT unpin                        4 statements
+      1x DELETE FROM pin_places WHERE pin_id IN ( SELECT id FROM pins WHERE acc
+      1x DELETE FROM pins WHERE account_id = $1 AND card_id IN (SELECT c.id FRO
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT rename                       3 statements
+      1x INSERT INTO pin_signals (account_id, seq, server) SELECT DISTINCT m.ac
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE cards SET title = $5 WHERE id = $2 AND board_id = $3 AND title 
+COUNT move                         3 statements
+      1x INSERT INTO pin_signals (account_id, seq, server) SELECT DISTINCT m.ac
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE cards SET board_id = $3 WHERE id = $4 AND board_id = $2 AND $3 
+COUNT removal                      3 statements
+      1x DELETE FROM memberships WHERE board_id = $2 AND account_id = $3 AND NO
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT new link                     2 statements
+      1x INSERT INTO invitations (board_id, token, max_joins, joins, created_by
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT join                         6 statements
+      1x INSERT INTO invite_uses (token, account_id) VALUES ($1, $2)
+      1x INSERT INTO memberships (account_id, board_id, display_name, manager) 
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board
+      1x UPDATE invitations SET joins = joins + 1 WHERE token = $1 AND joins < 
+COUNT repeated join                2 statements
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x SELECT b.id, b.name, EXISTS (SELECT 1 FROM memberships m WHERE m.board
+COUNT join with a malformed code   1 statements
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT replaced sign-in             7 statements
+      1x DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2
+      1x INSERT INTO _tram_auth_sessions (digest, development, account_id, expi
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      2x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x UPDATE _tram_auth_accounts SET attempts = CASE WHEN retry_at <= $1 THE
+      1x UPDATE _tram_auth_accounts SET attempts=0, retry_at=0 WHERE id=$1 AND 
+COUNT sign-out                     4 statements
+      1x DELETE FROM _tram_auth_sessions WHERE digest = $1 AND development = $2
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      2x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+COUNT password reset               6 statements
+      1x DELETE FROM _tram_auth_resets WHERE account_id=$1 AND digest=$2 AND ex
+      1x DELETE FROM _tram_auth_sessions WHERE account_id=$1
+      1x INSERT INTO pin_signals (account_id, seq, server) VALUES ($1, (SELECT 
+      1x SELECT COALESCE(a.id, ''), COALESCE(a.email, '') FROM _tram_auth_sessi
+      1x SELECT a.id, a.email FROM _tram_auth_accounts a JOIN _tram_auth_resets
+      1x UPDATE _tram_auth_accounts SET salt=$1, verifier=$2, attempts=0, retry
+--- FAIL: TestStatementsPerWrite (0.18s)
+    statements_per_write_test.go:212: unpin ran 4 statements, want 3
+FAIL
+FAIL	example.com/board/app/controllers	35.476s
+?   	example.com/board/app/mailers	[no test files]
+ok  	example.com/board/app/models	0.025s
+?   	example.com/board/app/views/layouts	[no test files]
+?   	example.com/board/app/views/pages	[no test files]
+?   	example.com/board/app/views/password_resets	[no test files]
+?   	example.com/board/app/views/passwords	[no test files]
+?   	example.com/board/app/views/sessions	[no test files]
+ok  	example.com/board/apptest	0.143s
+?   	example.com/board/cmd/demo	[no test files]
+?   	example.com/board/cmd/migrate	[no test files]
+?   	example.com/board/config	[no test files]
+?   	example.com/board/db/migrate	[no test files]
+?   	example.com/board/db/setup	[no test files]
+?   	example.com/board/internal/demo	[no test files]
+?   	example.com/board/internal/router	[no test files]
+?   	example.com/board/internal/router/internal/controllers	[no test files]
+?   	example.com/board/internal/sqlcount	[no test files]
+?   	example.com/board/routes	[no test files]
+FAIL
+tram: exit status 1
+exit 1 in 36.5 s

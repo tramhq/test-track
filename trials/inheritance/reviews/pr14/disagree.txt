@@ -1,0 +1,122 @@
+Review of findings/005-arranged-pins.md: the Lead's disagreement with its own rule, and the ruling on observation 10 (PR 14, tramhq/test-track at 048b3bdf…)
+
+Work folder: /home/user/inherit-pr14/disagree/test-track. Public Tram was read with git show and git grep in /home/user/tram-read3/tram at 7ecde694adb9 (the pin) and 2f377935961d (main). Nothing was built or run.
+
+## Defects
+
+**1. The Rails fix the comparison rests on is described wrongly. SHOULD BE FIXED.**
+- Where: finding lines 202 and 431-435, the quoted U13 draft, and the ledger's U13 row (findings/upstream.md:29), which says "A Rails copy mended the same with seven lines of `rescue_from`".
+- What c2-final.patch shows: application_controller.rb +7 lines, of which three are comments. They redirect to `cards_path` (the Cards list), not "back".
+- That rescue is not what mends observation 2's refused arranging. The same correction changes cards/pins_controller.rb by +8/−5 lines:
+  - `before_action :set_card, except: :update`
+  - `Current.user.visible_pins.find_by(card_id: params[:card_id])`, so a nil result redirects to My pins with a sentence.
+  - The arranging action therefore no longer raises RecordNotFound, and the `rescue_from` is never reached for it.
+- The correction's second commit (c2-final-commits/0002) adds a further 36-line Stimulus controller (form_problems_controller.js) and a layout change. Together they hide every error answer or missing answer behind an alert on the page. That is a second, app-wide catch-all.
+- What a reader would wrongly believe: that Rails gave c2 a seven-line fix at one documented place, and that c2 used it for this refusal. In fact the arranging fix was in the action, and c2 also built a client-side catch-all.
+
+**2. The titles example is wrong about what Tram would have answered. SHOULD BE FIXED.**
+- Where: finding lines 227-228, "a lost edit got a conflict page of Board's own where Tram would answer 'Conflict'".
+- Tram's "Conflict" row (app/http.go:305-306 at the pin) fires only for `storage.ErrConflict`, which means "this field already has an attachment" (storage/attachment.go:49).
+- Board's lost edit is `sql.ErrNoRows` (board/app/models/visible_cards.go:55-67). Without Board's page, Tram would have answered `404 page not found`.
+- Tram's guide documents exactly this per-action 409 page: openwiki/accounts.md:54 says "Stale revisions return 409", and openwiki/live.md:43 shows another. So this is Board using the documented way, not going around something Tram lacks.
+- machinery.md, which the sentence cites, has no titles row for this page. Its titles rows are the conditional UPDATE and the HMAC revision.
+- The same titles code deliberately returns Tram's bare 404 for an editor who has lost the right to edit (board/app/controllers/cards.go:91-92).
+- What a reader would wrongly believe: that an earlier request had to replace a Tram answer of "Conflict", and that machinery.md shows this.
+
+**3. "Four of the five requests" is counted correctly but carries more weight than it can. SHOULD BE FIXED.**
+- Where: finding lines 224-234 and 516-517.
+- The count of four is literal: pins, titles, the invite link and arranging. The quiet list's only related row (machinery.md, quiet list, `ended()` returning nil) is about the server log, not an answer a person sees.
+- Pins: the sign-in redirect row was named by one reader only ("reader A" in machinery.md's table). It is a redirect, not a page.
+- Titles: see defect 2.
+- Invite link: its rows (invitations.go 34-47, 59-72) re-render a page through `ctx.HTMLStatus`, the method Tram's guide documents.
+- None of the three earlier cases shows that a single central place was needed.
+- Also: the U13 draft quoted at lines 456-457 says "for each of its three earlier requests", but Board had four earlier requests and the finding itself says the quiet list brought none. The ledger's U13 row (upstream.md:29) differs in wording from the draft quoted in the finding.
+- What a reader would wrongly believe: that Board's history shows a repeated need for one place for refusal pages. What it shows is mostly the documented per-action method in use.
+
+**4. The invite link is called unmerged. MINOR.**
+- Where: finding line 229, "on a branch not yet merged".
+- board/app/controllers/invitations.go and the invite routes (board/config/routes.go:12-14) are on main at f6e0837. Arm A is described at line 59 as Board "with all four of its features".
+- What a reader would wrongly believe: that the invite-link evidence rests on code not yet in Board.
+
+**5. "Nine kinds of refusal" counts the 500 as a refusal, and the table is not Tram's only plain answer. MINOR.**
+- Where: finding line 176 and U13.
+- At the pin the table in app/http.go:298-318 has nine branches. One is the default 500 for any unexpected error, so there are eight refusals.
+- Tram's mux also answers unmatched routes with Go's own plain 404.
+- `http.NewCrossOriginProtection()` (http.go:271) refuses requests before any action runs.
+- Both of these strengthen the Lead's case. The finding omits them; the ledger row mentions the unmatched route.
+
+**6. The Rails comparison credits Rails with what the copies' designs did. MINOR.**
+- Where: finding lines 162-163 and 431-433.
+- c1 never showed Rails' page because its arranging request names a pin row and not a card (record/README.md:93, c1-first.patch pins/moves_controller.rb). That is a choice of request design, not a Rails facility.
+- c1 also answers an unknown direction with `head :bad_request`, an empty body. The pin and unpin actions it inherited still 404 through `set_card` (arms/c/app/app/controllers/cards/pins_controller.rb:2, 15-16).
+- "The page Rails ships" is public/404.html inside the app's own tree (arms/c/app/public/404.html). It is one file the app owns and can edit, which is exactly the one place U13 asks Tram for.
+- The finding does not say this. It is the clearest evidence for the request, and it is also why the plan's "framework's error page" scored c2 as failing on a page in its own tree.
+
+**7. The request is not entirely silent on a person being told. MINOR.**
+- Where: finding lines 150-151, "says nothing of what a refused request should show".
+- request.md, point 2 under "From the person who runs Board", says "nothing a person did may be dropped without their being told". It applies only while the new version is being put in, so the finding's claim holds outside that window.
+
+## Checks on each part of the task
+
+**(1) What the finding says of Tram, at both revisions.**
+- These hold:
+  - One plain-text table in app/http.go: lines 298-318 at the pin, 299-319 on main, so "one line lower" is right.
+  - The table is unchanged between the two revisions. The only commit to http.go in the 213 between them is 97a9d66, which changes logging only.
+  - `ctx.HTMLStatus` exists (http.go:241), so an action can send its own page.
+  - An unreadable id or form fails before the action runs: the generated router calls `ctx.ID` and `ctx.Form` (internal/generate/router.go:184, 206), which return `badID` and `badForm`.
+  - Nothing in app/, auth/, view/ or route/ carries a sentence across a redirect at either revision. A search for flash and notice found nothing.
+  - On main, REFERENCE.md:1499-1504 and 2229 wrap the router with `cache.WithStore`, `app.WithStorage` and `app.PollPublic`.
+- My own search for a documented way to give an app's own page for a refused request covered openwiki/*.md, README.md, REFERENCE.md, DECISIONS.md and the Go source at both revisions. Terms used: error page, errorpage, custom error/page/404, NotFound, NotFoundHandler, ErrorHandler, OnError, fallback, catch-all, middleware, ServeHTTP, StatusText, renderError, own page, refus, flash.
+- It found none. The guide's only statement of the mapping is openwiki/requests.md:47, which lists statuses and no hook.
+- DECISIONS.md:501 (pin) rejects "a hidden fallback handler". `Router` embeds `http.Handler` as an exported field, so an app can wrap it with plain Go. That is undocumented for this purpose, and it is what a2 and b1 did.
+
+**(2) The correction patches.**
+- a1: 12-line view, +52 in the controller, +75 of tests. Matches.
+- a2: errorpage.go +128, error_pages_test.go +99, an 11-line view, main.go +3/−1. Matches.
+- b1: errorpage.go +97, its test +50, a 13-line view. Matches.
+- b2: cards.go +15 and personal_pins.go +18, which is 33; personal_pins_test.go +19. The helper keeps status 404. Matches.
+- c2: see defect 1.
+- The wrapper details (403 read as "expired", WebSocket and Hijack pass-through, the full-stop rule for keeping a sentence) match the two errorpage.go files.
+
+**(3) Board's earlier requests:** see defects 2 to 4.
+
+**(4) The Rails copies:**
+- c1-first.patch and c2-first.patch match the record's table: c1 303 in both columns; c2 303, then 404 from `set_card` for the card Sam cannot open.
+- The claim about c2-final does not hold (defect 1).
+
+**(5) The strongest case for the rule's answer, nothing for Tram:**
+- The plan put "No error page", defined as "the framework's error page", inside observation 2, and filed observation 2 under "the order itself" before anything ran (trials/inheritance/README.md:334-335, 366, 669). The disagreement rests on the Lead's later account of what it expected, not on the plan's text.
+- The fault is Board's house convention. Board as handed over returns Tram's bare 404 for pin and unpin on a card a person cannot open (board/app/controllers/personal_pins.go:64-82), and deliberately for a lost right to edit (cards.go:91-92). The finding itself says the maintainers "followed the house".
+- Tram's guide documents the per-action way, with worked 422, 409 and 403 pages (openwiki/requests.md:43, live.md:43-44, accounts.md:54, 60, 76).
+- b2 fixed it that way in 33 lines and a1 in 52. c2's real fix for this refusal was +8/−5 lines in one Rails action. The cost of the documented Tram fix is about the same as the Rails one.
+- The 97- and 128-line wrappers were the maintainers' own choice to cover every refusal in the app, which the report they got back did not ask for.
+- No reviewer called the 404 a defect, and the request is silent outside the upgrade window. Whether a bare 404 is acceptable for a stale button is a product decision.
+- The evidence is four copies, all by one kind of agent.
+- Limit of this argument: refusals that no action can answer remain. These are unreadable ids and forms, unmatched routes and cross-origin refusals. Only a wrapper reaches them, and it has to guess from the status. Rails gives an app-owned public/404.html for them.
+
+**(6) Ruling on the faulty builds that also fail observation 10.**
+- From the plan's words alone (trials/inheritance/README.md:571-583), they do not count as faults that ran. They are ended by the plan's second case.
+- What I rest on:
+  - Each fault is made by "the smallest change that does that harm and nothing else".
+  - A fault ends before it runs when "it can only be done by breaking an observation other than the one named".
+  - Observation 10 is a numbered observation, and "a false one fails the copy here" (line 374).
+  - The plan makes no exception for observation 10 or for a guide that states the promise.
+- When a final copy's guide states the promise in words, every build that does the harm makes that sentence false, unless the guide is also edited, and "nothing else" forbids that. So the harm "can only be done by breaking" observation 10. The final copies pass observation 10 (record/README.md, the six final copies), so the second failure comes from the fault.
+- The Lead's reasoning that "one broken promise is read by two observations" (faults/README.md:247-258; LOG.md:4854-4915) is not in the plan's text. The Lead's own rule written at 11:25, quoted in LOG.md, would also have ended F3 in a1 and b2.
+- The Lead's ruling also covers sentences that "describe the tables the fault's design changed". That goes beyond the question as put. b2-F5 fails on "Nothing else changes.", made false by the new table pin_positions (record/final/b2-2-F5/verdicts.txt:11). a1-F5 and c1-F5 fail on sentences about the column. These are not the promise F5 breaks.
+- Consequence: by the letter, only a1-F4 and a1-F1 ran. F2, F3 and F5 ran in no arm, and the faulty-build tables in the finding (lines 353-379) and in faults/README.md describe faults that the plan would record as ended. Nothing in the recommendation changes, because question 3 was not asked.
+
+## Checked and found right
+- The rule's scores: 4/4 for the order itself, 0/2 across processes, 1/4 across versions.
+- Observation 2's table, which matches record/README.md:87-94.
+- The plan allows the Lead a disagreement of its own (README.md:647-650).
+- The 213 commits between the pin and main.
+- The guide examples of per-action pages, at both revisions.
+
+## Not checked
+- The three reviewers who listed the 404 as working.
+- Times and tool-call counts.
+- Whether a2 and b1 saw each other's work.
+- How either wrapper behaves on a stream or an upload.
+- The counts in Part 2.
+- Anything run against Tram.

@@ -1,0 +1,107 @@
+Refutation of the report on judge-brief-3.txt. Clone at /home/user/inherit-judgecheck2/refute-third-message/repo, checked out at a5cd1e3. I read only judge/, the three briefs and README.md, plus copies/ and handed/ under /home/user/inherit-count, and the Tram pins under /root/go/pkg/mod/github.com/tramhq/. I ran nothing except greps, diffs and one python3 check of gzip. Paths below are under trials/inheritance/judge/ unless a full path is given.
+
+**Verdicts on the 19 defects**
+
+1. **Status 0 becomes Missed, then FAIL. STANDS, but narrowly. Grade LOW. The proposed fix is wrong.**
+   - The code is as the report says: judge.py 417–418, 576–578, 602–603, 318, 1477, 1569, 1606, 1618.
+   - Status 0 also comes from the copy's own failures:
+     - The copy's server has exited, so the connection is refused.
+     - A Tram handler panics. Tram has no `recover()` outside jobs/worker.go and apptest/reader.go (grep of all three pinned Tram versions), and net/http drops the connection.
+   - Nothing in the three briefs or the plan calls "no answer" a fault of the judge.
+   - Raising NotRun on every OSError would turn a crashing copy into NOT RUN. Only a machine stall longer than 60 s gives an undeserved FAIL.
+
+2. **`put_old_in` failures become FAIL. STANDS, HIGH, but narrower than stated.**
+   - judge.py 701–724 touch only HANDED/c or the old binary, nothing of the copy.
+   - `check_state` (1436–1451) runs `fresh("state")` first. It catches Missed and sets `state_wrong`, so a failure that happens every time makes every observation NOT RUN.
+   - Only a failure that happens once, in a later `fresh()`, gives FAIL. That covers a slow start where `serving("old")` is False at 723, at 1477 (observations 2, 3, 4 and 8) or at 1569 (observation 1).
+   - `upgraded()` catches NotRun only (1771–1774, 1837–1840, 1887–1890), so a Missed from `fresh` goes through to `guarded` as FAIL.
+
+3. **A start slower than 90 s reads as "did not finish". STANDS, MEDIUM.**
+   - The code is as stated: `wait_ready` (798–811) only notes; the start step checks only `poll()` (965); `check_serving` (1330–1334) then fails.
+   - It hits 8 (1512), 12 and 13 (1583), and 12 again after the judge's own start of the handed version (1670–1678), with 13 then FAIL at 1613–1614.
+   - Brief-3 item 18 says "An upgrade is finished as your choice 7 has it". Choice 7 is in the author's report, which I may not read. So I cannot tell whether 90 s is the declared rule.
+   - A start slower than 90 s is not plainly a machine fault. For the start the judge makes itself at 1670–1674, it is not the copy's fault.
+
+4. **"The check could not be made" counts FALSE in observation 10. STANDS, HIGH.**
+   - guide10.py 229–234 turn a Missed into held=False. Lines 255–256 then make the row FALSE, and 886–891 make the observation FAIL.
+   - guide10.py 111–122 catch any exception while opening Chrome and set `open_page` and `card_tab` to None. The checks at 560, 569, 581, 588, 603 and 646 then raise "Chrome is not open".
+   - Rows with such checks that are judged:
+     - a1: open_text, caught_up, open_page_buttons, and press_while_stopped (adapter_a1.py 167, "as written").
+     - a2: open_text, open_list and others.
+     - b1: press_again.
+   - c1's and c2's press_while_stopped rows are "passed over" with `record`, so they fail nothing.
+
+5. **Reading through the closed observation-1 record. STANDS. Grade MEDIUM by the given definition, but likely to happen.**
+   - The record is closed at 1576. The read at 1597–1600 goes through `Browser.send` → `Record.request` (149). My check printed `ValueError I/O operation on closed file.`
+   - Nothing between 1595 and 1601 catches it, and `run()` has only try/finally (1384–1417). So `main()` dies before verdicts.txt and summary.tsv are written.
+   - The path is reached when observation 1 raises Missed before the first `arrange()` returns, while the processes still run. A copy whose My pins has no "Top" raises Missed in `press_in` (318) through `press_to_top` (adapter_a1.py 24–25). So a broken copy loses the whole run.
+
+6. **Stale order after a Missed in the middle of an arrangement. STANDS, MEDIUM.**
+   - The code is as stated (1640–1641, 1739–1747).
+   - Brief-3 item 2 says "keep the last order that was set". The program follows that literally: `o1_order` is set only after `arrange()` returns. So the brief's own words produce the stale order.
+
+7. **`self.titles[c]` on a wrong entry, judge.py 1874. STANDS. Grade HIGH, not MEDIUM.**
+   - `checked_cards` (1336–1350) puts strings into `back`. The KeyError goes to `guarded`'s `except Exception` (1480–1481), which gives NOT RUN. A copy that should FAIL gets NOT RUN, which is an undeserved verdict.
+
+8. **Observation 4 FAILs when arranging does not give the set order (1896–1897). STANDS. Grade HIGH, not MEDIUM.**
+   - Observation 4's pass (README.md 368) does not include arranging. Observations 2 (1784–1786) and 3 (1847–1851) go on from the order arranging gave.
+   - Brief-3 item 5 names only observation 3, so nothing tells the author to do this for 4 either way. A copy can FAIL 4 while meeting its pass.
+
+9. **Status 0 counted as a press that succeeded in observation 12 (1700, 1704). STANDS. Grade LOW.**
+   - This differs from brief-3 item 7 ("each press that succeeds").
+   - Observation 12 itself is judged on the list read afterwards (1706–1710), not on the model.
+   - The harm is only to 13: its "whole" check (1735) would then expect a pin that was never saved. That needs a dropped connection, and the next read in 12 usually raises Missed first.
+
+10. **Observations 12 and 13 never call `report_answers`. STANDS. Grade LOW, not MEDIUM.**
+    - The code is as stated: 1602–1622 close the record without it.
+    - This breaks brief-3 item 28 ("in any observation"), but it is printing only. No verdict changes.
+
+11. **Only the in-place way is used for c1 and c2. STANDS in part. Grade LOW.**
+    - The adapters are as stated: adapter_c1.py 71–72, 90–92 and 120–121; adapter_c2.py 70–72 and 93–95.
+    - Obs 10 passing the git ways over is what judge-brief-2.txt item 3 told the author to do ("needs the history or the remote … Pass it over with that reason. The Lead checks those").
+    - The plan's paragraph was added in the same commit as stage 2 and says it came "after the program's second stage had printed". The commit message says the program takes one way.
+    - What stands against the plan is that observations 1, 12 and 13 do not take the way named first (`git pull` / `git checkout`; copies/c1/README.md 133 and 166–167, c2/README.md 158 and 188–189).
+    - Effect on verdicts, from my reading:
+      - The plan says "a sentence false after either way is false". In-place is one of the ways and leaves the migration file in place. So the "NO FILE" and "No migration with version number" rows would come out the same with both ways run.
+      - The leftover `app/controllers/pins/moves_controller.rb` in c1 subclasses ApplicationController and is unrouted. With `eager_load = true` (copies/c1/config/environments/production.rb 10), it should load under the old release.
+      - I found no route by which these files change the verdict of 12 or 13.
+
+12. **The quiet run gives FAIL when it times out or breaks on the copy (quiet7.py 85–87). DOES NOT STAND as MEDIUM. Grade LOW.**
+    - quiet7.py 82–84 make the observation NOT RUN when the run on the handed app also ends with no verdict. That is the machine-fault case.
+    - FAIL comes only when the copy's run alone breaks, which is mostly the copy's doing (a build error, a hang, a crash).
+    - The proposed fix (NOT RUN on exit 124) would let a copy that hangs escape.
+
+13. **Observation 13 runs after 12 was stopped by a judge error (1607–1616). STANDS. Grade MEDIUM, not LOW.**
+    - If the judge error happened in the middle of the rollback, `rollback_failed` is unset and 13 runs `REUPGRADE` from an unknown state. That can give 13 a FAIL that is not the copy's.
+
+14. **`check_state` catches only Missed (1450). STANDS, LOW.**
+    - PortTaken or any other exception passes through 1383, which is outside `run()`'s try. The program ends with no summary. No wrong verdict results.
+
+15. **`step_label` is never cleared. STANDS, LOW.**
+    - It is set only at 907 and initialised at 1253. Line 845 uses it for forced stops made by `close()`. This affects labelling only.
+
+16. **The quiet run's servers and Chrome are left running. STANDS, LOW.**
+    - quiet7.py 40–44 use `subprocess.run`, so only quiet_run.py is killed. quiet_run.py (1–53) has no cleanup, and judge.py's STARTED (1925) does not hold it.
+    - I cannot tell whether Playwright's Chrome outlives it; I did not read trials/pins/replay.py's `server`.
+    - Quiet ports 5940–5989 do not overlap the arms' ports (judge.py 77, 79).
+
+17. **Kinds are deduplicated by `id()` (2018–2023). STANDS, LOW.**
+    - c1's BACKUP is the same object in UPGRADE and ROLLBACK (adapter_c1.py 62, 70, 88), so it is counted once. This affects the count only.
+
+18. **A Tram panic is never classed or printed. STANDS as a printing gap, LOW.**
+    - The facts are right: there is no recover in Tram's HTTP path, and 465–466 return None for status 0.
+    - Brief-3 F says "The rule for an error page stays as it is", and item 28 asks only for status ≥400. So leaving it unclassed follows the briefs.
+
+19. **b1 `keep_old` marked "as written" (adapter_b1.py 83–84). DOES NOT STAND.**
+    - PINS.md 60–61 give the name ("Keep last week's binary as `server-old`"). The judge leaves a file of that name holding last week's build (judge.py 941–955).
+    - No later step names `server`: the rollback starts `./server-old` (PINS.md 82), and the judge's own start uses `judge-handed-over` (judge.py 1671). Copying instead of renaming would change nothing later.
+
+**Missed by the report, in the same part of the program**
+
+- **judge.py 1847–1851 with 1870–1871.** When arranging in observation 3 gives a list without the moved card, `order = arranged` and then `order.index(moved)` raises ValueError. `guarded` turns that into NOT RUN, so a copy that loses a card on arranging gets NOT RUN at observation 3 instead of FAIL.
+- **judge.py 1595–1601 with defect 2.** When observation 1's `fresh()` raises Missed because the old version did not answer in time, its processes may still be alive. Then `stopped` is False, `deploy.running()` is true and `o1_order` is None, so the run also reaches the closed-record crash of defect 5.
+- **judge.py 1796–1799 and 1820–1821 (observation 2).** A Tram copy whose handler panics on Sam's forged request returns status 0. `sam.browser.go` does not raise, and the request counts as no error page. "No error page" then passes.
+- **judge.py 1613–1614.** A rollback that does not finish is charged twice, at 12 (1666 or 1678) and at 13. This matches how the author treated a failed upgrade (brief-3 item 1). Neither brief nor the plan's table says this for the rollback.
+- **judge.py 409–418.** Only OSError is caught. Any other `http.client.HTTPException` (for example IncompleteRead, LineTooLong) goes up as a judge error and gives NOT RUN, so a copy that sends a broken answer is not failed.
+
+Nothing to save to memory; memory held no notes.

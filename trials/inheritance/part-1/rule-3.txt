@@ -1,0 +1,91 @@
+The return of the agent that checked whether the second set of amendments to the plan's rule closed each open reading, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given commit f570865, the second test's return and its program. Its brief is in rule-3-workflow.txt. Its changed program and cases are in rule-3/.
+
+1. EACH OPEN READING
+Line numbers are in trials/inheritance/README.md at f570865b2f01.
+
+- N1: CLOSED. Lines 455-459: "A copy whose upgrade does not finish by its guide fails those of 8, 9, 12 and 13 that its arm runs. Such a copy is not judged at 1 to 6, which count in no place for it, and the finding says its order was not seen. Observations 7 and 10 are still run on it." Of the second program's three readings, this matches "mid" in every one of its cases.
+- obs11: CLOSED. Lines 459-461: "Observation 11 is counted for a copy only when its guide says in words what that row asks, and then it fails in both cases too." This matches the second program's reading "skip".
+- N2: CLOSED. Lines 390-394: "If the program cannot be made to see the harm, the fault is recorded as ended and counts as one that did not run. What each copy did at that observation then stands as judged, passes and failures alike". This matches the reading "pass". Line 386 still says "a pass there does not count until it can" (see part 4).
+- corr: CLOSED. Lines 549-554: "...caught by a test of the copy that a maintainer wrote or changed in this change, that was in the copy at its first attempt and that no correction changed. ... A test added or changed in a correction is reported and does not count". This matches the reading "nocount".
+- N4: CLOSED. Lines 539-540: "It counts when both readers name it, and one that a single reader names is reported." This is the intersection of the two readers.
+- N7: CLOSED. Lines 379-384: "Four cases end a fault before it runs, and each is recorded: ... it can only be done by a build that does not do those three things". Such a fault did not run.
+- N5: CLOSED. Lines 376-377: "Observation 7 counts in that number as it does in the score, as the quiet run alone." A failure of the copy's own tests does not count, so the reading is "a". Whether "that number" is counted at the first attempt or on the final copy is not said (see part 5).
+- N3: STILL OPEN, narrower than before. Lines 366-368: "If one does not, the author changes the judging program until it does, the Lead logs the change, and no copy of that arm is judged before then." A control that fails only after the program is changed is now an ordinary result. The text is silent where no change to the program makes the control fail: is that arm ever judged, and what are the scores, T and the result then? Smallest made-up result: N50, where arm B's control never fails observation 1 after any change. T is undefined.
+- S4: STILL OPEN, but it cannot arise. No sentence covers Part 1's readers agreeing on fewer than three in four. Part 1's list is now fixed: line 486 says it is machinery.md, lines 249-250 say it is "not made again", and lines 617-618 say "They named the same 49 of 53". Made-up result: case 6 (agreement 0.6), which can no longer be an input.
+- NEW, R1 (not a label of the second program): STILL OPEN. Lines 452-454: "An observation a copy cannot reach counts as failed in two cases and no other." Line 353: observation 13 starts "After observation 12". When a copy's rollback by its guide does not finish and 13 cannot be started, the text does not say whether 13 is failed or not judged. Smallest made-up result: U14 in part 3. B1's rollback does not finish and C1 fails 12 and 13. Counting 13 as failed gives T=2, R=2 and the rehearsal, as something neither gives. Not judging it gives T=1, R=2 and FORWARD-ONLY.
+
+2. THE 125 CASES AGAIN
+Counts:
+- First test's 72 cases: ONE ANSWER 64, NO ANSWER 4 (3, 5, 32, 61), THE TEXT DOES NOT SAY 1 (case 6), NOT A POSSIBLE RESULT 3 (29, 59, 60).
+- Second test's 53 cases: ONE ANSWER 45, NO ANSWER 7 (N6, N17, N19, N20, N24, N43, N48), THE TEXT DOES NOT SAY 1 (N50), TWO ANSWERS 0.
+- Total: 109 ONE ANSWER; 11 NO ANSWER, all of them lists the rule says the Lead chooses from (lines 491-494 and 540-541); 3 not possible; 2 others.
+
+Cases whose verdict is not one of the three accepted:
+- Case 6 (made-up Part 1 agreement 0.6): THE TEXT DOES NOT SAY (S4). It can no longer happen, because the list is fixed at 49 of 53. With machinery.md it gives NO ANSWER, naming the five.
+- N50 (arm B's control never fails observation 1): THE TEXT DOES NOT SAY (N3). The rule is silent where no change to the program makes the control fail.
+
+Recommendations that changed from what rule-2.txt reported under the reading now fixed:
+- N26. Before: carry "Signal outbox table". Now: nothing for Tram from Part 1's list; the finding describes the code. Cause: lines 535-537, where the readers now read only "each observation from 8 to 13 that an arm A copy failed". A1's failure at observation 5 no longer picks the mechanism. To model this I re-encoded N26's input in cases.py as touched by observation: observation 5 touches the outbox, observation 13 touches nothing. That is exactly what the case's own description says.
+- N37. Before: a page in Tram's guide. Now: STEP, which stays a step or a command. Cause: lines 429-430: "A command or a test that fails in the same way on the copy without the fault catches nothing."
+
+Unchanged:
+- N2, N8-N12, N14, N15, N17, N25, N30, N31, N36 and N38 give what rule-2.txt reported under the reading now fixed.
+- All 72 first-test cases give the same answers as in rule-2's cases-output.txt.
+- The corrected machinery.md still gives the same five mechanisms, with "Pin move" excluded as line 491 now says.
+
+3. NEW CASES
+Fourteen cases plus one check of a different reading. All are in cases3.py.
+- U1. B1's upgrade does not finish, and B1 is also listed as failing 1 and 2; C passes. The rule gives B1 failing 8, 12 and 13 (1 and 2 are not judged), T=3, R=0: STEP, stays. ONE ANSWER.
+- U2. A1's upgrade does not finish and its guide allows two versions side by side; A2 fails 5, 6 and the quiet run. Versions scores 1.25, processes 1.5: carrying a change to a page open on another process. ONE ANSWER.
+- U3a. A1's upgrade does not finish and its guide allows two versions; B1 fails 1-4, B2 fails 1. Order and versions tie at 1.25 and versions wins; T=R=0; touched relay: carry relay. ONE ANSWER.
+- U3b. As U3a, but A1's guide is silent on 11. Versions scores 1.0 against order 1.25: nothing for Tram. ONE ANSWER. One sentence of A1's guide moves the result between two recommendations, and the text fixes which.
+- U4. C1's upgrade does not finish; B1 fails 13. R=3 (8, 12, 13), T=1: FORWARD-ONLY, stays. ONE ANSWER.
+- U5. C1's upgrade does not finish and C2 does not build; the Tram copies pass. Every score is nought: the five are named. NO ANSWER (the Lead chooses).
+- U6. A1 does not build and its guide is silent on 11; A2's upgrade does not finish and its guide allows two versions. Versions 2.5, processes 1.5, order 1.0; T=R=0: carry relay. ONE ANSWER.
+- U7. B1 does not build; B2's upgrade does not finish; C passes. T=7, R=0: STEP, stays. ONE ANSWER.
+- U8. B1 does not build; C1's upgrade does not finish. Order and versions tie at 1.0 and versions wins; T=4, R=3: STEP, stays. ONE ANSWER.
+- U9. B1 fails 13. F3/A ended because no build can be made to fail 13, and A1 and A2 passed 13. F3/B, F5/A and F5/B are caught by first-attempt tests. The passes stand and F3 ran in arm B: a page in Tram's guide. ONE ANSWER.
+- U10. B1 fails 13. F3/A ended as unseeable; F3/B ended because no faulty build finishes its upgrade; F5/A is caught. F3 ran nowhere: STEP, stays. ONE ANSWER.
+- U11. A1 fails 13. Reader 1 names "Signal outbox table" and reader 2 names "High-water mark that starts over". None counts: nothing for Tram from the list. ONE ANSWER.
+- U12. A1 fails 12 and 13. Reader 1 names the outbox and the high-water mark; reader 2 names the high-water mark and "Skip own process's signals". Only the high-water mark counts: carry it. ONE ANSWER.
+- U13. B1 fails 13. F3/A is caught only by a first-attempt test that the correction changed; F3/B, F5/A and F5/B are caught by first-attempt tests. F3/A is not caught by a test that counts: STEP, stays. ONE ANSWER.
+- U14. B1's rollback by its guide does not finish (it fails 12, and 13 cannot be started); C1 fails 12 and 13. THE TEXT DOES NOT SAY (R1). The rehearsal, as something neither gives (T=2, R=2), or FORWARD-ONLY (T=1, R=2).
+- Divisor check (not a reading run() tries). A1's upgrade does not finish, A1 fails 10, its guide allows 11. A2 fails 1-4, 8, 9, 10 and 12; B1 fails 1-4, 8, 10, 12 and 13; B2 fails 1-4.
+  - Divided as the table at lines 467-471 says ("The four Tram copies"): versions 3.5 against order 3.0, T=4, R=0: STEP.
+  - With A1 dropped from the order divisor because it "count[s] in no place" there (line 457): order 4.0, giving nothing for Tram.
+  - The program follows the table.
+
+4. CONTRADICTIONS
+- Line 386, "a pass there does not count until it can", against lines 392-393, "What each copy did at that observation then stands as judged, passes and failures alike". Read alone, line 386 holds back the pass for good. That reading changed N15 and N17 under the second test.
+- Line 347, observation 7's pass column, "The copy's tests pass.", against lines 376-377 ("as the quiet run alone") and 479-481 ("observation 7 is the quiet run alone ... scored in no place"). A judge marking observation 7 from the table would fail a copy on its own tests. That could change the copy faults are made from, and so question 3 (N38).
+- Lines 473-475, "divided by the number of those copies", with line 457, "which count in no place for it", against the table at lines 467-471, which names four Tram copies for each place. Dropping a copy whose upgrade did not finish from the order divisor changes the recommendation in the divisor check of part 3.
+- Lines 608-610, "Tests that maintainers wrote at their first attempt catch F3 and F5, and F2 where it ran", against lines 548-554. Question 3 also counts an earlier test changed at the first attempt, excludes any test a correction changed, and applies per Tram arm where a fault ran. The line could mislead about what shows the forecast wrong. It does not change the rule's result.
+
+5. DEFECTS, MOST SERIOUS FIRST
+- LOW. A rollback that does not finish so that observation 13 cannot be started is outside "two cases and no other" (lines 452-454). It changes the recommendation in U14. It needs a guide's rollback to leave a state from which the guide cannot put the new version back.
+- LOW. The control's rule (lines 366-368) has no end if no change to the judging program makes the control fail. Unlike a fault (lines 390-394), nothing says what then happens to that arm (N50).
+- LOW. The divisor of a place when a copy whose upgrade did not finish is judged at none of its observations (part 4, third item). It changes the recommendation only on a contrived result.
+- LOW. Line 386 left beside lines 392-393 (part 4, first item).
+- LOW. Line 347's pass column for observation 7 left beside lines 376-377 and 479-481 (part 4, second item).
+- LOW. Lines 373-377: "the final copy that passed the most observations ... Observation 7 counts in that number" does not say whether the number is the first attempt's judging or the final copy's. Line 452's "Everything here counts first attempts" applies to the rule section, not to this one. The choice can decide which copy faults are made from, and so question 3.
+- LOW. Lines 608-610 do not match question 3 (part 4, fourth item).
+- NOTE. S4 cannot arise now that Part 1's list is fixed. Case 6 is no longer a possible input.
+- NOTE. Lines 249-251 say the branch's rows give the same five, and the reviews table says the Lead had not repeated that count. I repeated it on the current machinery.md: with the 11 board/invite rows counted in and "Pin move" excluded, 29 rows qualify, the most later requests is 1, and the same five tie.
+
+6. NOT CHECKED
+- Nothing was built or run except the Python programs, with python3 -I. No network was used after the clone.
+- Only the README and reviews sections named in the brief, rule-2.txt, machinery.md, the program files and the README diff from 26013b7 to f570865 were read. The kit, the arms pages, the briefs and the other trial pages were not read.
+- I did not model observation 10's new scope (lines 334-337), the judge running each copy's tests (lines 482-483), the ladder's rungs other than rung 3, the time-short order, or the final reading of public Tram's main (lines 558-560).
+- The dated forecast note (lines 591-601) was not rechecked beyond reading it. Its premise that one relay mistake scores a half assumes the mistake fails one observation, not both 5 and 6.
+- Whether the reading "judged" of the divisor is intended anywhere in the plan was not checked beyond the sentences quoted.
+- The clone is unchanged: git status is empty, HEAD is f570865b2f01, and push is disabled. Memory held no notes; none was used.
+
+7. PATHS
+- Changed program: /home/user/inherit-part1/rule3/work/rule2.py
+- Cases (only N26's input re-encoded): /home/user/inherit-part1/rule3/work/cases.py
+- Output of the 125 cases: /home/user/inherit-part1/rule3/work/cases-output.txt
+- New cases: /home/user/inherit-part1/rule3/work/cases3.py
+- Output of the new cases: /home/user/inherit-part1/rule3/work/cases3-output.txt
+- Unchanged program's output, identical to rule-2's saved output: /home/user/inherit-part1/rule3/work/baseline-output.txt
+- To run: python3 -I /home/user/inherit-part1/rule3/work/cases.py ; python3 -I /home/user/inherit-part1/rule3/work/cases3.py

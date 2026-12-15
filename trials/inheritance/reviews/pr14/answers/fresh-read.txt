@@ -1,0 +1,164 @@
+REPORT: findings/005-arranged-pins.md at 8d8dc3d8c929fa739fa93038c3d16e77871fe4c9e875e4ecc4bd41a25124bdac
+Clone: /home/user/inherit-pr14b/a4/test-track (HEAD checked with `git log -1 --format=%H`). Nothing under trials/inheritance/reviews/pr14/ was opened.
+
+Note on the brief's premise. trials/inheritance/attempts/<copy>-final.patch is not the whole change from the app as handed over. It is the correction alone, applied on top of <copy>-first.patch. Evidence: a1-first.patch's first hunk is `index 8c3b2da..cc7d641` and a1-final.patch's is `index cc7d641..8dc8811`. trials/inheritance/rebuild.md:28 builds each final copy from "the first attempt and attempts/<copy>-final.patch". I counted added and removed lines per file in each final.patch and in its <copy>-final-commits/*.patch (a small python3 -I script that only reads). The counts match file for file.
+
+== (1) Places where the page contradicts itself ==
+
+1. SHOULD BE FIXED. How many of the Lead's reasons fell.
+   - L27: "Two of the reasons the Lead had set beside the fact do not stand."
+   - L159: "took two of its reasons away"; L621: "Two of the things it rested on were wrong"; L765: "on four grounds, and two were wrong".
+   - But "What fell in review" (L293–316) lists four claims that fell: seven lines, fourth request of five, every maintainer alone, and Rails ahead by the size of corrections.
+   - A reader cannot tell whether two or four reasons fell.
+
+2. SHOULD BE FIXED. The forecast and whether the tests caught it.
+   - L537–540: "the two faults across versions would pass every check below the observations in every arm. As observed that was wrong in all three arms: the tests that stand in for last week's build caught both."
+   - L370–371: the Rails copy's migration fault "passed all 48 of that copy's tests". L517 says the same of the eleventh build at the tests.
+   - The page never says that "the two faults" means F3 and F5. F2 is also a fault across versions, and in c1 it passed every test.
+   - A reader takes "caught both … in all three arms" to cover the Rails migration fault, which was not caught.
+
+3. SHOULD BE FIXED. "Stale button" is mixed up with observation 2.
+   - L181–185: "A team content with a bare 404 for a stale button would have seen five more copies pass observation 2." L769–773 repeats it.
+   - L196–198: at the stale button "Both Rails copies went back to My pins."
+   - L191: c2 failed observation 2 on a card Sam cannot open, and its page is Rails' public/404.html, not a bare 404.
+   - So only four copies fail on a bare 404, and none of them fails observation 2 because of the stale button. The failure is Sam's hand-sent arranging request. The stale button is a part that was recorded and not judged (record/README.md L180–189).
+
+4. SHOULD BE FIXED. "Three cards" at a stale button.
+   - L322–323: "four Tram copies of four gave a person the framework's bare page at a stale button, for all three cards."
+   - The stale-button press is one card, 'Clean the slipway', with its Top/Up/Down buttons. Every `recorded stale` line in record/*/verdicts.txt shows this.
+   - The three cards belong to Sam's request at observation 2. There, L193 says a1 "answered one request of three with a page of its own."
+
+5. MINOR. The a1 row of the table at L189 says a1 gives the bare 404 in both columns. L193 then qualifies it. The record's own table (record/README.md L89) gives a1 a row of its own.
+
+6. MINOR. The page and the faults page give different line counts for the same stand-in tests.
+   - L454 table: a1 42, b2 27, c1 35.
+   - L471: "the tests of 39, 24 and 10 lines that the faults page counts".
+   - Only c1's row says "with helpers". The a1 and b2 differences are not explained.
+
+7. MINOR. "In what the guide obliges, Tram ahead" (L606) sits beside the table at L577.
+   - Sentences that oblige someone: Tram b1 13, b2 14; Rails c1 13, c2 12.
+   - So Rails is level or lower. The claim rests only on the steps to take the version out.
+
+8. MINOR. Who read public main.
+   - L656–657: "Three readers and three who tried to refute them read main."
+   - L694–695: "a reader of public main, the agent who tried to refute it".
+
+9. MINOR. L214–216 says "eight kinds of refusal" but the list has seven items, or eight only if "a query or a form it cannot read" counts as two.
+
+10. MINOR. L439: "The reviewers marked it new in every Tram copy." The marking was by the Part 2 counting readers and matchers (part-2/README.md L154), not by the code reviewers.
+
+11. MINOR. The description of c2's correction.
+   - L256: "Three things … 13 lines changed in the action."
+   - The 13 is the whole diffstat of cards/pins_controller.rb (+8 −5). It includes `before_action :set_card, except: :update`, which is outside the action, and 3 comment lines.
+   - The same commit also changed cards/moves_controller.rb (`head :forbidden` became a redirect with an alert). That is a fourth change to a refusal, and the page does not mention it.
+
+== (2) Places where the page contradicts the other named pages ==
+
+12. SHOULD BE FIXED. findings/upstream.md F17 says "those tests caught every build that broke a promise across versions".
+   - Page L139–140 says "caught most". Page L370–371 and faults/README.md L18–21 say c1-F2 passed all 48 tests and was first caught by the reviewer.
+   - The ledger row is wrong where the page is right.
+
+13. SHOULD BE FIXED. BASELINES.md L49: "Every failure at observation 2 is one part of four, the framework's own page at a stale button."
+   - Page L191 and L196–198, and record/README.md L94 and the c2-1 verdict ("POST /cards/33/pin: Rails's own error page 404.html"), all show otherwise. c2's failure was at Sam's request for a card Sam cannot open, and at the stale button c2 answered 303.
+   - The failures at observation 2 are Sam's hand-sent requests, not the stale button.
+
+14. SHOULD BE FIXED. NEXT.md L688–689: the Rails arm "showed the same stale button meeting a framework's own page in one Rails copy of two."
+   - This contradicts page L197–198 ("Both Rails copies went back to My pins") and record/README.md L188–189.
+
+15. MINOR. upstream.md U13 lists three errors: the seven lines, the count of requests, and "nine kinds of refusal where the table has eight".
+   - The page, and the ledger's own prose at upstream.md L76–80, say two.
+
+16. SHOULD BE FIXED. upstream.md F18 says "two mended the one action the documented way, in 64 and 33 lines. Two wrapped the whole router." The page says the same at L258–269.
+   - a2-final-commits/0001 ("Answer a refused pin move, pin or unpin with the person's own My pins page") adds `pinsRefused(...)` built on `ctx.HTMLStatus` in personal_pins.go (+30 lines) and pin_order_test.go (+41 lines). So a2 also mended the action the documented way before writing the wrapper.
+   - b1-final-commits/0001 also changes personal_pins.go (+14), cards.go (+6), pin_moves.go (+6) and pin_moves_test.go (+29).
+   - b1-final-commits/0002 adds a browser-side net in index.html (+41): "The move buttons post with fetch and show a notice when the answer is not a Board page or never comes".
+   - So page L268–269 is misleading. It reads "c2 also wrote a second net of its own in the browser, and that one is nothing Rails gave", but a Tram copy (b1) did the same.
+
+17. MINOR. Conditions for turning F18 into a request.
+   - Page L675–687 lists four, including "Either wrapper breaking a stream or an upload".
+   - F18 lists three.
+
+Checked against these and found no contradiction:
+- trials/inheritance/faults/README.md: 11 builds; F4 and F1 only in a1; the counts of catching tests (a1-F2 7, b2-F2 3); four builds that do more than one harm; review cost; F3 ended by the Lead's prior rule.
+- record/README.md: first-attempt verdicts, statement counts, upgrade times.
+- part-2/README.md: 323 of 370, and the count table.
+- README.md row 5.
+- findings/README.md L53–84.
+- BASELINES.md L50 and L51.
+
+== (3) The page's numbers held against the saved files ==
+
+c2's correction. Commands: `cat c2-final-commits/0001*`, `sed -n 136,157p c2-final-commits/0002*`, and the per-file count script.
+- pins_controller.rb: +8 −5 = 13 lines changed. This matches "13", with the caveats in item 11.
+- rescue_from in application_controller.rb: +7 lines, made of 1 blank line, 3 comment lines and 3 lines of code. This matches "7 lines … 3 of them comments" and "three lines of code" (L266).
+- form_problems_controller.js: +36. Matches "A 36-line script".
+- Layout: +2 −1. Matches "2 lines of layout".
+
+a1, a2, b1 and b2 corrections (per-file counts of the final-commits, equal to final.patch):
+- a1: view 12, personal_pins.go 52, tests 75. Matches L252, and 12+52=64 matches L259.
+- a2: errorpage.go 128, error_pages_test.go 99, main.go +3. Matches L253 for the wrapper only. The whole correction is app 184 and tests 140 (L553), which includes the per-action fix in item 16.
+- b1: errorpage.go 97, errorpage_test.go 50. Matches L254 for the wrapper only. The whole correction is app 183 and tests 79.
+- b2: cards.go 15 + personal_pins.go 18 = 33, tests 19. Matches L255. MINOR: "64 lines and 33" (L259) counts a1's 12-line view but leaves out b2's 4-line index.html change.
+- The cost table L553: a1 64/75/18/55, a2 184/140/30/89, b1 183/79/44/136, b2 37/19/3/34, c2 74/50/32/0. All match the patches.
+
+Stand-in tests. Command: python3 -I over count-match-{a,b,c}.json, rows with heading "mechanisms".
+- Lines are 42, 87, 30, 27, 35, 29. Matches the table at L454.
+- The other counts in the tables at L407–413 and L575–578 also match: uses, adapts, bypasses and disables (stands=true), mechanisms, mechanism lines 239/277/252/220/165/128, tests added, guide duties, and steps.
+
+First-attempt verdicts. Files: record/{a1-2, a1-3-only-7, a2-1, a2-2-only-7, b1-2, b2-1, c1-2, c2-1}/verdicts.txt.
+- Fails and passes match the table at L85–92 for every copy. Observation 11 is RECORDED. Observation 7 is NOT RUN in a1-2 and a2-1 and PASS in the runs of observation 7 alone.
+- Scores: order 4/4 = 1.0, processes 0/2, versions 1/4 (b1 at observation 10) = 0.25. All match.
+
+"Which check caught a faulty build" (L510–515), against faults/README.md and record/final/*/running-time.txt:
+- Tests caught ten; the review caught eleven with 236 tool calls and batches of 631, 164 and 200 s; observations ten, then eleven. All match.
+- Test cost "2 s B, 5 s C, 36 to 41 s A" matches the ladder table.
+- Faulty-build observation runs took 18 s to 778 s, which is "18 seconds to 13 minutes". Matches.
+
+== (4) Title and first three paragraphs ==
+
+- Title: "every Tram copy answered a stale button with the framework's bare page". The stale-button press is recorded and not judged (record/README.md L180–189). Observation 2 failed on Sam's hand-sent request. The title, and L17–20 ("Observation 2 … failed on what a person is shown … a person reaches it by pressing a button on a page left open"), present the unjudged part as the failure. SHOULD BE FIXED.
+- L27: "Two of the reasons … do not stand." The body lists four (item 1), and U13 names a third error.
+- L33–35: "two of the four wrote the same thing under the same name, a package of about a hundred lines". The body (L274–280) shows the two wrappers differ (WebSocket versus hijack, what happens to Tram's sentence), and their sizes are 128 and 97. Both copies also mended the action per action first (item 16). Overstated. MINOR.
+- L39: "Everywhere else that this change leaned on Tram, Tram held." What caught the eight Tram faults was the maintainers' own tests, not anything Tram gave (faults/README.md: "The framework shipped none of these checks"). MINOR.
+
+== (5) Sentences a reader could not check from a link or a named file ==
+
+- L45–46: everything ran on one machine on 14 and 15 December.
+- L180–182: three reviewers of Tram copies sent Sam's request and listed the 404 among things that work. No review is linked.
+- L252–256: times and tool calls for each correction (215 s/23 … 603 s/31).
+- L271: "a2 and b1 did not see each other's work."
+- L280–282: a2's test sends eight refused requests and b1's six. Neither test file is named.
+- L296–297: "Two reviewers and the agent who checked them read the patch." This links only to the pr14 page.
+- L298–312: Board's earlier requests (titles 409, invite link). No finding or file is linked except the upstream anchor.
+- L387–389: "five lines in a1 and seven in a2" for the transaction call.
+- L478–480 and L547–549, L552: seconds and tool calls for first attempts, reviews and corrections. No source is named.
+- L640–648: "Eleven of Tram's decisions link this repository. Three of them were added after 8c87a98", and "on a public branch from 16:13 UTC". No commit is given.
+- L743–746: two agents remade the folders, and a reviewer made two short runs. These link only to pages under reviews/.
+
+Checked and found right
+- First-attempt verdict table and the three scores.
+- c2 correction sizes (13, 7 of which 3 comments, 36, 2).
+- a1 and b2 correction sizes, and the a2 and b1 wrapper sizes.
+- Correction-lines row of the cost table, all six copies.
+- Stand-in test lines for all six copies, and every count in the tables at L405–413 and L573–578.
+- The 323 of 370 agreement figure.
+- Statement counts and upgrade times.
+- Faulty-build ladder and observation costs and counts.
+- Eight Tram builds caught by tests.
+- F4 and F1 only in a1.
+- The four builds that do more than one harm.
+- README.md row 5.
+- upstream.md F15.
+- findings/README.md paragraphs.
+- BASELINES.md rows 50 and 51.
+
+Not checked
+- The arm B and C first-attempt times and the review times (no file named).
+- Anything about Tram's source or Tram's public main.
+- The plan text in trials/inheritance/README.md.
+- The pages under reviews/ (pr14 forbidden; tram-read and rebuild not opened).
+- LOG.md.
+- c1 and c2 first/final patch sizes against L548.
+- The tests' own contents (eight and six refused requests).
+- questions/operator.md and machinery.md.
+- b1's commit 1 beyond its per-file counts.

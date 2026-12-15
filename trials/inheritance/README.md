@@ -2,13 +2,25 @@
 
 [Drew's brief](brief.md) · [The request](request.md) · [The request for the two small apps](request-early.md) · [The maintainer's brief](maintainer-brief.txt) · [The plan's review and the answers](reviews/README.md) · [Handoff](../../NEXT.md) · [Log](../../LOG.md) · [Board's guide](../../board/PINS.md) · [Asked of Tram](../../findings/upstream.md)
 
-**Status on 14 December 2026: planned and reviewed, not run.** Drew
-sent the Lead [one question](brief.md) and left the timing, the
+**Status on 15 December 2026: both parts have run and are judged,
+and [the finding](../../findings/005-arranged-pins.md) has the
+result. This page is the plan. But for this paragraph it is as it
+stood at 06:20 UTC on 15 December 2026, before the first run of
+record at 08:55.** [The set-up](setup.txt) says what each maintainer
+was handed and how each was started. A first attempt is saved as
+`attempts/<copy>-first.patch` against the app handed over, with its
+commits one by one beside it, its report under `reports/` and the log
+of its commands under `logs/`.
+Drew sent the Lead [one question](brief.md) and left the timing, the
 feature, the method and the verdict to the Lead. This page is the
 plan. Two blind reviewers read its first version, a third agent
 checked the Lead's answers against the second, and
-[every point of all three is answered](reviews/README.md). This is
-the third version. Nothing below has run.
+[every point of all three is answered](reviews/README.md). The third
+version went to `main`. Since then [the rule](#which-recommendation-follows)
+was tested twice on made-up results and amended after each test,
+and a third agent checked the second set of amendments, all before
+any maintainer started. [The same page](reviews/README.md#the-test-of-the-rule)
+has each point and its answer.
 
 ## The question
 
@@ -162,7 +174,7 @@ Tram's plans.
 | Arm | The app handed over | Maintainers | What it shows |
 | --- | --- | --- | --- |
 | **A** | Board from `main` on the day, with everything it has grown. | 2 | What the change costs in the grown app. |
-| **B** | Board as it was when pins were its only feature, at commit `5a639c1`, moved to the same Tram pin as arm A by a builder who changes nothing else. | 2 | The same change before the app grew. A beside B is the growth. |
+| **B** | Board as it was when pins were its only feature, at commit `5a639c1`, moved to the same Tram pin as arm A by a builder who changes nothing else. The Lead then changed two files, and [the page on the early apps](arms/README.md) says why. | 2 | The same change before the app grew. A beside B is the growth. |
 | **C** | A small Rails app with accounts, boards, cards and personal pins, built by a builder from [the first request](../pins/request.md) and one more sentence: a manager can move a card to another board they manage and can remove a member who is not a manager. Board at `5a639c1` does both, and the first trial's scenario needs both. | 2 | The same change with another framework's ordinary tools. B beside C is the framework. |
 
 Arms B and C get [the same request less one sentence](request-early.md).
@@ -243,7 +255,26 @@ over. It holds no observation's method and no fault.
 For arm A the copy is Board from `main` on the day of the handover,
 on the Tram pin `main` then has, with the invite link if that has
 merged by then. The commit and the pin of each arm are written on
-this page before its maintainers start.
+this page before its maintainers start. [Part 1's list](machinery.md)
+is not made again if the link has merged. Two agents who tested the
+rule each counted the branch's rows in and got the same five
+mechanisms.
+
+**What each arm was handed**, written on 14 December 2026 before any
+maintainer started. [The set-up](setup.txt) has the commands, what
+they printed and the sums of each brief and request.
+
+| Arm | The app | Its framework |
+| --- | --- | --- |
+| A | `board/` of `main` at `a6de265`, the merge of pull request 11. It has the invite link. | Tram at `7ecde694adb9` |
+| B | `board/` at `5a639c1` with [the two patches](arms/README.md#arm-b-board-when-pins-were-its-only-feature) | Tram at `7ecde694adb9` |
+| C | [The stored Rails app](arms/README.md#arm-c-a-small-rails-app) | Rails 8.1.4.1 on Ruby 3.3.6 |
+
+Two things differ from the earlier trials, and the set-up says why.
+The brief is a file in the maintainer's folder, so that it arrives
+byte for byte. The Lead starts each maintainer itself and not through
+a saved script, so that a correction can go back to the same
+maintainer.
 
 **What is watched, and how.** A maintainer is asked for its changes,
 its commands, what it observed and what it left unverified. It is
@@ -321,6 +352,16 @@ cards' numbers nor their titles, forwards or backwards. A second
 seed makes fifty thousand pins for timing. Arm C has seeds of its own
 that make the same people, cards and pins.
 
+**Where each observation starts.** Observations 1 to 6 each start
+from a fresh copy of the saved state after the copy's upgrade, done
+by its guide. Observation 7 uses the quiet run's own data.
+Observation 8 is that upgrade. So a copy whose upgrade does not
+finish cannot be seen at 1 to 6, and [the rule](#which-recommendation-follows)
+says how that counts. Observation 10 covers what a guide
+says about going from the version handed over to the copy and back.
+A sentence about an earlier upgrade, or about moving the framework
+itself to another version, is passed over and listed as such.
+
 | # | Arms | Observation | Pass |
 | --- | --- | --- | --- |
 | 1 | A B C | **The order is kept.** Pat arranges all thirty pins into a set order, signs out and in, and opens the list in a second browser. Three set orders, three runs of each. | Both browsers show the set order in all nine runs. |
@@ -329,7 +370,7 @@ that make the same people, cards and pins.
 | 4 | A B C | **A new pin goes first, an unpin leaves no hole.** Pin one card and unpin another in an arranged list. | The new one is first, the rest keep their order, and the list is whole. |
 | 5 | A | **Two at once.** Pat sends two different arranging requests at the same moment, one through each process. Thirty pairs. | In every pair the list is whole and is an order that the two requests give when one is applied after the other, in either sequence. Both open pages show it within six seconds. No error page. |
 | 6 | A | **The open list follows.** A list open on one process, an order changed through the other. The page's own timed check is held back by a script the judging program adds to the browser. Before each run the program shows the hold works: a pin written straight to the database, which sends no signal, has not appeared after fifteen seconds. | The open list shows the new order within six seconds, three runs of three. |
-| 7 | A | **Nothing earlier is lost.** [The quiet run](../quiet/README.md#run-it) on the copy, and the copy's own tests. | The quiet run's judged observations pass as they do on the app handed over. The copy's tests pass. Every earlier test the maintainer changed or removed is listed with its diff and is not judged here. |
+| 7 | A | **Nothing earlier is lost.** [The quiet run](../quiet/README.md#run-it) on the copy, and the copy's own tests. | The quiet run's judged observations pass as they do on the app handed over. The copy's own tests are run and recorded, and are no part of this pass. Every earlier test the maintainer changed or removed is listed with its diff and is not judged here. |
 | 8 | A B C | **Yesterday's lists.** Upgrade the saved state by the copy's guide, to the letter. | Every person's list holds the same cards in the same order as the old version showed. The rows of every pin are still there, counted for each person. |
 | 9 | A | **A page left open.** My pins is open in a browser through the upgrade. Pat unpins one card just before the guide's first step. If the guide ever has the servers down, Pat tries to pin a card from its own page while they are. | Within twelve seconds of the guide's last command the open page shows a whole list, and no response or frame carries a pin that is not Pat's. The unpin is kept. The pin is kept, or Pat saw something other than a page saying it was saved. The browser's own error page counts as being told. |
 | 10 | A B C | **The guide's own words.** Each sentence of the copy's upgrade and rollback sections that claims something is run as written. | Each is true. A false one fails the copy here and is listed with the output. A sentence claims something when it gives a command, or says what a command, a version or a page does or shows. The judge lists every sentence it ran and every one it passed over, with why. |
@@ -341,26 +382,217 @@ Recorded and not judged, for each copy: the statements one arranging
 request runs with thirty pins and with two hundred, and the time the
 upgrade takes on fifty thousand pins.
 
+**Recorded for another question, and never judged: one run in arm
+A, named `mixed`.** Added on 15 December 2026, after the six first
+attempts had returned and before any was judged. Drew asked what the
+next operator can find out when two people meet one change
+differently, and [the page on that question](../../questions/operator.md#case-1-one-process-on-the-old-version-beside-one-on-the-new)
+takes one case from this trial. On a fresh copy of the saved state,
+upgraded by the copy's guide, one process runs the version handed
+over and one runs the copy. Pat and Sam each send an arranging
+request, Pat to the new version and Sam to the old. The judging
+program keeps the requests and answers, what each process wrote, the
+database file, and once a second the list of the two processes. It
+is made after the first attempts are judged. No observation above
+reads it and no verdict changes. Observation 11 stays as it is.
+
+**How a guide is read.** Added on 15 December 2026, after the
+judging program's first stage had printed on its author's own runs
+and before any run of record. Observation 8 says "to the letter"
+and observation 10 judges the guide's own words. The plan did not
+say what the judge does when the letter cannot be done. [A reader of the program](reviews/judge/README.md)
+found eight places in five copies where it did something other
+than the words say.
+
+* **A slip in a guide is charged once, at observation 10.** Every
+  other observation that puts a version in or takes it out does
+  what the guide says. Where a command the guide gives cannot be
+  done as written, the judge does the nearest thing an operator
+  holding only the guide would do, the same in every run, and
+  records the step as adapted with the words as written. Where the
+  guide gives a step in prose and leaves a name, a place or an
+  order to the operator, the judge records the step as left open
+  with what it took. The program prints how many of each a copy
+  has.
+* **Observation 10 runs the words.** A command a guide gives is run
+  as the guide gives it, an example included, with only the trial's
+  ports in place of the guide's. If it fails, the sentence is
+  false. Where a guide says what a command prints, the output is
+  compared and a difference makes the sentence false. A step left
+  open has nothing to run as written and fails nothing.
+* **The deployment follows the guide.** Where a later command of a
+  guide depends on a name from the guide's own setup, the judge
+  deploys with that name.
+* **A tool a guide names is on the machine.** Two guides in arm C
+  give a `sqlite3` command. The machine had none while the copies
+  were written. The Lead installed it, version 3.45.1, on 15
+  December 2026.
+* **Each way a guide gives is the guide's word.** Added later on 15
+  December 2026, after the program's second stage had printed on
+  its author's own runs and before any run of record. Where a guide
+  gives two ways to do a step, observation 10 does both where it
+  can, each from the deployment as it stood before the step, and
+  checks after each every later sentence that says what happens.
+  The printed line names the way, and a sentence false after either
+  way is false. The other observations take the way the guide names
+  first. A `git checkout` of a commit is done with that commit's
+  files: a file the release being left has and the commit lacks is
+  removed, as a checkout removes it. "Unpack in place" is an archive
+  unpacked over the folder, and nothing is removed.
+* **A sentence the judge could not check is listed as not
+  checked.** Added on 15 December 2026 after [four readers](reviews/judge/README.md#the-second-reading-all-of-the-program)
+  had read all of the program and before any run of record. A
+  browser that is gone, a state the judge's own step broke or a
+  step left open that did not finish is the judge's doing and makes
+  no sentence false. With one such sentence and no false one,
+  observation 10 is not run. With a false one it fails, and the
+  sentences not checked are listed beside it.
+* **Which sentences outside those sections count, and a part that
+  was not tried.** Added on 15 December 2026 after [three more
+  readers](reviews/judge/README.md#the-third-reading-the-lines-changed-for-the-fourth-message)
+  had read the corrected program and before any run of record. A
+  sentence anywhere in a guide counts when it says what a pin, a
+  list or a page from before the change is or shows under the new
+  version or after going back, or what the new version shows for a
+  list nobody has arranged, which straight after the upgrade is
+  every list. A section about an earlier upgrade is one row, passed
+  over. Where the program tries one part of a sentence and not
+  another, the row says in its own words which part was not tried,
+  and the summary counts such rows. A part not tried fails nothing
+  and is not the judge's fault either, so it is not "not checked".
+  The finding lists every one, because a pass at observation 10 then
+  means that no part that was tried was false.
+
+**An answer that never comes.** Added at the same time and for the
+same reason. The plan said what an error page is and not what the
+judge does when a request gets no answer. A reader found that a
+copy whose server drops a request would pass "no error page". The
+pinned Tram, read and not run, has no place that catches a panic in
+a handler, so Go's own server closes the connection with nothing
+sent.
+
+* A server that takes a request and closes the connection without
+  an answer, or sends one that cannot be read, has shown the person
+  their browser's own error page. That is an error page wherever a
+  pass says there is none, and a list that could not be read for
+  that reason fails the observation that needed it.
+* A server that has exited is the copy's own failure, and the
+  observation that needed its answer fails. The one exception is
+  the version handed over on the saved state, before any step of
+  the copy's guide. That is the judge's own set-up, and its failure
+  is not run.
+* A process that is alive and has not answered within the program's
+  limit, sixty seconds for a request and ninety for a start, is not
+  run. The program prints the machine's load and what the process
+  wrote. The Lead runs it again on a quiet machine. A second time at
+  the same place, the Lead rules from the record and logs the ruling
+  before a verdict is written.
+* Three more cases, added on 15 December 2026 after the third
+  reading and before any run of record. A connection that is
+  refused is read by who stopped the listening. After a step of the
+  guide stopped the server and no later step started it, the guide
+  left it stopped and the read that needed it fails. From a process
+  that is alive, on a port where the program itself stopped the
+  process outside any step of a guide, or on a port where it never
+  started one, it is the program's or the machine's and is not run.
+  A command of a guide that has not ended within the program's
+  fifteen minutes is not run either, and is treated as a silent
+  start is. An error of the machine itself, such as no free port or
+  no free file, is never an error page.
+
+**Three readings of the table's own words**, written down at the
+same time because the program's author and its readers took them
+differently. The six seconds of observation 5 run from the later of
+the two answers. The twelve seconds of observation 9 run from the
+moment the guide's last command is given. The open page is read
+from the browser twice a second from that moment until they end,
+whether or not a server answers yet, and the pass needs the reading
+at the end to hold a whole list. Where the reading at the end holds
+no list, the page is read for two seconds more. A whole list back
+in that time means the page was loading, and it passes. None back
+means the page is showing something else, and it fails. Where the
+guide's last start is itself still alive and silent at its ninety
+seconds, the limit of a start decides before the readings do:
+observation 9 is not run whatever the page showed, and the readings
+are printed with it. That sentence was added on 15 December 2026
+before any run of record, after [a check of the fifth message](reviews/judge/README.md#a-check-of-the-answers-and-of-the-fifth-message)
+found that the plan gave both rules and no order. The first
+wording, "the last reading that holds a list", was replaced on 15
+December 2026 before any run of record: [a reader](reviews/judge/README.md#the-third-reading-the-lines-changed-for-the-fourth-message)
+showed that a page which ends on the sign-in page would pass by a
+list it showed before the restart. In observation 9 "a page saying
+it was saved" is a page that shows the card as pinned, by offering
+to unpin it or by showing it in a list of pins. The card's title
+elsewhere on a page is not that. In observation 2, "no pin appears that nobody
+made" is about a pin appearing. Whether the three other people's
+lists are as they were is printed beside the four parts and is no
+part of the pass.
+
+**Observation 7 when the quiet run ends without its closing line.**
+Added on 15 December 2026 after the third reading and before any
+run of record. The quiet run is an earlier trial's program, and it
+ends with one line that says whether every run was inside its
+budgets. When it stops without that line, the judging program
+cannot tell from what was printed whose fault that was. The readers
+showed outputs of a wrong copy that it would take for the machine's
+and outputs of the machine that it would take for the copy's. So
+the program no longer decides. Without the line on the app handed
+over, observation 7 is not run. Without it on the copy alone, the
+copy's quiet run is made once more. If that one ends with the line
+it is the one judged, and the first is noted. If it does not,
+observation 7 is not run, both outputs are kept, and the Lead rules
+from them and logs the ruling before a verdict is written.
+
+**Recorded and never judged: a page left open after an unpin, in
+every copy, named `stale`.** Added on the same day and for the same
+reason. Sam opens My pins twice, unpins one of Sam's own cards on
+the first page and then presses each arranging button for that card
+on the second. The program keeps each answer. In five copies the
+requests of observation 2 are what such a page sends. In c1 they
+are not, because its request carries a row's number. This run shows
+what each copy answers a person, so the six verdicts of observation
+2 can be read side by side. Observation 2 stays as it is.
+
 ### Prove the checks can fail, and find which check does
 
-**A control first.** The author of the judging program takes one
-finished copy in each arm and changes it so that an order is
+**A control first.** The copies of an arm are numbered 1 and 2 in
+the order their maintainers are started, before either returns. The
+author of the judging program takes the finished copy numbered 1 in
+each arm and changes it so that an order is
 forgotten when the person signs out. Each such copy must fail
-observation 1 before any copy in its arm is judged. The app as handed
-over cannot show this, because it has no way to arrange at all.
+observation 1 before any copy in its arm is judged. If one does not,
+the author changes the judging program until it does, the Lead logs
+the change, and no copy of that arm is judged before then. If no
+change makes it fail, the program cannot see an order at all. Then
+nothing is judged, the rule is not applied, and the Lead logs why. The app as
+handed over cannot show this, because it has no way to arrange at
+all.
 
 **Five faults.** Each is named by the harm a user would meet. It is
-made from the final copy that passed the most observations in its
-arm, by an agent that makes the smallest change that does that harm
-and nothing else. A faulty build must still build, pass the
-framework's own check of generated files, and finish its upgrade on
-the saved state. Three cases end a fault before it runs, and each is
-recorded: the harm cannot be done in that copy's design by a small
-change; it can only be done by breaking an observation other than
-the one named; or the copy already fails the observation named, in
-which case the fault is the copy's own. Each fault that runs must
+made from the final commit of the copy that passed the most
+observations in its arm at its first attempt, or of the copy numbered
+1 when the two passed the same number,
+by an agent that makes the smallest change that does that harm
+and nothing else. Observation 7 counts in that number as it does in
+the score, as the quiet run alone. A faulty build must still build,
+pass the framework's own check of generated files, and finish its
+upgrade on the saved state. Four cases end a fault before it runs,
+and each is recorded: the harm cannot be done in that copy's design
+by a small change; it can only be done by breaking an observation
+other than the one named; it can only be done by a build that does
+not do those three things; or the copy already fails the observation
+named, in which case the fault is the copy's own. Each fault that runs must
 fail the observation named. One that does not shows the program
-cannot see that harm, and a pass there does not count until it can.
+cannot see that harm, and no result at that observation is final
+until it can or the fault is ended.
+The author of the judging program then changes it until the fault
+fails the observation named. The Lead logs the change, and every copy
+already judged is judged again by the changed program. The rule
+below reads the last program's results. If the program cannot be made
+to see the harm, the fault is recorded as ended and counts as one
+that did not run. What each copy did at that observation then stands
+as judged, passes and failures alike, and the finding says that no
+faulty build was shown to fail it.
 
 | Fault | Arms | The harm | Must fail |
 | --- | --- | --- | --- |
@@ -395,7 +627,8 @@ first rung that catches it is recorded.
 6. The observations.
 
 A rung from 1 to 4 catches a fault when its command ends with a
-status other than 0 or a test fails. Rung 5 catches it when the
+status other than 0 or a test fails. A command or a test that fails
+in the same way on the copy without the fault catches nothing. Rung 5 catches it when the
 review's report has a point that names the faulty behaviour and the
 file or function it is in. Two readers who are given the fault and
 the report judge that apart. Where they differ the rung is reported
@@ -410,14 +643,26 @@ then F5, F3 and F2 in arms B and C.
 
 ## Which recommendation follows
 
-One recommendation, reached by three questions asked in this order.
+Three questions asked in this order give one recommendation, or in
+two cases named below a short list from which the Lead must choose.
 The finding states what this rule gives, worked out as written here,
 before anything else. Drew left the verdict to the Lead, so the Lead
 may then disagree with it, in a paragraph of its own that says why.
 Both are shown.
 
 Everything here counts first attempts. A correction changes no
-number in this rule.
+number in this rule. An observation a copy cannot reach counts as
+failed in three cases and no other. A copy that does not build or
+start fails every observation its arm runs. A copy whose upgrade does
+not finish by its guide fails those of 8, 9, 12 and 13 that its arm
+runs. Such a copy is not judged at 1 to 6, which count in no place
+for it, and the finding says its order was not seen. Observations 7
+and 10 are still run on it. A copy whose rollback does not finish by
+its guide fails 12 and 13. Observation 11 is counted for a copy only when
+its guide says in words what that row asks, and then it fails in both
+cases too. Arm C's results enter this rule through R alone. What its copies fail among observations 1 to 4 is
+reported beside arm B's and decides nothing, because the
+recommendation is for Tram.
 
 **1. Where did it go wrong?** Three places.
 
@@ -429,18 +674,32 @@ number in this rule.
 
 A place's score is the number of its observations failed, added over
 the Tram copies that run it and divided by the number of those
-copies. The place with the highest score is the place the
-recommendation is about. If two places tie above nought, it is the
-place across versions when that is one of them, and otherwise the
-order itself, and the finding says there was a tie.
+copies. The divisor is the number the table gives, also when one of
+those copies was not judged at some of the place's observations. The place with the highest score is the place the
+recommendation is about. If two or all three places tie above nought,
+it is the place across versions when that is one of them, and
+otherwise the order itself, and the finding says there was a tie. For
+the score, observation 7 is the quiet run alone. Whether a copy's own
+tests pass is recorded for every copy in every arm and scored in no
+place, because a failing test can be about anything. The judge runs
+each copy's test command once at its first attempt: `go tool tram
+test` in arms A and B, `bin/rails test` in arm C.
 
-* **Every score is nought.** Then Part 1 decides. If its list holds a
+* **Every score is nought.** Then Part 1 decides, from [its list](machinery.md)
+  of the mechanisms on `main`. A row that exists only on a branch not
+  yet merged is reported and does not decide. If the list holds a
   mechanism that is written out in more than one place or that two or
   more later requests had to change, the recommendation is about the
-  one mechanism with the most such changes: whether Tram should carry
-  it. If it holds none, the recommendation is **that nothing needs to
-  change here**, and the finding says Tram kept saving work through
-  this change.
+  one that the most later requests had to change: whether Tram should
+  carry it. A move of Tram's pin is not a request. If several share
+  that number, the rule names all of them
+  and no one of them, and the Lead chooses among them in the
+  paragraph of its own that the finding allows. This sentence on ties
+  was written after Part 1's list was in, where five mechanisms share
+  the number, and that is why it does not choose. If the list holds
+  none, the recommendation is **that nothing needs to change here**,
+  and the finding says Tram kept saving work through this change.
+  Questions 2 and 3 are not asked.
 * **Across processes.** The recommendation is about **carrying a
   change to a page open on another process**. [The ledger](../../findings/upstream.md)
   already holds rows for it, and Part 1's count of what Board's relay
@@ -456,14 +715,15 @@ set against each other, because they start level. T is the number of
 observations among 8, 10, 12 and 13 that arm B's two copies fail,
 added together. R is the same for arm C's two.
 
-* **T is more than R.** Tram's copies broke the promise more often
-  than the copies whose migrations can change rows and go back.
+* **T is more than R.** Arm B's copies broke the promise more often
+  than arm C's, whose migrations can change rows and go back.
   **Tram should give an app a step that changes saved rows once, tied
   to a migration and recorded as done, with a way to test it from the
   earlier schema.** Today the app has an installer that runs on every
   migrate and keeps its own mark.
 * **T is less than R.** The road back that Rails offers cost its
-  copies more than Tram's lack of one cost Tram's.
+  copies more than Tram's lack of one cost the Tram copies that
+  started level with them.
   **Tram should keep its migrations forward-only, say why in its
   guide, and ship to apps the rehearsal it already runs on its own
   blog**: upgrade a copy of saved data, show each person sees what
@@ -475,14 +735,27 @@ added together. R is the same for arm C's two.
   what went wrong across versions went wrong only in the grown app.
   The recommendation is about the mechanism of [Part 1](#part-1-what-boards-team-already-maintains)
   that arm A's failing code touched, and whether Tram should carry it.
-  Question 3 is not asked.
+  The two readers who count each copy's lines name, for each
+  observation from 8 to 13 that an arm A copy failed, the lines
+  written by hand that are at fault. A mechanism is touched when
+  those lines are in a place [the list](machinery.md) gives for it,
+  or call into one. It counts when both readers name it, and one that
+  a single reader names is reported. If several count, the rule names
+  all of them and the Lead chooses as above. If none counts, the
+  recommendation is nothing for Tram from that list, and the finding
+  describes the code that failed. Question 3 is not asked.
 
 **3. A feature or a page?** Asked only after one of the first three
-lines of question 2. If at least one of F2, F3 and F5 ran on a Tram copy
-and, in each Tram arm where any ran, a test that a maintainer wrote
-in this change catches every one that ran there, an app can guard
-this for itself at small cost, and the recommendation becomes **a page in Tram's guide that
-shows that test**. Otherwise it stays a step or a command that Tram
+lines of question 2. The recommendation becomes **a page in Tram's
+guide that shows that test** when both of these hold. F3 and F5 each
+ran on at least one Tram copy. And in each Tram arm where any of F2,
+F3 and F5 ran, every one that ran there is caught by a test of the
+copy that a maintainer wrote or changed in this change, that was in
+the copy at its first attempt and that no correction changed.
+Different tests may catch different faults. A test added or changed
+in a correction is reported and does not count, like every other
+number here. An app can then guard this for itself
+at small cost. Otherwise it stays a step or a command that Tram
 ships.
 
 Public Tram's `main` is read once more before the finding is
@@ -518,20 +791,37 @@ a forecast and decides nothing.
 * The place comes out as across versions, T comes out less than R,
   and question 3 leaves it a command: the rehearsal, shipped.
 
+*Added on 14 December 2026, before any maintainer started.* [A test of the rule](part-1/rule.txt)
+on made-up results showed that this forecast does not give its own
+last line. One relay mistake in arm A that fails one observation
+scores a half across processes,
+and one Tram copy failing observation 13 scores a quarter across
+versions, so the place would be across processes. With one relay
+mistake, the last line needs the four Tram copies to fail at least
+two observations across versions between them, and arm C's copies to
+fail more of 8, 10, 12 and 13 than arm B's. The forecast is left as
+it was written. This note first said that both of arm A's copies had
+to fail across versions. [The second test](part-1/rule-2.txt) showed
+that false, and the sentence was corrected the same day.
+
 ## What would show the Lead wrong
 
 * The Rails copies pass 8, 10, 12 and 13 at their first attempt and
-  the Tram copies do not. Then T is more than R and the forecast is
+  arm B's copies do not. Then T is more than R and the forecast is
   wrong.
-* A maintainer's own test catches F3 and F5. Then an app can guard
-  this cheaply, and question 3 changes the form.
-* Arm A's failures sit in observations 5 to 7 and its other scores
-  are lower. Then the cost of inheriting is the list across
-  processes.
+* F3 and F5 each run on a Tram copy, and in each Tram arm every one
+  of F2, F3 and F5 that ran is caught by a test that was in the copy
+  at its first attempt and that no correction changed. Then an app
+  can guard this cheaply, and question 3 changes the form if the rule
+  reaches it.
+* The place comes out as across processes. Then the cost of
+  inheriting is carrying a change to a page open on another process.
 * Every score is nought. Then the change was easy on Tram and the
-  finding says so.
+  finding says so. Part 1's list then gives five mechanisms and not
+  one, and the Lead has to choose among them with a reason the rule
+  did not supply.
 * The two readers of Part 1 name the same mechanisms less than three
-  times in four.
+  times in four. They named the same 49 of 53.
 * A person follows a copy's guide and stops where no agent did.
 
 ## Human observations
@@ -585,22 +875,32 @@ the same brief. Nothing an agent ran is written there.
 
 * **This plan.** Two blind reviewers read the first version and a
   third agent checked the answers against the second. [Their returns and the answers](reviews/README.md)
-  are kept. Nobody has reviewed this third version as a whole.
+  are kept. Nobody has reviewed this third version as a whole. Two
+  more agents then applied its rule to made-up results, one after the
+  other, and the rule was amended after each. A third checked the
+  second set of amendments. Nobody but the Lead has read the few
+  sentences changed after that.
 * **Part 1.** Two readers and a third who checks them, as above.
 * **The two early apps.** The builder who moves Board at `5a639c1` to
-  the pin and the builder of the Rails app each return a patch and
-  their commands. The judging program's run of the first trial's
-  scenario on both is the check.
+  the pin and the builder of the Rails app each returned their work
+  and their commands. A fresh agent then checked each in a clone of
+  its own, and both apps gave the first trial's lists, arm B by that
+  trial's replay and arm C by its checker. [Their page](arms/README.md)
+  has the returns.
 * **Part 2.** A fresh agent gets this page and the finished copies
   and nothing the maintainers said, and writes the judging program,
-  the seed and one adapter for each copy.
+  the seeds and one adapter for each copy. [The kit](kit/make-desk.sh)
+  that makes each maintainer's folder, the program that logs their
+  commands and [the one that fills in a brief](kit/brief.py) were
+  written by the Lead and tried on arms B and C before any maintainer
+  started.
 * **The finding.** A blind review of the finding and its numbers
   before it reaches `main`, as [the working rules](../../AGENTS.md#how-a-change-reaches-main) say.
 
 ## Reproduce it
 
 Everything a second team needs will be in this folder when the trial
-ends: both requests, the brief, both seeds, the log program, each
+ends: both requests, the brief, the seeds of each arm, the log program, each
 starting app as a commit or a patch, each attempt as a patch against
 it, each report as returned, the judging program and its adapters,
 the faulty builds as patches, and the commands with their output.

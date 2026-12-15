@@ -1,0 +1,23 @@
+--- handed/a/app/controllers/statements_per_write_test.go
++++ a2/app/controllers/statements_per_write_test.go
+@@ -148,6 +148,10 @@
+ 	"replaced sign-in":        7, // 5
+ 	"sign-out":                4, // 2
+ 	"password reset":          6, // 5
++	// Arranging pins came after the invite link: the session, a read of
++	// the person's pins, one UPDATE for each pin whose place changed and
++	// the signal. Here two pins get their first places.
++	"pin arrangement": 5,
+ 	// The invite link came after the signals, so these have no earlier
+ 	// count. A repeated join is a Join from someone already on the board.
+ 	"new link":      2,
+@@ -203,6 +207,9 @@
+ 	list := routes.CardsPath()
+ 	counted("pin", maya.post("pin", list, routes.PersonalPinsPath(), url.Values{"card_id": {id(cards.Poster.ID)}, "pinned": {"true"}}))
+ 	leo.post("", list, routes.PersonalPinsPath(), url.Values{"card_id": {id(cards.Poster.ID)}, "pinned": {"true"}})
++	// Maya's two pins have no place yet, so arranging them saves both.
++	maya.post("", list, routes.PersonalPinsPath(), url.Values{"card_id": {id(cards.Map.ID)}, "pinned": {"true"}})
++	counted("pin arrangement", maya.post("pin arrangement", routes.PersonalPinsPath(), routes.PinMovesPath(), url.Values{"card_id": {id(cards.Poster.ID)}, "to": {"top"}}))
+ 	counted("unpin", maya.post("unpin", list, routes.PersonalPinsPath(), url.Values{"card_id": {id(cards.Poster.ID)}, "pinned": {"false"}}))
+ 	counted("rename", maya.post("rename", list, routes.CardRenamesPath(cards.Poster.ID), url.Values{"from": {id(cards.Market.ID)}, "original": {cards.Poster.Title}, "title": {"Hang the posters"}}))
+ 	counted("move", maya.post("move", list, routes.CardMovesPath(cards.Poster.ID), url.Values{"from": {id(cards.Market.ID)}, "to": {id(cards.Site.ID)}}))

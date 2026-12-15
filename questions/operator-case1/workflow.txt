@@ -1,0 +1,25 @@
+export const meta = {
+  name: 'operator-case1',
+  description: 'Case 1 of the operator question: one fresh agent explains why two people differed, a second checks each thing the answer cites',
+  phases: [{ title: 'Explain' }, { title: 'Check' }],
+}
+
+const EXPLAIN = 'Your whole assignment is in the file /home/user/operator-case1/explain/brief.txt. Read it first and do what it asks. Return the report it asks for as your final message, and nothing else.'
+
+const CHECK = 'Your whole assignment is in the file /home/user/operator-case1-check/brief.txt. Read it first and do what it asks. Where it says "this message", it means this one: the maintainer\'s answer is below, between two lines of dashes, exactly as it was returned. Return the report the brief asks for as your final message, and nothing else.'
+
+const DASHES = '----------------------------------------'
+
+const out = await pipeline(
+  [0],
+  () => agent(EXPLAIN, { label: 'explain', phase: 'Explain', model: '<second kind>' }),
+  (answer) => {
+    if (!answer) {
+      log('the explaining agent returned nothing; no check is run')
+      return { answer: null, check: null }
+    }
+    return agent(CHECK + '\n\n' + DASHES + '\n' + answer + '\n' + DASHES, { label: 'check', phase: 'Check', model: '<second kind>' })
+      .then(check => ({ answer, check }))
+  },
+)
+return out[0]

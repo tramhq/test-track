@@ -1,0 +1,128 @@
+Copies: clone at /home/user/tram-read/1/tram. Worktrees at /home/user/tram-read/1/early (7ecde694, "E") and /home/user/tram-read/1/late (8c87a98e, "L"). Line numbers are given as E:/L: where they differ. Nothing was built or run.
+
+## 1. Request failures and error bodies
+
+Every action failure is mapped in one place, `Router.Handle` in app/http.go (E:277-321, L:278-322). Error writes there use stdlib `http.Error`, which gives text/plain with the message plus a newline.
+
+- **Matched route, action error, nothing written yet** (E:297-318; L: the same switch at 298-320):
+  - `sql.ErrNoRows` or a bad `ctx.ID`: `http.NotFound(w, req)` (E:299-300). Status 404, body "404 page not found" (stdlib text). The framework has no exported NotFound error; `LeadingSegment`/`SuffixedSegment`/`Segment` also return `sql.ErrNoRows` (E:98,108,121,126).
+  - `app.Unauthorized` (E:51): `http.Error(w, Unauthorized.Error(), http.StatusUnauthorized)`. Status 401, body "Unauthorized" (E:301-302).
+  - `app.Forbidden` (E:52): 403, body "Forbidden" (E:303-304).
+  - `storage.ErrConflict` (storage/attachment.go E:49, L:51): `http.Error(w, "Conflict", http.StatusConflict)`. Status 409 (E:305-306).
+  - `app.Invalid` = `db.Invalid` (a string type, db/db.go:23-25): `http.Error(w, invalid.Error(), http.StatusUnprocessableEntity)`. Status 422; the body is the validation message itself (E:313-314).
+  - Form read (`ctx.Form`, `FormBool`, `FormInt64`): oversize gives 413 "Form too large" (E:307-308); malformed gives 400 "Invalid form" (E:311-312).
+  - Query (`ctx.Query`): 400 "Invalid query" (E:309-310).
+  - Any other error: `log.Printf("controller error on %q: HTTP 500", pattern)` then 500 "Internal Server Error" (E:315-317).
+  - If the action already wrote a response, nothing more is sent and only a log line is written: "controller error on %q after response started" (E:293-295).
+- **No route matches.** The `http.ServeMux` built in `NewRouter` (E:267-272) answers with its stdlib default: 404 "404 page not found", or 405 when only the method is wrong. No framework code writes this.
+- **Cross-origin check.** `NewRouter` wraps the mux in `http.NewCrossOriginProtection().Handler(mux)` (E:271). A rejected cross-origin unsafe request therefore gets the stdlib's own 403, before any action runs.
+
+**Replacing these bodies.** I found no exported hook for this, either for all of them at once or one by one.
+- `Router` keeps `mux` unexported (E:260-265). Its only exported method is `Handle` (E:277).
+- `route.Resource` has no error-page field (route/map.go E:7-17).
+- The generated router builds and returns the handler itself: blog/internal/router/router_gen.go:15-19, `func New(database *db.Database) http.Handler { r := app.NewRouter(database); draw(r.Handle); return r }`. The file is marked "DO NOT EDIT".
+- The docs (README E / REFERENCE L) say nothing about custom error pages. That is a grep for "error page", "404 page" and "custom 404"; the only hits are about Rails's own page.
+
+**An action sending its own page with a status.** It renders the page itself and returns nil:
+- `ctx.HTMLStatus(status int, result view.HTML) error` (E:241-252, L: the same).
+- `ctx.TextStatus(status, text)` (E:223-226).
+- Example: internal/check/testdata/rails/reader/app/controllers/books.go:20, `return ctx.TextStatus(http.StatusNotFound, "Not found")`.
+
+**Later revision.** Statuses and bodies are unchanged. Only the log line differs: `logActionError` (L:332-349) logs `"%s on %q%s%s"` with event "controller error", "request canceled" or "stream canceled". It still logs only the pattern, never the error text. Still no error-page hook.
+
+## 2. Panic in an action
+
+- **Framework code: not recovered.** At E, `recover()` appears outside tests only in apptest/reader.go:100 and jobs/worker.go:150 (job runs, not requests). Nothing recovers in app/http.go `Handle`, internal/serve/serve.go `RunWithDevLink` (E:40-95), `jobs.Serve`, `app.WithStorage`, `app.WithMailQueue` or `cache.WithStore`.
+- **What happens instead.** The panic reaches the stdlib server built at internal/serve/serve.go:59: `&http.Server{Handler: tracked, ReadHeaderTimeout: 5 * time.Second}`, with no ErrorLog set.
+  - Stdlib net/http recovers the panic and logs `"http: panic serving %v: %v\n%s"` (the address, the panic value and a stack trace) to the standard logger, i.e. stderr. I read this in /usr/local/go/src/net/http/server.go:1944-1948, which is Go 1.24.7; the app needs Go 1.26 (go.mod:3).
+  - Stdlib then closes the connection. The client gets no framework status or body, normally a dropped connection.
+- **Later revision.** The only new `recover` is app/public_stream.go L:114-119, "A worker runs outside net/http's panic boundary". It turns a panic inside a public-stream render worker into the error "app: public stream render panicked". It does not cover actions; the request path is otherwise unchanged.
+
+## 3. Migrations in the binary; a recorded version this build lacks
+
+**Migrations are compiled in.** Migrations are Go code registered at init:
+- `db.Migration(version, up)` appends to an in-memory list (db/migrate.go E:21-27).
+- Example: blog/db/migrate/2026121101_create_blog.go, `func init() { db.Migration("2026121101_create_blog", ...) }`.
+- The app's main imports them: internal/project/starter/main.go.tmpl:11 `_ "APP/db/migrate"`, and blog/main.go E:15.
+- I found no runtime reading of migration files.
+
+**The binary's `migrate` command.**
+- Starter main.go.tmpl:26-27: `if len(args) == 1 && args[0] == "migrate" { return db.Migrate(ctx, "") }`. Errors go to `log.Fatal(err)` (line 21), so a timestamped line on stderr and exit 1.
+- `db.Migrate` calls `checkTarget` before any step (db/migrate.go E:78). For each recorded version not registered and not prefixed "tram:", `hasHistory` sets `missing` and returns `missingMigration` (db/target.go E:162-174; L:141-170).
+- The message (db/target.go:61, the same at both revisions): `"this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations."`
+- No steps, installers or dump run after this (Migrate E:78-80).
+- Plain server start does not run this check. DECISIONS.md D107 (E:1638ff): "Keep normal server startup independent of this check."
+
+**`go tool tram db:migrate`** (cmd/tram/main.go E:156-164, L:177-185):
+- It runs `go run ./cmd/migrate`. The starter cmd/migrate/main.go.tmpl calls `db.Migrate(..., "db/schema.json")` and sends errors to `log.Fatal`.
+- The child prints the same message on stderr. tram then returns `"migration or schema dump failed, fix it and retry go tool tram db:migrate: %w"` (wrapping the go run exit error). main prints it as `"tram:", err` and exits 1 (E:31-32).
+
+**`go tool tram db:status`** (cmd/tram/status.go E:90-145):
+- It builds a generated program that calls `db.MigrationStatus`. Its errors go to stderr (E:124-127); tram passes that text back as the error (E:102-105).
+- `MigrationStatus` calls `checkTarget` (db/status.go E:290). `statusError` passes `missingMigration` through unchanged (E:310-312).
+- Result: `tram: this build lacks an applied migration. Check DATABASE_URL and ...`, exit 1.
+- Docs: README E:443-449 "When a build lacks an applied migration" ("Restore missing migrations from version control and rebuild. Never delete the database's version row to force a retry.").
+
+**Later revision.**
+- The message and the refusal are the same. `hasHistory` now also marks "tram:" versions as applied (L:159).
+- New check: `applySteps`/`run` refuses with `changedHistory` if the row count changed during the run (db/migrate.go diff, L ~168-208).
+- `db:migrate`/`db:status` first run a new `requireAppRoot`, which checks go.mod and the workspace (cmd/tram/main.go L:209-249).
+- The example blog (not the framework) adds `./blog migrate --check` (blog/main.go L:49-50, 94-108) using `db.MigrationStatus`. Its message for a missing version is the same text prefixed "migrate --check: ". Its other messages are "pending app migration %q. ..." and "App migration records match this build. Schema and framework installers were not checked."
+- Docs moved to REFERENCE.md L:574-580.
+
+## 4. Undoing a migration
+
+- **There is none.**
+  - The registration type has only `up` (db/migrate.go E:16-19: `type migration struct { version string; up func(*Migrator) error }`), and `db.Migration(version string, up func(*Migrator) error)` (E:25).
+  - The CLI's commands are listed in its usage line (cmd/tram/main.go E:19): `... | db:status | db:migrate | routes | dev | test`. There is no rollback/down.
+  - A grep for exported Down/Rollback/Revert/Undo finds only `app.Transaction.Rollback` (app/transaction.go E:213), which is the SQL transaction rollback.
+  - A failed version rolls back its own transaction only (db/migrate.go E:181-219; README E:482).
+- **What the docs tell an operator** (README at E; the same text in REFERENCE.md at L):
+  - E:447 (L:578): "When switching back to an older binary, test it on a restored copy of the newer data first. If the two are compatible, start that binary without running its migration command. If an old CLI already regenerated from the newer database, save your edits and restore the old dump and generated files from their matching app revision."
+  - E:167 (L:214): "To roll back, restore the previous app and pinned tool together, including the absence of the new generated file."
+  - E:153: "Verify that the previous binary can still read the upgraded data before relying on it for rollback."
+  - E:578: "Switch binaries without running the older migration commands."
+  - E:597: "Keep the new schema and use the newer migration tools."
+  - E:1151: "It did not downgrade the schema."
+  - DECISIONS.md E:1719: "Rolling back the migration would discard a reader's choice. Rolling back the database would also lose work accepted since the backup. Stop the server, keep the data and start one known compatible binary at a time."
+  - Rehearsals: README E:1346 and E:1367 ("Check a rollback with ..."), REFERENCE L:2053 and L:2074.
+- **Later revision.** Still no down step. REFERENCE.md L:1798 adds, for a build that lacks a recorded migration: "stop the upgrade. Rehearse rollback separately with reads and writes on a restored copy. The previous server can still start."
+
+## 5. Asking a running app its build or version
+
+- **None found at either revision.** A grep for ReadBuildInfo, vcs.revision, ldflags, --version, version headers and /_tram/version|health found nothing in runtime code.
+  - The only `debug.ReadBuildInfo` is internal/project/new.go:116, used by `tram new`.
+  - The framework's only built-in routes are `GET /_tram/turbo.js` and `GET /_tram/streams.js` (app/http.go E:269-270), plus the dev-only mail preview `/_tram/mail` (internal/serve/serve.go:16).
+  - The starter binary accepts only `migrate` (main.go.tmpl:26-30: `"usage: APP_NAME [migrate]"`).
+  - The embedded JS modules carry an ETag of their content's SHA-256 (app/turbo.go E:27-37). This is a content hash, not a build identifier.
+- **Startup output.** One line on stdout from internal/serve/serve.go:67: `fmt.Printf("%s%s%s%s\n", marker, Listening, listener.Addr(), path)` with `Listening = "Listening on http://"` (line 15).
+  - Outside `tram dev`, marker and path are empty (lines 63-66), so the line is "Listening on http://127.0.0.1:3000" (the default address, line 28).
+  - This file is unchanged at L.
+  - Other framework output is runtime log lines only, such as job retry messages (jobs/worker.go, jobs/queue.go) and, at L, app/watch.go:165,169.
+
+## 6. A page left open while the server is replaced
+
+What exists is a reconnecting live-update stream. Nothing tells a page that the build changed, and nothing reloads it.
+
+- **`<tram-stream src=...>`** (app/assets/streams.js E:7-68). It opens a WebSocket and, on close, retries with jitter and backoff: firstRetry 250 ms, capped at maxRetry/2 (lines 3-5, 45-53).
+- **The server side** is `ctx.StreamUpdates(topic, snapshot)` (app/stream.go E:129-194). Every new connection first receives a snapshot (E:71: "The first snapshot follows registration"). So after a restart the page gets fresh content for the streamed targets from the new process.
+- **What those snapshots are.** They are Turbo "update" actions only (E:109), and nothing in them identifies a build.
+- **Asset revalidation.** turbo.js and streams.js are served with `Cache-Control: no-cache` and an ETag so "a cached module never silently outlives a deployment" (app/turbo.go E:27-35). This only matters when the browser refetches the module, e.g. on reload.
+- **Search result.** No `location.reload` or build-change script exists in app/assets or internal/dev; a search for "<script" in internal/dev found none.
+- **Docs.** README E:593: "Reload to see a new form after reopening." README E:663 (dev): "On a reload the retiring server stops taking new work and live readers reconnect to the replacement."
+- **Later revision.** It adds cross-server polling of watched public views (`app.PollPublic`, `app.WatchPublic` in app/watch.go L:20-60; package live), and submit.js locks a form while it is submitting (app/assets/submit.js; app/turbo.go L adds it to turbo.js). Still no build signal or reload; the reconnect behaviour is the same (REFERENCE.md L:1591).
+
+## Table
+
+| Q | One-line answer | E vs L |
+|---|---|---|
+| 1 | Fixed plain-text bodies from `http.Error`/`http.NotFound` in app/http.go `Handle` (404, 401, 403, 409, 413, 400, 422 with message, 500); stdlib 404/405 for no route; no hook to replace them; an action uses `ctx.HTMLStatus`/`ctx.TextStatus` | Same bodies and statuses; only the log text changed |
+| 2 | No framework recover on the request path; stdlib logs "http: panic serving ..." with a stack to stderr and drops the connection | Same for actions; L recovers only in the public-stream render worker |
+| 3 | Migrations are compiled in via `db.Migration` in init; migrate, db:migrate and db:status all refuse with "this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations." | Same message; L adds a history-count check, a go.mod/workspace precheck and the blog's `migrate --check` |
+| 4 | No down/rollback; docs say keep the newer schema and data, test the older binary on a restored copy, start it without its migrate command, restore the matching dump and generated files | Same (text moved to REFERENCE.md) |
+| 5 | No version header, address or command; startup prints only "Listening on http://ADDR" | Same |
+| 6 | Only `<tram-stream>` reconnect with backoff plus a fresh snapshot per connection; no build-change signal or reload | Same; L adds DB polling for watched views and submit.js form locking |
+
+What reading could not settle: the exact client-visible result of a panic and the stdlib 404/405 and cross-origin bodies. These come from net/http rather than Tram. I read the stdlib panic path in local Go 1.24.7, not the Go 1.26 the app requires.
+
+Nothing from memory was used; memory held no notes.

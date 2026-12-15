@@ -1,0 +1,13 @@
+export const meta = {
+  name: 'read-one-guide',
+  description: 'Three fresh readers, each holding only one guide, say what it tells the operator an open page shows after the upgrade',
+  phases: [{ title: 'Read' }],
+}
+
+const ROOT = '/home/user/inherit-reading'
+const prompt = n => `Your whole assignment is in the file ${ROOT}/${n}/brief.txt. Read it first and do what it asks. That folder holds the brief and the two files the brief speaks of, and nothing else. Return the report the brief asks for as your final message, and nothing else.`
+
+const out = await parallel([1, 2, 3].map(n => () =>
+  agent(prompt(n), { label: `reader ${n}`, phase: 'Read', model: '<second kind>' })
+    .then(answer => ({ reader: n, answer }))))
+return out

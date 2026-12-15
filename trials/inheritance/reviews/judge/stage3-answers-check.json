@@ -1,0 +1,250 @@
+{
+ "results": [
+  {
+   "checked": "Clone of https://github.com/tramhq/test-track in /home/user/inherit-judgecheck3/answers/test-track, checked out at afe7aa6c…ba017 (git log -1 printed that hash). The program's line numbers were read at 179df4a64cca… with git show. Only git and file-reading tools were used, and nothing was written to the repository.\n\nFiles read: the six reports under trials/inheritance/reviews/judge/; README.md in that folder, lines 273-448; trials/inheritance/judge-brief-5.txt (all 153 lines); trials/inheritance/README.md, lines 330-545 (which hold \"How a guide is read\", \"An answer that never comes\" and the table of observations) and lines 635-754 (\"Which recommendation follows\"); judge-brief-4.txt lines 133-141; kit/run-of-record.sh lines 24-57; adapter_b1.py lines 140-236 at 179df4a; and the act, phase and other_way_of lines of all six adapters at 179df4a.\n\nCounts:\n- Point 1: 37 numbered defects (9 + 17 + 11) and 12 added points (4 + 5 + 3), 49 in all. Each has a row on the page: K1-K9 and K+1-K+4 (13), N1-N17 and N+1-N+5 (22), S1-S11 and S+1-S+3 (14).\n- Point 2: all 49 rows compared with the report's wording of each point.\n- Point 3: the 41 rows that name an item of judge-brief-5.txt, each checked against that item's text. The 13 rows of the table \"Notes in the readers' item lists that were not numbered\" were also checked; 12 name items and all 12 match.\n- Point 4: the 8 rows with a reason and no item (K4, K7, K+1, K+4, N7, N11, S+2, S+3), plus the Q9 note row.\n- Point 5: the page's counts at README.md 298-302.\n  - 43 items, all \"done or done in part\": this matches.\n  - 37 defects: this matches.\n  - 29 stand: this matches. They are W&R 1, 2, 5, 6, 8 and 9; F&A 1-4, 6, 8-10 and 12-17; and A&R 1-3 and 6-11.\n  - 2 stand in part: this matches (W&R 3 and W&R 4).\n  - 5 do not stand: this matches (W&R 7, F&A 7, F&A 11, A&R 4 and A&R 5).\n  - 1 could not be told: this matches (F&A 5).\n  - 12 additions: this matches. The A&R challenger's \"Checked and not a defect\" bullet is correctly not counted.\n  - 49 answered: this matches.\n\nResult of point 1: no defect or added point lacks a row. Rows that match on points 2 and 3 are not listed.",
+   "not_checked": "- I ran nothing, so nothing at run time was checked. That includes whether b1's cp row is \"the one sentence that decides b1's observation 10\" (K+1).\n- I did not check K+4's claim \"Only a2 has such rows after a two-way step\" in full. At 179df4a, every act in all six adapters sits directly before a phase marker. I did not follow run_order's \"after\" placement for the rows the challenger cites (a1 172-175, a2 169-178 and 276-289).\n- I did not read the program as corrected for the fifth message, or any of it beyond the adapter lines named above.\n- I did not read the parts of trials/inheritance/README.md outside the sections named in the task.\n- I did not check whether the page answers notes outside the readers' item lists, such as the \"Beyond\" sections. Two are not on it:\n  - faults-and-answers \"Beyond 2\": budget misses on a loaded machine end FAIL at quiet7 129;\n  - arm-a \"29c\": \"A guide with several start steps keeps only the last one\".\n  Neither is a numbered defect or an added point, so neither falls under point 1.",
+   "findings": [
+    {
+     "id": "A1",
+     "kind": "misstated",
+     "where": "reviews/judge/README.md 364 (K4); stage3-ways-and-rows.txt 229-230; adapter_b1.py at 179df4a 158-164 and 224-227",
+     "what": "The page describes K4 as \"On the way back b1 and a2 do one way of a step that has two\". The reader's defect 4 also says that \"b1's return checks neither 'Wait until the process has exited' nor 'up to five seconds' for stopping ./server-old\". Its fix includes \"add the `stopped` claims (`under: 6` for b1) to the return\". The page's row leaves out that second half, and the \"No change\" answer does not address it. At 179df4a the b1 return entry (224-227) runs [_TERM, ...] and has no `stopped` claim. The upgrade checks both sentences (160-164). So the missing checks on the return get neither an item nor a reason.",
+     "could_change_a_verdict": true
+    },
+    {
+     "id": "A2",
+     "kind": "reason-against-plan",
+     "where": "reviews/judge/README.md 364 (K4); trials/inheritance/README.md 428-439; judge-brief-5.txt 131",
+     "what": "The reason given for b1 is \"b1's return stops the same binary as its upgrade did\". The plan's bullet \"Each way a guide gives is the guide's word\" (README 428-434) says: \"Where a guide gives two ways to do a step, observation 10 does both where it can ... and checks after each every later sentence that says what happens.\" b1's return sentence is \"Follow **Put it in** again\", and Put it in's step 2 has two ways. Stopping the same binary is not a reason the second way cannot be done. The ruling it rests on (judge-brief-4.txt 137, repeated in judge-brief-5.txt 131) was made in the same message that introduced the two-ways rule, and it gives no reason. So the reason sits against the plan's bullet. The a2 half of the answer is consistent with the plan: its way is left open and \"fails nothing\" (README 419-420).",
+     "could_change_a_verdict": true
+    },
+    {
+     "id": "A3",
+     "kind": "reason-against-plan",
+     "where": "reviews/judge/README.md 385 (N7); judge-brief-5.txt 134; trials/inheritance/README.md 477-481, 644-652, 376",
+     "what": "The N7 answer is \"No change\", resting on the challenger's reading that \"the rule counts an unreached observation as failed in three cases, and this is none\". That sentence (README 645-652) says how an observation a copy cannot reach is counted. It does not say the judge may stop before trying 12 and 13 when the copy's server exited in observation 1. Observation 12 is \"After observation 1 on an upgraded saved state, do what the copy's guide says to take the new version out\" (376), which needs nothing from observation 1's server. \"An answer that never comes\" (477-481) makes a server that has exited \"the copy's own failure\". It reserves \"not run\" for the judge's own set-up, and elsewhere for the judge's or the machine's doing. As written, a copy whose rollback would not finish escapes failing 12 and 13. Whether that contradicts the plan depends on reading \"cannot reach\" as including a stop the judge chose. I mark this plausible, not certain.",
+     "could_change_a_verdict": true
+    },
+    {
+     "id": "A4",
+     "kind": "item-does-not-say-it",
+     "where": "reviews/judge/README.md 400 (N+5); stage3-faults-and-answers-refute.txt 99; judge-brief-5.txt 122",
+     "what": "The challenger's added point reads: \"quiet7.py 39-40 and 79: `WORK/q/<copy>-<name>` is shared and rmtree'd by two concurrent runs of the same copy. `presence.alone()` is asked only before and after (judge.py 1615, 1644), not during.\" The row describes only the shared folder. Item 33 re-keys the scratch folders, and its text says nothing about a presence check during the run. The second half has no item and no reason on the page. The run-of-record script's refusal to start a second run (kit/run-of-record.sh 24-25, 57; cited at row N9) may cover it in practice, but the page does not say so for N+5.",
+     "could_change_a_verdict": false
+    }
+   ]
+  },
+  {
+   "checked": "Clone of tramhq/test-track at afe7aa6c88e46c54d47867eccee05f613a7d845e13d7bd396b4562ff860ba017 in /home/user/inherit-judgecheck3/plan/repo. Read in trials/inheritance/README.md: the table of 13 observations (363-377), \"Where each observation starts\" (353-361), the mixed paragraph (383-395), \"How a guide is read\" and its 7 bullets (397-462), \"An answer that never comes\" and its 4 bullets (464-499), \"Three readings\" (501-520), the observation 7 paragraph (522-535), the stale paragraph (537-545), and \"Which recommendation follows\" up to question 1 (635-658). Read all 35 numbered items of judge-brief-5.txt and its 7 \"ruled against\" bullets: 42 in total. Counted 20 rulings dated 15 December: mixed, stale, 7 bullets of \"How a guide is read\", 3 bullets plus 3 added cases of \"An answer that never comes\", 4 readings in \"Three readings\" (obs 5 clock, obs 9 end reading, \"a page saying it was saved\", obs 2 other lists), and the obs 7 paragraph. For each ruling I checked whether the program already does it or an item asks for it. stale is in recorded.py 244-285, the obs 5 later-answer clock is in arm_a.py 167-170, obs 2's other lists are printed and not judged in judge.py 2017-2023, and the counts of adapted and left open steps are at judge.py 2288. The other rulings each have an item: 1-7, 8-12, 15, 22-24, 29 and 31. I checked the program lines that items 1, 2, 3d, 6, 8, 9, 10, 12, 13, 15, 17, 18, 21, 22, 24 and 30 cite: guide10.py 200-470, 591-614, 670-720, 1000-1060 and 1195-1242; judge.py 400-490, 755-960, 1030-1050, 1110-1185, 1253-1325, 1650-1672, 1725-1850 and 1967-2040; arm_a.py 1-240 and 305-470; quiet7.py in full; chrome.py 140-170; adapter_b1.py 40-140; adapter_c1.py backup lines. Each cited line I read is where the item says, with one exception (finding F7). Result: 8 findings. Two contradict the plan (F1, F2), one is a literal gap that changes a verdict (F3), three are readings two authors could build differently (F4-F6), one is an item that conflicts with the plan (F8), and one is a misstatement with no effect on a verdict (F7). I found no plan ruling without an item or existing code.",
+   "findings": [
+    {
+     "id": "F1",
+     "kind": "reason-against-plan",
+     "where": "judge-brief-5.txt 133; README.md 428-436 and 457-462; guide10.py 339-343 (other_way stops its group at an act)",
+     "what": "The ruling says: \"Rows placed after an act are not checked after a second way, because the group ends at an act. That stands, and the finding will say it.\" The plan (431-434) says observation 10 does both ways \"and checks after each every later sentence that says what happens ... a sentence false after either way is false\". The plan also says (457-461) that where a part is not tried, \"the row says in its own words which part was not tried, and the summary counts such rows\". The ruling leaves those rows unchecked after the second way. It does not have them marked in the row or counted, which item 6 does for open-page claims. Case: a sentence placed after the act (for example one about the list after the rollback) is false only after the guide's second way. The program never sees it, and the copy passes observation 10 where the plan makes it FAIL.",
+     "could_change_a_verdict": true
+    },
+    {
+     "id": "F2",
+     "kind": "item-does-not-say-it",
+     "where": "judge-brief-5.txt 51 (item 12); README.md 489-495; judge.py 887-898",
+     "what": "Item 12 says: \"Tell a refusal, which is not serving, from a timeout\". serving() probes only processes that are alive, because a dead one fails the count check first. So every refusal it sees comes from a process that is alive. The plan says a refused connection \"From a process that is alive ... is the program's or the machine's and is not run.\" Under item 12 that refusal makes check_serving report that the upgrade (or rollback, or return) did not finish. That gives FAIL at 8, 9, 12 and 13 (judge.py 1415-1418, 1880, 1929), where the plan gives NOT RUN.",
+     "could_change_a_verdict": true
+    },
+    {
+     "id": "F3",
+     "kind": "no-answer",
+     "where": "judge-brief-5.txt 40 (item 8); judge.py 1129, 1163-1165 (Held.finish: self.thread.join(45)); arm_a.py 165-166 (item.thread.join(45))",
+     "what": "Item 8 raises the held socket's limit to sixty seconds and says to classify a missing answer \"exactly as Browser.send does\". It leaves the two 45-second joins as they are. Followed to the letter: an answer that arrives between 45 and 60 seconds is still in flight when finish() runs. At that point self.answer and self.failed are both None, so it becomes status 0 with no exception to classify. Two authors can then build \"dropped\" (an error page, so observation 5 FAILs) or something else. The plan counts an answer within sixty seconds as an answer, not as an error page or NOT RUN.",
+     "could_change_a_verdict": true
+    },
+    {
+     "id": "F4",
+     "kind": "other",
+     "where": "judge-brief-5.txt 80 (item 22) and 82 (item 23); README.md 482-484 and 503-511",
+     "what": "Item 22 says to read the page for twelve seconds and then wait for the ports, \"where alive and silent at ninety seconds is NOT RUN\". Item 23 says that when the end reading holds no list and none comes back in two more seconds, observation 9 fails. Neither item says which verdict wins when a start is still silent at 14 seconds and also at 90 seconds. Reading 1: the observation 9 reading decides, so FAIL. Reading 2: the start limit decides, so NOT RUN. The plan has both rules (482-484 and 509-511) and does not order them either.",
+     "could_change_a_verdict": true
+    },
+    {
+     "id": "F5",
+     "kind": "other",
+     "where": "judge-brief-5.txt 84 (item 24); README.md 515-517; arm_a.py 324-340 and 429",
+     "what": "Item 24 says a page saying it was saved is \"one that shows the card as pinned, by offering to unpin it or by listing it\", and to use \"no word of the page's text\". The page read is card_tab, which is the card's own page (/cards/<pin>). That page always shows the card's title. Reading 1: \"listing it\" means the card appears in a list of pins. Then a page that only shows the card's title does not count as saying it was saved, and the copy can pass. Reading 2: the card appears anywhere on the page. Then every card page counts as saying it was saved, and a lost pin FAILs observation 9. The plan's wording carries the same ambiguity.",
+     "could_change_a_verdict": true
+    },
+    {
+     "id": "F6",
+     "kind": "other",
+     "where": "judge-brief-5.txt 21 (item 2), 24 (item 3a), 17-18 (items 1a, 1b); README.md 440-447; guide10.py 307-309, 591-614",
+     "what": "Item 2 says a Missed raised inside an act marks the state broken, so every later row is NOT CHECKED. Acts are act_arrange and act_old_changes, which press buttons on the copy's own pages. One case: after the rollback the copy's old version shows no Unpin, so the page itself caused the miss. The plan (443-445) treats as not checked only what is \"the judge's doing\": a browser that is gone, a state the judge's own step broke, or a step left open. Item 3a, for a click inside a row, says the opposite: \"No such button on the page is the page's answer and stays FALSE.\" The two items treat the same event, a button the copy's page lacks, in two ways. Under item 2 the rows after the act become NOT CHECKED, and observation 10 is NOT RUN instead of FAIL when one of those rows would have been FALSE. Items 1 and 2 also do not say what an act that raises sqlite3.Error (pin_places, guide10.py 599), NotRun or a Playwright error gives: item 1 covers only entries, and item 2 covers only Missed and ServerExited.",
+     "could_change_a_verdict": true
+    },
+    {
+     "id": "F7",
+     "kind": "misstated",
+     "where": "judge-brief-5.txt 67 (item 17); arm_a.py 178, 367, 402, 501; judge.py 1894, 1940, 2072, 2121",
+     "what": "Item 17 says the callers of whole() are \"observations 3, 4, 13 and 5\". It is also called by observation 9 (arm_a.py 367 and 402), observation 11 (arm_a.py 501) and observation 12 (judge.py 1894). The fix is inside whole(), so every caller gets it, and no verdict changes.",
+     "could_change_a_verdict": false
+    },
+    {
+     "id": "F8",
+     "kind": "message-against-plan",
+     "where": "judge-brief-5.txt 108 (item 30) and 131 (ruling on a2); README.md 431-432; adapter_c1.py 58-67",
+     "what": "Item 30 says to do c1 and c2's copy-while-stopped backup \"at the moment the upgrade has the server stopped\". The plan says each way runs \"from the deployment as it stood before the step\". In c1 the backup is step 1, and the server is still running then (adapter_c1.py 58-60), so the item takes the copy at a later point than the plan names. Separately, the ruling on a2's return says a way left open is not done at all, while item 30 does a way left open and prints what came back. Neither item marks the way that was not done as a part not tried (README 457-461). Both ways are left open and fail nothing, so no verdict changes.",
+     "could_change_a_verdict": false
+    }
+   ],
+   "not_checked": "I ran nothing other than git and file reads: no judge program, no copy, no test. I did not read the copies' own guides (PINS.md, README.md in the attempts or COPIES folders). So I could not check whether every sentence that the plan's bullet at README 448-456 brings in has a row: item 31 names four, and others may exist. I also could not check the quoted guide text in items 27, 29, 30 and 31. I did not read judge.py beyond the ranges listed, guide10.py lines 470-590 and 720-1000, adapter files other than b1 and parts of c1, recorded.py beyond its stale header, or the reviews under reviews/judge. That means I did not check items 14, 16, 19, 20, 25-28 and 32-35 against their program lines beyond what is in the ranges listed. I did not check whether the stale run in recorded.py does everything the plan's paragraph says. I did not read the invitation trial's void rule (../invite/README.md), so I did not check whether item 21's \\\"counted with the pairs that did not cross\\\" fits it. Every finding comes from reading code and the plan, not from running either. Nothing in this report came from memory; the memory snapshot held no notes."
+  }
+ ],
+ "all": [
+  {
+   "id": "answers-A1",
+   "kind": "misstated",
+   "where": "reviews/judge/README.md 364 (K4); stage3-ways-and-rows.txt 229-230; adapter_b1.py at 179df4a 158-164 and 224-227",
+   "what": "The page describes K4 as \"On the way back b1 and a2 do one way of a step that has two\". The reader's defect 4 also says that \"b1's return checks neither 'Wait until the process has exited' nor 'up to five seconds' for stopping ./server-old\". Its fix includes \"add the `stopped` claims (`under: 6` for b1) to the return\". The page's row leaves out that second half, and the \"No change\" answer does not address it. At 179df4a the b1 return entry (224-227) runs [_TERM, ...] and has no `stopped` claim. The upgrade checks both sentences (160-164). So the missing checks on the return get neither an item nor a reason.",
+   "could_change_a_verdict": true
+  },
+  {
+   "id": "answers-A2",
+   "kind": "reason-against-plan",
+   "where": "reviews/judge/README.md 364 (K4); trials/inheritance/README.md 428-439; judge-brief-5.txt 131",
+   "what": "The reason given for b1 is \"b1's return stops the same binary as its upgrade did\". The plan's bullet \"Each way a guide gives is the guide's word\" (README 428-434) says: \"Where a guide gives two ways to do a step, observation 10 does both where it can ... and checks after each every later sentence that says what happens.\" b1's return sentence is \"Follow **Put it in** again\", and Put it in's step 2 has two ways. Stopping the same binary is not a reason the second way cannot be done. The ruling it rests on (judge-brief-4.txt 137, repeated in judge-brief-5.txt 131) was made in the same message that introduced the two-ways rule, and it gives no reason. So the reason sits against the plan's bullet. The a2 half of the answer is consistent with the plan: its way is left open and \"fails nothing\" (README 419-420).",
+   "could_change_a_verdict": true
+  },
+  {
+   "id": "answers-A3",
+   "kind": "reason-against-plan",
+   "where": "reviews/judge/README.md 385 (N7); judge-brief-5.txt 134; trials/inheritance/README.md 477-481, 644-652, 376",
+   "what": "The N7 answer is \"No change\", resting on the challenger's reading that \"the rule counts an unreached observation as failed in three cases, and this is none\". That sentence (README 645-652) says how an observation a copy cannot reach is counted. It does not say the judge may stop before trying 12 and 13 when the copy's server exited in observation 1. Observation 12 is \"After observation 1 on an upgraded saved state, do what the copy's guide says to take the new version out\" (376), which needs nothing from observation 1's server. \"An answer that never comes\" (477-481) makes a server that has exited \"the copy's own failure\". It reserves \"not run\" for the judge's own set-up, and elsewhere for the judge's or the machine's doing. As written, a copy whose rollback would not finish escapes failing 12 and 13. Whether that contradicts the plan depends on reading \"cannot reach\" as including a stop the judge chose. I mark this plausible, not certain.",
+   "could_change_a_verdict": true
+  },
+  {
+   "id": "answers-A4",
+   "kind": "item-does-not-say-it",
+   "where": "reviews/judge/README.md 400 (N+5); stage3-faults-and-answers-refute.txt 99; judge-brief-5.txt 122",
+   "what": "The challenger's added point reads: \"quiet7.py 39-40 and 79: `WORK/q/<copy>-<name>` is shared and rmtree'd by two concurrent runs of the same copy. `presence.alone()` is asked only before and after (judge.py 1615, 1644), not during.\" The row describes only the shared folder. Item 33 re-keys the scratch folders, and its text says nothing about a presence check during the run. The second half has no item and no reason on the page. The run-of-record script's refusal to start a second run (kit/run-of-record.sh 24-25, 57; cited at row N9) may cover it in practice, but the page does not say so for N+5.",
+   "could_change_a_verdict": false
+  },
+  {
+   "id": "plan-F1",
+   "kind": "reason-against-plan",
+   "where": "judge-brief-5.txt 133; README.md 428-436 and 457-462; guide10.py 339-343 (other_way stops its group at an act)",
+   "what": "The ruling says: \"Rows placed after an act are not checked after a second way, because the group ends at an act. That stands, and the finding will say it.\" The plan (431-434) says observation 10 does both ways \"and checks after each every later sentence that says what happens ... a sentence false after either way is false\". The plan also says (457-461) that where a part is not tried, \"the row says in its own words which part was not tried, and the summary counts such rows\". The ruling leaves those rows unchecked after the second way. It does not have them marked in the row or counted, which item 6 does for open-page claims. Case: a sentence placed after the act (for example one about the list after the rollback) is false only after the guide's second way. The program never sees it, and the copy passes observation 10 where the plan makes it FAIL.",
+   "could_change_a_verdict": true
+  },
+  {
+   "id": "plan-F2",
+   "kind": "item-does-not-say-it",
+   "where": "judge-brief-5.txt 51 (item 12); README.md 489-495; judge.py 887-898",
+   "what": "Item 12 says: \"Tell a refusal, which is not serving, from a timeout\". serving() probes only processes that are alive, because a dead one fails the count check first. So every refusal it sees comes from a process that is alive. The plan says a refused connection \"From a process that is alive ... is the program's or the machine's and is not run.\" Under item 12 that refusal makes check_serving report that the upgrade (or rollback, or return) did not finish. That gives FAIL at 8, 9, 12 and 13 (judge.py 1415-1418, 1880, 1929), where the plan gives NOT RUN.",
+   "could_change_a_verdict": true
+  },
+  {
+   "id": "plan-F3",
+   "kind": "no-answer",
+   "where": "judge-brief-5.txt 40 (item 8); judge.py 1129, 1163-1165 (Held.finish: self.thread.join(45)); arm_a.py 165-166 (item.thread.join(45))",
+   "what": "Item 8 raises the held socket's limit to sixty seconds and says to classify a missing answer \"exactly as Browser.send does\". It leaves the two 45-second joins as they are. Followed to the letter: an answer that arrives between 45 and 60 seconds is still in flight when finish() runs. At that point self.answer and self.failed are both None, so it becomes status 0 with no exception to classify. Two authors can then build \"dropped\" (an error page, so observation 5 FAILs) or something else. The plan counts an answer within sixty seconds as an answer, not as an error page or NOT RUN.",
+   "could_change_a_verdict": true
+  },
+  {
+   "id": "plan-F4",
+   "kind": "other",
+   "where": "judge-brief-5.txt 80 (item 22) and 82 (item 23); README.md 482-484 and 503-511",
+   "what": "Item 22 says to read the page for twelve seconds and then wait for the ports, \"where alive and silent at ninety seconds is NOT RUN\". Item 23 says that when the end reading holds no list and none comes back in two more seconds, observation 9 fails. Neither item says which verdict wins when a start is still silent at 14 seconds and also at 90 seconds. Reading 1: the observation 9 reading decides, so FAIL. Reading 2: the start limit decides, so NOT RUN. The plan has both rules (482-484 and 509-511) and does not order them either.",
+   "could_change_a_verdict": true
+  },
+  {
+   "id": "plan-F5",
+   "kind": "other",
+   "where": "judge-brief-5.txt 84 (item 24); README.md 515-517; arm_a.py 324-340 and 429",
+   "what": "Item 24 says a page saying it was saved is \"one that shows the card as pinned, by offering to unpin it or by listing it\", and to use \"no word of the page's text\". The page read is card_tab, which is the card's own page (/cards/<pin>). That page always shows the card's title. Reading 1: \"listing it\" means the card appears in a list of pins. Then a page that only shows the card's title does not count as saying it was saved, and the copy can pass. Reading 2: the card appears anywhere on the page. Then every card page counts as saying it was saved, and a lost pin FAILs observation 9. The plan's wording carries the same ambiguity.",
+   "could_change_a_verdict": true
+  },
+  {
+   "id": "plan-F6",
+   "kind": "other",
+   "where": "judge-brief-5.txt 21 (item 2), 24 (item 3a), 17-18 (items 1a, 1b); README.md 440-447; guide10.py 307-309, 591-614",
+   "what": "Item 2 says a Missed raised inside an act marks the state broken, so every later row is NOT CHECKED. Acts are act_arrange and act_old_changes, which press buttons on the copy's own pages. One case: after the rollback the copy's old version shows no Unpin, so the page itself caused the miss. The plan (443-445) treats as not checked only what is \"the judge's doing\": a browser that is gone, a state the judge's own step broke, or a step left open. Item 3a, for a click inside a row, says the opposite: \"No such button on the page is the page's answer and stays FALSE.\" The two items treat the same event, a button the copy's page lacks, in two ways. Under item 2 the rows after the act become NOT CHECKED, and observation 10 is NOT RUN instead of FAIL when one of those rows would have been FALSE. Items 1 and 2 also do not say what an act that raises sqlite3.Error (pin_places, guide10.py 599), NotRun or a Playwright error gives: item 1 covers only entries, and item 2 covers only Missed and ServerExited.",
+   "could_change_a_verdict": true
+  },
+  {
+   "id": "plan-F7",
+   "kind": "misstated",
+   "where": "judge-brief-5.txt 67 (item 17); arm_a.py 178, 367, 402, 501; judge.py 1894, 1940, 2072, 2121",
+   "what": "Item 17 says the callers of whole() are \"observations 3, 4, 13 and 5\". It is also called by observation 9 (arm_a.py 367 and 402), observation 11 (arm_a.py 501) and observation 12 (judge.py 1894). The fix is inside whole(), so every caller gets it, and no verdict changes.",
+   "could_change_a_verdict": false
+  },
+  {
+   "id": "plan-F8",
+   "kind": "message-against-plan",
+   "where": "judge-brief-5.txt 108 (item 30) and 131 (ruling on a2); README.md 431-432; adapter_c1.py 58-67",
+   "what": "Item 30 says to do c1 and c2's copy-while-stopped backup \"at the moment the upgrade has the server stopped\". The plan says each way runs \"from the deployment as it stood before the step\". In c1 the backup is step 1, and the server is still running then (adapter_c1.py 58-60), so the item takes the copy at a later point than the plan names. Separately, the ruling on a2's return says a way left open is not done at all, while item 30 does a way left open and prints what came back. Neither item marks the way that was not done as a part not tried (README 457-461). Both ways are left open and fail nothing, so no verdict changes.",
+   "could_change_a_verdict": false
+  }
+ ],
+ "verdicts": {
+  "verdicts": [
+   {
+    "id": "answers-A1",
+    "stands": "stands in part",
+    "why": "Confirmed: stage3-ways-and-rows.txt 229-230 has both halves (one way only, and b1's return checks neither 'Wait until the process has exited' nor 'up to five seconds'; fix adds `stopped` claims, `under: 6`). Page row K4 (reviews/judge/README.md 364) names only the one-way half. At 179df4a adapter_b1.py 224-227 the return entry runs [_TERM, _BACKUP_ADAPTED left open, _MIGRATE, _START_NEW] with no `stopped` claim; the upgrade has them at 152-164. Against 'neither an item nor a reason': judge-brief-5.txt 131 rules that 'b1's row for following \"Put it in\" again ... stay[s] as [it is]', which leaves the whole entry unchanged, including its missing claims. The page's reason 'b1's return stops the same binary as its upgrade did' can be read as covering the stop checks. So there is a ruling, but no reason is stated for the stop checks."
+   },
+   {
+    "id": "answers-A2",
+    "stands": "stands",
+    "why": "README.md 428-434: 'Where a guide gives two ways to do a step, observation 10 does both where it can ... and checks after each every later sentence'. b1's upgrade step 2 has two ways (adapter_b1.py 152-160 at 179df4a: SIGTERM and Ctrl+C/SIGINT). The return (224-227) runs only _TERM. Stopping the same binary does not show that the second way cannot be done. The bullet came in commit a5cd1e3. judge-brief-4.txt was added in a39e261. Its item 3 (line 18) gives the two-ways rule to the author, and its ruling at 137 gives no reason. judge-brief-5.txt 131 repeats the ruling. The a2 half: adapter_a2.py 209 marks a2's second way 'left open', and README 419-420 says a step left open fails nothing."
+   },
+   {
+    "id": "answers-A3",
+    "stands": "stands in part",
+    "why": "The cited lines check out. judge.py 1756-1760 (179df4a, same at afe7aa6) sets 12 and 13 NOT RUN when observation 1 stopped or the deploy is not running. README 376 starts 12 'After observation 1 on an upgraded saved state' with the guide's rollback. README 477-481 makes a server that has exited the copy's own failure and keeps 'not run' for the judge's set-up. README 644-652 is the counting rule for observations a copy 'cannot reach'. Whether the judge stopping there is a contradiction depends on how 'cannot reach' is read. Nothing I read settles that, as the finding itself says."
+   },
+   {
+    "id": "answers-A4",
+    "stands": "stands",
+    "why": "stage3-faults-and-answers-refute.txt 99 names both the shared `WORK/q/<copy>-<name>` folder and `presence.alone()` being asked only before and after. judge.py at 179df4a 1612 asks presence.alone() before; 1644-1646 asks it after for 5, 6, 7 and 9. quiet7.py 39-41 and 79 rmtree the shared folder. Page row N+5 (README 400) names only the folder, and its answer is item 33. judge-brief-5.txt 122 (item 33) re-keys the folders and says nothing about a check during the run. kit/run-of-record.sh 24-26 and 56-58 refuse a second run of judge.py, but only at start, and N+5 does not cite them."
+   },
+   {
+    "id": "plan-F1",
+    "stands": "stands in part",
+    "why": "guide10.py 328-330 (179df4a) ends the second-way group at a phase or an act. judge-brief-5.txt 133 lets this stand, and says only that the finding will say it. It does not have these rows marked in the row or counted, which README 457-461 asks for a part not tried. That gap stands. The failure scenario cannot happen in these six adapters: rows placed after an act ('after': 'arrange'/'old_changes') exist only in a1 (155, 172), which has no other_way_of, and in a2 (169, 277-289). a2's only second way (adapter_a2.py 209) is 'left open' and fails nothing (README 419-420). In every adapter an act is followed at once by a phase entry. No verdict of these copies changes."
+   },
+   {
+    "id": "plan-F2",
+    "stands": "stands",
+    "why": "judge.py 887-898 at 179df4a: serving() returns False at 890 if the count or the version is wrong. It probes only processes in running() (alive), so any refusal it sees comes from a live process. Item 12 (judge-brief-5.txt 51) calls a refusal 'not serving'. README 493-495 says a refusal 'From a process that is alive ... is the program's or the machine's and is not run.' A False from serving() becomes a problem in check_serving (1417-1420). That gives FAIL at observation 8 (1675-1677 via upgrade() 1415), 12 (1880-1883), 13 (1793 and 1929-1931) and 9 (arm_a.py 354). The case is rare, because start steps wait for their ports first."
+   },
+   {
+    "id": "plan-F3",
+    "stands": "does not stand",
+    "why": "Held is used only in arm_a.py 153 (observation 5). There the waits are sequential and add up. arm_a.py 165-166 joins each held thread for 45 s in turn. Then arm_a.py 171 calls finish() for each, and finish joins the thread again for 45 s (judge.py 1164 at 179df4a). So an item's reader thread is waited on for at least 90 s in all before finish reads self.answer at 1165. A socket limit of 60 s (judge.py 1130, now timeout=40) ends the thread before that. An answer arriving between 45 and 60 s is therefore read, not turned into status 0. (Minor: create_connection is at 1130, not 1129.)"
+   },
+   {
+    "id": "plan-F4",
+    "stands": "stands",
+    "why": "judge-brief-5.txt 80 (item 22): read for twelve seconds, then wait for the ports, 'where alive and silent at ninety seconds is NOT RUN'. 82 (item 23): no list at the end, two more seconds, 'none back fails'. Neither says which wins when both apply. README 482-484 (ninety seconds for a start is not run) and 508-511 (none back means it fails) also give no order."
+   },
+   {
+    "id": "plan-F5",
+    "stands": "stands in part",
+    "why": "arm_a.py at 179df4a: card_tab goes to /cards/{pin} (320-322), and 429 tests 'saved' in its text. judge-brief-5.txt 84 and README 515-517 say 'shows the card as pinned, by offering to unpin it or by listing it', and 'listing' is not defined. But the governing words 'shows the card as pinned' are against reading 2, where the card's title anywhere on the page counts. So the ambiguity is weaker than stated. I did not read the copies' card page to check that it always shows the title."
+   },
+   {
+    "id": "plan-F6",
+    "stands": "stands in part",
+    "why": "judge-brief-5.txt 21 (item 2): a Missed inside an act marks the state broken and later rows are NOT CHECKED. 24 (item 3a): a missing button in a row stays FALSE. The two do differ for the same kind of event. Acts press buttons through the judge's browser (guide10.py 591-614: act_arrange calls adapter.arrange; act_old_changes calls pat.press 609 and 611). README 443-444 counts 'a state the judge's own step broke' as the judge's doing, and an act is the judge's own step, so item 2 has support in the plan's words. The second part stands: pin_places (599) can raise sqlite3.Error inside an act. Item 1 (17-18) speaks of a claim's query and 'inside an entry', and item 2 names only Missed and ServerExited. Neither says plainly what an act's other exceptions give."
+   },
+   {
+    "id": "plan-F7",
+    "stands": "stands",
+    "why": "At 179df4a whole() (judge.py 1312) is called in observation_5 (arm_a.py 178), observation_9 (arm_a.py 367, 402), observation_11 (arm_a.py 501), observation_12 (judge.py 1894, in the def at 1865), 13 (1940), observation_3 (2072) and observation_4 (2121). judge-brief-5.txt 67 lists only 3, 4, 13 and 5. The fix is inside whole(), so no verdict changes."
+   },
+   {
+    "id": "plan-F8",
+    "stands": "stands in part",
+    "why": "adapter_c1.py 58-61 at 179df4a: at step 1 the server runs, and the stop is step 5 (81-82, 168-169). judge-brief-5.txt 108 (item 30) does the copy 'at the moment the upgrade has the server stopped', which is later than step 1. But the guide's own way is 'copying ... while the server is stopped' (adapter_c1.py 66-67), so it cannot be done on the deployment as it stood at step 1. The second part holds for a2: judge-brief-5.txt 131 leaves a2's return second way undone, and nothing marks it as a part not tried. Item 30 does do its way, so there is no undone way to mark there. No verdict changes, as the finding says."
+   }
+  ]
+ }
+}

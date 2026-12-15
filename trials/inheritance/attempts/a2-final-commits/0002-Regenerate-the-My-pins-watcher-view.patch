@@ -1,0 +1,34 @@
+From 935abec2981a97ce514061020c30ceb75ae266f1 Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Tue, 15 Dec 2026 10:54:49 +0000
+Subject: [PATCH 2/3] Regenerate the My pins watcher view
+
+---
+ app/views/pages/watch_pins_gen.go | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/app/views/pages/watch_pins_gen.go b/app/views/pages/watch_pins_gen.go
+index a549191..12c013c 100644
+--- a/app/views/pages/watch_pins_gen.go
++++ b/app/views/pages/watch_pins_gen.go
+@@ -48,7 +48,7 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
+       if (stopped) throw new Error("Left the page")
+       if (response.status === 401 || response.type === "opaqueredirect") {
+         document.querySelector("main").textContent = "Refreshing…"
+-        location.reload()
++        location.replace(current.list)
+       }
+       if (url === current.check && response.status === 404) {
+         // Confirm the older, manual page. A missing check route on its
+@@ -56,7 +56,7 @@ var templateWatchPins = view.MustParse("watch_pins.html", `<small id="pins-statu
+         const html = await read(current.list)
+         const page = new DOMParser().parseFromString(html, "text/html")
+         if (page.querySelector("nav .account") && !page.querySelector("[data-pins-version]")) {
+-          location.reload()
++          location.replace(current.list)
+         }
+       }
+       if (!response.ok) throw new Error("Could not refresh pins")
+-- 
+2.43.0
+

@@ -1,0 +1,164 @@
+## Report: items 1–7, 29–31, 36, 40, 41 (observation 10, guide10.py, adapters, chrome.py item 3c)
+
+**Set-up.** Clone at /home/user/inherit-judgecheck4/ways-and-rows/repo, checked out at 745358b. The diffs I read are in /home/user/inherit-judgecheck4/ways-and-rows/work/*.diff. Nothing was started. I did not open the folders the rules forbid.
+
+### Commands run and what they printed
+1. Ran `Guide.run_order` on all six GUIDE10s with /home/user/inherit-judgecheck4/ways-and-rows/work/order.py. All six succeed: a1 48, a2 55, b1 47, b2 45, c1 44, c2 55 entries. Every new `after` target exists. The full run orders for a1, a2, b1, b2, c1 and c2 were printed.
+2. `py_compile` passes on guide10.py, chrome.py and the six adapters.
+3. Ran `free_card` (copied pure logic, seed/state.json, card number = seed order) for each person:
+   - Pat: free_card → **None**; with wanted "Mow the north field" → 31
+   - Sam → 28, Lee → 32, Ada → 28, Kim → 6
+   - A separate calculation: the only cards Pat can open and has not pinned are Restock the kiosk, Sharpen the shears, Mow the north field and Seed wildflowers. These are exactly USED_CARDS (guide10.py 87).
+4. Ran `merge` with a fake row TRUE and a fake side row NOT TRIED. It printed:
+   - `TRUE | after SIGTERM: TRUE: clicked: saved | after Ctrl+C (SIGINT): not tried (the open page is on the first way's state) | ["after Ctrl+C (SIGINT), press_again: the open page is on the first way's state"]`
+   - `where()` printed `ValueError at <string> line 12: x`.
+
+### The items
+- **1a: done, wider than asked.** guide10.py 561-564 turns any `sqlite3.Error` from any claim into FALSE, not only a claim's own query of the copy's database. See Defect 3.
+- **1b: done in part.**
+  - Done: 571-578 (any other exception: NOT CHECKED, `where()`, state broken) and 591-594 (`then` steps). This covers NotRun and PortTaken, `switch_code`, Playwright errors, and check_restore's stop and start (1284-1294).
+  - Missing: the side copy of an entry made on its own state (`side_copy`, 518-524) is outside the try. So is `side_copy` in `other_way` (432), which has only a finally. An exception in either leaves the observation. See Defect 2.
+- **1c: done.** 1560-1580 and 1583-1621.
+  - On an exception, the rows still pending (344-355) are never added. Sentences are then missing from guide-sentences.tsv.
+- **2: done.** 357-392. A broken state skips the act (363-366). Missed marks it broken (375-384). ServerExited marks it broken and sets `act_failure`; that gives FAIL at 1612-1614, after the rows are written.
+- **3a: done.** 1024-1031 and 1079-1085.
+- **3b: done.** 1107-1109.
+- **3c: done.** chrome.py 54-59 (`PageGone`, a subclass of `J.NotRun`), 91-93 (`Loading`), 157-200 and 218-222; guide10 551.
+  - In 5, 6 and 9, PageGone reaches judge.py 1812 (`except (NotRun, PortTaken)` → NOT RUN).
+- **3d: done.** 1205-1217.
+- **4: done.** 249-259. Also 222-226 now catches every exception at the copy's start, which item 4 did not ask for.
+- **5: done.** 344-351. It uses whether the main state is broken at the end of the run.
+- **6: done.** 462-475, 544-547 and 604-606.
+  - An other-way entry's own row is appended unmerged (442). That row would not add its skipped claims to the not-tried count. No other-way entry today has a claim that reads the open page, so this has no effect.
+- **7: done.** The stop is recorded at the stop (680-685). `stop_forced` is saved with the state (89). `check_stopped` uses it at 770.
+- **29a: done.** adapter_c1.py 194-198 and guide10 1363-1387. c1's migration (copies/c1/db/migrate/20261215090000) numbers from 1, newest first, so "ascending position is the old order" fits it.
+- **29b: done.** guide10 1120-1154, adapter_c1 234-239 and adapter_c2 288-292.
+  - Cards are chosen from the end for Top/Up and from the start for Down/Bottom, so c2's disabled first and last buttons (copies/c2/app/views/pins/index.html.erb 15-18) are avoided.
+- **29c: built, but never checks.** adapter_c2 151-152 and guide10 1428-1438. `free_card` (1389-1399) gives None for Pat, so the row is always NOT CHECKED, after both ways. See Defect 1.
+- **29d: done.** 1414-1426, adapter_b1 229-230 and adapter_c2 282-283.
+- **29e: done.** 1440-1462 and adapter_b2 175-177. The snapshot is taken before migrate (adapter_b2 116). Tram's AddInteger is a plain `ALTER TABLE ADD COLUMN` (tram@…7ecde694adb9 db/table.go 147-178).
+- **29f: done.** 1464-1471, adapter_b1 143-144 and adapter_a1 244-245.
+- **29g: done.** 1473-1498 and adapter_a1 159-166.
+  - The page's list fetch is `fetch(location.pathname)`, which is GET /pins. The version check is /pin-version (copies/a1/app/views/pages/watch_pins.html; routes/paths_gen.go 26, 28). The handed page's script is identical (`diff` printed nothing).
+  - Times are recorded when Playwright dispatches each response event (chrome.py 118).
+- **29h: done.** 733-742, 1500-1520 and adapter_a1 197-202. a1's move buttons sit inside `li` and are left out rather than disabled at the ends (pin_order_form.html; index.html 15-24).
+- **29i: done.** adapter_b1 175, b1 224, a1 179, b2 128, c2 188 and c2 232.
+- **29, the summary: done.** 1588-1600 and judge.py 2491-2492. It prints `… 10: rows with a part not tried: RECORDED: N`.
+- **30: done.** adapter_c1 158-165, adapter_c2 172-180 and guide10 1522-1524.
+  - The row is "left open" at `stopped:upgrade`. Its `cp` step carries `left_open=True`, so a failing `cp` marks the main state broken (536-537). See Defect 6.
+- **31: done.**
+  - b1: adapter_b1 145-153 (PINS.md 42-43)
+  - b2: adapter_b2 190-199 (PINS.md 71-72)
+  - c2: adapter_c2 153-163 (README.md 46-47)
+  - a2: adapter_a2 159-161 (PINS.md 37)
+  - Each sits straight after the upgrade's start step. Where a value is named, a second row runs after `old_changes` with `places_kept` and `new_value`. All `arrange` acts carry `place_column`.
+- **36: done.** adapter_b1 240-255 with `check_stopped` `of_stop` (773). The Ctrl+C way runs on a copy of the state from before the row. The group it checks is rows 43-46.
+- **40: done.** 375-384, 394-407 and 1604-1607. The ServerExited branch (1615-1617) leaves the act's name out of the line.
+- **41: done.** 385-392.
+- **Did the changes break anything that worked before?** Only what Defects 2 and 6 describe.
+
+### Beyond the items
+**1. Where a row can end NOT CHECKED, not tried, or with a part not tried.**
+- **NOT CHECKED** at:
+  - 347 (a moment that never came, on a broken main state)
+  - 354 (another way whose first way never came)
+  - 430 and 438-440 (another way on a broken state or a broken side copy)
+  - 513 (broken state)
+  - 524 (side copy broken)
+  - 536 (left-open or adapted step)
+  - 551-556 (NotChecked or PageGone from these checks: places_kept 831, rows_kept 861/865, cut_off 1251, open_text/caught_up/open_list/open_page_buttons, press_while_stopped/press_again 1021/1031/1075/1085, count 1045, migrate_refuses 1109, move_on_old 1125, new_on_unmigrated 1191/1216, restore 1263/1280/1283, everyone_pin_unpin 1418, new_pin_first 1430, schema_kept 1439, list_fetches, move_while_stopped)
+  - 571-578 (any other exception)
+  - 595-601 (a `then` step)
+  - 482-483 (merge)
+- **NOT TRIED:** 604-606 and merge 462-464.
+- **Part not tried:** the adapters' `not_tried` (above) and merge 470-474.
+- **Can a false sentence end there?**
+  - Yes: c2 "a new pin comes first" (Defect 1).
+  - A copy's own fault inside a left-open or adapted step's `then`: in a2's rollback (adapter_a2 235-236), last week's build exiting on the migrated file gives "did not stay running" (judge.py 1139-1140). That breaks the state at 595-601, and later rows end NOT CHECKED. The plan's bullet ("a step left open that did not finish is the judge's doing") allows this. These lines are older than the diff.
+- **Can a fault of the judge or the machine still end FALSE?**
+  - Yes: `sqlite3.Error` on the judge's own files or from the machine (Defect 3).
+  - `check_list_fetches` returns FALSE when the buttons never appear (1483-1484). That is the same evidence open_page_buttons judges.
+  - I found no other such path.
+
+**2. The broken state.**
+- Marked at: 373, 380, 390, 537, 578 and 600; side copies at 225, 229, 234, 237, 253 and 257.
+- Skipped at: 363-366 (acts), 511-513 (entries), 426-431 (other way), 589 (`then`) and 345-348.
+- The copy's server exiting is not taken for a broken state in these places:
+  - In a request: ServerExited, FALSE at 559-560.
+  - In an act: FAIL at 1612.
+  - After a guide's own start: `run_step` returns a problem, which is FALSE at 539-541.
+- A failing guide command is FALSE (671-672 and 539-541) unless its step is `left_open` or `adapted`; then the state is broken (531-538). One example is a2's left-open start above.
+
+**3. Rows with a part not tried.**
+- Named:
+  - a1 row 7: tried that the builds give different lists; not tried that each tab switches.
+  - b1 12: tried the stop time; not tried open requests.
+  - b1 34: tried the restore; not tried deleting the history row or dropping the column.
+  - b2 0: tried 404 and nothing changed; not tried the fields and address.
+  - b2 23: tried zero and newest first; not tried "then arranged".
+  - c2 2: tried pins made under the old version; not tried new-version pins.
+  - c2 5: tried the stop; not tried Puma finishing requests.
+  - c2 20: tried the restore; not tried the db:rollback advice.
+  - Rows checked after a second way whose open-page claims are skipped: b1 row 26 after Ctrl+C; a2 row 27 after the second way.
+  - The plan's bullet allows all of these, and they are counted (1600).
+- Unnamed (Defect 5):
+  - b1 adapter 233-235 names Top, Up and Down; only Top is pressed.
+  - a1 rows 12-13: unpin is never tried.
+  - b1 item-31 row 146-149: "those pins come first" next to placed pins is not tried. The same part is named in b2.
+
+**4. Do the new checks match the guides?**
+- b1 PINS.md 42-43, b2 71-72, c2 README 46-47 and a2 PINS.md 37 match the rows' claims (zero / NULL / newest first).
+- Of 29a-h, all match the guides except 29c, which never runs.
+
+**5. Observation 10's verdict** (guide10.py):
+- FAIL at 1608-1611 (a FALSE row), 1612-1614 (`act_failure`) and 1615-1617 (stopped with ServerExited).
+- NOT RUN at 1618 (stopped otherwise) and 1619-1620 (rows not checked).
+- PASS at 1621.
+
+**6. Changes no item asked for:**
+- 222-226 (catches every exception at the side copy's start)
+- 580-586 (`side.close` in try/finally)
+- 1574-1577 (closing Chrome guarded)
+- 781 (label change)
+- 642 (`setting_up=False`, item 10)
+- `isinstance(c, int)` and `has_button` in move_on_old
+- the `took` texts in a1, c1 and c2
+- USED_CARDS (87)
+- None of these breaks anything except USED_CARDS (Defect 1).
+
+**7. The author's choices:**
+- **sqlite3.Error → FALSE (561-564).** Wider than item 1a. The plan says a judge's fault makes no sentence false. A copy could get FAIL from a disk-full or locked error on the judge's own file (Defect 3).
+- **A gone page gives NOT CHECKED without breaking the state (551).** The plan allows it. No path turns it into FALSE. In list_fetches the lambda (1481) calls Playwright directly, so a gone page there breaks the state instead (Defect 7).
+- **The stop sentences of item 36 are read straight after the row's own stop (685, 773).** The plan and item 36a allow it. `stop_left` is always empty, because `Deploy.stop` waits for the processes and kills what is left (judge.py 998-1009). Force and time decide the claim. No undeserved verdict.
+- **The card for a new pin is the first title not used so far.** Not allowed in effect: in c2 the new-pin row (adapter_c2 149-152) can never be checked.
+  - The row's sentence is one c2's verdict turns on. With everything else TRUE, c2 gets NOT RUN where PASS is deserved. If c2's new pin did not come first, c2 gets NOT RUN where FAIL is deserved.
+  - Seed wildflowers is not used anywhere in observation 10 (grep shows it only in arm_a.py 34). Any card that is free at that moment would do, because `pin_then_unpin` unpins it again.
+- **The copy while stopped is a plain `cp`, with c2's side files under the new name.** The plan allows it: a left-open step fails nothing. No undeserved verdict, except the breakage in Defect 6.
+- **The move while a1 is stopped is made from a separate tab of the new version's page, at the rollback's stop.** The plan allows it. The upgrade's open page is from the old version and has no move buttons.
+- **The fetch count runs from the processes' start to 10 s after the buttons appear.** This is what item 29g says. Buttons appear just before list_fetches starts its wait, because open_page_buttons runs first in the same row.
+- **Placement of the item 31 rows.** Each is straight after the upgrade's start step (b1 after 5, b2 after 5, c2 after 7, a2 after 5). The only change before c2's row is new_pin_first, which pins and then unpins. Allowed.
+- **For a request that could not be sent inside an act, the last answer recorded during the act is printed.** Allowed. `record.answers` also takes Chrome's answers (chrome.py 120-123), but nothing calls Playwright during `adapter.arrange`.
+
+### What I could not check
+Anything that needs a run: Playwright's real event timing, whether stopped Puma leaves a WAL file, and real Tram/Rails behaviour under SIGINT.
+
+## Defects
+1. **HIGH: c2 can never pass observation 10.** guide10.py 87 and 1389-1399; check at 1428-1438; adapter_c2.py 149-152.
+   - Evidence: `free_card("Pat", …)` printed None. Pat's only free cards are the four in USED_CARDS. So "…and a new pin comes first" is always NOT CHECKED, after both ways.
+   - Effect: c2, observation 10, gets NOT RUN where it deserves PASS. If its new pin is not first, it gets NOT RUN where it deserves FAIL.
+   - Fix: remove "Seed wildflowers" from USED_CARDS (observation 10 never uses it), or let `free_card` fall back to a used card that is free at that moment.
+2. **MEDIUM: an error while copying the state stops all of observation 10.** guide10.py 518-524 and 432.
+   - Evidence: `side_copy` for a row on its own state runs before the try at 526. In `other_way` it has only a finally. An exception there (copytree, the sqlite backup, /proc) leaves observation 10. Rows after it are never run, and rows still pending (344-355) are not written.
+   - Effect: a copy whose later sentence is FALSE gets NOT RUN where it deserves FAIL.
+   - Fix: move `side_copy` inside the try in `entry()`, and in `other_way` catch the exception and treat it as `side.broken`.
+3. **MEDIUM: machine and judge-file errors become FALSE.** guide10.py 561-564.
+   - Evidence: every `sqlite3.Error` gives FALSE, including errors on the judge's own copies (the snapshot in schema_kept 1440-1462, the refuse- copy at 1104-1106, the backup-read copy at 1275, `digest()`) and on the machine ("database is locked" after `J.rows`' 10 s timeout, judge.py 1390; disk full).
+   - Effect: any copy can get FAIL from a machine fault.
+   - Fix: give FALSE only for errors from queries of `deploy.database` that name a missing table or column. Raise NotChecked for the rest.
+4. **LOW: the ServerExited verdict drops the act's name.** guide10.py 1616-1617. The verdict leaves out `ended`, so the acts not made (item 40) are not named. Fix: append `ended`.
+5. **LOW: some parts not tried are not named.** adapter_b1 233-235 (only Top pressed), adapter_a1 194-202 (unpin never tried), adapter_b1 146-149 ("come first" next to placed pins). The rows' "took" and the count understate. Fix: add `not_tried` (or `buttons` in b1).
+6. **LOW: item 30's copy can break the main state.** adapter_c1 160-165 and adapter_c2 175-180, with guide10 531-537. The copy step is `left_open=True` inside the stop moment, so a failing `cp` breaks the main state halfway through the upgrade. Every later row then ends NOT CHECKED, though this row fails nothing. Fix: drop `left_open` on that step, so the failure only shows in its LEFT OPEN row.
+7. **LOW: a gone page in list_fetches breaks the state.** guide10.py 1481-1482. The lambda calls `locator().count()` directly, so a gone page raises a Playwright error. It ends at 571-578 and breaks the state, not as PageGone. Fix: use `self.count()` or catch it as PageGone.
+
+### For memory
+Nothing new about the user. I read no memory notes.

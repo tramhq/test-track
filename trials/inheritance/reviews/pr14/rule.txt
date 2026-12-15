@@ -1,0 +1,85 @@
+## Review of PR 14 (tramhq/test-track, trial/inheritance at 048b3bd): the plan's rule worked out again from the verdict files
+
+### The rule, worked out from the verdict files before reading the finding
+
+Sources: `trials/inheritance/record/{a1-2,a1-3-only-7,a2-1,a2-2-only-7,b1-2,b2-1,c1-2,c2-1}/verdicts.txt` and `record/o2-first/*/verdicts.txt`.
+
+| Copy | Fails | Notes |
+| --- | --- | --- |
+| a1 | 2 ("no error page", Tram 404) | 7 is NOT RUN in a1-2 and PASS in a1-3-only-7. 11 is RECORDED. |
+| a2 | 2 (same) | 7 is NOT RUN in a2-1 and PASS in a2-2-only-7. 11 is RECORDED. |
+| b1 | 2 and 10 | 10 fails on the `cp board.sqlite3` sentence. |
+| b2 | 2 | |
+| c1 | 10 | |
+| c2 | 2 and 10 | |
+
+`o2-first` gives the same line at observation 2 for all six. Each copy hash there matches the first run. The program hash 0baee6610d4437de is what I computed for commit 277f2c3 with the run script's method. 9bea0f00919b5572 is what I computed for 554ed6c.
+
+Place scores:
+- **The order itself:** 4 over 4, score 1.0.
+- **Across processes:** 0 over 2, score 0. If the two NOT RUN lines at 7 were counted as fails it would be 1.0 and tie with the order itself, and the tie rule still names the order itself.
+- **Across versions:** b1's 10, 1 over 4, score 0.25.
+
+What the rule gives: the order itself, so "nothing for Tram", with what tripped the maintainers written for adopters. Questions 2 and 3 are not asked. For the record, T = 1 and R = 2.
+
+### Where finding 005 differs
+
+Its statement of the rule's result (`findings/005-arranged-pins.md` lines 3–13 and 80–101) matches mine in every number: 1.0, 0, 0.25, T 1, R 2. The defects are around it:
+
+1. **SHOULD BE FIXED.** The title (line 1) says "every maintainer built the page for a refusal alone". c1 passed observation 2, was never told about it, and its correction added 0 lines of app code (line 391). The table at lines 196–202 lists five copies, not six. A reader would believe all six maintainers built a refusal page.
+2. **SHOULD BE FIXED.** In "Rails beside Tram", the "At a refusal, Rails ahead" bullet (lines 432–435) compares arm B with arm C by the size of their corrections (7 lines against 33 and 97). The plan says "Every comparison between arms uses first attempts" (`trials/inheritance/README.md` line 327). This departure is not in the finding's limits or in LOG.md. A reader would take it as a first-attempt comparison of the kind the plan allows.
+3. **MINOR.** Line 133 says no copy "failed after a rollback or a return". c1 and c2 failed observation 10 on sentences about taking the release out, and line 256 says that in c2 the trial used the rollback and lost the orders. The page contradicts itself.
+4. **MINOR.** The title's "held across versions on Tram" leaves out b1's failure at observation 10, which is that place's 0.25.
+5. **MINOR.** Two places miscount Board's earlier requests:
+   - Line 457 (the U13 draft) says Board answered a refusal "for each of its three earlier requests".
+   - Lines 224–234 count four earlier requests. Three of them brought their own answer to a refusal, and one of those three (the invite link) is on a branch not yet merged.
+6. **MINOR.** The table at lines 80–87 gives a1 and a2 as passing 7 without saying that this pass comes from a separate run of 7 alone, made after the whole run's 7 was NOT RUN. The record README and LOG say so. The finding does not.
+
+### (a) Did anything after the first attempts were judged change a number the rule reads?
+
+No.
+- **Observation 2.** It was made again by 277f2c3, whose diff to `judge.py` has the same patch id as 27f59a6→8f564e1 (b1d37dc4…). It gives identical lines for all six first attempts.
+- **The program fitted to the final copies.** 27f59a6 differs from 554ed6c in three adapters and `guide10.py`. It never judged a first attempt.
+- **Observation 7.** It went from NOT RUN to PASS through a rerun alone with the same program (hash 9bea0f00919b5572). This moves no score: the denominator is fixed at 2, and NOT RUN is not one of the three cases the plan counts as failed.
+- **a2's observation 10.** The ruling there kept the printed PASS.
+- **The plan.** `trials/inheritance/README.md` was last changed at 8fa6a76, 06:20:11, before the first run of record at 08:55:34. Some plan rulings were written after the judging program's author had printed verdicts from his own runs, for example the ruling on a guide's two ways at LOG.md line ~3143. Those touch c1's and c2's observation 10, which reach the rule only through R, and R is not used.
+
+### (b) LOG entries of 15 December that say a rule or ruling came before a result
+
+Checked against commit times and the run start times in `verdicts.txt`:
+- **Rules 1–3 for reading a run.** Commit 7909fb0 at 08:26:26. The first control started at 08:55:34. Borne out.
+- **Rule 4.** Commit 9e19a97 at 08:55:26, 8 seconds before the first control. Borne out.
+- **a2's ruling, "decided before asking".** The rule and the brief were committed at 93a3b1c, 10:46:07. The readers' answers came at 76e8914, 10:50:42. Not contradicted. No timestamp inside the reading files proves the order.
+- **c2's ruling.** The rule was committed at 1135131, 12:58:12. The readers' answers came at 35e5c05, 13:00:30, and c2's final run started at 13:21:21. Not contradicted, with the same caveat.
+- **F1 rule and forecast.** Commit ca205dc at 14:13:09. The observation-2 runs started at 14:56:42. Borne out.
+- **Reading of the observation-2 change "before any run".** The record README says so. The readers' commit 4398488 is at 14:58:50, after the runs began at 14:56:42. The author's report at 14:47 plus 303 seconds of reading allows the reading to have ended before 14:56. Commits do not settle it either way.
+- **Case 1 rule.** The rule was in `questions/operator.md` at f250296 (14 December, 23:48:59), before the mixed run at 10:20:51. Borne out.
+- **Entry named: "The count of the six copies starts before any copy is judged".** Commit 1a5a789 at 00:38:50. It says "a reader who starts before any verdict exists cannot lean on one". The entry committed 22 minutes earlier (710e139, 00:16:26) records the judging author's runs printing verdicts for all six copies on seven observations. The readers were given no verdict. But the claim that no copy had yet been judged, and that no verdict existed, is not what the commits show. MINOR.
+
+### (c) Departures from the plan found by setting the plan against the record
+
+Said in the log or the limits:
+- One kind of maintainer: in the finding's limits.
+- Observation 7 not run, then run alone: LOG ~3926.
+- B and C copies' own tests not run by the judge: LOG ~4021, and the record README.
+- Observation 2 made again alone rather than every copy judged whole: LOG "Deviation, said plainly".
+- `git checkout` done with the release's files and marked ADAPTED at observation 10 in c1 and c2: LOG ~3128–3150.
+
+Not said anywhere:
+- The comparison between arms by corrections (point 2 above).
+- **MINOR, stale status.** `trials/inheritance/README.md` lines 5–9 still read "Status on 14 December 2026 … Nothing is judged yet." A reader of the plan page at this commit would believe no verdict exists.
+
+### Checked and found right
+
+- Every fail and pass in the record README's table and in finding lines 80–87 matches the verdict files.
+- The six `o2-first` runs match the earlier lines at observation 2.
+- Four program hashes recomputed from 554ed6c, 277f2c3, 27f59a6 and 8f564e1 match the hashes the runs printed.
+- The two observation-2 diffs are one patch.
+
+### Left unchecked
+
+- Raw run output, which is not in the repository.
+- Whether observation 1 made three orders with three runs each.
+- Whether the readers of the observation-2 change finished before 14:56.
+- Machinery and Part 1 claims.
+- Tram source claims.

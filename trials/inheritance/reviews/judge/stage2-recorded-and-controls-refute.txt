@@ -1,0 +1,67 @@
+Clone: /home/user/inherit-judgecheck2/refute-recorded-and-controls/repo at a5cd1e3 ("Save the judging program's second stage, its author's report and runs"). Line numbers in the report match this tree. I wrote nothing outside the clone, started no server and did not run judge.py.
+
+## Verdicts on the nine defects
+
+**1. Observation 1 never reads the list between arranging and signing out.** STANDS. MEDIUM is defensible; it is not HIGH.
+- judge.py 1638-1645: `self.adapter.arrange(pat, order)`, then `pat.sign_out()`, then `pat.sign_in()`, then the first `my_pins` read.
+- adapter_a1.py 24-25: `arrange` returns nothing. judge.py 612-628: `press_to_top` returns the last page, and that page is thrown away.
+- Each press's page is written to the record (`self.read`, about judge.py 596-605), so a person can check it afterwards. Nothing checks it automatically, and the FAIL text (1648-1651) is the same whatever the cause.
+- Brief-1 item 5 and the plan's "A control first" (README.md 453-463) ask only that each control "fail observation 1". The program meets those words. It does not show the reason it failed.
+- It cannot give a copy a verdict it does not deserve: a copy whose Top does nothing has not kept any order.
+
+**2. The mixed run keeps the database only when steps a to c finish.** STANDS. LOW is the right grade, not MEDIUM.
+- arm_a.py 534-563: `deploy.stop()` and the database copy come after the `try/finally`, so a `Missed` in steps a to c leaves before them.
+- judge.py 1477-1478: guarded turns that `Missed` into RECORDED "could not be finished".
+- judge.py 1273-1275: the next run's `prepare` deletes the scratch.
+- Brief-2 item 5 (lines 66-67) says "Keep the database file as the run left it", with no exception for an unfinished run. The run is recorded and never judged, so no verdict depends on it.
+
+**3. A process that answers and then exits within 10 s is not NOT RUN.** STANDS, LOW.
+- arm_a.py 519-534: the loop `break`s on the first answer and never calls `poll()` again.
+- Brief-2 item 5: "If either process exits, or does not answer …, within ten seconds of its start, print NOT RUN."
+
+**4. A hang or an escaping exception leaves no summary for 1 to 13.** STANDS, LOW.
+- judge.py 1381-1418 (`run`): only `try/finally`, with the recorded runs inside the same `try`.
+- judge.py 2012-2045: verdicts.txt and summary.tsv are written only after `judge.run` returns.
+- judge.py 1123-1144: the seed's `subprocess.run` calls have `check=True` and no timeout. A `CalledProcessError` is caught by guarded and becomes NOT RUN; a hang is not caught.
+- judge.py 1594-1600: the `reader.sign_in()` / `my_pins` path is outside any `try`. It is reachable when observation 1 raised `Missed` before `o1_order` was set, because `stopped` stays False (1568-1569).
+- judge.py 1928-1942: a signal raises SystemExit, and no summary is written.
+- No wrong verdict follows; the summary is simply missing.
+
+**5. `report_answers()` is not called for 12 and 13.** STANDS, LOW.
+- judge.py 1420-1434: `report_answers` works on the current `self.record` only.
+- judge.py 1307-1310: `begin()` makes a new Record for each observation.
+- judge.py 1575: it is called for observation 1. Lines 1610 and 1622 close 12's and 13's records without it. A grep shows calls only at 1483 and 1575; `Record.close` (152-153) only closes the file.
+- Brief-3 item 28 says "in any observation". The answers are still in the record files, only not printed.
+
+**6. The four "2: part" rows are silently absent when observation 2 stops early.** STANDS, LOW.
+- judge.py 1822 is the only place `o2_parts` is set, and it is reached only at the end of observation 2.
+- judge.py 2016 uses `getattr(judge, "o2_parts", {})`, so nothing is written when it is missing.
+- Brief-3 item 27 asks for "four parts, each with its own PASS or FAIL". The overall verdict for 2 is unaffected.
+
+**7. The buttons run leaves out Unpin.** STANDS as a fact; it is a disputable reading rather than an error. LOW.
+- recorded.py 216 leaves out Unpin. The docstring (line 8) and the record note (line 218) say so; the printed verdict says so only when no other button was found (line 236).
+- Brief-2 item 4 says "stage 1 arranges with Top alone, so press every other button a copy's My pins offers once … whether the list read afterwards is the one that button should give". The "so" ties "every other button" to arranging, which supports leaving Unpin out. The text does not exclude it in so many words.
+- The copies' views confirm the arranging buttons on My pins are Top, Up and Down, plus Bottom in c2 (c2/app/views/pins/index.html.erb 15-18). `form.label` (judge.py 278-281) reads the button text ("Up", "Down"), so `expected_after` matches them.
+
+**8. Arm C's count reads stdout 0.5 s after the answer and could print "0 statements".** CANNOT TELL from the allowed sources; probably DOES NOT STAND.
+- The code is as described (recorded.py 105-120): with a request id and no matching lines, it prints "0 statements".
+- c1's production.rb 34-35 logs through `ActiveSupport::TaggedLogging.logger(STDOUT)`. handed/c's Gemfile.lock line 192 pins puma 8.2.0, and stdout goes to a file (judge.py 770-773).
+- From memory, not checked here: Puma's `LogWriter.stdio`, which `rails server` uses, sets `$stdout.sync = true`. If so, lines are written as they are logged and the 0.5 s wait is enough. I did not open the Puma source because it is outside the folders I may read.
+- Recorded and never judged in any case, so LOW at most.
+
+**9. The upgrade time on 50,000 pins mostly measures builds.** DOES NOT STAND as a defect.
+- The code is as described (recorded.py 162-183).
+- The plan (README.md 380-381, "the time the upgrade takes on fifty thousand pins") and brief-2 item 4 ask for the time of the upgrade, and the upgrade is the guide's whole UPGRADE list. The program times exactly that and also prints the migrate step's time (line 182). The suggested rewording is cosmetic.
+
+## Problems in this part that the report did not name
+
+- **Observation 1 never checks that signing out worked** (judge.py 1642; `Person.sign_out` 581-582 returns the answer unchecked; `app.signed_out` exists at 486 and 540 but is not used here).
+  - If the Sign out request fails or has no effect, `sign_in` (572-579) still passes, because My pins answers 200. The first browser then shows the order that was never put through a sign-out.
+  - A copy that forgets the order at sign-out but whose sign-out does not take effect would PASS observation 1, so a copy could get a verdict it does not deserve (HIGH by the given definition). The second browser does not catch this, because the order is still in the database.
+  - For the controls, the same gap would make a control PASS when its patched sign-out errored, so the error would surface as "the control did not fail" rather than being hidden.
+- **The mixed run's 10-second windows are checked one after the other** (arm_a.py 519-533). Both processes are started together (512-515), and each window is measured from its own process's start.
+  - If the old process takes almost 10 s to answer, the new one's `while` condition is already false, `answered` stays None, and it prints NOT RUN ("did not answer … within 10 s") even if the new process answered in time.
+- **The stale run skips disabled buttons** (recorded.py 259), while brief-3 item 29 says "each arranging button the page shows". A disabled button cannot be pressed, so this is a reading the brief does not state.
+- **The stale run does not check that Sam's unpin succeeded** (recorded.py 252-254). It only notes the status and goes on to press the buttons on the second page as if the card had been unpinned.
+
+New items for memory: none.

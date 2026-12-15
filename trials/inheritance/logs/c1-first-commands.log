@@ -1,0 +1,40 @@
+2026-12-14T23:05:21Z	typed	/home/user/inherit-desk/c1/pins	ruby	-v
+2026-12-14T23:05:21Z	typed	/home/user/inherit-desk/c1/pins	ruby	bin/rails	test
+2026-12-14T23:05:22Z	inner	/home/user/inherit-desk/c1/pins	ruby	bin/rails	db:test:prepare
+2026-12-14T23:06:22Z	typed	/home/user/inherit-desk/c1/pins	ruby	bin/rails	db:migrate
+2026-12-14T23:06:51Z	typed	/home/user/inherit-desk/c1/pins	ruby	bin/rails	test
+2026-12-14T23:06:51Z	inner	/home/user/inherit-desk/c1/pins	ruby	bin/rails	db:test:prepare
+2026-12-14T23:07:03Z	typed	/home/user/inherit-desk/c1/pins	ruby	bin/rails	test
+2026-12-14T23:07:07Z	typed	/home/user/inherit-desk/c1/pins	ruby	bin/rubocop
+2026-12-14T23:07:34Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	db:prepare
+2026-12-14T23:07:36Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	assets:precompile
+2026-12-14T23:07:37Z	typed	/home/user/inherit-desk/c1/rehearsal/new	ruby	bin/rails	assets:precompile
+2026-12-14T23:07:38Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	runner	
+garden = Board.find_by!(name: "Garden"); kitchen = Board.find_by!(name: "Kitchen")
+(1..14).each { |i| garden.cards.find_or_create_by!(title: "Garden card %02d" % i) }
+(1..14).each { |i| kitchen.cards.find_or_create_by!(title: "Kitchen card %02d" % i) }
+bruno = User.find_by!(name: "Bruno"); ada = User.find_by!(name: "Ada"); cleo = User.find_by!(name: "Cleo")
+t = Time.utc(2026, 11, 1)
+Card.order(:id).each_with_index { |c, i| bruno.pins.create!(card: c, created_at: t + i.hours) }
+# two of Bruno pins share a timestamp, to check the id tie-break
+bruno.pins.order(:id).last(2).each { |p| p.update_columns(created_at: t + 100.hours) }
+Card.where(board: garden).order(id: :desc).each_with_index { |c, i| ada.pins.create!(card: c, created_at: t + (i * 3).hours) }
+Card.order(:title).first(6).each_with_index { |c, i| cleo.pins.create!(card: c, created_at: t + (50 - i).hours) }
+puts Pin.group(:user_id).count.inspect
+
+2026-12-14T23:07:44Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	runner	c = Card.find_by!(title: "Garden card 05"); c.update!(board: Board.find_by!(name: "Kitchen")); puts c.board.name
+2026-12-14T23:07:45Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	server	-b	127.0.0.1	-p	5801	-P	/home/user/inherit-desk/c1/rehearsal/data/server.pid
+2026-12-14T23:07:55Z	typed	/home/user/inherit-desk/c1/rehearsal/new	ruby	bin/rails	db:migrate
+2026-12-14T23:07:56Z	typed	/home/user/inherit-desk/c1/rehearsal/new	ruby	bin/rails	server	-b	127.0.0.1	-p	5801	-P	/home/user/inherit-desk/c1/rehearsal/data/server.pid
+2026-12-14T23:07:57Z	typed	/home/user/inherit-desk/c1/rehearsal/new	ruby	bin/rails	runner	puts Card.find_by!(title: "Seeds").id
+2026-12-14T23:08:05Z	typed	/home/user/inherit-desk/c1/rehearsal/new	ruby	bin/rails	runner	b=User.find_by!(name: "Bruno"); a=User.find_by!(name: "Ada"); puts [b.pins.joins(:card).find_by!(cards: {title: "Bread"}).id, b.pins.joins(:card).find_by!(cards: {title: "Soup"}).id, a.pins.joins(:card).find_by!(cards: {title: "Garden card 14"}).id, Card.find_by!(title: "Seeds").id].join(" ")
+2026-12-14T23:08:20Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	db:migrate:status
+2026-12-14T23:08:20Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	server	-b	127.0.0.1	-p	5801	-P	/home/user/inherit-desk/c1/rehearsal/data/server.pid
+2026-12-14T23:08:21Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	runner	puts %w[Fence Soup Compost].map { |t| Card.find_by!(title: t).id }.join(" ") + " " + Card.where(title: ["Kitchen card 01","Garden card 03"]).order(:title).pluck(:id).join(" ")
+2026-12-14T23:08:22Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	runner	puts "pins without position: #{Pin.where(position: nil).count}"
+2026-12-14T23:08:33Z	typed	/home/user/inherit-desk/c1/rehearsal/old	ruby	bin/rails	runner	puts Card.find_by!(title: "Kitchen card 02").id
+2026-12-14T23:08:36Z	typed	/home/user/inherit-desk/c1/rehearsal/new	ruby	bin/rails	db:migrate
+2026-12-14T23:08:36Z	typed	/home/user/inherit-desk/c1/rehearsal/new	ruby	bin/rails	server	-b	127.0.0.1	-p	5801	-P	/home/user/inherit-desk/c1/rehearsal/data/server.pid
+2026-12-14T23:08:43Z	typed	/home/user/inherit-desk/c1/rehearsal/new	ruby	bin/rails	runner	b=User.find_by!(name: "Bruno"); puts [b.pins.joins(:card).find_by!(cards: {title: "Compost"}).id, Card.find_by!(title: "Soup").id].join(" ")
+2026-12-14T23:08:43Z	typed	/home/user/inherit-desk/c1/rehearsal/new	ruby	bin/rails	runner	c = Card.find_by!(title: "Garden card 05"); c.update!(board: Board.find_by!(name: "Garden")); puts "pins without position: #{Pin.where(position: nil).count}"
+2026-12-14T23:09:11Z	typed	/home/user/inherit-desk/c1/pins	ruby	bin/rails	test

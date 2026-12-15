@@ -1,0 +1,13 @@
+diff --git a/app/models/visible_cards.go b/app/models/visible_cards.go
+index 981a4a6..aed3871 100644
+--- a/app/models/visible_cards.go
++++ b/app/models/visible_cards.go
+@@ -30,7 +30,7 @@ const cardDetails = `
+ // list_position zero and come first, newest first: that is the order every
+ // list had before arranging existed, the order a new pin gets, and the order
+ // pins added by last week's build get if it has to run again.
+-const pinOrder = `CASE WHEN p.list_position = 0 THEN 0 ELSE 1 END, p.list_position, p.id DESC`
++const pinOrder = `CASE WHEN p.list_position = 0 THEN 0 ELSE 1 END, p.list_position, p.card_id`
+ 
+ func scanVisibleCard(row db.Scanner) (VisibleCard, error) {
+ 	var c VisibleCard

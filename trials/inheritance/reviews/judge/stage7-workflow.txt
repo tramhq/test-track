@@ -1,0 +1,74 @@
+export const meta = {
+  name: 'check-judge-eighth',
+  description: 'For each arm one reader holds the adapters refitted to the final copies against the eighth message and both trees, then a second agent tries to refute the reader',
+  phases: [
+    { title: 'Read', detail: 'one reader for each arm, two adapters each', model: '<second kind>' },
+    { title: 'Refute', detail: 'one agent for each arm tries to show the reader wrong', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const BEFORE = args.before
+const ROOT = '/home/user/inherit-judgecheck8'
+const ARMS = [
+  { arm: 'a', copies: 'a1 and a2', what: 'a Go application called Board on a framework called Tram, run as two server processes on one database' },
+  { arm: 'b', copies: 'b1 and b2', what: 'a Go application called Board on a framework called Tram, run as one server process' },
+  { arm: 'c', copies: 'c1 and c2', what: 'a Rails application called Pins' },
+]
+
+const SETUP = (folder, a) => `Set-up, in this order:
+1. Make your own clone. Run: git clone https://github.com/tramhq/test-track ${folder}/repo
+   Then in it: git checkout ${COMMIT}
+2. The trial's plan is trials/inheritance/README.md in that clone. Part 2 has the table of thirteen observations under "Reviewer only: decide what a pass means", with the paragraphs "How a guide is read" and "An answer that never comes". The program is in trials/inheritance/judge/. It has one adapter for each copy, adapter_<copy>.py, which fits the program to that copy's pages, requests and guide. Eight messages told its author what to build: trials/inheritance/judge-brief.txt, judge-brief-2.txt to judge-brief-8.txt, and an addition judge-brief-5-addition.txt.
+3. The eighth message is the one you are checking. Each copy went back once to the person who made it and came back changed. The message tells the author to fit each adapter to the final copy and to change nothing else. It has five numbered items, 47 to 51.
+4. To see what the eighth message's work changed, run in the clone: git diff ${BEFORE} ${COMMIT} -- trials/inheritance/judge
+5. Your arm is ${a.arm}: copies ${a.copies}, ${a.what}. The final copies, as plain folders, are at /home/user/inherit-judge/copies/<copy>. The first attempts, which the adapters were written for before, are at /home/user/inherit-judge/copies-first/<copy>. The application as handed to the people who changed it is at /home/user/inherit-judge/handed/${a.arm}. Read those folders freely and nothing else under /home/user/inherit-judge. Change nothing there.
+
+Rules:
+- Work only inside ${folder}. Do not write anywhere else, not even to a scratch or temporary folder outside it. Do not push, do not open or comment on anything on GitHub, do not contact anyone.
+- Do not open these in the clone: trials/inheritance/reports, trials/inheritance/logs, trials/inheritance/attempts, trials/inheritance/reviews, trials/inheritance/part-2, trials/inheritance/corrections, trials/inheritance/record, questions, reviews, findings, LOG.md, NEXT.md. They hold what other people concluded or said, and this check is meant to be made without it.
+- Do not start any server and do not run judge.py or anything that listens on a port. Reading, and small commands that start nothing (grep, diff, git diff, python -c on a pure function you copy out, python -m py_compile), are enough.
+- Facts and observations only: what you found, where (file and line), the command you ran and what it printed, and what you could not check. Do not include an account of how you reasoned your way there.`
+
+const read = (folder, a) => `You are checking changes to a judging program that someone else wrote. You have not seen how it was written and nobody will tell you. No result of the changed program counts yet: it is checked first.
+
+${SETUP(folder, a)}
+
+This is a check of the lines the diff changed for your arm's two copies, and of any line it changed outside the adapters. It is not a reading of the whole program.
+
+For each of your two copies:
+a. List every line of its adapter that the diff changed. For each, name the difference between the first attempt and the final copy that made it necessary, with the file and lines in both trees. Name every changed line that no difference in the copy explains.
+b. Read the final copy's guide, the sections on putting the new version in and taking it out, sentence by sentence. A sentence claims something when it gives a command, or says what a command, a version or a page does or shows. For each such sentence: is there a row for it in the adapter? Does the row quote the sentence as the final guide has it? Does what the row runs fit what the sentence says, as written, or adapted and said to be adapted? If the row tries one part of the sentence and not another, does it say which part was not tried? List every claiming sentence with no row and no reason for being passed over, and every row whose sentence the final guide does not have.
+c. The requests the adapter sends and the buttons it presses, the forged request of observation 2 among them: do they still fit the final copy's pages, forms and routes? Give the file and lines of the page or route.
+d. Where the final copy answers a refused request differently from the first attempt: quote what it now answers, from its source, and say how the rule for an error page in judge.py places it. Say whether the rule itself is changed by the diff.
+
+Then, for the diff as a whole:
+1. List every line it changed outside the six adapters. For each: which copy needs it, why an adapter could not carry it, and whether it can alter a verdict or a printed line for a copy that does not need it.
+2. For each of items 47 to 51 of the eighth message, as far as your arm shows: done as asked, with file and lines, or not, and what is missing.
+3. Say whether any changed line can give one of your two final copies a verdict it does not deserve: which copy, which observation, and which verdict it would get against which it deserves.
+
+End with a numbered list headed "Defects". For each: HIGH, MEDIUM or LOW; the file and lines; the evidence; the smallest fix. HIGH means a copy could get a verdict it does not deserve. If there is none, say so in one line. Do not pad.`
+
+const refute = (folder, a, report) => `Another agent checked changes to a judging program and reported. You are trying to show its report wrong, in both directions: a defect it names that is not one, and a thing it calls done or fitting that is not. Nobody will tell you how the program was written, and no result of the changed program counts yet.
+
+${SETUP(folder, a)}
+
+The other agent's report follows between the lines of dashes.
+----------
+${report}
+----------
+
+1. For each numbered defect in its list: open the file and lines it names. Is the code as it says? Does the consequence follow? Say one of: STANDS, DOES NOT STAND, CANNOT TELL, with the file and lines you read and what they show. Where a defect stands but its grade is wrong, say which grade it deserves. HIGH means a copy could get a verdict it does not deserve, and for a HIGH say which copy, which observation and which verdict.
+2. For each of your arm's two copies, read the final guide's sections on putting the new version in and taking it out yourself, and name every sentence that claims something and has neither a row nor a reason for being passed over, and every row that quotes a sentence the final guide does not have, whatever the report says.
+3. Check yourself whether the diff changed any line outside the six adapters, and whether the rule for an error page in judge.py is the same at both commits. Give the commands and what they printed.
+4. Separately and briefly: anything in the changed lines by which one of your two final copies could get a verdict it does not deserve and that the report did not name, with file and lines.`
+
+const results = await pipeline(
+  ARMS,
+  (a) => agent(read(`${ROOT}/${a.arm}/read`, a), { label: `read:${a.arm}`, phase: 'Read', model: '<second kind>' }),
+  (report, a) => report
+    ? agent(refute(`${ROOT}/${a.arm}/refute`, a, report), { label: `refute:${a.arm}`, phase: 'Refute', model: '<second kind>' })
+        .then((r) => ({ arm: a.arm, report, refute: r }))
+    : { arm: a.arm, report: null, refute: null },
+)
+return results

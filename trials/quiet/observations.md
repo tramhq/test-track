@@ -678,6 +678,15 @@ and [the repeat that passed](reviews/pr3/lead-runs/board-job-passed.log). So the
 cause is not shown. A second failure would reopen it. The replay has
 no recorded failure on the old pin in about ten hosted runs.
 
+**Two more, found on 15 December 2026.** The Lead counted every
+hosted run of this job: about 110, and three that stopped this way.
+The second was at `9b17197` at 18:33 UTC on 14 December 2026, in the
+`frozen` case again, and the Lead did not record it when it
+happened. The third was at `048b3bd` at 16:18 UTC on 15 December, in
+the `revoked` case. So the second failure that was to reopen this
+came the same day and reopened nothing. [A page of its own](../titles/lost-read/README.md)
+has both logs and what is being done.
+
 ### After the code review's fixes
 
 The second job on the branch, at `477507a`, changed Board's code to

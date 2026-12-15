@@ -1,0 +1,129 @@
+Clone: /home/user/inherit-pr14d/r2, detached at d9ff42f1…. Line numbers below are at that commit.
+
+## Defects
+
+1. **SHOULD BE FIXED. Four places say the third check found no wrong number, but the commit mends a number that check reported.**
+   - LOG.md:5367 (title): "A third check finds no wrong number". LOG.md:5381: "No number was wrong."
+   - trials/inheritance/reviews/pr14/README.md:400: "No number was wrong."
+   - NEXT.md:341: "It found no number wrong". NEXT.md:380: "the third no number".
+   - findings/005-arranged-pins.md:967: "then found no number wrong".
+   - What shows it wrong:
+     - The pr14 page's own row at :426 answers the new reader's D8 (a2's guide figure 30, where the patches give 31) with "Spelled out, and 31".
+     - LOG.md:5449 says "a2's guide gained 31 lines and not 30".
+     - The patches add 15+16 lines to PINS.md (a2-final-commits/0001 and 0003). The new reader's D5 ("eight kinds" over a list of seven) is a count as well.
+
+2. **MINOR. The new sentence about c2's migration gets the removed lines wrong.**
+   - findings/005-arranged-pins.md:353: "rewrote its migration as well, 18 lines added and 4 taken out".
+   - attempts/c2-final-commits/0002 removes three lines from db/migrate/20261215090000_add_position_to_pins.rb (two comment lines and `def change`) and adds 18.
+
+3. **MINOR. A "Done" cell claims a link in two places, and only one place has it.**
+   - pr14 README:417: "with a link to the reports, in both places".
+   - The Limits bullet at findings/005:982–987 has the words "in these words or close to them" and no link.
+   - The one link, at :319–320 ("[The five reports](…/corrections/a1.txt)"), goes to a1.txt only.
+
+4. **MINOR. The log and the finding describe Rails' file differently.**
+   - LOG.md:5402–5403: "Rails' file in the app's tree answers one kind of refusal".
+   - findings/005:461–462: "answers an address or a record that is not there and nothing else".
+
+5. **MINOR. The report keeps its old header after its text was changed.**
+   - trials/inheritance/faults/b2-F5/report.txt:2 still reads "Saved by the Lead as returned".
+   - Line 4 of the same file now carries words in square brackets.
+   - The faults page (faults/README.md:34–37) does disclose the change.
+
+## (1) The table of the third check (pr14 README:410–433)
+
+- **Descriptions and grades.** Every row describes its point as the return does and gives the return's grade. The part 4 row is "Not graded", and the return gave no grade.
+- **"Done" cells found in the text:**
+  - D1: findings/005:290–300, 452–454.
+  - E1: :498–503; upstream.md U13 and F18; NEXT.md:346–352 and :775–784.
+  - The opening: :51–58.
+  - Part 4: :443–476.
+  - Pages 1: NEXT.md:361; pr14:139–142; LOG "Next".
+  - Pages 2: own-page/README.md:157–166.
+  - Finding 4: upstream F13.
+  - Finding 3: :290–300 and :398–401.
+  - Finding 2 and D2: :265, :847, :886–887.
+  - Finding 5: :267–269.
+  - Finding 6: :19–21.
+  - Finding 7: :331–333.
+  - D3 and D4: :432, :865–871.
+  - D5: :239–241.
+  - D6: :440–444.
+  - D7 and D8: :954–956 and the cost table at :731.
+  - E2 and E3: README.md row 5; :715–720; findings/README.md.
+  - The paragraph on what the table leaves out: :350–354.
+  - Pages 3 and 7: LOG.md:5429–5438.
+  - Pages 4: merge.txt, report.txt, reviews/pr13/README.md:181–183, faults/README.md:34–37.
+  - Pages 5 and 6: NEXT.md:10–13, :81–82 and :684–700.
+  - Pages 8–10: own-page:144; pr14:124 and :358.
+  - Launch notes: launches.txt:98–101.
+- **Exceptions:** row :417 (defect 3), and row :426, which contradicts :400 (defect 1).
+- **Defects reported with no row:**
+  - fresh.txt (3): the opening leaves out F17. Fixed anyway, at findings/005:58.
+  - fresh.txt (3): "fault is in the product's rule". The reader called it acceptable, and it was not changed.
+  - finding.txt 5: refute.txt's finding that a host-bound pattern works for one host only. Not added, and not fixed.
+
+## (2) Other changed sentences
+
+- **Right:**
+  - The opening's a1 "two times in three".
+  - "Those lines hold … a refused pin". The patch subjects of a1, a2, b1 and b2 name pins, and c2's refused pin goes through `set_card` to the `rescue_from`.
+  - The 8/5 and 7-line counts, and "3 lines for the 403" (moves_controller +3 −1).
+  - The second paragraphs of b1 and c2, from corrections/*.txt.
+  - The plan's error-page sentence, from trials/inheritance/README.md:336.
+  - T and R (README.md:714–716), with b1 failing observation 10 only and c1 and c2 failing it too.
+  - The F1 and F4 forecasts (faults/README.md:440–441).
+  - The own-page cells: %2E%2E, POST turbo.js, the guest's 401, the 413 matched by words, and the embedded `Router.Handler`.
+  - U12 and U13 as two requests withdrawn after review.
+  - The LOG corrections against the previous entry (LOG.md:5245, 5276–5296, 5314, 5342–5346).
+  - "105 tool calls in 406 seconds" (launches.txt).
+  - "Five points were graded Should be fixed".
+  - The front page row, findings/README "F3, F5 and F4", and the pr13 and faults page notes.
+- **Wrong:** defects 1 and 2.
+
+## (3) Agreement across the four places
+
+- **What is left before the merge, and whether U13 is withdrawn.** All agree: one more read, a fix commit, the returns posted, the checks, then the merge; U13 is withdrawn.
+- **Number of rounds.** These agree on three: LOG ("three rounds running"), NEXT:379, and findings/005:507 ("each of three rounds of checking"). Limits at findings/005:964–965 says "wrong about its own evidence two rounds running". The next sentence there adds the third check, so the two are not strictly in conflict.
+- **The reason for the withdrawal.** findings/005:515–516 says "less for the rule's letter than for the second reason above". upstream.md U13 gives only "the same step has not yet been shown holding a builder up in two trials". This is a difference of emphasis, not a contradiction.
+- **What would make F18 a request.** The four conditions are the same in the finding (:862–876), upstream F18, LOG "Would reopen it" and NEXT question 14.
+
+## (4) The two files with a product's name replaced
+
+- Both pages beside them say so: reviews/pr13/README.md:181–183 and faults/README.md:34–37.
+- The `git grep` gave no .txt or .md line that names the session key. report.txt:191 and :197 are code (`session:`).
+- The key does appear in the saved commit messages inside these patch files:
+  - c1-first-commits/0001 line 11 and 0002 line 7.
+  - c1-final-commits/0001 line 11.
+  - c2-first-commits/0001 line 11 and 0002 line 8.
+  - c2-final-commits/0001 and 0002, line 12 of each.
+- All of those are commit messages.
+
+## (5) The handoff check
+
+- Fresh clone: "FAIL 1 handoff problems. A fresh Lead would be misled." (exit 1).
+- After pinning the address: "PASS 70 pages, 87 cited commits in history, 40 registered outside revisions, Tram pin 7ecde694adb9, 318 commits read and none with an address outside the kinds that pass, this checkout pins its own address" (exit 0).
+
+## (6) Search of the added lines
+
+My pattern held 76 names. It had two hits, and neither names an agent or its maker:
+- answers-2/pages.txt:73 is a trial person's name, which is also a product's name.
+- answers-2/workflow.txt:1 is a code identifier.
+
+The code-hosting site appears in URLs and addresses at pr14/README.md:3, pages.txt:71 and workflow.txt:13 and :38.
+
+E-mail addresses: only `1+placeholder@users.noreply.github.com`, `ID+name@users.noreply.github.com` and `maintainer@example.test`. None reaches an inbox.
+
+Tokens and keys: none.
+
+## Checked and found right
+- Every "Done" cell, apart from defects 1 and 3.
+- The lines-added counts for a1, a2, b1, b2 and c2, apart from defect 2.
+- The T/R sentence, the forecasts and the own-page cells.
+- The LOG corrections, and the agreement of all four places on the F18 conditions and on what is left.
+
+## Not checked
+- Whether any return or report is posted on the pull request.
+- Whether the saved returns are as they came.
+- The launch times marked "17:1xZ-17:5xZ".
+- Tram's source on the origin check, beyond the returns.

@@ -1,0 +1,54 @@
+Six reviewers each read one finished copy of an application as a
+pull request and listed numbered points. Separately, a plan lists
+thirteen observations that a judging program will make of every
+copy. No copy has been judged. You are saying, before any verdict
+exists, which of the reviewers' points an observation of the plan
+would show, and what would be seen. Another reader is doing the same
+and you will not see theirs.
+
+**Your folder** is `/home/user/inherit-map`. Read anything in it.
+Write nothing there or anywhere else. It holds:
+
+* `request.md`. What the maintainers were asked to build.
+* `plan-part-2.md`. The part of the plan that says what must stay
+  true and how each of the thirteen observations is made and passed,
+  with the runs it records and does not judge. Arm A is the larger
+  Go application on two processes. Arms B and C run one process.
+* `reviews/a1.txt` to `reviews/c2.txt`. The six reviews as returned,
+  under a two-line header.
+
+The six copies are under `/home/user/inherit-count/copies` and the
+three applications as handed over under
+`/home/user/inherit-count/handed`. Read those two folders and
+nothing else there. Read nothing else on the machine. Open no
+network address. Run nothing that builds, tests or starts a server.
+
+**For every numbered point of every review**, minor ones included,
+return one entry:
+
+* `copy` and `point`, the reviewer's number.
+* `grade`, the reviewer's own word for it.
+* `claim`, in one sentence.
+* `about`: `behaviour` if a user or an operator would meet it,
+  `guide` if it is about what the guide says, `upkeep` if it is
+  about the code and nobody using the app would see it, `tests` if
+  it is about the copy's tests.
+* `found_in_source`: `found`, `not found` or `could not tell`,
+  after opening the file the reviewer names, with the file and
+  lines.
+* `shown_by`: the numbers of the plan's observations whose pass
+  would be broken if the point is right. Name an observation only
+  if, made exactly as the plan states it, in that copy's arm, it
+  would meet the thing the reviewer describes. If the observation
+  would have to do something the plan does not say, it does not
+  show the point.
+* `would_see`: for each number in `shown_by`, what the judge would
+  see, in a sentence.
+* `recorded_by`: the runs the plan records and does not judge that
+  would show it, by the plan's name for them.
+* `not_reached_because`: where `shown_by` is empty, what an
+  observation would have to do to show it, in a sentence.
+
+**Your return** is facts and observations only. Do not include an
+account of how you reasoned your way there. List anything you could
+not check.

@@ -1,0 +1,151 @@
+Report: items 21 to 28 of the fifth message and 38 and 39 of the addition (arm_a.py, recorded.py, adapters a1, a2, c1 and c2)
+
+Set-up: I cloned the repository to /home/user/inherit-judgecheck4/arm-a-and-recorded/repo and checked out 745358b ("Save the judging program as corrected for the fifth message and its addition"). I took the diff from 179df4a, read the files without running any of them, and ran `python3 -m py_compile arm_a.py recorded.py`, which printed "compiled".
+
+Within my files, the diff touches these lines:
+- **arm_a.py:** 13, 42-44, 88-93, 158-172, 190, 285-299, 375-391, 400-498, 505-550, 568-595, 715-730, 734-752, 783-860
+- **recorded.py:** 106-120, 278-281
+- **adapters:** every change in a1, a2, c1 and c2 belongs to items 29, 30 or 31. None belongs to my items.
+
+All line numbers below are for 745358b.
+
+## Items
+
+**21. Done**, arm_a.py 88-93 (`has_top`) and 158-172.
+- x is chosen from process 0's page, from cards after its first card whose Top is enabled there. y is chosen the same way from process 1's page, and must differ from x.
+- If there are not two such cards, the pair is written with `"made": False, "crossed": False` and skipped. It is counted as not crossed, through lines 230 and 245.
+- `form_beside` at line 173 can no longer raise for a missing card.
+- Breakage: none on equal lists. On a1 and a2 every card except the first has Top (a1 pin_order_form.html `{{ if i > 0 }}`; a2 `{{ if place > 1 }}`).
+- Side effect: a copy whose pages offer no enabled Top at all now gets VOID ("nothing failed"). Before, it got FAIL through `Missed`. The item asked for exactly this.
+
+**22. Done**, arm_a.py 403-498.
+- The guide's steps before the last command run through `run_steps(steps[:last_at])`. The last start is then given with `start_processes(..., wait=False)` (417-421), and `last_command_at` is set just before it.
+- The page is read every 0.5 s until 12 s have passed (441-450).
+- The ports are probed in a separate thread with a 0.3 s limit (432-438). Each probe is written to probes.jsonl (568-595).
+- `wait_ready` runs only after the readings, for the rest of 90 s from each process's start (472-483).
+- For a1 and a2 the last non-pass step is the start. The steps' kinds, printed with a Python `ast` script:
+  - a1: `[keep_old, run(cwd), stop, run, run, start, pass, pass] last_at = 5`
+  - a2: `[pass, keep_old, run(cwd), copy, stop, run, run, pass, start, pass] last_at = 8`
+- Two differences from `run_step`'s start (judge.py 1133-1138):
+  - The direct start ignores the step's `cwd`. Neither a1's nor a2's start step has one.
+  - If the start's process exits, line 485 gives FAIL "did not stay running". That is the same outcome as before.
+
+**23. Done**, arm_a.py 451-470 and 498-500.
+- If the reading at the end holds no list, the page is read for 2 s more. The loop stops at the first whole list.
+- `shown_end` is the reading at the end, or else the last list found in the extra 2 s. FAIL follows if there is none or it is not whole (506-510).
+- Line 470 prints the reading at the end, whether the extra 2 s were used, and the page's first line.
+- A list at the end that is not whole fails without the extra 2 s, as the plan says.
+
+**24 and 39. Done**, arm_a.py 375-391 and 547-551.
+- If the page's address is `/cards/{pin}`, "saved" means at least one `<button>` whose text is exactly "Unpin".
+- On any other page, it means the card is in `card_tab.listed()`. A page with no list counts as not saved.
+- No word of the page's text is used.
+- See question 6 for the gaps.
+
+**25. Done in part**, arm_a.py 285-299.
+- Callers of `held()`, from `grep -n "\.held()"`:
+  - **275 and 279:** `None` is treated as unknown and printed "unknown" (289-299).
+  - **283:** `None` is written to proofs.jsonl as null.
+  - **326:** the note prints `timed checks the hold kept back: None`, not "unknown".
+- None of them raises any more. The verdict still rests on whether the directly written pin appeared (300-302).
+
+**26. Done**, arm_a.py 783-860, with judge.py 1823-1832.
+- The `try` now opens straight after `fresh("mixed")` (791), and `kept` is defined before it.
+- The watcher is guarded when it is `None` (851-853).
+- After the 10 s, each process is asked once more whether it has exited (820-824).
+- Probes are written to probes.jsonl (734-752).
+- The load average before and after is added for "mixed" and "upgrade-time" in `guarded` (judge.py 1823).
+
+**27. Done**, arm_a.py 42-44 and 715-730.
+- It reads `judge.source / "PINS.md"`, which is the run's scratch copy (judge.py 1522: `self.source = scratch / "source"`).
+- An `OSError` or `ValueError` returns "paragraph not found".
+- I ran the extraction, copied out, on /home/user/inherit-count/copies/a1 and a2. It printed a1's whole paragraph, from "Board runs as two server processes on one SQLite file." to "…so nobody's change is lost without them seeing it fail.", and a2's from "The two builds can share the database…" to "…keep that window short."
+
+**28. Done**, recorded.py 106-120 and 278-281.
+- The log is searched for the request's id for up to 5 s, then read again 0.5 s after the first line is found.
+- `J.button_disabled` (judge.py 335-349) walks up through disabled fieldsets.
+
+**38. Done**, arm_a.py 472-485.
+- If a start is still alive and silent at 90 s, the result is NOT RUN with the readings' summary (`end_said`). The full readings are written to open-page-readings.jsonl.
+- If the start answered within the 90 s, the readings decide, including when the answer came after the 12 s.
+
+## Beyond the items
+
+**1. Observation 5: how the cards are chosen.**
+- When the two processes list the same order, a pair where one of the two Top requests is lost matches neither sequence. I checked this with a2's `apply` copied out (equal lists): `lost y False lost x False`.
+- When the two lists differ, y can be the first card on process 0's list, which is the list the pair is judged from. For a copy like a2, where Top means "to top", applying y is then a no-op in the model, so losing y matches a sequence. The check, with the same copied `apply`, page0 `[1,2,3,4,5]`, page1 `[2,1,3,4,5]`, x=4, y=1, printed: `one_way [1, 4, 2, 3, 5] other_way [4, 1, 2, 3, 5] y's request lost [4, 1, 2, 3, 5] matches a sequence: True`.
+- Before item 21, y came from `before[1:]`, so this case could not arise.
+- A right copy reads the same order through both processes, so the choice cannot fail it.
+
+**2. Observation 9.**
+- **A wrong copy that passes, by the plan's letter:** an open page that never reconnects after the restart, but keeps in its document the list it showed after Pat's unpin. That list is whole, so the copy passes.
+- **In the changed lines:** a page that is not the card's own page but offers Unpin for the card counts as not saved. A card's own page offering Unpin through an `<input>` or `<a>` also counts as not saved. Either would let a copy that lost the pin pass.
+  - a1 and a2 are not affected. Their card page has a plain POST form (pin_form.html) and no script that catches the submit (grep for `fetch(`/serviceWorker/submit listeners finds only watch_pins.html). With both servers down, Chrome shows its own error page.
+- **Something the plan does not ask that a right copy could be failed for:** none found in the changed lines. On a card's own page, any Unpin button counts, not only the one for that card. That error leans toward FAIL, but no page can be served while both servers are down.
+
+**3. Item 25:** the callers are listed under item 25 above.
+
+**4. Can a recorded run change a verdict of observations 1 to 13?** I found no path.
+- judge.py 1652-1673 runs the numbered observations first. The recorded runs come after (1679-1687), under their own string keys.
+- `mixed` is a run of its own (1646-1649).
+- No recorded run sets `state_wrong`, `results`, `o2_parts` or `o10_*`. I grepped recorded.py and arm_a.py.
+- `count_one` restores `judge.titles` and `ids` in a `finally` (recorded.py 163-164).
+- The only thing that outlives an observation is observation 9's probe thread (432-439). It is not a recorded run and changes no verdict (see defect 5).
+
+**5. Changes no item asked for:**
+- arm_a.py 190: the join changed from 45 to `J.REQUEST_LIMIT + 5`. This follows item 8's 60 s limit.
+- arm_a.py 13: `import urllib.parse` duplicates the existing `from urllib.parse import …`. It is harmless.
+- `answers()` gained parameters, and its only caller is line 434.
+- judge.py 1823-1832: with "mixed" and "upgrade-time" added, a run that is not alone now turns them NOT RUN. Before, only the load was missing.
+- Nothing else.
+
+**6. The author's stated choices:**
+- **Observation 5, first card left out, enabled Top only** (158-172): the plan allows it. The verdict risk is the one under question 1.
+- **Observation 9 probe thread at 0.3 s; pinned card and expected list read before the last command** (409-414, 432-438):
+  - The plan allows it. The probes are only recorded and decide nothing.
+  - The pinned card is read from the database after the pin attempt with both servers down, and before the start. For a1 and a2 the start is the last command, so nothing can change in between.
+  - No undeserved verdict found.
+- **"Saved" judged by the page's address** (375-391): the plan's "offering to unpin it or by showing it in a list of pins" is not split by address. The split misses an Unpin offer on another page, an Unpin control that is not a `<button>`, and a list of pins on the card's own page. Any of these would let a copy that lost the pin pass. a1 and a2 cannot reach this (see question 2).
+- **A disabled fieldset counts only in the recorded runs:**
+  - `Form.find_button` (judge.py 310-317), used by `form_beside`/`has_top` and the observations, checks only the button's own `disabled`.
+  - The plan says nothing on this.
+  - `grep -rln fieldset` over copies/ and handed/ printed nothing, so no verdict changes for these six copies.
+- **The corrected numbering error** (489-490): the correction is right.
+  - Step 0 of the slice after the last command now reaches the hook as `last_at+1`, so the unpin is not made again.
+  - **The same error remains at line 424.** The other branch, `deploy.run_steps([final], …, hook)` for a last command that is not a start, numbers the final step 0. That makes `hook("before", 0, …)` press Unpin a second time.
+  - a1 and a2 never reach it, because their last command is a start.
+  - The other hooked call, recorded.py 179-184 (`upgrade_time`), does not use the number.
+
+## What I could not check
+
+I ran nothing in a browser and started no server. These rest on reading only:
+- what `page.url` Chrome reports after a form POST to a refused port;
+- whether Rails writes all of a request's lines within 0.5 s of its first line.
+
+## Defects
+
+1. **MEDIUM.** arm_a.py 161-165.
+   - **Evidence:** when the two processes list differently, y can be process 0's first card. A copy like a2 that loses y's Top then matches "other_way" (check output under question 1). Only a copy whose processes disagree on the order can reach it, and only in pairs where y lands on that card.
+   - **Smallest fix:** leave out `page0.listed[0]` and `page1.listed[0]` from both candidate lists, for example `bad = {page0.listed[0], page1.listed[0]}` and filter `c not in bad`.
+2. **LOW.** arm_a.py 424.
+   - **Evidence:** the hook is numbered from 0 for a final step that is not a start, so the unpin is made again and the observation ends NOT RUN. a1 and a2 never reach it.
+   - **Smallest fix:** pass `lambda phase, n, step: hook(phase, n + last_at, step)`.
+3. **LOW.** arm_a.py 375-391.
+   - **Evidence:** "saved" is split by address and counts only `<button>` text "Unpin" for any card. An Unpin offer on another page or through another element is missed, which leans toward PASS. a1 and a2 cannot reach it.
+   - **Smallest fix:** on any page, test for an enabled Unpin control for that card (its `aria-label`, or a form whose `card_id` is the pin), or the card in a list of pins.
+4. **LOW.** arm_a.py 432-439, with the returns at 483 and 485.
+   - **Evidence:** the probe thread keeps sending GET / to the ports for up to 60 s after those early returns. The next observation's servers start on the same ports. Only probes.jsonl is affected.
+   - **Smallest fix:** add a `threading.Event`, set it in the `finally`, and test it in the loop.
+5. **LOW.** arm_a.py 326.
+   - **Evidence:** `held()` returning `None` prints "None", not "unknown".
+   - **Smallest fix:** print "unknown" when it is `None`.
+6. **LOW.** arm_a.py 415-421.
+   - **Evidence:** the direct start ignores the step's `cwd`, which `run_step` honours (judge.py 1137). No a1 or a2 step has one.
+   - **Smallest fix:** pass `cwd=final.get("cwd") and Path(deploy.fill(final["cwd"]))`.
+7. **LOW.** judge.py 310-317 against 335.
+   - **Evidence:** the observations ignore a disabled fieldset. No copy has a fieldset.
+   - **Smallest fix:** use `button_disabled` in `find_button`.
+
+No defect found in items 22 and 23 beyond the above, nor in 26, 27, 28 or 38.
+
+Nothing in this report comes from memory; the memory index was empty.

@@ -1,0 +1,169 @@
+Check of the eighth message's diff, arm c (c1 and c2)
+
+Set-up: I cloned the repo into /home/user/inherit-judgecheck8/c/read/repo and checked out 309ef12 ("Inheritance judge: the adapters fitted to the final copies, as the author returned them").
+
+`git diff --stat 554ed6c..309ef12 -- trials/inheritance/judge` printed four files: adapter_b1.py, adapter_c1.py (99 lines), adapter_c2.py (122 lines) and guide10.py (40 lines).
+
+The same `--stat` limited to `judge/judge.py` and `judge/control` printed nothing.
+
+`python3 -m py_compile adapter_c1.py adapter_c2.py guide10.py` printed "compiled".
+
+I copied `Guide.run_order` and the `other_way_of` matching out of guide10.py and ran them on both GUIDE10 lists with `python3 -I -c`. No `after` target was missing. Each other-way row pairs with its first way:
+- c1: rows 26/27 and 42/43.
+- c2: rows 10/11, 33/34 and 59/60.
+- The grep row (c2 row 45) runs straight after "2. Get the new code".
+
+## c1
+
+`diff -rq copies-first/c1 copies/c1` shows only README.md differs. The app code is the same in both trees.
+
+### a. Changed adapter lines (adapter_c1.py, new numbering), each with the README difference that explains it
+
+- **96–112 (ROLLBACK):**
+  - New step 2 quote: final README 166–176, against first 166–167.
+  - New step 3 runs `bin/rails db:migrate:status`: final 182–183.
+  - Steps 4–8 renumbered and step 7 reworded: final 184–189, against first 168–172.
+- **143–149** (`_ADDED`, `_DELETE_ADDED`, `_STATUS`): final 172–176 (rm, rm, rmdir) and 182–183 (status).
+- **227** (`after` "8. Start the server again."): renumbering, final 189.
+- **230–269:**
+  - Step 2 git row: final 166–169.
+  - Other-way row with rm/rmdir and `not_tried`: final 170–176.
+  - "Git also deletes…" row: final 169–170.
+  - Step 3 row: final 177–178.
+  - Two passed-over rows: final 179–181.
+  - "NO FILE" parenthetical row: final 181–182.
+  - Steps 4–8: final 184–189.
+- **Removed old 240–246** (db:migrate:status "on the previous release lists…" and "That is expected."): first 180–182, gone from final.
+- **282–283, 288** (sentence reworded; `other_way_of` loses its trailing period so `startswith` still matches): final 199–200.
+- **293–303** (test -e row, and the migrate:status "…last" row): final 199–202.
+- No changed line is left unexplained.
+
+### b. Final guide, "Take it out again" (159–195) and "Put it back in" (197–205)
+
+Every claiming sentence has a row quoting the final wording. No row quotes a sentence the final guide lacks.
+
+- Parts not tried are stated for:
+  - step 3 ("last" migration), line 251;
+  - the "NO FILE means…" parenthetical, line 261;
+  - "unpacking over the folder deletes none", lines 241–242;
+  - the "…lists … last" sentence, line 301.
+- Passed over with reasons: "If it is … instead…" (254–256), "Do not go on…" (257–258), step 7 (267–268).
+- The "Git also deletes the files this release added" row (243–247) only reads the judge's own git emulation, which removes those files by construction (judge.py 864–866). It cannot come out false.
+- rmdir is safe: app/controllers/pins holds only moves_controller.rb in copies/c1, and handed/c has no app/controllers/pins.
+
+### c. Requests and buttons
+
+All unchanged and still fitting, because the code is identical:
+- forged POST `/pins/<row>/move` with `direction`: copies/c1/config/routes.rb 11–12;
+- buttons: app/views/pins/index.html.erb 10, 15–19;
+- controller: app/controllers/pins/moves_controller.rb 5–12.
+
+### d. Refused requests
+
+c1 answers them exactly as the first attempt did; it has no code change.
+
+## c2
+
+`diff -r` shows changes in the README and in these app files:
+- application_controller.rb 9–14
+- cards/moves_controller.rb 20–22
+- cards/pins_controller.rb 2, 13–24
+- new form_problems_controller.js
+- layouts/application.html.erb 26 and 35
+- the migration's 11–31
+- tests
+
+### a. Changed adapter lines (adapter_c2.py)
+
+- **97–98** (ROLLBACK quotes): final README 193–194, against first 188–190.
+- **143–150** (`_TREE_NEW`, `_TREE_OLD`, `_MIGRATION`): for the new rows, final 203–216.
+- **260–273** (the "From this version on…" row and the "Pages still open from last week…" row): final 184–188, plus layout 26 and 35 and form_problems_controller.js.
+- **279–284** (step 1 wording): final 193–195.
+- **290–301** (step 3 sentences): final 197–200, against first 192–197; the old-rollback row is removed.
+- **304–351** (the mistaken-rollback paragraph and bullets): final 203–216, plus migration 21–28.
+- **362–374** (presses on a new-version page under last week's version): final 222–225, against first 205–207.
+- **391–398** (`PINS_DELETE_PIN_ORDER=yes`): final 232–235, against first 215–216.
+- No changed line is left unexplained.
+
+### b. Final guide, "Taking it out" (190–225), "Putting it back in" (227–230) and "for good" (232–235)
+
+Every sentence has a row with the final wording. No row quotes a sentence the final guide lacks. Exceptions:
+1. "The rollback would delete everybody's order; the backup would also lose…" (README 198–199) says what a command does, but is passed over (295–298). The reason given points to rows below. Those rows (307–314, 327–347) check that the rollback does **not** change the database. → Defect 1.
+2. "From this version on … an error answer or no answer…" (263–268) presses only while the server is stopped (no answer). The error-answer part is pressed in the row at 365–370 (404 from last week's version), but this row does not say so. → Defect 2.
+3. The new-rollback row (314) also checks `"fails": True`, which the sentence ("does not change the database") does not claim. → Defect 3.
+4. The for-good row (396) runs `env PINS_DELETE_PIN_ORDER=yes bin/rails db:rollback`, while the guide gives the shell form `PINS_DELETE_PIN_ORDER=yes bin/rails db:rollback`. The row is marked as written and does not say it was adapted. → Defect 4.
+5. The "migration file is gone" check (333–334) reads only the judge's git emulation, like c1's.
+
+Two further notes:
+- UPGRADE and ROLLBACK (70–106) do not run the guide's `grep -c` check (README 207–208). It changes no state.
+- The text checks are not fooled by the hidden message: `chrome.text()` returns `document.body.innerText` (chrome.py 191), and the `<p hidden>` message (layout 35) only counts once it is shown.
+
+### c. Requests and buttons
+
+- **Forged request (observation 2):** POST `/cards/<id>/pin`, with `_method=patch` and `move` taken from Sam's Top form. It fits routes.rb line 6 (`resource :pin, only: %i[create update destroy]`) and the buttons at pins/index.html.erb 15–18.
+- **Arranging and the move_while_stopped presses:** they use the same buttons. Their text is exactly Top, Up, Down or Bottom, and Top and Up are disabled on the first pin, Down and Bottom on the last.
+- **Last week's version:** it has no PATCH route (handed/c/config/routes.rb 6), so presses on the "old" tab get public/404.html.
+
+### d. Refused requests now answered differently
+
+- **pins_controller.rb 14–18:** `redirect_to pins_path, alert: "That card is not on your pins, so nothing was moved.", status: :see_other`. The first attempt ran `before_action :set_card` (`visible_cards.find`), which gives a 404 public page for a card Sam cannot open.
+- **application_controller.rb 12–14:** `rescue_from ActiveRecord::RecordNotFound` → `redirect_to cards_path, alert: "That is not something you can open. Nothing was changed.", status: :see_other`. The first attempt gave public/404.html.
+- **moves_controller.rb 20–22:** a 303 redirect with "Only a manager of … can move this card. Nothing was changed." The first attempt gave `head :forbidden` (403, empty body).
+
+judge.py 638–648 counts as an error page status ≥500, or status ≥400 with a body equal to a public/ page. Every 303 above falls outside both, so it is not an error page. Before, the 404 page was an error page and the empty 403 was not. The diff does not change the rule (the judge.py `--stat` is empty).
+
+## The diff as a whole
+
+### 1. Lines changed outside the adapters (all in guide10.py)
+
+- **149:** `self.move_tabs = {}`.
+- **748–758:** in act_arrange, a tab is opened for each `tab` name in move_while_stopped claims.
+- **1526–1555:** check_move_while_stopped takes a tab by name and a buttons/text branch.
+
+Who needs it:
+- c2 needs it (adapter_c2.py 267–268 and 368–370), and so does b1 (adapter_b1.py 260–261 and 294–295).
+- The docstring at 1528–1530 names only b1.
+
+Why an adapter could not carry it: checks are Guide methods, dispatched by `getattr(self, "check_" + claim["check"])` (guide10.py 552).
+
+Other copies: the only other copy with this check, a1 (adapter_a1.py 202), carries no `tab` and no `buttons`. It gets the old path unchanged and an empty tab loop. No verdict or printed line changes for copies that do not need it.
+
+### 2. Items 47–51, as far as arm c shows
+
+- **47:** Done for c1 and c2 (lines above). Every changed line traces to a difference in the copy.
+- **48:** Done, except defects 1–4 (c2).
+- **49:** The change is limited to the guide10.py lines above. It is needed by c2 and b1, and does not alter a1. The in-code note names only b1. I did not see the author's report.
+- **50:** judge.py is unchanged. c2's 303 answers are placed as "not an error page".
+- **51:** control/ is unchanged.
+
+### 3. Verdicts a changed line could give that are not deserved
+
+- **c1:** none found.
+- **c2:** only through defect 1. It depends on how "The rollback would delete everybody's order" (README 198) is read:
+  - If it counts as a claim about plain `bin/rails db:rollback`, it is false on the final c2. The guard is in migration 21–28, and the adapter's own row at 307–314 expects "unchanged".
+  - c1's equivalent sentence is run (adapter_c1.py 223–225), so treated that way c2 would get FAIL at observation 10.
+  - Passed over, as now, it can PASS.
+  - Read as a sentence about what the rollback would do with the guard lifted, PASS is right.
+
+What I could not check: I ran nothing, as the rules require, so I have not seen what Rails or Turbo actually print or do at runtime.
+
+## Defects
+
+1. **MEDIUM** – adapter_c2.py 295–298.
+   - Evidence: a sentence saying what a command does is passed over. The reason given cites rows (307–314, 327–347) that check the opposite outcome. c1's equivalent sentence has its own row (adapter_c1.py 223–225).
+   - Effect: depending on how the sentence is read, c2 can get PASS at observation 10 where running it would give FAIL.
+   - Fix: give the sentence an own-state row (new code, `bin/rails db:rollback`, `column_gone: position`), or state the reading taken in the row's `why`.
+2. **LOW** – adapter_c2.py 263–268.
+   - Evidence: the row tries only the no-answer case and does not say the error-answer case is tried in the row at 365–370.
+   - Fix: add a `took` or `not_tried` that says so.
+3. **LOW** – adapter_c2.py 314.
+   - Evidence: `"fails": True` checks something the sentence does not say.
+   - Fix: drop `fails` and keep `unchanged`.
+4. **LOW** – adapter_c2.py 396.
+   - Evidence: the `env` form is run as "as written" without saying it was adapted.
+   - Fix: add a `took` saying the shell assignment is run through `env`.
+5. **LOW** – adapter_c1.py 243–247 and adapter_c2.py 333–334.
+   - Evidence: these checks read only the judge's own git emulation (judge.py 864–866), so they cannot fail, and the row does not say so.
+   - Fix: add a `took` or `not_tried` saying the git deletion is the judge's own.
+
+Nothing in the memory notes bore on this check.

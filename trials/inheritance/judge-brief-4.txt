@@ -1,0 +1,154 @@
+The fourth message to the author of the judging program
+
+Four people who have not seen how the program was written read all of it against the plan and the six guides, without running it. A second reader then tried to show each point wrong. What follows is every point that stood, with the Lead's ruling where the plan was silent. Nothing here is a complaint about the work. Stage 2 did what the second and third messages asked.
+
+The plan in your folder, repo/trials/inheritance/README.md, is replaced again with the newer one. It has three more paragraphs under "Reviewer only: decide what a pass means", all dated 15 December 2026: a bullet "Each way a guide gives is the guide's word", a bullet "A sentence the judge could not check is listed as not checked", and the paragraphs "An answer that never comes" and "Three readings of the table's own words". Read those first. Where an item below and the plan differ, the plan wins and say so in your report.
+
+Do every numbered item. If an item is wrong about the program, do not do it: say why, with the file and lines. If two items cannot both be done, do the one nearer the plan and say so.
+
+Rules as before: facts and observations only in your report, no account of how you reasoned. Work only in /home/user/inherit-judge. Ports 5900 to 5999. Leave no process running. Nothing you print is a result of record.
+
+
+A. Each way a guide gives is the guide's word
+
+1. A git step can be done with the files you hold. A `git checkout` of a commit is that commit's files, with every file removed that the release being left has and the commit lacks. `Deploy.switch_code(tree, version, in_place=False)` already does this. `git pull` to the new release is the new release's files in the same way. The Lead has checked by hand, in each Rails maintainer's own repository, that the commit both guides mean is the commit handed over and that its files are your handed/c, and that each repository's last commit is your copies/c1 and copies/c2. Mark such an entry "adapted": the command itself cannot be run because the trial has no repository, which is the trial's doing. An adapted git row fails nothing by itself.
+
+2. Observations 1, 8, 12 and 13 take the way a guide names first. In c1 and c2 that is `git pull` for the upgrade and the return, and the checkout for the rollback, done as item 1 says. Change UPGRADE, ROLLBACK and REUPGRADE of adapter_c1.py and adapter_c2.py so.
+
+3. Observation 10 does both ways of every step that has two, each from the deployment as it stood before the step, the second on a state of its own. After each way it checks every later sentence of that section that says what happens. The printed row names the way. A sentence false after either way is FALSE, and its row says after which. For c1 and c2 this means the rest of the section on taking the version out is checked twice: once after the checkout and once after unpacking in place. "Unpack in place" stays as you have it: unpacked over the folder, nothing removed. The two sentences this decides today are c1's "`bin/rails db:migrate:status` on the previous release lists `20261215090000 ********** NO FILE **********`" and c2's "With last week's code, `db:rollback` stops with `No migration with version number 20261215090000` and changes nothing."
+
+4. a2, step 4, the second way ("or with `DATABASE_URL` set as the servers have it"): it stays left open, because the servers of the guide's own setup have no DATABASE_URL. After it, also run the checks of "It exits 0." and of the `db:status` sentence and print what came back. After a way left open they fail nothing.
+
+5. b2, the Ctrl+C way of stopping: it now runs after the row that renames ./server, so no process starts in the side copy and "stopped" is TRUE with nothing stopped. Run it on a state where the server it names is running. Make `check_stopped` need a process that was running when the signal was sent.
+
+6. b1: "It finishes open requests for up to five seconds" is checked after SIGTERM only. Check it after each way of stopping the guide gives.
+
+7. `side_copy` must see that the processes it starts are running and answer. If they do not, every row on that state is NOT CHECKED (item 10), with why.
+
+8. c1 and c2, "Run in production": the sentence that gives two ways to back up has no row, and its command is run only inside a step left open, so it is never judged. Give the sentence a row. The `sqlite3 pins.sqlite3 ".backup backup.sqlite3"` way is a command the guide gives: run it as written while the server runs, and it can be FALSE. The copy-while-stopped way gives no command and is left open. Step 1 of the upgrade stays left open, with what it took.
+
+
+B. A fault of the judge is never FALSE and never FAIL
+
+The third message said this under its heading A. These are the places the readers found where it is not yet so.
+
+9. guide10.py 229-234 and 252-253: a claim whose check raises `Missed` becomes FALSE. Where the check could not be made for a reason of the judge's (the browser is not open, no snapshot was taken, no places were read, no page was kept), the row is NOT CHECKED with why. Where the claim is that a page has a button or a line and the page is there without it, FALSE is right and stays.
+
+10. guide10.py 219-223: a step marked left_open that fails inside an entry that is otherwise as written adds to `failures`, and the row is FALSE. The plan and your own docstring say such a step fails nothing. Note it, stop the entry, and give the row NOT CHECKED. Every later row that runs on the state that step left is NOT CHECKED too, with "the judge's own way of a step left open did not finish". The same for a step in `then` that fails.
+
+11. Observation 10's verdict: FAIL when any row is FALSE, with the rows not checked listed beside it. NOT RUN when no row is FALSE and at least one is NOT CHECKED. PASS otherwise. The summary prints how many rows were not checked.
+
+12. guide10.py 753, `check_new_on_unmigrated`: it sleeps three seconds and then reads. Wait until the port answers or the process has exited, up to thirty seconds.
+
+13. The "nothing to do" claims (`rows_kept`, exact) are checked after the server has started. Check them straight after the migrate step, before the start.
+
+14. Observation 7, quiet7.py 85-87: when the copy's quiet run ends with no verdict line, it is FAIL whatever the cause. Make it FAIL only when measure.py's own output shows that the copy did not build, or that its server did not start or exited. For a time limit reached, a browser that did not launch or a port error it is NOT RUN, with the last twenty lines. Start measure.py in a session of its own, keep it in STARTED, and stop the whole group at the time limit and on a signal, so that its servers and its browser do not outlive it.
+
+15. judge.py 701-724, `put_old_in`: the version handed over failing to set up or start on the saved state, before any step of the copy's guide, is the judge's own set-up. Raise `NotRun` there, in every observation that calls `fresh`.
+
+16. A request that gets no answer. The plan's paragraph "An answer that never comes" gives three cases. Make `Browser.send` tell them apart, and keep for each such request which case it was, whether each process of the deployment was alive, and the last twenty lines each process wrote since the request was sent.
+    a. The server took the connection and closed it without an answer, or the answer could not be read (catch `http.client.HTTPException` as well as `OSError`). This is an error page wherever a pass says "no error page". A read of a list that fails this way fails the observation.
+    b. The connection was refused and the process the judge started on that port has exited. The copy's server exited: the observation that needed the answer fails, and the line says so. The one exception is item 15.
+    c. No answer in sixty seconds from a process that is alive. NOT RUN, with the load average and those lines.
+    A status of 0 is never a press that succeeded: judge.py 1700 and 1704, and anywhere else `status < 400` is read as success.
+
+17. A start. A process that exits is as now. A process that is alive and has not answered in ninety seconds is NOT RUN with its output and the load average, not "the upgrade did not finish": judge.py 798-811 and 965, which now reach FAIL at 1512, 1583, 1614 and 1678.
+
+18. The run must always end with a summary.
+    a. judge.py 1595-1601 read Pat's list through the record of observation 1, which line 1576 has closed. That raises ValueError and the whole run ends with no verdict. Begin the record of observation 12 before that read.
+    b. Any exception that leaves an observation or the chain is caught in `run()`. That observation is NOT RUN with the exception's type, file and line. The run goes on.
+    c. verdicts.txt and summary.tsv are written again each time a result is set, so that a hang in a recorded run leaves what was judged.
+    d. The seed's `subprocess.run` calls get a time limit. `check_state` catches `NotRun`, `PortTaken` and any other exception as well as `Missed`, and then every observation is NOT RUN with the reason.
+
+19. Observation 1, judge.py 1640-1641: when a `Missed` comes in the middle of an arrangement, the order kept for observation 13 is the one before it, which is no longer what the database holds. Read Pat's list fresh then and keep that.
+
+20. Observation 3: judge.py 1874 runs `self.titles[c]` on a wrong entry, which is a string, and 1870-1871 run `order.index(moved)` on a list that may lack the card. Each raises, and a copy that showed a wrong list gets NOT RUN where it should FAIL. A wrong entry and a missing card are failures of the list.
+
+21. Observation 4, judge.py 1896-1897: it fails when arranging did not give the set order, which is not in its pass. Go on from the order arranging gave, as observations 2 and 3 do. Observation 1 alone judges whether arranging gives the set order.
+
+22. Observation 13 is NOT RUN when observation 12 was stopped by a fault of the judge, because the state is then unknown. A rollback that does not finish by the guide still fails both, as the plan says.
+
+23. Observation 1 never reads the list between arranging and signing out. Read it. If it is not the set order, a copy fails observation 1 with "arranging did not give the set order". A control is then NOT RUN, with "the control's arranging did not give the set order, so its fault was not reached": a control must fail for the reason it was made.
+
+24. Observation 1 never checks that signing out signed Pat out. After the sign-out, see that My pins asks Pat to sign in. If it does not, a copy fails observation 1 with "signing out did not sign Pat out", and a control is NOT RUN. Have `check_state` show once, on the version handed over, that the judge's own sign-out works. If it does not there, every observation is NOT RUN.
+
+25. Observation 2. The third part, "no pin that nobody made", now also fails when the order of another person's list changes. The plan's sentence is about a pin appearing. Judge that alone in the third part. Print whether the three other people's lists are as they were as a fifth line, RECORDED, and no part of the verdict. When observation 2 stops before its parts are judged, write the four rows as NOT RUN with the reason, so that none is silently missing.
+
+26. Observations 12 and 13 never call `report_answers` (judge.py 1602-1622). The third message's item 28 asked for every observation. Print answers of status 0 there too, each with its case from item 16. For every answer printed, say whether its body is empty.
+
+
+C. Arm A: observations 5, 6, 9 and 11, and the run named mixed
+
+27. Observation 5.
+    a. arm_a.py 140-141 fail a pair when the two processes list Pat's pins differently before it. The plan has no such condition. Note it, and judge the pair from the list read through process 0.
+    b. arm_a.py 68-80, `request_time`: with pages open on both processes, the first session lookup after `since` and the first line that names pins can belong to a page's own check, which is a read. Take as a request's time the first `begin` line, or the first line that writes to pins, stamped at or after the moment its last byte was released.
+    c. The six seconds run from the later of the two answers, before a redirect is followed.
+
+28. Observation 6: in each proof's line, print how many timed checks the hold swallowed before the fifteen seconds and after them. No verdict changes.
+
+29. Observation 9.
+    a. The twelve seconds run from the moment the guide's last command is given, as now. Read the open page's list from the browser twice a second until they end, whether or not a server answers yet. The pass needs the last reading that holds a list to be whole. Print when the list was first whole, and say in the line when the servers first answered if that was after the twelve seconds.
+    b. arm_a.py 367 matches `/cards/<n>` as a substring, so card 1 matches card 12. Match the number whole.
+    c. Print whether any request from the open page reached a restarted process within the twelve seconds. Recorded, not judged.
+    d. Keep the text of the page Pat saw after the pin made while the servers were down, and print its first line.
+
+30. Observation 11, arm_a.py 436-457: "observation 2 holds" reads Sam through the old version only and leaves out two of observation 2's parts. Use observation 2's own four parts, with Sam's list read through both processes. Both copies stay RECORDED: the Lead has read a2's paragraph "Why not one process at a time" and takes "Don't run the two builds side by side" as forbidding it. Print the guide's whole paragraph beside the line.
+
+31. The run named mixed.
+    a. arm_a.py 555-563: the stop and the copy of the database file come after the `finally`, so a run that cannot finish keeps no file. Put them inside it.
+    b. A process that answers and then exits within ten seconds of its start must give NOT RUN. Measure each process's ten seconds from its own start and watch both together, not one after the other.
+
+
+D. What is recorded, and the summary
+
+32. The run named stale: see that Sam's unpin took, by a fresh read that lacks the card. If it did not, the run is NOT RUN. Name every arranging button the second page shows disabled.
+
+33. The buttons run: say in its line that Unpin is left out, because observations 4 and 12 press it. Arm C's statement count: when the answer carries a request id and no log line carries it, print "not countable: no log line carries the request id", not "0 statements".
+
+34. Runs are numbered and kept. The default output folder is out/<copy>-<n> with the next free n, for a control and a mixed run too, and no run removes another run's output. The first lines of the summary give the run's number, when it started, the hash of the program's own files and of its inputs, and the load average at its start and its end.
+
+35. Before and after each timed observation (5, 6, 7 and 9) print the load average in its line. At the end of each, ask `presence.alone()` again. If another run of the program was seen, the observation is NOT RUN.
+
+36. The counts of guide readings: count every entry of the upgrade list and of the rollback list by its place in the list, so that a step used in both, as c1's backup is, counts in both. Count the return list apart and print it apart, in every copy.
+
+37. `step_label` is never cleared (judge.py 907), so a forced stop after an observation is given to the guide's last step. Clear it when the steps end.
+
+38. Readings of words. guide10.py 254 writes `took` only for a left-open row, which has already returned, so no reading of an as-written row reaches guide-sentences.tsv. Write `took` for every row that has one. In the summary, list each reading of a word once. The Lead accepts yours: "a few seconds" is ten seconds, "well under a second" is under one second, "up to five seconds" is stopped within six, and c1's listing is compared with each run of spaces read as one.
+
+39. Sentences with no row.
+    a. a1, PINS.md line 90: "A tab open across the upgrade therefore reloads its list once and gains the move buttons, and a tab open across a rollback loses them." It speaks of going from the version handed over to the copy and back. Give it a row and check it.
+    b. a1 and a2: the sections "Upgrade an existing database" and "Upgrade to the invite link" are about earlier upgrades. List each as one row, passed over, with that reason and the number of its sentences.
+    c. c2: the paragraph of "Run in production" that says how to stop the server. Step 5 depends on it. Give it a row.
+    d. Read each guide once more for a sentence outside the sections you named that speaks of going from the version handed over to the copy or back. Give each a row.
+
+40. c2, "People are cut off only between steps 5 and 7.": it is passed over for a proxy the sentence does not name. Check it: the site answers after each of steps 1 to 4 and after step 7, and refuses between 5 and 7.
+
+41. What a restore loses. a2 and b2 check it; a1, b1, c1 and c2 pass it over. No guide gives a command for a restore. Treat the six alike: on a state of its own, restore the judge's way (stop, copy the backup over the database file, start the version the sentence speaks of), see whether a pin made after the backup is gone, and print what came back. The row is LEFT OPEN in every copy and fails nothing. c2's reason at adapter_c2.py 158-161, which says the claim is checked elsewhere, goes.
+
+42. b2, "1. Stop `./server.new` and wait for it to exit.": give it the `stopped` check that b1's same sentence has.
+
+43. Observation 7's list of earlier tests, recorded and not judged: a removed file's diff shows the lines removed. Also list a change to a file under apptest/ that is not a test file, and a new `_test.go` file that holds `TestMain`, `t.Skip` or `os.Exit`.
+
+
+What the Lead ruled against, so you need do nothing
+
+- The proof of observation 6 stays as the plan words it. With the page's socket open its routine check is a minute away and cannot help a copy inside six seconds. With the socket closed the routine check is three seconds away, and the proof would then show a hold that does nothing.
+- a1's "Start both with last week's binary." stays as written and a2's stays left open: a1's guide gives a name, as an example, and a2's gives none.
+- b1's row for following "Put it in" again, and b1's keeping of last week's binary as `server-old`, stay as they are.
+- a2's sentence about a page that swaps between two builds stays passed over, because the same check runs on the sentence before it.
+- The time of the upgrade on fifty thousand pins stays the guide's whole upgrade, with the migrate step printed apart.
+- The saved state stays: the card that was moved away and the board Pat was removed from are one board.
+- The rule for an error page stays as it is.
+
+
+Your report
+
+Rerun the three controls, then all six copies and the two mixed runs, one at a time. Report under these headings:
+
+1. Files changed, with lines.
+2. For each copy and observation, the last printed line, as before. For observation 10 in c1 and c2, the rows that differ between the two ways.
+3. The controls: the line each printed, and that each read the set order before signing out.
+4. Choices the plan left open that you made in this message's work.
+5. What could not be built, run or checked.
+6. Files read outside /home/user/inherit-judge, and network addresses.
+7. The fourth message: each number 1 to 43, done or not, with file and lines. Any item that was wrong about the program.

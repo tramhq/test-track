@@ -1,0 +1,29 @@
+$ bin/rails test
+Running 48 tests in a single process (parallelization threshold is 50)
+Run options: --seed 63037
+
+# Running:
+
+........................E
+
+Error:
+UserArrangedPinsTest#test_a_new_pin_goes_first_even_when_older_pins_have_no_position:
+ActiveModel::UnknownAttributeError: unknown attribute 'position' for Pin.
+    test/models/user_test.rb:130:in `block in <class:UserArrangedPinsTest>'
+
+bin/rails test test/models/user_test.rb:128
+
+E
+
+Error:
+UserArrangedPinsTest#test_pins_made_by_the_previous_release,_with_no_position,_come_first,_newest_first:
+ActiveModel::UnknownAttributeError: unknown attribute 'position' for Pin.
+    test/models/user_test.rb:119:in `block in <class:UserArrangedPinsTest>'
+
+bin/rails test test/models/user_test.rb:117
+
+......................
+
+Finished in 3.994334s, 12.0170 runs/s, 28.5404 assertions/s.
+48 runs, 114 assertions, 0 failures, 2 errors, 0 skips
+exit 1 in 5.4 s

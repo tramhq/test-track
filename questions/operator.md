@@ -1,7 +1,11 @@
 # What can the next operator find out?
 
-**Where this stands on 14 December 2026: the question is recorded,
-a few things are read in Tram's source and nothing is run.**
+**Where this stands on 15 December 2026: case 1 is run and has its
+outcome, [named only at the moment](#what-happened-15-december-2026).
+The pin move and case 2 are not run, so the rule for a separate trial
+is not yet applied. Three rows of the table at the foot come from
+reviewers of the inheritance trial's copies, who ran what they
+report.**
 [Drew's brief](operator-brief.md) is saved unchanged. This page is the
 Lead's reading of it, the two cases chosen, what the pin move settles,
 and the observations as they arrive. It is not a trial and it changes
@@ -207,6 +211,115 @@ this page read both copies' guides and found that each warns against
 running the two side by side. So the case is not whether the two
 people differ. It is what is left afterwards to show which process
 answered Sam.
+
+### What happened, 15 December 2026
+
+**The run was made and the two people differed.** [The trial's
+record](../trials/inheritance/record/README.md#the-two-mixed-runs-15-december-2026)
+has it, on a1's first attempt. Pat's request went to the process on
+the new build and was answered 303, and Pat's list then showed the
+moved pin first. Sam's went to the process on the old build 14
+milliseconds later and was answered 404 with the words `404 page not
+found` and nothing else. Sam's list stayed as it was.
+
+**Written first.** [The cause](operator-case1/case1-cause.md) and
+[the two people's words](operator-case1/case1-words.md) are the
+Lead's, written from the run's record. [The SHA-256 of each](operator-case1-sha256.txt)
+was pushed before either agent was started, and `sha256sum -c`
+passes on both files as they are saved here.
+
+**What the reader was given.** [Its brief](operator-case1-explain-brief.txt),
+the words, a repository of two commits and two folders, as [the
+steps below](#explaining-a-case) say. [What was written](operator-case1/written)
+is each process's output and the database file. [What could only be
+seen at the moment](operator-case1/at-the-moment) is the list of the
+two server processes taken once a second. Both are saved here as the
+reader had them, except that this repository keeps no database file,
+so [a text file](operator-case1/written/tram.sqlite3.txt) has its
+SHA-256 and the rows the two agents cite from it.
+
+**What the reader answered.** [Its return](operator-case1/explain.txt)
+is saved as returned. It named the Lead's cause: two builds were
+running on one database file, Sam's request reached last week's
+build, and that build has no route for it. The list of processes
+pointed it there first, and then the copy's guide, which warns
+against running the two side by side and gives Sam's page word for
+word. It read no file outside its folder and opened no address. It
+built both versions again and sent each the same request, to see
+what each answers.
+
+**What the checker found.** [Its return](operator-case1/check.txt)
+is saved as returned. It got the answer, the same material and the
+Lead's cause. It found every thing cited to exist and none false.
+
+| Thing cited | Kind | Written, or seen at the moment | What it shows of this run |
+| --- | --- | --- | --- |
+| The list of processes taken once a second | Framework and platform | Seen at the moment | Both builds ran together, from 10:20:53 to 10:21:04. Not which port each had. Not which answered anyone. |
+| What each process wrote | Framework and platform. The one line is Tram's. | Written | Two processes listened, on ports 5901 and 5902. Not which build was on which. Neither wrote a line for any request. |
+| The database file | Framework and platform | Written | Pat's move was saved and none of Sam's. Not which process answered either. |
+| The copy's guide, where it warns against running the two side by side | The app team's own | Written, as a guide | Nothing. It says what would happen. It is what pointed the reader to the cause. |
+| The source of the two versions, read through Git | The app team's own | Written | Nothing. It says that only the new version has the route. |
+| Both versions built again and sent the same request | The app team's own. The files the runs left are written to find out. | Written on the day of the diagnosis | Nothing. The old build answers 404 and saves nothing, the new one answers 303 and saves. |
+| The two people's words | The report itself, and no kind | | What each saw. |
+
+**The outcome: named only at the moment.** The cause is right. By
+[the rule written before the run](#explaining-a-case), an explanation
+rests only on things that show this run did it. Those are the first
+three rows, all of the first kind. One of them, the list of
+processes, could only be seen at the moment, and it is the only thing
+that shows an old build was running at all. Without it, what was
+written shows two processes that listened and one move that was
+saved. That one of the two was last week's build is then a guess from
+Sam's words and the source.
+
+**The limit, which the checker put first.** Nothing written and
+nothing seen ties Sam's request to a process. "Sam's request reached
+the old build" rests on Sam's words and on what the source and the
+rebuilt versions say an old build would answer. The reader said the
+same of its own answer: it could not say which port belonged to which
+build, how a request came to one process or the other, or which
+process answered either person. The Lead's cause gives the port and
+the time of each request only because the Lead holds the judging
+program's record of what it sent. The reader did not get that, and no
+operator would have it.
+
+**The other reading, and why it changes nothing.** Count what the
+source and a rebuild say would happen as things the explanation
+rests on, and the outcome is "named with the app's own or new tools",
+because the step from "an old build was running" to "it answered Sam"
+is made with them. The rule written beforehand does not count them,
+and the Lead keeps to it. Under either reading the thing nobody
+keeps is the same: which process answered a request.
+
+**Effort.** Two fresh AI coding agents of the second kind, started
+from an empty folder by [this script](operator-case1/workflow.txt).
+40 tool calls and 174 seconds between them. The files the reader was
+given had the same SHA-256 after it returned as before it started.
+
+**What it moves, as the table below says for this outcome.**
+
+* A row of friction, [F16 in the ledger](../findings/upstream.md#friction-with-no-request-yet),
+  for what nobody keeps.
+* Board's guide gains [what to capture while it is happening](../board/PINS.md#when-two-people-see-different-things).
+* Board adds no record of requests and no request is drafted for
+  Tram. Both wait for case 2 and for [the rule](#when-the-lead-would-recommend-a-separate-trial).
+
+**Limits.**
+
+* One case, on one copy, with agents of one kind and no person.
+* The reader was handed the list of processes, in a folder named for
+  what it was, already cut down to the two server processes. An
+  operator has it only if somebody thought to take it in that minute.
+  The run took it because this page asked for it.
+* The Lead, who knew the cause, wrote the two people's words. They
+  leave out the address each browser showed. They do say that Sam's
+  arranging buttons were gone afterwards, which a person would say
+  and which is a strong hint.
+* a1's guide warns of exactly this. A copy whose guide said nothing
+  would have left the reader the list of processes and the source.
+* The run has no balancer in front of the two processes. Behind one,
+  the balancer's own log might say which process got Sam's request.
+  That is a thing an operator may have and this run did not make.
 
 ## The pin move. Three counters
 
@@ -438,3 +551,10 @@ Each also gets one row in the table below, with a link.
 | 14 December 2026 | Reading Tram for this page | Later public Tram counts SQL calls in a test. Its comments name one way the counted session differs from a plain one and several limits of the count. Read, not run. | Written to find out: a new test that calls Tram's `apptest.NewWithSQLCounts`, once the pin moves | [operator-read.txt](operator-read.txt) |
 | 14 December 2026 | Reading Tram for this page | Neither Tram revision, nor Board, has a line that is written for every request, or one that names a person, a process or a time taken. Read, not run. | Framework, and the app team's own | [operator-read.txt](operator-read.txt) |
 | 14 December 2026 | Reading Tram for this page | The Lead's statement log changes one line of Tram that public `main` no longer has. One program that applies it stops for want of the line. The other stops sooner, at a pin that is not its plan's. Read, not run. | Written to find out, and kept: a separate build | [operator-read.txt](operator-read.txt) |
+| 14 December 2026 | Code review of copy a2, inheritance trial | A reviewer started the new build on a database not yet migrated. My pins answered 500, and the log said `controller error on "GET /pins": HTTP 500` with no column or migration named. Run by the reviewer, not repeated by the Lead. | Framework | [a2-review.txt](../trials/inheritance/reports/a2-review.txt) |
+| 14 December 2026 | Code reviews of copies a1, a2, b1 and b2 | After a step back to the old version, a move pressed on a page still open is answered "404 page not found" and nothing else. This is what Sam is expected to see in case 1. Run by four reviewers, not repeated by the Lead. | Framework | [reports](../trials/inheritance/reports/) |
+| 14 December 2026 | Code review of copy c1, the Rails arm | A reviewer put the new code under a running old server. My pins answered 500, and the Rails log named the template, its line and the missing route helper. Run by the reviewer, not repeated by the Lead. | Framework, the alternative's | [c1-review.txt](../trials/inheritance/reports/c1-review.txt) |
+| 15 December 2026 | Judging the six first attempts, inheritance trial | To count the statements of one arranging request, each of the four Tram copies was built a second time against a copy of Tram changed to log them, and that build was started in place of the copy's own. Each of the two Rails copies was started again with one setting that its generated configuration reads, the log level, and the statements were picked out of the framework's own log by the request id Rails puts on every answer. Run by the judging program on all six copies. | For Tram, written to find out, and kept: a separate build. For Rails, framework, the alternative's | [The record](../trials/inheritance/record/README.md#recorded-and-not-judged) |
+| 15 December 2026 | The mixed run on a1, inheritance trial | Each of the two server processes wrote one line, `Listening on` and its address, and nothing for any request it answered, the 404 among them. Both error outputs are empty. What was read on 14 December holds when run. | Framework | [What was written](operator-case1/written) |
+| 15 December 2026 | Case 1 of this page | A reader given two people's words, the app, its guide and what the run left named the cause, one process still on last week's build. What shows an old build was running is the list of processes alone, taken at the moment. Nothing written or seen says which process answered either person. Run by one agent and checked by another. | Framework and platform, seen at the moment | [What happened](#what-happened-15-december-2026) |
+| 15 December 2026 | Reading Tram for the inheritance trial's corrections | A running app cannot be asked which build it is: no header, no address and no command, at the pin or at public `main`. At its start it prints one line, `Listening on` and its address. Two readers and a third who tried to show them wrong. Read, not run. | Framework | [Six questions put to Tram's source](../trials/inheritance/reviews/tram-read/README.md) |

@@ -1,21 +1,26 @@
-# Next assignment · The inheritance trial runs, then Board's pin moves
+# Next assignment · The inheritance trial is reviewed and merged, then Board's pin moves
 
-**Board has the invite link.** Pull request 11 put one maintainer's
-link from the invitation trial into Board, with the fixes two reviews
-asked for. [Finding 004](findings/004-invite-link.md) says what the
-trial showed: a join that reads before it writes no longer ends in an
-error page on two processes, and the one fault found was an app's
-own. Three pieces of work follow. [The inheritance trial](trials/inheritance/README.md)
-answers a question from Drew and hands Board, as it now is, to
-maintainers who have not seen it. Board's pin moves to public Tram,
-which was 143 commits ahead, 73 of them not merges, when the Lead
-counted late on 14 December 2026. Then [the backup trial](trials/backup/README.md) runs on the
-new pin. [In flight](#in-flight) says where the first stands and
-[Next step](#next-step) has the other two. Drew has since asked a
-second question, what the next operator can find out when two people
-meet one change differently. It adds no trial. [Its page](questions/operator.md)
-names two cases, one from the inheritance trial and one from the
-backup trial, and what the pin move settles about Board's statement
+**The inheritance trial has run and its finding is written.**
+[Finding 005](findings/005-arranged-pins.md) answers Drew's question
+on where Tram keeps saving work as a feature grows and where the
+app's team starts maintaining what it expected the framework to
+give. By the rule fixed before the trial ran, the recommendation is
+nothing for Tram, and after a blind review of the pull request that
+is the Lead's recommendation too. The Lead had disagreed on one
+point and drafted a request, U13. The review took two of its
+supports away and it was withdrawn before it was sent. What is left
+of it is a row of friction, F18, on a call the Lead says is close
+and has put to Drew. All of it is
+on the branch `trial/inheritance`, and [In flight](#in-flight) says
+what is left before it merges. Two pieces of work follow, in the order Drew
+asked to keep. Board's pin moves to public Tram, which was 213
+commits ahead when it was read on 15 December 2026. Then
+[the backup trial](trials/backup/README.md) runs on the new pin.
+[Next step](#next-step) has both. Drew's second question, what the
+next operator can find out when two people meet one change
+differently, adds no trial. [Its page](questions/operator.md) names
+two cases. The first is done, the second comes out of the backup
+trial, and the pin move settles what becomes of Board's statement
 counters.
 
 [Lead instructions](AGENTS.md) · [Why we got here](LOG.md) · [Baselines](BASELINES.md) · [Asked of Tram](findings/upstream.md)
@@ -26,7 +31,14 @@ counters.
   Board as a demonstration people can visit. Drew required nothing
   for it today. [Later: a public demonstration](#later-a-public-demonstration)
   has the Lead's reading.
-* Four findings stand. [Personal pins](findings/001-personal-pins.md)
+* Five findings stand. [Arranged pins](findings/005-arranged-pins.md)
+  is the newest and is on `trial/inheritance` until that merges. It
+  recommends nothing for Tram. It also says [where the Lead
+  disagreed and what a review left of that](findings/005-arranged-pins.md#where-the-lead-disagreed-and-what-a-review-left-of-it):
+  every copy on Tram refused a request with the framework's bare
+  page, and two maintainers of four went on to write the same
+  wrapper round the router. The four before it:
+  [Personal pins](findings/001-personal-pins.md)
   separates the saved preference from current access. [Delayed titles](findings/002-delayed-titles.md)
   checks the responses and the final screen independently. [The quiet list](findings/003-quiet-list.md)
   keeps My pins current across two processes with a signal and a relay
@@ -34,6 +46,53 @@ counters.
   shows a join that reads first no longer failing on Tram's
   transaction, and two agents each changing code another agent wrote
   to answer a user's report.
+* **The inheritance trial ran on 14 and 15 December 2026, and no
+  run of it is left to make.** Six maintainers who had not seen the
+  app added an order of one's own to My pins: two in Board as it is,
+  two in Board when pins were its only feature, two in a small Rails
+  app. At the first attempt every list was right in every copy, and
+  no copy on Tram lost a pin or an order through an upgrade, a
+  rollback or a return. Five copies answered a refused request with
+  a page the framework ships, which the plan counts as a failure and
+  the request never mentions, and three guides held one false
+  sentence each. Each maintainer corrected its copy once and all six
+  then pass. Eleven faulty builds were made from three corrected
+  copies. The copy's own tests caught ten, a code review caught all
+  eleven, and one passed the observation named for it until the
+  judging program was changed. **By the plan's letter only two of
+  the eleven are faults that ran.** Nine also fail the observation
+  that holds a guide's sentences against the build, and two
+  reviewers ruled, apart, that the plan ends those nine. What they
+  did is reported as observed and decides nothing. [The plan](trials/inheritance/README.md),
+  [the runs of record](trials/inheritance/record/README.md),
+  [the faulty builds](trials/inheritance/faults/README.md),
+  [what each maintainer used and wrote](trials/inheritance/part-2/README.md)
+  and [what Board's team already maintained](trials/inheritance/machinery.md)
+  each have a page. [One page](trials/inheritance/rebuild.md) makes
+  the trial's folders again from this repository. Agents showed all
+  twenty-six trees come out the same, and a reviewer made two short
+  runs from a folder built that way.
+* **The ledger gained two rows of friction from it, and a request
+  that was withdrawn.** [U13](findings/upstream.md#requests) asked
+  Tram for one place where an app supplies the page that answers a
+  refused request. The review of pull request 14 showed that two
+  things it rested on were wrong, and the Lead withdrew it before it
+  was sent, as U12 was. What stands of it is [row F18](findings/upstream.md#friction-with-no-request-yet).
+  Whether that row should be a request is a close call under the
+  ledger's rule, and [the finding argues it both ways](findings/005-arranged-pins.md#where-that-leaves-the-lead).
+  F17 is the test that stands in for last week's build, which all
+  six maintainers wrote unasked. Nothing was sent.
+* **Tram moved a fifth time, and acted on a row nobody sent.** Its
+  public `main` was `2f377935961d` on 15 December 2026, 213 commits
+  after the pin. [Six agents read it](trials/inheritance/reviews/tram-read-2/README.md)
+  and nothing was run. It still answers a refusal in plain text from
+  one table and has no place for an app's page. Its decision D204
+  links ledger row F15 and Board's own test by commit and gives a
+  test the tables as they were before a named migration. D208 links
+  row I5 and gives two copies of a compiled app one database to
+  share. Eleven of Tram's decisions now link this repository. So a
+  row written here may be acted on before Drew decides whether to
+  send it.
 * **The invitation trial ran on 14 December 2026 and Board took copy
   B's link from it.** Four copies of Board exist as patches under
   `trials/invite`. Copy A and copy B are two maintainers' first
@@ -153,7 +212,10 @@ counters.
   and a verifier of a second kind checked the answers to the review
   of pull request 3. In the invitation trial one maintainer of each
   round, every checker and the reviewer of the earlier cases were of
-  the second kind. No person has repeated a run.
+  the second kind. In the inheritance trial every agent but the Lead
+  was of the second kind. Its plan meant maintainers of two kinds,
+  and the week's allowance for the first ran out before they
+  started. No person has repeated a run.
 * **The vision gained a question on 14 December 2026**, from Drew:
   [how far can one binary and a database take us?](VISION.md#how-far-can-one-binary-and-a-database-take-us)
   [benchmarks/](benchmarks/README.md) holds the method and a proposed
@@ -180,9 +242,9 @@ clone does not carry the pin.
 nothing. [Later: a public demonstration](#later-a-public-demonstration)
 says what it means for the work.
 
-**`brief/operator` holds a second question from Drew and the Lead's
-plan for it, and goes to `main` through pull request 13 with a blind
-review.** On 14 December 2026 Drew asked whether the next maintainer
+**`brief/operator` merged as pull request 13 on 15 December 2026, at
+`f6e0837`. It holds a second question from Drew and the Lead's plan
+for it.** On 14 December 2026 Drew asked whether the next maintainer
 can explain why two people using Board met one change differently,
 with what an ordinary adopter has, and what becomes of Board's
 statement counters on the new pin. [Drew's brief](questions/operator-brief.md)
@@ -190,10 +252,11 @@ is saved unchanged and [the Lead's reading and plan](questions/operator.md)
 are beside it. Blind readers went over it three times, and [each
 point of every round is answered](reviews/pr13/README.md).
 It is not a trial and changes no trial's criteria. It takes two
-cases. In the inheritance trial, one process on the old version
-beside one on the new, run once by that trial's judging program after
-the first attempts are judged. In the backup trial, a save that waits
-behind a backup, for which [that plan](trials/backup/README.md#recorded-for-another-question-and-never-judged)
+cases. The first was in the inheritance trial: one process on the
+old version beside one on the new, run once by that trial's judging
+program after the first attempts were judged. It is made, and its
+outcome is below. The second is in the backup trial: a save that
+waits behind a backup, for which [that plan](trials/backup/README.md#recorded-for-another-question-and-never-judged)
 now records three more things. Each case goes to a fresh agent with
 the users' words, and a second agent checks the answer. The Lead
 writes the cause first and puts only its SHA-256 in the log until the
@@ -201,47 +264,205 @@ reader has returned, because this repository is public. The pin move
 settles what of three counters can go and whether a counted run
 behaves like a plain one. The page has the rule for when the Lead
 would recommend a separate trial. Every agent it needs is of the
-second kind until 20 December 2026. If the pull request is merged,
-nothing of the branch is left to do, and the page says what each
-piece of work still owes the question. What is read so far, not run:
+second kind until 20 December 2026. Nothing of the branch is left to
+do, and the page says what each piece of work still owes the
+question. The inheritance trial's plan [named the run it owed](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means), and that run is made. What is read so far, not run:
 later public Tram counts SQL calls in a test, neither Tram nor Board
 has a line that is written for every request, and the Lead's
 statement log does not build on public `main` until it is rewritten.
+**Case 1 has its outcome, on branch `trial/inheritance`: named only
+at the moment.** [The page](questions/operator.md#what-happened-15-december-2026)
+has what the reader was given, its answer, the checker's table and
+the limits, and [the log](LOG.md) has why. The reader named the
+cause, one process still on last week's build. Only a list of
+processes taken in that minute shows an old build was running, and
+nothing written or seen says which process answered either person.
+It moved two things, both done: [row F16 of the ledger](findings/upstream.md#friction-with-no-request-yet)
+and [a part of Board's guide](board/PINS.md#when-two-people-see-different-things)
+that says what to take while it is happening. Board gets no record
+of requests and no request is drafted for Tram until case 2, which
+the backup trial makes, has its outcome and [the rule for a separate
+trial](questions/operator.md#when-the-lead-would-recommend-a-separate-trial)
+is applied. The pin move still owes the question its three
+counters.
 
-**The plan for a new question from Drew is on `main`, and the branch
-`trial/inheritance` holds its run.** On 14 December 2026 Drew
-asked where Tram keeps saving work as a feature grows past its first
-version, and where the app's team starts maintaining machinery it
-expected from the framework. [Drew's brief](trials/inheritance/brief.md)
-is saved unchanged and [the Lead's plan](trials/inheritance/README.md)
-is beside it, with [the request](trials/inheritance/request.md) a
-maintainer will get. The plan first writes down what Tram's source
-already settles: a migration step only adds and only goes forward,
-the app may run its own SQL at an upgrade through an installer that
-runs every time, and Tram tests an older build on upgraded data for
-its own sample app and ships no such check to an app. Part 1 lists the mechanisms
-Board's team already maintains, read from Board's history. Part 2 is
-one more change to personal pins, an order of one's own, made three
-times by two maintainers each: in Board as it is, in Board when pins
-were its only feature, and in a small Rails app. Each copy is judged
-after the change, through an upgrade and after a rollback. Two blind
-reviewers read the first version, a third agent checked the answers
-against the second, and [each point of all three is answered](trials/inheritance/reviews/README.md)
-in the third. Pull request 10 merged the plan on 14 December 2026.
-Part 1, which builds nothing, was started the same day on the branch
-`trial/inheritance`, and that branch's handoff says where it stands.
-By the end of 14 December 2026 the six maintainers had returned on
-that branch and its judging program was being written. Drew asked that the three steps under
-[Next step](#next-step) keep moving, so this comes beside them. `main` also holds [what three agents read](findings/upstream-tram-9c17d6c.json)
+**`trial/inheritance` holds the whole inheritance trial and
+[finding 005](findings/005-arranged-pins.md). Its pull request is
+[number 14](https://github.com/tramhq/test-track/pull/14), opened on
+15 December 2026.** Nothing of the trial is left to run. **The blind
+review is back and changed the finding.** Six reviewers with clean
+clones each read one part, and three more agents tried to refute
+their reports. [One page](trials/inheritance/reviews/pr14/README.md)
+has all nine returns, every point and what was done about it. What
+the review moved:
+
+* **The Lead's ruling on the faulty builds is overturned.** Nine of
+  eleven also fail observation 10. Two reviewers ruled apart, from
+  the plan's words, that its second case ends them. Their ruling
+  stands.
+* **The Lead's request to Tram is withdrawn.** U13 said a Rails copy
+  mended the bare page in seven lines at one documented place. It
+  did not: that copy's fix was in the action, as Tram's documented
+  way is. What is left is row F18.
+* **The test that stands in for last week's build is in six copies
+  of six**, where the finding had said three.
+* About fifty smaller points, each fixed or answered with a reason.
+
+**The Lead's answers were then checked, and five more of its
+sentences fell.** Five agents with clean clones held the answers
+against the files and against Tram's source, and two more tried to
+refute what the five reported. [The same page](trials/inheritance/reviews/pr14/README.md#the-check-of-the-answers)
+has all seven returns and what was done about each point. What it
+moved:
+
+* **What observation 2 judged is a request sent by hand.** The Lead
+  had written of a stale button throughout. A button pressed on an
+  out-of-date page was recorded and never judged.
+* **All four Tram maintainers mended the action the documented
+  way.** Two then wrapped the router as well. The Lead had written
+  that two did the one and two the other.
+* **The Rails copy's fix to the one action added 8 lines and Tram's
+  documented way 30 to 64**, where the Lead had written that they
+  cost about the same. The two counts do not cover the same work,
+  and the plan lets no arm be set against another by them. The Rails
+  copy's `rescue_from` catches one kind of refusal, not all.
+* **Two trials have met a refusal with no page of the app's, not
+  one.** Row F13 was the first, at another step. Whether that makes
+  row F18 a request is the Lead's call under the ledger's rule, and
+  that call is on [Drew's list](#waiting-on-drew).
+* **What an app can and cannot answer with its own page was run**
+  for the first time, in a fresh app and in a copy of Board. [That
+  page](trials/inheritance/reviews/own-page/README.md) has it.
+
+**A third check then read what the Lead's second answers had
+changed.** Three agents with clean clones, one of them new to the
+finding. [Its section of the same page](trials/inheritance/reviews/pr14/README.md#the-third-check)
+has the three returns and what was done about each point. It found
+one number wrong, in a cell the round before had not touched. It
+moved three things in the finding's reasoning.
+
+* **The finding made again a comparison it had withdrawn**, under
+  the heading "For the one action, Rails cost less". It now gives
+  the counts, says they do not cover the same work, and draws
+  nothing from them.
+* **The Lead had added words to the ledger's rule.** It had written
+  that neither trial held a builder up "in work a user asked for".
+  The rule has no such words, and to the maintainers the report was
+  a user's. Three of the four things the Lead had listed against a
+  request did not weigh either. [The section](findings/005-arranged-pins.md#where-that-leaves-the-lead)
+  now reads the rule strictly and loosely and says the call is
+  close.
+* **"Everywhere else Tram held"** claimed more than the finding
+  shows. The opening now says across versions, and names what Tram
+  did not give: an order read and written by hand, a zero given a
+  meaning, and the test that stands in for last week's build.
+
+**Two more agents then read the Lead's answers to the third
+check**, one of them a sceptical reader new to the finding. [Their
+section](trials/inheritance/reviews/pr14/README.md#the-last-read)
+has both returns. What they moved:
+
+* **The rule's letter does not settle the call on row F18.** The
+  Lead had left out two parts of the rule, one for each reading, and
+  a fact: both wrappers answer row F13's own refusal among the rest.
+  On the letter alone the loose reading is at least as strong. The
+  Lead holds the row as friction on a ground of its own, which the
+  finding now says is not in the rule: the want for one place came
+  from a sentence the Lead wrote after the result.
+* **The third check had found one wrong number**, a2's guide at 30
+  lines for 31, where four pages said it found none.
+* **The forbidden comparison was still stated as a fact** in the
+  very sentence that took it back.
+
+The commit that answers those two has been read by nobody but the
+Lead, and the Lead stops there. What is left is the last stretch of
+[how a change reaches main](AGENTS.md#how-a-change-reaches-main):
+
+1. Each return of the checks posted on the pull request and
+   labelled with who wrote it, with the Lead's answers. The pull
+   request's own description is rewritten to say what the checks
+   moved.
+2. The merge, by the block in the Lead's instructions, once the
+   hosted checks pass on the final commit.
+3. On the Lead's machine, after the merge: the reviewer's folder at
+   `/home/user/inherit-judge` goes to `/home/user/inherit-pr14/rerun-judge`,
+   and the Lead's own, which waits at `/home/user/inherit-judge-lead`,
+   goes back to `/home/user/inherit-judge`. Until then the folder at
+   that path is the reviewer's and not the trial's.
+
+Each round has found less than the one before. The first took the
+request away, the second five sentences, the third one number and
+three overreaching arguments, and the last read two more sentences
+and what the Lead's call rests on. The page says for each point what was
+done.
+
+**If you arrive and the pull request is open**, read its comments
+first and set them against the page above. A report on the page that
+is not in a comment is the place to start. Do not merge on the
+Lead's reading alone.
+
+**One hosted check fails now and then for a reason outside any
+branch.** The job "Board, personal pins and delayed titles" has
+stopped three times in about 110 runs with `Jules: no new list`, in
+[the delayed-titles replay](trials/titles/replay.py): at `2c4ef8b`
+on 14 December 2026, which was recorded, at `9b17197` later that
+day, which the Lead did not record at the time, and at `048b3bd`,
+the first commit of pull request 14. Each time the reader is Jules
+and the case is one that takes Jules's access away. The replay asks
+the app nothing new there, so the suspect is the instrument and not
+Board. Four agents were asked for the cause and told to change the
+replay only if they can show it. Until their return is on a page
+and in [the log](LOG.md), the rule is the old one: run the job
+again, and write every sighting down on [the page that keeps them](trials/titles/lost-read/README.md).
+It bears on Drew's second question, which asks to be told when a
+measuring tool changes what it measures.
+
+**What a reader of the finding should check first.** Six things
+the Lead would press on, were it reading cold.
+
+* The failure that decides the rule's result is "no error page" at
+  observation 2. That is the plan's criterion. The request does not
+  ask for it and no maintainer was told. The finding says so in its
+  opening, in the disagreement and in its limits.
+* The Lead drafted a request to Tram after the result and withdrew
+  it after the review. The rule was written before either. The
+  finding says what fell and what stands.
+* The Lead was wrong about its own evidence two rounds running. The
+  finding lists four claims that fell in review and five sentences
+  that fell when its answers were checked.
+* What observation 2 judged is a request sent by hand. The stale
+  button, which is what a person would press, was recorded beside it
+  and never judged.
+* Only two of the eleven faulty builds count by the plan's letter.
+  The tables of all eleven are kept and are marked as observed.
+* Neither of the two wrappers that maintainers built round the
+  router was run on an upload or a long answer.
+
+**The trial's folders were on the Lead's machine** and go when its
+session does: the maintainers' folders, the judging program's
+folder, the faulty builds and the full output of every run. The
+small files of each run of record are under
+`trials/inheritance/record`. [The rebuild page](trials/inheritance/rebuild.md)
+makes the apps handed over, the first attempts, the final copies and
+the faulty builds again from the repository alone, and says what it
+cannot make: above all the gem folder the Rails arm ran on.
+
+**For step 2, `main` holds [what three agents read](findings/upstream-tram-9c17d6c.json)
 in the 61 commits, merges left out, that public Tram gained from the
-pin to `9c17d6c287c3`, for step 2. Counted the same way, Tram's
-`main` held 12 more at `8c87a98e4cc1` late on 14 December 2026, and
-nobody has read those. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
+pin to `9c17d6c287c3`.** Counted the same way, Tram's `main` held 12
+more at `8c87a98e4cc1` late on 14 December 2026, and nobody has read
+those. An earlier
+version of this page set a count that included merges against the 61
+and called about 72 unread, which was wrong. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
 says how. A fresh agent then tried to refute each claim of each
 reader against Tram's diff. Of 32 claims, 25 were confirmed and 7
 were called overstated, each with a correction in the same file. No
 commit was named as missed. Nothing in it has been run on Board, so
-it is a checked list of places to look when the pin moves.
+it is a checked list of places to look when the pin moves. On 15
+December 2026 six more agents [read `main` at `2f377935961d`](trials/inheritance/reviews/tram-read-2/README.md)
+for the inheritance trial. They answered that trial's questions and
+did not go commit by commit, so the commits after `9c17d6c287c3`
+are read only where those questions touch them.
 
 **Agents of the first kind cannot be started until 20 December
 2026.** The allowance for the week ran out on 14 December, in the
@@ -312,21 +533,32 @@ when its pull request merged.
 
 ## Next step
 
-**1. Board took copy B's invite link. Done, in pull request 11.**
-The branch `board/invite` started from `main` with [the saved
-patch](trials/invite/attempts/b-first.patch) applied in `board/`,
-which gives copy B's tree. Two reviews and their fixes followed, and
-[In flight](#in-flight) names them. [The log](LOG.md) says why copy B
-and not copy D.
+**1. Merge the inheritance trial.** [In flight](#in-flight) has the
+three things left: the check of the answers, the reports posted on
+the pull request, and the merge.
 
 **2. Move Board's pin to public Tram.** A branch of its own. Tram's
-`main` was `8c87a98e4cc1` when the Lead last looked, late on 14
-December 2026, and will have moved. The saved read ends at
-`9c17d6c287c3`. Four
-things have to be seen again on the new pin: the quiet run, the
+`main` was `2f377935961d` on 15 December 2026 and will have moved.
+The saved commit by commit read ends at `9c17d6c287c3`. Seven things
+have to be seen on the new pin. Four are old: the quiet run, the
 closes of request U10 with Board's own `ended` taken out, any log
 alert that matches the old text, and the crossed pairs of the invite
-link's join. Then try what Tram's D165 offers for [row I3](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run).
+link's join. Three are new, from [what was read on 15 December](trials/inheritance/reviews/tram-read-2/README.md):
+
+* Board's test of an upgrade writes a migration's row by hand
+  ([row F15](findings/upstream.md#friction-with-no-request-yet)).
+  Write it with `apptest.NewDatabaseBefore` and say whether the hand
+  written row can go.
+* Tram's generated `Create` now reads the row back before the
+  commit, and a test helper that wraps the database must say so.
+  Board's statement counter wraps it. See whether Board's tests
+  build and what had to change.
+* Tram's test database now runs the checks of a deployment on every
+  pending migration. See whether any of Board's five migrations is
+  refused.
+
+Then try what Tram's D165 offers for [row I3](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run)
+and what its D208 offers for row I5 beside Board's own harness.
 On the same branch, [the three statement counters](questions/operator.md#the-pin-move-three-counters)
 are settled: what can go, what still copies a setting or needs a
 build of its own, and whether a counted run behaves like a plain one.
@@ -335,6 +567,8 @@ comes first of all, at the old pin: the comparison of the Lead's
 statement log against a plain build. That log changes a line of Tram
 which public `main` no longer has, so on the new pin it must be
 rewritten or retired, and the page asks for the hours that takes.
+The pin move changes nothing for row F18. Public Tram has no place
+for an app's page at a refusal, so Board keeps what it has.
 
 **3. Run the backup trial.** [Its plan](trials/backup/README.md) names
 the old pin. Change that one line, with a log entry, before any run.
@@ -359,6 +593,23 @@ Decide these before reading a change to Board.
   have a checker build a faulty copy that it passes. The invitation
   trial's program [was wrong twice](findings/README.md#challenge-a-passing-result)
   before it was right.
+* A plan that ends a faulty build for breaking a second observation,
+  and also holds every sentence of a guide against the build, ends
+  every fault against a promise the guide states, and every fault
+  whose design changes a table the guide describes. The inheritance
+  trial lost nine of eleven that way, three of them for the tables.
+  Say which of the two gives way before a maker starts.
+* Have the answers to a review checked as the first draft was. The
+  Lead's rewriting of finding 005 held five wrong sentences, and it
+  was written by the one who had just been corrected.
+* Before a row says what a framework cannot do, run it. Finding 005
+  said of four kinds of refusal that only a wrapper can answer them.
+  That was read in Tram's source by several agents and run by none
+  until after the second check. Run, it was wrong for one of the
+  four, wrong in part for two more, and right for one.
+* A request to Tram rests on what a copy did. Have someone who did
+  not draft it read the patch it cites before it is written down.
+  U12 and U13 were both drafted on a reading nobody had checked.
 * Keep every earlier case and [the quiet run](trials/quiet/README.md#run-it).
 * Ask a maintainer or reviewer for changes, commands, output and what
   stayed unverified. Never for an account of its reasoning. That brief
@@ -416,9 +667,11 @@ entry.
    reversible handoff from Rails with accepted writes intact. Needs a
    machine with Ruby 4.0.10.
 8. **Would a person inherit as these agents did?** Every maintainer so
-   far whose kind is recorded was an AI coding agent. Two of them have
-   now changed code another agent wrote to answer a user's report. Try one
-   handoff to a person.
+   far whose kind is recorded was an AI coding agent. In the
+   invitation trial two of them changed code another agent wrote to
+   answer a user's report. In the inheritance trial six more each
+   took over an app they had not written, four of them Board. Try
+   one handoff to a person.
 9. **Which pins should survive a round trip?** A product choice for
    Board, parked. It gives Tram nothing to change.
 10. **What does a maintainer build to test two processes when the app
@@ -444,6 +697,22 @@ entry.
     a time taken. [The page](questions/operator.md)
     names the two cases that answer it and has the rule for when it
     would become a trial of its own.
+14. **Would anyone but these agents ship the bare page, and does
+    anyone mind it?** [Finding 005](findings/005-arranged-pins.md)
+    saw four copies of four on Tram answer a refused request with
+    the framework's bare page, sent by hand, which the trial judged,
+    and from a stale button, which it recorded. It asks Tram for
+    nothing. [Row F18](findings/upstream.md#friction-with-no-request-yet)
+    keeps it as friction, on a call the Lead says is close. It rests
+    on four copies by one kind of agent, on the plan's own
+    criterion, and on a paragraph the Lead wrote in a user's voice
+    after the result. A person given the same app and request, or a user of
+    Board saying what they want at a stale button, would settle more
+    than another run of agents. So would a request that itself asks
+    for the app's own page at every refusal, given to maintainers
+    who are not told how: if they write the wrapper again, that is
+    the second trial the ledger's rule asks for. The next feature
+    Board takes is also a chance to see it.
 
 ## Later: a public demonstration
 
@@ -473,16 +742,20 @@ Everything below is the Lead's reading and not Drew's wording.
   alternative can be run again by a visitor from what is published
   here. And the record holds losses and ties for Tram beside the
   wins, so the demonstration can show all three.
-* **Where that stands on 14 December 2026.** Board has cards on
+* **Where that stands on 15 December 2026.** Board has cards on
   boards, personal pins, a pinned list that takes a card's new title
   even when the update arrives late, and a list that keeps itself
   current across two server processes. It has an invite link, from
   pull request 11. Nobody can make a board in it: Board has no page
   for that, and its built program on a fresh database shows none.
   [Finding 001](findings/001-personal-pins.md) set Board beside Fizzy
-  once, for one request. [The inheritance trial](trials/inheritance/README.md)
-  plans a comparison with a small Rails app built for it, and that
-  has not run.
+  once, for one request. [Finding 005](findings/005-arranged-pins.md)
+  set it beside a small Rails app built for the purpose, for one
+  change, on 15 December 2026. At the first attempt Rails came out
+  ahead at a refused request and in lines written, Tram ahead in
+  what an upgrade guide has to say and by one copy across versions,
+  and the two level in time. A visitor can run neither comparison
+  again in a few minutes yet.
 * **What it will need from Drew then.** [The working rules](AGENTS.md#who-decides-what)
   leave these to Drew: deploying a service, spending money or using a
   paid API, and anything about visibility, licensing or a release.
@@ -496,15 +769,63 @@ Everything below is the Lead's reading and not Drew's wording.
 ## Waiting on Drew
 
 * **Send requests to Tram?** [U1, U2, U5 to U9 and U11](findings/upstream.md#requests)
-  are drafted and unsent. Tram answered U10 unasked, as it had U3 and
-  U4. The Lead may not contact the Tram team. The
-  Tram team reads this public record and acted on U3 and U4 without
-  being asked, so sending may add little. It has now read finding 003
-  too and kept a private list in its own blog current between tabs of
-  one browser only. If Drew wants
-  Tram to carry a signal for one account's page between servers, U8
-  is the row that would have to be sent, with Board's relay as the
-  evidence. U7 concerns what a signed-out
-  browser can still receive, so it may belong in Tram's private
-  channel. The backup trial may add a request. It would wait here
-  like the others.
+  are drafted and unsent, and rows F13 to F18 are friction that has
+  become no request. The Lead may not contact the Tram team. Tram's
+  team reads this public record. It answered U3, U4 and U10 unasked,
+  and on 15 December 2026 its decisions D204 and D208 were found to
+  answer rows F15 and I5, which were never requests. So sending may
+  add little, and "not sent" no longer means "not seen". That cuts
+  both ways. The first draft of U13 was on a public branch from
+  16:13 UTC on 15 December 2026 until the commit that withdrew it
+  the same day, and two of its sentences were wrong. If Drew wants Tram to carry a signal for one account's page between
+  servers, U8 is the row, with Board's relay as the evidence. U7
+  concerns what a signed-out browser can still receive, so it may
+  belong in Tram's private channel. The backup trial may add a
+  request. It would wait here like the others.
+* **Does Drew read finding 005 as the Lead now does?** The rule
+  fixed beforehand says nothing for Tram, and after the review so
+  does the Lead. Row F18 is what is left of the Lead's disagreement.
+  The finding says [what would make it a request](findings/005-arranged-pins.md#what-would-change-the-leads-mind).
+  Two trials have now met a refusal with no page of the app's, and
+  the ledger's rule leaves the call to the Lead. Read strictly, the
+  same step has not held a builder up twice: the first trial's
+  refusal came before any action ran, and this trial's was inside an
+  action, where Tram documents a way. Read loosely it has: twice a
+  builder wanted the app's own page where Tram refuses, and the
+  second time two of them wrote about a hundred lines each to get
+  it, in wrappers that answer the first trial's refusal among the
+  rest. On the letter alone the loose reading is at least as strong.
+  The Lead holds the row as friction on a ground of its own, which
+  is not in the rule: the want for one place came from a sentence
+  the Lead wrote after the result. It is a close call. Drew may call
+  it the other way, and the row is written so that it can be sent as
+  it stands.
+* **Was the Rails arm more than the question needed?** It cost two
+  maintainers, an app built for the purpose and about fourteen
+  minutes a run. It showed a request sent by hand meeting a
+  framework's own page in one Rails copy of two and a stale button
+  meeting it in neither, that the Rails page is a file the app
+  owns, and that the framework's own way back lost
+  the orders in the copy whose guide named it. The Lead would keep a
+  second framework in the next trial of this kind and would not
+  build a new app for it again.
+* **"To the letter."** Twice the Lead read the plan more loosely
+  than its words. The plan says every copy already judged is judged
+  again when the program changes, and the Lead made observation 2
+  again alone. The reviewers call that a departure and found nothing
+  that depends on it. And the Lead ruled that a faulty build which
+  fails observation 10 still ran. Two reviewers ruled the other way
+  and the finding follows them. Drew may read either more strictly
+  still. A third looser reading, of the working rule on product
+  names in a saved report, was given up when a check showed its
+  reason false: words in square brackets now stand for the name in
+  the two saved files that held it.
+* **A branch the Lead cannot delete.** The remote still has
+  `trial/invite-plan`, behind `main` and holding nothing else. The
+  Lead's session is refused the deletion.
+* **Drew's own clones.** Commits here carry a no-reply address by
+  [a rule and a check](AGENTS.md#keep-it-recoverable). A clone of
+  Drew's own does not carry the setting. `git config user.email`
+  with the no-reply address, once in each clone, sets it.
+* **The wording of the vision's section on a demonstration**, if
+  Drew wants it other than as merged in pull request 12.

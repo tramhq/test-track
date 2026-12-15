@@ -1,0 +1,113 @@
+From 2904ec9ab992c13c7bc9cf4a5a51aa9ac324f885 Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 23:02:53 +0000
+Subject: [PATCH 3/3] Document arranging pins and how to deploy and roll back
+ the release
+
+---
+ PINS.md   | 70 ++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ README.md |  2 +-
+ 2 files changed, 70 insertions(+), 2 deletions(-)
+
+diff --git a/PINS.md b/PINS.md
+index b0d0adc..3229dfd 100644
+--- a/PINS.md
++++ b/PINS.md
+@@ -28,6 +28,74 @@ with the same data, run only `go tool tram dev`.
+    open **My pins** and follow the poster link. **Unpin** it. Maya should
+    still see her map, and Leo should still see his poster.
+ 
++## Arrange your pins
++
++**My pins** lists the newest pin first until you arrange it. Each row there
++has **Top**, **Up** and **Down** buttons beside **Unpin**. In a fresh demo, as
++Maya pin **Print the posters**, **Confirm stall numbers** and **Map the side
++entrance**, open **My pins** and choose **Top** on the poster. The poster
++stays first after you sign out and in again or open Board on another device.
++A card you pin later appears at the top until you move it. Unpinning and
++pinning again counts as a new pin. Leo's list keeps its own order, even for
++the same cards.
++
++The order is stored per pin in `pins.sort_order`. Zero means not yet placed:
++those pins come first, newest first, as all pins did before. Moving a pin
++numbers all of that account's pins from one, including pins hidden by a lost
++membership, which keep their place. The form posts `card_id`, `direction`
++(`top`, `up`, `down` or `bottom`) and a session token to `/pin_moves`. A card
++the person cannot open or has not pinned gives 404.
++
++## Put this version in and take it out
++
++This version adds one migration, `20261214230000`, which adds
++`pins.sort_order` with a default of zero. Last week's version never reads
++that column, so it runs on the migrated database. Board runs as one server
++process on one SQLite file. Use the same environment, including
++`DATABASE_URL` and `ADDR`, for every command below.
++
++**Put it in**
++
++1. Build the new server on the commit you are deploying with
++   `CGO_ENABLED=0 go build -o server-new .` and copy it next to the running
++   one. Keep last week's binary as `server-old`.
++2. Stop the running server with `SIGTERM` (Ctrl+C or `kill -TERM`). Wait
++   until the process has exited. It finishes open requests for up to five
++   seconds. Do not migrate while it is still running.
++3. Back up the database file with the server stopped, for example
++   `cp board.sqlite3 board-before-pin-order.sqlite3`. Keep this copy for
++   emergencies only. See step 2 of taking it out.
++4. Run `./server-new migrate`. It prints nothing and exits 0. Run it before
++   starting the server. A new server on an unmigrated file answers **My
++   pins** with an error for everyone.
++5. Start `./server-new`. Sign in and open **My pins**. The list is in the same
++   order as before, newest first, with **Top**, **Up** and **Down** buttons.
++
++Pages left open from last week's version keep working: sessions stay signed
++in and their **Pin** and **Unpin** buttons still save. A click while the
++server is stopped shows the browser's connection error, and nothing is saved.
++The person can click again once Board is back.
++
++**Take it out**
++
++1. Stop `server-new` with `SIGTERM` and wait until it has exited.
++2. Start `./server-old` on the same file. Do **not** run `./server-old
++   migrate`. It stops with `this build lacks an applied migration`, which is
++   expected. Do not restore the backup, delete the `20261214230000` history
++   row or drop the column. Each would lose pins or the order people set.
++3. While last week's version runs, everyone sees every pin they can open,
++   newest first, and can pin and unpin. Their arranged order is kept in the
++   database but not shown. **Top**, **Up** and **Down** on pages still open
++   from the new version answer `404 page not found` and change nothing.
++   Reloading removes those buttons.
++
++**Put it back**
++
++Follow **Put it in** again with the same `server-new`. `./server-new migrate`
++has nothing to apply. Each person finds the order they set. Pins they added
++while last week's version ran are at the top, newest first. Pins they removed
++in that time are gone.
++
+ ## Check a move or membership change
+ 
+ In a fresh demo Maya manages all three boards. Only managers of **both**
+@@ -47,6 +115,6 @@ stale forms, permission changes and shared pins.
+ 
+ The card and pin queries in [visible_cards.go](app/models/visible_cards.go)
+ check the card's current board. Losing access hides a saved pin until access
+-returns. The database allows one pin per account and card. The form posts
++returns. [pin_order.go](app/models/pin_order.go) keeps each account's order. The database allows one pin per account and card. The form posts
+ `card_id`, `pinned` and a session token to `/pins`. Only the signed-in session
+ supplies the account ID.
+diff --git a/README.md b/README.md
+index aec734d..81dd180 100644
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Board
+ 
+-[Try personal pins with two test accounts and run the tests](PINS.md).
++[Try personal pins with two test accounts and run the tests](PINS.md). It also says [how to put the pin order release in and take it out](PINS.md#put-this-version-in-and-take-it-out).
+ 
+ Run these commands in the folder with `go.mod`. `go tool tram` uses this app’s version of Tram.
+ 
+-- 
+2.43.0
+

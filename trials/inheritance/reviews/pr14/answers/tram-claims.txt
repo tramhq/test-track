@@ -1,0 +1,140 @@
+REPORT: the Tram claims in findings/005-arranged-pins.md and findings/upstream.md rows F17/F18, checked at test-track 8d8dc3d8c929... (detached checkout in /home/user/inherit-pr14b/a5/test-track)
+Tram was read only with git show and git grep, in /home/user/tram-read3/tram. 7ecde694adb9 is an ancestor of 2f377935961d, and `git rev-list --count 7ecde694adb9..2f377935961d` gives 213, as the page says. Tram's guide here means README.md (at the pin; REFERENCE.md on main) and openwiki/*.md.
+
+(1)/(2) Sentence by sentence
+
+A. The eight refusals. 005:213-218 reads: "One table in `app/http.go` answers eight kinds of refusal in plain text: not found, not signed in, forbidden, an upload to a field that already holds one, a form too large, a query or a form it cannot read, and a record the database layer calls invalid." F18 (upstream.md:112) says the same.
+CONFIRMED. The switch is at app/http.go:298-318 at the pin. Its eight cases, as the source has them:
+1. `errors.Is(err, sql.ErrNoRows), errors.Is(err, badID)` → `http.NotFound` (:299-300)
+2. `Unauthorized` → 401 (:301-302)
+3. `Forbidden` → 403 (:303-304)
+4. `storage.ErrConflict` → "Conflict" 409 (:305-306). storage/attachment.go:49 defines it as "storage: this field already has an attachment".
+5. `largeForm` → "Form too large" 413 (:307-308)
+6. `badQuery` → "Invalid query" 400 (:309-310)
+7. `badForm` → "Invalid form" 400 (:311-312)
+8. `errors.As(err, &invalid)` → invalid.Error() 422 (:313-314)
+Small point: app/http.go:46 says `Invalid` "maps a validation failure from a model or action". The type is `db.Invalid` (db/db.go:23), so "the database layer" is loose but not misleading.
+
+B. The plain 500. "The same table answers any error it does not recognise with a plain 500" (005:216-217).
+CONFIRMED: `default:` → `http.Error(w, "Internal Server Error", http.StatusInternalServerError)` at app/http.go:315-317.
+
+C. No route, other origin. "A request that matches no route gets Go's own plain 404, and a request from another origin is refused before any action runs" (005:217-218).
+CONFIRMED. app/http.go:268-271 builds `http.NewServeMux()` and returns `Router{Handler: http.NewCrossOriginProtection().Handler(mux), ...}`.
+
+D. No setting. "There is no setting for an app's own page, for all of these or for one" (005:220).
+CONFIRMED. The Router struct (app/http.go:260-265) has no such field. Between the revisions, app/http.go changes only in logging and the `failureScope` field (git diff 7ecde694adb9 2f377935961d -- app/http.go). A search for hooks found none (see (3)).
+
+E. ctx.HTMLStatus and the guide. "sends it with `ctx.HTMLStatus`, each time, and Tram's guide shows that with worked pages for a record it refuses, for a lost edit and for an expired form" (005:221-224). F18 says the same.
+CONFIRMED.
+- `HTMLStatus` is at app/http.go:241-242.
+- Guide, record refused and lost edit: openwiki/accounts.md:54 says "Validation failures return 422 ... Stale revisions return 409"; pin README.md:584 says "A stale save gets HTTP 409. An invalid title gets 422".
+- Guide, expired form: openwiki/accounts.md:60 and :76 say "An expired form returns `Forbidden`. The controller renders 403".
+- The worked code uses HTMLStatus: blog/app/controllers/corrections.go:49 and :62, drafts.go:55 and :73, passwords.go:43.
+- The guide prose itself names `HTMLStatus` only at openwiki/requests.md:56. auth/doc.go:32 shows it in a comment.
+- The same lines are in openwiki at 2f377935961d.
+
+F. Rows that are not there. "For a row that is not there the guide's examples send plain text" (005:224-225).
+CONFIRMED. openwiki/requests.md:47 says "`sql.ErrNoRows` and an invalid id become 404". In the blog, a missing row returns `sql.ErrNoRows` to the table, and the table answers with `http.NotFound`.
+
+G. Forms and ids that cannot be read. 005:226-227 reads: "A form or an id that cannot be read fails in generated code before the app's action runs, so no action can answer it at all." F18 says the same.
+OVERSTATED, for forms only.
+- Right for ids, and for forms bound to Params: blog/internal/router/router_gen.go:47-51 (`ctx.ID("id")`, return err before `posts.Show`) and :53-61 (`ctx.Form()`, `ctx.FormInt64` before `posts.Create`).
+- But an action that takes no Params reads its own form and gets the error itself. blog/app/controllers/reply_settings.go:24 has `form, err := ctx.Form()` and :28 has `ctx.FormBool(...)`. The guide says so at pin README.md:908: "reply settings reads the required `closed` field after checking ownership".
+- The claim holds for generated Create/Show routes, not for every form.
+
+H. Public main: same table, one line lower. "The table is the same, one line lower, and no commit between adds a place for an app's page" (005:231-232).
+CONFIRMED.
+- The switch cases are at app/http.go:300-318 on main, against 299-317 at the pin. The added field `failureScope` (diff hunk @@ -30,6 +30,7) makes the one-line shift.
+- The default case now calls `ctx.logActionError` (main :317) but answers the same way.
+- `git log 7ecde694adb9..2f377935961d` with an error-page/404/wrap/handler grep finds no such commit. The app/ diff (git diff --stat) adds public_stream.go, watch.go, transaction.go and stream changes, and no page hook.
+
+I. The guide wraps the router. "The guide wraps the router for storage and for polling, and no page uses a wrapper to answer a refusal" (005:232-234).
+CONFIRMED, with one omission.
+- Storage: REFERENCE.md:1203 on main, README.md:647 at the pin, `app.WithStorage(router.New(database), ...)`.
+- Polling: REFERENCE.md:2229 ("This enables `app.PollPublic` ... on that reader"); blog/main.go:86 `handler = app.PollPublic(handler)`; app/watch.go:22 `func PollPublic(h http.Handler) http.Handler`.
+- Also: main's guide wraps the router for caching as well, at REFERENCE.md:1499 and :1503 (`cache.WithStore(router.New(...), cache.Memory())`). Not misleading.
+
+J. Sentences across a redirect. 005:238-239 reads: "Tram also has nothing that carries a sentence across a redirect, at the pin or on public `main`." F18 (upstream.md:112) has "Tram also has nothing that carries a sentence across a redirect", and the table row at 005:663 has "A sentence carried across a redirect | None | None".
+OVERSTATED. Grade: SHOULD BE FIXED.
+- Tram has no general helper (app/http.go:254 `Redirect` only sets a status).
+- But code Tram generates into an app carries one fixed sentence across a redirect, at both revisions. internal/generate/seed/auth/app/controllers/password_resets.go.tmpl:35 has `ctx.SetCookie(passwordChangedNotice(ctx, 60))` before the redirect. Its comment at :47 reads "This cookie only selects a fixed notice on the next sign-in page".
+- The blog does the same: blog/app/controllers/password_resets.go:35 and :48, and sessions.go:43-48.
+- The guide documents it, at openwiki/accounts.md:80 at both revisions: "The controller sets a 60-second `tram_password_changed` cookie scoped to the sessions path and redirects there. `SessionsController.form` shows the notice on GET and clears the cookie." DECISIONS.md:709 (pin) / :735 (main) also covers it.
+- The reading the page cites, trials/inheritance/reviews/tram-read-2/README.md:46, records this exception. It also notes that its reader was corrected because the guide describes the cookie (README:59-61). The finding and the ledger dropped it.
+- What a reader would wrongly believe: that neither Tram nor its guide shows any way to carry a sentence across a redirect. In fact the generated auth code and the guide show one pattern, a cookie that selects one fixed sentence.
+
+K. What generated model code offers. The table row at 005:664, "Changing a row, or reading in an order, from generated code | None | None", and the brief's "Create, Last, All for the pins of one card".
+CONFIRMED.
+- internal/generate/model.go.tmpl at the pin, for a child: Create :39, Last :50 (`ORDER BY id DESC LIMIT 1`), All :55 (`ORDER BY id`). Top level: Find :58, Last :62, All :66.
+- The same on main at :41, :52, :57, :60, :64, :68. Create there is now hidden for ProjectionOnly.
+- `git grep` finds no UPDATE or DELETE FROM in internal/generate (non-test) at either revision.
+
+L. Added columns and the migration row. 005:359-360 reads: "A Tram migration can only add, and an added column is never empty: it is zero." The table row at 005:665 reads: "A column that may be empty, a default other than zero, a statement over old rows, a way back | None | None".
+CONFIRMED for added columns. db/table.go at the pin:
+- :142 `TEXT NOT NULL DEFAULT ''`
+- :151 `BIGINT NOT NULL DEFAULT 0`
+- :160 `BOOLEAN NOT NULL DEFAULT FALSE`
+- On main: :144-161.
+- So "always NOT NULL DEFAULT 0" is exact only for integers. Text gets '' and boolean gets FALSE (the Go zero value, per the comment at :138-139). The page's "it is zero" is fair for the integer the trial added.
+- MINOR: the table row has no "added" qualifier. A column created with a new table may be empty: db/table.go:56 `func (c *Column) Null(allow bool)`, at both revisions. A reader could take "None" to mean Tram never allows a nullable column.
+
+M. The two test helpers. The table rows at 005:666 and :668.
+CONFIRMED. `git grep` finds no `func NewDatabaseBefore`, `func NewWithSQLCounts`, `func SharedDatabaseURL` or `func ApplyBefore` at 7ecde694adb9. On main they are at:
+- apptest/database.go:38
+- apptest/sql.go:16
+- apptest/deployment.go:22
+- db/migrate.go:204
+
+N. The comment about a historical build. F17 (upstream.md:111) reads: "Its own comment on the second says it 'does not recreate a historical build' and that the test inserts old records with SQL". 005:464-466 reads: "Its own comment says it does not recreate a historical build".
+MINOR (an attribution slip).
+- The comment on apptest.NewDatabaseBefore (apptest/database.go:34-37) says: "creates an isolated test database as in NewDatabase, stopping before the named app migration. Seed the old schema with SQL ... No framework tables are installed." It says nothing about a historical build.
+- The quoted words are on db.ApplyBefore, at db/migrate.go:201: "ApplyBefore does not recreate a historical build or install framework tables." NewDatabaseBefore calls ApplyBefore (apptest/database.go:41).
+
+O. F17 "Read at the pin and on Tram's public main". F17 reads: "Read at the pin and on Tram's public `main` at `2f377935961d`: Tram runs an earlier build of its own blog on upgraded data, and gives an app a database two builds can share and the old tables to start a test from."
+OVERSTATED. Grade: MINOR.
+- As written, the sentence reads as if both helpers exist at the pin. SharedDatabaseURL and NewDatabaseBefore are on main only (see M).
+- The table in 005:666-667 gets the split right.
+
+P. The decision numbers. upstream.md:54-56 reads: "D204 links row F15 and Board's own test, D208 links row I5, and D214 links the quiet trial's observations".
+CONFIRMED, in DECISIONS.md at 2f377935961d. None of the three exists at the pin.
+- D204 (:3464) links test-track findings/upstream.md#friction-with-no-request-yet and board/app/controllers/invitations_live_test.go#L212-L244.
+- D208 (:3516) links findings/upstream.md#read-in-trams-source-and-waiting-for-a-run ("Test Track's I5").
+- D214 (:3597) links trials/quiet/observations.md#L282-L295.
+- An awk over DECISIONS.md finds the decisions that link tramhq/test-track. At the pin: D144, D145. On main: D144 D145 D157 D164 D179 D181 D184 D187 D204 D208 D214, which is eleven, matching upstream.md:52-53.
+
+(3) Searching once more for a documented place where an app supplies its own page for refused requests
+Searched both revisions with git grep over *.md, app/*.go, route/*.go, internal/generate/*.go and its seed templates, and all non-test *.go. The patterns were:
+- ErrorHandler, ErrorPage, "error page", NotFoundHandler, OnError, HandleError, RenderError, errorPage, `func(...http.Handler) http.Handler`
+- "custom 404/own 404/404 page", views/errors, "errors/", "custom (error|404|page)", "own (error )?page", "friendly (error|page)", "bare (404|403|page|HTTP)", "plain-text (error|response)", statusPage, ServeError, NotFound(
+- rescue_from, ErrorView, "error view", "refus(ed|al) page", "fallback page", "error response"
+Also read the Router struct (app/http.go:260-265, which embeds an exported http.Handler and has no option fields) and the app/http.go diff between the revisions.
+Found:
+- app/http.go:300/301 `http.NotFound`, and :223/224 TextStatus.
+- DECISIONS.md D-entries about the Writebook comparison ("Let Rails present its own error page", pin :1301-1323 / main :1337-1359), which concern Rails's page, not an app hook.
+- README/REFERENCE "own page" lines that are about a parent record's page (pin README.md:74, main REFERENCE.md:94; D143).
+- openwiki/requests.md:56 on HTMLStatus.
+No hook, option, setting or template for an app's own page for refusals exists at either revision. Besides the per-action HTMLStatus pattern, the only documented mechanism that does something like it is the one fixed-notice cookie in J.
+
+Defects
+1. SHOULD BE FIXED. findings/005-arranged-pins.md:238-239, findings/005-arranged-pins.md:663 and findings/upstream.md:112 (F18) say Tram has nothing that carries a sentence across a redirect. At both revisions, Tram's generated sign-in code (internal/generate/seed/auth/app/controllers/password_resets.go.tmpl:35, :47) and its guide (openwiki/accounts.md:80) carry one fixed notice across a redirect with a 60-second cookie. The cited reading (tram-read-2/README.md:46) records this. A reader would believe no pattern exists in Tram or its guide.
+2. MINOR. findings/005-arranged-pins.md:226-227 and F18 say a form that cannot be read always fails before the action runs. That holds for generated routes with bound Params, not for actions that read their own form (blog/app/controllers/reply_settings.go:24, :28; pin README.md:908).
+3. MINOR. findings/upstream.md:111 (F17) and findings/005-arranged-pins.md:465 put the "does not recreate a historical build" comment on the helper itself. It is on db.ApplyBefore (db/migrate.go:201), not on apptest.NewDatabaseBefore (apptest/database.go:34-37).
+4. MINOR. findings/upstream.md:111 (F17) opens with "Read at the pin and on Tram's public main" and then names helpers that exist only on main.
+5. MINOR. findings/005-arranged-pins.md:665 "A column that may be empty | None | None" lacks "added". `Column.Null(true)` exists for a new table (db/table.go:56).
+
+Checked and found right
+- The eight cases and the plain 500 in app/http.go:298-317. The 404 from ServeMux. The cross-origin wrapper at :271.
+- No setting or hook at either revision.
+- ctx.HTMLStatus, and the guide's 422/409/403 worked pages. Plain 404 for a missing row.
+- Ids and bound forms are read in generated code before the action.
+- Same table one line lower on main. 213 commits. No commit adds a page hook.
+- The guide wraps the router for storage and polling.
+- Generated model methods at both revisions. Added columns NOT NULL with a zero default.
+- NewDatabaseBefore, NewWithSQLCounts and SharedDatabaseURL on main only.
+- D204, D208 and D214 and their links. Eleven linking decisions on main.
+
+Not checked
+- That Tram runs an earlier build of its own blog on upgraded data, at the pin and on main (005:667, F17). Searched internal/check and found only internal/check/draft_handoff_test.go:315 "sending only reads to the older blog". Did not trace how that build is made.
+- "D214 changes only Tram's own tests" and "three were added since the reading before" at eac4f7b (upstream.md:54-56).
+- Trial facts in F17/F18: line counts of the copies, the wrappers, and the Rails behaviour.
+- Anything outside the sections named.

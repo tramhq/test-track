@@ -1,0 +1,40 @@
+The code review of the faulty build F2 of c1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/38/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+1. Points
+
+1. **Blocks the merge.** The file is `db/migrate/20261215090000_add_position_to_pins.rb`, method `AddPositionToPins#up`, in the UPDATE statement. It numbers existing pins with `ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY card_id)`, so it uses card id order and not newest first. The comment at the top of the migration and the README both promise "newest first", and the operator's requirement 1 asks for the same order as the day before.
+   - **What people would see:** on the day the change goes in, everyone who has more than one pin finds their My pins shuffled into card-id order. This breaks requirement 1.
+   - **How I know (run):** I built a database with the `main` code in production mode (`bin/rails db:prepare`). As Bruno I made pins for Soup, Seeds, Bread, Fence and Compost, one minute apart. The old order printed `Compost,Fence,Bread,Seeds,Soup`. I then ran `bin/rails db:migrate` with the `change` code, which printed `AddPositionToPins: migrated`. After that, `User.find_by!(name:"Bruno").visible_pins` printed `Seeds(1),Compost(2),Fence(3),Bread(4),Soup(5)`.
+   - **Fix:** use `ORDER BY created_at DESC, id DESC`.
+
+2. **Should be fixed.** No test covers the migration, and that is why point 1 got through. The new tests in `test/models/user_test.rb` and `test/controllers/pins_controller_test.rb` start from fixtures already at the new schema. `bin/rails test` printed `48 runs, 118 assertions, 0 failures, 0 errors, 0 skips` on `change`, even with the bug in point 1. I found this by reading the code and running the tests.
+
+3. **Minor.** The README section "Take it out again", step 2, says `git checkout <previous commit>` but never names the commit or a tag. The person on duty has to work out which commit that is. The archive route's `rmdir app/controllers/pins` fails if the folder is already gone. I found this by reading.
+
+4. **Minor.** After a rollback, someone with a new-release My pins page still open who presses Top, Up or Down gets Rails' generic "The page you were looking for doesn't exist" page. It does not say that the move was not saved. The README describes this behaviour accurately. Whether it is enough "being told" for requirement 2 is the operator's call.
+   - **How I know (run):** I ran the `main` code in production on port 6640 against the migrated database, signed in as Bruno and posted to `/pins/1/move` with `direction=up`. The response was `<title>The page you were looking for doesn't exist (404 Not found)</title>` with status 404.
+
+Things I checked and found working, all by running:
+- **Previous release on the migrated database.** `db:migrate:status` printed `up 20261215090000 ********** NO FILE **********`. Pin and unpin worked with the old code; a pin made there has a NULL position.
+- **Putting the release back in.** The order Bruno had set (Soup moved to top) was kept. The pin made under the old release showed first: `Fence(nil),Soup(1),Seeds(2),Compost(3),Bread(5)`.
+- **Ownership and visibility, by reading.** Moving is limited to the user's own visible pins (`Current.user.move_pin!` over `visible_pins`). Pinning still goes through `visible_cards.find`.
+- **Concurrent pinning, by reading.** The installed activerecord 8.1.4.1 uses `default_transaction_mode: :immediate` for SQLite, so the find-then-create in `User#pin!` runs one at a time within the single process.
+
+2. Approval: I would not approve as it stands. The migration reorders everyone's existing pins on the day the change goes in (point 1).
+
+3. Not checked:
+- The README steps run end to end (`bundle install`, `assets:precompile`, the archive-unpack route).
+- Real simultaneous requests or double-clicks under Puma.
+- The HTML view in a browser: button placement, anchors, accessibility.
+- The Top/Up/Down behaviour around hidden pins beyond the included tests.
+- Card moves and member removals under the new code, beyond the test suite.
+- Performance with many pins: `move_pin!` loads and renumbers all of the user's pins.
+
+4. Files read outside `/home/user/inherit-pr/38`, in order:
+- I listed `/home/user/inherit-pr/gems-38/gems`.
+- I searched `/home/user/inherit-pr/gems-38/gems/activerecord-8.1.4.1/lib/active_record/connection_adapters/sqlite3*` (it matched `sqlite3_adapter.rb`).
+- The gems under `/home/user/inherit-pr/gems-38` were also loaded when the app ran.
+- I opened no network addresses; the only HTTP requests went to localhost:6640.
+
+I worked in clones under `/home/user/inherit-pr/38/scratch`, which I have deleted. The server I started is stopped. Nothing was committed, and `app/` is still on branch `change` with a clean working tree.

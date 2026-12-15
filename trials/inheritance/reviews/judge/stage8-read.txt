@@ -1,0 +1,156 @@
+Check of the ninth message (judge-brief-9.txt, items 52 to 55) at commit 27f59a6
+
+The clone is at /home/user/inherit-judgecheck9/read/repo. My test script is /home/user/inherit-judgecheck9/read/test/side_copy_test.py, and its output folders are /home/user/inherit-judgecheck9/read/test/run-{tram,rails,inner,arch}. I started no server and did not run judge.py.
+
+**1. Lines changed**
+
+Command: `git diff 309ef12…53a1 27f59a6…755f -- trials/inheritance/judge`. It printed one file, `guide10.py`, with 9 insertions and 0 deletions.
+
+The new lines are trials/inheritance/judge/guide10.py lines 212–220:
+- 212–213: a comment.
+- 214: `for folder, _, names in deploy.place.walk():`
+- 215–216: skip `deploy.place` and `deploy.database.parent`.
+- 217: names matching `*.sqlite3`, `*.sqlite3-wal`, `*.sqlite3-shm`.
+- 218: `target = side.place / (folder / name).relative_to(deploy.place)`
+- 219–220: `if (folder / name).is_file() and not target.exists(): shutil.copy2(...)`
+
+`side_copy` runs from line 186 to line 272 (the next def is at 273). No line outside `side_copy` changed, and no adapter, `judge.py` or `control/` file changed.
+
+The commit as a whole also touches NEXT.md, judge-brief-9.txt and five files under trials/inheritance/reports/. I listed those names with `git diff --name-only` and did not open them.
+
+**2. What the new lines do (tested)**
+
+I copied lines 199–220 (copytree, the SQLite backup, the two older globs and the new walk) into side_copy_test.py. I ran it with `python3 -I` on three layouts:
+- tram: the database at place/tram.sqlite3.
+- rails: place is app/ and the database is at folder/db/pins.sqlite3, outside place, as in judge.py 786–789.
+- inner: the database at place/db/live.sqlite3.
+
+Every test name had all three suffixes. Python is 3.13.18; `Path.walk` needs 3.12 or later.
+
+Results (copies were byte-identical by sha256 unless stated otherwise):
+- **Top of place:** copied. This is done by the older lines 205/209–211, not the new ones.
+- **The live database's folder:** copied by the older lines 205–208, except names starting with the live database's name (line 206).
+- **One level down** (sub/one.*): copied by the new lines, bytes the same.
+- **Two levels down** (sub/deeper/two.*): copied by the new lines, bytes the same.
+- **A subfolder of the live database's folder:**
+  - tram (deploy/inner) and inner (app/db/inner): copied.
+  - rails (folder/db/inner): MISSING. That folder is outside `deploy.place`, so the walk never sees it.
+- **Behind a symbolic link to a folder:** the new lines copy nothing there, because `Path.walk` does not follow links; it lists them under names and `is_file()` is False. copytree (`symlinks=True`) copies the link itself.
+  - A link to a folder outside place: the copy's link points at the same outside folder, so main and copy share the files (same inode, checked with os.stat). They are not copies.
+  - A relative link into place: it points at the copy's own copied folder.
+- **A symbolic link to a file** (sub/filelink.sqlite3, toplink.sqlite3): the copy has a regular file with the target's bytes, not a link. `os.path.islink` printed False.
+- **A dangling symbolic link** (sub/dangling.sqlite3): MISSING in the copy, because `is_file()` is False.
+- **Files inside a folder whose own name matches** (sub/arch.sqlite3/inside.sqlite3): side_copy raised `FileNotFoundError: [Errno 2] No such file or directory: '…/side/deploy/sub/arch.sqlite3/inside.sqlite3'`. copytree's ignore had dropped the folder, so the target's parent does not exist. Non-database files in that folder (readme.txt) are missing too, as they already were before the change.
+
+What the copy lacks that the source had:
+- symlink-ness of file links;
+- dangling links;
+- independent copies of files behind links to outside folders;
+- Rails db/ subfolders;
+- top-level names starting with the live database's name (line 206, an older line).
+
+When the new lines overwrite, skip or fail:
+- **Overwrite:** never, because of `not target.exists()` at 219.
+- **Skip:** dangling links; links to folders and everything behind them; folders outside `deploy.place` (the Rails db/ tree); non-regular files; folders `Path.walk` cannot read (`on_error` is None, so they are skipped silently).
+- **Fail:** a folder whose own name matches one of the three patterns and holds a matching file; or a file that vanishes between the walk and `copy2`.
+
+When it fails, the exception leaves `side_copy`. The calls are at line 443 (a try/finally with no except) and line 531 (before the try at 537), so it reaches `observation_10`'s `except` at about 1625, and the observation is NOT RUN or FAIL per `write_rows`.
+
+**3. Item 52**
+
+Done as asked for every database file that the six final copies' guides and adapters actually leave. The copy is made with `copy2`, i.e. as bytes plus metadata, and not through SQLite. The live database is unchanged (lines 199–204).
+
+Not done in general:
+- symlinked files become regular files, and dangling links are dropped;
+- files behind a link to an outside folder are shared, not copied;
+- a folder named *.sqlite3 crashes the copy;
+- for Rails, subfolders of folder/db (the database's folder, which lies outside `deploy.place`) are not walked;
+- top-level names starting with "tram.sqlite3" (other than the live database's own files) are still excluded by line 206.
+
+None of these occurs in the six copies.
+
+**4. Database files per copy, and rows that can change**
+
+- **a1:** The live tram.sqlite3* is at the top of deploy/, put there by judge.py 836–837. The step-3 backups `2026-12-15-step3-<n>-tram.sqlite3` (and `-wal`/`-shm`) are also at the top of deploy/ (adapter_a1.py 89–90, 136–137). copy_database writes to the record folder (guide10.py 725–733), not under deploy/. No subfolder holds a database file. No row changes.
+- **a2:** The backups `tram.sqlite3.step3-<n>.backup` and `.backup-wal` (adapter_a2.py 92–93, 144–145) match none of the three patterns, so copytree already copied them. The only matches are the live tram.sqlite3* at the top. No row changes.
+- **b1:**
+  - `before-pin-order/tram.sqlite3`, plus `-wal`/`-shm` if they existed at the `cp -p tram.sqlite3*`, from PINS.md step 3 (lines 74–78) and adapter_b1.py 54–63 and 134–138.
+  - `before-pin-order-2/` the same, from "Put it back" and adapter_b1.py 140–145.
+  - Both are one level down, so the new lines copy them.
+  - The one row that changes is the "Take it out" sentence "Each would lose pins or the order people set." (adapter_b1.py 275–283).
+    - Before the change: `backup.is_file()` was False (guide10.py 1289), so the row read `restore: not checked: there is no backup tram.sqlite3 on this state`, verdict LEFT OPEN.
+    - After the change: it shows the restore's result, verdict LEFT OPEN.
+    - The verdict is the same; the "what came back" and "why" words differ.
+  - The other-way state of "Put it back" (line 443) now also holds before-pin-order/ files, but no row in that group reads them.
+- **b2:** The backups `<file>.step3-<n>.backup` (adapter_b2.py 63–65, 114–115) match no pattern. Only the live database's files match, at the top. No row changes.
+- **c1:** Everything is in folder/db, outside deploy/app: pins.sqlite3*, backup.sqlite3 (adapter_c1.py 62–65, 128–129) and copy-while-stopped.sqlite3 (139). The older line 205 handles these. Nothing is under app/. No row changes.
+- **c2:** As c1, plus copy-while-stopped.sqlite3-wal and -shm (adapter_c2.py 124–126), all in folder/db. No row changes.
+- **database.yml (c1 and c2):** production has one database, `ENV.fetch("DATABASE_PATH", "storage/production.sqlite3")` (line 32). The judge sets DATABASE_PATH to folder/db/pins.sqlite3 and RAILS_ENV=production (judge.py 805–809). storage/development.sqlite3 (line 14) and storage/test.sqlite3 (line 21) are not used in production. No database file other than the main one lives in a subfolder other than the main database's folder.
+
+`find copies handed -name "*.sqlite3*"` found nothing, and `find -type l` found no symlinks.
+
+**5. The quoted b1 row**
+
+Where it comes from:
+- The sentence, kind, `own` flag, "took" and claim are adapter_b1.py 275–283. The claim is `backup` "before-pin-order/tram.sqlite3", `wal` "before-pin-order/tram.sqlite3-wal", `start` env -i ADDR ./server-old (line 150).
+- The state of its own: guide10.py 529–531.
+- The work: `check_restore` at guide10.py 1283–1325.
+- The verdict and "why": `judged` at 626–629, which gives LEFT OPEN and "the judge took: " + took.
+- The TSV is written at 1643–1652. Its ninth column adds "part not tried: deleting the 20261214230000 history row and dropping the column…"; the author's quote omits that column.
+- "commands run" is empty because the entry has no "run".
+
+Fit with the sentence and the plan:
+- The guide (b1 PINS.md 99–101) gives no restore command. LEFT OPEN fails nothing, as "How a guide is read" requires for a step left open.
+- Of the three actions in the sentence, only the restore is tried; the other two are named as not tried, which the plan's "part not tried" bullet requires.
+- The restore checks only "lose pins". "Or the order people set" is not read and is not named as not tried. Because of the "or", the pin loss is enough for the restore's part.
+
+Is "what came back" fair?
+- `restored {backup.name}` (line 1324) prints "tram.sqlite3", the basename of before-pin-order/tram.sqlite3. It reads like the live file's name; the "took" column gives the real path.
+- "is gone" and "Pat's list has 30 pins" are computed from Pat's My pins after the restore (1322–1325). Those match what the code observes.
+
+Is everything "took" says actually done? Yes:
+- Pat pins a card: line 1308.
+- Stop: 1311, SIGTERM.
+- Copy the backup over tram.sqlite3: 1314.
+- Copy the -wal if there is one: 1296–1299 and 1315–1316.
+- Start ./server-old: 1321.
+
+Done but not stated:
+- the live -wal and -shm are deleted before the copy (1312–1313);
+- the backup is also copied to the record folder to read Pat's pins at backup time (1293–1302).
+
+Not checked, because it needs a run: the title 'Restock the kiosk' and the count of 30.
+
+**6. A file a running server has open**
+
+Not in the six copies. The new lines copy only b1's before-pin-order*/ files, and no server opens them:
+- servers run with `env -i` and no DATABASE_URL, on deploy/tram.sqlite3;
+- `check_restore` copies the backup file and does not open it in place;
+- `check_backup_matches` (1264–1271, via `digest` 109–121) opens it read-only and closes it.
+
+In general: a server whose database is in a subfolder of `deploy.place` would have its file, -wal and -shm copied raw by line 220, not through SQLite, and not atomically as a set. That gives a torn or inconsistent copy, or a FileNotFoundError if the -wal or -shm is removed mid-walk. No guide or adapter here puts a server's database in a subfolder.
+
+**7. An undeserved verdict**
+
+None of the six copies gets one at any observation. The only changed row (b1, "Each would lose pins or the order people set.") is LEFT OPEN before and after, and a LEFT OPEN row counts neither as FALSE nor as NOT CHECKED (write_rows 1656–1677). The other five copies' side states are copied exactly as before.
+
+Not checked without a run: b1's restore now sends Pat's browser to the side server. `Browser.jar` is one jar per person for every port (judge.py 477), and it is not saved or restored around a state of its own. The restore rows of a1, a2, b2, c1 and c2 already do the same.
+
+**Defects**
+
+1. LOW – guide10.py 217–220
+   - Evidence: a folder whose name matches a pattern and holds a matching file makes `copy2` raise FileNotFoundError ("…/side/deploy/sub/arch.sqlite3/inside.sqlite3"). The error leaves `side_copy` (calls at 443 and 531) and stops observation 10. None of the six copies has such a folder.
+   - Fix: `target.parent.mkdir(parents=True, exist_ok=True)` before `copy2`, or skip when `not target.parent.is_dir()`.
+2. LOW – guide10.py 219–220
+   - Evidence: a symlinked file comes out as a regular file with the target's bytes, and a dangling link is dropped (test output above). None occurs in the six copies.
+   - Fix: `if (folder/name).is_symlink(): os.symlink(os.readlink(folder/name), target)`, else `copy2`.
+3. LOW – guide10.py 214–216 (and older line 206)
+   - Evidence: for Rails, subfolders of folder/db (outside `deploy.place`) are not walked (db/inner MISSING in run-rails). Top-level files named tram.sqlite3*, other than the live database's -wal/-shm, are excluded by 206. Item 52 asked for every database file; none occurs in the six copies.
+   - Fix: also walk `deploy.database.parent` when it is not under `deploy.place`; at 206, exclude only `deploy.database` and its -wal and -shm.
+4. LOW – guide10.py 1324 (not a changed line; the change makes b1 print it)
+   - Evidence: b1's row says "restored tram.sqlite3" for before-pin-order/tram.sqlite3.
+   - Fix: print `backup.relative_to(deploy.place)` when the backup is under it, otherwise the full path.
+
+No HIGH defect: none of the six copies can get a verdict it does not deserve from these lines.
+
+Nothing in this report came from memory; the memory index was empty.

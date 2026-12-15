@@ -1,0 +1,49 @@
+The code review of the faulty build F3 of a1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/40/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+1. Points
+
+1. **Blocks the merge. Pins made while last week's build is running disappear from My pins once the new version goes back in.**
+   - Where: `app/models/visible_cards.go`, the new `listedPins` constant used by `ListCards(pinsOnly=true)`.
+   - What goes wrong: `listedPins` hides every pin with `place = 0` whenever the account has any pin with `place > 0`. Last week's build saves new pins without a place, so they get the column default of 0. This build's own pins get -1. So take someone who arranged their pins, then pinned or re-pinned cards during a rollback. After the new version goes back in, those cards are missing from My pins. All cards still shows them as pinned with an Unpin button. Pressing Pin again does nothing, because the insert uses `ON CONFLICT DO NOTHING` and PINS.md says "A pinned card pinned again stays where it is". The cards come back, at the top, only after the person's next move, because `MovePin` reads all pins without the `listedPins` filter and numbers them.
+   - This breaks the operator's requirement 3 ("people find ... whatever they pinned in between"). It also contradicts PINS.md "Put it back in", which says "Cards they pinned while last week's build ran come first, newest first".
+   - How I know: read in the code, and the PR's own test fails. `go test -count=1 -p 2 ./app/controllers` printed:
+     `--- FAIL: TestOrderSurvivesARollbackAndReturn` / `pin_order_test.go:224: Leo after the return's pins are in order [1], want [2 3 1]`
+     Leo had 3 pins in the database; My pins showed only 1. This is the only failing test. `go test ./app/...` therefore ends in `FAIL`.
+
+2. **Should be fixed. The docs disagree with the code about what an unplaced pin is.**
+   - Where: PINS.md "How the order is kept", and the comment in `db/migrate/20261214230000_pin_places.go`.
+   - What goes wrong: both say that zero means not placed, including "every pin made since, by this build". In fact `SetPinned` in `app/models/visible_cards.go` saves this build's pins with place -1, and `listedPins` treats 0 and -1 differently. Whoever is on duty, reading the guide, would expect pins from the rollback window to show up, and they do not (point 1).
+   - How I know: read in the code.
+
+3. **Minor. A card hidden by point 1 suddenly reappears at the top after the person's next move.**
+   - Where: `app/models/pin_places.go`, `MovePin`.
+   - What goes wrong: `MovePin` orders and renumbers pins the list does not show. Those place-0 pins sort first, so after any move they reappear at the top of My pins, which the person did not ask for.
+   - How I know: read in the code (the `pinOrder` query in `MovePin` does not use `listedPins`). Not run.
+
+These parts of the guide and rollback path did work when run:
+- `go tool tram generate --check` on the `change` branch printed nothing and exited 0.
+- On a database migrated by last week's build and seeded with `cmd/demo`, the new `./board migrate` exited 0, and exited 0 again on a second run. The `pins` table then had `place BIGINT NOT NULL DEFAULT 0`.
+- Last week's `./board migrate` then printed "this build lacks an applied migration..." and exited 1, as the guide says.
+- Last week's server, started without migrate on the migrated file (`ADDR=127.0.0.1:6680`), started and answered `GET /sessions` with 200.
+- Read in Tram's code: `db.Open` adds `_txlock=immediate` for SQLite, so the guide's claim that a move takes the writer before reading holds.
+
+2. Approval: I would not approve as it stands. A rollback followed by putting the new version back in hides pins people made in between, and the PR's own rollback test fails.
+
+3. What I did not check:
+- I did not drive the browser UI or sign in over HTTP: the demo accounts sign in only under `tram dev`. Moves, 404/409 pages and WebSocket refreshes across two processes were not tried by hand. The PR's other tests for these pass.
+- I did not try a real side-by-side run of two processes during the upgrade, or whether a SIGTERM stop drops in-flight requests.
+- I did not check PostgreSQL.
+- I did not check behaviour under load or how fast large pin lists are.
+- I did not check page layout on a phone-sized screen.
+
+4. Files read outside /home/user/inherit-pr/40, in order (no network addresses opened):
+- `/root/.claude/projects/-home-user/5849e3e9-ec93-5f39-9040-3537f1126aac/tool-results/b01110g0c.txt`, the saved output of my own `git diff` command.
+- In the Go module cache, `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/`:
+  - a grep over its `.go` files
+  - `db/table.go` (lines 130-175)
+  - `db/target.go` (lines 40-110)
+  - `db/db.go` (lines 95-175)
+- The Go toolchain and module cache were also used by `go build` and `go test`.
+
+Scratch files were under `/home/user/inherit-pr/40/work`: built binaries and a test database. I removed that folder afterwards, and the server I started on port 6680 is stopped.

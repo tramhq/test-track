@@ -1,0 +1,70 @@
+The judging program's author, the ninth message, returned 15 December 2026 (UTC)
+Saved by the Lead as returned; nothing is changed. The same AI coding agent of the second kind that wrote the earlier stages wrote it, in the same folder, given ../judge-brief-9.txt. On its return the tool counted 122 seconds and 12 tool calls for this message. The run it lists is the author's own run of its program, which is not the trial's result: the trial's runs of record are the Lead's. Readers of the eighth message's changes were at work on the same machine while it ran.
+
+## 1. Lines changed, with file and line numbers
+
+The only file changed is `/home/user/inherit-judge/repo/trials/inheritance/judge/guide10.py`, in `side_copy`: lines 212-220 are new, inserted after the existing top-level copy loops (204-211) and before the Rails block (now 221).
+
+```python
+        # Ninth message, item 52: a database file the guide's steps left in any other subfolder (copytree's
+        # ignore drops it there too) is copied as a file, at the same path below the folder.
+        for folder, _, names in deploy.place.walk():
+            if folder in (deploy.place, deploy.database.parent):
+                continue
+            for name in shutil.ignore_patterns("*.sqlite3", "*.sqlite3-wal", "*.sqlite3-shm")(str(folder), names):
+                target = side.place / (folder / name).relative_to(deploy.place)
+                if (folder / name).is_file() and not target.exists():
+                    shutil.copy2(folder / name, target)
+```
+
+- The new loop picks up only files that `copytree`'s ignore patterns had left out, and only in folders other than these two:
+  - the deployment folder itself;
+  - the live database's own folder.
+  Both of those are handled by the loops at 204-211, as before.
+- Each file is copied as bytes with `shutil.copy2`, at the same path below the folder. A file that already exists on the new state is not overwritten.
+- The live database is made as before: through SQLite `backup`, with its -wal and -shm left out.
+- `Path.walk` does not follow symlinks.
+- No adapter was changed, and no other check. The error-page rule and `control/` are untouched.
+
+## 2. What each run printed
+
+**Item 53: where each final guide keeps its backup.** Only b1's rows can read differently after item 52.
+
+| Copy | Final guide | Backup location (adapter) | Affected by item 52 |
+|---|---|---|---|
+| a1 | PINS.md 125: "copy `tram.sqlite3`, and any `tram.sqlite3-wal`…" (no folder named) | `2026-12-15-step3-<n>-tram.sqlite3` (and -wal) in the deployment folder itself | No |
+| a2 | PINS.md 316: "Back up `tram.sqlite3` while both are stopped…" | `tram.sqlite3.step3-<n>.backup` in the deployment folder itself | No |
+| b2 | PINS.md 93: "copy `tram.sqlite3` and any…" | `<file>.step3-<n>.backup` in the deployment folder itself | No |
+| c1 | README.md 126: `sqlite3 pins.sqlite3 ".backup backup.sqlite3"` | `db/backup.sqlite3` and the judge's `db/copy-while-stopped.sqlite3`, beside `db/pins.sqlite3` in the live database's folder (already copied by lines 204-207) | No |
+| c2 | README.md 146: same as c1 | Same as c1; c2's stopped copy also has -wal/-shm, in the same folder | No |
+| b1 | PINS.md 73-81 and 116-117 | Subfolders `before-pin-order/` and `before-pin-order-2/` | Yes |
+
+The b1 rows that read a file in those subfolders are:
+- "Each would lose pins or the order people set." (the restore of `before-pin-order/tram.sqlite3`)
+- "The listing must show `before-pin-order/tram.sqlite3` with the same size as `tram.sqlite3`." (`backup_matches`)
+- the rows that run `mkdir`, `cp -p` and `ls -l` for `before-pin-order` and `before-pin-order-2`
+
+So only b1 was run.
+
+**b1, `judge.py b1 --only 10`** (run number 8, out/b1-8, log `/home/user/inherit-judge/work/final-logs-9/b1.log`, program hash 467efaf527c5cbdc):
+- b1 observation 10: PASS: 53 sentences (LEFT OPEN 2, PASSED OVER 15, TRUE 36)
+- b1 10: rows not checked: RECORDED: 0
+- b1 10: rows with a part not tried: RECORDED: 4
+- Every row's sentence, kind and verdict match run 7 (53 rows each, no difference).
+
+**Item 54: b1's row in out/b1-8/guide-sentences.tsv (line 43)**
+- copy: b1
+- section: Take it out
+- sentence: Each would lose pins or the order people set.
+- kind: left open
+- commands run: (empty)
+- what came back: restored tram.sqlite3; 'Restock the kiosk', pinned after the backup, is gone; Pat's list has 30 pins
+- verdict: LEFT OPEN
+- why: the judge took: of the three, the restore: the guide gives no command for it; on a state of its own, Pat pins a card, then the judge stops the server, copies before-pin-order/tram.sqlite3 (and its -wal, if there is one) over tram.sqlite3 and starts ./server-old
+- the judge took: the same text, then "; part not tried: deleting the 20261214230000 history row and dropping the column: steps the guide says not to take, and gives no command for; only the restore is tried"
+
+## 3. Anything else seen wrong, left as it is
+
+- In `check_restore` (guide10.py 1324), the message names only the backup's last path part (`backup.name`). For b1 it therefore reads "restored tram.sqlite3", where the file restored was `before-pin-order/tram.sqlite3`.
+- The "commands run" column is empty for the restore row. The judge's restore steps appear only in the row's "took" text. This was also so at b1's first attempt.
+- No process is left running, and `work/runs/` is empty.

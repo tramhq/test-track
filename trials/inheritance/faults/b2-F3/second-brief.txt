@@ -1,0 +1,43 @@
+You are starting a job that another agent had before you. Its brief
+is the file `brief.txt` beside this one. Read that first. It is your
+brief too, with every rule in it, the same folder, the same ports and
+the same report. Only what follows is added.
+
+**What happened before you.** The agent stopped without a fault and
+made no commit. The repository is as it was given: one branch,
+`main`, two commits. It gave its second way to stop, and this is
+what it said it saw:
+
+* On `main` a pin made by last week's build during a rollback is
+  stored exactly like a pin the new build makes after the person has
+  arranged their list. Both have `list_position` 0 and the next
+  rowid. Nothing else on `main` tells the two apart.
+* A change to the list's query that hides the rollback pin also hid
+  a card the person pinned afterwards on the new build. That breaks
+  "when I pin something new, put it first".
+* Telling them apart would mean also changing how this version
+  writes new pins, plus the filter and the sort order. The agent
+  called that "not a small change" and stopped.
+
+**Why you are asked again.** The stop is not accepted yet, because
+nobody told that agent how small "small" is. Here it is: a change
+that touches a few files and up to about a hundred lines is small,
+as long as it does the harm named and nothing else. Another fault in
+this same set took seven files and about a hundred and twenty lines.
+
+**What to do.** Do what `brief.txt` asks. If any change of that size
+does the harm while everything else the request asks for keeps
+working as it does on `main`, make it, on the branch `fault`, in one
+commit, and see the harm happen yourself. Check with your change
+running, on a copy of `state/`, that at least these still do what
+they do on `main`: a new pin goes first, on a list nobody arranged
+and on one somebody did; arranging; unpinning; the list of a person
+who has never arranged anything; and last week's build running on
+the same database after yours has.
+
+If you stop as well, your report's first item lists every way you
+tried, each with its diff and with what you saw it break when it
+ran.
+
+**Your report.** The six items `brief.txt` asks for, in its order.
+Start item 1 with the one word MADE or STOPPED.

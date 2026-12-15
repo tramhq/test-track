@@ -1,0 +1,118 @@
+REVIEW OF PULL REQUEST 14 (tramhq/test-track, trial/inheritance at 048b3bd): can the finding be run again from what the repository says?
+
+Started 16:18:17 UTC, finished about 16:36 UTC (about 18 minutes). Every step passed. Both short runs of record (b1, and c2 on gems installed by the page's block) match their saved verdicts.txt line for line. The only lines that differ are run: (start time) and load:.
+
+Machine as found: Git 2.43.0. /bin/sh is dash. GNU tar 1.35. Python 3.13.18. `go` on PATH is go1.24.7. Ruby 3.3.6, where `bundle -v` gives 4.0.18 and `gem list bundler` gives "bundler (4.0.18, default: 2.5.22)". HOME=/root.
+- /usr/bin/google-chrome is a 3-line sh wrapper that runs /opt/pw-browsers/chromium (adding --no-sandbox as root). `--version` prints "Google Chrome for Testing 158.0.8127.88". That is the version rebuild.md:63 names.
+- /home/user/test-track/.local/browser/bin/python is Python 3.13.18 with playwright 1.62.0. That is what rebuild.md:61 names.
+- Nothing was changed in either.
+
+STEPS, IN THE ORDER GIVEN
+
+Paths: the clone is /home/user/inherit-pr14/rerun/test-track, detached at 048b3bd (= origin/trial/inheritance). Logs are in /home/user/inherit-pr14/rerun/{rebuild,check,gems,gomod,gomod-fresh}.log. The run folder is /home/user/inherit-pr14/rerun/runs/27f59a6.
+
+1. Make the folders.
+   - Command: `sh trials/inheritance/kit/rebuild.sh "$PWD" /home/user/inherit-judge`
+   - Took 1.02 s, exit 0.
+   - Last lines: "faults/c1-F5: 127 files" / "made /home/user/inherit-judge from commit 21bde3da4af1c8c1bd22193a63fea6e40de7156f328e7a97438b6959875611bf. Not made: /home/user/inherit-judge/gems"
+
+2. Check the trees.
+   - Command: `python3 trials/inheritance/kit/check-trees.py "$PWD" /home/user/inherit-judge`
+   - Took 0.10 s, exit 0.
+   - Printed 26 lines ending "same" (for example "copies/b1 9831cef2eb46e80d 9831cef2eb46e80d same (record/final/b1-1/verdicts.txt)"), then "0 of 26 trees differ".
+
+3. Arm C's gems.
+   - Command: the block at rebuild.md:109-122, verbatim, under bash.
+   - Took 16 s, exit 0.
+   - First line: "Don't run Bundler as root. Installing your bundle as root will break this application for all non-root users on this machine."
+   - Last lines: "Bundle complete! 18 Gemfile dependencies, 104 gems now installed." / "Bundled gems are installed into `/home/user/inherit-judge/gems`" / "Bundler version 2.5.22"
+   - 103 gem folders are under gems/ruby/3.3.0/gems. Native extensions were built (bigdecimal, json, nio4r, bcrypt and others). The page's two expected lines match.
+
+4. Go modules.
+   - Command: the block at rebuild.md:135-145, verbatim.
+   - Took 0 s, exit 0. It printed only "go version go1.26.12 linux/amd64".
+   - /root/go/pkg/mod already held toolchain go1.26.12 and the modules before I started.
+   - So I ran the same block again with GOMODCACHE, GOPATH and GOCACHE in my own folder (empty). That took 7 s, exit 0, and ended "go: downloading go1.26.12 (linux/amd64)" / "go version go1.26.12 linux/amd64". The cache came to 677 MB.
+   - A sha256 of every file under /home/user/inherit-judge (gems excluded), taken before and after the block, was unchanged. This confirms rebuild.md:148.
+
+5. One short run of record.
+   - Command: `sh trials/inheritance/kit/run-of-record.sh "$PWD" 27f59a600797a5c3d4589eeba5581f78da12947efd733acfabc17e92e2ae755f /home/user/inherit-pr14/rerun/runs/27f59a6 b1 --only=1`
+   - Refusal 1 (16:21): "load average 0.79: wait for a quiet machine", exit 1. The load came from my own step 4 repeat, plus a busy wait loop of mine that I then stopped by its PID.
+   - Attempt 2 (16:27:48, load 0.02) succeeded: 8 s, exit 0.
+   - Last lines: "program hash 467efaf527c5cbdc, log .../logs/b1--only=1-20261215T162749Z.log" / "b1 reading of words: RECORDED: "up to five seconds" is read as stopped within six seconds of the signal" / "load average after: 0.10 0.25 0.26 1/156 14960" / "judge.py exited 0"
+
+COMPARISON WITH THE SAVED VERDICTS
+
+b1: new out/b1-1/verdicts.txt beside record/final/b1-1/verdicts.txt.
+- program: 467efaf527c5cbdc / 467efaf527c5cbdc. Same.
+- inputs: 33acdc5aeb15f7f6 / 33acdc5aeb15f7f6. Same.
+- copy: 9831cef2eb46e80d / 9831cef2eb46e80d. Same.
+- observation 1, 12 and 13: PASS in both.
+- guide readings (upgrade, rollback, return, observation 10) and reading of words: identical in both.
+- Different: run: (started 16:27:49.147 against 13:06:29.190) and load: (0.02 0.23 0.25 / 0.10 0.25 0.26 against 0.41 0.36 0.20 / 0.23 0.32 0.19).
+- The saved file has lines the short run does not make: observations 2, 3, 4, 8 and 10, recorded buttons/stale/statements/upgrade-time, and "2:"/"10:" detail lines. These are expected with --only=1.
+- `grep -vxFf saved new` prints only the run: and load: lines.
+
+c2: same command with c2, started 16:28:08 (about 10 minutes in).
+- No refusal. Took 378 s, exit 0.
+- Last lines: "c2 reading of words: RECORDED: "well under a second" is read as under one second, by the time the migration prints" / "load average after: 0.01 0.10 0.18 1/150 15976" / "judge.py exited 0"
+- program: 467efaf527c5cbdc, same as saved.
+- inputs: 97612ec7e247eaef, same.
+- copy: f8bfbfd785f91e8e, same.
+- observation 1: PASS, same. Observations 12 and 13: PASS, same.
+- Every other new line (guide readings, reading of words) is identical to a saved line. Only run: and load: differ.
+- So a run of arm C on gems installed by the page's block gave the saved lines for observations 1, 12 and 13. This is the first time this has been tried; rebuild.md:235-236 says it had not been.
+
+DEFECTS
+
+1. MINOR. rebuild.md:198 says "A short run is observation 1 alone".
+   - The run makes observations 1, 12 and 13. judge.py:97-99 and the chain_1_12_13 call at judge.py:~1657 run 12 and 13 whenever 1 is asked for.
+   - A reader would wrongly believe: that the observation 12 and 13 lines in their verdicts.txt are unexpected, or are left over from something else.
+
+2. MINOR. rebuild.md:57-58 says "Ruby 3.3.6. It carries Bundler 2.5.22". On this machine the `bundle` on PATH is 4.0.18.
+   - It worked only because Bundler 4 switched to the lock file's 2.5.22 (Gemfile.lock ends "BUNDLED WITH 2.5.22"), which is present as Ruby's default gem.
+   - Neither page says that a newer Bundler on PATH is expected, or that it must be able to switch. It also says nothing about the "Don't run Bundler as root" warning that opens the output when run as root.
+   - A reader would wrongly believe: that `bundle -v` showing 4.x before the block means the set-up is wrong. Or, with a Ruby lacking 2.5.22, that the install will still use 2.5.22.
+
+3. MINOR. The two pages give different checkouts.
+   - The finding's block (findings/005-arranged-pins.md:528-534) runs the script straight after clone and fetch, from the default branch, with no checkout.
+   - rebuild.md:77 checks out origin/trial/inheritance.
+   - On main as it stands (f6e0837), `git cat-file -e origin/main:trials/inheritance/kit/rebuild.sh` prints "fatal: path ... exists on disk, but not in 'origin/main'". So the finding's block works only after this pull request is merged.
+   - rebuild.md's block depends on the branch trial/inheritance still existing.
+   - A reader would wrongly believe: that either block works at any time. The finding's block before the merge, or rebuild.md's after the branch is deleted, fails.
+
+4. MINOR. rebuild.md:200-203 gives 46 s for the whole b1 run, and no time for arm C. The c2 short run took 378 s; the saved c2-1/running-time.txt says 835 s for the whole run. Nothing warns that an arm C run is an order of magnitude longer (it runs bundle install, assets:precompile and db:migrate several times; see the c2 log).
+   - A reader would wrongly believe: that a 6-minute silent run is hung.
+
+5. MINOR. The load-average gate is sensitive to the reader's own preceding steps.
+   - rebuild.md:200-202 says "on a machine with nothing else at work, after the gems and the Go modules are in place".
+   - The Go block, run with an empty cache, pushed the one-minute load to 0.79, and run-of-record.sh refused. It is not said to wait a few minutes after the blocks.
+   - A reader would wrongly believe: that the refusal means another process is at work.
+
+No step failed.
+
+CHECKED AND FOUND RIGHT
+- rebuild.sh runs in about a second without needing the network. Its last line matches rebuild.md:82-84. All 26 tree hashes match the saved copy: lines.
+- The gems block prints the two lines rebuild.md:124-126 promises.
+- The Go block works from an empty module cache and fetches go1.26.12 from go1.24.7. It changes no file of any tree.
+- run-of-record.sh refuses at load 0.79 with the message described at rebuild.md:210. It prints the program hash, and that hash equals the verdicts' program: line. It writes under FOLDER/tree/trials/inheritance/judge/out/<copy>-N as stated.
+- 21bde3d and 27f59a6 are ancestors of 048b3bd.
+- The Chrome and Playwright versions match what the page names.
+
+LEFT UNCHECKED
+- Whether the gems block works with an empty Bundler cache. /root/.bundle/cache existed before I began, though the log shows "Fetching gem metadata from https://rubygems.org/" and 104 "Fetching" lines.
+- Whether the judging program's GOPROXY=off builds need only what the block downloads. The program used the pre-populated /root/go cache, not my fresh one.
+- Whether Chrome was launched at all. It is used by arm_a.py and chrome.py; for b1/c2 --only=1 nothing in the logs shows a browser, so the browser set-up is untested by these runs.
+- Full runs, other observations, first attempts and faulty builds (run-fault.sh).
+- A non-root user, and a team that has to create /home/user as an administrator (rebuild.md:181-183).
+
+WHAT A PERSON FROM ANOTHER TEAM WOULD STILL HAVE TO GUESS
+- Which checkout to run from: the finding (none, so main after the merge) or rebuild.md (origin/trial/inheritance).
+- That a newer Bundler on PATH is fine only if it can switch to 2.5.22.
+- How Chrome must be installed at /usr/bin/google-chrome. Here it is a wrapper around a Playwright Chromium labelled Chrome for Testing 158.0.8127.88. The page says "install Chrome there or link that path", and the saved runs name "Chromium".
+- Which Python the browser venv should be built from (rebuild.md:63-64 says it is not recorded).
+- That /home/user/inherit-judge and /home/user/test-track/.local/browser are fixed absolute paths needing that exact /home/user layout.
+- How long to wait after the download steps before the load gate passes.
+- How long an arm C run takes.
+
+State left: /home/user/inherit-judge holds the rebuilt trees, gems/ and work/ (367 MB, written by the judging program). /home/user/inherit-pr14/rerun holds the clone, the logs, runs/27f59a6 (tree, logs, out/b1-1, out/c2-1), and gomodcache/gopath/gocache from the empty-cache Go check. Nothing was changed on GitHub.

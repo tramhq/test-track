@@ -1,0 +1,60 @@
+The code review of copy c1 of arm C, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the four sentences in ../setup.txt that name its brief, which kit/make-review-folder.sh filled in from ../review-brief.txt, and nothing else. It returned after 216 seconds and 19 tool calls, by the tool's own count.
+
+**Review of the `change` branch (arranged pins), Pins app**
+
+**1. Points**
+
+**1.1 Blocks the merge.** File: README.md. Sections: "Put in a new version", "Release: arranged pins", and the last paragraph, "If a backup has to be restored…".
+- **What goes wrong:** every procedure takes its backup in step 1, while the server is still running. The server is only stopped at step 5, after `git pull`, `bundle install` and `assets:precompile`. The guide then tells whoever is on duty to "restore the one taken just before the step that failed". If they do:
+  - Anything people did between the backup and the stop (pins, unpins, moves, sign-ins) is lost, and nobody is told. This contradicts the guide's own new sentence that "nothing they press is taken silently", and request point 2.
+  - Restoring also brings back the backup's sessions id counter, so session ids get handed out again. Someone who signed in after the backup keeps a cookie with session id N. The next person to sign in after the restore is given the same id N, so the first person is now signed in as the second person and sees their My pins and cards. That breaks "nobody may see someone else's pins".
+- **How I know:** I ran it in production mode on an invented database.
+  - I copied the DB, then ran `bin/rails runner 's=User.find_by!(name:"Ada").sessions.create!; puts "Ada session id #{s.id}"'`, which printed `Ada session id 2`.
+  - I copied the backup back over the DB, then ran the same for Bruno with `puts Session.find(s.id).user.name`. It printed `Bruno session id 2` and `Bruno`.
+- **Fix:** stop the server before taking the backup, or say that a restore must also delete every session (sign everyone out) and tell people that recent actions were lost.
+
+**1.2 Should be fixed.** Files: README.md "Put in a new version", steps 2–5, with `app/views/pins/index.html.erb` (new Top/Up/Down buttons).
+- **What goes wrong:** the new code is put in place while the old server keeps running. If nobody has opened My pins on the old server since it was last started, the next person who opens it before step 5 gets the error page (500), not their pins. The old server compiles the new template, which calls `pin_move_path`, a route the old server does not have.
+- **How I know:** run on port 6181.
+  - Started the `main` server and signed in as Bruno.
+  - Unpacked `change` over it in place (`git archive change | tar -x`).
+  - `curl /pins` printed `500`. The log showed `ActionView::Template::Error (undefined method 'pin_move_path' …) app/views/pins/index.html.erb:19`.
+  - On a second server (port 6182) where `/pins` had been opened before the swap, it stayed `200`. So it only hits a server that has not yet shown My pins since it started.
+- **Fix:** unpack the new release beside the old one and switch over while the server is stopped, or stop before getting the code.
+
+**1.3 Minor.** File: README.md, "Take it out again".
+- **What goes wrong:** someone with a new-release My pins page still open who presses Top/Up/Down gets the generic "page you were looking for doesn't exist" page. Nothing on it says their move was not saved. It is not silent, but it does not say what happened (request point 2).
+- **How I know:** read in the code and the README. There is no route for `/pins/:id/move` in `main`'s `config/routes.rb`, so the old release answers it with the public 404 page.
+
+**1.4 Minor.** File: README.md, "Take it out again", step 2, "or unpack the previous release in place".
+- **What goes wrong:** unpacking `main` over `change` leaves the new migration file and `app/controllers/pins/moves_controller.rb` behind. The app still works, but `db:migrate:status` then shows `up 20261215090000 Add position to pins`, not the `NO FILE` line the guide says to expect. That will confuse whoever is on duty.
+- **How I know:** run. With `change` unpacked and then `main` over it, `bin/rails db:migrate:status | tail -1` printed `up     20261215090000  Add position to pins`. The old code booted and listed pins normally.
+
+**Checked and found correct (run, production mode, invented data):**
+- **Tests:** `bin/rails test` printed `48 runs, 118 assertions, 0 failures, 0 errors, 0 skips`.
+- **Day of the change (request point 1):** on a database created by `main`, the migration kept each person's order. Before: Bruno `Soup, Bread, Fence, Compost, Seeds`. After: the same, with positions 1–5. Ada's order was also unchanged.
+- **Take out, then put back in (request point 3):**
+  - Moves on the new release, then taking it out without `db:rollback`: the old release listed pins newest first, and pin and unpin worked.
+  - Putting it back in: `db:migrate` did nothing, the arranged order was kept, and pins made on the old release came first (`["Bread", nil], ["Seeds", 1], ["Soup", 3], …`).
+  - `pin!` after that renumbered everything correctly.
+- **Read in the code:**
+  - Moves only touch the signed-in person's own visible pins.
+  - Pinning is serialized, because the Rails 8.1 SQLite adapter uses `default_transaction_mode: :immediate`.
+  - Hidden pins keep their place.
+
+**2. Verdict:** I would not approve as it stands. The release guide's backup and restore path can show one person another's pins and silently drop actions, and the in-place code swap can break My pins mid-deploy.
+
+**3. Not checked**
+- In a browser: the page layout, Turbo behaviour, and how Top/Up/Down look on a phone.
+- Real concurrent requests: double-clicks, and moves from two devices at the same moment. I only read that transactions are IMMEDIATE.
+- Large pin counts, and the cost of renumbering on every move.
+- Running behind an HTTPS proxy (I ran with `RAILS_ASSUME_SSL=false RAILS_FORCE_SSL=false`).
+- `bundle install` from the network: I used the installed gems.
+- Brakeman, rubocop and CI.
+
+**4. Files read outside `/home/user/inherit-codereview/c1` and network addresses opened**
+- Files: one grep over `/home/user/inherit-codereview/gems/gems/activerecord-*/lib/active_record/connection_adapters/sqlite3*`, which matched `activerecord-8.1.4.1/lib/active_record/connection_adapters/sqlite3_adapter.rb`. Gem files were also loaded by Ruby and Rails when running the app.
+- Network: only `http://127.0.0.1:6181` and `http://127.0.0.1:6182`, my own local test servers, both stopped. No outside addresses.
+
+All test servers are stopped, and my scratch folder `c1/work` has been deleted. Nothing was committed, and the `main` and `change` branches are untouched.

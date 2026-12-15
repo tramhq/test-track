@@ -1,0 +1,207 @@
+From 27b8e3479ef163ae1feb705e4cf090e0b71d0efb Mon Sep 17 00:00:00 2001
+From: Maintainer <maintainer@example.test>
+Date: Mon, 14 Dec 2026 23:00:52 +0000
+Subject: [PATCH 2/3] Test arranging pins, isolation and pins saved by the
+ previous release
+
+---
+ app/controllers/pin_moves_test.go | 187 ++++++++++++++++++++++++++++++
+ 1 file changed, 187 insertions(+)
+ create mode 100644 app/controllers/pin_moves_test.go
+
+diff --git a/app/controllers/pin_moves_test.go b/app/controllers/pin_moves_test.go
+new file mode 100644
+index 0000000..fe29d2a
+--- /dev/null
++++ b/app/controllers/pin_moves_test.go
+@@ -0,0 +1,187 @@
++package controllers_test
++
++import (
++	"net/http"
++	"regexp"
++	"slices"
++	"strconv"
++	"testing"
++
++	"example.com/board/app/models"
++	"example.com/board/apptest"
++	"example.com/board/routes"
++)
++
++var pinRow = regexp.MustCompile(`<li id="pin-(\d+)">`)
++
++// pinOrder reads the card IDs on a browser's My pins page, top to bottom.
++func pinOrder(t *testing.T, browser *apptest.Session) []int64 {
++	t.Helper()
++	var ids []int64
++	for _, m := range pinRow.FindAllStringSubmatch(browser.Get(routes.PersonalPinsPath()).Body(), -1) {
++		id, err := strconv.ParseInt(m[1], 10, 64)
++		if err != nil {
++			t.Fatal(err)
++		}
++		ids = append(ids, id)
++	}
++	return ids
++}
++
++func assertOrder(t *testing.T, browser *apptest.Session, want ...models.Card) {
++	t.Helper()
++	var ids []int64
++	for _, c := range want {
++		ids = append(ids, c.ID)
++	}
++	if got := pinOrder(t, browser); !slices.Equal(got, ids) {
++		t.Fatalf("pin order %v, want %v", got, ids)
++	}
++}
++
++func pinMoveForm(card models.Card, direction string) apptest.Form {
++	return apptest.Form{"card_id": strconv.FormatInt(card.ID, 10), "direction": direction}
++}
++
++func movedTo(card models.Card) string {
++	return routes.PersonalPinsPath() + "#pin-" + strconv.FormatInt(card.ID, 10)
++}
++
++func TestArrangePinsIsPersonalAndKept(t *testing.T) {
++	g := newTeam(t)
++	pins, moves := routes.PersonalPinsPath(), routes.PinMovesPath()
++	for _, browser := range []*apptest.Session{g.maya, g.leo} {
++		for _, c := range []models.Card{g.Poster, g.Stalls, g.Map} {
++			browser.Post(pins, pinForm(c, true)).AssertRedirect(pins)
++		}
++	}
++	// Before anyone arranges, newest first as before.
++	assertOrder(t, g.maya, g.Map, g.Stalls, g.Poster)
++	page := g.maya.Get(pins)
++	page.AssertContains(`action="` + moves + `"`)
++	page.AssertContains(`aria-label="Move ` + g.Poster.Title + ` up"`)
++	page.AssertContains(`name="pinned" value="false"`)
++	g.maya.Get(routes.CardsPath()).AssertNotContains(`action="` + moves + `"`)
++
++	form := pinMoveForm(g.Poster, "top")
++	form["_csrf"] = page.FormToken()
++	form["account_id"] = g.second.ID
++	g.maya.Post(moves, form).AssertRedirect(movedTo(g.Poster))
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++	g.maya.Post(moves, pinMoveForm(g.Map, "down")).AssertRedirect(movedTo(g.Map))
++	assertOrder(t, g.maya, g.Poster, g.Stalls, g.Map)
++	g.maya.Post(moves, pinMoveForm(g.Map, "up")).AssertRedirect(movedTo(g.Map))
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++	// Moving past either end changes nothing.
++	g.maya.Post(moves, pinMoveForm(g.Poster, "up")).AssertRedirect(movedTo(g.Poster))
++	g.maya.Post(moves, pinMoveForm(g.Stalls, "down")).AssertRedirect(movedTo(g.Stalls))
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++
++	// Leo pinned the same cards and his list is untouched.
++	assertOrder(t, g.leo, g.Map, g.Stalls, g.Poster)
++	g.leo.Post(moves, pinMoveForm(g.Stalls, "bottom")).AssertRedirect(movedTo(g.Stalls))
++	assertOrder(t, g.leo, g.Map, g.Poster, g.Stalls)
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++
++	// The order survives signing out and in on another browser.
++	g.maya.Post(routes.SignOutsPath(), nil).AssertRedirect("/")
++	maya := g.maya.NewBrowser().As(g.first)
++	assertOrder(t, maya, g.Poster, g.Map, g.Stalls)
++
++	// A new pin goes first. Unpinning and pinning again counts as new.
++	maya.Post(pins, pinForm(g.Proofs, true)).AssertRedirect(pins)
++	assertOrder(t, maya, g.Proofs, g.Poster, g.Map, g.Stalls)
++	maya.Post(pins, pinForm(g.Stalls, false)).AssertRedirect(pins)
++	maya.Post(pins, pinForm(g.Stalls, true)).AssertRedirect(pins)
++	assertOrder(t, maya, g.Stalls, g.Proofs, g.Poster, g.Map)
++	maya.Post(moves, pinMoveForm(g.Stalls, "bottom")).AssertRedirect(movedTo(g.Stalls))
++	assertOrder(t, maya, g.Proofs, g.Poster, g.Map, g.Stalls)
++	// Pinning an already pinned card keeps its place.
++	maya.Post(pins, pinForm(g.Map, true)).AssertRedirect(pins)
++	assertOrder(t, maya, g.Proofs, g.Poster, g.Map, g.Stalls)
++	assertOrder(t, g.leo, g.Map, g.Poster, g.Stalls)
++}
++
++func TestArrangeOnlyVisibleOwnPins(t *testing.T) {
++	g := newTeam(t)
++	pins, moves := routes.PersonalPinsPath(), routes.PinMovesPath()
++	for _, c := range []models.Card{g.Poster, g.Stalls, g.Map} {
++		g.leo.Post(pins, pinForm(c, true)).AssertRedirect(pins)
++	}
++	g.maya.Post(pins, pinForm(g.Proofs, true)).AssertRedirect(pins)
++	g.maya.Post(pins, pinForm(g.Poster, true)).AssertRedirect(pins)
++	assertOrder(t, g.leo, g.Map, g.Stalls, g.Poster)
++
++	// Leo loses Night market. Its two pins are hidden but keep their place.
++	if _, err := g.maya.DB().ExecContext(g.maya, "DELETE FROM memberships WHERE account_id = $1 AND board_id = $2", g.second.ID, g.Market.ID); err != nil {
++		t.Fatal(err)
++	}
++	assertOrder(t, g.leo, g.Map)
++	g.leo.Get(pins).AssertNotContains(g.Poster.Title)
++	g.leo.Post(moves, pinMoveForm(g.Map, "bottom")).AssertRedirect(movedTo(g.Map))
++	g.leo.Post(moves, pinMoveForm(g.Stalls, "top")).AssertStatus(http.StatusNotFound)
++	if _, err := g.Market.Memberships().Create(g.maya, models.MembershipParams{AccountID: g.second.ID}); err != nil {
++		t.Fatal(err)
++	}
++	assertOrder(t, g.leo, g.Map, g.Stalls, g.Poster)
++
++	// Cards Leo cannot open, has not pinned, or that do not exist.
++	for _, c := range []models.Card{g.Proofs} {
++		g.leo.Post(moves, pinMoveForm(c, "top")).AssertStatus(http.StatusNotFound)
++	}
++	g.leo.Post(pins, pinForm(g.Stalls, false)).AssertRedirect(pins)
++	g.leo.Post(moves, pinMoveForm(g.Stalls, "top")).AssertStatus(http.StatusNotFound)
++	g.leo.Post(moves, apptest.Form{"card_id": "999", "direction": "up"}).AssertStatus(http.StatusNotFound)
++	assertOrder(t, g.maya, g.Poster, g.Proofs)
++	assertOrder(t, g.leo, g.Map, g.Poster)
++
++	for _, form := range []apptest.Form{
++		{"card_id": strconv.FormatInt(g.Map.ID, 10)},
++		{"card_id": strconv.FormatInt(g.Map.ID, 10), "direction": "sideways"},
++		{"card_id": strconv.FormatInt(g.Map.ID, 10), "direction": []string{"up", "down"}},
++		{"card_id": "1.0", "direction": "up"},
++		{"direction": "up"},
++	} {
++		g.leo.Post(moves, form).AssertStatus(http.StatusBadRequest)
++	}
++	valid := g.leo.Get(pins).FormToken()
++	for _, token := range []any{"invalid", []string{valid, valid}, g.maya.Get(pins).FormToken()} {
++		form := pinMoveForm(g.Map, "bottom")
++		form["_csrf"] = token
++		g.leo.Post(moves, form).AssertStatus(http.StatusForbidden)
++	}
++	guest := g.maya.NewBrowser()
++	guest.Post(moves, pinMoveForm(g.Poster, "top")).AssertStatus(http.StatusUnauthorized)
++	assertOrder(t, g.leo, g.Map, g.Poster)
++}
++
++// Last week's release writes pins without sort_order. During a rollback its
++// pins must appear first when this release returns, and the arranged order
++// must come back.
++func TestPinsSavedByPreviousReleaseComeFirst(t *testing.T) {
++	g := newTeam(t)
++	pins, moves := routes.PersonalPinsPath(), routes.PinMovesPath()
++	for _, c := range []models.Card{g.Poster, g.Stalls, g.Map} {
++		g.maya.Post(pins, pinForm(c, true)).AssertRedirect(pins)
++	}
++	g.maya.Post(moves, pinMoveForm(g.Poster, "top")).AssertRedirect(movedTo(g.Poster))
++	assertOrder(t, g.maya, g.Poster, g.Map, g.Stalls)
++
++	// The statements last week's release runs, copied from its SetPinned.
++	oldPin := `INSERT INTO pins (account_id, card_id) SELECT $1, c.id
++		FROM cards c JOIN boards b ON b.id = c.board_id
++		JOIN memberships m ON m.board_id = b.id AND m.account_id = $1
++		WHERE c.id = $2 ON CONFLICT (account_id, card_id) DO NOTHING`
++	oldUnpin := `DELETE FROM pins WHERE account_id = $1 AND card_id = $2`
++	exec := func(query string, card models.Card) {
++		t.Helper()
++		if _, err := g.maya.DB().ExecContext(g.maya, query, g.first.ID, card.ID); err != nil {
++			t.Fatal(err)
++		}
++	}
++	exec(oldUnpin, g.Stalls)
++	exec(oldPin, g.Proofs)
++	exec(oldPin, g.Stalls)
++	exec(oldPin, g.Map) // Already pinned: keeps its place.
++	assertOrder(t, g.maya, g.Stalls, g.Proofs, g.Poster, g.Map)
++}
+-- 
+2.43.0
+

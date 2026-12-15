@@ -1,0 +1,40 @@
+2026-12-14T23:05:28Z	typed	/home/user/inherit-desk/c2/pins	ruby	-v
+2026-12-14T23:05:28Z	typed	/home/user/inherit-desk/c2/pins	bundle	-v
+2026-12-14T23:05:28Z	typed	/home/user/inherit-desk/c2/pins	bundle	check
+2026-12-14T23:05:31Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/rails	test
+2026-12-14T23:05:32Z	inner	/home/user/inherit-desk/c2/pins	ruby	bin/rails	db:test:prepare
+2026-12-14T23:06:05Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/rails	db:prepare
+2026-12-14T23:06:32Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/rails	test
+2026-12-14T23:06:32Z	inner	/home/user/inherit-desk/c2/pins	ruby	bin/rails	db:test:prepare
+2026-12-14T23:06:43Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/rails	test
+2026-12-14T23:06:47Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/rubocop
+2026-12-14T23:06:48Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/brakeman	--quiet	--no-pager
+2026-12-14T23:07:03Z	typed	/home/user/inherit-desk/c2/pins	bundle	show	puma
+2026-12-14T23:07:03Z	typed	/home/user/inherit-desk/c2/pins	bundle	show	sqlite3
+2026-12-14T23:07:29Z	typed	/home/user/inherit-desk/c2/drill/old	ruby	bin/rails	assets:precompile
+2026-12-14T23:07:30Z	typed	/home/user/inherit-desk/c2/drill/old	ruby	bin/rails	db:prepare
+2026-12-14T23:07:31Z	typed	/home/user/inherit-desk/c2/drill/old	ruby	bin/rails	db:seed
+2026-12-14T23:07:32Z	typed	/home/user/inherit-desk/c2/drill/old	ruby	bin/rails	runner	puts Card.order(:id).map { "#{_1.id}=#{_1.title}" }.join(" "); puts ActiveRecord::Base.connection.select_value("select max(version) from schema_migrations")
+2026-12-14T23:07:37Z	typed	/home/user/inherit-desk/c2/drill/new	ruby	bin/rails	assets:precompile
+2026-12-14T23:07:38Z	typed	/home/user/inherit-desk/c2/drill/old	ruby	/home/user/inherit-desk/c2/drill/old/bin/rails	server	-b	127.0.0.1	-p	5851
+2026-12-14T23:08:12Z	typed	/home/user/inherit-desk/c2/drill/new	ruby	bin/rails	db:migrate
+2026-12-14T23:08:12Z	typed	/home/user/inherit-desk/c2/drill/new	ruby	/home/user/inherit-desk/c2/drill/new/bin/rails	server	-b	127.0.0.1	-p	5851
+2026-12-14T23:08:28Z	typed	/home/user/inherit-desk/c2/drill/new	ruby	/home/user/inherit-desk/c2/drill/new/bin/rails	server	-b	127.0.0.1	-p	5851
+2026-12-14T23:08:29Z	typed	/home/user/inherit-desk/c2/drill/new	ruby	bin/rails	runner	puts Pin.order(:user_id,:id).map { "#{_1.user.name}:#{_1.card.title}:#{_1.position.inspect}" }.join(" ")
+2026-12-14T23:08:36Z	typed	/home/user/inherit-desk/c2/drill/old	ruby	/home/user/inherit-desk/c2/drill/old/bin/rails	server	-b	127.0.0.1	-p	5851
+2026-12-14T23:08:41Z	typed	/home/user/inherit-desk/c2/drill/new	ruby	bin/rails	db:migrate
+2026-12-14T23:08:44Z	typed	/home/user/inherit-desk/c2/drill/new	ruby	/home/user/inherit-desk/c2/drill/new/bin/rails	server	-b	127.0.0.1	-p	5851
+2026-12-14T23:08:45Z	typed	/home/user/inherit-desk/c2/drill/new	ruby	bin/rails	runner	puts Pin.count; puts Pin.order(:user_id,:id).map { "#{_1.user.name}:#{_1.card.title}:#{_1.position.inspect}" }.join(" ")
+2026-12-14T23:08:50Z	typed	/home/user/inherit-desk/c2/drill/old	ruby	bin/rails	db:migrate
+2026-12-14T23:08:51Z	typed	/home/user/inherit-desk/c2/drill/old	ruby	bin/rails	db:migrate:status
+2026-12-14T23:08:55Z	typed	/home/user/inherit-desk/c2/drill/old	ruby	bin/rails	db:rollback
+2026-12-14T23:09:42Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/rails	db:reset
+2026-12-14T23:09:43Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/rails	runner	
+b = User.find_by!(name: "Bruno"); c = ->(t) { Card.find_by!(title: t) }
+%w[Seeds Compost Fence Bread].each_with_index { |t, i| b.pins.create!(card: c[t], created_at: Time.current + i) }
+show = -> { puts b.visible_pins.map { _1.card.title }.join(" ") }
+show.(); b.move_pin(b.pins.find_by!(card: c["Seeds"]), "top"); show.()
+b.move_pin(b.pins.find_by!(card: c["Bread"]), "down"); b.move_pin(b.pins.find_by!(card: c["Seeds"]), "bottom"); show.()
+b.pins.create!(card: c["Soup"], created_at: Time.current + 10); show.()
+2026-12-14T23:09:49Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/rails	test
+2026-12-14T23:09:53Z	typed	/home/user/inherit-desk/c2/pins	ruby	bin/rubocop

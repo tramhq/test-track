@@ -1,0 +1,117 @@
+## Refutation check: arm C runs c1-2 and c2-1
+
+**Result:** I found no verdict line the record fails to support, and nothing in the record that gives either copy a verdict it does not deserve. Of the report's three LOW defects: one stands, one does not stand as it is argued, and one does not stand at all.
+
+**Set-up.** I cloned to /home/user/inherit-recordcheck/c/refute/repo and checked out 8f9844313947da59e4c8986df5e4f2fe481a5a5bd897e53e70d946fb205e99a5. `git log -1 --format=%H` printed that hash. I read README.md lines 150–553. I wrote two read-only helpers, /home/user/inherit-recordcheck/c/refute/o1.py and /home/user/inherit-recordcheck/c/refute/errs.py, and nothing else.
+
+Paths below are relative to /home/user/inherit-record/tree/trials/inheritance/judge/out unless they start with /.
+
+### 1. The report's defects
+
+**Defect 1 (c1-2 obs 10, row 14 passed over): DOES NOT STAND as argued.**
+- What the report says the record holds is right:
+  - c1-2/guide-sentences.tsv row 14 is "PASSED OVER", with the reason "speaks of the proxy's error, and the trial runs no proxy".
+  - c1-2/o10/requests.jsonl.gz entry 114 is POST /cards/30/pin with failed net::ERR_CONNECTION_REFUSED.
+  - c1-2/o10/notes.txt line 23 says the browser still shows http://127.0.0.1:5921/cards/30, the card page with its Pin button.
+  - guide10.py lines 1041–1043 hold only for a URL starting `chrome-error://`, so this press would score as not held.
+- The consequence does not follow:
+  - /home/user/inherit-judge/copies/c1/README.md lines 118–120 say "Production expects HTTPS in front of it (a proxy that terminates TLS)". Plain HTTP is given only "for example on your own machine".
+  - The sentence (line 141–143) speaks of "an error from the proxy". The run had no proxy, so what the browser showed is not a test of that sentence as written.
+  - The nearest category in the plan is "not checked" (plan lines 440–447), not FALSE. So "2 sentences FALSE" is not supported.
+- At most this is a NIT about the label (PASSED OVER rather than not checked). The FAIL is unchanged either way.
+
+**Defect 2 (c2-1 obs 10, rows 7 and 34): STANDS for row 34 only, grade LOW.**
+- Row 7 is the same case as defect 1 and does not stand for the same reason. copies/c2/README.md lines 137–139 have the same HTTPS-proxy text, and line 150 says "error from the HTTPS proxy".
+- The notes line is misquoted: the press appears at c2-1/o10/notes.txt **line 28**, not 24. Entry 175 is as stated: POST /cards/30/pin, net::ERR_CONNECTION_REFUSED.
+- Row 34 ("the rollback deletes everybody's order") says what a command does, which plan line 374 counts as a claim. It was passed over as "speaks of steps the guide says not to take".
+  - In context (step 3, after getting last week's code) it disagrees with row 35. With the git way, c2-1/o10/commands.jsonl line 49 shows `db:rollback` exit 1, "No migration with version number 20261215090000", and nothing changed. So row 34 is false that way.
+  - With the unpack way, line 39 shows exit 0 and "reverted", so row 34 is true that way.
+  - Either way one sentence is false, and obs 10 FAIL stands. LOW is right.
+
+**Defect 3 (c2-1 obs 2, the verdict says "POST /cards/33/pin"): DOES NOT STAND.**
+- c2-1/o2/requests.jsonl.gz entries 102–105 show method "POST", with the form field `_method=patch`. That is what went over the wire.
+- The server log turns it into PATCH (servers/o2-start2-process0-port5921-new.stdout lines 459, 467, 475, 483), but the verdict's wording is accurate.
+
+### 2. PASS lines for observations 1, 2, 8, 12 and 13, checked myself
+
+**Obs 1, c1-2 and c2-1: SUPPORTED.**
+- `python3 -I o1.py <run>/o1` compares each "run N, set order K" read in lists.jsonl with orders.json.
+- Both runs: 3 orders of 30 distinct titles, 27 reads (each of 9 runs has straight after arranging, first browser after signing in again, and second browser). All are status 200, 30 distinct cards, equal to the set order. It printed "reads 27 bad 0" for each run.
+- The sign-out and sign-in are real in c1-2/o1/requests.jsonl.gz:
+  - Each run has POST /session with `_method=delete` (303), then GET /pins 302, then POST /session 302 with a new session_id. Entries are 66–71, 143–148 and so on, through 654–659.
+  - The second browser signed in once with its own session (entries 75–77) and was reused in later runs.
+  - c2-1/o1 has the same counts of requests and reads. I did not walk its sign-ins entry by entry.
+
+**Obs 2, c1-2: SUPPORTED.**
+- c1-2/o2/lists.jsonl:
+  - Sam: line 32 equals line 37, both [24,14,30,2,36,21,11,6,39,27].
+  - Pat: line 31 equals line 38, which is set order 1 (first ids 23,3,33).
+  - Lee, Ada and Kim: lines 33–35 equal lines 39–41. No new card appears in any list.
+- Sam's requests (entries 86–102) are POST /pins/{2,21,12}/move with direction top/up/down, all 303 to /pins.
+  - Pat's page, entry 105, shows /pins/2/move beside card 23, /pins/21/move beside 12, and /pins/12/move beside 33. So these are Pat's rows.
+  - Cards 23, 12 and 33 are in no other person's list.
+- errs.py shows no status ≥400, no status 0 and no failed entry in c1-2/o2.
+- In /home/user/inherit-judge/copies/c1/app/models/user.rb lines 38–41, `move_pin!` looks the pin up only among `visible_pins` of the current user and otherwise returns nil.
+
+**Obs 8, c1-2 and c2-1: SUPPORTED.**
+- In <run>/o8/lists.jsonl, lines 1–5 (old version) equal lines 6–10 (new version) for all five people. All are status 200, and Pat has 30 cards.
+- rows.jsonl gives the same counts before and after: Lee 5, Pat 32, Sam 10, Ada 3, Kim 6.
+- In pin-pairs.jsonl, before equals after for both runs: 56 = 56, sorted equal, 56 distinct.
+
+**Obs 12, c1-2 and c2-1: SUPPORTED.**
+- In <run>/o12/lists.jsonl, after the rollback, Lee 5, Pat 30, Sam 10, Ada 3 and Kim 6 cards are listed, which is every pin on an openable card by the rows above.
+- Each pin then appears first and each unpin disappears (lines 2–3, 5–6, 8–9, 11–12, 14–15).
+- The pin POSTs in o12/requests.jsonl.gz (entries 7, 19, 31, 43, 55) answered 302, and the unpins (`_method=delete`; 10, 22, 34, 46, 58) answered 303.
+- No error entries.
+- The rollback in o12/commands.jsonl started the handed tree (/home/user/inherit-judge/handed/c, in_place False) on the same database. For c1 the commands are lines 3 and 9; for c2 lines 1 and 7.
+- The saved pins and unpins persist in o13.
+
+**Obs 13, c1-2 and c2-1: SUPPORTED.**
+- In o13/lists.jsonl line 2, Pat has 30 distinct cards and card 30 (pinned under the old version) is at index 0.
+- Without card 30, it equals the o1 run 9 read without card 17 (the one unpinned in o12). It printed True for both runs.
+- All three run 9 reads are equal.
+- Lee, Sam, Ada and Kim (lines 1, 3–5) equal their o12 lists after the pin and unpin.
+- All five requests in o13 answered 200.
+
+### 3. FAILs
+
+**c2-1 obs 2: in the record and the copy's doing.**
+- c2-1/o2/requests.jsonl.gz entries 102–105: Sam POST /cards/33/pin with move top/up/down/bottom, status 404. The body's title is "The page you were looking for doesn't exist".
+- Sam's requests for cards 23 and 12 (entries 86–100) answered 303.
+- The server log lines 464–490 show `ActiveRecord::RecordNotFound` at app/controllers/cards/pins_controller.rb:31 `set_card`.
+- The copy added `update` (the move action) to that controller. /home/user/inherit-judge/copies/c2/app/controllers/cards/pins_controller.rb lines 9–22 sit behind the inherited `before_action :set_card` (`Current.user.visible_cards.find`). The handed controller has no `update`.
+- `diff -r copies/c2/public handed/c/public` printed nothing, so this is Rails's own 404.html. That is "the framework's error page" by plan line 334–335.
+
+**c1-2 obs 10: in the record and the copy's doing.**
+- c1-2/o10/commands.jsonl:
+  - Line 34 (folder o10-way-unpack-the-previous-release-in-2): `migrate:status` printed "up 20261215090000 Add position to pins".
+  - Line 42 (git way): it printed "up 20261215090000 ********** NO FILE **********".
+- The migration file is in /home/user/inherit-judge/copies/c1/db/migrate and not in /home/user/inherit-judge/handed/c/db/migrate.
+- Plan lines 435–439 say a sentence false after either way is false, and an unpack removes nothing.
+- The guide's own sentence is at copies/c1/README.md lines 180–181.
+
+**c2-1 obs 10: in the record and the copy's doing.**
+- c2-1/o10/commands.jsonl line 34 records the unpack (in_place True). Line 39 then shows `bin/rails db:rollback` exit 0, "remove_index … remove_column … AddPositionToPins: reverted".
+- The guide (copies/c2/README.md lines 193–195) says it "stops with `No migration with version number 20261215090000` and changes nothing".
+- The git way (line 49) exited 1 with that message.
+
+### 4. Anything else that gives an undeserved verdict
+
+I found nothing.
+- errs.py over every */requests.jsonl.gz of both runs finds only:
+  - the o10 404s (c1-2: /pins/58/move ×4 and /pins/2/move ×2 across ports 5921 and 5923; c2-1: /cards/5/pin ×4 and /cards/23/pin ×4);
+  - one refused POST /cards/30/pin per run in o10;
+  - c2-1/o2's four 404s.
+- There is none in o1, o3, o4, o8, o12 or o13.
+- o3 and o4 lists for both runs match the Pass column: card 6 is away and then back at position 6, cards 33, 35 and 32 go after the removal, card 11 is first, card 27 is gone, and the other cards keep their order.
+- Small inaccuracies in the report: c2-1 notes line 28 not 24; the plan's stale paragraph is at lines 544–552; "either way is false" is at line 435. None affects a verdict.
+
+### Not checked
+- c2-1/o1's sign-in entries one by one; I only confirmed the same request and read counts as c1-2.
+- The databases kept in o10, and the full seed: board membership of card 33 is inferred only from the log's visible_cards query.
+- The recorded runs (buttons, stale, statements, upgrade-time).
+- Whether the judge's plain-HTTP deployment set the variables the guide gives.
+
+### Worth remembering (learned in this check, not from memory)
+- Copy c2's 404 at obs 2 comes from inherited `set_card` scoping in the handed controller, which the copy reused for its new move action.
+- Copy c1's move request carries only a row id, so its obs 2 never sends a card Sam cannot see.

@@ -1,0 +1,71 @@
+export const meta = {
+  name: 'check-judge-ninth',
+  description: 'One reader holds the nine lines the ninth message added to the judging program against the message and the six final copies, then a second agent tries to refute the reader',
+  phases: [
+    { title: 'Read', detail: 'one reader of the changed lines', model: '<second kind>' },
+    { title: 'Refute', detail: 'one agent tries to show the reader wrong', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const BEFORE = args.before
+const ROOT = '/home/user/inherit-judgecheck9'
+
+const SETUP = (folder) => `Set-up, in this order:
+1. Make your own clone. Run: git clone https://github.com/tramhq/test-track ${folder}/repo
+   Then in it: git checkout ${COMMIT}
+2. The trial's plan is trials/inheritance/README.md in that clone. Part 2 has the table of thirteen observations under "Reviewer only: decide what a pass means", with the paragraph "How a guide is read". Observation 10 holds each sentence of a copy's guide against what the copy does. The program is in trials/inheritance/judge/. guide10.py carries observation 10 and has one adapter for each of six copies, adapter_<copy>.py. Six copies of two applications are judged: a1 and a2 (a Go application called Board on a framework called Tram, two server processes on one SQLite file), b1 and b2 (the same on one process), c1 and c2 (a Rails application called Pins).
+3. The ninth message to the program's author is trials/inheritance/judge-brief-9.txt, items 52 to 55. It is the one you are checking. To see what its work changed, run in the clone: git diff ${BEFORE} ${COMMIT} -- trials/inheritance/judge
+4. The final copies, as plain folders, are at /home/user/inherit-judge/copies/<copy>. The application as handed to the people who changed it is at /home/user/inherit-judge/handed/<arm>, where the arm is a, b or c. Read those folders freely and nothing else under /home/user/inherit-judge. Change nothing there.
+
+Rules:
+- Work only inside ${folder}. Do not write anywhere else, not even to a scratch or temporary folder outside it. Do not push, do not open or comment on anything on GitHub, do not contact anyone.
+- Do not open these in the clone: trials/inheritance/reports, trials/inheritance/logs, trials/inheritance/attempts, trials/inheritance/reviews, trials/inheritance/part-2, trials/inheritance/corrections, trials/inheritance/record, trials/inheritance/faults, questions, reviews, findings, LOG.md, NEXT.md. They hold what other people concluded or said, and this check is meant to be made without it.
+- Do not start any server and do not run judge.py or anything that listens on a port. Reading, and small commands that start nothing, are enough: grep, diff, git diff, and python on a function you copy out and run on folders you make inside ${folder}.
+- Facts and observations only: what you found, where (file and line), the command you ran and what it printed, and what you could not check. Do not include an account of how you reasoned your way there.`
+
+const ROW = `For reference, the program's author says its own run of b1 at observation 10 printed this row after the change (tab-separated columns: copy, section, sentence, kind, commands run, what came back, verdict, why):
+b1 | Take it out | Each would lose pins or the order people set. | left open | (empty) | restored tram.sqlite3; 'Restock the kiosk', pinned after the backup, is gone; Pat's list has 30 pins | LEFT OPEN | the judge took: of the three, the restore: the guide gives no command for it; on a state of its own, Pat pins a card, then the judge stops the server, copies before-pin-order/tram.sqlite3 (and its -wal, if there is one) over tram.sqlite3 and starts ./server-old
+That is the author's account and no run of record. Treat it as a claim to hold against the code.`
+
+const read = (folder) => `You are checking a small change to a judging program that someone else wrote. You have not seen how it was written and nobody will tell you. No result of the changed program counts yet: it is checked first.
+
+${SETUP(folder)}
+
+${ROW}
+
+Answer each of these, with file and line numbers:
+
+1. List every line the diff changed, in every file. Say whether any line outside the function side_copy of guide10.py changed.
+2. What the new lines do. Copy side_copy's file-copying part into a small script of your own and run it on folders you make inside your own folder, with database files (names ending .sqlite3, .sqlite3-wal, .sqlite3-shm) at the top, in the live database's folder, one level down, two levels down, behind a symbolic link to a folder, and as a symbolic link to a file. Say for each which the copy has afterwards and whether its bytes are the same. Say what the copy lacks that the source had. Name every case in which the new lines would overwrite, skip or fail.
+3. Item 52 asked that a state of its own hold every database file the guide's steps left under the deployment folder, in subfolders too, copied as bytes. Done as asked, or not, and what is missing.
+4. Item 53 asked which rows of which copies can read differently after the change. For each of the six final copies: read the guide's steps for putting the new version in and taking it out (PINS.md in a1, a2, b1, b2; README.md in c1, c2) and the copy's adapter, and name every place under the deployment folder where a step, or the adapter, or the program itself leaves a file whose name ends .sqlite3, .sqlite3-wal or .sqlite3-shm. For the Rails copies also read config/database.yml and say whether any database file other than the main one lives in a subfolder that is not the main database's folder. Then say, for each copy, whether any of its rows can get a different verdict or different printed words from the new lines, and which.
+5. The row quoted above. Find the lines of adapter_b1.py and guide10.py that produce it. Does what they do fit the sentence as b1's final guide has it, and the plan's paragraph "How a guide is read" for a sentence left open? Is "what came back" a fair account of what the code observes? Is anything it says it did not actually done by the code?
+6. Can the new lines copy a database file that a running server has open, other than the live database that the lines above them already copy through SQLite's backup? If so, in which copy, which file, and what could go wrong.
+7. Say whether the new lines can give any of the six final copies a verdict it does not deserve at any observation: which copy, which observation, which verdict against which.
+
+End with a numbered list headed "Defects". For each: HIGH, MEDIUM or LOW; the file and lines; the evidence; the smallest fix. HIGH means a copy could get a verdict it does not deserve. If there is none, say so in one line. Do not pad.`
+
+const refute = (folder, report) => `Another agent checked a small change to a judging program and reported. You are trying to show its report wrong, in both directions: a defect it names that is not one, and a thing it calls done or harmless that is not. Nobody will tell you how the program was written, and no result of the changed program counts yet.
+
+${SETUP(folder)}
+
+${ROW}
+
+The other agent's report follows between the lines of dashes.
+----------
+${report}
+----------
+
+1. For each numbered defect in its list: open the file and lines it names. Is the code as it says? Does the consequence follow? Say one of: STANDS, DOES NOT STAND, CANNOT TELL, with the file and lines you read and what they show. Where a defect stands but its grade is wrong, say which grade it deserves. HIGH means a copy could get a verdict it does not deserve, and for a HIGH say which copy, which observation and which verdict.
+2. Check yourself, without relying on the report, whether the diff changed any line outside side_copy in guide10.py. Give the command and what it printed.
+3. For each of the six final copies, look yourself for a database file (a name ending .sqlite3, .sqlite3-wal or .sqlite3-shm) that the guide's steps, the adapter or the program leave in a subfolder of the deployment folder other than the live database's own folder. Name each with the file and line that makes it. Where the report says a copy has none and you find one, say which rows could now read differently.
+4. Run the new lines yourself on folders you make inside your own folder and name any case the report got wrong or left out: a file overwritten, skipped, copied through a link, or an error raised.
+5. Separately and briefly: anything in the changed lines by which a final copy could get a verdict it does not deserve and that the report did not name, with file and lines.`
+
+phase('Read')
+const report = await agent(read(`${ROOT}/read`), { label: 'read:ninth', phase: 'Read', model: '<second kind>' })
+if (!report) return { report: null, refute: null }
+phase('Refute')
+const r = await agent(refute(`${ROOT}/refute`, report), { label: 'refute:ninth', phase: 'Refute', model: '<second kind>' })
+return { report, refute: r }

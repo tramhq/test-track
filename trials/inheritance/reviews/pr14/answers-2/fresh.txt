@@ -1,0 +1,88 @@
+Report on findings/005-arranged-pins.md at commit 71a418ed…2a (cloned to /home/user/inherit-pr14c/c3)
+
+## (1) Where the page contradicts itself
+
+D1. Line 290: "**For the one action, Rails cost less.**" Line 359–360 lists as a fallen claim: "'Rails ahead at a refusal', by the size of corrections. The plan allows no such comparison between arms." Lines 326–329 add that "nothing under this heading is a comparison the plan allows". The page withdraws the comparison and then makes it again under a bold heading. Line 415–416 makes it a third time ("It took more lines than Rails' way took c2"). Grade: SHOULD BE FIXED.
+
+D2. Lines 764 and 797–799 say the catch-all route "answers an address that is not there and nothing else" and "answers one kind of refusal". Line 251 says "It also takes over the answer to a wrong method". trials/inheritance/reviews/own-page/README.md says the same as line 251. MINOR.
+
+D3. Line 783: "The wrapper written a second time" is listed as a future condition. Line 312 says "a2 and b1 did not see each other's work", and lines 285–286 describe two independent wrappers. So the wrapper has already been written twice, independently. MINOR.
+
+D4. Line 397–398: "two of the four also wrote the same wrapper under the same name". Lines 315–320 list differences: "a2's lets a WebSocket handshake through … b1's throws away the sentence … a2's keeps one only if it ends in a full stop". MINOR.
+
+D5. Line 224–227 says "eight kinds of refusal" but the list holds seven items, unless "a query or a form it cannot read" counts as two. MINOR.
+
+D6. Line 401–403 says three refusals have "no answer from an app short of a wrapper", and one of them is "a request from another origin". Line 230 and line 256 ("No way found") place that refusal before any action runs. Both wrappers wrap only `router.New(...)` (the main.go hunks in a2 0003 and b1 0001). The page never shows that a wrapper reaches this refusal. MINOR.
+
+D7. Line 866–867: "The difference between T and R is one sentence in one guide." T and R are not defined anywhere on the page. MINOR.
+
+D8. Table at line 648, a2 guide = 30. The patches add 15 lines to PINS.md (0001) and 16 (0003), which makes 31. MINOR.
+
+## (2) Contradictions with the other files
+
+E1. findings/upstream.md line 88–90 gives the ledger's rule: "A row becomes a request when a second trial shows the same step holding a builder up again". The finding's lines 434–436 and upstream F18 apply a narrower test: "has not yet held a builder up in work a user asked for". The qualifier "in work a user asked for" is not in the rule the page cites at line 425. SHOULD BE FIXED, because the withdrawal of U13 rests on it.
+
+E2. README.md, row 5: "some wrapped the whole application to do it, because Tram documents a way for each action and has no one place". The finding does not give that reason. Lines 298–303 tie the wrappers to how the report's last sentence was read ("can be read as the one action or as the whole app"). MINOR.
+
+E3. findings/README.md says of the fault forecasts: "ours was wrong for three faults of five". The finding (lines 628–636) names only F3 and F5 as wrong and F2 as right. It never mentions the F4 forecast, which trials/inheritance/faults/README.md line 437 marks **Wrong**, even though F4 is one of the two builds that count. Not a contradiction, but a reader of the finding alone gets two of five. MINOR.
+
+No contradiction found with BASELINES.md rows 49–51, the U13/F13/F17 rows and U13 prose in upstream.md, NEXT.md, the record README or the own-page README, apart from D2 and D6.
+
+## (3) Title and first three paragraphs
+
+- Line 46: "Everywhere else that this change leaned on Tram, Tram held." This claims more than the body supports. Lines 514–526: reading and writing rows in an order "on Tram … is written by hand". Lines 528–535: a zero meaning "not placed yet" was invented in every Tram copy. Lines 537–563 and 733: F17, a new friction row, records that Tram gave nothing for the stand-in test. Table at line 498: Tram copies bypass 5–7 things. These are the brief's own question (lines 58–60). SHOULD BE FIXED.
+- Lines 19–20: "all four Tram copies answered with a page holding only `404 page not found`". This is not true of every request. Line 198: a1 answered one request in three with a 409 and its own page. MINOR.
+- Lines 10–11: "the fault is in the product's rule, that no framework owns it". The page gives this as the rule's output. Lines 16–17 and 152 say the order's rule did not fail, and the second paragraph says so at once. Acceptable as written.
+- The title leaves out "at the first attempt". The final copies do not show the bare page (record line 342). MINOR.
+- The opening says less than the body in one place: it mentions F18 but not F17, a second new friction row (line 733). MINOR.
+
+## (4) "Where that leaves the Lead"
+
+Steps a sceptical reader would not grant:
+- Line 432: "no maintainer was held up at the first attempt, because none tried for a page". Lines 37–39 say the criterion "was kept from the maintainers". So the absence of a hold-up was built into the setup and is not evidence. When the report came (lines 82–83, "written as the person who runs the app would write it"), two maintainers built 97- and 128-line wrappers. Line 399 calls that "machinery an app's team now maintains", which is the brief's own question (lines 58–60).
+- The added qualifier "in work a user asked for" (see E1).
+- Weight 1 (line 413), "Board's own code chose it before this trial". Lines 342–354 say Board's earlier requests mostly wrote their own answers to refusals the documented way. That points the other way.
+- Weight 2 (lines 414–417) uses a comparison the page says the plan forbids (D1). A larger cost on Tram also argues for a request, not against one.
+- Weight 3 (lines 418–420), "the one place this page first asked Tram for, a file in the app's own tree". `public/404.html` covers a missing page or record only. Line 305 calls the `rescue_from` "the place Rails documents". Line 404 says Tram already has a counterpart for a missing address (the catch-all route). Lines 267–274 show that what c2 had and Tram lacks is a sentence carried across a redirect.
+- Weight 4 (lines 421–423), "one kind of agent", applies just as much to the "nothing" conclusion.
+
+## (5) The table under "What five maintainers built when told"
+
+I counted added lines per file, leaving out `_gen` files, for a1, a2, b1, b2 and c2. Every number in the "Lines added" cells matches the patches:
+- a1: 12 / 52 / 75.
+- a2: 42 (1+30 in controllers, 4+7 in views) / 41, then 128 / 11 / 3 / 99.
+- b1: 30 (6+14+6 in controllers, 4 in a view) / 29, then 97 / 13 / 2 / 50, then 41 (index.html, all script).
+- b2: 33 (15+18) / 4 / 19.
+- c2: 8 added and 5 removed, with 3 comment lines; 7 for the `rescue_from` (3 comments, 1 empty); 3 for the 403; 36 for the script; 2 of layout.
+
+The correction times and tool calls also match line 647.
+
+One omission (MINOR): c2's second commit also rewrites its migration (+18 −4), adding a `down` that refuses unless `PINS_DELETE_PIN_ORDER=yes` is set. The c2 row's "Four things" does not mention it, although the table at line 648 counts it as app code (74).
+
+## Checked and found right
+- The rule tables (lines 92–111) against the record README.
+- The observation 2 table (lines 196–201) and the stale-button results.
+- The statement counts (36–40, 204–208, a1 6).
+- Upgrade times (0.2–0.9 s on Tram, 2.0/2.1 s on Rails).
+- First-attempt times, review and correction times, observations failed.
+- Mechanism lines and the arm B "about half".
+- Steps and obligating sentences in the Rails-beside-Tram section.
+- 48 tests in c1.
+- Rows of guide sentences not tried (1–5 per copy).
+- The own-page table against the own-page README.
+- The U13 and F17/F18 details: 8 added and 5 removed; 30–64 lines; 128/97; 27–87 test lines.
+- The NEXT.md and BASELINES.md summaries.
+- The correction rows of the line 648 table for a1, b1, b2 and c2.
+
+## Not checked
+- Tram's source (`app/http.go`, the order of the origin check), and whether the wrappers see cross-origin refusals.
+- Anything under reviews/pr14, which I was told not to open.
+- The faults page's 39/24/10 and "three and seven tests" figures.
+- "323 of 370".
+- Five and seven transaction lines in a1/a2.
+- The first-attempt "Lines added" row (line 643) and the c1 correction counts.
+- The table at line 673–676.
+- "Eleven of Tram's decisions", D204/D208.
+- The "18 seconds" lower bound at line 606.
+- The 16:13 UTC time.
+- Nothing was run.

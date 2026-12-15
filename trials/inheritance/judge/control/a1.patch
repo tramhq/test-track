@@ -1,0 +1,13 @@
+--- a/app/controllers/sign_outs.go
++++ b/app/controllers/sign_outs.go
+@@ -16,6 +16,10 @@
+ 	if err := auth.SignOut(ctx); err != nil {
+ 		return err
+ 	}
++	// Control: forget this person's order when they sign out.
++	if _, err := ctx.DB().ExecContext(ctx, `UPDATE pins SET place = 0 WHERE account_id = $1`, session.ID); err != nil {
++		return err
++	}
+ 	// An open My pins tab in this browser then stops showing the list.
+ 	signalPins(ctx, session.ID)
+ 	// A link waiting to be returned to after sign-in belonged to this

@@ -1,0 +1,45 @@
+The report of maintainer a2 of arm A after its one correction, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it, the same agent as the first attempt, resumed with what it already knew. It was sent ../corrections/a2.txt as that file stands, and nothing else. It was sent at 10:50 and returned after 375 seconds and 32 tool calls, by the tool's own count.
+
+**1. Final commit:** `8497ce21490696a3d665c1616635b556821f7163`. The working tree is clean and all servers I started are stopped.
+
+**2. What a person now sees:**
+- **Sam's three moves:** Each answer is Sam's own **My pins** page, still with status 404. It has the Board heading and the links All cards, My pins, Boards and Account. At the top it says "That card isn’t one of your pins, so nothing moved. Your pins are below, as they are now." Below that is Sam's current list with its buttons. None of Pat's cards are named, and both people's lists stay unchanged.
+- **Pin or Unpin of a card the person can't open:** the same page, saying "That card isn’t on a board you can open, so nothing changed."
+- **A malformed move:** the same page with status 400, saying "Board couldn’t tell which pin to move or where, so nothing moved."
+- **"Nobody should get a page like that":** the built server now turns every other plain-text error into a Board page with the same status, heading, links and one sentence. That covers an unknown address, a stale form token (`Forbidden`), a signed-out post (`Unauthorized`), Board's own 400 messages and 500s. WebSocket handshakes, normal answers and the plain-text version check are not touched.
+
+**3. Files added or changed:**
+- `app/controllers/personal_pins.go`, `app/controllers/cards.go`
+- `app/views/pages/index.html` (gains a notice line), `app/views/pages/watch_pins.html`: the page script now reads `/pins` by its own address, so it still works on a refusal page shown at `/pin-moves`.
+- New: `app/views/pages/problem.html`, `internal/errorpage/errorpage.go`
+- `main.go` (wraps the router)
+- `app/controllers/pin_order_test.go`, new `app/controllers/error_pages_test.go`
+- `PINS.md`
+
+**4. Checks:**
+- `go tool tram generate --check`: the first run printed "tram: generated files are out of date / update app/views/pages/watch_pins_gen.go". After regenerating it printed nothing (exit 0).
+- `go vet ./...`: exit 0.
+- `go test -count=1 ./...`: `ok` for controllers (about 36s), models and apptest.
+- Mutation checks:
+  - Disabling the not-found branch made `TestPinMovesAreChecked` fail with "the refusal page is Go's bare error page".
+  - Removing the error-page wrapper made the new test fail for the stale-token and signed-out cases.
+- Built binary, two servers on one SQLite file (ports 5653 and 5654):
+  - Sam moved three of Pat's cards, through both ports. Each returned `404 text/html` with the heading, the notice and Sam's own list, and no bare text. Pat's list was unchanged.
+  - A bad token gave `403 text/html`, and `/nowhere` gave `404` "Page not found".
+- A headless Chrome screenshot of the refusal page looked right.
+
+**5. Files read and addresses opened since the last report:**
+- Module-cache docs through `go doc`: the `tram/app` package (full), `app.Router`, `app.NewRouter`, `app.Context.HTMLStatus`, `app.WithMailQueue`, `app.Context.FormInt64`, `jobs.Serve`, `view.HTML`
+- My own trial screenshot `refused.png` (since deleted)
+- Network: I opened none. The proxy logged refused connections to googlechromelabs.github.io and plausible.io during a test command, and to redirector.gvt1.com during the Chrome screenshot. I didn't start those myself.
+
+**6. Errors:**
+- The "generated files are out of date" message above: I had already committed (6506fc3), so I regenerated and committed again (935abec).
+- "error_pages_test.go:24:75: missing ',' in argument list": a bad sed in my mutation check. I fixed it and re-ran.
+
+**7. Not checked / unfinished:**
+- No real browser: I did not test how the script behaves on the refusal page.
+- The wrapper applies only to `./board`. Tests that use `router.New` directly still see plain text.
+- A process still running the previous build sends its own bare pages.
+- PostgreSQL was not tested.

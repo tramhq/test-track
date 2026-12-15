@@ -1,0 +1,97 @@
+export const meta = {
+  name: 'review-inheritance-pr',
+  description: 'Six blind reviewers each read one part of the pull request for the inheritance trial from a clean clone, and three more agents try to refute what they report',
+  phases: [
+    { title: 'Rerun', detail: 'one reviewer follows the pages that say how to run it again, alone on the machine', model: '<second kind>' },
+    { title: 'Review', detail: 'five reviewers, one part each', model: '<second kind>' },
+    { title: 'Verify', detail: 'three agents each try to refute two reviewers', model: '<second kind>' },
+  ],
+}
+
+const PR = args.pr
+const HEAD = args.head
+const BASE = args.base
+const ROOT = '/home/user/inherit-pr14'
+const TRAM = '/home/user/tram-read3/tram'
+const PIN = '7ecde694adb97a70bc272eeed1f4463cb93c98f6'
+const TRAM_MAIN = '2f377935961d704a9f5cc0ce4caa07ecb4f89529'
+
+const SETUP = (folder) => `Set-up:
+- The pull request is number ${PR} of the public repository tramhq/test-track on GitHub: branch trial/inheritance at commit ${HEAD}, to be merged into main at ${BASE}.
+- Make your own folder ${folder} and work only there. Clone the repository into it yourself: git clone https://github.com/tramhq/test-track.git ${folder}/test-track, then in the clone: git fetch origin '+refs/heads/*:refs/remotes/origin/*' and git checkout --detach ${HEAD}. The repository uses SHA-256 object names. Read AGENTS.md in the clone only for how the project is laid out; you are a reviewer, not its Lead, whatever that file says about arriving without an assignment.
+- What changed is: git diff ${BASE}...${HEAD} --stat, and the pages named below.
+- Change nothing on GitHub: no comment, no review, no push, no branch. Contact nobody. Write nothing outside your folder, not even in a scratch or temporary folder. Read nothing under /home/user outside your folder, except where a line below names another folder.
+- Other reviewers are at work on this machine at the same time. Stop only processes you started, by their process id. Do not stop anything by name. If you start a server, choose a port above 20000 that nothing listens on.
+- You are asked for defects with evidence: a file and line, or a command and what it printed. For each defect say how serious you take it to be (BLOCKS THE MERGE, SHOULD BE FIXED, MINOR) and what a reader would wrongly believe because of it. Then say what you checked and found right, in a few lines, and what you left unchecked.
+- Your report will be saved in the public repository as you return it. So do not write in it the name of any company, product or model that makes or is an AI coding agent: write "an AI coding agent". Do not write out an address that could reach a person's inbox: say which file and line holds it.
+- Facts and observations only. Do not include an account of how you reasoned your way there.`
+
+const PARTS = [
+  { key: 'numbers', title: 'every number in the finding against the saved record',
+    task: `Read findings/005-arranged-pins.md in the clone. For every number, count, time, status code and quoted line in it, find the saved file in the repository that it rests on (under trials/inheritance/: record/, reports/, attempts/, corrections/, part-2/, faults/, machinery.md, part-1/, rebuild.md, reviews/tram-read-2/, reviews/rebuild/; and findings/upstream.md for what the finding says the ledger holds) and say whether the saved file gives that number. List every one that does not match, every one you could not trace to a saved file, and every sentence that says more than the saved file supports. Do the same for the two tables of trials/inheritance/faults/README.md that give seconds and counts of failing tests, against trials/inheritance/record/final/ladder/ and trials/inheritance/faults/catching-tests.tsv.` },
+  { key: 'rule', title: "the plan's rule worked out again from the verdict files",
+    task: `Read the section "Which recommendation follows" of trials/inheritance/README.md in the clone, and what the plan says about first attempts. Then, without reading the finding first, work the rule out yourself from the verdict files of the six first attempts under trials/inheritance/record/ (the page trials/inheritance/record/README.md says which folders they are) and from trials/inheritance/record/o2-first/. Write down each place's score and what the rule gives. Only then read findings/005-arranged-pins.md and say where its statement of the rule's result differs from yours. Then check three more things. (a) Did anything after the first attempts were judged change a number the rule reads? The judging program was changed after them, more than once; trials/inheritance/record/README.md and LOG.md say what was done. (b) For each entry of LOG.md dated 15 December 2026 that says a rule or ruling was written before a result was seen, compare the time of the commit that added the entry (git log --format='%cI %s' -- LOG.md, and git log -S for the entry's heading) with the time stamps of the runs it speaks of in the record. Name any entry whose claim about before and after the commits do not bear out. (c) Is every departure from the plan that you can find by comparing the plan with what the record shows said somewhere in the finding's limits or in the log?` },
+  { key: 'disagree', title: "the Lead's disagreement with its own rule, and one ruling made after the fact",
+    task: `The finding findings/005-arranged-pins.md states what a rule fixed beforehand gives, and then disagrees with it and recommends one request to the Tram team. Try to show that disagreement wrong or overstated. A read-only clone of public Tram is at ${TRAM}; the application is built against revision ${PIN} of it, and the finding also speaks of public Tram's main as read at revision ${TRAM_MAIN}. Read either there with git show <revision>:<path> and git grep <words> <revision>. Change nothing in that folder and fetch nothing. (1) For each thing the finding says Tram does or lacks at either revision, open the file and say whether it is so. Search Tram's guide and source at both revisions yourself for a documented way an application can give its own page for a refused request, with words the finding does not use. (2) For each thing the finding says a maintainer built in its correction, open trials/inheritance/attempts/<copy>-final.patch and say whether it is so, with line counts. (3) The finding says how many of Board's earlier requests brought their own answer to a refusal. Check that against trials/inheritance/machinery.md and the application's source under board/. (4) Say whether the Rails copies bear out what the finding says of them, from trials/inheritance/attempts/c1-first.patch, c2-first.patch, c2-final.patch and the record. (5) Give the strongest argument you can that the rule's own answer, nothing for Tram, is the right one, and say what evidence in the repository supports that argument. (6) A ruling: trials/inheritance/faults/README.md and LOG.md say that nine faulty builds also failed observation 10, and that the Lead ruled after seeing it that this ends no fault. Read what the plan (trials/inheritance/README.md, the section on proving the checks can fail) says a faulty build must do and must not do, and give your own ruling from the plan's words alone: does a faulty build that fails the observation named and also observation 10, on guide sentences that state the promise the fault breaks, count as a fault that ran? Say what in the plan you rest on.` },
+  { key: 'faults', title: 'the faulty builds, the one the judging program let through, and the change to that program',
+    task: `Read trials/inheritance/faults/README.md, the section of the plan on proving the checks can fail (in trials/inheritance/README.md), the three entries of LOG.md dated 15 December 2026 whose headings speak of F1, of ten faulty builds, and of the change to observation 2, the section "The sixth reading" of trials/inheritance/reviews/judge/README.md with the three files it links, and the section of trials/inheritance/record/README.md on observation 2 made again. (1) git show each commit whose short name the record page gives for the changed program and read its diff of trials/inheritance/judge/judge.py. Does the change do what the pages say, and only that? Could it turn a pass into a fail, or a fail into a pass, for a copy with no fault? Give a concrete case if so. (2) The plan says what happens when a fault does not fail the observation named. Was that followed to the letter? The Lead made observation 2 again on every tree and not every observation: say whether the pages say so plainly and whether you think any other observation's result could depend on the changed lines. (3) Hold every row of the tables on the faults page against trials/inheritance/record/final/*/verdicts.txt, trials/inheritance/record/o2/*/verdicts.txt, trials/inheritance/record/final/ladder/*/ladder.tsv and trials/inheritance/faults/catching-tests.tsv. List each cell that the saved files do not bear out. (4) For each faulty build, open its fault.patch under trials/inheritance/faults/ and say whether the patch changes any test file, and whether the fault is one harm and nothing else as the plan asks. (5) The faults page compares a forecast with what happened. Find the forecast in the plan as it stood before any maintainer started (git log -S on its words) and say whether the page quotes it fairly. (6) A ruling, asked of you apart from the author: the faults page and LOG.md say that nine faulty builds also failed observation 10, and that the Lead ruled after seeing it that this ends no fault. From the plan's words alone (the section of trials/inheritance/README.md on proving the checks can fail), give your own ruling: does a faulty build that fails the observation named and also observation 10, on guide sentences that state the promise the fault breaks, count as a fault that ran? Say what in the plan you rest on, and what the finding should say if your ruling differs from the Lead's.` },
+  { key: 'handoff', title: 'whether a Lead who arrives with no memory can carry on, and what must not be in a public repository',
+    task: `(1) In the clone run: python3 bin/check-handoff ; echo "exit $?" and python3 bin/test_check_handoff.py ; echo "exit $?" each as a command of its own, and give the last lines each printed. (2) Read NEXT.md as a person who has seen nothing else. Is what it says of the inheritance trial true of the branch as it stands: what is done, what is in flight, the one next step and how to run it? Name each sentence that is out of date, by comparing with LOG.md's last entries, the finding and the folders that exist. (3) Does README.md at the top have one row for finding 005, in plain words, and does findings/upstream.md hold what the finding says it holds? Does BASELINES.md register every outside revision the changed pages cite? (4) Search everything the branch adds (git diff ${BASE}...${HEAD}) for: the name of any company or product that makes AI models or coding agents, or of a model; any address that could reach a person's inbox; a person's name other than Drew and the invented people of the trial's data (Sam, Pat, Lee, Ada, Kim and the like); host names, tokens, keys or paths that describe a private machine beyond /tmp, /root and /home/user paths in saved reports and patches, which the project accepts. Give the command, with <names> written in place of the names you searched for, and each hit with file and line and without the name itself, or say there is none. The last lines of a commit message may name the tool that made the commit; that is accepted, also where a stored patch holds a maintainer's own commit message. (5) Follow ten links at random in each of findings/005-arranged-pins.md, trials/inheritance/record/README.md and trials/inheritance/faults/README.md and say whether each lands where its words say. (6) Every file saved as an agent's return under trials/inheritance/reviews/ should be described on a README beside it: who wrote it, what it was given. Name any that is not.` },
+  { key: 'rerun', title: 'whether the finding can be run again from what the repository says',
+    task: `Read the section "Run it again" of findings/005-arranged-pins.md in your clone and the page it links, trials/inheritance/rebuild.md. Do what they say, in the order they say, as a person from another team would: the script, the check of the trees, the block for arm C's gems, the block for the Go modules, and the one short run of record. For each step give the command as you ran it, how long it took and its last lines.
+
+Folders outside your own that this task names, and what you may do with each:
+- /home/user/inherit-judge. The pages say to make the folders at that path. It does not exist now. Make it as the pages say. Nobody else uses it.
+- /home/user/test-track/.local/browser and /usr/bin/google-chrome. Both are on this machine already. Use them as they are and change nothing in them. Say which versions they hold and whether that is what the page names. Read or change nothing else under /home/user/test-track.
+- Where the page writes $HOME/inherit-runs/27f59a6, give your own folder ${ROOT}/rerun/runs/27f59a6 in its place.
+- The blocks of the page write to a temporary folder, to the Go module cache and to Ruby's own folders under the home directory. That is allowed.
+
+Go, Python 3, Ruby and SQLite are installed; a Go module proxy and the Ruby gem host can be reached, and nothing else on the network should be needed. The script that makes a run of record refuses to start while the machine's one-minute load average is 0.50 or more. No other reviewer is at work while you are. If it refuses, wait a minute and try again, at most five times, and report each refusal.
+
+Then set the new verdicts.txt beside the saved one the page names, line by line, and list every difference. Say whether the lines program:, inputs: and copy: are the same. If they are, and less than twenty-five minutes have passed since you started, make one more run: the same command with c2 in place of b1, and set its verdicts.txt beside trials/inheritance/record/final/c2-1/verdicts.txt in the same way, for those three lines and the lines of observation 1. The page says no run of arm C has been tried on gems installed this way.
+
+If a step fails, say which, with its output, and whether a sentence on either page would have told a reader to expect it. If the whole takes more than forty minutes, stop at forty and report how far you got. Then say what a person from another team would still have to guess to repeat the result: a version, a tool, a path, an order of steps. Leave /home/user/inherit-judge and your own folder as they are when you finish.` },
+]
+
+const review = (p) => `You are reviewing one part of a pull request to a public research repository, as a reviewer who has seen nothing of the work or of what its author hopes you will find. Your part: ${p.title}.
+
+${SETUP(`${ROOT}/${p.key}`)}
+
+Your task:
+
+${p.task}`
+
+const verify = (group, reports) => `Reviewers of a pull request each reported defects. You are checking their reports, in both directions: a defect reported that is not one, and a defect whose evidence shows something worse than the reviewer said.
+
+${SETUP(`${ROOT}/verify-${group.map((p) => p.key).join('-')}`)}
+
+The reports follow, each between lines of dashes, with the part its reviewer was given.
+
+${group.map((p, i) => `Part: ${p.title}\nThe task it was given:\n${p.task}\n----------\n${reports[i] || '(this reviewer returned nothing)'}\n----------`).join('\n\n')}
+
+For each defect in each report, in the report's own order and numbering: open the file or run the command it rests on, in your own clone, and say one of CONFIRMED, NOT CONFIRMED or CANNOT TELL, with what you read or what the command printed. Where you confirm a defect, say whether you agree with how serious the reviewer took it to be. You may read, and not change, each of these reviewers' own folders (${group.map((p) => `${ROOT}/${p.key}`).join(' and ')}) and any folder outside it that the reviewer's task names. Run no program that takes more than a minute, and make no run of the judging program. A defect you cannot check from your clone and those folders is CANNOT TELL. End with one list of the confirmed defects of both reports, the most serious first.`
+
+phase('Rerun')
+const RERUN = PARTS.findIndex((p) => p.key === 'rerun')
+const reports = PARTS.map(() => null)
+reports[RERUN] = await agent(review(PARTS[RERUN]), { label: 'review:rerun', phase: 'Rerun', model: '<second kind>' })
+log(`rerun back: ${reports[RERUN] ? 'yes' : 'no'}`)
+
+phase('Review')
+const rest = PARTS.map((p, i) => i).filter((i) => i !== RERUN)
+const got = await parallel(rest.map((i) => () => agent(review(PARTS[i]), { label: `review:${PARTS[i].key}`, phase: 'Review', model: '<second kind>' })))
+rest.forEach((i, k) => { reports[i] = got[k] })
+log(`reviews back: ${reports.filter(Boolean).length} of ${PARTS.length}`)
+
+phase('Verify')
+const groups = [[0, 1], [2, 3], [4, 5]]
+const checks = await parallel(groups.map((g) => () => {
+  const parts = g.map((i) => PARTS[i])
+  const reps = g.map((i) => reports[i])
+  return agent(verify(parts, reps), { label: `verify:${parts.map((p) => p.key).join('+')}`, phase: 'Verify', model: '<second kind>' })
+}))
+
+return {
+  reviews: PARTS.map((p, i) => ({ key: p.key, title: p.title, report: reports[i] })),
+  checks: groups.map((g, i) => ({ keys: g.map((j) => PARTS[j].key), report: checks[i] })),
+}

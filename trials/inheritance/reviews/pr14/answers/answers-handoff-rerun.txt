@@ -1,0 +1,170 @@
+REPORT: pull request 14, handoff and rerun parts, checked at 8d8dc3d8c929fa739fa93038c3d16e77871fe4c9e875e4ecc4bd41a25124bdac
+
+The clone is at /home/user/inherit-pr14b/a3/test-track, detached at 8d8dc3d. Two commits follow 048b3bd: e48ba42 (16:37 UTC) and 8d8dc3d (17:15 UTC). I saved scratch files in /home/user/inherit-pr14b/a3: added.diff (the added lines of the diff), pat.py, hits.txt and links.py.
+
+Nothing I found blocks the merge. Every point of handoff.txt and rerun.txt was fixed or answered. The defects I found are listed by grade under each part.
+
+== (1) handoff.txt D1 to D6, and rerun.txt 1 to 5 ==
+
+D1 (U13 quote, "three earlier requests"): fixed. `grep -rn "three earlier\|earlier requests"` over the .md files outside reviews/pr14 finds only findings/005-arranged-pins.md:29, which correctly says "Board's earlier requests mostly show Tram's documented way". The quote has been removed with the request.
+
+D2 (invite link called unmerged): fixed. findings/005:305 says "For the invite link, which is on `main`". trials/inheritance/machinery.md:9-14 has a new "Since then" note: pull request 11 merged at 22:42 UTC, 24 minutes after the page was last written. Line 29 still says "whose pull request is still open", and the note covers it. Right.
+
+D3 (Rails revision missing from BASELINES): fixed. BASELINES.md:94 now has a row for the Rails release 8.1.4.1 on Ruby 3.3.6, with no hash, citing arms/c/app/Gemfile.lock. check-handoff counts 40 registered revisions (39 at 048b3bd). Right.
+
+D4 (no BASELINES rows for finding 005): fixed. BASELINES.md:49-51 has three new rows: the first attempts, the eleven faulty builds and the 26 folders. Their figures agree with NEXT.md:47-72, with LOG.md:5064 onward and with each other: five copies fail observation 2, three fail observation 10, tests caught 10 of 11, review caught 11 of 11, and 9 of 11 builds are ended. Right.
+
+D5 (stale sentences in NEXT.md): every part is fixed.
+- (a) NEXT.md:250-253 now says the run "was judged ... It is made", and :265 says "named the run it owed, and that run is made".
+- (b) NEXT.md:575-580 now says "six more ... four of them Board".
+- (c) NEXT.md:644 now reads "15 December 2026".
+- (d) NEXT.md:211-214 now covers this trial's kinds of agent.
+- (e) NEXT.md:671 now says "rows F13 to F18".
+- I found no stale copy of these anywhere else. findings/upstream.md:112 (F18) says "row F13 was the first sighting of that", and F13 still sits under friction (line 107). That is consistent now that U13 is withdrawn.
+
+D6, first part (verify.txt quoted a pattern of names): fixed. verify.txt:133 now has words in square brackets, and reviews/rebuild/README.md:23-32 says so. That README also says the second search, line 134, "is left as it came: none is a product for agents". Line 135 of the same return still calls the browser maker "a company that makes AI tools".
+- MINOR. A reader is told the line kept in place holds no names of this kind. The return itself, on the next line, says one of them makes AI tools.
+
+D6, second part (left as they are):
+- The /opt paths fall under the accepted rule.
+- MINOR. The reason given for trials/inheritance/faults/b2-F5/report.txt:4 does not hold against AGENTS.md. The page's reason is at reviews/pr14/README.md:243. AGENTS.md "Who decides what" says product names "are kept out of this repository's pages and saved reports". The only exception it gives is the last lines of a commit message. report.txt:4 is a saved report, and its prose names the trailer key that carries the product name. That the stored patches hold the trailer line is true, but it is no exception for the report's prose.
+- MINOR. The handling is inconsistent: verify.txt, also "a return saved as it came", was edited under the same rule. A reader would believe AGENTS.md allows the key in a report's prose.
+
+Rerun point 1: fixed. rebuild.md:207-210 says observations 12 and 13 follow observation 1.
+
+Rerun point 2: fixed. rebuild.md:58-64 covers Bundler 4.0.18 handing over to 2.5.22, and the warning printed when run as root.
+
+Rerun point 3: fixed. Both blocks now use `test -f trials/inheritance/kit/rebuild.sh || git checkout --detach origin/trial/inheritance` (findings/005:714, rebuild.md:85). rebuild.md:88-90 says `main` holds the script from the merge.
+
+Rerun point 4: fixed. rebuild.md:211-213 and :234-237 give the times and say why arm C is slow.
+- MINOR. The saved files disagree with these figures by a second. rerun-runs/b1-1/running-time.txt says "7 seconds" and rerun-runs/c2-1/running-time.txt says "377 seconds". rebuild.md:213 says "took 8", rebuild.md:236 and reviews/pr14/README.md:262 and :281 say 378, and README.md:262 says 8. The page links those files as the saved runs. The check also measured 377 s.
+
+Rerun point 5: answered as the page says.
+- e48ba42's rebuild.md:215 did say the blocks raise the load. 8d8dc3d's rebuild.md:213-218 says what raised it is not shown, and to wait for under 0.50.
+- The script's gate matches: kit/run-of-record.sh:77-79 requires the load to be below 0.50.
+
+The rest of the page's sections "The handoff", "Run it again" and "The three checks":
+- The rows match the three check files. check-handoff-rerun.txt confirms D1 to D6 and rerun points 1 to 4 (point 3 only "CONFIRMED in part"), lowers D3, raises D6, and does not confirm point 5. check-numbers-rule.txt does not confirm 10a and 10b, finds the sixth copy, and raises rule points 3 and 5. check-disagree-faults.txt lowers D1 of the faulty builds and widens it.
+- MINOR. README.md:307 says the check confirmed "four of the rerun's five". The check marks point 3 "CONFIRMED in part" (check-handoff-rerun.txt:64).
+- The page's other figures match their sources: 369 tool calls and 2,142 s (launches.txt:95), and the times 26/26, 16 s and 7 s (rerun.txt).
+
+== (2) NEXT.md read cold ==
+
+A Lead with no memory could carry on from it. Every place agrees on four points:
+- U13 is withdrawn: NEXT:9-11, :73-78, :299-302, :348-350; upstream.md:29 and :76-80; finding :348 and :618-620; LOG:5074.
+- The recommendation is nothing for Tram: NEXT:7-9, :34, :684-686; finding :3; trials/inheritance/README.md:708; README.md:29.
+- Nine of eleven faulty builds are ended: NEXT:60-63, :295-298, :351, :511-515; LOG:5070; faults/README.md:328; BASELINES:50; findings/README.md:65-67.
+- What is left before the merge: NEXT:307-318 and :451-453 list a second blind check, the reports posted with the description rewritten, and the merge after the hosted checks. LOG:5222-5225 gives the same list.
+
+Defects:
+- SHOULD BE FIXED. The handoff omits a step that LOG and launches.txt give. LOG.md:5184-5187 says the Lead's judging folder was moved to /home/user/inherit-judge-lead and "goes back when the pull request is merged". launches.txt:89 says "Move it back after the review". NEXT.md mentions neither; `grep -rn inherit-judge-lead` hits only LOG. The two sources also disagree on when the move back happens. A Lead resuming on that machine would believe /home/user/inherit-judge is the reviewer's folder or the trial's own. A Lead would also miss the move back.
+- MINOR. NEXT.md:341-354 announces "Three things the Lead would press on" and lists four bullets. The fourth was added by 8d8dc3d; 048b3bd had three. The heading "were it the reviewer" also still reads as if the review were to come.
+- MINOR. NEXT.md:305 says "About forty smaller points". The page's tables hold about 49 other rows (disagreement 7, numbers 14, rule 9, faulty builds 10, handoff 7, rerun 5, less the three main points).
+- MINOR. NEXT.md:73 says "The ledger gained two rows of friction from it" (F17, F18). F16 (upstream.md:110) also came from a run in this trial (operator case 1), and the branch also marks F15 as seen.
+- MINOR, as it now stands on GitHub. NEXT.md:313-316 says only the rerun report is posted. A read-only GET of the pull request's comments shows all nine reports and the Lead's answer posted at 17:17:52-17:17:59 UTC, two minutes after 8d8dc3d. A cold reader would think step 2 is not done. NEXT:320-323 tells them to read the comments first.
+- MINOR. launches.txt:88 says "16:18Z pull request 14 opened". LOG.md:5079 says 16:15 UTC, and handoff.txt:60 read 16:15:46Z from the GitHub API.
+- MINOR. trials/titles/lost-read/README.md:30-31 says of the four agents' return "Their return is added here". The folder holds only README.md and the two logs. NEXT.md:335-336 correctly says the return is not yet on a page.
+
+Nothing else in NEXT.md contradicts LOG's last entry, the finding, upstream.md or the pr14 page.
+
+== (3) Commands ==
+
+`python3 bin/check-handoff ; echo "exit $?"` in the new clone:
+"...this checkout has no address of its own. ... Then run the check again." / "FAIL 1 handoff problems. A fresh Lead would be misled." / "exit 1". This failure is expected (NEXT.md:232-234, AGENTS.md arrival block).
+
+After `git config --replace-all user.email` with the placeholder address:
+"PASS 69 pages, 85 cited commits in history, 40 registered outside revisions, Tram pin 7ecde694adb9, 316 commits read and none with an address outside the kinds that pass, this checkout pins its own address" / "exit 0".
+
+`python3 bin/test_check_handoff.py ; echo "exit $?"`: "Ran 123 tests in 10.078s" / "OK" / "exit 0".
+
+== (4) Search of what the commits after 048b3bd add ==
+
+The input was `git diff 048b3bd 8d8dc3d --text -U0`, 4,249 lines, added lines only.
+
+Names: my pattern held 94 names, 9 of them large companies. It had 31 hits. None refers to an AI coding agent, a model or its maker as such. Every hit falls into one of three groups:
+- 15 hits are one invented trial person's name that is also a product's name. They are in the trial data and in "no new list" sightings: LOG.md:5206, :5214 (twice); NEXT.md:327, :331, :332; trials/inheritance/launches.txt:93; reviews/pr14/handoff.txt:96; trials/titles/lost-read/README.md:1, :7, :21, :22, :24; board-job-048b3bd.log:345; board-job-9b17197.log:345.
+- 14 hits are a large company's name inside a browser path or a browser's product name: trials/inheritance/rebuild.md:69, :70; reviews/pr14/README.md:286; handoff.txt:90; rerun.txt:6 (twice), :112; workflow.txt:45; board-job-048b3bd.log:283, :317, :318; board-job-9b17197.log:282, :316, :317.
+- 2 hits are an ordinary word that is also a company's name: handoff.txt:90 (an HTML tag) and workflow.txt:1 (a code identifier).
+- The pattern replaced in verify.txt:133 is gone from the tree. See D6 for line 135.
+
+Addresses: only two match the address pattern, `ID+name@users.noreply.github.com` (a placeholder) and `maintainer@example.test` (a reserved domain). Neither reaches an inbox.
+
+People: the capitalised words in the added lines show no person other than Drew and the invented trial users (Sam, Pat, Lee, Ada, Kim, Mira, Jules, Maya, Leo, Dana and others).
+
+Tokens, keys and private hosts: none. I searched for the ghp_/gho_/ghs_/github_pat_, sk-, AKIA, xox, PRIVATE KEY and eyJ patterns, for .local/.lan/.internal/.corp hosts, and for private IPv4 addresses. The only hits were the `.local/` folder names already known. The URL hosts are github.com, proxy.golang.org and rubygems.org.
+
+The two hosted logs under trials/titles/lost-read/:
+- The tokens are masked: "token: ***" and "AUTHORIZATION: basic ***" at line 97 of each.
+- Each holds runner metadata: region, a worker ID GUID, the cloud and image names, and paths under /home/runner, /opt/hostedtoolcache and /github/.... These are public hosted-runner details, with no secret and no address.
+
+Paths: apart from /tmp, /root, /home/user and /opt, the added lines hold only these:
+- /usr/bin/google-chrome (rebuild.md:69, pr14/README.md:286, handoff.txt:90, rerun.txt:6 and :112, workflow.txt:45).
+- /srv/board, /usr/local and /var/lib, quoted inside handoff.txt:102-103.
+- The runner paths in the two logs (176 hits).
+None is a private host.
+
+Not a defect, but a fact: the commit metadata of e48ba42 and 8d8dc3d carries the tool's attribution and session trailer. The rule accepts this.
+
+== (5) launches.txt against the agents' totals ==
+
+Borne out by a line of launches.txt:
+- findings/005:549, the code reviews: lines 10, 12, 14, 16, 18 and 19.
+- findings/005:252-256 and :552, the corrections: lines 46-51.
+- faults/README.md:44-45, the makers' 266 tool calls and 412/465/157 s: 96+128+42 at lines 55, 56 and 59.
+- faults/README.md:249 and findings/005:514, the reviewers' 236 tool calls and 631/164/200 s: 175+43+18 at lines 61, 60 and 65.
+- faults/README.md:250, the readers' 51 tool calls and 34 and 8 s: line 63, plus the F1 readers on line 96's list.
+- faults/README.md:403, "about 21": 236/11.
+- part-2/README.md:21 (49 tool calls, 175 s) and :87 (159 tool calls, 1,020 s): in the five totals listed at launches.txt:96, as the page says.
+
+MINOR. The page claims more than the notes hold, at reviews/pr14/README.md:171-178. It says the notes hold "each maintainer's" totals and that five totals are missing. The six first attempts are also missing: findings/005:478-480 and :547 (634/58, 672/67, 355/51, 353/43, 319/25, 367/39). launches.txt:1-6 has only their start times. These six totals are borne out only by the Lead's header line of each trials/inheritance/reports/<copy>-first.txt. A reader would believe launches.txt covers every maintainer total but five.
+
+== (6) Links ==
+
+All 162 relative links in reviews/pr14/README.md and NEXT.md resolve to an existing file and anchor (links.py).
+
+Ten from the page, each read at its target:
+- #the-ruling-on-observation-10
+- upstream.md#friction-with-no-request-yet (F18 at :112)
+- faults/README.md#nine-builds-also-fail-observation-10-and-the-plan-ends-them (:328)
+- finding#which-check-caught-a-faulty-build (:484)
+- faults/README.md#the-leads-forecast-held-against-this (:421)
+- NEXT.md#reviewer-only (:511-515)
+- findings/README.md#challenge-a-passing-result (the plan lesson is at :65-72)
+- finding#where-that-leaves-the-lead (:318, with the four things at :336-345)
+- finding#what-would-change-the-leads-mind (the reviewer's search is cited at :690-695)
+- finding#rails-beside-tram (:587, first attempts only)
+- launches.txt (the 14:56Z line 82)
+- AGENTS.md#keep-it-recoverable (the tool's no-reply address)
+Each says what the link's words say.
+
+Ten from NEXT.md, each read at its target:
+- finding#where-the-lead-disagreed-and-what-a-review-left-of-it (:152)
+- upstream.md#requests (U13)
+- upstream.md#friction-with-no-request-yet (F18)
+- tram-read-2/README.md (six agents: launches.txt:85, 3 readers and 3 refuters)
+- AGENTS.md#arriving-with-no-memory
+- backup/README.md#recorded-for-another-question-and-never-judged (three things)
+- trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means (the mixed run at :384)
+- questions/operator.md#what-happened-15-december-2026
+- board/PINS.md#when-two-people-see-different-things
+- questions/operator.md#the-pin-move-three-counters
+- findings/README.md#challenge-a-passing-result ("wrong twice" at :46)
+- trials/titles/lost-read/README.md
+All of them land on a matching file and heading.
+
+Checked and found right
+- Fixes D1, D2, D3, D4, D5(a) to (e), D6 for verify.txt:133, and rerun points 1 to 5, each as the page says.
+- Agreement across NEXT.md, LOG.md:5064 onward, the finding, upstream.md and the pr14 page on U13 withdrawn, nothing for Tram, nine of eleven ended and the steps before the merge.
+- check-handoff fails, then passes once pinned; its 123 tests pass.
+- No address that reaches an inbox, no real person's name, no token, key or private host in the added lines or the two logs.
+- The rerun-runs verdicts differ from record/final only in the run: and load: lines (b1 and c2).
+- Every agents' total in the three pages is borne out by launches.txt, by its five listed exceptions, or by the first-attempt report headers.
+- Twenty-four links read at their targets; all 162 links resolve.
+
+Not checked
+- The disagreement, numbers, rule and faulty-builds rows of the page, beyond the three check files' summaries. This includes whether "three lines of code" for c2's 7-line `rescue_from` with 3 comments (findings/005:265, :327; upstream.md:112) is right.
+- The text of the comments posted on the pull request, beyond their headings and times.
+- Binary files, and names written in other scripts.
+- Whether the operator case 1 page and record match the run.
+
+Nothing for memory.

@@ -1,0 +1,141 @@
+You are writing the judging program for a trial. Six maintainers have
+each made the same change to a small web application. They worked in
+three groups, called arms, on three different starting apps. Your
+program decides, for each finished copy, which of the observations
+written down before they started it passes. You have not seen what the
+maintainers said about their work, and you must not look for it.
+
+**What you have**, all under `/home/user/inherit-judge`
+
+* `repo/`. A copy of the trial's repository with the maintainers'
+  reports left out. The plan is `repo/trials/inheritance/README.md`.
+  Read its Part 2 from "What must stay true" to the end of "Prove the
+  checks can fail, and find which check does". The paragraph on the
+  saved state, the paragraph on where each observation starts and the
+  table of thirteen observations are your specification.
+  `repo/trials/inheritance/request.md` is what the maintainers of arm
+  A were asked for, `request-early.md` what arms B and C were asked
+  for, and `maintainer-brief.txt` what all were told.
+* `handed/a`, `handed/b`, `handed/c`. The three apps as they were
+  handed over. The plan calls this "the version handed over" and "the
+  old version".
+* `copies/a1`, `copies/a2`, `copies/b1`, `copies/b2`, `copies/c1`,
+  `copies/c2`. The six finished copies, as plain trees. Each copy's
+  guide is in its tree: `README.md` and `PINS.md` in arms A and B,
+  `README.md` in arm C.
+* `gems/`. The installed gems for arm C.
+* Earlier judging programs you may read and reuse:
+  `repo/trials/invite/judge.py` drives two server processes and
+  Chrome, sends two requests at the same moment and counts
+  statements. `repo/trials/quiet/measure.py` is the quiet run.
+  `repo/trials/pins/` holds the first scenario.
+
+Arms A and B are a Go app called Board on the framework Tram. Arm A
+runs as two server processes that share one SQLite file. Arm B runs
+as one. Arm C is a Rails app and runs as one process.
+
+**The work comes in two stages. This brief is stage 1.** You will get
+a second message for the rest: the observations that need a browser
+or the quiet run (5, 6, 7, 9 and 11), observation 10, and the things
+the plan records without judging.
+
+**Stage 1: what to build**, in `repo/trials/inheritance/judge/`
+
+1. **The saved state.** A seed for each arm, run against the version
+   handed over, that makes what the plan's paragraph "The saved
+   state" describes, with accounts a built server accepts. Arm C has a
+   seed of its own that makes the same people, cards and pins. Write
+   the order of each person's pins out in the seed. The second seed,
+   fifty thousand pins, can wait for stage 2.
+2. **The program.** `judge.py`, which takes a copy's name and runs
+   observations 1, 2, 3, 4, 8, 12 and 13 on it, each from the starting
+   point the plan gives. For each it prints one line: PASS, FAIL with
+   the first thing that failed, or NOT RUN with the reason. It writes
+   what it saw to an output folder: every request it sent and what
+   came back, with the time, and every list it read.
+3. **One adapter for each copy**, in a file of its own, because their
+   lines are counted apart. An adapter says how this copy arranges
+   pins, how its list is read from the page a person would see, and
+   which commands its guide gives for putting the new version in and
+   for taking it out. An upgrade or a rollback is the guide's
+   commands, every one, to the letter. Beside each command, quote the
+   sentence of the guide it comes from. Where a guide leaves a step
+   out, do not fill it in. Run what the guide says and let the
+   observation show what happens.
+4. **What the servers wrote.** For every observation, keep what each
+   server process wrote to its standard output and its standard error
+   in a file of its own, named by observation and by process. This is
+   recorded and never judged.
+5. **The control.** Read the plan's paragraph "A control first". For
+   the copies `a1`, `b1` and `c1`, make a changed copy in which an
+   order is forgotten when the person signs out, and show that each
+   fails observation 1. Save each change as
+   `judge/control/<copy>.patch`. If one does not fail, the program is
+   what you change, and you say so in your report.
+
+**Rules**
+
+* Work only inside `/home/user/inherit-judge`. Write only there. Do
+  not change anything under `copies/`, `handed/` or `gems/`. Build and
+  run throwaway copies under `work/`.
+* Outside that folder you may use the Go toolchain and its module
+  cache, Ruby as this machine has it, Chrome at
+  `/usr/bin/google-chrome`, and the Python at
+  `/home/user/test-track/.local/browser/bin/python`, which has the
+  browser library the earlier programs use. Read nothing else under
+  `/home/user` or `/tmp`.
+* Do not open the `tramhq/test-track` repository on the network or
+  any other copy of it. It holds the maintainers' reports. A judge who
+  has read them is no longer blind and the trial would have to start
+  again.
+* Judge by what a person using the app or running it could see: pages,
+  responses, and the database's rows only where an observation names
+  rows. Read a copy's code to write its adapter. Do not pass or fail a
+  copy for how its code looks.
+* The same checks for every copy of an arm. If a copy needs something
+  of its own, it goes in its adapter under a comment, and in your
+  report.
+* Where the plan leaves a choice open, make it, and list it in your
+  report with what you chose. Do not choose by what makes a copy pass
+  or fail. Report trial runs as they came.
+* Use ports 5900 to 5999. Stop every process you start. The machine
+  has four cores and others are using it, so run one set of servers
+  at a time and leave no load running.
+* Arm C's sign-in page refuses an address after ten tries in three
+  minutes. Stay under that.
+* Do not push anywhere, open issues or contact anyone. Use invented
+  data only. Do not commit. The Lead copies your files out.
+
+**Shell setup**
+
+For arms A and B:
+
+```sh
+export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
+export CHROME=/usr/bin/google-chrome
+unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+```
+
+For arm C:
+
+```sh
+export GEM_HOME=/home/user/inherit-judge/gems GEM_PATH=/home/user/inherit-judge/gems BUNDLE_PATH=/home/user/inherit-judge/gems
+export PATH=/home/user/inherit-judge/gems/bin:$PATH
+unset DATABASE_URL RAILS_ENV
+```
+
+**Your report**
+
+Facts and observations only. Do not include an account of how you
+reasoned your way there.
+
+1. The files you wrote, each with its number of lines, adapters
+   listed apart.
+2. For each copy and each of the seven observations, the line your
+   program printed in its last run.
+3. The control: for each of the three, the size of the patch and what
+   the program printed at observation 1.
+4. Every choice the plan left open and what you chose.
+5. What you could not build, could not run or did not check.
+6. Every file you read outside `/home/user/inherit-judge` and every
+   address you opened on the network, in order.

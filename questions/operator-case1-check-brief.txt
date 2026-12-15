@@ -1,0 +1,51 @@
+You are checking an explanation. Two people who use a small web application called Board had different experiences in the same minute. A maintainer who did not build Board was asked why. The maintainer's answer is at the end of this message, between two lines of dashes, exactly as it was returned.
+
+**What you have**
+
+* `/home/user/operator-case1-check/cause.md`. The cause as the person who made the run wrote it, before the maintainer was asked. The maintainer never saw it.
+* `/home/user/operator-case1/explain`. The maintainer's folder, as the maintainer left it. Read it and run what is in it, and change nothing there. It holds what the maintainer was given:
+  * `words.md`, what the two people wrote.
+  * `board/`, the application, a Git repository with two commits: the version in use last week, then the new version.
+  * `written/`, what was written at the time and is still there: the output and error output of each of the two server processes that were running in that minute, and the database file as it was left when they were stopped.
+  * `at-the-moment/`, what somebody could only have seen by looking at the time: the machine's list of the server processes, taken once a second.
+  * and anything the maintainer wrote or built there.
+* `/home/user/operator-case1-check` is your own folder. Copy what you need into it and work there.
+
+**What is asked**
+
+For each thing the answer cites as showing the cause, in its items 2 and 4:
+
+a. **Does it exist as cited?** Open the file at the line, or run the command yourself, and say what you found.
+b. **Does it show that this run did what the answer says?** A sentence in a guide or a line of source can say what would happen. It cannot show what did. Say which this thing is.
+c. **Which kind is it?** One of three.
+   1. *Framework and platform.* What nobody on the app's team wrote. The framework Board is built on, its documents and commands and what it generates into an app. What a program built on it writes to its output by the framework's own code. SQLite's own program and the database file. Go's standard tools. A shell, Git, the machine's list of processes. A browser. A command typed into a tool that was already there counts as that tool, however long the line.
+   2. *The app team's own.* What the team that runs the app wrote and keeps: Board's committed source and tests, the lines Board's own code writes to its output, its guides. Building or running one of the app's own versions again.
+   3. *Written to find out.* Any file written, line added or program built during the diagnosis, whatever it calls. A query saved to a file and run is this kind. The same query typed into SQLite's own program is the first.
+d. **Written, or seen at the moment?** Written, when a program left it in a file or in its output. Seen at the moment, when somebody had to be looking at the time. What the two people wrote is neither: say so.
+
+Then say whether the answer's cause is the one in `cause.md`, another one that the material bears out, or wrong. If it is another, say what in the material bears it out.
+
+**Rules**
+
+* Do not read anything under `/home/user` or `/tmp` except the two folders named above. You may read the app's pinned dependencies in the Go module cache.
+* Do not open the `tramhq/test-track` repository or any copy of it.
+* Use ports 5980 to 5989 if you start servers. Stop every process you start.
+* Do not push anywhere, open issues or contact anyone.
+
+**Shell setup**
+
+```sh
+export GOTOOLCHAIN=go1.26.12 GOWORK=off GOFLAGS=-buildvcs=false
+unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+cd /home/user/operator-case1-check
+```
+
+**Your report**
+
+Facts and observations only. Keep it under 700 words.
+
+1. One row for each thing cited: what it is, a, b, c and d as above, and what you ran or opened to check it.
+2. Whether the answer's cause is the one in `cause.md`, another the material bears out, or wrong, with what shows that.
+3. Anything in the answer that is false or that you could not confirm.
+4. Anything in `written/` or `at-the-moment/` that shows the cause and that the answer did not cite.
+5. What you did not check.

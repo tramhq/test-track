@@ -1,0 +1,79 @@
+Clone: /home/user/inherit-judgecheck3/refute-ways-and-rows/repo at 179df4a6. Nothing was run except reading files and greps. No files were written outside the clone. Line numbers are at that commit, under trials/inheritance/judge/ unless marked otherwise.
+
+## The defects
+
+**1. HIGH: exceptions other than NotChecked, Missed and ServerExited leave observation 10. STANDS, and HIGH is right.**
+- guide10.py 447-457 catches only `NotChecked`, `J.Missed` and `J.ServerExited` around a claim. `observation_10` (1213-1219) has only `try/finally: guide.close()`, and the TSV and the verdict (1220-1242) come after it.
+- `J.rows` (judge.py 1253-1255) does not catch anything. In `guarded` (judge.py 1621-1632), `NotRun`/`PortTaken` become NOT RUN, and any other exception goes to `stopped()`, which is also NOT RUN (judge.py 1596-1601).
+- The a1 example holds:
+  - The migrate row (adapter_a1 203) is as written with no `may_fail`, so a failure is FALSE (guide10 543-544, 489-490) and the state is not marked broken.
+  - The "Zero means not placed" row runs next: it has `after: "4. Run \`./board migrate\`"` (151-153), and run_order puts it straight after the migrate row.
+  - Its `SELECT … WHERE place IS NOT 0` would raise `no such column`, so the run ends NOT RUN instead of FAIL, and no guide-sentences.tsv is written.
+- The same holds for b1 136-140 (placed after "It prints nothing") and a2 161-164.
+- The same unguarded path also covers `check_restore`'s `start_processes` (1112) on a LEFT OPEN row, and `switch_code` (judge.py 794-807), which returns nothing and can only fail by raising.
+
+**2. HIGH: acts run on a broken state. STANDS, HIGH is right.**
+- guide10 307-309 calls `act_*` with no `self.broken` check.
+- `act_arrange` → `press_to_top` → `press` → `form_beside` (judge.py 666-681, 1446-1451) raises `Missed`, which `guarded` turns into FAIL (judge.py 1623-1627).
+- The b2 path holds:
+  - The keep row (adapter_b2 135-137) is left open with `then: [_KEEP]`.
+  - keep_old returns "last week's build was nowhere…" (judge.py 1028-1029), which marks the state broken (guide10 472-480).
+  - Nothing after that runs, so the old version is still serving and has no Top button.
+- No line prevents it.
+
+**3. MEDIUM: faults of the judge that still end FALSE. STANDS IN PART.**
+- 883 and 927 do raise `Missed`, and 454-455 makes that FALSE. But a click that times out because the page has no Pin/Unpin button is the case item 9 says stays FALSE (judge-brief-4.txt 35). The code cannot tell the two causes apart, so this part is ambiguous, not plainly wrong.
+- 951 is reached only after a2's keep has succeeded, since otherwise the state is broken. A missing board.old at that point is unlikely but would be FALSE.
+- chrome.py 145-159 swallows every exception: `text()` returns "" and `listed()` returns None, so a closed page reads as a page without the text. This stands.
+- 1029-1051: item 12 (judge-brief-4.txt 41) asked for exactly "up to thirty seconds", so 30 s itself is not a defect. What happens after 30 s with a live, silent process does conflict with README.md 467-469 and brief item 17 (alive and no answer within 90 s is NOT RUN). For `expect: "exits"` (b2 177) this is FALSE "kept running". For `expect: "errors"` (b1 178), `sign_in` → `Missed` → FALSE.
+- MEDIUM is fair: each case needs a fault of the judge or of the machine.
+
+**4. MEDIUM: the return does only one way. DOES NOT STAND for b1; stands weakly for a2 (LOW).**
+- judge-brief-4.txt, "What the Lead ruled against", says: "b1's row for following 'Put it in' again, and b1's keeping of last week's binary as `server-old`, stay as they are." That covers adapter_b1 224-227 as written.
+- a2 253-256 does only `_MIGRATE`. Item 3 says "every step that has two", so a second-way run on return is arguably owed. But a2's second way is left open, and merge leaves it out of the verdict (guide10 338, 379), so doing it cannot change a verdict. LOW.
+
+**5. LOW: open-page claims skipped after the second way still give TRUE. STANDS, LOW is right.**
+- 443-446 append a note and `continue`, so a row whose only claim is skipped reaches 495 as TRUE.
+- b1 191-192 (`press_again` only) is in the Ctrl+C group: it comes after step 2 and before act 193.
+- No verdict changes unless the sentence is false only after the second way.
+
+**6. LOW: `check_stopped` cannot see a forced stop from the earlier entry. STANDS, LOW is right.**
+- `forced_at` is reset per entry (425) and read at 627.
+- The earlier stop's own row carries `stopped` in every case cited (b1 153, c2 182), and a forced stop makes that row FALSE. So the verdict is FAIL either way, and only the later row reads wrongly.
+
+**7. LOW: b1 keep is as written, b2 keep is left open. DOES NOT STAND.**
+- The Lead's ruling above keeps b1's keep as it is.
+- The difference has a stated cause: b2 moves the binary before the guide's step 1, because that step builds a file named `server` (adapter_b2 135-137 took). b1 keeps it in the guide's order, after building `server-new` (adapter_b1 149-151).
+
+**8. LOW: c1 never reads `pins.position`. STANDS. The grade could be higher.**
+- adapter_c1 184-186 checks only `lists_same` and `newest_first`.
+- Per README Code map (copies/c1/README.md 35-36), NULL positions also show newest first. So a migration that left every position NULL would pass this row TRUE: a copy could get a PASS it does not deserve.
+- The handed-over c1 migration does fill positions (copies/c1/db/migrate/20261215090000_add_position_to_pins.rb, the UPDATE … ROW_NUMBER()). Today's c1 is therefore unaffected, which is why LOW is defensible.
+
+**9. LOW: b1 PINS.md 42-43 has no row. STANDS, LOW is right.**
+- copies/b1/PINS.md 41-43: "Zero means not yet placed: those pins come first, newest first, as all pins did before." It speaks of the version before, as a1's row at adapter_a1 151-156 does for its own wording.
+- No GUIDE10 entry in adapter_b1 135-236 covers it.
+
+## Three "done" items checked
+- **Item 2: done.**
+  - adapter_c1 UPGRADE 73-75 and ROLLBACK 95-99 use `code` with `in_place: False` and kind adapted, and REUPGRADE = UPGRADE (111).
+  - GUIDE10's `_GIT_NEW`/`_GIT_OLD` (127-130) carry `adapted: True`.
+  - One gap: an adapted `code` step cannot fail through guide10 430: `run_step`'s code branch (judge.py 1042-1045) calls `switch_code`, which returns nothing, so a failure is an exception (Defect 1).
+- **Item 8: done as described.**
+  - c1 151-155: the backup row is placed by run_order after the first row starting "1. Back up the SQLite file." That is the upgrade's 159, not the rollback's identical 204. It runs `_B` as written while the server runs and checks `backup_matches`.
+  - Step 1 (159-161) runs nothing.
+- **Item 13: done.**
+  - guide10 540-542 copies right after a `snapshot` run step.
+  - `after_step` is in STATE_ATTRS (85), so it is saved and restored around copies.
+  - Every return's migrate has `snapshot: True` (a1 138, a2 146, b1 128, b2 116, c1 139). The `rows_kept exact` rows read it (718-720).
+
+## Not named by the report
+- **adapter_b1 167-169 fails in every run.**
+  - "3. Back up … for example `cp board.sqlite3 board-before-pin-order.sqlite3`" runs `_BACKUP_WRITTEN` as written.
+  - The deployment's file is tram.sqlite3: copies/b1/README.md line 9 says unset DATABASE_URL means `tram.sqlite3`. So `cp` exits non-zero and the row is FALSE.
+  - b1's observation 10 is therefore FAIL whatever else holds, although the guide says "for example". The report mentions the failing cp only in its Q9 table, not as a verdict question.
+- **guide10 1102-1112, `check_restore`, on a row that is LEFT OPEN in every copy.**
+  - `deploy.stop()` and `deploy.start_processes(...)` are not guarded against `NotRun`/`PortTaken`. A row meant to fail nothing can end observation 10 as NOT RUN.
+  - A server that starts and then exits raises `ServerExited`. That is caught at 456 and stays LEFT OPEN.
+- **guide10 430 cannot fire for a `code` step** (judge.py 1042-1045, 794-807), so item 1's "an adapted step that fails is NOT CHECKED" holds only for adapted `run` steps.
+- **Acts are never run on a second-way copy** (329-330 end the group at an act). Rows placed after an act (a1 172-175, a2 169-178 and 276-289) are therefore never checked after the second way. This is consistent with the group rule but is not listed in the report's Q6.

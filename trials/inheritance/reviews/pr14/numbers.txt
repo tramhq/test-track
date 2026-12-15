@@ -1,0 +1,114 @@
+Review of PR 14 (tramhq/test-track, trial/inheritance at 048b3bdf…), part: every number in findings/005-arranged-pins.md, and the two tables in trials/inheritance/faults/README.md that give seconds and counts of failing tests, checked against the saved record. Clone: /home/user/inherit-pr14/numbers/test-track. Paths below are relative to the clone. T = trials/inheritance/.
+
+I found nothing that blocks the merge. Four defects should be fixed and seven are minor.
+
+## Defects
+
+**1. SHOULD BE FIXED. "Three maintainers wrote a test that stands in for last week's build". The saved count shows more than three.**
+- Where the claim is made:
+  - findings/005-arranged-pins.md:126-127 ("Three maintainers wrote one unasked")
+  - findings/005-arranged-pins.md:329-334 ("a1, b2 and c1 each wrote one … Three of six maintainers wrote the app's own")
+  - findings/upstream.md:107 (F17, "Three of six maintainers…")
+- What the record holds instead:
+  - T/part-2/count-match-b.json has standing rows for b1 ("A test replays last week's pin and unpin statements through the driver…", 30 lines).
+  - T/part-2/count-match-a.json has a standing a2 row, "Test replays the previous build's pin, unpin and list SQL on the database handle", and an 87-line a2 mechanism "Previous schema and previous build in a test…".
+  - T/part-2/count-match-c.json has a standing c2 row, "UserPinOrderTest: pins made without a position, as last week's version makes them…", and a 29-line mechanism.
+  - T/part-2/README.md itself says "Three of the four [Tram copies], all but a2, add a test that replays last week's statements". That already names b1, and it conflicts with its own a2 rows.
+- Where the number three comes from: the three copies the faults were put into (a1, b2, c1), from T/faults/catching-tests.tsv.
+- What a reader would wrongly believe: that half the maintainers wrote such a test. The saved count has one in at least five of six copies, and in every Tram copy.
+
+**2. SHOULD BE FIXED. The request quoted as U13 (005:448-457) is not the U13 text in the ledger.**
+- findings/upstream.md:29 holds different wording. Two of its sentences conflict with the quote:
+  - The ledger says "Four of Board's five requests so far have brought their own answer to a refusal". The quote ends "Board had already written its own answer to a refusal for each of its three earlier requests".
+  - The quote's sentence also contradicts 005:32-33 and 005:224-233. Those lines give four earlier requests (pins, titles, quiet list, invite link), of which the quiet list brought no answer, so the count is three of four, not "each of three".
+- What a reader would wrongly believe: that the quoted text is what the ledger holds, and that Board had only three earlier requests.
+
+**3. SHOULD BE FIXED. "The other mended it in seven lines" (005:32, 202, 433-434; also in the U13 row, findings/upstream.md:29).**
+- The 7 lines are the `rescue_from` in app/controllers/application_controller.rb (T/attempts/c2-final.patch).
+- That `rescue_from` is not what answers the arranging request in c2's final copy. The same correction:
+  - changed `before_action :set_card` to `except: :update`
+  - rewrote `update` to look the pin up in `visible_pins` (+8 lines in app/controllers/cards/pins_controller.rb)
+  - changed cards/moves_controller.rb (+3)
+  - added a 36-line form_problems_controller.js and a layout change (+2)
+- T/reports/c2-second.txt section 2 describes all of these as its answer to the error-page paragraph.
+- What a reader would wrongly believe: that Rails mended the refusal at one place in 7 lines, against Tram's 33 and 97. That comparison drives the "Rails ahead" bullet and the upstream request.
+
+**4. SHOULD BE FIXED. "Would have passed five more copies" (005:155-157, repeated at 005:575-577).**
+- With the "no error page" part removed, five copies would pass observation 2: a1, a2, b1, b2, c2.
+- Only three would pass every observation, because b1 and c2 also fail 10 (T/record/README.md, the table of the six first attempts).
+- What a reader would wrongly believe: that five more copies would have passed outright.
+
+**5. MINOR. "Neither maintainer wrote anything for that" (005:269-271), about taking SQLite's writer before the read.**
+- T/part-2/count-match-a.json counts a standing mechanism "Writer-first transaction for moves" for both copies: a1 at 5 lines and a2 at 7 lines, both marked "new".
+- T/part-2/README.md says "Both copies of arm A add a transaction that takes the writer before it reads".
+- What a reader would wrongly believe: that Tram's transaction made this free. Each maintainer wrote the call, plus a comment that obliges callers to use it.
+
+**6. MINOR. "Four of the six did name it for a button pressed on a page left open across a rollback" (005:404-405).**
+- T/part-2/README.md counts four among the untied points (b1, b2, c1, c2).
+- a2's point 1 (T/reports/a2-review.txt:8-18) also names the bare "404 page not found" after a rollback, so the reviews hold five.
+
+**7. MINOR. Statement counts mix first attempts with final copies (005:302-303: "36 to 41 statements … 204 to 209").**
+- The first attempts give 36 to 40 and 204 to 208 (summary.tsv `statements` rows in T/record/a2-1, b1-2, b2-1, c1-2, c2-1).
+- 41 and 209 appear only in c2's final copy (T/record/README.md, recorded-and-not-judged table for the final copies).
+
+**8. MINOR. The cost of the observations, "23 seconds to 14 minutes a run" (005:365).**
+- The faulty builds' runs took 18 s each in b2: T/record/final/b2-2-F5, b2-3-F3 and b2-4-F2, running-time.txt each prints "18 seconds".
+- T/faults/README.md says "18 seconds a run in b2".
+- 23 s is the shortest final-copy run, not the shortest run on a faulty build.
+
+**9. MINOR. "Three readers at the pin found none" (005:501-502) conflicts with 005:172-173 and T/reviews/tram-read/README.md.**
+- Both of those say two readers and a third agent who tried to refute them.
+
+**10. MINOR. Sentences that say more than the saved files support.**
+- 005:259-261, "The same harm on Tram could not be put in the migration. It had to go in the list's own query". Neither maker's report (T/faults/a1-F2/report.txt, T/faults/b2-F2/report.txt) says a migration was tried. The patches change only `pinOrder` in visible_cards.go. The sentence is an inference from Tram's migrations.
+- 005:469, "three of them added since 14 December 2026". T/reviews/tram-read-2/versions-read.txt:179 says only "Added after 8c87a98". The date comes from NEXT.md:325, which says that revision was read late on 14 December. No commit date for D204, D208 or D214 is saved.
+- 005:538-539, "holds each of the 26 trees against the hash its saved run prints". Three of the 26, the apps as handed over, have no saved run. T/reviews/rebuild/README.md says these are held against T/kit/handed-hashes.txt.
+- 005:427-430, "Arm B failed one of the four observations … and arm C failed two". Arm C failed one observation (10), in two copies. 005:100-101 counts failures per copy, and this sentence reads as a count of observations.
+
+**11. MINOR, in T/faults/README.md (the summary table after "The first rung that caught each fault").**
+- "Rungs 1, 2 and 4 … Under two seconds each": c1-F3's rung 4 sums to 2.0 s (T/record/final/ladder/c1-F3/ladder.tsv: 0.5+0.5+0.5+0.5).
+- "each test takes between 0.08 and 0.45 seconds by the test tool's own count": this is shown only for the Go tests. The saved Rails output (T/record/final/ladder/c1-*/3-4.txt) prints no time per test.
+
+## Not traceable to a saved raw file
+These are stated only in the Lead's prose pages (T/faults/README.md, T/part-2/README.md, T/reviews/*/README.md, LOG.md). No workflow output saved in the repository holds them:
+- Agent totals:
+  - 266 tool calls; 412, 465 and 157 s (fault makers)
+  - 236 tool calls; 631, 164 and 200 s (fault reviewers)
+  - 51 tool calls; 34 and 8 s (fault readers)
+  - 159 tool calls and 1,020 s (counters)
+  - 49 tool calls and 175 s (review-point mappers)
+  - 282 tool calls and 655 s (tram-read-2)
+  - 84 tool calls and 714 s (rebuild)
+- "About 22 tool calls and two to five minutes each" for a review (005:364). 236/11 ≈ 21.5 can be derived. No time per review is saved: the review.txt headers carry none, and the first workflow ran two reviewers at a time.
+- "a program that took ten rounds with its author" (005:365). T/faults/README.md says "ten messages".
+
+## Checked and found right
+- **First-attempt verdicts and run times:** the pass/fail table at 005:80-87 and the place scores 1.0, 0 and 0.25. Checked against summary.tsv and running-time.txt in T/record/a1-2, a2-1, b1-2, b2-1, c1-2, c2-1, a1-3-only-7 and a2-2-only-7.
+- **What a refused request got:** the status table at 005:159-163 and a1's 6×404 plus 3×409 (T/record/answers-arm-a.txt).
+- **Upgrade times:** 0.2–0.9 s on Tram, 2.0 and 2.1 s on Rails.
+- **Arm A at the first attempt:** 30 of 30 pairs, 9 of 9 changes within six seconds, observation 7 passing.
+- **Maintainers' and reviewers' times and tool calls:** every figure at 005:385, 387 and 390. Checked against the header line of each file in T/reports.
+- **Lines added:** every figure at 005:386 and 391. I recomputed them from T/attempts/*-first.patch and *-final.patch, with generated files = *_gen.go plus schema.rb, and guide = PINS.md or README.md.
+- **Size of each correction:** 005:198-202. a1: 12-line view, 52 controller, 75 tests. a2: 128, 99, 3. b1: 97, 50. b2: 15+18=33, 19.
+- **The two wrappers:** what they do and what their tests send, checked against both errorpage.go files and their tests (a2: 8 refused requests plus a stream; b1: 6).
+- **Part-2 table and the inherits table:** every cell, and 323 of 370 rows named by both readers. I re-tallied them from count-match-{a,b,c}.json.
+- **Review points:** 26 points, five tied to observation 10, one borne out (b1).
+- **Faulty builds:** 48 tests in c1, the 39/24/10 line counts, and "most" (8 of 11) faulty builds caught by those tests.
+- **Arm A against arm B:** 36 s against under 2 s for the tests, 634/672 s against 355/353 s for the first attempt.
+- **Tram's public `main`:** 213 commits after the pin, nine refusals in one table, eleven decisions linking this repository, D204, F15 and F17 present in the ledger, U13 marked not sent.
+- **Rails and Ruby versions:** Rails 8.1.4.1 and Ruby 3.3.6, from T/arms/c/app/Gemfile.lock and .ruby-version.
+- **Rebuild:** 26 trees, the same in both rebuilds.
+- **faults/README.md:** both tables are right in every cell against T/record/final/ladder/*/ladder.tsv and 3-4.txt and against T/faults/catching-tests.tsv:
+  - rungs 1 to 4 in seconds, summing the rows of each rung
+  - the count of failing tests and the test names
+  - c1-F2 passing all 48
+  - c1-F3's 5 failures and c1-F5's 2 errors
+  - the rung-6 run times: 136, 137, 137, 358, 135, 18, 18, 18, 759, 770, 778
+
+## Left unchecked
+- Anything that needs a run: I ran no judge, ladder or rebuild.
+- Quotes from Tram's source were not checked against Tram itself, only against the saved reader returns.
+- The Rails statement counts were not checked against Rails logs.
+- The guide-sentence counts at observation 10 beyond the first-attempt summary rows.
+- The four-request history of Board in machinery.md beyond the rows it cites. Its "goes around" table, which 005:224 links, holds no row for the titles conflict page; that page appears only in the mechanisms table.
+- LOG.md entries.

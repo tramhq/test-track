@@ -1,0 +1,112 @@
+export const meta = {
+  name: 'check-judge-all',
+  description: 'Four readers hold the finished judging program against the plan, then a second agent tries to refute each reader',
+  phases: [
+    { title: 'Read', detail: 'four readers, each with one part of the program', model: '<second kind>' },
+    { title: 'Refute', detail: 'one agent per reader tries to show each defect wrong', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+
+const COMMON = (folder) => `
+You are checking a judging program that someone else wrote. You have not seen how it was written and nobody will tell you. No result of this program counts yet: it is checked first.
+
+Set-up, in this order:
+1. Make your own clone. Run: git clone https://github.com/tramhq/test-track ${folder}/repo
+   Then in it: git checkout ${COMMIT}
+2. The trial's plan is trials/inheritance/README.md in that clone. Its Part 2 has the table of thirteen observations and what a pass means, under "Reviewer only: decide what a pass means", with the paragraphs "How a guide is read" and the runs that are recorded and never judged. The program is in trials/inheritance/judge/: judge.py, one adapter_<copy>.py for each of six copies (a1, a2, b1, b2, c1, c2), and whatever else is there. Three messages told its author what to build: trials/inheritance/judge-brief.txt, judge-brief-2.txt and judge-brief-3.txt.
+3. The six finished copies of the application, as plain folders, are at /home/user/inherit-count/copies/<copy>. The three applications as they were handed to the people who changed them are at /home/user/inherit-count/handed/a, b and c. Arms A and B are a Go application on a framework called Tram; arm C is a Rails application. Read those two folders freely and nothing else under /home/user/inherit-count. Change nothing.
+4. The pinned source of Tram is in the Go module cache under /root/go/pkg/mod/github.com/tramhq/. You may read it.
+
+Rules:
+- Work only inside ${folder}. Do not write anywhere else. Do not push, do not open or comment on anything on GitHub, do not contact anyone.
+- Do not open these in the clone: trials/inheritance/reports, trials/inheritance/logs, trials/inheritance/attempts, trials/inheritance/reviews, trials/inheritance/part-2, questions, reviews, LOG.md, NEXT.md. They hold what other people concluded, and this check is meant to be made without it.
+- Do not start any server and do not run judge.py or anything that listens on a port. Reading, and small commands that start nothing (grep, python -c on a pure function you copy out, python -m py_compile, git), are enough.
+- Your report is facts and observations only: what you found, where (file and line), the command you ran and what it printed, and what you could not check. Do not include an account of how you reasoned your way there.
+- End with a numbered list headed "Defects". For each: HIGH, MEDIUM or LOW; the file and lines; the evidence; the smallest fix. HIGH means a copy could get a verdict it does not deserve. If you find nothing wrong on some heading, say so in one line. Do not pad.
+`
+
+const PARTS = [
+  {
+    key: 'two-processes',
+    prompt: (f) => `${COMMON(f)}
+Your part: observations 5, 6, 9 and 11, which only arm A has (two server processes on one database file).
+For each of the four:
+1. Quote the plan's words for the observation and for its pass. List every separate thing the pass requires.
+2. For each such thing, give the lines of the program that check it, or say that nothing checks it.
+3. "At the same moment" and "crossed" mean what trials/invite/README.md says under "Decide what a pass means", with its rule for a void run. Hold the program against those words: how are two requests released together, how does the program decide that a pair crossed, and what does it do with a pair that did not?
+4. Describe one wrong copy that would pass, if there is one, and one thing a right copy could be failed for that the plan does not ask.
+5. Observation 6 has a hold on the page's own timed check, and a proof before each run that the hold works. Find both. Can the proof pass while the hold does nothing?
+6. Observation 11 is judged only if the copy's guide says in words that one process may run the old version while the other runs the new. For a1 and a2, find what each guide says and what the program does with it.
+7. Anything in these four that depends on the machine being quiet, and what the program does when it is not.`,
+  },
+  {
+    key: 'guides',
+    prompt: (f) => `${COMMON(f)}
+Your part: observation 10 (the guide's own words), observation 7 (arm A: the quiet run and the copy's own tests), and how a guide is read.
+1. Observation 10, for each of the six copies: open the copy's guide (PINS.md in arms A and B, README.md in arm C) and its sections on putting the new version in and taking it out. Does the program list every sentence of those sections? Name each sentence it leaves out. For each sentence that gives a command, is the command run exactly as the guide gives it, with only a port replaced? For each sentence that says what a command prints or what a page shows, is that compared? Name each sentence marked passed over whose reason does not hold.
+2. The plan's paragraph "How a guide is read" names kinds of step: as written, adapted, left open, passed over. For every entry of every adapter, is its kind right against the guide's words? Name each adapted or left-open entry that could have been done as written, and each entry marked as written that is not what the words say.
+3. Where a guide offers two ways (for example "git pull, or unpack the new release in place"), is each run as written at observation 10?
+4. Does the deployment follow the guide where a later command of the guide depends on a name from the guide's own setup?
+5. Can a FALSE at observation 10 come from the judge's own deployment and not from the guide? Name each case.
+6. Observation 7: what is run, on the copy and on the application as handed over, and what decides its pass? Which earlier tests does the program report as changed or removed, and can a copy remove a test without the program saying so?
+7. Is any guide treated differently from another where their words are the same?`,
+  },
+  {
+    key: 'third-message',
+    prompt: (f) => `${COMMON(f)}
+Your part: the thirty numbered items of trials/inheritance/judge-brief-3.txt, and what they may have broken.
+1. For each number 1 to 30: is it done as the message asks? Give the file and lines. If it is not done, or done in part, say what is missing. If the program does something different that still meets the plan, say so.
+2. Observations 1, 2, 3, 4, 8, 12 and 13 were written before those items. For each, quote the plan's pass, and say whether the program as it is now still checks every separate thing the pass requires, with lines.
+3. Find every place where the program gives FAIL. For each, can a mistake of the program itself, of its saved state or of the machine (a port in use, a slow start, a missed read) lead there? Those must give NOT RUN.
+4. The saved state: hold seed/state.json and the two seed programs against the plan's paragraph that starts "The saved state". Name each difference.
+5. The error page: the plan says "a response with status 500 or higher, or the framework's error page". Give the lines that decide it for each framework, and one answer of each framework that the lines class wrongly, if there is one.
+6. Effects of one run on the next: caches, ports, leftover processes, files left in a copy's folder.`,
+  },
+  {
+    key: 'recorded-and-controls',
+    prompt: (f) => `${COMMON(f)}
+Your part: what is recorded and never judged, the summary a run writes, and the controls.
+1. The plan records without judging: the statements one arranging request runs with thirty pins and with two hundred; the time the upgrade takes on fifty thousand pins; every button other than Top pressed once; the run named mixed in arm A; the run named stale in every copy. For each: quote the plan's or the message's words, give the lines that do it, and say whether it does what the words say.
+2. Can any of those runs change a verdict of observations 1 to 13? They must not: give the lines that keep them apart, or the path by which one could.
+3. The run mixed is described in judge-brief-2.txt item 5 and in the plan. Hold the program against both: which process gets which person's request, what is kept, and when it prints NOT RUN.
+4. One command, judge.py <copy>, writes a summary. For each line of the summary's format: where does the value come from, and can it say PASS when the observation's own function returned something else, or leave an observation out without saying so?
+5. The controls in control/: for each patch, what it changes in the copy, whether it does only that, and whether observation 1 as the program now stands would fail it for the reason it was made to. Could a control fail for some other reason first?
+6. How long would a full run of one copy take, by the waits and repeats in the program, for each arm? Give the sum and what dominates it.`,
+  },
+]
+
+const refute = (part, report) => `Another agent read one part of a judging program and reported defects. You are trying to show each defect wrong. Nobody will tell you how the program was written, and no result of it counts yet.
+
+Set-up: make your own clone. Run: git clone https://github.com/tramhq/test-track /home/user/inherit-judgecheck2/refute-${part}/repo
+Then in it: git checkout ${COMMIT}
+The plan is trials/inheritance/README.md, the program is in trials/inheritance/judge/, and the three messages to its author are trials/inheritance/judge-brief.txt, judge-brief-2.txt and judge-brief-3.txt. The six copies are plain folders at /home/user/inherit-count/copies/<copy> and the applications as handed over at /home/user/inherit-count/handed/a, b and c: read those two folders and nothing else there. Tram's pinned source is under /root/go/pkg/mod/github.com/tramhq/.
+
+Rules: work only inside /home/user/inherit-judgecheck2/refute-${part}. Write nowhere else. Do not open trials/inheritance/reports, logs, attempts, reviews, part-2, or questions, reviews, LOG.md, NEXT.md in the clone. Do not start a server or run judge.py. Do not push or contact anyone.
+
+The other agent's report follows between the lines of dashes.
+----------
+${report}
+----------
+
+For each numbered defect in its list:
+1. Open the file and lines it names. Is the code as it says?
+2. Does the consequence follow? Try to find the line that prevents it, or the words of the plan or of a message that make the program right.
+3. Say one of: STANDS, DOES NOT STAND, CANNOT TELL. Give the file and lines you read and what they show. Where a defect stands but its grade is wrong, say which grade it deserves: HIGH means a copy could get a verdict it does not deserve.
+
+Then, separately and briefly: anything in the same part of the program that the report should have named and did not, with file and lines. Facts and observations only. Do not include an account of how you reasoned your way there.`
+
+const out = await pipeline(
+  PARTS,
+  (p) => agent(p.prompt(`/home/user/inherit-judgecheck2/${p.key}`), { label: `read:${p.key}`, phase: 'Read', model: '<second kind>' }),
+  (report, p) => {
+    if (!report) {
+      log(`${p.key}: the reader did not return; nothing to refute`)
+      return { key: p.key, report: null, refute: null }
+    }
+    return agent(refute(p.key, report), { label: `refute:${p.key}`, phase: 'Refute', model: '<second kind>' })
+      .then((r) => ({ key: p.key, report, refute: r }))
+  },
+)
+return out

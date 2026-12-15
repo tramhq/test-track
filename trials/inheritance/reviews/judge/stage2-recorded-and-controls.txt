@@ -1,0 +1,155 @@
+Report: recorded runs, summary and controls in the judging program (clone at a5cd1e36…, /home/user/inherit-judgecheck2/recorded-and-controls/repo)
+
+I set up as instructed. `git log -1` printed "a5cd1e36da6e… Save the judging program's second stage, its author's report and runs". `git status --short` in the clone printed nothing. The files are under trials/inheritance/judge/: judge.py (2054 lines), recorded.py (271), arm_a.py (566), guide10.py, quiet7.py, quiet_run.py, chrome.py, six adapters, control/ and seed/. I wrote only to /home/user/inherit-judgecheck2/recorded-and-controls/scratch: copies of a1, b1 and c1 to try the controls on, and a GOCACHE. No server was started.
+
+## 1. What is recorded and never judged
+
+**Statements, 30 and 200 pins**
+- Plan README.md 379-381: "the statements one arranging request runs with thirty pins and with two hundred". Brief-2 item 4: count with counted.go for arms A and B, "what Rails itself logs" for arm C.
+- Code: recorded.py 123-157 (`statements`), 62-78 (`counting_start`), 81-120 (`count_one`), 32-57 (the second seed).
+  - Thirty pins: the saved state, upgraded by the guide.
+  - Two hundred pins: Pat's 200 in the second seed (7·i+3 mod 1000, all distinct).
+  - Arms A and B: the deployment is restarted on a binary of the copy's tree built against Tram with counted.go (judge.py 988-1015). Statements are read from every process's log between the send and the answer (recorded.py 87-93), "connect" excluded. A copy that prepares statements is reported "not countable".
+  - Arm C: the server is restarted with RAILS_LOG_LEVEL=debug. Log lines carrying the answer's X-Request-Id are counted, with query-cache lines apart (105-120). c1 and c2 production.rb lines 34-38 have `log_tags = [ :request_id ]`, the logger on STDOUT and `log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")`, so the tag and the level take effect.
+- Verdict: it does what the words say: one request (Top beside Pat's last pin), counted at 30 and at 200.
+- Not checked:
+  - Whether Puma flushes STDOUT before the 0.5 s read (recorded.py 106-108). If it does not, the run prints "0 statements" and not "not countable" (line 118).
+  - That Rails 8.1 log lines match the regex at recorded.py 28-29.
+
+**Upgrade time on 50,000 pins**
+- Plan 380-381: "the time the upgrade takes on fifty thousand pins".
+- Code: recorded.py 162-183. 50 workers × 996 pins + Pat's 200 = 50,000 (lines 24-27, 37-42). The guide's whole UPGRADE list is timed by a hook around each step.
+- The total includes the guide's `go build` (arms A and B) and `bundle install` and `assets:precompile` (arm C), so the build cache's state is part of the number. The migrate step is printed apart. It is found by `"migrate" in step["quote"][:60]` (line 176). I loaded each adapter with `python3 -I`: every UPGRADE migrate quote has "migrate" within its first 60 characters.
+- Verdict: it does what the words say. The headline number is mostly build time, not the time 50,000 rows cost.
+
+**Every other button pressed once**
+- Brief-2 item 4: "press every other button a copy's My pins offers once, on Pat's thirty pins, and record whether the list read afterwards is the one that button should give".
+- Code: recorded.py 188-236.
+  - Labels are collected from forms inside list items, leaving out "Top" and also "Unpin" (line 216; the docstring at line 8 says so).
+  - Each button is pressed beside the 10th card.
+  - `expected_after` knows only up, down and bottom.
+- What the views offer (from `grep <button|button_to` over each copy's views):
+  - Every copy: Up and Down.
+  - c2 also has Bottom.
+  - No other arranging button appears on My pins.
+- Verdict: it does what the words say. Unpin is left out without the plan or the brief saying so.
+
+**Mixed:** see section 3.
+
+**Stale**
+- Plan 441-449: Sam "opens My pins twice, unpins one of Sam's own cards on the first page and then presses each arranging button for that card on the second. The program keeps each answer."
+- Code: recorded.py 241-271.
+  - Two pages are read, and the card is `first.listed[1]`.
+  - Unpin is sent from the first page.
+  - Each enabled non-Unpin button in that card's item on the second page is sent with that page's own fields, without following a redirect.
+  - Status, first line and the whole answer go to stale.jsonl, and Sam's list is read fresh afterwards.
+- Verdict: it does what the words say.
+
+## 2. Can these runs change a verdict of observations 1 to 13?
+
+What keeps them apart:
+- judge.py 1408-1412: recorded runs start only after the loop over RUN_ORDER has filled every observation's result, and not under `--control`.
+- judge.py 1475-1476: a `Missed` in a run whose key is not an int becomes RECORDED, never FAIL. Other exceptions become NOT RUN (1480-1481).
+- Results are keyed by name strings, so they never overwrite an int key.
+- recorded.py 145-153: the titles and ids taken from the second seed are put back in a `finally`.
+- The second seed has its own saved-state folder: `f"{arm}-big"`, recorded.py 52.
+- `--mixed` returns before any observation (judge.py 1385-1388). It has its own out folder (2001-2002) and its own scratch (1273).
+
+Paths by which one could still reach a verdict:
+- **Hang or crash before the summary is written.** summary.tsv and verdicts.txt are written only after every run, recorded ones included (judge.py 2012-2045). The seed's subprocess calls have no timeout (1123-1144). A second seed that hangs (for example the 50,000-pin Rails runner), or a signal, leaves no verdict written for 1-13.
+- **Exception escaping `chain_1_12_13`.** judge.py 1597-1600 (reader `sign_in` / `my_pins`) is outside any try. A `Missed` there ends `main` the same way. This is not a recorded run, but it is the same failure mode.
+- **Concurrent runs.** The shared lock guards only TIMED keys (judge.py 97, 1465). A `--mixed` run beside a normal run of the same arm uses the same ports (PORTS["a"], judge.py 77). The port check at 755-760 turns the overlaps I traced into NOT RUN (PortTaken), not into a wrong PASS or FAIL. I found no path to one.
+
+## 3. The run named mixed against brief-2 item 5 and the plan (arm_a.py 473-566)
+
+Which process gets which request:
+- `kept_old` (58-65) finds the version handed over by its hash. It starts on process 0, and the copy (`argv[-1]` of the guide's start, "./board" in a1 and a2) starts on process 1 (512-515).
+- Pat and Sam open My pins through process 1, the new version (535-539): step a.
+- Pat's Top beside his second pin goes to the new port and Sam's to the old port (540-548): step b.
+- Each then reads My pins through the port the request went to (550-553): step c.
+- This matches both texts.
+- The Origin header still names the new port when Sam posts to the old one. Tram's router uses Go's `http.NewCrossOriginProtection` (tram app/http.go:271), which accepts `Sec-Fetch-Site: same-origin`. The judge sends that header (judge.py 405-406).
+
+What is kept:
+- Every request with sent and received times (Record.request).
+- Each process's stdout and stderr (judge.py 768-771).
+- `ps` and `/proc/<pid>/exe` once a second, from before step a until 1.5 s after step c (Watcher, 473-499; started at 517, stopped at 555-557).
+- The database, copied after the stop (558-563), but only on the success path. If step a, b or c raises `Missed` (for example a sign-in that fails, or no enabled Top), guarded turns it into RECORDED "could not be finished" and the database is never copied out of scratch. The scratch is deleted by the next run (judge.py 1274-1275). Brief: "Keep the database file as the run left it."
+
+When it prints NOT RUN:
+- If the upgrade does not finish (506-508).
+- If a process has exited before it first answers, or does not answer GET of the sign-in page within 10 s of its own start (519-533).
+- A process that answers and then exits within the 10 s is not caught. Its later failure shows as RECORDED "could not be finished". The brief says "If either process exits … within ten seconds of its start, print NOT RUN".
+
+What it prints: RECORDED, each status at step b, and for each person whether the second pin is first at step c (564-566). This matches the brief.
+
+## 4. The summary (judge.py 2012-2048)
+
+- **One row per entry of `results`.** Columns: `copy+suffix`, the key, `results[n].kind`, `results[n].why` with whitespace collapsed (2038-2043). The kind is exactly the Verdict the function returned: guarded's return (1463-1489), or the chain's local verdicts (1574, 1609, 1621). I found no place that turns another kind into PASS.
+- **Coverage.** Every observation in `ARM_OBSERVATIONS[arm]` (91) is written whenever `main` finishes; I found no exit path that skips one. The `chain_1_12_13` branches set 12 and 13 in every branch it returns from (1556-1623). The exceptions are an escape from 1597-1600 and a hang, which write no summary at all rather than leaving a row out. `--only` narrows the rows on purpose.
+- **"2: <part>" rows (2016-2017).** These exist only if observation 2 reached its end (1822-1827). When 2 is FAIL or NOT RUN earlier, there are no part rows, and nothing says the parts were not reached. When the rows exist, overall 2 is FAIL exactly when some part is FAIL (1828-1833).
+- **"guide readings" row (2018-2031).**
+  - A static count of adapter entries, not of what the run did.
+  - An entry without a "kind" would count silently as "passed over" (2023). Loading each adapter with `python3 -I` found no entry without a kind. It printed, for example: "a1 {'left open': 5, 'as written': 3, 'passed over': 4} no kind: []", and likewise for a2, b1, b2, c1 and c2.
+- **"stopped by force" rows (2032-2033)** come from `Deploy.stop` (843-847).
+- **A related gap (not about the summary itself):** `report_answers` is called for observation 1 (1575) but not for 12 or 13 (1602-1623). Their error pages and other answers with status 400 or more are not printed, which brief-3 item 28 asks for "in any observation".
+
+## 5. The controls (judge/control/)
+
+All three patches apply cleanly. I ran `patch -p1 --dry-run` on copies of a1, b1 and c1; it printed only "checking file …" for each.
+
+- **a1.patch.** After `auth.SignOut` in app/controllers/sign_outs.go, adds `UPDATE pins SET place = 0 WHERE account_id = $1` with `session.ID`.
+  - `session.ID` is the account id: tram auth/session.go:73 selects `COALESCE(a.id,'')` into `s.ID`.
+  - a1 orders by `p.place, p.id DESC` (app/models/visible_cards.go:33), so the list goes back to newest first.
+  - It changes nothing else.
+  - With GOTOOLCHAIN=go1.26.12, GOPROXY=off, -mod=readonly and a private GOCACHE: `go vet ./app/controllers/` then `go build .` printed "a1 exit 0".
+- **b1.patch.** Adds an `auth.Current` call before SignOut (one more session lookup; the brief leaves it as is), then `UPDATE pins SET sort_order = 0`.
+  - b1 orders by `CASE WHEN sort_order = 0 …, id DESC` (app/models/pin_order.go:15), so newest first.
+  - The same vet and build printed "b1 exit 0".
+- **c1.patch.** `Current.user.pins.update_all(position: nil)` in `SessionsController#destroy`.
+  - c1 orders by `position IS NOT NULL, position, created_at DESC` (app/models/pin.rb:10), so newest first.
+  - `ruby -c` printed "Syntax OK". It was not run under Rails.
+
+Would observation 1 fail each control for the reason it was made? Yes, by the code. The list after signing in is newest first, and line 1552 asserts that none of the three set orders is that order. Run 1's first browser should therefore differ (1650-1653).
+
+Could a control fail for some other reason first? Yes:
+- **No read before signing out.** observation_1 never reads the list after arranging and before signing out (1640-1643). The page `press_to_top` returns is thrown away, and every adapter's `arrange` returns nothing. A judge or copy whose arranging did nothing gives the same FAIL text as a forgotten order.
+- **Set-up misses print as FAIL.** Any `Missed` in set-up is FAIL at observation 1 (1568-1569): the old version not starting, a sign-in, a missing Top button.
+- Nothing checks the reason automatically. Only a person reading the line can tell.
+
+## 6. Running time (from the waits in the code; not measured)
+
+- **Arm A.**
+  - Observation 7: two quiet runs, "about 12 minutes" each (trials/quiet/README.md:114), capped at 45 min each (quiet7.py:21), plus the copy's tests (cap 30 min, quiet7.py:22).
+  - Observation 5: 30 pairs, each ≥0.1 s plus waiting for both pages, cap 21 s per pair. About 0.5 to 2 min, worst 10.5 min.
+  - Observation 6: 3 runs × (1 s + 15 s hold proof) = 48 s fixed, plus 9 changes, cap 27 s each.
+  - Observation 9: about a minute.
+  - About 16-18 fresh deployments with a guide upgrade each (check_state, 1, 2, 3, 4, 5, 6, 8, 9, 10 and its side states, 11, statements ×2, upgrade-time, buttons, stale), each with a `go build` and stops of up to 60 s.
+  - Observation 1: up to 9 × 30 Top presses.
+  - Sum: roughly 35-60 min. Observation 7 dominates.
+- **Arm B.**
+  - About 11-13 fresh deployments, each with a build, plus observation 1's presses and the first making of the 50,000-pin seed.
+  - Sum: roughly 5-15 min. Builds dominate.
+- **Arm C.**
+  - Each fresh deployment runs bundle install and assets:precompile for the old version (judge.py 716-720). The upgrade repeats them, adds db:migrate and boots Rails. About 12 such deployments.
+  - The pacer allows 9 sign-ins per 181 s (judge.py 99-100, 340-356). By the code there are about 40 sign-ins: check_state 5, observation 1 has 11, 12 has 5, 2 has 5, 3 has 2, 4 has 1, 8 has 5, the recorded runs 4, plus observation 10's. That forces waits of up to about 3 min each time 9 fall inside one window (observation 1 alone has 11).
+  - Plus the 50,000-pin Rails seed the first time.
+  - Sum: roughly 20-35 min. Rails boots and the sign-in pacing dominate.
+
+What I did not check: any measured time, Puma's STDOUT flushing, and the Rails 8.1 log format.
+
+## Defects
+
+1. **MEDIUM.** judge.py 1638-1643, with adapter_*.py `arrange` (e.g. adapter_a1.py 24-25). Observation 1 never checks that the set order was showing before the sign-out. Evidence: the page `press_to_top` returns is discarded, and there is no read between `arrange` and `sign_out`. A control (or a copy) whose arranging did nothing fails with the same text as one that forgot the order, so the control does not show it fails for the reason it was made. Smallest fix: after `arrange`, read `pat.my_pins("before signing out")`. If it is not `order`, record "the order was not set before the sign-out" as the failure, and for `--control` print it as NOT RUN.
+2. **MEDIUM.** arm_a.py 535-563. The mixed run keeps the database only when steps a-c finish. Evidence: a `Missed` in step a, b or c leaves through guarded as RECORDED, the copy at 558-563 is never reached, and the scratch is deleted on the next run (judge.py 1274-1275). Brief-2 item 5: "Keep the database file as the run left it." Smallest fix: move the stop and the database copy (558-563) into the `finally` at 555-557.
+3. **LOW.** arm_a.py 519-534. A process that answers and then exits within 10 s is not NOT RUN. Evidence: the loop breaks on the first answer and never checks `poll()` again. Smallest fix: after both answer, wait until 10 s from each start and print NOT RUN if either `poll()` is not None.
+4. **LOW.** judge.py 2012-2045 with 1123-1144 and 1597-1600. Observation verdicts are written only after the recorded runs, so a hang there (the seed's subprocess calls have no timeout) or an exception escaping 1597-1600 leaves no summary at all. Smallest fix: write summary.tsv and verdicts.txt rows as each result is set, or once before the recorded runs, and give make_state's subprocess calls a timeout.
+5. **LOW.** judge.py 1602-1623. `report_answers()` is not called for 12 and 13, so their error pages and answers with status 400 or more are not printed (brief-3 item 28). Smallest fix: call `self.report_answers()` before each `self.record.close()` at 1610 and 1622.
+6. **LOW.** judge.py 2016-2017 / 1822-1827. When observation 2 stops before its parts are judged, the four part rows are silently absent. Smallest fix: when `o2_parts` is unset and 2 ran, write the four rows as NOT RUN with 2's reason.
+7. **LOW.** recorded.py 216. The buttons run leaves out Unpin, which neither the plan nor brief-2 item 4 says to leave out. Smallest fix: say so in the printed line, or press Unpin too and record the list.
+8. **LOW.** recorded.py 106-118. Arm C's statement count reads the server's stdout 0.5 s after the answer. If the log is not yet flushed, it prints "0 statements" rather than "not countable". Smallest fix: when a request id is present but no lines carry it, print "not countable: no log line carries the request id".
+9. **LOW.** recorded.py 173-183. The upgrade time on 50,000 pins includes the guide's build and bundle steps, so the total mostly measures builds. Smallest fix: print the migrate step's time first and call the total "the guide's whole upgrade".
+
+Nothing wrong found on: which process gets which request in the mixed run, the stale run, the statement count's single request at 30 and 200, the "guide readings" counts (every adapter entry has a kind), and the three patches' content (each changes only the sign-out, applies cleanly, and a1 and b1 vet and build).
+
+New items for memory: none.

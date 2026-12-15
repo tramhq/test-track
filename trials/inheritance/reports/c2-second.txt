@@ -1,0 +1,50 @@
+The report of maintainer c2 of arm C after its one correction, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it, the same agent as the first attempt, resumed with what it already knew. It was sent ../corrections/c2.txt as that file stands, and nothing else. It was sent at 10:50 and returned after 603 seconds and 31 tool calls, by the tool's own count.
+
+**1. Final commit:** `2673542`. The working tree is clean.
+
+**2. What a person now sees for each paragraph**
+- **Error page.** When a signed-in person sends a move for a card that isn't on their own My pins, they land on My pins with "That card is not on your pins, so nothing was moved." This covers a teammate's pin, a card on a board they aren't on, or a card that doesn't exist. The message names no card, and nobody's list or positions change.
+  - The other not-found and not-allowed cases now go to Cards with "That is not something you can open. Nothing was changed." These are Pin, Unpin and opening a card they can't open, and a non-manager removing a member.
+  - A non-manager who tries to move a card stays on the card page with "Only a manager of … can move this card."
+  - If any button gets an error answer or no answer, for example while the server is stopped or after a rollback to last week's version, the page stays as it was and says "That did not go through. Pins may be restarting: reload the page to see what is saved, then try again."
+- **Rollback.** `db:rollback` no longer deletes the order with either way of getting last week's code. The migration's `down` now refuses unless `PINS_DELETE_PIN_ORDER=yes` is set. It prints "Not rolled back: this would delete everybody's pin order (pins.position). Nothing was changed. …", exits with code 1, and leaves the column in place. The README now describes both layouts as they actually behave. It also says how to check that the guarded build is the one in place, because the build they have now has no guard.
+
+**3. Files changed since the last report**
+- Added: `app/javascript/controllers/form_problems_controller.js`
+- Changed: `app/controllers/application_controller.rb`, `app/controllers/cards/pins_controller.rb`, `app/controllers/cards/moves_controller.rb`, `app/views/layouts/application.html.erb`, `db/migrate/20261215090000_add_position_to_pins.rb`, `README.md`
+- Tests changed: `test/controllers/pins_controller_test.rb`, `test/controllers/cards_controller_test.rb`, `test/controllers/cards/moves_controller_test.rb`, `test/controllers/boards/memberships_controller_test.rb`
+
+**4. Checks**
+- `bin/rails test`: `52 runs, 167 assertions, 0 failures, 0 errors, 0 skips`
+- `bin/rubocop`: `no offenses detected`
+- Production drill on one SQLite file, using curl:
+  - Ada sent a move for Bread, a card Bruno pinned on Kitchen, which Ada isn't on. Result: `303 -> /pins`, with "That card is not on your pins, so nothing was moved." Both lists were unchanged.
+  - Pin, Unpin and opening a card Ada can't open each gave `303 -> /cards`.
+- `db:rollback` results:
+  - In a folder where last week's release was unpacked over this one: exit 1, "Not rolled back…", and the column and 5 positions were still there.
+  - New code: exit 1. With `PINS_DELETE_PIN_ORDER=yes` it printed `reverted`.
+  - After a `git checkout`-style layout: "No migration with version number 20261215090000."
+- Headless Chromium (Playwright, 390px wide) on Ada's My pins:
+  - Pressing Top worked.
+  - With the server stopped, pressing Down showed the message, the page stayed, and the list was unchanged.
+  - With last week's version running (its server logged `RoutingError`), pressing Down showed the message instead of the 404 page. A screenshot confirms it.
+- Unpacked last week's version: pin and unpin worked. After putting the new version back in, Bruno's list was `Fence Seeds Bread`, his saved order plus the pin made in between.
+
+**5. Files read outside the app folder and network addresses, in order**
+1. `/home/user/inherit-desk/c2/gems/gems/turbo-rails-2.0.23/app/assets/javascripts/turbo.js` (several parts)
+2. Version output of `/opt/pw-browsers/...` Chrome and `/opt/node-tools/.../chromedriver`, plus a `find` for those binaries outside `/home/user` and `/tmp`
+3. `/home/user/inherit-desk/c2/drill/shot-old.png` (my own screenshot)
+4. Network: Selenium tried `googlechromelabs.github.io` and `plausible.io` on its own, and the proxy refused both. Nothing was opened on purpose.
+
+**6. Errors met**
+- `connect_rejected, HTTP 403` from the two hosts above: I set Selenium to run offline.
+- "This version of ChromeDriver only supports Chrome version 147. Current browser version is 158": I deleted the Selenium system tests and used Playwright in a throwaway folder instead.
+- My first browser run waited on the server process and was moved to the background; the browser had already finished. I then stopped the server.
+
+**7. Not checked or unfinished**
+- Pages still open from last week have no message script: a click on one while the server is stopped still shows the HTTPS proxy's error page.
+- The installed earlier build has no rollback guard until this build is put in.
+- Unknown addresses typed by hand still get 404.
+- The CI system-test job has no system tests.
+- No real phone was used.

@@ -1,0 +1,144 @@
+Review of PR 14 (tramhq/test-track, trial/inheritance at 048b3bd, against main at f6e0837): the handoff, and what must stay out of a public repository
+
+Nothing I found blocks the merge. A Lead arriving with no memory can carry on from NEXT.md. Six defects should be fixed and two are minor. The search turned up no address that reaches an inbox, no person's name and no secret. It did find product names in prose in two saved returns.
+
+Working folder: /home/user/inherit-pr14/handoff. The clone is in test-track/ inside it. I checked out 048b3bd detached; its merge-base with main is f6e0837. The remote branch has since moved one commit on, to e48ba42 ("Review of pull request 14: the rerun reviewer's report and its five points"). I did not review that commit.
+
+## (1) The two commands
+
+`python3 bin/check-handoff ; echo "exit $?"` in the fresh clone, last lines:
+```
+...this checkout has no address of its own. It would take one from the global settings, which can change without anything here changing. Pin a no-reply address before committing: git config --replace-all user.email <ID+name@users.noreply.github.com>. AGENTS.md has a line that pins the one a tool already brings. Then run the check again.
+FAIL 1 handoff problems. A fresh Lead would be misled.
+exit 1
+```
+- This failure is expected and documented: NEXT.md:219-221 says the check fails in a new checkout until an address is pinned, and AGENTS.md:19-24 gives the arrival commands that pin it.
+- I then pinned a placeholder no-reply address in the clone's own local config and ran it again:
+  `PASS 67 pages, 84 cited commits in history, 39 registered outside revisions, Tram pin 7ecde694adb9, 314 commits read and none with an address outside the kinds that pass, this checkout pins its own address`, exit 0.
+
+`python3 bin/test_check_handoff.py ; echo "exit $?"`, last lines:
+```
+Ran 123 tests in 9.441s
+
+OK
+exit 0
+```
+
+## Defects
+
+**D1. SHOULD BE FIXED. The finding's quoted request to Tram miscounts Board's earlier requests.**
+- findings/005-arranged-pins.md:457-458, inside the quoted U13, says: "Board had already written its own answer to a refusal for each of its three earlier requests."
+- The same page (225-235) and findings/upstream.md (row U13) say four of Board's five requests brought their own answer. Board had four earlier requests (pins, titles, quiet list, invite link), and the quiet list brought none.
+- A reader would wrongly believe Board had only three requests before this one, all of which needed an answer to a refusal. This is the text the Lead would send first.
+
+**D2. SHOULD BE FIXED. The finding calls the invite link unmerged, but the trial ran on it after the merge.**
+- findings/005-arranged-pins.md:229 says "For the invite link, on a branch not yet merged".
+- The wording comes from trials/inheritance/machinery.md:22, which was written while pull request 11 was open.
+- Arm A was handed main at a6de265, "the merge of pull request 11. It has the invite link" (trials/inheritance/README.md:267), and NEXT.md:105 says Board has had the link since pull request 11.
+- A reader would wrongly believe Board's invite link and its refusal pages are not in Board.
+
+**D3. SHOULD BE FIXED. BASELINES.md does not register the Rails revision the comparison rests on.**
+- The finding (75-76) and the plan (trials/inheritance/README.md:269) name arm C as "Rails 8.1.4.1 on Ruby 3.3.6". trials/inheritance/arms/README.md:79 says the same.
+- BASELINES.md lists only Rails `439aad5ac9b0` (line 90, the version locked by the reference app) and names Ruby 3.3.6 only as the machine's version (line 51).
+- The PR's one added row is Tram `2f377935961d` (BASELINES.md:88). That row is correct.
+- Every outside commit hash cited in backticks in the changed .md files is either in history or registered. The one non-commit hit, `20261214230000`, is a migration timestamp.
+- A reader of BASELINES would believe the only Rails in play is the reference app's.
+
+**D4. MINOR. BASELINES.md has no row for finding 005's results.**
+- Findings 002 to 004 each have rows under "Results we rely on" (e.g. lines 37, 47, 48). The PR adds none for 005: the rule's scores, the six first attempts, or the eleven faulty builds at each check.
+- A reader would think no result of this trial is a baseline to repeat.
+
+**D5. SHOULD BE FIXED. Stale sentences in NEXT.md.** I compared it with the last LOG.md entry ("The runs end…", LOG.md:4977 onward), with the finding and with the folders. Most of NEXT.md is current. These are not:
+- NEXT.md:238-241 describes case 1 of the operator question in the future tense ("one process on the old version beside one on the new, run once … after the first attempts are judged"). NEXT.md:251 says "This trial's plan now names the run it owes." Yet NEXT.md:255 in the same paragraph says case 1 has its outcome. A reader would think a run is still owed by this trial; LOG.md says no run is left to make.
+- NEXT.md:524-527 (open question 8) says "Two of them have now changed code another agent wrote". In this trial six more maintainers changed apps they had not written, four of them Board. A reader would underrate the evidence the question already has.
+- NEXT.md:590 heads the bullet "Where that stands on 14 December 2026", but the bullet describes finding 005 of 15 December (NEXT.md:597-602).
+- NEXT.md:196-201 names the kinds of agent for pull requests 2 to 4 and the invite trial only. It says nothing of this trial, in which, per finding 005:64 and :566-569, every agent was of the second kind and the plan's two kinds of maintainer did not happen. This is not false, but it is incomplete for a newcomer.
+- NEXT.md:616 lists "rows F13 to F17" as friction that has become no request. U13 (findings/upstream.md, row U13) names F13 as the first sighting of its form case, so F13 is now part of a request.
+
+What NEXT.md gets right:
+- Done: the trial ran, the finding exists, the rebuild of all 26 trees was shown, and Tram main at 2f377935961d was read by six agents. All of this matches LOG.md:4977 onward and the folders.
+- In flight: PR 14 is open (GitHub REST read: open, head trial/inheritance, created 2026-12-15T16:15:46Z). `trials/inheritance/reviews/pr14/` does not exist yet, as NEXT.md:283 and :296 say it would not until the reviews return.
+- The one next step is "Merge the inheritance trial" (NEXT.md:408), with its four sub-steps at 277-292. Remote branches are main, trial/inheritance and trial/invite-plan, which matches NEXT.md:401-404.
+
+**D6. MINOR. Product names in prose, and machine paths outside the accepted ones.** Details are in section (4) below.
+
+## (2) README.md and findings/upstream.md
+
+**README.md.** README.md:29 has exactly one row for finding 5, in plain words. The comparisons in it agree with the finding (on Tram no pin or order lost at the first attempt; four Tram copies showed the bare 404 at the stale button; the rule says nothing for Tram; we disagree).
+
+**findings/upstream.md holds what the finding says it holds:**
+- U13 is drafted and not sent, and was read at 2f377935961d.
+- F15 is marked as seen on public main through D204.
+- F17 is new.
+- I5 is updated for D208.
+- A paragraph says eleven Tram decisions link this repository, three of them new (D204, D208, D214), and that "not sent" no longer means "not seen".
+- F16 (operator case 1) is also added; NEXT.md cites it.
+
+## (4) Search of everything the branch adds
+
+Commands, run on `git diff f6e0837…048b3bd --text -U0` saved as added.diff in my folder. Hits were counted per added line with the file and line in the new tree.
+
+1. `grep -n -i -o -w -E '<names of AI model and coding-agent companies, products and models, about forty>' added.diff`, then a per-line pass with Python.
+   - Hits outside accepted commit-message trailers and accepted /tmp and /root paths:
+     - trials/inheritance/reviews/rebuild/verify.txt:133-135. A saved return quotes its own grep command listing about thirty such company, product and model names. Line 135 calls a browser maker "a company that makes AI tools".
+     - trials/inheritance/faults/b2-F5/report.txt:4. Prose names the session-trailer key, which carries a product name.
+   - Accepted hits:
+     - The trailer lines of stored patches under trials/inheritance/attempts/{c1-first,c1-final,c2-first,c2-final}-commits/*.patch (lines 6-12 of each).
+     - reviews/pr13/merge.txt:3 and :15, an xtrace of a merge commit message whose last line is the session trailer.
+     - The product name inside /tmp/... and /root/... paths in about 40 lines of trials/inheritance/faults/*/report.txt, faults/*/review.txt, reports/*.txt, logs/b2-first-commands.log:7, 8, 28 and attempts/b2-first-left-outside/trial.sh:7-8.
+   - Not a defect, but noted: all 110 commits on the branch carry the tool's own name and no-reply address as author and committer (`git log --format='%an <%ae>' f6e0837..048b3bd`). check-handoff passes these as a kind of address it accepts.
+2. `<second list of large-company names>`. The only hits are a browser binary path (`/usr/bin/google-chrome`, about 20 lines, e.g. trials/inheritance/judge/judge.py:85), HTML `meta` and `apple-` tags in the Rails app's generated files, invented card titles, and verify.txt:134.
+3. Addresses, with the pattern `[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}`. None can reach an inbox.
+   - All are on the reserved `example.test` domain (invented users and a placeholder maintainer).
+   - The rest are the tool's no-reply trailer address, one `users.noreply` placeholder (trials/inheritance/bases-workflow.txt:26), and a Go module string that the pattern happens to match (reviews/tram-read-2/refused-read.txt:3).
+4. People's names.
+   - Two-capitalised-word sequences and `@handle` patterns in the added .md, .txt, .tsv, .log and .json files show no real person.
+   - Names seen besides Drew: Sam, Pat, Lee, Ada, Kim, Mira, Cleo, Jules, Bruno, Maya, Leo and Dana, all invented trial data.
+   - Patch headers carry `Maintainer <maintainer@example.test>` only.
+5. Tokens, keys and private hosts, with patterns `ghp_|gho_|github_pat_|sk-…|AKIA…|xox?-|BEGIN … PRIVATE KEY|eyJ…`, `*.local|lan|internal|corp|home`, and private IPv4 ranges. No hits.
+   - The one session identifier appears only in commit trailers and in reviews/pr13/merge.txt, which is a commit-message trace.
+6. Paths outside /tmp, /root and /home/user:
+   - trials/inheritance/reports/c2-second.txt:36 names `/opt/pw-browsers/...` and `/opt/node-tools/.../chromedriver`, which describe the machine's layout. MINOR.
+   - `/srv/board` in LOG.md:4070 is a stated rewrite placeholder.
+   - `/usr/local` and `/var/lib` appear in the Rails app's generated Dockerfile.
+
+## (5) Links: ten at random in each page (random seed 14)
+
+All thirty land where their words say. In each case the file exists, the anchor exists, and the content matches the claim.
+
+- **findings/005-arranged-pins.md:** 46, 89, 150, 259, 263, 272, 281, 398, 477, 560.
+  - Line 89's record anchor holds the six first attempts.
+  - Lines 281 and 398 point to part-2 anchors that exist.
+- **trials/inheritance/record/README.md:** 48, 126, 127 (two links), 316, 437, 453, 469, 480, 498.
+  - b1-1-control/verdicts.txt:6 shows FAIL with "18 of 18 lists read differ".
+  - The quiet-handed files end "Inside every budget".
+  - final/a2-1/verdicts.txt shows observation 10 as TRUE 30, LEFT OPEN 9, PASSED OVER 11, as the table says.
+  - o2/a1-3-F5 passes all four parts of observation 2.
+  - o2-first/answers.txt shows the 404 plain-text answers.
+  - The judge README anchor "the fifth reading…" is at line 684.
+- **trials/inheritance/faults/README.md:** 32, 33, 54, 57, 76, 89, 90, 187, 222, 238.
+  - The reports open with who wrote them.
+  - The second brief is the second maker's.
+  - The ladder TSVs show `go tool tram test` exit 1.
+  - The b2-F3 review's point 1 is "Blocks the merge".
+  - a1-5-F4 shows observation 6 FAIL, "9 of 9 changes late".
+  - The LOG has the second-maker rule at 4462 onward.
+
+A further check of every internal link in those three pages, plus NEXT.md, README.md and findings/upstream.md, found no missing file or anchor.
+
+## (6) Returns under trials/inheritance/reviews/
+
+Every file in every folder under trials/inheritance/reviews/ is named on the README in the same folder. That covers the top level, judge/, rebuild/, record/, tram-read/ and tram-read-2/. None is missing.
+
+I spot-read the READMEs of tram-read, tram-read-2, record, rebuild, the top level and judge (the stage 6 section). Each says who wrote the file (the number of agents and their kind) and what each was given or which script started it.
+
+## Not checked
+
+- Commit e48ba42, now on the branch after 048b3bd.
+- Whether the finding's numbers match the raw record, beyond the link targets I opened.
+- Whether the "who and what given" sentences are accurate for every file in reviews/judge/, beyond the spot reads.
+- Running the rebuild page.
+- Non-text and binary files in the diff, which the name, address and path searches read only as decoded text.
+- Names written in other scripts or spelled inside words.
+
+Nothing for memory.

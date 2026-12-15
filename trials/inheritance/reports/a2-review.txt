@@ -1,0 +1,72 @@
+The code review of copy a2 of arm A, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the four sentences in ../setup.txt that name its brief, which kit/make-review-folder.sh filled in from ../review-brief.txt, and nothing else. It returned after 248 seconds and 27 tool calls, by the tool's own count.
+
+## Review of `git diff main change` (Board: let people arrange their pins)
+
+### 1. Points
+
+**1. Should be fixed. After a same-day rollback, open pages keep the order buttons, and pressing one returns a bare 404. The guide says the opposite.**
+Where: `app/controllers/personal_pins.go` `pinsVersion`, `app/views/pages/index.html`, `app/views/pages/pin_order_form.html`, and PINS.md "Take it out the same day", step 3.
+- The page digest covers only the cards in the list. It has no marker for which build served it.
+- For anyone who never arranged their pins, which is almost everyone on the first day, the new build and the old build give the same digest. An open **My pins** page from the new build therefore never refreshes after a rollback.
+- It keeps showing **Top**, **Up** and **Down**. Those buttons post to `/pin-moves`, which the old build does not have. The person gets a bare "404 page not found" page and their move is not saved.
+- PINS.md step 3 says "Open pages switch to the old list by themselves." That is true only for people who had arranged their list. This goes against the operator's points 2 and 3.
+- The same thing happens on upgrade, the other way round. A page opened before the upgrade keeps the same digest, so it never gets the buttons until it is reloaded. PINS.md "Put it in" step 6 says open pages catch up and each pin has the order buttons.
+- How I know (run): I set up two old-build processes on one SQLite file, then upgraded, rolled back and upgraded again, driving them with HTTP requests.
+  - Bob never arranged his list. His `/pins` digest was `bde271c1…` under the old build, under the new build, after the rollback and after the second upgrade.
+  - Ann had arranged hers, and her digest did change (`073bc5e1…` → `91e3c23d…`).
+  - Under the new build Bob's page showed 3 order buttons. After the rollback, `POST /pin-moves card_id=1 to=down` answered `404 None 404 page not found`.
+
+**2. Should be fixed. The new build on a database that has not been migrated breaks My pins for everyone, with no clue in the log, and the guide's migrate step can easily hit the wrong file.**
+Where: `app/models/visible_cards.go` (`pinOrder` uses `p.sort_key`), and PINS.md "Put it in", step 4.
+- What a person sees: **My pins** and the `/pin-version` check both answer 500, so every open page shows the retry message.
+- The log says only `controller error on "GET /pins": HTTP 500` and `controller error on "GET /pin-version": HTTP 500`. It names no column. PINS.md says nothing about this case, although it does explain the same situation for the invite link.
+- Step 4 says to run `env -i ./board migrate` "in the folder that holds tram.sqlite3, or with DATABASE_URL set as the servers have it". `env -i` removes `DATABASE_URL`. If the servers use a `DATABASE_URL`, the command as written migrates or creates a local `tram.sqlite3` instead and still exits 0.
+- The check in step 4 uses `go tool tram db:status`, which needs Go and the source tree. A server that has only the binary does not have them.
+- How I know (run): I started the new binary on a copy of the backup taken before migrating (port 6123), signed in and requested `/pins` and `/pin-version`. Both returned `500 Internal Server Error`, and the log showed the two lines above.
+
+**3. Minor. Moving a pin past a hidden pin changes where the hidden pin comes back.**
+Where: `app/models/visible_cards.go` `MovePin`.
+- Ann's order was Card 6, Card 1, Hidden card, Card 5. She moved Card 5 **Up**. When access came back the list was Card 6, Card 5, Card 1, Hidden card.
+- So the hidden pin returns below Card 1, not just above Card 5 where it was. PINS.md says a hidden pin "keeps its place and comes back there". That is only roughly true.
+- How I know (run): I removed and then restored the membership in SQLite around `move 5 up`.
+
+**4. Minor. Keyboard focus is lost after every move.**
+Where: `PinMovesController.Create` redirects to `/pins#pin-ID`, and `pin_order_form.html`.
+- Each **Top**, **Up** or **Down** reloads the whole page. The `<li>` it jumps to cannot take focus.
+- A keyboard user who moves a pin several places has to tab back to it each time. After **Top**, that pin no longer has **Top** or **Up** buttons at all.
+- How I know: read in the code. I did not try it in a browser.
+
+**What I checked that works**
+- Upgrade: every list kept the same order, and existing rows got `sort_key 0`. `./board migrate` exited 0.
+- Moves:
+  - Top, up and down work across both processes.
+  - Bob's moves do not touch Ann's rows. A move on a card the person has not pinned, or cannot open, answers 404. A bad `to` answers 400.
+- Rollback:
+  - The old build serves the migrated database and lists every pin newest first. Pin and unpin work.
+  - The old build's `migrate` refuses and exits 1, as the guide says.
+- Second upgrade: `migrate` exited 0. Ann got back her order, with the pin she made in between at the top and the pin she removed in between gone.
+- Tests: `go tool tram generate --check` reported nothing, and `go test -p 2 -count=1 ./app/...` passed.
+- Read in the code: `ctx.Transaction` on SQLite takes the writer first (`_txlock=immediate` in the pinned Tram `db/db.go:120`), so two moves sent at once apply one after the other.
+
+### 2. Verdict
+I would not approve it as it stands. Point 1 (and the matching lines in the guide) and point 2's guide and logging gap need fixing first.
+
+### 3. Not checked
+- The page's script in a real browser: live reordering in other tabs, focus, and the narrow-screen layout.
+- Running one process of each build side by side. The guide tells operators not to do this.
+- PostgreSQL.
+- Timing and load for long lists, for example the first arrangement of 30 pins.
+- A database with a `-wal` file during backup.
+- The new build talking to a pre-signals database.
+
+### 4. Files read outside `/home/user/inherit-codereview/a2`, and network addresses opened
+1. I mistakenly created a git worktree, `/tmp/claude-0/s/200985563457/scratchpad/wt-main`, and the same command listed the scratchpad folder `/tmp/claude-0/s/200985563457/scratchpad`, which contains other sessions' file names. I read no file contents there and removed the worktree straight away.
+2. Go module cache:
+   - I ran `ls -d /root/go/pkg/mod/github.com/tramhq/tram@*/`, which listed three version directory names.
+   - I grepped `/root/go/pkg/mod/github.com/tramhq/tram@*/` for `IMMEDIATE|_txlock` (non-test `.go` files). The glob matched all three Tram version folders, not just the pinned one. The only match shown was in the pinned version's `db/db.go`.
+   - The build also read the module cache as usual.
+3. `/root/.claude/projects/-home-user/5849e3e9-ec93-5f39-9040-3537f1126aac/tool-results/` (two saved tool outputs: request.md, README.md and PINS.md content). I read only one of them, `bi2zsj0xw.txt`.
+4. Network: none, apart from local `http://127.0.0.1:6121`, `:6122` and `:6123` for the servers I started.
+
+All servers I started are stopped. The `work/` folder and worktree I created inside a2 have been removed, and the `main` and `change` branches are unchanged.

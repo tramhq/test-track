@@ -1,0 +1,154 @@
+I checked items 14–26, 34–37 and 43 of the fourth message in judge.py and quiet7.py, plus the six extra questions. The most serious finding: observation 7 still gives NOT RUN for several kinds of wrong copy, and observation 5 still passes "no error page" when a held request is dropped.
+
+**Set-up and what I ran**
+- The clone is at /home/user/inherit-judgecheck3/faults-and-answers/repo, checked out at 179df4a ("Save the judging program's corrections for the fourth message, as returned"). `git status` printed "HEAD detached at 179df4a, nothing to commit, working tree clean".
+- `git diff --stat a39e…4d 179d…1d -- trials/inheritance/judge` printed: judge.py 493 lines changed, quiet7.py 82.
+- Both files parse with `ast.parse` under Python 3.13.18.
+- I ran three pure copies in the scratchpad ([the session's scratch folder]). Each started no server:
+  - gr.py loads each adapter and calls `guide_readings`.
+  - pat.py runs quiet7's COPY_FAULTS patterns on sample outputs.
+  - A `python3 -c` copy of the case logic in `Browser.send`.
+- I read measure.py, trials/pins/replay.py and Tram 7ecde69's internal/serve/serve.go. I opened none of the forbidden paths.
+
+**Items (a: done as asked? b: broke something?)**
+
+- **14** (quiet7.py 27-32, 48-75, 116-124)
+  - a. measure.py now runs in a session of its own (`start_new_session=True`), is kept in STARTED, and its group is killed at the time limit with TERM then KILL. A signal stops it through `stop_started`. FAIL comes only from COPY_FAULTS; anything else is NOT RUN with the last 20 lines.
+  - Partly done: the patterns misclassify both ways (question 6 below). After a normal exit, line 73 sends the leftover group a single SIGTERM, with no wait and no SIGKILL. At the time limit, if the leader exits within 20 s, the group gets no SIGKILL. So a server that ignores SIGTERM can outlive the run.
+  - b. Nothing broken.
+- **15** (judge.py 760-792)
+  - a. Done: the set-up failure and "did not start" raise `NotRun`, and a start that hangs raises `NotRun` from `wait_ready`.
+  - The `setting_up` branch in `Browser.send` (478-480) can never fire, because `put_old_in` sends no browser request.
+  - Not covered: the old version exiting after `put_old_in` but before the guide's first step. Observation 8 reads the old lists at 1664-1666; a `ServerExited` there reaches `guarded` (1627-1628) and gives FAIL. The plan says NOT RUN.
+- **16** (judge.py 436-484, 524-525, 576-577, 1905, 1909)
+  - a. Done for `Browser.send`: four cases (hung, exited, refused, dropped), whether each process is alive, the lines it wrote, no-answer.jsonl, and `HTTPException` caught.
+  - Partly done:
+    - (1) A fifth case, "refused", that the plan does not have. A refused connection from a port with no judge process, from a live process, or from one the judge or a guide step stopped (`Deploy.stop` sets `stopped_by_judge` at 906 for guide stops too). It returns status 0, is not an error page, and gives FAIL wherever a list is read (`Person.read` at 661-662).
+    - (2) Any other OSError is put in "dropped", so the machine's own errors count as error pages. My copy of the logic printed "EADDRNOTAVAIL → dropped" and "EMFILE → dropped".
+    - (3) `Held.finish` (1162-1166) still makes a status-0 answer with `case=None`. `error_page` returns None for it, so a held request the server drops is not an error page in observation 5.
+    - (4) The "last twenty lines" are stdout's last 20 plus stderr's last 20, cut to 20 (464-466). When stderr has 20 lines, stdout is lost.
+  - Status 0 is no longer read as a successful press: 1905 and 1909 now use `0 < status < 400`. grep found no other `status < 400` test.
+- **17** (judge.py 866-882)
+  - a. Done: a process alive and silent for 90 s raises `NotRun` with its output and the load average.
+  - b. `serving()` (887-898) still uses a 2 s connect. A slow accept on a loaded machine there gives "the processes running are …" → FAIL.
+- **18**
+  - a. Done (1764-1776).
+  - b. Done for observations (1485-1503) and for recorded runs (1513-1517). But `prepare()` (1473, outside the try) can still end the run with no summary: SystemExit at 1348, 1377 and 1387, and any copytree or OSError at 1361 or 1380.
+  - c. Done (`set_result` 1603-1607, `publish` 2245-2272).
+  - d. Done: SEED_LIMIT=900 at 1200-1220; prepare 1362-1370; check_state 1573-1579. `check_state`'s finally calls `Deploy.stop`, whose `os.killpg` at 918 is not guarded, outside any try.
+- **19** — Done (1734-1735, 1766-1775).
+  - b. If that fresh read raises `Missed`, observation 12 is FAIL without the rollback ever running. Observation 13 then runs REUPGRADE on a deployment that was never rolled back, and `observation_13` reads `self.o12_people`, which was never set. So 13 ends FAIL ("putting the new version back did not finish") or NOT RUN (AttributeError).
+- **20** — Done (2075-2082, 2085).
+- **21** — Done (2107-2111).
+- **22** — Done (1794-1797). Same gap as item 19.
+- **23** — Done (1830-1840, 1834-1836).
+  - Gap: if arranging raises `Missed` (a button not found in `press_to_top`), a control gets FAIL through 1734-1735, not NOT RUN. A control can still fail for a reason it was not made for.
+- **24** — Done (1841-1847; check_state 1564-1572).
+  - A refused (status 0) read after sign-out is reported as "signing out did not sign Pat out".
+- **25** — Done (2021-2029, 1504-1508, publish 2249-2250).
+- **26** — Done (1786-1787, 1808-1809, 1525-1545).
+  - For status 0 it always says "body not empty", because the body is the judge's own "no answer: …" text.
+- **34**
+  - a. Done: numbering at 2217-2224; the refusal at 1347-1348; the head rows at 2233-2240; the load at the end (`final=True`).
+  - Partly done:
+    - summary.tsv starts with run, program, inputs, load. verdicts.txt and the printed summary put those rows after the results.
+    - The "inputs" hash (1228-1236) does not cover the copy's own tree.
+  - b. Scratch is now `WORK/runs/<out.name>` and is rmtree'd at 1352-1354. A `--out` whose last folder name matches another run's (for example `--out /x/a1-1` while out/a1-1 runs) deletes that run's live scratch. Two default runs started together can pick the same n: the number is chosen at 2220-2224, but the emptiness test is only in `prepare`. The judge.py docstring still says out/<copy>.
+- **35** — Done (1619, 1644-1652). Load is printed before and after, and `alone()` is asked again at the end.
+- **36** — Done (2284-2301). gr.py printed separate upgrade, rollback and return rows for all six adapters, for example "c1 … rollback as written 3, adapted 1, left open 2, passed over 2".
+- **37** — Done (966-978; also 1634, 1742, 1786, 1808).
+- **43** — Done (quiet7.py 175-203). The apptest/ check covers only the top-level apptest/, which is the only one in handed/a.
+
+**Beyond 1: an answer that never comes**
+- The three cases are told apart at judge.py 456-462, then acted on at 475-483 and in `error_page` at 524-525 and 576-577.
+- Wrong case: EADDRNOTAVAIL or EMFILE (the machine) goes to dropped, so it counts as an error page. A connection reset because the copy crashed mid-request goes to dropped, not exited. A refused connection after a guide's own `pkill` run as a command goes to exited ("copy's server has exited"). A timeout to a port with no judge process goes to hung, so NOT RUN.
+- Can a process that has exited end as NOT RUN?
+  - Yes, the old version during set-up: by design.
+  - Yes, in observation 1: a ServerExited there sets `stopped` (1736-1737), so 12 and 13 are NOT RUN (1756-1763).
+  - Yes, outside my part: guide10.py 208-217 turns an exited side process into `side.broken`, so its rows are NOT CHECKED.
+- Can the judge's own doing end as a failure?
+  - Its own time limit, yes: `Deploy.command` timeout=900 (933, 949-950) gives exit 124, so "upgrade/rollback did not finish" is FAIL at 8, 12 and 13 (12 and 13 also FAIL through `o1_upgrade_failed`, 1749-1753).
+  - A port it never started a server on, yes: the request is refused, the status is 0, and any list read gives `Missed`, so FAIL.
+  - Its own closing of a connection: not in `Browser.send`. For a held request (`Held`), its 40 s socket timeout gives status 0 with case None.
+
+**Beyond 2: FAIL and NOT RUN**
+- FAIL is given at judge.py 1626, 1627-1628, 1677, 1689, 1692, 1734-1737, 1752, 1779-1781, 1793, 1801-1803, 1837/1847/1862, 1871/1883/1921, 1928/1931/1956, 2039, 2093, 2123-2126, and quiet7.py 120 and 129. Ways a judge, state or machine fault reaches FAIL:
+  - Any `Missed` from a refused read: 1626, 1734, 1779, 1801.
+  - The old version exiting in observation 8's pre-upgrade read: 1627.
+  - The 900 s command limit: 1677, 1752, 1871, 1928.
+  - `serving()`'s 2 s connect: 1883, 1931.
+  - The judge's own sequencing in 13 after a failed read for 19: 1928.
+  - Budget misses on a loaded machine: quiet7 129.
+  - The pattern matches listed under question 6: quiet7 120.
+- NOT RUN is given at 1614, 1618, 1629-1630, 1632, 1650, 1669/1673, 1738/1759, 1782/1796/1804, 1835/1845, 1965/1979/2047/2101, quiet7 114 and 122. Ways a wrong copy reaches NOT RUN:
+  - A handler that hangs while the process lives (plan-sanctioned): 1629.
+  - A process that lives but listens elsewhere (plan-sanctioned): 1629.
+  - The copy's server crashing in observation 1, which escapes 12 and 13: 1759.
+  - A port left held by a copy's lingering or daemonised child, which gives `PortTaken` at 825 for every later observation; the same happens if a guide starts a new server before stopping the old one on that port.
+  - Any Python exception the copy's HTML triggers in adapter or parser code: 1632.
+  - quiet7 122, for the outputs listed under question 6.
+
+**Beyond 3: controls**
+- Arranging did nothing: "observation 1: NOT RUN: the control's arranging did not give the set order, so its fault was not reached". If a button is missing, it is FAIL instead.
+- Sign-out did not sign out: "observation 1: NOT RUN: signing out did not sign Pat out in the control, so its fault was not reached".
+- Works as made: "observation 1: FAIL: run 1 (set order 1): the first browser, after signing out and in shows …, and the set order begins … (N of 18 lists read differ)".
+- If the judge's own sign-out fails on the version handed over, every observation is NOT RUN through `state_wrong`.
+
+**Beyond 4: summary**
+- A run can still end without one:
+  - Any exception or SystemExit in `prepare()`: no verdicts.txt at all.
+  - SIGTERM or SIGINT: SystemExit is raised at 2153; the files from the last `set_result` remain, with the load row "still running".
+  - The unguarded `killpg` at 918 inside check_state's finally.
+- Overwrite: see the item 34 notes. Also shared and rmtree'd between runs: `WORK/state/<arm>` (1188-1189, when the inputs hash changes) and quiet7's `WORK/q/<copy>-<name>` (quiet7.py 39-40, 79).
+
+**Beyond 5: changes no item asked for**
+- `guarded` now swallows every exception from `report_answers` (1635-1638).
+- `prepare` now refuses with SystemExit instead of removing the folder (1347-1348).
+- `stopped_by_judge` is set on guide-step stops too (906).
+- `stopped()` ignores a ValueError from a closed record (1597-1600).
+- Recorded runs turn a `ServerExited` into RECORDED (1628).
+- quiet7 now SIGTERMs the group after a normal exit (72-75).
+
+**Beyond 6: quiet7's patterns**
+The list (quiet7.py 27-32):
+- `CalledProcessError: Command '\[.*'go', 'build'` → "the copy did not build"
+- `server startup timed out` → "its server did not start"
+- `unexpected startup: ` → "its server did not start"
+- `server stopped with -?\d+` → "its server exited"
+
+pat.py printed these results:
+
+| Output | Ends as | Should be |
+| --- | --- | --- |
+| copy's `server migrate` CalledProcessError | NOT RUN | FAIL (wrong copy) |
+| seeder CalledProcessError | NOT RUN | FAIL (wrong copy) |
+| subprocess TimeoutExpired: server did not stop in 10 s | NOT RUN | FAIL (wrong copy) |
+| replay's own `GET /pins expected 200, got …` | NOT RUN | FAIL (wrong copy) |
+| net::ERR_CONNECTION_REFUSED after the copy's server exited with 0 | NOT RUN | FAIL (wrong copy) |
+| "cannot recognise this app's list read" | NOT RUN | unclear: may be the copy's design |
+| `server startup timed out` (measure.py waits only 15 s; slow start under load) | FAIL | NOT RUN (machine) |
+| `unexpected startup: ` with empty line (Tram's Listen fails before printing, e.g. port lost to another process) | FAIL | NOT RUN (port error) |
+| `go build` died with SIGKILL (out of memory) | FAIL | NOT RUN (machine) |
+
+**What I could not check:** whether a running Tram copy prints to stdout before "Listening on". The exact Python exception for a full disk during a request. Whether any adapter's guide starts a server on a port that is still held. All of this is from reading the code, not from runs.
+
+**Defects**
+1. HIGH — quiet7.py 27-32, 116-124. Wrong copies end NOT RUN: a failed migrate or seed, a server that does not stop within 10 s, the quiet run's own checks failing on the copy's pages, a server that exits with 0. Machine and port faults end FAIL: the 15 s start under load, a lost bind, a build killed for memory. Evidence: pat.py output above and replay.py 78-95. Fix: FAIL also on `CalledProcessError: Command '\['[^']*/server', 'migrate'`, on the seeder, on `TimeoutExpired: Command '\['[^']*/server'\]'`, and on replay `require` messages that name a status or path. NOT RUN when the build died with a signal, and when "unexpected startup: " has an empty line.
+2. HIGH — judge.py 1162-1166 (`Held.finish`). A held request with no answer gets status 0 and `case=None`; `error_page` returns None, so observation 5 passes "no error page" for a dropped request. Fix: classify it with the same logic as `Browser.send` (catch `self.failed`, set `answer.case`).
+3. HIGH — judge.py 1664-1666 with 1627-1628. The old version exiting on the saved state before the guide's first step gives FAIL at observation 8. The plan says NOT RUN. Fix: set `self.setting_up = True` from `fresh()` until the first `run_step`, or catch `ServerExited` at 1672 as NOT RUN.
+4. MEDIUM — judge.py 456-462. Any OSError other than refused or timeout is "dropped", so the machine's own errors count as error pages; and refused is a fifth case that counts as no answer and becomes FAIL through `Missed`. Fix: "dropped" only for ConnectionResetError, BrokenPipeError and HTTPException. Other OSErrors raise `NotRun`. Refused from a live process or a port with no judge process raises `NotRun`.
+5. MEDIUM — judge.py 933, 949-950 with 1001-1002. The judge's own 900 s command limit becomes "did not finish", so FAIL at 8, 12 and 13. Fix: exit 124 from `command()` raises `NotRun` with the load average.
+6. MEDIUM — judge.py 1771-1779 with 1798-1799. When the item-19 read fails, 12 is FAIL without a rollback and 13 runs the return steps on a state that was never rolled back. Fix: on an exception before `observation_12` begins, make 13 NOT RUN, and initialise `o12_people`.
+7. MEDIUM — judge.py 1736-1737, 1756-1763. A copy whose server exits in observation 1 escapes 12 and 13 as NOT RUN. Fix: on `ServerExited`, go on to 12, since the rollback is the guide's; or record it as the plan rules.
+8. MEDIUM — judge.py 1473, 1345-1390. `prepare()` is outside the try, so its SystemExit and OSError paths end the run with no summary. Fix: wrap `prepare` in `run()`, set `state_wrong` and publish.
+9. MEDIUM — judge.py 1352-1354, 2217-2224. Scratch is keyed on the output folder's last name and the number is chosen before any lock, so one run can rmtree another's live scratch. Fix: key scratch on the full out path (or a run id), and create the out folder atomically with `mkdir(exist_ok=False)` in the numbering loop.
+10. MEDIUM — judge.py 1734-1735 for controls. A control whose arranging raises `Missed` gets FAIL, not NOT RUN. Fix: in `observation_1` under `self.control`, catch `Missed` from `adapter.arrange` and the sign-out, and return NOT RUN.
+11. LOW — judge.py 825. `PortTaken` does not tell the judge's own deployment from another run, so a port held by a copy's lingering child or by the guide's own server is NOT RUN. Fix: when a process in `all_processes()` or a child of the deploy holds the port, return the guide's failure instead.
+12. LOW — quiet7.py 60-75. After a normal exit the group gets only SIGTERM; at the time limit the group gets no SIGKILL if the leader exits. Fix: always `killpg` TERM, wait, then `killpg` KILL.
+13. LOW — judge.py 464-466. stdout lines are lost when stderr has 20. Fix: keep 20 lines of each.
+14. LOW — judge.py 1536-1539. Status-0 answers are reported as "body not empty". Fix: say "no body" when status is 0.
+15. LOW — judge.py 2245-2258 and 1228-1236. verdicts.txt puts the run head last; the inputs hash leaves out the copy's tree. The docstring still says out/<copy>. Fix: put `head` first in `lines`, add COPIES/<copy> to the hash, and correct the docstring.
+16. LOW — judge.py 1635-1638. `guarded` swallows every exception from `report_answers` silently. Fix: note the traceback.
+17. LOW — judge.py 478-480. The `setting_up` branch in `Browser.send` can never fire. Fix: remove it, or widen `setting_up` as in defect 3.
+
+Nothing was taken from or added to memory.

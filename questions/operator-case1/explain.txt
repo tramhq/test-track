@@ -1,0 +1,31 @@
+**1. Cause**
+In that minute Board ran two different builds on one SQLite file: last week's `./board-previous` (PID 22450) and the new `./board` (PID 22458). Pat's `POST /pin-order` reached the new process, which saved the move. Sam's `POST /pin-order` (card 14 before card 24) reached `board-previous`. That build has no `/pin-order` route, so it answered Go's bare `404 page not found` and saved nothing. Sam's next `GET /pins` was also answered by `board-previous`, which renders no Top/Up/Down buttons and orders pins newest first.
+
+**2. Evidence**
+- `at-the-moment/processes.jsonl`, lines 1–12 (10:20:53–10:21:04): `22450 ... ./board-previous` → `/srv/board/board-previous` and `22458 ... ./board` → `/srv/board/board`, both started at 10:20:53 and running together. This shows the mixed deployment.
+- `written/server-1.stdout` says `Listening on http://127.0.0.1:5901` and `server-2.stdout` says `...:5902`. Both stderr files are empty. The startup line is the same for both builds, so these files do not say which binary was which.
+- `board/PINS.md` lines 94–97 (`board/`): "Do not run last week's build and this one side by side… a move sent to last week's process gets a bare '404 page not found'." Lines 121–132 say the same about rollback.
+- `git show HEAD -- config/routes.go` (`board/`): the new version adds `{Name: "pin_orders", Segment: "pin-order", ...}`. The first commit has no such route. `app/views/pages/index.html` gets the `PinOrderForm` (move buttons) only in HEAD.
+- `written/tram.sqlite3` (I read a copy) has migration `20261214230000` applied. All 32 of Pat's pins have `place` 1..32: Graft the plum = 1, Sweep dock four = 2. Only the new build writes `place`. All of Sam's pins have `place` 0 (Sort windfalls id 34, Clean the slipway id 32), so no move of Sam's was saved, and the newest-first order matches what Sam saw. `pin_signals` holds one row, for Pat's account (seq 1).
+- People's words: Sam got `404 page not found`, then a list with no move buttons in the old order. Pat's move worked.
+
+**3. What first pointed me to it**
+`processes.jsonl` lists `board-previous` and `board` running at the same moment. PINS.md lines 94–97 then describe Sam's symptom word for word.
+
+**4. What I built and ran**
+- Both versions, built again with the Go toolchain already on the machine, from `git archive HEAD~1` and `git archive HEAD` into `work/old` and `work/new` (`go build`). I ran them on 5960 (old) and 5961 (new) against `work/run.sqlite3`, a copy of the written DB. Both printed `Listening on ...` and started on the migrated file without errors.
+- `curl` (on the machine), unauthenticated `POST /pin-order`: 5960 returned `404 Not Found` with body `404 page not found`. 5961 returned `401 Unauthorized`.
+- I added a probe account in the copy only, using the new build's `account:add` plus `sqlite3` inserts for memberships and two pins, then signed in with curl. `GET /pins`: 5960 showed only `Unpin` buttons. 5961 showed Top/Up/Down forms posting to `/pin-order`.
+- Signed-in `POST /pin-order card_id=14 before=24`: 5960 returned `404 page not found` and the places stayed `24|0, 14|0`. 5961 returned `303 Location: /pins#pin-14` and the places became `14|1, 24|2`.
+- I stopped both servers I started (confirmed with `pgrep`).
+- Everything is in `/home/user/operator-case1/explain/work`.
+
+**5. Files outside my folder and network addresses**
+- None. I did not read the module cache or use the network. The Go build used the cache only to compile.
+
+**6. What I could not establish**
+- Which port (5901/5902) belonged to which binary. PIDs 22450 < 22458 and the stdout mtimes (server-1 at 10:20:53.398, server-2 at .432) suggest server-1 = `board-previous`, but that is an inference. To settle it I would need the start command or env per process, or `ss`/`lsof` output from that time.
+- How requests were sent to each process (a balancer, or people using ports directly). There are no request logs, since neither build logs requests. That means I cannot directly show which process answered Pat's or Sam's request, or the exact second. I would need balancer or access logs.
+- Which process served the My pins page Sam pressed from. It had move buttons, so the new one did, either when the page was rendered or through a refresh.
+- `processes.jsonl` covers only 10:20:53–10:21:04, so I can't rule out process changes later in that minute.
+- Whether anyone ran `migrate` or started the processes deliberately in this mixed state. No deploy logs.

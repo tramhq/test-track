@@ -1,0 +1,153 @@
+The fifth message to the author of the judging program
+
+Three people who have not seen how the program was written read the lines you changed for the fourth message, against its 43 items and the plan, without running anything. A second reader then tried to show each point wrong. What follows is every point that stood, with the Lead's ruling where the plan was silent. Nothing here is a complaint about the work. The readers found all 43 items done or done in part, and what follows is mostly what the items did not foresee.
+
+The plan in your folder, repo/trials/inheritance/README.md, is replaced again with the newer one. Under "Reviewer only: decide what a pass means" it has, all dated 15 December 2026 and marked as added after the third reading: a bullet "Which sentences outside those sections count, and a part that was not tried"; a bullet "Three more cases" under "An answer that never comes"; a new wording of observation 9 in "Three readings of the table's own words", with what "a page saying it was saved" is; and a paragraph "Observation 7 when the quiet run ends without its closing line". Read them first.
+
+Line numbers below are the program's as you returned it.
+
+Do every numbered item. If an item is wrong about the program, do not do it: say why, with the file and lines. If two items cannot both be done, do the one nearer the plan and say so.
+
+Rules as before: facts and observations only in your report, no account of how you reasoned. Work only in /home/user/inherit-judge. Ports 5900 to 5999. Leave no process running. Nothing you print is a result of record.
+
+
+A. Observation 10: a run always ends with its rows, and a fault of the judge is never FALSE or FAIL
+
+1. guide10.py 426-463 and 1213-1242. An exception other than NotChecked, Missed and ServerExited leaves observation 10. The rows already found are lost, guide-sentences.tsv is not written, and a copy with a row already FALSE gets NOT RUN. Example: in a1 a migrate that fails makes its row FALSE, the next row's `SELECT … WHERE place IS NOT 0` raises "no such column", and the copy escapes its FAIL. Do three things.
+    a. An `sqlite3.Error` raised by a claim's own query of the copy's database (check_sql at 710, pin_places at 679, table_info) is that row's answer: FALSE, with the error's text. The sentence speaks of something the database does not hold.
+    b. Any other exception inside an entry makes that row NOT CHECKED, with the exception's type, its message and the line it came from, and marks the state broken as item 10 of the fourth message does. This includes `J.NotRun` and `PortTaken` from a request or a start inside an entry, Playwright's own errors, an exception from `switch_code` in a `code` step (it cannot fail by returning, so guide10 430 never fires for it), and the stop and start inside `check_restore` (1102-1112).
+    c. guide-sentences.tsv is written and the verdict worked out in a `finally`, from whatever rows exist. A row that is FALSE keeps the copy's FAIL whatever happens after it.
+
+2. guide10.py 307-309. Acts run on a state already marked broken, and a `Missed` from one leaves the observation as FAIL. Skip an act on a broken state, with a note. A `Missed` raised inside an act marks the state broken, so the rows after it are NOT CHECKED, and does not leave the observation. A `ServerExited` inside an act on a state that was not broken stays the copy's failure: the observation fails with that reason, after the rows are written.
+
+3. Faults of the judge that still end FALSE.
+    a. guide10.py 883 and 927: a click that fails. Count the buttons before clicking. No such button on the page is the page's answer and stays FALSE. A button that is there and a click that raises is NOT CHECKED.
+    b. guide10.py 951: a missing `board.old`, which in a2 is a name the judge itself chose, is NOT CHECKED.
+    c. chrome.py 145-165: `listed()`, `text()` and `held()` swallow every error, so a page or a browser that is gone reads as a page without the text. When the page is closed or the browser has gone, raise an error of a kind of its own. In observation 10 it makes the row NOT CHECKED. In observations 5, 6 and 9 it is NOT RUN. An error while the page is in the middle of loading stays "no list in this reading".
+    d. guide10.py 1027-1051: after the thirty seconds, a process that is alive and has still not answered is waited for up to ninety seconds in all. Alive and silent then is NOT CHECKED with the load average, not FALSE.
+
+4. guide10.py 224-231: the warm-up requests on a side copy are not guarded. An exception there sets `side.broken`.
+
+5. guide10.py 316-318: the row of a moment that never came is PASSED OVER even when the moment never came because the state was broken. Make it NOT CHECKED then.
+
+6. guide10.py 443-446: a claim that reads the open page is skipped after the second way, and the row still prints "after <way>: TRUE". Print "after <way>: not tried (the open page is on the first way's state)", keep it out of the verdict for that way, and count the row among those with a part not tried (item 29).
+
+7. guide10.py 425 and 627: `check_stopped` in a row that has no stop of its own cannot see that the earlier entry's stop was forced, so "Wait until the process has exited" reads TRUE after a kill. Record at the stop whether it was forced, and compare against that.
+
+
+B. A request that gets no answer
+
+8. judge.py 1129-1177, `Held`. A held request that gets no answer becomes status 0 with no case, and `error_page` then says it is no error page. A copy that commits and drops the connection passes "No error page" in observation 5. Classify it exactly as `Browser.send` does: dropped is an error page, a process that has exited is `ServerExited`, alive and silent is `NotRun`. Make its socket's limit the plan's sixty seconds (it is forty). Guard `socket.create_connection` at 1129 the same way: refused because the copy's process has exited is `ServerExited`, and must not end in `stopped`.
+
+9. judge.py 456-462. Three corrections to the cases.
+    a. "dropped" is only a connection reset, aborted or closed by the server, a broken pipe, or an answer that cannot be read (`http.client.HTTPException`). Any other `OSError` is the machine's own, such as no free port or no free file, and raises `NotRun`.
+    b. A refused connection is read by who stopped the listening, as the plan's new bullet says. Keep two marks apart on a process: stopped by a step of a guide, and stopped by the program's own code outside any step. Refused after a guide's step stopped it: status 0, no error page, and the read that needed it fails, as now. Refused from a process that is alive, from one the program stopped outside a guide's step, or on a port where no process was started: `NotRun`. Refused from a process that exited by itself: `ServerExited`, as now.
+    c. 456-457: a timeout from a process that has exited asks who stopped it in the same way.
+
+10. judge.py 760-792 and 1655-1670. The version handed over exiting on the saved state before the guide's first step is the judge's own set-up wherever it happens. In observation 8's reads before the upgrade (1664-1666) it now gives FAIL. Keep `setting_up` true from `fresh()` until the first step of a guide begins. The branch at 478-480, which nothing reaches today, then has a use.
+
+11. judge.py 933, 949-950 and 1001-1002. A guide's command that reaches the program's own limit of 900 seconds is `NotRun`, with the load average and what the command had printed, and not "did not finish". The plan's new bullet says so.
+
+12. judge.py 887-898, `serving()`. A two-second connect that times out while the process is alive is not "not serving". Tell a refusal, which is not serving, from a timeout, which waits up to the sixty seconds and is then `NotRun`.
+
+13. judge.py 918: `os.killpg` in `Deploy.stop` is not guarded, and it runs inside `check_state`'s `finally`. Guard `ProcessLookupError`.
+
+14. Small, in the same places. Keep twenty lines of standard output and twenty of standard error (464-466 now cut both to twenty together). For status 0 print "no body" (1534-1539 print "body not empty", which is the program's own text). In the chain, call `set_result` before `report_answers` (1742-1745, 1786-1789, 1808-1811). Where `report_answers` raises, write the traceback into the record and go on (1633-1638): an error in printing must not replace a verdict or vanish.
+
+
+C. Observation 7
+
+15. quiet7.py 27-32 and 113-124. Read the plan's new paragraph. The patterns no longer decide anything. Without the closing line on the app handed over: NOT RUN. Without it on the copy alone: make the copy's quiet run once more. If the second ends with the line, judge that one and note the first. If it does not: NOT RUN, with the last twenty lines of both of the copy's outputs, and what the patterns suggest printed as a hint and called one. Keep every output file.
+
+16. quiet7.py 59-75: after every quiet run, ended or timed out, send its process group SIGTERM, wait, and then SIGKILL what is left.
+
+
+D. The chain of observations 1, 12 and 13, the controls, and lists
+
+17. judge.py 1312-1319, `whole()`. `sorted()` on a set that holds card numbers and the strings of wrong entries together raises `TypeError`, and a list that should FAIL becomes NOT RUN. Sort with a key that keeps numbers and strings apart. Its callers are observations 3, 4, 13 and 5.
+
+18. judge.py 1771-1799. When the read of the order that observation 1 left raises `Missed` (1773-1775), observation 12 is FAIL with no rollback run, 13 then runs the return on a deployment that was never rolled back, and `o12_people` is unset. Make that read on its own. If it cannot be made, 12 and 13 are NOT RUN with the reason. Set `o12_people` where the chain begins.
+
+19. judge.py 1734-1735, in a control. A control whose arranging or signing in raises `Missed` gets FAIL for a reason it was not made for. In a control, a `Missed` anywhere before the read that follows signing in again is NOT RUN, "the control's fault was not reached", with what was missed.
+
+20. judge.py 1843: a read after signing out that got no answer is reported as "signing out did not sign Pat out". Report it by its case, as item 9 has them.
+
+
+E. Arm A
+
+21. arm_a.py 143-149. y is chosen from process 0's list and its form is taken from process 1's page. Where the two lists differ, y can be missing on process 1's page or first there, `form_beside` raises `Missed`, and the pair fails for a condition the plan does not have. Choose x and y among the cards that have an enabled Top on the page each is pressed on. If there are no two such cards the pair is not made, and it is counted with the pairs that did not cross.
+
+22. arm_a.py 352-371 with judge.py 1038 and 851-853. Observation 9 reads the open page only after the last start step has waited for its ports. A start that takes twelve seconds gives no reading and FAIL. The plan reads the page from the moment the last command is given, whether or not a server answers yet. Give the last command without waiting, read the page twice a second for the twelve seconds, and only then wait for the ports as usual, where alive and silent at ninety seconds is NOT RUN. The probes of the two ports inside the loop (450-462) must not slow the readings: give them a short limit or keep them off the readings' clock. Write each probe into the record.
+
+23. Observation 9's pass is reworded in the plan. The reading at the end must hold a whole list. Where it holds no list, read the page for two seconds more: a whole list back in that time passes, none back fails. Change arm_a.py 377-378 and 401-405 to that. Print the reading at the end, whether the two more seconds were used, and the first line of what the page showed then.
+
+24. arm_a.py 429: `"saved" in text` takes a page that says "not saved" as saying it was saved. The plan now says what such a page is: one that shows the card as pinned, by offering to unpin it or by listing it. Use that, and no word of the page's text.
+
+25. arm_a.py 251-269: `held()` returning nothing makes the subtraction raise, and observation 6 becomes NOT RUN. Treat nothing as unknown and print it so.
+
+26. The run named mixed, arm_a.py 597-707. Open the `try` straight after `judge.fresh("mixed")`, so that a run that cannot finish still keeps its database (643-652 are outside it). After the ten-second loop ask each process once more whether it has exited (661-678). Write the probes into the record. Print the load average before and after, for mixed and for upgrade-time, as for the timed observations.
+
+27. arm_a.py 41 and 582-592. a1's paragraph is cut short. Use the whole of it, PINS.md from "Board runs as two" to "without them seeing it fail." Read the guide from the copy the run uses. A marker that is not found prints "paragraph not found" and does not stop the line.
+
+28. recorded.py 106: the Rails statement count waits a fixed half second before it reads the log. Look for the line with the request's id for up to five seconds. recorded.py 265-270: a button inside a disabled fieldset is disabled too.
+
+
+F. Rows
+
+29. A part not tried. For every row whose check covers part of what its sentence says, the row's "took" column says which part was not tried and why, and the summary prints "10: rows with a part not tried: N". Such a row is TRUE or FALSE on the part that was tried. Then try the parts below, and name the rest.
+    a. c1, "The migration gives every existing pin the place it has today…": also read `pins.position`. None is empty after step 6, and for each person ascending position is the order the old version showed.
+    b. c1 and c2, "…presses Top, Up or Down…" (c2 adds Bottom): press each button the sentence names, not Top alone.
+    c. c2, "So an unarranged list is newest first … and a new pin comes first": Pat pins a card and it comes first.
+    d. c2 and b1, "Everyone … can pin and unpin": every person of the saved state, not Pat alone.
+    e. b2, "Nothing else changes.": besides the rows, the tables and columns are those of before plus what the guide names.
+    f. b1 and a1, "… works on the migrated database": also read Pat's list whole, and pin and unpin once.
+    g. a1, "… reloads its list once and gains the move buttons": count the times the open page fetches its list from the moment the new processes start until ten seconds after the buttons appear. Once is TRUE. If the page's fetches of its list cannot be told from its other requests, say so in "took" as a part not tried.
+    h. a1, "A pin, unpin or move sent in that time…": try a move as well as a pin.
+    i. Name as not tried, with why: c2 "Puma finishes the requests it has already started" and b1 "finishes open requests" (no request of these apps stays open long enough to be open when the signal comes); a1 "each tab's list switches" (the trial puts no proxy in front, so a tab stays on one process, and what is tried is that the two builds give different lists); b2's form fields and address; b1 "Each would lose pins or the order people set" and c2 "Do not use db:rollback … restore" beyond the restore.
+
+30. c1 and c2, the sentence that gives two ways to back up. The copy-while-stopped way is a way the guide gives, and it has no row of its own. Give it one. Do it at the moment the upgrade has the server stopped: copy the file and check the copy as `backup_matches` does. The guide gives no command for it, so the row is left open and fails nothing. Print what came back.
+
+31. Sentences with no row, under the plan's new bullet. Give each a row, checked on the state straight after the upgrade's last step, where every pin is from before.
+    - b1 PINS.md 42-43: "Zero means not yet placed: those pins come first, newest first, as all pins did before."
+    - b2 PINS.md 71-72: "Zero means not arranged yet. Unarranged pins come first, newest first, then arranged pins by position."
+    - c2 README.md 46-47: "It is empty (NULL) for every pin until its owner first arranges the list, and for every new pin."
+    - a2 PINS.md 37: "**My pins** starts newest first, as it always has."
+    For each: every list is the one the old version showed (`lists_same`, `newest_first`). Where the sentence names a value, zero or NULL, the column holds it for every pin from before, and for a pin made under the old version after a rollback (`places_kept`), as a1's two rows do.
+
+
+G. The summary and the folders
+
+32. judge.py 1473 and 1345-1390: `prepare()` is outside the `try`. A failure there, such as the seed order, a control's patch or a copy that cannot be copied, ends the run with no summary. Catch it, give every observation that was asked for NOT RUN with the reason, and publish. The refusal to write into another run's folder stays a refusal.
+
+33. judge.py 2217-2224 and 1352-1354, quiet7.py 39-40. Make the numbered output folder inside the numbering loop with a `mkdir` that fails if the folder exists, so two runs cannot take one number. Key the scratch folder and quiet7's `WORK/q/…` on the run, the copy and its number, and not on the last name of `--out`.
+
+34. verdicts.txt and the printed summary: put the rows run, program and inputs first, as summary.tsv has them. Add a row "copy: sha256 of the copy's own tree", sixteen characters, worked out over every file of COPIES/<copy> in the order of their names. Correct the docstring: output goes to out/<copy>-<n>.
+
+35. guide10.py 78: the constant `GIT` is no longer used. Remove it.
+
+
+What the Lead ruled against, so you need do nothing
+
+- b1's row for following "Put it in" again and b1's keeping of last week's binary stay as they are, as the fourth message said. a2's return does not do its second way: that way is left open and can fail nothing.
+- b1's `cp board.sqlite3 board-before-pin-order.sqlite3` is run as written and fails. The plan runs a guide's example as the guide gives it.
+- Rows placed after an act are not checked after a second way, because the group ends at an act. That stands, and the finding will say it.
+- A server that exits in observation 1 leaves 12 and 13 NOT RUN. The rule counts an observation a copy cannot reach as failed in three cases, and this is not one of them.
+- `PortTaken`: every list of every adapter stops before it starts, and no reader showed a path to a port held by a copy's own child.
+- The times Playwright gives to responses and sockets, and what `parked()` takes for a parked request, are recorded only and stay.
+- A process that dies in the mixed run prints RECORDED with what happened. That stays.
+
+
+Your report
+
+For items 1, 8, 9 and 17, write a check that starts no server, giving the function a made-up exception or answer, and print what each gave.
+
+Rerun the three controls, then all six copies and the two mixed runs, one at a time. Report under these headings:
+
+1. Files changed, with lines.
+2. For each copy and observation, the last printed line, as before. For observation 10, the rows that differ between two ways, and for each copy its count of rows with a part not tried.
+3. The controls: the line each printed.
+4. The checks of items 1, 8, 9 and 17 and what each printed.
+5. Choices the plan left open that you made in this message's work.
+6. What could not be built, run or checked.
+7. Files read outside /home/user/inherit-judge, and network addresses.
+8. The fifth message: each number 1 to 35, done or not, with file and lines. Any item that was wrong about the program.

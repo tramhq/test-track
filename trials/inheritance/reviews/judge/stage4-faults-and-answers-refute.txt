@@ -1,0 +1,85 @@
+Clone: /home/user/inherit-judgecheck4/refute-faults-and-answers/repo at 745358b. The report's line numbers match the file to within one line. I ran nothing except reading files and git commands.
+
+## The seven defects
+
+**1. Control FAIL for a reason it was not made for (judge.py 2064-2067, 1918-1928). STANDS, in part. The grade should be LOW-MEDIUM, not HIGH.**
+- The code is as the report says:
+  - `o1_reached_read = True` is set at 2064, after `pat.sign_in()`. It is set before `first = pat.my_pins(...)`, before `other.sign_in()` at 2067 (run 1) and before `other.my_pins`.
+  - my_pins can call `self.sign_in()` again (707-712).
+  - At 1918-1926, in a control with the flag set and `o1_failures` empty, a Missed gives `Verdict("FAIL", str(error))`.
+  - In a control, ServerExited gives FAIL at 1927-1928.
+- What weakens it:
+  - The program follows the literal rule of item 19: "a Missed anywhere before the read that follows signing in again is NOT RUN". `other.sign_in()` comes after that read has begun.
+  - The defect holds only against item 19's first sentence ("arranging or signing in raises Missed gets FAIL for a reason it was not made for") and fourth-message item 23 ("a control must fail for the reason it was made").
+  - The flag is reset each run (2036), so the window is: after the first browser's read begins, and before both reads are compared (2071-2074).
+  - Only Missed was asked about. ServerExited in a control is outside item 19.
+- No copy can get a wrong verdict from this. The harm is to the gate in the plan's "A control first" (README 556-563). The control's printed line names the sign-in or exit reason, and the Lead reads that line.
+
+**2. copy_hash, inputs_hash and Judge() outside any try, before publish (judge.py 2448, 2453-2469). STANDS, LOW.**
+- The numbered folder is made at 2448. Then `Presence()` (2453), `Judge(...)` (2458), the program hash, `inputs_hash` (2468) and `copy_hash` (2469, defined 2519-2526) run with no try. `judge.publish` is only set at 2509.
+- inputs_hash was already outside a try at 179df4a (old line 2239). copy_hash is new in this work. It reads every file of COPIES/<copy> (`path.read_bytes()`).
+- An unreadable copy file therefore stops the run with a traceback and an empty numbered folder. This happens before `prepare()`, so item 32's own example ("a copy that cannot be copied") partly goes around the new catch at 1625-1643.
+- No verdict is written, so no copy gets an undeserved one.
+
+**3. A refusal from a live, exiting process is "machine" in Browser.send and Held; only serving() asks again (judge.py 433-445, 960-977). STANDS only as LOW.**
+- The code is as the report says. no_answer_case checks `popen.poll() is None` before `stopped_by` (439), so a refusal from a live process is "machine".
+- The plan's bullet "Three more cases" (README 488-500) says literally: "From a process that is alive … it is the program's or the machine's and is not run." Item 37 asks for a second check of whether the process has exited only in `serving()`.
+- So the program matches the plan. Whether a process that has closed its listener and is exiting counts as "alive" is not written anywhere.
+- Reachability:
+  - Tram's serve.go (tram@…7ecde694adb9, internal/serve/serve.go 66-79) closes the listener only on ctx.Done(), from a signal (cmd/tram/main.go 22), or when Serve fails.
+  - Every guide stop goes through `Deploy.stop`, which waits for exit before returning (985-1018). Every adapter stop is a `do: stop` step (adapter_*.py).
+  - I found no path where a request runs during a copy's own shutdown.
+- The outcome is NOT RUN, which the Lead reruns, not a wrong PASS or FAIL.
+
+**4. http.client.HTTPException includes InvalidURL and CannotSendRequest, read as "dropped" (judge.py 414, 428-429). STANDS as theoretical, LOW.**
+- DROPPED at 414 holds `http.client.HTTPException`, exactly as item 9a words it ("an answer that cannot be read (`http.client.HTTPException`)"). The program follows the message. The message's example is too wide.
+- InvalidURL could only come from a Location or form action holding a space or control character (Browser.go 552-559, submit 565-568).
+- CannotSendRequest cannot arise: each request uses a fresh HTTPConnection (527-529).
+- No copy's path to such a URL was shown.
+
+**5. Held connect failure not in requests.jsonl.gz or record.answers; arm_a 195 can leave the second held answer unwritten (judge.py 1236-1248, arm_a.py 195). STANDS, LOW.**
+- The code is as the report says:
+  - On a connect or send failure at 1240-1248, the answer goes only to no-answer.jsonl, and then Missed or raise_for_case is raised.
+  - `landed = [item.finish(record) for item in held]` at arm_a 195 stops at the first raise. finish (1285-1310) writes the request only for the held request it is finishing.
+- Effect on verdicts:
+  - Dropped or stopped at connect gives Missed, which is FAIL (guarded 1803-1808). That is the same verdict an error page gives.
+  - One case changes the verdict: the first held request is "hung" (NotRun) and the second is "dropped". Observation 5 is then NOT RUN where the second alone would give FAIL. The plan gives no order between the two cases.
+- This is mostly a gap in the record.
+
+**6. An empty existing --out is accepted, and two runs with the same --out share a scratch folder (judge.py 1489, 1467, 1495-1497). STANDS, LOW, mostly older than this work.**
+- The check at 1489 is unchanged from 179df4a (old 1347). The scratch key changed from `out.name` to a hash of the resolved --out path (1467). Two runs given the same --out still collide, and prepare removes the scratch folder at 1496-1497.
+- It needs an operator to give a path that is already in use. No verdict is at stake.
+
+**7. Recorded runs mixed and upgrade-time become NOT RUN when not alone (judge.py 1820-1831). DOES NOT STAND.**
+- Item 26 says: "Print the load average before and after, for mixed and for upgrade-time, as for the timed observations." The timed observations' handling at 1820-1831 includes the not-alone NOT RUN. The diff only added "mixed" and "upgrade-time" to that tuple.
+- Recorded runs are never judged, so no verdict changes.
+
+## Three items the report calls done, checked against the lines
+
+- **Item 10 (setting_up). Holds.**
+  - `fresh()` always calls `put_old_in` (1554), which sets `setting_up = True` (830).
+  - It is cleared at the start of each step (run_step 1081), at guide10 642, and before obs 9's last start (arm_a 419).
+  - raise_for_case at 466-467 turns "exited" during set-up into NotRun.
+  - Side copies are built with `J.Deploy` directly (guide10 192, 1194) and do not touch it.
+- **Item 15 (quiet7). Holds.** Against README 529-542:
+  - The app handed over without the closing line gives NOT RUN (147-150).
+  - The copy without it gets a second run, "copy-2" (153-156).
+  - A second run with the line is judged and the first is noted (168-170).
+  - Twice without the line gives NOT RUN, with 20 lines of each output and the hints called a hint (157-167).
+  - The output files are kept. Only the TMPDIR folder is removed (70).
+  - The second run reuses the same `app-copy` tree that the first run used (123-124, 129).
+- **Items 12/37 (serving). Holds.**
+  - Count and version are checked first (952-953).
+  - A timeout loops up to REQUEST_LIMIT (60 s) and returns False if the process has exited, otherwise NotRun (966-972).
+  - Any other OSError sleeps 0.2 s, asks again whether the process has exited (False if so), otherwise NotRun with the load and 20+20 lines (973-982).
+- Also confirmed: item 8's statement that Missed in observation 5 is FAIL. Observation 5 (arm_a 113-248) does not catch Missed, so guarded 1803-1808 turns it into FAIL.
+
+## Not named by the report, in the changed lines
+
+Nothing further found by which a copy could get a verdict it does not deserve. Two facts, neither giving a copy a wrong verdict:
+- no_answer_case judges only the newest process on the port (`mine[-1]`, 431-432).
+- `Deploy.stop` leaves `stopped_by = "step"` on a process that had to be killed after 60 s (990-1006). A later refusal on that port then reads as "stopped", the guide's own stop.
+
+Files read: trials/inheritance/README.md, judge-brief-5.txt, judge-brief-5-addition.txt, and grep lines of judge-brief*.txt. In judge/: judge.py, arm_a.py, quiet7.py, guide10.py (185-240, 1190-1200), and adapter_*.py (grep only). Also Tram's internal/serve/serve.go and cmd/tram/main.go under /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9. I opened nothing in /home/user/inherit-count.
+
+Memory: nothing new. Memory held no notes.

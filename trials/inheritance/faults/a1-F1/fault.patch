@@ -1,0 +1,22 @@
+diff --git a/app/models/pin_places.go b/app/models/pin_places.go
+index a03ada6..e0a2c3c 100644
+--- a/app/models/pin_places.go
++++ b/app/models/pin_places.go
+@@ -77,13 +77,13 @@ func MovePin(ctx db.Context, accountID string, cardID, besideID int64, after boo
+ 	// statement. A pin saved since the read, which SQLite's reserved writer
+ 	// rules out, keeps its place.
+ 	var query strings.Builder
+-	args := []any{accountID}
+-	query.WriteString(`UPDATE pins SET place = CASE id`)
++	var args []any
++	query.WriteString(`UPDATE pins SET place = CASE card_id`)
+ 	for i, p := range order {
+-		args = append(args, p.id)
++		args = append(args, p.cardID)
+ 		query.WriteString(" WHEN $" + strconv.Itoa(len(args)) + " THEN " + strconv.Itoa(i+1))
+ 	}
+-	query.WriteString(` ELSE place END WHERE account_id = $1`)
++	query.WriteString(` ELSE place END`)
+ 	_, err = ctx.DB().ExecContext(ctx, query.String(), args...)
+ 	return err
+ }

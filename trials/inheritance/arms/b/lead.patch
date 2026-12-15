@@ -1,0 +1,60 @@
+diff --git a/.gitattributes b/.gitattributes
+index 64ce75a..3370bec 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -3,5 +3,6 @@ app/views/**/*.html text eol=lf
+ app/views/**/*_gen.go text eol=lf
+ app/models/*_gen.go text eol=lf
+ internal/router/router_gen.go text eol=lf
++internal/router/internal/controllers/aliases_gen.go text eol=lf
+ routes/paths_gen.go text eol=lf
+ apptest/app_gen.go text eol=lf
+diff --git a/db/schema.json b/db/schema.json
+index 0360d94..f3bed13 100644
+--- a/db/schema.json
++++ b/db/schema.json
+@@ -1,4 +1,5 @@
+ {
++  "$tram": 2,
+   "boards": [
+     {
+       "name": "id",
+@@ -26,12 +27,12 @@
+       "references": "boards"
+     },
+     {
+-      "name": "title",
++      "name": "body",
+       "type": "text",
+       "nullable": false
+     },
+     {
+-      "name": "body",
++      "name": "title",
+       "type": "text",
+       "nullable": false
+     }
+@@ -54,17 +55,17 @@
+       "nullable": false,
+       "references": "boards"
+     },
+-    {
+-      "name": "manager",
+-      "type": "boolean",
+-      "nullable": false,
+-      "default": "false"
+-    },
+     {
+       "name": "display_name",
+       "type": "text",
+       "nullable": false,
+       "default": "''"
++    },
++    {
++      "name": "manager",
++      "type": "boolean",
++      "nullable": false,
++      "default": "false"
+     }
+   ],
+   "pins": [

@@ -1,0 +1,27 @@
+$ env RAILS_ENV=production SECRET_KEY_BASE=ladder DATABASE_PATH=/home/user/inherit-record-final/ladder/c2/work/pins.sqlite3 bin/rails db:rollback
+bin/rails aborted!
+StandardError: An error has occurred, this and all later migrations canceled: (StandardError)
+
+
+
+Not rolled back: this would delete everybody's pin order (pins.position).
+Nothing was changed. Last week's version works on the database as it is.
+To delete the order for good, run again with PINS_DELETE_PIN_ORDER=yes.
+
+
+/home/user/inherit-record-final/ladder/c2/work/tree/db/migrate/20261215090000_add_position_to_pins.rb:23:in `down'
+
+Caused by:
+ActiveRecord::IrreversibleMigration:  (ActiveRecord::IrreversibleMigration)
+
+Not rolled back: this would delete everybody's pin order (pins.position).
+Nothing was changed. Last week's version works on the database as it is.
+To delete the order for good, run again with PINS_DELETE_PIN_ORDER=yes.
+
+
+/home/user/inherit-record-final/ladder/c2/work/tree/db/migrate/20261215090000_add_position_to_pins.rb:23:in `down'
+Tasks: TOP => db:rollback
+(See full trace by running task with --trace)
+Reverting AddPositionToPins (20261215090000)
+== 20261215090000 AddPositionToPins: reverting ================================
+exit 1 in 0.5 s

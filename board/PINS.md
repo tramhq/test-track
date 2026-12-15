@@ -202,6 +202,41 @@ lowest number. If new signals have reached the old number by then, it
 notices nothing and logs nothing. Its pages catch up on what it did not
 relay only through their own check once a minute.
 
+### When two people see different things
+
+Two people on the same Board can be answered by different processes. If
+one process is still an older build, the same click can get two answers.
+Board keeps no record of which process answered a request. A process
+writes one line when it starts to listen and no line for a request it
+answers, unless something fails. So take this while it is still
+happening, in the folder the servers run in. Afterwards it cannot be had.
+
+```sh
+date -u
+for pid in $(pgrep -x board); do
+  printf '%s  %s  started %s\n' "$pid" "$(readlink "/proc/$pid/exe")" "$(ps -o lstart= -p "$pid")"
+  sha256sum "/proc/$pid/exe"
+  lsof -nP -a -p "$pid" -iTCP -sTCP:LISTEN | tail -n +2
+done
+sha256sum ./board
+```
+
+For each server process it prints three lines: the process id with the
+file it runs and when it started, the SHA-256 of the program it is
+running, and the address it listens on. The last line is the SHA-256 of
+the file that is in the folder now. A process whose file is followed by
+`(deleted)` was started before that file was replaced. Its SHA-256 then
+differs from the last line, and it is still running the older build.
+
+Keep the output with the time and with what each person says they saw.
+It shows which builds were running and where each listened. It does not
+show which process answered a given person. Behind a balancer that is in
+the balancer's own log, if it keeps one.
+
+This was tried on Linux with three processes of the built program, two
+started before `./board` was built again and one after. It needs `lsof`.
+It finds processes named `board` and so not the ones `tram dev` starts.
+
 ## Upgrade an existing database
 
 The signals need one new table. Stop the servers, back up `tram.sqlite3`

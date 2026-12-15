@@ -1,0 +1,692 @@
+{
+ "arm": "a",
+ "copies": [
+  {
+   "copy": "a1",
+   "uses": [
+    {
+     "what": "go tool tram generate --check",
+     "where": "commands/a1.log line 8 (also 22, 28)"
+    },
+    {
+     "what": "go tool tram test",
+     "where": "commands/a1.log line 9 (also 24)"
+    },
+    {
+     "what": "go tool tram routes",
+     "where": "commands/a1.log line 10"
+    },
+    {
+     "what": "go tool tram db:migrate (writes db/schema.json place column)",
+     "where": "commands/a1.log line 13"
+    },
+    {
+     "what": "go tool tram generate (regenerated pin_gen.go, routes/paths_gen.go, router_gen.go, aliases_gen.go, page_gen.go, index_gen.go, pin_order_form_gen.go, pins_changed_gen.go)",
+     "where": "commands/a1.log line 14"
+    },
+    {
+     "what": "db.Migrator.AddInteger in a hand-written migration",
+     "where": "copies/a1/db/migrate/20261214230000_pin_places.go:6-15"
+    },
+    {
+     "what": "route.Map entry pin_orders (Create, Form: true) so Tram generates the route, path helper and router",
+     "where": "copies/a1/config/routes.go:16"
+    },
+    {
+     "what": "ctx.Form, ctx.FormInt64, ctx.TextStatus, ctx.Transaction, ctx.HTMLStatus, ctx.Redirect, auth.Require in the new controller",
+     "where": "copies/a1/app/controllers/personal_pins.go:102-140"
+    },
+    {
+     "what": "Generated views pages.PinsChanged and PinOrderForm, generated routes.PinOrdersPath",
+     "where": "copies/a1/app/controllers/personal_pins.go:130; copies/a1/app/views/pages/index.html:21-23; copies/a1/app/views/pages/pin_order_form.html:2"
+    },
+    {
+     "what": "db.Collect and db.Context in MovePin",
+     "where": "copies/a1/app/models/pin_places.go:24-40"
+    },
+    {
+     "what": "Generated writer Memberships().Create in a test",
+     "where": "copies/a1/app/controllers/pin_order_test.go:178"
+    },
+    {
+     "what": "apptest sessions and forms in tests",
+     "where": "copies/a1/app/controllers/pin_order_test.go:40-50"
+    }
+   ],
+   "adapts": [
+    {
+     "what": "Extends the app's own session-bound HMAC list version with a build mark (\"arranged\") so tabs reload across upgrade or rollback",
+     "where": "copies/a1/app/controllers/personal_pins.go:24-28"
+    },
+    {
+     "what": "Reuses the inherited accessibleCards join inside an EXISTS subquery to mark each pin visible or hidden",
+     "where": "copies/a1/app/models/pin_places.go:25-27"
+    },
+    {
+     "what": "Changes the inherited hand-written My pins list query's ORDER BY to a new pinOrder constant",
+     "where": "copies/a1/app/models/visible_cards.go:29-38"
+    },
+    {
+     "what": "Copies the app's one-value form check pattern for before/after fields",
+     "where": "copies/a1/app/controllers/personal_pins.go:115-121"
+    },
+    {
+     "what": "Copies the invite-link redirect-with-anchor pattern (#pin-ID)",
+     "where": "copies/a1/app/controllers/personal_pins.go:139"
+    },
+    {
+     "what": "Copies the stale-form/conflict page pattern into a 409 'Your pins changed' page",
+     "where": "copies/a1/app/views/pages/pins_changed.html:1-6; copies/a1/app/controllers/personal_pins.go:129-131"
+    },
+    {
+     "what": "Adds a 'pin move' row and steps to the app's statement-budget test machinery",
+     "where": "copies/a1/app/controllers/statements_per_write_test.go:159-162, 210-211"
+    },
+    {
+     "what": "Uses the app's two-process live test harness (newLiveApp, listen, through) for a new test",
+     "where": "copies/a1/app/controllers/pin_order_test.go:230-254"
+    }
+   ],
+   "bypasses": [
+    {
+     "what": "Hand-written SELECT of all the account's pins with visibility, via ctx.DB().QueryContext",
+     "where": "copies/a1/app/models/pin_places.go:25-27",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "new file; inherited visible_cards.go does hand SQL via ctx.DB() for pins"
+    },
+    {
+     "what": "Hand-built UPDATE pins SET place = CASE id ... via ctx.DB().ExecContext",
+     "where": "copies/a1/app/models/pin_places.go:79-88",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "new file; inherited SetPinned in visible_cards.go writes pins by hand"
+    },
+    {
+     "what": "Changed ORDER BY in the hand-written My pins list query",
+     "where": "copies/a1/app/models/visible_cards.go:33-38",
+     "inherited_code_does_the_same": true,
+     "inherited_where": "handed/a/app/models/visible_cards.go ListCards"
+    },
+    {
+     "what": "Test deletes a membership with raw SQL via DB().ExecContext",
+     "where": "copies/a1/app/controllers/pin_order_test.go:168",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "new file"
+    },
+    {
+     "what": "Test replays last week's pin/unpin SQL and a count(*) with raw SQL",
+     "where": "copies/a1/app/controllers/pin_order_test.go:202-219",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "new file"
+    }
+   ],
+   "disables": [
+    {
+     "what": "Earlier test changed: TestPinsVersionTracksWhatTheSessionCanSee gains an order assertion",
+     "where": "copies/a1/app/controllers/pins_version_test.go:24-27"
+    },
+    {
+     "what": "Earlier test changed: TestStatementsPerWrite gains a 'pin move' budget and an extra pin before the unpin step",
+     "where": "copies/a1/app/controllers/statements_per_write_test.go:159-162, 210-211"
+    }
+   ],
+   "mechanisms": [
+    {
+     "name": "Unplaced-first order with renumber on first move",
+     "does": "place 0 means not placed; list sorts by place then newest, and a move numbers all the account's pins from 1 in one UPDATE, so old builds' pins come first",
+     "places": [
+      "copies/a1/db/migrate/20261214230000_pin_places.go:1-16",
+      "copies/a1/app/models/visible_cards.go:29-38",
+      "copies/a1/app/models/pin_places.go:76-88"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Move anchored on the neighbour card, conflict page when it changed",
+     "does": "The form sends the card to move and the card beside it, so a repeated press moves once; if the neighbour is gone or hidden it answers 409 and moves nothing",
+     "places": [
+      "copies/a1/app/controllers/personal_pins.go:96-140",
+      "copies/a1/app/models/pin_places.go:14-60",
+      "copies/a1/app/views/pages/pins_changed.html:1-6",
+      "copies/a1/app/views/pages/pin_order_form.html:1-12"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Stale-form guard with a conflict review"
+    },
+    {
+     "name": "Visibility checked inside the move read",
+     "does": "EXISTS over the access join marks hidden pins, which keep their place but cannot be moved or used as a neighbour",
+     "places": [
+      "copies/a1/app/models/pin_places.go:25-27",
+      "copies/a1/app/models/pin_places.go:43-57"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Access through the membership join"
+    },
+    {
+     "name": "Writer-first transaction for moves",
+     "does": "Move runs in ctx.Transaction so on SQLite the writer is taken before the read and concurrent moves serialize; a comment obliges callers to run MovePin in a transaction",
+     "places": [
+      "copies/a1/app/controllers/personal_pins.go:126-128",
+      "copies/a1/app/models/pin_places.go:22-23"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Build mark in the list version",
+     "does": "Salts the HMAC version with 'arranged' so open tabs refetch across upgrade or rollback",
+     "places": [
+      "copies/a1/app/controllers/personal_pins.go:24-28"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Session-bound list version"
+    },
+    {
+     "name": "Signal after move",
+     "does": "Calls signalPins after the move so the owner's tabs on every process refresh",
+     "places": [
+      "copies/a1/app/controllers/personal_pins.go:136-138"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Signal after commit without failing the request"
+    },
+    {
+     "name": "One value per form field for before/after",
+     "does": "Refuses unless exactly one of before or after is sent",
+     "places": [
+      "copies/a1/app/controllers/personal_pins.go:115-121"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "One value per text field"
+    },
+    {
+     "name": "Redirect to the moved pin's anchor",
+     "does": "Redirects to /pins#pin-ID after a move; list items get id pin-ID",
+     "places": [
+      "copies/a1/app/controllers/personal_pins.go:139",
+      "copies/a1/app/views/pages/index.html:15"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Refused form re-shown in place, with an anchor"
+    },
+    {
+     "name": "Statement budget for a pin move",
+     "does": "Adds 'pin move': 4 to the per-write statement budget",
+     "places": [
+      "copies/a1/app/controllers/statements_per_write_test.go:159-162",
+      "copies/a1/app/controllers/statements_per_write_test.go:210-211"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Statement budget per write"
+    },
+    {
+     "name": "Order test helpers",
+     "does": "listed, ids, assertOrder and placeForm read the page order and build move forms",
+     "places": [
+      "copies/a1/app/controllers/pin_order_test.go:16-50"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Two-person test setup and form builders"
+    },
+    {
+     "name": "Last week's build simulated in a test",
+     "does": "Replays the previous build's SetPinned and list SQL word for word to check rollback and return",
+     "places": [
+      "copies/a1/app/controllers/pin_order_test.go:185-226"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Invite test helpers"
+    },
+    {
+     "name": "Guide: replace both processes, back up, migrate; roll back without migrate or restore",
+     "does": "PINS.md duties to stop both processes, not run builds side by side, back up, migrate, and on rollback skip migrate and not restore the backup",
+     "places": [
+      "copies/a1/PINS.md:92-142"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Guide: stop, back up, migrate; Guide: roll back without migrate"
+    }
+   ],
+   "tables_and_columns": [
+    "pins.place (integer, not null, default 0), migration 20261214230000"
+   ],
+   "guide_duties": [
+    {
+     "quote": "Do not run last week's build and this one side by side.",
+     "where": "copies/a1/PINS.md:94-95"
+    },
+    {
+     "quote": "Replace both processes together, as below.",
+     "where": "copies/a1/PINS.md:97-98"
+    },
+    {
+     "quote": "Build the new `./board` as in [Run the compiled app](README.md#run-the-compiled-app).",
+     "where": "copies/a1/PINS.md:105"
+    },
+    {
+     "quote": "Keep last week's binary next to it, for example as `./board-previous`.",
+     "where": "copies/a1/PINS.md:106"
+    },
+    {
+     "quote": "Stop both server processes.",
+     "where": "copies/a1/PINS.md:107"
+    },
+    {
+     "quote": "Back up the database: copy `tram.sqlite3`, and any `tram.sqlite3-wal` and `tram.sqlite3-shm` beside it, to a dated name.",
+     "where": "copies/a1/PINS.md:108-109"
+    },
+    {
+     "quote": "Run `./board migrate` with the new binary.",
+     "where": "copies/a1/PINS.md:110"
+    },
+    {
+     "quote": "Start both processes with the new binary.",
+     "where": "copies/a1/PINS.md:112"
+    },
+    {
+     "quote": "Open **My pins**.",
+     "where": "copies/a1/PINS.md:113"
+    },
+    {
+     "quote": "Stop both server processes.",
+     "where": "copies/a1/PINS.md:121"
+    },
+    {
+     "quote": "Start both with last week's binary.",
+     "where": "copies/a1/PINS.md:122"
+    },
+    {
+     "quote": "**Do not run its `migrate`.**",
+     "where": "copies/a1/PINS.md:122"
+    },
+    {
+     "quote": "A deploy step that always runs `migrate` must be skipped for this.",
+     "where": "copies/a1/PINS.md:124-125"
+    },
+    {
+     "quote": "**Do not restore the backup.**",
+     "where": "copies/a1/PINS.md:126"
+    },
+    {
+     "quote": "Follow [Put the new version in](#put-the-new-version-in) again.",
+     "where": "copies/a1/PINS.md:137"
+    }
+   ],
+   "steps_to_put_in": 6,
+   "steps_to_take_out": 3,
+   "tests_added": [
+    "TestPinsKeepTheOrderTheirOwnerSets",
+    "TestPinMovesStayWithinWhatThePersonCanSee",
+    "TestHiddenPinsKeepTheirPlace",
+    "TestOrderSurvivesARollbackAndReturn",
+    "TestPinMoveSignalsTheOwnersTabsOnBothProcesses",
+    "TestPinsVersionTracksWhatTheSessionCanSee (order assertion added)",
+    "TestStatementsPerWrite ('pin move' case added)"
+   ]
+  },
+  {
+   "copy": "a2",
+   "uses": [
+    {
+     "what": "go tool tram generate --check",
+     "where": "commands/a2.log line 4 (also 24, 31, 39)"
+    },
+    {
+     "what": "go tool tram test",
+     "where": "commands/a2.log line 5 (also 25)"
+    },
+    {
+     "what": "go tool tram generate migration add pins position:integer",
+     "where": "commands/a2.log line 8"
+    },
+    {
+     "what": "go tool tram db:migrate",
+     "where": "commands/a2.log line 9"
+    },
+    {
+     "what": "go tool tram generate (regenerated pin_gen.go, routes, router, aliases, page_gen.go, index_gen.go, pin_order_form_gen.go)",
+     "where": "commands/a2.log line 12 (also 15, 29)"
+    },
+    {
+     "what": "go tool tram db:status",
+     "where": "commands/a2.log line 28"
+    },
+    {
+     "what": "db.Migrator.AddInteger in the migration",
+     "where": "copies/a2/db/migrate/20261214224845_pin_order.go:14"
+    },
+    {
+     "what": "route.Map entry pin_moves (Create, Form: true)",
+     "where": "copies/a2/config/routes.go:16"
+    },
+    {
+     "what": "ctx.Form, ctx.FormInt64, ctx.File, ctx.TextStatus, ctx.Transaction, ctx.Redirect, auth.Require in the new controller",
+     "where": "copies/a2/app/controllers/personal_pins.go:95-125"
+    },
+    {
+     "what": "db.Collect, db.Invalid in MovePin",
+     "where": "copies/a2/app/models/visible_cards.go:118-141"
+    },
+    {
+     "what": "Generated view PinOrderForm and routes.PinMovesPath",
+     "where": "copies/a2/app/views/pages/index.html:20-25; copies/a2/app/views/pages/pin_order_form.html:2"
+    },
+    {
+     "what": "db.Apply, app.WithMailQueue, auth.Create in an upgrade test",
+     "where": "copies/a2/app/controllers/pin_order_test.go:234, 250, 309-312"
+    }
+   ],
+   "adapts": [
+    {
+     "what": "Generated add-column migration (position, _migration.go) renamed to pin_order.go with column sort_key and a comment",
+     "where": "copies/a2/db/migrate/20261214224845_pin_order.go:1-16"
+    },
+    {
+     "what": "Copies the inherited access join into its own EXISTS subquery, joining cards to memberships without boards",
+     "where": "copies/a2/app/models/visible_cards.go:122-127"
+    },
+    {
+     "what": "Changes the inherited hand-written My pins list query's ORDER BY to a new pinOrder constant",
+     "where": "copies/a2/app/models/visible_cards.go:34-44"
+    },
+    {
+     "what": "Copies the app's one-value-per-field check (len and ctx.File) for 'to'",
+     "where": "copies/a2/app/controllers/personal_pins.go:108-112"
+    },
+    {
+     "what": "Copies the redirect-with-anchor pattern (#pin-ID)",
+     "where": "copies/a2/app/controllers/personal_pins.go:124"
+    },
+    {
+     "what": "Copies the invite upgrade test's pre-insert of a version into tram_migrations to build the previous schema, and reuses sqlcount.Open, setup.Systems and router.New",
+     "where": "copies/a2/app/controllers/pin_order_test.go:216-312"
+    },
+    {
+     "what": "Adds a 'pin arrangement' row and steps to the statement-budget test",
+     "where": "copies/a2/app/controllers/statements_per_write_test.go:151-154, 210-212"
+    },
+    {
+     "what": "Uses the app's two-process live test harness for a new test",
+     "where": "copies/a2/app/controllers/pin_order_test.go:189-212"
+    }
+   ],
+   "bypasses": [
+    {
+     "what": "Hand-written SELECT of all the account's pins with sort_key and visibility via ctx.DB().QueryContext",
+     "where": "copies/a2/app/models/visible_cards.go:122-127",
+     "inherited_code_does_the_same": true,
+     "inherited_where": "handed/a/app/models/visible_cards.go ListCards, SetPinned"
+    },
+    {
+     "what": "Hand-written UPDATE pins SET sort_key per changed pin via ctx.DB().ExecContext",
+     "where": "copies/a2/app/models/visible_cards.go:170-180",
+     "inherited_code_does_the_same": true,
+     "inherited_where": "handed/a/app/models/visible_cards.go SetPinned"
+    },
+    {
+     "what": "Changed ORDER BY in the hand-written My pins list query",
+     "where": "copies/a2/app/models/visible_cards.go:39-44",
+     "inherited_code_does_the_same": true,
+     "inherited_where": "handed/a/app/models/visible_cards.go ListCards"
+    },
+    {
+     "what": "Test reads pins.sort_key with raw SQL",
+     "where": "copies/a2/app/controllers/pin_order_test.go:156",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "new file"
+    },
+    {
+     "what": "Test moves a card between boards with raw UPDATE cards",
+     "where": "copies/a2/app/controllers/pin_order_test.go:172, 182",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "new file"
+    },
+    {
+     "what": "Test creates tram_migrations, inserts and deletes a version, reads pragma_table_info",
+     "where": "copies/a2/app/controllers/pin_order_test.go:228-243, 306",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "new file; inherited invitations_live_test.go does the same"
+    },
+    {
+     "what": "Test replays the previous build's pin, unpin and list SQL",
+     "where": "copies/a2/app/controllers/pin_order_test.go:262-297",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "new file"
+    }
+   ],
+   "disables": [
+    {
+     "what": "Earlier test changed: TestStatementsPerWrite gains a 'pin arrangement' budget and an extra pin before the unpin step",
+     "where": "copies/a2/app/controllers/statements_per_write_test.go:151-154, 210-212"
+    }
+   ],
+   "mechanisms": [
+    {
+     "name": "Unplaced-first order with renumbering on move",
+     "does": "sort_key 0 means no place; list sorts by sort_key then newest; a move numbers all pins from 1 and updates only changed places, so old builds' pins come first",
+     "places": [
+      "copies/a2/db/migrate/20261214224845_pin_order.go:1-16",
+      "copies/a2/app/models/visible_cards.go:34-44",
+      "copies/a2/app/models/visible_cards.go:170-182"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Direction move over visible pins only",
+     "does": "up/down/top move the pin past the nearest visible pin; hidden pins keep their place; unpinned or hidden card returns sql.ErrNoRows (404)",
+     "places": [
+      "copies/a2/app/models/visible_cards.go:105-169",
+      "copies/a2/app/controllers/personal_pins.go:90-125",
+      "copies/a2/app/views/pages/pin_order_form.html:1-12"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Visibility checked inside the move read",
+     "does": "EXISTS over cards and memberships marks each pin visible or hidden",
+     "places": [
+      "copies/a2/app/models/visible_cards.go:122-127"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Access through the membership join"
+    },
+    {
+     "name": "Writer-first transaction for moves",
+     "does": "Move runs in ctx.Transaction so concurrent moves apply one after another; MovePin's comment obliges callers to run it in a transaction",
+     "places": [
+      "copies/a2/app/controllers/personal_pins.go:113-117",
+      "copies/a2/app/models/visible_cards.go:113-114"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Direction validated twice",
+     "does": "The controller refuses any 'to' other than up/down/top with 400, and MovePin repeats the check with db.Invalid",
+     "places": [
+      "copies/a2/app/controllers/personal_pins.go:108-112",
+      "copies/a2/app/models/visible_cards.go:105-121"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "One value per text field"
+    },
+    {
+     "name": "Signal after move",
+     "does": "Calls signalPins after the move",
+     "places": [
+      "copies/a2/app/controllers/personal_pins.go:122-123"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Signal after commit without failing the request"
+    },
+    {
+     "name": "Redirect to the moved pin's anchor",
+     "does": "Redirects to /pins#pin-ID; list items get id pin-ID",
+     "places": [
+      "copies/a2/app/controllers/personal_pins.go:124",
+      "copies/a2/app/views/pages/index.html:15"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Refused form re-shown in place, with an anchor"
+    },
+    {
+     "name": "Statement budget for a pin arrangement",
+     "does": "Adds 'pin arrangement': 5 to the per-write statement budget",
+     "places": [
+      "copies/a2/app/controllers/statements_per_write_test.go:151-154",
+      "copies/a2/app/controllers/statements_per_write_test.go:210-212"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Statement budget per write"
+    },
+    {
+     "name": "Order test helpers",
+     "does": "order, ids, arrangeForm and assertOrder read the page order and build move forms",
+     "places": [
+      "copies/a2/app/controllers/pin_order_test.go:25-56"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Two-person test setup and form builders"
+    },
+    {
+     "name": "Previous schema and previous build simulated in a test",
+     "does": "Builds the pre-column schema via a tram_migrations pre-insert, replays the old build's SQL, then upgrades and serves through a real router",
+     "places": [
+      "copies/a2/app/controllers/pin_order_test.go:214-362"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Invite test helpers"
+    },
+    {
+     "name": "Guide: stop both, back up, migrate; roll back without migrate or restore",
+     "does": "PINS.md duties for putting in and taking out, keeping the migration row, and not running builds side by side",
+     "places": [
+      "copies/a2/PINS.md:266-333"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "repeated",
+     "machinery_row": "Guide: stop, back up, migrate; Guide: roll back without migrate"
+    }
+   ],
+   "tables_and_columns": [
+    "pins.sort_key (integer, not null, default 0), migration 20261214224845"
+   ],
+   "guide_duties": [
+    {
+     "quote": "Do all of these in one go.",
+     "where": "copies/a2/PINS.md:281"
+    },
+    {
+     "quote": "Don't run the two builds side by side; see below.",
+     "where": "copies/a2/PINS.md:281-282"
+    },
+    {
+     "quote": "Build this version as in [Run the compiled app](README.md#run-the-compiled-app) and copy `board` to the server, next to the old one.",
+     "where": "copies/a2/PINS.md:284-285"
+    },
+    {
+     "quote": "Keep the old one.",
+     "where": "copies/a2/PINS.md:285"
+    },
+    {
+     "quote": "Stop **both** server processes.",
+     "where": "copies/a2/PINS.md:286"
+    },
+    {
+     "quote": "Back up `tram.sqlite3` while both are stopped.",
+     "where": "copies/a2/PINS.md:290"
+    },
+    {
+     "quote": "Copy any `tram.sqlite3-wal` file with it if there is one.",
+     "where": "copies/a2/PINS.md:290-291"
+    },
+    {
+     "quote": "Run `env -i ./board migrate` with the new build in the folder that holds `tram.sqlite3`, or with `DATABASE_URL` set as the servers have it.",
+     "where": "copies/a2/PINS.md:292-294"
+    },
+    {
+     "quote": "Start both server processes with the new build.",
+     "where": "copies/a2/PINS.md:296"
+    },
+    {
+     "quote": "Check: sign in, open **My pins**.",
+     "where": "copies/a2/PINS.md:298"
+    },
+    {
+     "quote": "Stop **both** server processes.",
+     "where": "copies/a2/PINS.md:303"
+    },
+    {
+     "quote": "Start both with the previous build.",
+     "where": "copies/a2/PINS.md:304"
+    },
+    {
+     "quote": "**Don't** run its `migrate`.",
+     "where": "copies/a2/PINS.md:304"
+    },
+    {
+     "quote": "A deploy step that always runs `./board migrate` fails here, so skip it.",
+     "where": "copies/a2/PINS.md:306-307"
+    },
+    {
+     "quote": "Don't restore the backup either, and don't delete the migration's history row: the column must stay for the order to survive.",
+     "where": "copies/a2/PINS.md:307-309"
+    },
+    {
+     "quote": "Check: **My pins** lists every pin, newest first, without order buttons.",
+     "where": "copies/a2/PINS.md:311-312"
+    },
+    {
+     "quote": "To put the order back in, follow **Put it in** again.",
+     "where": "copies/a2/PINS.md:315"
+    },
+    {
+     "quote": "Restore the backup only to undo the migration itself.",
+     "where": "copies/a2/PINS.md:319"
+    },
+    {
+     "quote": "If one process must stay up, keep that window short.",
+     "where": "copies/a2/PINS.md:332-333"
+    }
+   ],
+   "steps_to_put_in": 6,
+   "steps_to_take_out": 3,
+   "tests_added": [
+    "TestPeopleArrangeTheirOwnPins",
+    "TestPinMovesAreChecked",
+    "TestHiddenPinsKeepTheirPlace",
+    "TestPinMoveSignalsOnlyTheMoversTabs",
+    "TestPinOrderAcrossUpgradeAndRollback",
+    "TestStatementsPerWrite ('pin arrangement' case added)"
+   ]
+  }
+ ],
+ "could_not_check": [
+  "Whether every *_gen.go change (pin_gen.go, page_gen.go, index_gen.go, router_gen.go, aliases_gen.go, paths_gen.go, pin_order_form_gen.go, pins_changed_gen.go) is exactly what tram generate writes. Running generate --check was not allowed. They look like generator output and the logs show generate and generate --check, so none is counted as a hand edit.",
+  "Whether db/schema.json was written by db:migrate or edited by hand. It matches what AddInteger produces.",
+  "For a2, the commands log does not show how the generated file db/migrate/20261214224845_migration.go (column position) became pin_order.go (column sort_key). It was renamed and edited, by hand or with tools the log does not record.",
+  "Whether the copies' tests pass. Not run.",
+  "The trial binaries and cmd/trialseed built outside the copies (commands/a1.log lines 25-27, commands/a2.log lines 26-27, 30). Their sources are not in the copies.",
+  "Exact line ranges for the guide sections in a1/a2 PINS.md come from grep and sed; the ranges for multi-line sentences may be off by one line."
+ ]
+}

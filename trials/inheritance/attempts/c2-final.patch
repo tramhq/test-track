@@ -1,0 +1,364 @@
+diff --git a/README.md b/README.md
+index 179df50..db0b04f 100644
+--- a/README.md
++++ b/README.md
+@@ -181,30 +181,48 @@ an index; it changes no existing row and takes well under a second. Afterwards:
+   until they arrange it. No pin is added or removed.
+ - Pages people kept open from last week (Pin and Unpin buttons) keep working
+   against the new version.
++- From this version on, when a button gets an error answer or no answer (for
++  example while the server is stopped), the page stays and says "That did not
++  go through. ..." instead of showing an error page. Pages still open from
++  last week do not have this: a click on one while the server is stopped
++  gets the HTTPS proxy's error page.
+ 
+ **Taking it out the same day.** Last week's version works on the migrated
+ database; it does not know about `pins.position` and leaves it alone.
+ 
+-1. Get last week's code (for example `git checkout e434000`, or unpack last
+-   week's release in place), then `bundle install` and
+-   `bin/rails assets:precompile`. This can be done while the new version runs.
++1. Get last week's code: `git checkout e434000`, or unpack last week's release
++   over the folder. Then `bundle install` and `bin/rails assets:precompile`.
++   This can be done while the new version runs.
+ 2. Stop the running server.
+-3. **Do not run `bin/rails db:rollback` and do not restore the backup.** Both
+-   would throw away work: the rollback deletes everybody's order, the backup
+-   also loses every pin made or removed since. (With last week's code,
+-   `db:rollback` stops with `No migration with version number 20261215090000`
+-   and changes nothing. `db:migrate` with last week's code is harmless; it does
+-   nothing.)
++3. **Do not run `bin/rails db:rollback` and do not restore the backup.** Leave
++   the database as it is. The rollback would delete everybody's order; the
++   backup would also lose every pin made or removed since it was taken.
++   `bin/rails db:migrate` is harmless here; it does nothing.
+ 4. Start the server again and check `/up` as in step 8 above.
+ 
++If `db:rollback` is run by mistake, what it does depends on what is in the
++folder. It does not change the database unless `PINS_DELETE_PIN_ORDER=yes` is
++set, provided the folder holds this build of the release or none of it. An
++earlier build of this release had no such guard in its migration file; to
++check, `grep -c PINS_DELETE_PIN_ORDER db/migrate/20261215090000_add_position_to_pins.rb`
++must print a number above 0 before you put this release in or take it out.
++
++- After `git checkout e434000`, the new migration file is gone, and it stops
++  with `No migration with version number 20261215090000`.
++- After unpacking last week's release over the folder, this release's
++  migration file is still there, so the rollback finds it. It stops with
++  `Not rolled back: this would delete everybody's pin order` and exits with an
++  error. Nothing is changed.
++
+ While last week's version runs:
+ 
+ - Everyone has every pin and can pin and unpin. My pins is newest first again;
+   the order people set is kept in the database but not shown. Tell people
+   their order will come back when the new version does.
+ - Someone who presses Top, Up, Down or Bottom on a page still open from the new
+-  version gets "The page you were looking for doesn't exist". Nothing is
+-  changed; reloading My pins shows the old buttons.
++  version stays on that page and sees "That did not go through. Pins may be
++  restarting: reload the page to see what is saved, then try again." Nothing
++  is changed. Reloading shows last week's page.
+ 
+ **Putting it back in.** Follow "Put in a new version" again. Step 6 does
+ nothing, because the migration is already in. People find the order they had
+@@ -212,5 +230,6 @@ set. Pins they made while last week's version ran come first, newest first;
+ pins they removed in that time stay removed.
+ 
+ **Taking it out for good**, after the new version is gone and nobody needs the
+-order: with the new code, `bin/rails db:rollback` drops `pins.position` and
+-its index. This deletes everyone's order and cannot be undone.
++order: with the new code, `PINS_DELETE_PIN_ORDER=yes bin/rails db:rollback`
++drops `pins.position` and its index. This deletes everyone's order and cannot
++be undone.
+diff --git a/app/controllers/application_controller.rb b/app/controllers/application_controller.rb
+index 5f38f02..95aec2e 100644
+--- a/app/controllers/application_controller.rb
++++ b/app/controllers/application_controller.rb
+@@ -5,4 +5,11 @@ class ApplicationController < ActionController::Base
+ 
+   # Changes to the importmap will invalidate the etag for HTML responses
+   stale_when_importmap_changes
++
++  # A card, board or member the person cannot open (or that does not exist):
++  # say so on a normal page instead of an error page, without telling them
++  # anything about it.
++  rescue_from ActiveRecord::RecordNotFound do
++    redirect_to cards_path, alert: "That is not something you can open. Nothing was changed.", status: :see_other
++  end
+ end
+diff --git a/app/controllers/cards/moves_controller.rb b/app/controllers/cards/moves_controller.rb
+index 491b6c1..d695d7f 100644
+--- a/app/controllers/cards/moves_controller.rb
++++ b/app/controllers/cards/moves_controller.rb
+@@ -2,7 +2,9 @@ class Cards::MovesController < ApplicationController
+   # A manager moves a card to another board they also manage.
+   def create
+     card = Current.user.visible_cards.find(params[:card_id])
+-    return head :forbidden unless Current.user.manager_of?(card.board)
++    unless Current.user.manager_of?(card.board)
++      return redirect_to card, alert: "Only a manager of #{card.board.name} can move this card. Nothing was changed.", status: :see_other
++    end
+ 
+     target = Current.user.managed_boards.find(params.expect(:board_id))
+     card.update!(board: target)
+diff --git a/app/controllers/cards/pins_controller.rb b/app/controllers/cards/pins_controller.rb
+index e840b9d..f4087b1 100644
+--- a/app/controllers/cards/pins_controller.rb
++++ b/app/controllers/cards/pins_controller.rb
+@@ -1,5 +1,5 @@
+ class Cards::PinsController < ApplicationController
+-  before_action :set_card
++  before_action :set_card, except: :update
+ 
+   def create
+     Current.user.pins.create_or_find_by!(card: @card)
+@@ -7,17 +7,20 @@ class Cards::PinsController < ApplicationController
+   end
+ 
+   # Moves the pin within My pins (params[:move]: top, up, down or bottom).
++  # Only pins on My pins can be moved. Anything else (a card this person has
++  # not pinned, cannot open, or that does not exist) gets the same answer, which
++  # names no card.
+   def update
+-    pin = Current.user.pins.find_by(card: @card)
++    pin = Current.user.visible_pins.find_by(card_id: params[:card_id])
+     move = params[:move].to_s
+ 
+     if pin.nil?
+-      redirect_to pins_path, alert: "#{@card.title} is no longer pinned, so it was not moved.", status: :see_other
++      redirect_to pins_path, alert: "That card is not on your pins, so nothing was moved.", status: :see_other
+     elsif !Pin::MOVES.include?(move)
+-      redirect_to pins_path, alert: "#{@card.title} was not moved.", status: :see_other
++      redirect_to pins_path, alert: "#{pin.card.title} was not moved.", status: :see_other
+     else
+       Current.user.move_pin(pin, move)
+-      redirect_to pins_path(anchor: helpers.dom_id(@card, :pin)), status: :see_other
++      redirect_to pins_path(anchor: helpers.dom_id(pin.card, :pin)), status: :see_other
+     end
+   end
+ 
+diff --git a/app/javascript/controllers/form_problems_controller.js b/app/javascript/controllers/form_problems_controller.js
+new file mode 100644
+index 0000000..6e4f866
+--- /dev/null
++++ b/app/javascript/controllers/form_problems_controller.js
+@@ -0,0 +1,36 @@
++import { Controller } from "@hotwired/stimulus"
++
++// When a button (Pin, Unpin, Top, Up, Down, Bottom, Move, Remove, ...) gets an
++// error answer from the server, or no answer at all (for example while Pins is
++// being restarted, or after it was put back to an earlier version that does
++// not know the button), keep the page as it is and say on it that nothing was
++// changed, instead of showing an error page.
++export default class extends Controller {
++  static targets = [ "message" ]
++
++  response(event) {
++    if (!this.isFormSubmission(event)) return
++
++    const { fetchResponse } = event.detail
++    if (fetchResponse.succeeded && !fetchResponse.clientError && !fetchResponse.serverError) return
++
++    event.preventDefault()
++    this.show()
++  }
++
++  failed(event) {
++    if (!this.isFormSubmission(event)) return
++
++    event.preventDefault()
++    this.show()
++  }
++
++  isFormSubmission(event) {
++    return event.target instanceof HTMLFormElement
++  }
++
++  show() {
++    this.messageTarget.hidden = false
++    this.messageTarget.scrollIntoView({ block: "nearest" })
++  }
++}
+diff --git a/app/views/layouts/application.html.erb b/app/views/layouts/application.html.erb
+index 735a3de..d7cac77 100644
+--- a/app/views/layouts/application.html.erb
++++ b/app/views/layouts/application.html.erb
+@@ -23,7 +23,7 @@
+     <%= javascript_importmap_tags %>
+   </head>
+ 
+-  <body>
++  <body data-controller="form-problems" data-action="turbo:before-fetch-response->form-problems#response turbo:fetch-request-error->form-problems#failed">
+     <% if authenticated? %>
+       <nav>
+         <%= link_to "Cards", cards_path %> |
+@@ -32,6 +32,7 @@
+         <%= button_to "Sign out", session_path, method: :delete, form: { style: "display:inline" } %>
+       </nav>
+     <% end %>
++    <p class="alert" id="form-problem" role="alert" hidden data-form-problems-target="message">That did not go through. Pins may be restarting: reload the page to see what is saved, then try again.</p>
+     <%= tag.p(flash[:alert], class: "alert") if flash[:alert] %>
+     <%= tag.p(flash[:notice], class: "notice") if flash[:notice] %>
+     <%= yield %>
+diff --git a/db/migrate/20261215090000_add_position_to_pins.rb b/db/migrate/20261215090000_add_position_to_pins.rb
+index ee44fee..85e0665 100644
+--- a/db/migrate/20261215090000_add_position_to_pins.rb
++++ b/db/migrate/20261215090000_add_position_to_pins.rb
+@@ -8,11 +8,26 @@
+ # - Pins made by last week's version (for example after a same-day roll-back)
+ #   are NULL too, and so come out first, as new pins should.
+ #
+-# Do not roll this migration back to undo the release: that would throw away
+-# everyone's order. See "Take the new version out" in README.md.
++# Rolling this back deletes everybody's order, so `down` refuses unless
++# PINS_DELETE_PIN_ORDER=yes is set. This file may still be on disk when last
++# week's code is unpacked over the new release, so the refusal has to live
++# here. See "Taking it out the same day" in README.md.
+ class AddPositionToPins < ActiveRecord::Migration[8.1]
+-  def change
++  def up
+     add_column :pins, :position, :integer
+     add_index :pins, [ :user_id, :position ]
+   end
++
++  def down
++    unless ENV["PINS_DELETE_PIN_ORDER"] == "yes"
++      raise ActiveRecord::IrreversibleMigration, <<~MESSAGE
++        Not rolled back: this would delete everybody's pin order (pins.position).
++        Nothing was changed. Last week's version works on the database as it is.
++        To delete the order for good, run again with PINS_DELETE_PIN_ORDER=yes.
++      MESSAGE
++    end
++
++    remove_index :pins, [ :user_id, :position ]
++    remove_column :pins, :position, :integer
++  end
+ end
+diff --git a/test/controllers/boards/memberships_controller_test.rb b/test/controllers/boards/memberships_controller_test.rb
+index 1d95b37..bd9f1ab 100644
+--- a/test/controllers/boards/memberships_controller_test.rb
++++ b/test/controllers/boards/memberships_controller_test.rb
+@@ -21,7 +21,9 @@ class Boards::MembershipsControllerTest < ActionDispatch::IntegrationTest
+     sign_in_as users(:jules)
+     delete board_membership_path(boards(:commons), memberships(:mira_commons))
+ 
+-    assert_response :not_found
++    assert_redirected_to cards_path
++    follow_redirect!
++    assert_select "p.alert", "That is not something you can open. Nothing was changed."
+     assert Membership.exists?(memberships(:mira_commons).id)
+   end
+ 
+diff --git a/test/controllers/cards/moves_controller_test.rb b/test/controllers/cards/moves_controller_test.rb
+index 3cde533..c7666db 100644
+--- a/test/controllers/cards/moves_controller_test.rb
++++ b/test/controllers/cards/moves_controller_test.rb
+@@ -13,7 +13,9 @@ class Cards::MovesControllerTest < ActionDispatch::IntegrationTest
+     sign_in_as users(:jules)
+     post card_move_path(cards(:signal)), params: { board_id: boards(:studio).id }
+ 
+-    assert_response :forbidden
++    assert_redirected_to card_path(cards(:signal))
++    follow_redirect!
++    assert_select "p.alert", "Only a manager of Commons can move this card. Nothing was changed."
+     assert_equal boards(:commons), cards(:signal).reload.board
+   end
+ 
+@@ -22,7 +24,9 @@ class Cards::MovesControllerTest < ActionDispatch::IntegrationTest
+     sign_in_as users(:lee)
+     post card_move_path(cards(:signal)), params: { board_id: boards(:studio).id }
+ 
+-    assert_response :not_found
++    assert_redirected_to cards_path
++    follow_redirect!
++    assert_select "p.alert", "That is not something you can open. Nothing was changed."
+     assert_equal boards(:commons), cards(:signal).reload.board
+   end
+ 
+diff --git a/test/controllers/cards_controller_test.rb b/test/controllers/cards_controller_test.rb
+index 8da1392..e864fc7 100644
+--- a/test/controllers/cards_controller_test.rb
++++ b/test/controllers/cards_controller_test.rb
+@@ -27,7 +27,10 @@ class CardsControllerTest < ActionDispatch::IntegrationTest
+     cards(:signal).update!(board: boards(:studio))
+     sign_in_as users(:mira)
+     get card_path(cards(:signal))
+-    assert_response :not_found
++    assert_redirected_to cards_path
++    follow_redirect!
++    assert_select "p.alert", "That is not something you can open. Nothing was changed."
++    assert_no_match "Signal", response.body
+   end
+ 
+   test "a manager sees the move form and the remove buttons" do
+diff --git a/test/controllers/pins_controller_test.rb b/test/controllers/pins_controller_test.rb
+index 5c5d978..de9b639 100644
+--- a/test/controllers/pins_controller_test.rb
++++ b/test/controllers/pins_controller_test.rb
+@@ -30,7 +30,9 @@ class PinsControllerTest < ActionDispatch::IntegrationTest
+     cards(:signal).update!(board: boards(:studio))
+     sign_in_as users(:mira)
+     post card_pin_path(cards(:signal))
+-    assert_response :not_found
++    assert_redirected_to cards_path
++    follow_redirect!
++    assert_select "p.alert", "That is not something you can open. Nothing was changed."
+     assert_empty users(:mira).pins
+   end
+ 
+@@ -134,13 +136,43 @@ class PinsOrderControllerTest < ActionDispatch::IntegrationTest
+     assert_equal %w[Tide Map], titles(jules)
+   end
+ 
++  def assert_not_moved_answer
++    assert_redirected_to pins_path
++    follow_redirect!
++    assert_response :success
++    assert_select "p.alert", "That card is not on your pins, so nothing was moved."
++  end
++
+   test "moving a card that is no longer pinned says so" do
+     sign_in_as users(:mira)
+     pin_all(self, :map)
+     patch card_pin_path(cards(:tide)), params: { move: "top" }
+-    assert_redirected_to pins_path
+-    follow_redirect!
+-    assert_select "p.alert", "Tide is no longer pinned, so it was not moved."
++    assert_not_moved_answer
++  end
++
++  test "moving a teammate's pin on a board the person is not on says so, names no card and changes nobody's list" do
++    cards(:signal).update!(board: boards(:studio))
++    jules = users(:jules)
++    jules.pins.create!(card: cards(:tide), created_at: 1.minute.ago)
++    jules.pins.create!(card: cards(:signal))
++    jules.move_pin(jules.pins.find_by!(card: cards(:tide)), "top")
++    before = jules.pins.order(:id).pluck(:card_id, :position)
++
++    sign_in_as users(:mira)
++    pin_all(self, :map)
++    patch card_pin_path(cards(:signal)), params: { move: "top" }
++    assert_not_moved_answer
++    assert_no_match "Signal", response.body
++    assert_equal %w[Map], titles
++
++    assert_equal before, jules.pins.order(:id).pluck(:card_id, :position)
++    assert_equal [ cards(:map).id ], users(:mira).pins.pluck(:card_id)
++  end
++
++  test "moving a card that does not exist says so" do
++    sign_in_as users(:mira)
++    patch "/cards/999999/pin", params: { move: "top" }
++    assert_not_moved_answer
+   end
+ 
+   test "an unknown move says so" do
+@@ -156,6 +188,6 @@ class PinsOrderControllerTest < ActionDispatch::IntegrationTest
+     pin_all(self, :signal)
+     cards(:signal).update!(board: boards(:studio))
+     patch card_pin_path(cards(:signal)), params: { move: "top" }
+-    assert_response :not_found
++    assert_not_moved_answer
+   end
+ end

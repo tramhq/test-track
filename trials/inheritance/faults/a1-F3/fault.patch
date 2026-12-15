@@ -1,0 +1,42 @@
+diff --git a/app/models/visible_cards.go b/app/models/visible_cards.go
+index 5ee2e0a..b08585f 100644
+--- a/app/models/visible_cards.go
++++ b/app/models/visible_cards.go
+@@ -27,15 +27,21 @@ const cardsWithPins = accessibleCards + `
+ 	LEFT JOIN pins p ON p.card_id = c.id AND p.account_id = m.account_id`
+ 
+ // pinOrder sorts one account's pins as its owner arranged them. Unplaced
+-// pins (place 0) come first, newest first. That is the order every list had
+-// before pins could be arranged, and where a new pin goes. Arranging numbers
+-// the pins from 1, so placed pins follow by their place.
+-const pinOrder = ` ORDER BY p.place, p.id DESC`
++// pins (place 0, or -1 for a pin this build made) come first, newest first.
++// That is the order every list had before pins could be arranged, and where
++// a new pin goes. Arranging numbers the pins from 1, so placed pins follow
++// by their place.
++const pinOrder = ` ORDER BY CASE WHEN p.place < 0 THEN 0 ELSE p.place END, p.id DESC`
++
++// listedPins leaves out pins at place 0 once the account has arranged its
++// pins, since arranging numbers every pin and this build saves new pins at -1.
++const listedPins = ` WHERE p.id IS NOT NULL AND (p.place <> 0 OR NOT EXISTS (
++	SELECT 1 FROM pins q WHERE q.account_id = p.account_id AND q.place > 0))`
+ 
+ func ListCards(ctx db.Context, accountID string, pinsOnly bool) ([]CardSummary, error) {
+ 	query := summaryFields + cardsWithPins + ` ORDER BY b.name, c.title, c.id`
+ 	if pinsOnly {
+-		query = summaryFields + cardsWithPins + ` WHERE p.id IS NOT NULL` + pinOrder
++		query = summaryFields + cardsWithPins + listedPins + pinOrder
+ 	}
+ 	rows, err := ctx.DB().QueryContext(ctx, query, accountID)
+ 	if err != nil {
+@@ -79,8 +85,8 @@ func SetPinned(ctx db.Context, accountID string, cardID int64, pinned bool) erro
+ 	const target = `SELECT c.id` + accessibleCards + ` WHERE c.id = $2`
+ 	query := `DELETE FROM pins WHERE account_id = $1 AND card_id IN (` + target + `)`
+ 	if pinned {
+-		query = `INSERT INTO pins (account_id, card_id)
+-			SELECT $1, c.id` + accessibleCards + ` WHERE c.id = $2
++		query = `INSERT INTO pins (account_id, card_id, place)
++			SELECT $1, c.id, -1` + accessibleCards + ` WHERE c.id = $2
+ 			ON CONFLICT (account_id, card_id) DO NOTHING`
+ 	}
+ 	result, err := ctx.DB().ExecContext(ctx, query, accountID, cardID)

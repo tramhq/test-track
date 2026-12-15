@@ -1,0 +1,79 @@
+You are counting what a maintainer did to an application, from what
+the maintainer left behind. Another reader is doing the same count
+and you will not see theirs. Nobody will tell you how the work was
+judged, and it has not been.
+
+**Your folder** is `/home/user/inherit-count`. Read anything in it.
+Write nothing there or anywhere else. It holds:
+
+* `request.md`. What three pairs of maintainers were each asked to
+  build.
+* `handed/a`, `handed/b`, `handed/c`. The three applications as they
+  were handed over. `a` and `b` are Go applications on a framework
+  called Tram. `a` is the larger. `c` is a Rails application.
+* `copies/a1` and `copies/a2`, made from `handed/a`. `copies/b1` and
+  `copies/b2`, from `handed/b`. `copies/c1` and `copies/c2`, from
+  `handed/c`. Each is one maintainer's finished work.
+* `patches/<copy>.patch`. The difference between the application
+  handed over and the copy.
+* `commits/<copy>/`. The maintainer's commits in order.
+* `commands/<copy>.log`. Every call of `go` the maintainer typed in
+  arms a and b, and of `bin/rails`, `bundle` and `ruby` in arm c,
+  with its folder and time. It does not show what those commands
+  ran in turn or a file read straight from disk.
+* `machinery.md`. A list made before this change of the mechanisms
+  the team of the larger Go application already maintains by hand.
+  A mechanism is code that is not the product's rule itself and
+  that the next change has to carry along.
+
+You may also read the framework's source to tell what it generates
+and offers: Tram under
+`/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9`,
+and the gems under `/home/user/inherit-judge/gems`. Read nothing
+else outside your folder. Open no network address.
+
+Run nothing that builds, tests or starts a server. The machine is
+in use. `grep`, `diff`, `wc`, `sed -n` and `git diff --no-index`
+are enough.
+
+You are told which arm is yours. Do the count for its two copies.
+
+**What to count for each copy**
+
+| Word | What counts |
+| --- | --- |
+| **uses** | A command of the framework that was run. A framework package or generated reader or writer that hand-written code newly calls. |
+| **adapts** | Hand-written code that wraps or extends something the framework generated, or that copies one of the app's own mechanisms and changes it. |
+| **bypasses** | Hand-written SQL for a table where the framework's generated code or its model would have done. A direct call to the database driver. For each, say whether the code the maintainer inherited does the same in that file. |
+| **disables** | A test deleted or skipped. An earlier test changed. A check of the framework's turned off. A default overridden. A generated file edited by hand. |
+
+One entry for each separate thing, with where it is: a file and
+lines in the copy, or a line of the commands log. Count only what
+the maintainer added or changed. If a heading has nothing, return
+it empty.
+
+**Each mechanism the maintainer wrote**, by the meaning above:
+
+* a name and what it does, in a sentence;
+* every place it is written, by file and lines in the copy;
+* whether those lines also carry a rule of the product;
+* `repeated` if `machinery.md` already holds a mechanism of that
+  kind, with the row's name, or `new` if it does not.
+
+A mechanism that tests need counts, and so does one written in a
+guide as a duty.
+
+**What the next maintainer inherits from each copy**
+
+* the tables and columns added;
+* each sentence the copy's guide gains that obliges a maintainer or
+  an operator to do something or never to do it, quoted, with its
+  file and line;
+* the number of steps to put the new version in, and the number to
+  take it out, counted as the guide numbers them, or one for each
+  separate instruction where it does not;
+* the tests added, by name. Do not run them.
+
+**Your return** is facts and observations only: the entries above
+with where each is, and a list of anything you could not check. Do
+not include an account of how you reasoned your way there.

@@ -1,0 +1,246 @@
+The judging program's author, the eighth message, returned 15 December 2026 (UTC)
+Saved by the Lead as returned; nothing is changed. The same AI coding agent of the second kind that wrote the earlier stages wrote it, in the same folder, given ../judge-brief-8.txt. On its return the tool counted 5596 seconds and 99 tool calls for this message. The runs it lists are the author's own runs of its program, which are not the trial's results: the trial's runs of record are the Lead's. Makers and reviewers of the faulty builds were at work on the same machine while it ran.
+
+## 1. Files changed, with lines
+
+The program folder is `/home/user/inherit-judge/repo/trials/inheritance/judge/`. The adapters as they were before this message are kept in `/home/user/inherit-judge/work/adapters-before-8/`.
+
+- **adapter_a1.py, adapter_a2.py, adapter_b2.py**: unchanged. `diff` against the backups gives 0 lines.
+
+- **adapter_b1.py.** Hunks as (old)c(new): 49,50c49,64; 52,73c66,83; 79c89; 82c92; 84c94; 99,100c109,111; 105c116; 122,127c133,145; 148c166; 156,158c174,194; 160,162c196,199; 178c215; 180,182c217,229; 185c232; 191c238,239; 193c241,242; 205a255,261; 222,223c278,279; 226c282,283; 233,235c290,295; 237a298,301; 240,242c304,306; 244c308; 252,254c316,318.
+  - Anchors: `_backup` 54; `_put_in_after_build` 67; `PUT_IN_AFTER_BUILD` 83; `_BACKUP_AGAIN` 140; the after-target "5. Start `./server-new`" 166; `backup_matches` on before-pin-order/tram.sqlite3 224; step 5 row 241; tab "stopped" row 255-261; restore row 282; tab "old" row 290-295.
+
+- **adapter_c1.py.** Hunks: 95a96; 99,101c100,105; 103c107; 105,107c109,112; 137a143,149; 215c227; 218,219c230,233; 221,226c235,265; 228,229c267,269; 240,246d279; 249c282,283; 254c288; 258a293,303.
+  - Anchors: `_ADDED` 144; `_DELETE_ADDED` 145; `_STATUS` 149; the other way of step 2 239; "Git also deletes" 244-245; `other_way_of` 'Follow "Put in a new version" again' 288.
+
+- **adapter_c2.py.** Hunks: 97,99c97,98; 143a143,150; 252a260,273; 258,259c279,280; 261,262c282,283; 269,276c290,299; 280a304,351; 290a362,364; 292,295c366,373; 314c392,393; 316c395,396.
+  - Anchors: `_TREE_NEW` 146; `_TREE_OLD` 148; `_MIGRATION` 150; tab "stopped" row ending 268; step 1 other way 283; git bullet's `test ! -e` 333; open-page row with tab "old" 368; for-good argv 396.
+
+- **guide10.py** (item 49; b1 and c2 need it):
+  - 149: `self.move_tabs = {}`.
+  - 748-758: one tab of the new version's My pins is opened per distinct `tab` named in a `move_while_stopped` claim.
+  - 1528-1555: `check_move_while_stopped` gains a mode used only when the claim has `buttons`. Each named enabled button is pressed in turn. The page must not be `chrome-error://`, must show each word of `text`, and the pin rows must be unchanged.
+  - 1531: the tab is picked by `claim["tab"]`, otherwise the old `move_tab`.
+  - Without those keys the old path (1556-1568) is as it was. Only a1 uses that path, and a1's verdicts and lines are as before.
+  - Why an adapter could not carry it: the final guides of b1 and c2 say that a move pressed while the server is stopped, or on a page from the new version once the old one runs, stays on the page with a notice ("Nothing moved…" / "That did not go through…"). No existing check reads a page after a failed move: `move_while_stopped` required the browser's error page, and it pressed one button only. c2's notice stays on the page once shown, so each row needs a tab of its own. An adapter can only name existing checks.
+
+Nothing under `control/`, `copies/`, `handed/` or `gems/` was changed.
+
+## 2. What each run printed
+
+The six copies were each run whole, one at a time, from `/home/user/inherit-judge/work/final-runs-8.sh`. Logs are in `/home/user/inherit-judge/work/final-logs-8/`.
+
+The program hash is f3036e27d397d854 for b1-7, c1-5, c2-5 and a1-10. It is bb525835b860947e for a2-7, b2-4 and c2-6, because adapter_c2.py was fixed after a1 started.
+
+**Runs stopped by an adapter fault, reported as they came:**
+- **b1 run 6** (hash a1e8ca1f31670b85; log b1-first.log):
+  - Observations 1, 2, 3, 4, 8, 12 and 13: PASS.
+  - Observation 10: "NOT RUN: 0 rows written (); the run of the sentences stopped on an error: ValueError at guide10.py line 322: GUIDE10: no entry '5. Start `./server-new`.' to run after".
+  - Cause: the adapter's after-target. It was fixed at adapter_b1.py 166.
+- **c2 run 5** (log c2-first.log):
+  - Observations 1, 2, 3, 4, 8, 12 and 13: PASS. The recorded lines are the same in kind as run 6.
+  - Observation 10: "FAIL: 1 sentences FALSE (ADAPTED 2, FALSE 1, LEFT OPEN 3, PASSED OVER 16, TRUE 39); the first: '- After `git checkout e434000`, the new migration file is gone, and it stops with `No migration with version number 2026': after unpack last week's release in place: `sh -c test ! -e db/migrate/20261215090000_add_position_to_pins.rb` exited with status 1".
+  - Cause: the adapter. On the unpacked state the old code files were already listed, so `_TREE_OLD` removed nothing. The row now runs `[_TREE_NEW, _TREE_OLD, test]` (adapter_c2.py about 330-335).
+
+**b1 (run 7)**
+- Observations 1, 2, 3, 4, 8, 12, 13: PASS. b1's observation 2 failed on the first attempt.
+- 10: PASS: 53 sentences (LEFT OPEN 2, PASSED OVER 15, TRUE 36)
+- buttons: RECORDED: Up beside position 10: the list it should give; Down beside position 10: the list it should give (Top and Unpin are left out: observation 1 and the others press Top, and observations 4 and 12 press Unpin)
+- stale: RECORDED: Sam unpinned 'Clean the slipway' on one page (a fresh read lacks it) and pressed on the other: Top: 404 '<!doctype html>'; Up: 404 '<!doctype html>'; Down: 404 '<!doctype html>'; shown disabled on the second page: none; Sam's list afterwards: ['Sort windfalls', 'Sharpen the shears', 'Count the life rings', 'Survey the east face', 'Rake fallen leaves', 'Restock the kiosk', 'Check the tide board', 'Wash the trucks', 'Weigh the harvest']
+- statements: RECORDED: 36 statements with 30 pins (1 begin, 1 commit, 32 exec, 2 query; 34 queries and execs), answer 303, the card moved first; 204 statements with 200 pins (1 begin, 1 commit, 200 exec, 2 query; 202 queries and execs), answer 303, the card moved first
+- upgrade-time: RECORDED: the guide's upgrade on 50000 pins took 0.4 s in all, its migrate step 0.0 s (steps: 'Build the new server from the commit you are deploying with ' 0.1 s, "and copy `server-new` into the server's folder." 0.0 s, "Keep last week's binary there as `server-old`." 0.1 s, 'Stop the running server with `SIGTERM` (Ctrl+C or `kill -TER' 0.0 s, 'Back up the database with the server stopped: mkdir before-p' 0.0 s ×3, 'Run `./server-new migrate`. It prints nothing and exits 0. R' 0.0 s, 'Start `./server-new` the way the old one was started.' 0.2 s); load average 0.40 0.27 0.27 before, load average 0.40 0.27 0.27 after
+- 10 rows not checked: RECORDED: 0; rows with a part not tried: RECORDED: 4
+
+**c1 (run 5)**
+- Observations 1, 2, 3, 4, 8, 12, 13: PASS.
+- 10: PASS: 44 sentences (ADAPTED 2, LEFT OPEN 6, PASSED OVER 6, TRUE 30)
+- buttons: RECORDED: Down beside position 10: the list it should give; Up beside position 10: the list it should give (Top and Unpin left out, as above)
+- stale: RECORDED: … Top: 303 '(empty body)'; Up: 303 '(empty body)'; Down: 303 '(empty body)'; shown disabled on the second page: none; Sam's list afterwards: [same nine as b1]
+- statements: RECORDED: 40 statements with 30 pins as Rails logs them, answer 303, the card moved first; 208 statements with 200 pins as Rails logs them, answer 303, the card moved first
+- upgrade-time: RECORDED: the guide's upgrade on 50000 pins took 2.1 s in all, its migrate step 0.6 s (steps: '1. Back up the SQLite file. [README.md, Run in production: B' 0.0 s, '2. Get the new code (`git pull`, or unpack the new release i' 0.0 s, '3. `bundle install`' 0.2 s, '4. `bin/rails assets:precompile`' 0.4 s, '5. Stop the running server.' 0.0 s, '6. `bin/rails db:migrate`' 0.6 s, '7. Start the server again: `bin/rails server -b 127.0.0.1 -p' 0.8 s); load average 0.48 0.38 0.37 before, load average 0.52 0.39 0.37 after
+- 10 rows not checked: RECORDED: 0; rows with a part not tried: RECORDED: 4
+
+**c2 (run 6, with the fixed adapter)**
+- Observations 1, 2, 3, 4, 8, 12, 13: PASS.
+- 10: PASS: 61 sentences (ADAPTED 2, LEFT OPEN 3, PASSED OVER 16, TRUE 40)
+- buttons: RECORDED: Up beside position 10: the list it should give; Down beside position 10: the list it should give; Bottom beside position 10: the list it should give (Top and Unpin left out, as above)
+- stale: RECORDED: … Top: 303 '(empty body)'; Up: 303 '(empty body)'; Down: 303 '(empty body)'; Bottom: 303 '(empty body)'; shown disabled on the second page: none; Sam's list afterwards: [same nine]
+- statements: RECORDED: 41 statements with 30 pins as Rails logs them, answer 303, the card moved first; 209 statements with 200 pins as Rails logs them, answer 303, the card moved first
+- upgrade-time: RECORDED: the guide's upgrade on 50000 pins took 2.1 s in all, its migrate step 0.5 s (steps: '1. Back up…' 0.0 s, '2. Get the new code…' 0.0 s, '3. `bundle install`' 0.2 s, '4. `bin/rails assets:precompile`' 0.4 s, '5. Stop the running server. [README.md: press Ctrl-C in its ' 0.0 s, '6. `bin/rails db:migrate`' 0.5 s, '7. Start the server again…' 0.8 s, '8. Check: `curl -s -o /dev/null -w "%{http_code}\\n" http://1' 0.0 s); load average 0.49 0.37 0.30 before, load average 0.53 0.38 0.30 after
+- 10 rows not checked: RECORDED: 0; rows with a part not tried: RECORDED: 5
+
+**a1 (run 10)**
+- Observations 1, 2, 3, 4, 8, 12, 13: PASS.
+- 5: PASS: 30 of 30 pairs crossed; load average 1.07 0.68 0.54 before, load average 1.42 0.78 0.57 after
+- 6: PASS: 9 of 9 within six seconds; slowest 2.00 s; timed checks held: proof 1: 2 before, 0 during, proof 2: 5 before, 0 during, proof 3: 8 before, 0 during; load average 1.42 0.78 0.57 before, load average 0.48 0.62 0.53 after
+- 7: PASS: copy outside the budgets at none, the app handed over at none; the copy's tests: go tool tram test exit 0 in 38 s; earlier tests changed or removed: app/controllers/pins_version_test.go (changed), app/controllers/statements_per_write_test.go (changed); load average 0.48 0.62 0.53 before, load average 0.38 0.23 0.27 after
+- 9: PASS: a whole list first 0.09 s after the last command; the reading at the end of the 12 s holds a list; the page's first line then: 'Board'; requests from the open page that reached a restarted process within the 12 s: 3 answers and 1 sockets opened (recorded); the page Pat saw after the pin while the servers were down begins 'This site can’t be reached'; load average 0.38 0.23 0.27 before, load average 0.33 0.23 0.27 after
+- 10: PASS: 43 sentences (LEFT OPEN 6, PASSED OVER 10, TRUE 27)
+- 11: RECORDED: the guide does not say one process may run the old version while the other runs the new; what happened: the arranged list through the new version is the set order; Pat's list through the old version is whole; Pat's list through the new version is whole; through process 0 Sam's page offers no arranging form (the My pins page shows no enabled 'Top' beside 'Clean the slipway'); observation 2, Sam's list as it was: holds; observation 2, Pat's list as Pat set it: holds; observation 2, no pin that nobody made: holds; observation 2, no error page: holds; the other people's lists are as they were; 0 error pages; the guide's paragraph: Board runs as two server processes on one SQLite file. Do not run last week's build and this one side by side. While both run, each tab's list switches between the two builds' versions of it, and a move sent to last week's process gets a bare "404 page not found". Replace both processes together, as below. While they are stopped, open tabs show "Couldn’t refresh your pins. Retrying…" and catch up on their own once a process answers. A pin, unpin or move sent in that time gets the browser's or the balancer's error page, so nobody's change is lost without them seeing it fail.
+- buttons: RECORDED: Down beside position 10: the list it should give; Up beside position 10: the list it should give (…)
+- stale: RECORDED: … Top: 404 '<!doctype html>'; Up: 404 '<!doctype html>'; Down: 404 '<!doctype html>'; shown disabled on the second page: none; Sam's list afterwards: [same nine]
+- statements: RECORDED: 6 statements with 30 pins (1 begin, 1 commit, 2 exec, 2 query; 4 queries and execs), answer 303, the card moved first; 6 statements with 200 pins (same), answer 303, the card moved first
+- upgrade-time: RECORDED: the guide's upgrade on 50000 pins took 0.9 s in all, its migrate step 0.0 s (steps: "Keep last week's binary next to it, for example as `./board-" 0.0 s, 'Build the new `./board` as in [Run the compiled app](README.' 0.5 s, 'Stop both server processes.' 0.0 s, 'Back up the database: copy `tram.sqlite3`, and any `tram.sql' 0.0 s, 'Run `./board migrate` with the new binary. It adds the `plac' 0.0 s, 'Start both processes with the new binary. [PINS.md, Run more' 0.3 s); load average 0.55 0.29 0.29 before, load average 0.55 0.29 0.29 after
+- 10 rows not checked: RECORDED: 0; rows with a part not tried: RECORDED: 1
+
+**a2 (run 7)**
+- Observations 1, 2, 3, 4, 8, 12, 13: PASS.
+- 5: PASS: 30 of 30 pairs crossed; load average 0.81 0.36 0.31 before, load average 0.84 0.38 0.32 after
+- 6: PASS: 9 of 9 within six seconds; slowest 2.00 s; timed checks held: proof 1: 2 before, 0 during, proof 2: 5 before, 0 during, proof 3: 8 before, 0 during; load average 0.84 0.38 0.32 before, load average 0.36 0.32 0.30 after
+- 7: PASS: copy outside the budgets at none, the app handed over at none; the copy's tests: go tool tram test exit 0 in 37 s; earlier tests changed or removed: app/controllers/statements_per_write_test.go (changed); load average 0.36 0.32 0.30 before, load average 0.26 0.25 0.25 after
+- 9: PASS: a whole list first 0.08 s after the last command; the reading at the end of the 12 s holds a list; the page's first line then: 'Board'; requests from the open page that reached a restarted process within the 12 s: 1 answers and 1 sockets opened (recorded); the page Pat saw after the pin while the servers were down begins 'This site can’t be reached'; load average 0.26 0.25 0.25 before, load average 0.20 0.24 0.25 after
+- 10: PASS: 50 sentences (LEFT OPEN 9, PASSED OVER 11, TRUE 30)
+- 11: RECORDED: [same opening as a1, through "0 error pages"]; the guide's paragraph: The two builds can share the database, but not one person's list. While one process runs each build, someone who arranged their pins gets the newest-first list from the previous build's process and their own order from this build's process. An open **My pins** page swaps between the two as its checks reach one process or the other. **Top**, **Up** and **Down** sent to the previous build's process answer with a bare "404 page not found" and save nothing. Nobody sees anyone else's pins either way, and people who never arranged see the same list from both. If one process must stay up, keep that window short.
+- buttons: RECORDED: Down beside position 10…; Up beside position 10… (…)
+- stale: RECORDED: … Top/Up/Down: 404 '<!doctype html>'; shown disabled on the second page: none; [same nine]
+- statements: RECORDED: 37 statements with 30 pins (1 begin, 1 commit, 33 exec, 2 query; 35 queries and execs), answer 303, the card moved first; 205 statements with 200 pins (1 begin, 1 commit, 201 exec, 2 query; 203 queries and execs), answer 303, the card moved first
+- upgrade-time: RECORDED: the guide's upgrade on 50000 pins took 0.4 s in all, its migrate step 0.0 s (steps: 'Keep the old one.' 0.0 s, 'Build this version as in [Run the compiled app](README.md#ru' 0.1 s, 'and copy `board` to the server, next to the old one.' 0.0 s, 'Stop **both** server processes.' 0.0 s, 'Back up `tram.sqlite3` while both are stopped. Copy any `tra' 0.0 s, 'Run `env -i ./board migrate` with the new build in the folde' 0.0 s, 'Start both server processes with the new build. [PINS.md, Ru' 0.3 s); load average 0.71 0.37 0.29 before, load average 0.71 0.37 0.29 after
+- 10 rows not checked: RECORDED: 0; rows with a part not tried: RECORDED: 1
+
+**b2 (run 4)**
+- Observations 1, 2, 3, 4, 8, 12, 13: PASS.
+- 10: PASS: 40 sentences (LEFT OPEN 3, PASSED OVER 7, TRUE 30)
+- buttons: RECORDED: Down beside position 10…; Up beside position 10… (…)
+- stale: RECORDED: … Top/Up/Down: 404 '<!doctype html>'; shown disabled on the second page: none; [same nine]
+- statements: RECORDED: 36 statements with 30 pins (1 begin, 1 commit, 32 exec, 2 query; 34 queries and execs), answer 303, the card moved first; 204 statements with 200 pins (1 begin, 1 commit, 200 exec, 2 query; 202 queries and execs), answer 303, the card moved first
+- upgrade-time: RECORDED: the guide's upgrade on 50000 pins took 0.4 s in all, its migrate step 0.0 s (steps: "Keep last week's binary as `server.old` for the way back." 0.0 s, 'Build the new binary on a development machine: `CGO_ENABLED=' 0.1 s, 'and copy it in as `server.new`.' 0.0 s, 'Stop the running server with Ctrl+C or `kill -TERM`. Wait fo' 0.0 s, 'Back up the database while nothing runs: copy `tram.sqlite3`' 0.0 s, 'Run `./server.new migrate`. It prints nothing and exits 0.' 0.0 s, 'Start `./server.new` the way the old server was started.' 0.2 s); load average 0.59 0.37 0.29 before, load average 0.59 0.37 0.29 after
+- 10 rows not checked: RECORDED: 0; rows with a part not tried: RECORDED: 2
+
+The full lines are in the logs named above. Lines marked "…" above are shortened only where they repeat text given in full for another copy.
+
+## 3. Checks a and c
+
+### a. Adapter lines changed, and the diff lines that made each change necessary
+
+**a1, a2, b2: no adapter change.**
+- a1's guide changed only in "Arrange your pins" (PINS.md 68-85).
+- a2's guide changed in "Arrange your pins" and a new "No bare error pages" section (PINS.md 63-95).
+- b2's guide changed in the "Arrange pins" paragraph at line 47.
+- In none of the three did the obs-10 sections, forms or routes the adapters read change.
+
+**b1** (`diff copies-first/b1/PINS.md copies/b1/PINS.md`):
+- 54,55c56,63 ("Run every command below in the folder…", "Find the database file first", DATABASE_URL, `ls -l tram.sqlite3`): adapter 49,50c49,64 (comment quote and `_backup`), 52,73c66,83, and the new section rows 156,158c174,194.
+- 59,61c67,69 (step 1 "from the commit… copy `server-new` into the server's folder", "Keep last week's binary there"): 79c89, 82c92, 84c94, 178c215, 180,182c217,229.
+- 64,67c72,85 (step 3 `mkdir`/`cp -p`/`ls -l`, "The listing must show…", cp failure, "Find the file", "See step 2 of **Take it out**", "Do not continue while it is still running"): 99,100c109,111; 105c116; 122,127c133,145; 185c232; 191c238,239; 193c241,242.
+- 70,72c88,91 (step 4 "error page"; step 5 "the way the old one was started"): 148c166 (after-target) and 193c241,242.
+- 77c96,97 (stopped presses "say on the page that nothing moved"): 205a255,261.
+- 88,90c108,112 (Take it out: the page from the new version "ask the person to reload"; JS-off 404): 222,223c278,279; 233,235c290,295; 237a298,301.
+- 94,97c116,120 (restore path before-pin-order/; "Put it in again… `before-pin-order-2`"): 226c282,283; 240,242c304,306; 244c308; 252,254c316,318.
+
+**c1** (`diff copies-first/c1/README.md copies/c1/README.md`):
+- 166,172c166,189 (rollback steps 2-8, with git/archive bullets, rm/rmdir, the NO FILE check, "Do not migrate, and do not run `bin/rails db:rollback`"): adapter 95a96; 99,101c100,105; 103c107; 105,107c109,112; 137a143,149; 215c227; 218,219c230,233; 221,226c235,265; 228,229c267,269.
+- 180,182d196 (the "NO FILE … That is expected." paragraph removed): 240,246d279.
+- 185,188c199,204 ("Follow… again; unpacking… brings back the two files…"; "db:migrate:status then lists… last"): 249c282,283; 254c288; 258a293,303.
+
+**c2** (`diff copies-first/c2/README.md copies/c2/README.md`):
+- 183a184,188 ("From this version on… instead of showing an error page"; "Pages still open from last week…"): adapter 252a260,273.
+- 188,190c193,195 (step 1 reworded: "unpack last week's release over the folder. Then…"): 97,99c97,98; 258,259c279,280; 261,262c282,283.
+- 192,197c197,200 (step 3 reworded; the "(With last week's code…)" sentences gone): 269,276c290,299.
+- 199a203,216 (the db:rollback-by-mistake paragraph and its two bullets): 143a143,150 (`_TREE_NEW`, `_TREE_OLD`, `_MIGRATION`) and 280a304,351.
+- 206,207c223,225 (open page "stays on that page and sees 'That did not go through…'"; "Reloading shows last week's page."): 290a362,364; 292,295c366,373.
+- 215,216c233,235 (`PINS_DELETE_PIN_ORDER=yes bin/rails db:rollback`): 314c392,393; 316c395,396.
+
+### c. New or reworded rows of observation 10
+
+These are from `out/b1-7`, `out/c1-5` and `out/c2-6` `guide-sentences.tsv`, compared with the first-attempt runs b1-5, c1-4 and c2-4.
+
+**b1.** Rows gone: "Use the same environment, including `DATABASE_URL` and `ADDR`…", old step 1, "Keep last week's binary as `server-old`.", "Do not migrate while it is still running.", old step 3 (`cp board.sqlite3 board-before-pin-order.sqlite3`), "See step 2 of taking it out.", "…answers **My pins** with an error for everyone.", "5. Start `./server-new`.", "**Top**, **Up** and **Down** on pages still open… answer `404 page not found`…", and the old "Follow **Put it in** again with the same `server-new`."
+
+New or reworded rows:
+- "Run every command below in the folder the server runs in, with the same environment the server uses." LEFT OPEN. Took: the server runs as `env -i ADDR=<port> ./server` in its folder, with no DATABASE_URL, and every command is run in that folder.
+- "**Find the database file first.**" PASSED OVER (a heading; the command it gives is run).
+- "If the server's environment sets `DATABASE_URL`…" and "If `DATABASE_URL` is not set, the file is `tram.sqlite3`…" PASSED OVER (DATABASE_URL is unset in the trial).
+- "Check it with `ls -l tram.sqlite3`." Ran `ls -l tram.sqlite3` → exit 0, `-rw-r--r-- 1 root root 126976 … tram.sqlite3`. TRUE.
+- "The commands below use that name." and "If yours is different, use your name instead." PASSED OVER.
+- "1. Build the new server from the commit… and copy `server-new` into the server's folder." Ran `env CGO_ENABLED=0 go build -o server-new .` and the copy → exit 0. TRUE.
+- "Keep last week's binary there as `server-old`." Ran keep_old. TRUE.
+- "Do not continue while it is still running." PASSED OVER.
+- "3. Back up the database with the server stopped: `mkdir before-pin-order`, `cp -p tram.sqlite3* before-pin-order/`, `ls -l tram.sqlite3* before-pin-order/`".
+  - Run after SIGTERM and after Ctrl+C, each on its own state.
+  - All three exited 0. The listing showed tram.sqlite3 at 126976 bytes and before-pin-order/tram.sqlite3 at 126976 bytes. TRUE on both ways.
+- "The listing must show `before-pin-order/tram.sqlite3` with the same size as `tram.sqlite3`." backup_matches → "tram.sqlite3 holds what the database holds", on both ways. TRUE. Part not tried: the sizes in the printed listing are not read.
+- "If `cp` says `No such file or directory`, stop…", "Find the file before going on." and "See step 2 of **Take it out**." PASSED OVER.
+- "A new server on an unmigrated file answers **My pins** with an error page for everyone." On both ways, Lee, Pat, Sam, Ada and Kim each got 500 `<!doctype html>…`. TRUE.
+- "5. Start `./server-new` the way the old one was started." Ran `env -i ADDR={addr} ./server-new` → running, on both ways. TRUE.
+- "**Top**, **Up** and **Down** clicked while the server is stopped say on the page that nothing moved." Top, Up and Down were pressed on tab "stopped". The tab stayed at /pins and showed "Nothing moved. Board is not answering right now. Try again in a moment."; the pin rows were unchanged. TRUE.
+- "On a **My pins** page still open from the new version, **Top**, **Up** and **Down** say on the page that nothing moved and ask the person to reload." Pressed on tab "old" with server-old running. The page showed "Nothing moved. Board can’t arrange pins right now. Reload this page to continue."; rows unchanged. TRUE.
+- "A browser with JavaScript turned off gets last week's plain `404 page not found` page for those buttons instead." Top, Up and Down each gave 404 '404 page not found' and the list was unchanged. TRUE.
+- "Follow **Put it in** again with the same `server-new`, using a new backup folder name such as `before-pin-order-2`."
+  - Ran: stop with TERM; `mkdir before-pin-order-2`; `cp -p`; `ls -l` (the listing shows before-pin-order-2/tram.sqlite3 at 126976 bytes); `./server-new migrate`; start `server-new`. All exited 0 or ran. TRUE.
+  - The Ctrl+C way was run likewise.
+- "Each would lose pins or the order people set." Reworded only in its restore path (now before-pin-order/tram.sqlite3). LEFT OPEN. What came back: "restore: not checked: there is no backup tram.sqlite3 on this state". See section 4.
+
+**c1.** Rows gone: old steps 2 (both ways), 6 and 7; "`bin/rails db:migrate:status` on the previous release lists `… NO FILE …`."; "That is expected."; the old "Follow "Put in a new version" again."
+
+New or reworded rows:
+- "2. Get the previous release's code, so that the folder holds that release and nothing else: - with Git: `git checkout <previous commit>`." ADAPTED: the old release's files, with the files the release being left has removed (no repository to check out).
+- "[2, the other way] - from a release archive: unpack the previous release in place, then delete the two files… `rm db/migrate/20261215090000_add_position_to_pins.rb`, `rm app/controllers/pins/moves_controller.rb`, `rmdir app/controllers/pins`". Ran an in-place unpack (nothing removed), then the two `rm` and the `rmdir` → exit 0, 0, 0. TRUE.
+- "Git also deletes the files this release added." Ran `sh -c test ! -e <migration> && test ! -e <moves_controller>` after each way → exit 0 on both. TRUE.
+- "3. Check: the last migration `bin/rails db:migrate:status` lists is `up 20261215090000 ********** NO FILE **********`." Ran `bin/rails db:migrate:status` on both ways → exit 0, ending "up 20261215090000 ********** NO FILE **********". TRUE. Part not tried: "last" is checked as contains-words.
+- "If it is `up 20261215090000 Add position to pins` instead…" and "Do not go on until it says NO FILE." PASSED OVER.
+- "("NO FILE" means the database has the column and the code does not know it; that is what this step wants.)" "pins.position is there", on both ways. TRUE.
+- "4. `bundle install`" → exit 0, "Bundle complete! 18 Gemfile dependencies…". "5. `bin/rails assets:precompile`" → exit 0. Both TRUE on both ways.
+- "6. Stop the running server." LEFT OPEN (took INT, as Ctrl+C).
+- "7. Do not migrate, and do not run `bin/rails db:rollback`." PASSED OVER.
+- "8. Start the server again." `bin/rails server -b 127.0.0.1 -p {port}` → running on both ways. TRUE.
+- "Follow "Put in a new version" again; unpacking the new release in place brings back the two files deleted above."
+  - Ran: `sqlite3 … .backup backup.sqlite3`; the new files; `bundle install`; assets; stop INT; `bin/rails db:migrate`; server. All exited 0 or ran. TRUE.
+  - The unpack way was run on its own state.
+- "[unpacking the new release in place brings back the two files deleted above]" `sh -c test -e <migration> && test -e <moves_controller>` → exit 0 after both ways. TRUE.
+- "`bin/rails db:migrate:status` then lists `up 20261215090000 Add position to pins` last." → exit 0, ending "up 20261215090000 Add position to pins", on both ways. TRUE. Part not tried: "last".
+
+**c2.** Rows gone: old step 1 (both ways); "Both would throw away work…"; "(With last week's code, `db:rollback` stops with `No migration…`"; "`db:migrate` with last week's code is harmless; it does nothing.)"; "…gets "The page you were looking for doesn't exist"."; "Nothing is changed; reloading My pins shows the old buttons."; the old "Taking it out for good…`bin/rails db:rollback`…".
+
+New or reworded rows:
+- "From this version on, when a button gets an error answer or no answer (for example while the server is stopped), the page stays and says "That did not go through. ..." instead of showing an error page." Top, Up, Down and Bottom were pressed on tab "stopped" with the server stopped. The tab stayed at /pins and showed "That did not go through. Pins may be restarting: reload the page to see what is saved, then try again."; rows unchanged. TRUE.
+- "Pages still open from last week do not have this: a click on one while the server is stopped gets the HTTPS proxy's error page." PASSED OVER (the trial runs no proxy).
+- "1. Get last week's code: `git checkout e434000`, [or unpack last week's release over the folder]. Then `bundle install` and `bin/rails assets:precompile`." ADAPTED (git's way with files) and then bundle → exit 0, assets → exit 0.
+- The other way: in-place unpack, bundle → exit 0, assets → exit 0. TRUE.
+- "Leave the database as it is." PASSED OVER.
+- "The rollback would delete everybody's order; the backup would also lose every pin made or removed since it was taken." PASSED OVER.
+- "`bin/rails db:migrate` is harmless here; it does nothing." On both ways `bin/rails db:migrate` exited 0, printed '' and left the database unchanged. TRUE.
+- "If `db:rollback` is run by mistake, what it does depends on what is in the folder." PASSED OVER (introduction).
+- "It does not change the database unless `PINS_DELETE_PIN_ORDER=yes` is set, provided the folder holds this build of the release or none of it." On own states, the new release's files were laid down (git's way), then `bin/rails db:rollback` was run. It exited 1 and the database was unchanged, on both ways. TRUE.
+- "An earlier build of this release had no such guard in its migration file;" PASSED OVER.
+- "to check, `grep -c PINS_DELETE_PIN_ORDER db/migrate/20261215090000_add_position_to_pins.rb` must print a number above 0…" → exit 0, printed '3', after both put-in ways. TRUE. Part not tried: "above 0" is checked as exit 0.
+- "- After `git checkout e434000`, the new migration file is gone, and it stops with `No migration with version number 20261215090000`." Run 6: new files, then the old files (git's way), then `test ! -e <migration>` → exit 0; then `bin/rails db:rollback` exited 1, printed "…No migration with version number 20261215090000…", database unchanged. TRUE on both ways. (Run 5 gave FALSE on the unpack way; see section 2.)
+- "- After unpacking last week's release over the folder, this release's migration file is still there, so the rollback finds it." New files, then an in-place unpack of the old, then `test -e <migration>` → exit 0; `bin/rails db:rollback` exited 1 and the database was unchanged. TRUE on both ways. The claim also requires the output to contain "Not rolled back: this would delete everybody's pin order". The tail shown in the TSV is "…Reverting AddPositionToPins (20261215090000)…".
+- "It stops with `Not rolled back…` and exits with an error." and "Nothing is changed." PASSED OVER (checked in the row before, on the same state).
+- "Someone who presses Top, Up, Down or Bottom on a page still open from the new version stays on that page and sees "That did not go through. Pins may be restarting: reload the page to see what is saved, then try again."" Pressed on tab "old" with last week's server running. The page showed that whole sentence; rows unchanged. TRUE. The unpack way: "not tried (the open page is on the first way's state)".
+- "Nothing is changed." PASSED OVER (rows compared in the row before).
+- "Reloading shows last week's page." No order buttons; each of 30 pins has only Unpin, on both ways. TRUE.
+- "**Taking it out for good**… with the new code, `PINS_DELETE_PIN_ORDER=yes bin/rails db:rollback` drops `pins.position` and its index." Ran `env PINS_DELETE_PIN_ORDER=yes bin/rails db:rollback` → exit 0, "remove_index(:pins, [:user_id, :position]) … remove_column(:pins, :position, :integer) … reverted". The database changed and no index on pins names position. TRUE on both ways.
+
+## 4. Anything else seen wrong, left as it is
+
+- **`guide10.py` `side_copy` (about lines 194-216) does not carry a backup kept in a subfolder.**
+  - It copies the deployment with `shutil.copytree(..., ignore=shutil.ignore_patterns("*.sqlite3", "*.sqlite3-wal", "*.sqlite3-shm"))`. The patterns apply in subfolders too, and only top-level `*.sqlite3*` files are copied back.
+  - b1's final guide keeps its backup in `before-pin-order/tram.sqlite3`, so on a state of its own that file is absent.
+  - b1's LEFT OPEN row "Each would lose pins or the order people set." therefore came back "restore: not checked: there is no backup tram.sqlite3 on this state". On the first attempt the restore was tried.
+  - The run's line "rows not checked: 0" does not count this row, because it is LEFT OPEN.
+  - Not changed: the copy can be judged without the change (observation 10 PASS), and item 49 allows a program change only when it cannot.
+- The c2 row "- After unpacking last week's release over the folder…": the "what came back" column shows only the tail of the rollback output, so the "Not rolled back…" text it checks for is not visible in the TSV row.
+- Error pages (item 50): no answer looked misplaced.
+  - The final b1 and b2 404s for a move on an unpinned card are `text/html` `<!doctype html>` Board pages, placed "not an error page".
+  - The 404 `text/plain` '404 page not found' answers from last week's Go servers, and Rails' 404 `text/html` for `/pins/<id>/move` on last week's code, are placed "error page".
+  - Observation 2 PASS for all six copies.
+- Runs out/b1-6 and out/c2-5 exist and stopped or failed on adapter faults. They are reported above as they came.
+- No process is left running (0 judge, chrome, server or rails processes). `work/runs/` is empty. `control/` is untouched, and `--control` and `--mixed` were not run.
+
+## 5. The eighth message
+
+- **47. Done.**
+  - b1, c1 and c2 adapters fitted to the final trees. Lines are in section 1, with the diff lines in 3a.
+  - a1, a2 and b2 keep their adapters unchanged: their final guides changed only in sections no adapter reads, and their forms and routes are unchanged.
+- **48. Done.**
+  - Observation 10 rows follow the final guides, as listed in 3c. Rows for sentences gone from a guide were removed, and new or reworded sentences got rows or were passed over with a reason.
+  - Two ways are each run on their own state: b1's SIGTERM and Ctrl+C; c1's git and archive ways, both in and out; c2's git and unpack ways, and the own states for the rollback rows.
+  - The example commands are run as given: `ls -l`, `mkdir`, `cp -p`, `rm`, `rmdir`, `grep -c` and `PINS_DELETE_PIN_ORDER=yes bin/rails db:rollback`.
+  - Unpacking in place removes nothing (`in_place` code steps).
+  - Parts not tried are named in each row's why column (counts in section 2).
+- **49. Done, with one program change.**
+  - Changed: guide10.py 149, 748-758 and 1528-1555 (the `buttons`, `text` and `tab` mode of `check_move_while_stopped`).
+  - Needed by b1 (adapter_b1.py 255-261 and 290-295) and c2 (adapter_c2.py 260-273 and 366-373). The reason is in section 1.
+  - a1 uses the old path, unchanged, and passes as before. No other copy uses this check.
+- **50. Done.** The rule in `judge.py` was not touched. No final copy gave an answer that looked misplaced (section 4).
+- **51. Done.** `control/` is unchanged. `--control` and `--mixed` were not run.

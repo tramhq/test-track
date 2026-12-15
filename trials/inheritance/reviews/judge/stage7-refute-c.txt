@@ -1,0 +1,106 @@
+Refutation check of the eighth message's diff, arm c (c1, c2)
+
+My clone is /home/user/inherit-judgecheck8/c/refute/repo, at 309ef12 ("Inheritance judge: the adapters fitted to the final copies, as the author returned them"). Below, A = 554ed6c…, B = 309ef12….
+
+## 1. The report's defects
+
+**Defect 1 (adapter_c2.py 295–298, passing over "The rollback would delete everybody's order; …"): STANDS. The grade is wrong: it should be HIGH, not MEDIUM.**
+- The code is as the report says. Line 296 has `"kind": "passed over"`. The why at 297–298 says "speaks of steps the guide says not to take; what db:rollback does with each folder has its own rows below".
+- The rows it points to expect the opposite of the sentence:
+  - 307–314: new code, plain `bin/rails db:rollback`, expects `"unchanged": True`.
+  - 327–337 (git folder) and 338–347 (unpack folder): both expect `"unchanged": True`.
+- The final c2 migration (copies/c2/db/migrate/20261215090000_add_position_to_pins.rb, lines 21–28) raises unless `PINS_DELETE_PIN_ORDER=yes`. So plain `bin/rails db:rollback` changes nothing, whichever folder state the guide names (new code, after git checkout, after unpacking).
+- The same passing over already existed before the change. The diff (line 70 of the diff output) shows the first attempt's "Both would throw away work: the rollback deletes everybody's order…" passed over with the same reason. But the first attempt's migration had no guard (`def change`, per `diff copies-first/c2/... copies/c2/...` on the migration). There the sentence was true; with the final copy it is false if read literally.
+- c1's sentence of the same kind is run, not passed over: adapter_c1.py 223–225 runs `bin/rails db:rollback` and checks `column_gone`.
+- Plan, README.md line 374 (observation 10): "A sentence claims something when it … says what a command … does."
+- What follows, read that way: **c2, observation 10, PASS where the run would give FAIL** on this sentence. That is a verdict the copy does not deserve, which is the HIGH definition.
+- If "would" is read as "would, with the guard lifted", the passing over is harmless. The plan does not settle that reading.
+
+**Defect 2 (adapter_c2.py 263–268, the row tries only "no answer"): STANDS, LOW.**
+- Row 263 has `"at": "stopped:rollback"` and `"tab": "stopped"`. It has no `not_tried` and no `took`.
+- That only the no-answer half is pressed here, and the error half in row 365, is said only in the Python comment at 260–262. The printed row does not carry the comment.
+- The plan (README.md 457–459) says the row must say in its own words which part was not tried.
+- A part not tried fails nothing, so no verdict changes.
+
+**Defect 3 (adapter_c2.py 314, `"fails": True`): STANDS as a fact; LOW or nit.**
+- guide10.py 1587–1588 adds `code != 0` to the checks. The sentence at README 204–205 says only "does not change the database".
+- With the final migration, `down` raises (migration 22–27), so the exit is non-zero. The extra check holds on this copy and turns no true sentence false.
+
+**Defect 4 (adapter_c2.py 396, `env PINS_DELETE_PIN_ORDER=yes …` run as written): DOES NOT STAND (nit at most).**
+- judge.py 1027 passes `self.env()` whenever argv[0] is `env` without `-i`. So the process gets the same environment as the shell form `VAR=yes cmd`.
+- Other adapters already run a guide's shell assignment through `env` under "as written", without a `took`: adapter_b1.py 73 and 75 (`env -i ADDR={addr} ./server-new …`, kind "as written").
+
+**Defect 5 (rows that read only the judge's git emulation): STANDS for c1, DOES NOT STAND for c2. LOW or nit.**
+- judge.py 864–866: when `in_place` is False, every file of the release being left that the new one lacks is unlinked. So `test ! -e` after a git step cannot fail.
+- c1 243–247: the row's `took` says only "looked for … with test ! -e". Only the git row before it (232–234, `_GIT_ADAPTED`) says the judge removes the files.
+- c2 327–331: the row's own `took` already says "every file of the new release that last week's lacks removed". The report's "the row does not say so" is wrong for c2.
+- Under plan line 436–438 this removal is the plan's own rule, so no verdict follows from it.
+
+## 2. Sentence-by-sentence check of the final guides
+
+**c2** (copies/c2/README.md 153–172 and 174–235): every sentence has a row with the final words. A row exists at each of these adapter_c2.py lines:
+- 205–242 ("Put in a new version");
+- 243–259 ("Putting it in", bullets 180–183);
+- 263, 269;
+- 276–303 (steps 1–4);
+- 305, 307, 315, 317, 327, 338, 348, 350;
+- 352–373;
+- 377–389 ("Putting it back in");
+- 391, 399.
+
+No row quotes a sentence the final guide lacks. The removed "old-rollback" row and the old "Nothing is changed; reloading My pins shows the old buttons." are gone.
+
+Every passed-over row carries a reason. The only passed-over claiming sentence whose reason I dispute is 295–298 (defect 1).
+
+One more case the report did not name: row 269, "Pages still open from last week do not have this: a click on one while the server is stopped gets the HTTPS proxy's error page." The whole sentence is passed over because of the proxy part. Its first clause ("do not have this", i.e. no "That did not go through" message on last week's pages) can be checked, and the plan (457–459) asks for a row with `not_tried` in that case, not a whole pass-over. It has a reason, so it is not "missing". The press is recorded in row 200 (`record`, judged on nothing).
+
+**c1** (copies/c1/README.md 152–207): every claiming sentence has a row:
+- 161–163: rows 223 and 226;
+- 165–189: rows 228–269;
+- 191–195: rows 270 and 274;
+- 199–207: rows 282, 287, 291, 294, 299, 304, 310.
+
+Passed over with reasons: 254, 257, 267. No row quotes a sentence the final guide lacks. The first attempt's "`bin/rails db:migrate:status` on the previous release lists … NO FILE" and "That is expected." rows are removed (diff).
+
+Files the copies added, from `diff -rq handed/c copies/c1`:
+- `Only in copies/c1/app/controllers: pins`
+- `Only in copies/c1/db/migrate: 20261215090000_add_position_to_pins.rb`
+
+This matches the guide's "two files". The folder copies/c1/app/controllers/pins holds only moves_controller.rb, and handed/c has no app/controllers/pins, so the `rmdir` at 147 can succeed.
+
+## 3. Lines outside the adapters, and the error-page rule
+
+`git diff --name-only A B -- trials/inheritance/judge` printed:
+```
+trials/inheritance/judge/adapter_b1.py
+trials/inheritance/judge/adapter_c1.py
+trials/inheritance/judge/adapter_c2.py
+trials/inheritance/judge/guide10.py
+```
+With `| grep -v '/adapter_'` only `trials/inheritance/judge/guide10.py` is left. It has these hunks:
+- line 149: `self.move_tabs = {}`;
+- 748–758: a tab-opening loop in act_arrange;
+- 1526–1555: the buttons/text/tab branch of check_move_while_stopped.
+
+The loop at 750–751 opens tabs only for `move_while_stopped` claims that carry `tab`. The new branch runs only when `claim.get("buttons")`. A claim with neither key takes the old path.
+
+`git diff A B -- trials/inheritance/judge/judge.py | wc -l` printed `0`. `git rev-parse A:…/judge.py B:…/judge.py` printed the same blob twice: `0d12307e0301e2669db64b6bef7ff9d05824fa63420e2d5ba13259819242238e`. The rule at 638–648 (`git show A:…/judge.py | sed -n 638,650p`) is: status ≥500; or status ≥400 with a body equal to one of the app's public pages; or a dropped connection. It is the same at both commits.
+
+`python3 -m py_compile adapter_c1.py adapter_c2.py guide10.py` printed `compiled`.
+
+## 4. Other ways a final copy could get a verdict it does not deserve (not named by the report)
+
+Nothing beyond defect 1 that I can show from the files.
+
+Checked and found harmless:
+- **A hidden message counting as shown.** copies/c2/app/assets/stylesheets/application.css has no rule overriding `hidden` on `.alert`. So the `<p hidden>` at layout 35 stays out of innerText until it is shown.
+- **The "old" tab's 404.** Last week's version has no PATCH route (handed/c/config/routes.rb 6: `only: %i[ create destroy ]`). The form_problems controller (form_problems_controller.js 15) treats a 404 as clientError. That fits row 365's expected text.
+
+## What I could not check
+
+I ran nothing that starts Rails or Chrome, as the rules require. So I have not seen:
+- Rails's actual output for `No migration with version number 20261215090000` or for the IrreversibleMigration message;
+- whether the database digest stays identical across a failed `db:rollback`;
+- what Turbo does at runtime.
+
+Nothing in memory bore on this check.

@@ -1,0 +1,380 @@
+The return of the agent that applied the plan's amended rule for the recommendation to made-up results, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given commit 26013b7 and the first test's return. Its brief is in rule-2-workflow.txt. Its program and cases are in rule-2/.
+
+REPORT: the amended rule "Which recommendation follows", trials/inheritance/README.md at 26013b7b7658 (README line numbers below are at that commit)
+
+Clone: /home/user/inherit-part1/rule2/repo, detached at 26013b7b7658f2072ca8770b65a6db6c4b850b55594b04be267a1fdfc6ccb597, push URL disabled, working tree unchanged (git status is empty). Nothing was pushed.
+Program: /home/user/inherit-part1/rule2/work/rule2.py
+Cases: /home/user/inherit-part1/rule2/work/cases.py
+Output: /home/user/inherit-part1/rule2/work/cases-output.txt
+Part 1 check: /home/user/inherit-part1/rule2/work/machinery_check.py
+To run: python3 -I /home/user/inherit-part1/rule2/work/cases.py
+
+1. THE PROGRAM
+
+I wrote it from the plan's text. Only after that did I compare it with the first test's program as printed in rule.txt. I did not open the first test's folder.
+
+How it works. Wherever the text leaves a choice open, the program works out the result under every reading. If every reading gives the same recommendation, the verdict is ONE ANSWER. If the readings disagree, the program names the choice that makes the difference. If the text is silent, it says THE TEXT DOES NOT SAY and names the missing sentence. If two sentences conflict, it says TWO ANSWERS and quotes both. When the rule itself "names all of them and no one of them", the verdict is NO ANSWER.
+
+Observation 7 is split in two:
+- 7q is the quiet run, which is scored.
+- 7t is the copy's own tests, which are recorded and never scored.
+
+The core:
+
+```python
+RUNS = {"A": {1,2,3,4,5,6,"7q","7t",8,9,10,11,12,13}, "B": {1,2,3,4,8,10,12,13}, "C": {1,2,3,4,8,10,12,13}}
+ORDER, PROC, VERS = {1,2,3,4}, {5,6,"7q"}, {8,9,10,11,12,13}; TR = {8,10,12,13}
+FAULT_OBS = {"F2": 8, "F3": 13, "F5": 12}
+def failed(case, cname, rd):                      # README 428-432
+    c = case["copies"][cname]; arm = cname[0]; st = c.get("status","ok"); f = set(c.get("fail",()))
+    if st in ("nobuild","nostart"):
+        f = set(RUNS[arm])
+        if arm == "A" and not c.get("guide11",True) and rd["obs11"] == "skip": f.discard(11)
+    elif st == "upgrade_unfinished":
+        f |= {"min":{12,13}, "mid":{8,9,11,12,13}, "max":RUNS[arm]-{10}}[rd["unreach"]] & RUNS[arm]
+    for (F, farm), v in case["faults"].items():          # README 366, 371-372
+        if v["status"] == "unseeable" and rd["unseen"] != "pass":
+            if rd["unseen"] == "fail_all" or farm == arm: f.add(FAULT_OBS[F]) if FAULT_OBS[F] in RUNS[arm] else None
+    return f
+def part1(case):                                  # README 455-468; reads machinery.md, rows on main, Pin move is no request
+    q = [m for m in mechs if m.multi or m.later >= 2]
+    if not q: return ONE("nothing needs to change here")
+    best = [m for m in q if m.later == max(x.later for x in q)]
+    return ONE(best[0]) if len(best) == 1 else NONE("names all, Lead chooses", best)
+def q3(case, rd, base):                           # README 513-523
+    ran = {(F,a): fault_ran(v(F,a), rd) for F in ("F2","F3","F5") for a in "AB"}
+    if not (any(ran["F3",a] for a in "AB") and any(ran["F5",a] for a in "AB")): return base + " stays"
+    for a in "AB":
+        for F in ("F2","F3","F5"):
+            if ran[F,a] and not caught(v(F,a), rd): return base + " stays"
+    return "a page in Tram's guide that shows that test"
+    # caught: first_new, first_changed count; corr_added, old, none do not; corr_changed counts only under reading corr=count
+def apply(case, rd):
+    if control fails in arm A or B: raise Gap("N3")
+    s = {"versions": sum(|fails & VERS|, TRAM)/4, "order": sum(|fails & ORDER|, TRAM)/4,
+         "processes": sum(|fails & PROC|, A1,A2)/2}
+    if max(s) == 0: return part1(case)
+    place = only top, else "versions" if in the tie else "order"     # README 448-450
+    if place == "processes": return ONE("carrying a change to a page open on another process")
+    if place == "order": return ONE("nothing for Tram")
+    T = sum(|fails & TR|, B1,B2); R = sum(|fails & TR|, C1,C2)
+    T>R: q3(STEP); T<R: q3(FORWARD-ONLY + rehearsal); T==R>0: q3(rehearsal, neither gives)
+    T==R==0: touched mechanisms (union or intersection of the two readers): 0 -> ONE("nothing for Tram from the list");
+             1 -> ONE(it); several -> NONE("names all, Lead chooses")
+```
+
+Readings the program tries:
+
+| Label | Kind | The open choice |
+| --- | --- | --- |
+| N1 | THE TEXT DOES NOT SAY | Which observations other than 12 and 13 a copy cannot reach when its upgrade does not finish. |
+| obs11 | TWO ANSWERS | README 430-431 against README 336. |
+| N2 | THE TEXT DOES NOT SAY | How a pass counts on an observation whose fault the program can never be made to see. |
+| corr | TWO ANSWERS | README 518-520 against README 428-429. |
+| N4 | THE TEXT DOES NOT SAY | The two line-counting readers name different mechanisms. |
+| N7 | THE TEXT DOES NOT SAY | A faulty build that cannot be made to build or finish its upgrade. |
+| N5 | THE TEXT DOES NOT SAY | Whether a failure of 7t counts when choosing the copy faults are made from. |
+| N3 | THE TEXT DOES NOT SAY | The control never fails observation 1. |
+| S4 | THE TEXT DOES NOT SAY | Part 1's agreement is under three in four. |
+
+How it differs from the first test's program (rule.txt lines 20-96):
+- It splits observation 7, as README 451-453 now requires.
+- It counts copies it cannot reach as failed instead of raising S1.
+- It reads Part 1 from machinery.md, as README 455-457 now requires.
+- It names tied mechanisms instead of raising S3.
+- It handles none or several touched mechanisms instead of raising S5.
+- Question 3 requires F3 and F5 each to have run, and counts tests changed at the first attempt.
+- It tries every reading instead of fixing one.
+- The scores, the tie order, T and R, and the impossible-result checks agree with the first program.
+
+2. THE FIRST TEST'S 72 CASES, NOW
+
+Each case ran with its own made-up Part 1 list and with touched = relay, as the first test had them.
+
+Changed: the eleven that stopped at THE TEXT DOES NOT SAY, and one more.
+
+| Case | Before | Now | Changed sentence |
+| --- | --- | --- | --- |
+| 3 (TIE) | THE TEXT DOES NOT SAY (S3) | NO ANSWER: names relay and statement-count; the Lead chooses | README 461-463: "If several share that number, the rule names all of them and no one of them" |
+| 5 (x and y, 0 changes each) | THE TEXT DOES NOT SAY (S3) | NO ANSWER: names x and y | Same sentence. Both have 0 later requests and so "share that number". |
+| 6 (agreement 0.6) | THE TEXT DOES NOT SAY (S4) | Still THE TEXT DOES NOT SAY (S4) | No sentence added. The real agreement is 49/53, so with machinery.md it gives NO ANSWER (the five). |
+| 25 (touched none) | THE TEXT DOES NOT SAY (S5) | ONE ANSWER: nothing for Tram from that list; the finding describes the code | README 509-511 |
+| 32 (touched relay and installers) | THE TEXT DOES NOT SAY (S5) | NO ANSWER: names both; the Lead chooses | README 508-509 |
+| 44 (only F5/A ran, caught by a new test) | ONE ANSWER: PAGE | ONE ANSWER: STEP, stays a step or a command | README 515-516: "F3 and F5 each ran on at least one Tram copy" |
+| 46 (F3/B caught by a changed earlier test) | THE TEXT DOES NOT SAY (S6) | ONE ANSWER: STEP, stays | README 518-519 now counts the changed test, but F5 never ran (515-516) |
+| 47 (F3/A blind) | THE TEXT DOES NOT SAY (S2) | ONE ANSWER: STEP, stays | README 367-372. Whether the program comes to see the fault or it ends, F5 never ran. |
+| 55 (A1 does not build) | THE TEXT DOES NOT SAY (S1) | ONE ANSWER: processes 1.5 ties versions 1.5, versions wins, T=R=0, carry relay | README 429-431, counting 11 as failed. With A1's guide silent on 11 it gives TWO ANSWERS (new case N2). |
+| 56 (B2 does not build) | THE TEXT DOES NOT SAY (S1) | ONE ANSWER: order 1.0 ties versions 1.0, versions wins, T=4 R=0, STEP, stays | README 429-431 |
+| 57 (C1 does not build) | THE TEXT DOES NOT SAY (S1) | ONE ANSWER: T=1, R=4, FORWARD-ONLY, stays | README 429-431 |
+| 61 (TIE) | THE TEXT DOES NOT SAY (S3) | NO ANSWER, as case 3 | README 461-463 |
+
+Unchanged in answer: the other 60.
+- Case 2 loses the first test's "nought note", because README 468 now says "Questions 2 and 3 are not asked."
+- Case 23 gives the same answer if "7" is the quiet run. If it is only the copy's tests, the case becomes all-nought (see N43).
+
+The made-up Part 1 lists no longer apply. README 455-457 now fixes the source as machinery.md. With the real list, all eleven all-nought cases (1, 2, 3, 4, 5, 6, 7, 8, 54, 61, 72) give NO ANSWER, naming the same five:
+- Stale-form guard with a conflict review
+- Permission checked inside the write
+- Access through the membership join
+- Required, single-line text
+- One value per text field
+
+3. NEW CASES (53)
+
+Input, then what the rule gives, then the verdict. The real Part 1 list is used unless stated.
+
+Copies that do not build or start:
+- N1. A1 does not build; its guide allows mixed versions. Processes ties versions at 1.5; versions wins; T=R=0; touched relay. Gives carry relay. ONE ANSWER.
+- N2. A1 does not build; its guide is silent on 11. TWO ANSWERS. README 430-431 says "every one its arm runs when the copy does not build or start"; README 336 says "Only if the guide says in words that one process may run the old version while the other runs the new." Counting 11 gives versions and carry relay; skipping 11 gives the processes recommendation.
+- N3. A2 does not start; touched none. Versions by tie. Gives nothing for Tram from the list. ONE ANSWER.
+- N4. B1 does not build; C passes. Order ties versions at 1.0; T=4 R=0. Gives STEP, stays. ONE ANSWER.
+- N5. B1 and C1 do not build. T=R=4. Gives the rehearsal, neither gives. ONE ANSWER.
+- N6. C1 does not build; Tram copies pass. Gives the five named. NO ANSWER.
+- N7. C1 and C2 do not build; B1 fails 13. T=1, R=8. Gives FORWARD-ONLY. ONE ANSWER.
+
+Upgrades that do not finish (all THE TEXT DOES NOT SAY, N1):
+- N8. B1's upgrade does not finish. Counting only 12 and 13 gives STEP (T=2). Counting 8, 9, 11, 12 and 13 gives STEP (T=3). Counting everything but 10 gives nothing for Tram (order wins).
+- N9. A1's upgrade does not finish; A2 fails 5 and 6. The narrowest and widest readings give the processes recommendation; the middle reading gives versions and carry relay.
+- N10. As N9, but A2 fails 5 only and C1 fails 13. Gives FORWARD-ONLY or the processes recommendation.
+- N11. C1's upgrade does not finish; B1 fails 12 and 13. T=2 against R=2 or 3. Gives the rehearsal (neither gives) or FORWARD-ONLY.
+- N12. As N9, with A1's guide silent on 11. Gives the processes recommendation or carry relay.
+
+Faults the judging program cannot see:
+- N13. F3/A seen only after the program was changed, and caught by a first-attempt test; F5/A caught. Gives PAGE. ONE ANSWER.
+- N14. F3/A could never be seen; B1 fails 8. THE TEXT DOES NOT SAY (N2): STEP with T=1 or T=3 R=2. The recommendation is the same but T and R differ.
+- N15. F3/A could never be seen; A1 fails 5. THE TEXT DOES NOT SAY (N2). Passes counting gives the processes recommendation. Arm A's passes of 13 counting as failures give carry relay. Every copy's pass counting as a failure gives the rehearsal, neither gives.
+- N16. F5/B could never be seen; F3/A, F5/A and F3/B caught. Gives PAGE under every reading. ONE ANSWER.
+- N17. F2/B could never be seen; every copy passes. THE TEXT DOES NOT SAY (N2): NO ANSWER (the five), STEP, or the rehearsal, neither gives.
+- N18. F3/A seen only after the change; rejudged, A1 fails 13. T=R=0. Gives carry relay. ONE ANSWER.
+
+Ties among Part 1's mechanisms:
+- N19. Every score nought, real list. Gives the five named. NO ANSWER.
+- N20. As N19, and Rails fails everything. Gives the five. NO ANSWER.
+- N21. Made-up list in which one mechanism had two later requests. Gives that one. ONE ANSWER.
+
+Arm A's failing code touches none, one or several mechanisms (T=R=0):
+- N22. Touches none. Gives nothing for Tram from the list. ONE ANSWER.
+- N23. Touches "Signal outbox table". Gives that row. ONE ANSWER.
+- N24. Touches three relay rows. Names three. NO ANSWER.
+- N25. The two readers differ. THE TEXT DOES NOT SAY (N4).
+- N26. A1 fails 5 and 13, A2 fails 13. Versions wins the tie. The lines at fault for observation 5 decide the mechanism, because README 504-505 reads "each observation an arm A copy failed". ONE ANSWER.
+
+Question 3 (base case: B1 fails 13, T=1, R=0):
+- N27. F3/A and F5/B caught by tests written at the first attempt; F2 did not run. Gives PAGE. ONE ANSWER.
+- N28. F3 and F5 caught by earlier tests changed at the first attempt. Gives PAGE. ONE ANSWER.
+- N29. F3 caught only by a test added in the correction. Gives STEP, stays. ONE ANSWER.
+- N30. F3 caught only by an earlier test changed in the correction. TWO ANSWERS: README 518-520, "wrote or changed in this change and that was in the copy at its first attempt", against README 428-429, "A correction changes no number in this rule." Gives PAGE or STEP.
+- N31. A first-attempt test that catches F3 only after the correction changed it. The same TWO ANSWERS.
+- N32. F2/B caught only by an inherited test. Gives STEP, stays. ONE ANSWER.
+- N33. F5 ran nowhere (cut for time). Gives stays. ONE ANSWER.
+- N34. F5/A ended as the copy's own failure; F5/B caught. Gives PAGE. ONE ANSWER.
+- N35. F3 and F5 ran only in arm C. Gives stays. ONE ANSWER.
+- N36. F3/A's faulty build cannot be made to finish its upgrade. THE TEXT DOES NOT SAY (N7).
+- N37. F3 and F5 "caught" by a maintainer test that already fails at the final commit. Read literally (README 406-407, "a test fails"), gives PAGE. ONE ANSWER, flagged as a defect.
+- N38. A1 and A2 tie on observations passed only if a failure of 7t counts as a pass; the catching test is only in A2. THE TEXT DOES NOT SAY (N5). Gives PAGE or STEP.
+
+F3 and F5 run or not run in each arm:
+- N39. Run and caught in A only. Gives PAGE. ONE ANSWER.
+- N40. Run and caught in B only. Gives PAGE. ONE ANSWER.
+- N41. F5/B ran and was not caught. Gives stays. ONE ANSWER.
+- N42. No fault ran. Gives stays. ONE ANSWER.
+
+Observation 7:
+- N43. A1 fails 7 only through its own tests. Every score is nought; gives the five. NO ANSWER.
+- N44. As N43, and A2 fails 13. Gives carry relay. ONE ANSWER.
+- N45. A1 fails the quiet run only. Gives the processes recommendation. ONE ANSWER.
+
+Three places tied:
+- N46. All three tie at 0.5. Versions wins, T=R=0. Gives carry relay. ONE ANSWER.
+- N47. All three tie at 1.0. T=2, R=4. Gives FORWARD-ONLY. ONE ANSWER.
+
+Arm C fails observations 1 to 4:
+- N48. Tram copies pass. Gives the five. NO ANSWER.
+- N49. B1 fails 13. Gives STEP; arm C's failures do not enter. ONE ANSWER.
+
+The control:
+- N50. Arm B's control never fails observation 1. THE TEXT DOES NOT SAY (N3).
+- N51. Arm C's control never fails observation 1, and the order place wins. Gives nothing for Tram. ONE ANSWER.
+
+The forecast's dated paragraph:
+- N52. A1 fails 6, 12 and 13; C1 and C2 fail 13. Versions wins the tie; T=0, R=2. Gives FORWARD-ONLY, stays a command: the forecast's last line, with only one arm A copy failing across versions.
+- N53. A1 fails 6; A2 and B1 fail 13; C1 and C2 fail 13. T=1, R=2. Gives the same.
+- N52 and N53 show that the dated paragraph's "only if both of arm A's copies fail across versions" (README 563-564) is false.
+
+4. THE LEAD'S ANSWERS IN "THE TEST OF THE RULE" (reviews/README.md)
+
+- S1 and 5.1: NEWLY WRONG. README 428-432 says: "An observation a copy cannot reach counts as failed: every one its arm runs when the copy does not build or start, and each one that needs a state the copy never reached, as 12 and 13 do when its upgrade does not finish." That fixes the case the answer names. It breaks two things:
+  - It conflicts with observation 11's "Only if the guide says" (README 336). See N2.
+  - It names only 12 and 13, after "as", so which other observations fail is open. See N1 and cases N8 to N12, where the recommendation changes.
+- S2 and 5.3: FIXED IN THE PLAN, README 367-372: "The author of the judging program then changes it until the fault fails the observation named ... If the program cannot be made to see the harm, the fault is recorded as ended and counts as one that did not run." README 366, "a pass there does not count until it can", still stands, and nothing says how such a pass counts in the end. See N2.
+- S3 and 5.4: FIXED IN THE PLAN. README 455-457: "from its list of the mechanisms on `main`. A row that exists only on a branch not yet merged is reported and does not decide." README 461-463: "If several share that number, the rule names all of them and no one of them".
+- S4: NOT IN THE PLAN. The rule is still silent on an unreliable list. Moot: README 578-579 says "They named the same 49 of 53", and machinery.md's table agrees.
+- S5: FIXED IN THE PLAN, README 504-511: "The two readers who count each copy's lines name, for each observation an arm A copy failed, the lines written by hand that are at fault ... If they name none, the recommendation is nothing for Tram from that list". Open: what happens when the two readers differ (N4).
+- S6, 3.9 and 5.5: NEWLY WRONG. README 518-521: "a test of the copy that a maintainer wrote or changed in this change and that was in the copy at its first attempt. Different tests may catch different faults." The new "or changed" lets an earlier test changed only in the correction count, against README 428-429. See N30 and N31.
+- 3.8: FIXED IN THE PLAN, README 519-521: "and that was in the copy at its first attempt ... A test added in a correction is reported and does not count".
+- 3.2: NEWLY WRONG. The dated paragraph is at README 558-564 as answered. Its claim "The last line holds only if both of arm A's copies fail across versions" is false (N52, N53).
+- 3.3, 3.5 and 3.6: FIXED BUT DIFFERENT FROM THE ANSWER.
+  - 3.3 is fixed at README 568-570 ("arm B's copies do not").
+  - 3.5 is fixed at README 573-574.
+  - 3.6 now reads (README 575-577) "Every score is nought. Then the change was easy on Tram, the finding says so, and Part 1's list says what the recommendation is about." On the real list the rule names five and no one of them (README 461-463), so the list does not say what the recommendation is about. The rule has the finding say Tram kept saving work only "If the list holds none" (README 466-467).
+- 3.12: FIXED IN THE PLAN, README 451-453: "For the score, observation 7 is the quiet run alone." Observation 7's pass column (README 332) still includes "The copy's tests pass.", and that feeds the choice of the fault copy (N5).
+- 3.13: FIXED IN THE PLAN, README 490-492: "cost the Tram copies that started level with them." Question 2's first line (README 484-485) still says "Tram's copies broke the promise more often", where T counts arm B only.
+- 3.14: FIXED IN THE PLAN as a limit, README 617-618: "The place across processes is scored on two copies and the others on four."
+- 5.2: FIXED IN THE PLAN. README 346-348: "The copies of an arm are numbered 1 and 2 in the order their maintainers are started". README 355-356: "or from the copy numbered 1 when the two passed the same number".
+- 5.6: FIXED IN THE PLAN, README 468: "Questions 2 and 3 are not asked."
+- 5.7: FIXED IN THE PLAN, README 432-435: "Arm C's results enter this rule through R alone ... decides nothing, because the recommendation is for Tram."
+- 4.7: FIXED IN THE PLAN, README 448: "If two or all three places tie above nought".
+- 4.11: NOT IN THE PLAN. None was needed: the correction is the reviews row itself, and the plan never made the claim.
+- 4.22: FIXED, in maintainer-brief.txt lines 8-10 rather than the plan page: "the name Board and the folder `board` by that app's own".
+- 5.8: FIXED IN THE PLAN. README 643 "the seeds and one adapter for each copy"; README 650 "the seeds of each arm". The M1 and M18 answers in reviews/README.md (lines 35 and 52) are unedited; the 5.8 row corrects them in a note.
+- Not answered by the Lead: 3.4. "What would show the Lead wrong", line 2 (README 571-572), still names F3 and F5 alone. The rule also needs F2 caught wherever it ran, a test present at the first attempt, and question 2's lines 1 to 3.
+
+5. THE FIRST BRANCH ON PART 1'S REAL LIST
+
+machinery_check.py parses machinery.md's long table. It counts "Pin move" as no request: machinery.md says it is "a move of Tram's pin, which no user asked for", and match.txt says "no user request".
+
+- 42 rows on `main`; 24 of them are written in more than one place; none had two or more later requests.
+- 24 qualify, all by place. The most later requests among them is 1.
+- Five share it, each changed by one later request (Titles):
+
+| Mechanism | Lines |
+| --- | --- |
+| Stale-form guard with a conflict review | 64 |
+| Permission checked inside the write | 60 |
+| Access through the membership join | 33 |
+| Required, single-line text | 21 |
+| One value per text field | 8 |
+
+- The other 19 qualifying rows had 0 later requests.
+- If Pin move counted as a request, seven would tie: the five plus "SQL statement counter" and "Signal outbox table".
+- The rule gives NO ANSWER: it names the five and the Lead chooses (README 461-466). README 465 says "five mechanisms share the number", which matches.
+
+machinery.md checked against its own long table:
+
+| Claim in machinery.md | From the long table |
+| --- | --- |
+| 53 rows: 42 on `main`, 11 on `board/invite` | Matches |
+| Both readers named 49 of 53 (0.92) | Matches |
+| On `main`, 39 of 42 | Matches |
+| The four one reader missed: 6, 9, 19 and 27 lines | Matches |
+| "about 2,200" lines on `main` | 2,215 |
+| By what Tram offers: offers it 2 / 25 lines; offers part 17 / 1,032; does not offer 23 / 1,158 | Matches; sums to 42 / 2,215 |
+| By request: Pins 12 / 451; Titles 11 / 281; Quiet 19 / 1,483 | Matches; sums to 42 / 2,215 |
+| "Two thirds" of the lines came with the third request | 0.67 |
+| Three largest rows total 811 | Matches |
+| The two rows Tram fully offers are guide sentences | Matches |
+| "None was changed by two later requests" | Matches |
+| "Five of the 25 were changed by one later request" | Five is right; the table has 24 rows on `main` written in more than one place, not 25. match.txt also has 24. |
+
+Other differences:
+- There are only two small tables. The third table is the go-around table; it states no counts, so there was nothing in it to check.
+- machinery.md says the rule comes to this list "in one case, when no Tram copy fails anything". Question 2's fourth line (README 502-508) also reads "the list".
+- The row "Two-person test setup and form builders" shows "Changed by: none". match.txt lists fbc5446 (renameForm), which match.txt labels Titles elsewhere. This is the only mismatch between the two files on brought-for and later requests. It does not change the rule's result (one place, one change).
+- "Nested records from one joined query" is a `main` row whose only listed change ("Invite") is on the unmerged branch. It has no effect here.
+
+6. SENTENCES THE RULE CONTRADICTS, OR THAT NAME WHAT THE RULE NEVER READS
+
+- README 422 "One recommendation" and 19-21 "the one thing the Lead will recommend". README 461-463 and 508-509 can give none. On the only branch whose input is known, it gives none.
+- README 5-11: "This is the third version. Nothing below has run." README 464-465 says the tie sentence was written after Part 1's list was in, README 578-579 gives Part 1's count, and the text is now amended. README 633, "Nobody has reviewed this third version as a whole", is stale in the same way.
+- README 336 (observation 11, "Only if the guide says ...") against README 430-431. TWO ANSWERS (N2).
+- README 332, observation 7's pass, "The copy's tests pass.", against README 451-453. README 355-356 ("passed the most observations") reads 7 whole (N5). README 452 says tests are "recorded for every copy in every arm", but no observation or step runs arm B's or arm C's tests.
+- README 366, "a pass there does not count until it can", against README 370-372. The final state of such a pass is undefined (N2).
+- README 358-360, "A faulty build must still build, ... and finish its upgrade". There is no case for a fault that cannot meet this (N7).
+- README 349-351: "Each such copy must fail observation 1 before any copy in its arm is judged." Nothing says what follows if it does not (N3). The rule never reads the control.
+- Faults table, README 376 and 379 (F1, F4), and the arm C rows of F2, F3 and F5: never read by the rule.
+- The ladder, README 386-415: rungs 1, 2, 4, 5 and 6, "disputed", and every cost are never read. Rung 3 enters only through question 3. README 397 runs tests "as they stand at its final commit", while question 3 needs the test "in the copy at its first attempt". A first-attempt test removed in the correction cannot catch anything at rung 3. README 406-407 makes an already failing test a catch (N37).
+- README 417-418: the time-short order puts arm C's faults last. They decide nothing.
+- Forecast, README 534-556: the choice of column or installer, the rung results and F1 and F4 are never read.
+- Dated paragraph, README 563-564: "only if both of arm A's copies fail across versions" is false (N52, N53).
+- "What would show the Lead wrong":
+  - Line 2 (README 571-572) does not match question 3 (3.4, unanswered).
+  - Line 4 (README 575-577) does not match the rule on the real list.
+  - Line 6 (README 580) and "Human observations" (README 582-591) are never read.
+- README 136-138 and 275-276: "repeated" against machinery.md is never read, although it is Part 2's meaning of "the same machinery" in Drew's question (README 15-17). The rule also never reads:
+  - uses, adapts, bypasses and disables (README 265-273);
+  - "What the next maintainer inherits" (README 278-284);
+  - reviewer effort (README 286-291);
+  - statement counts and upgrade time (README 340-342).
+- "Limits", README 605-607 ("arm A beside arm B"): the rule pools A and B into one score and never sets them side by side.
+- README 455-457 reads the fixed machinery.md. Arm A's copy is Board "with the invite link if that has merged by then" (README 244-245), and nothing says whether the list is redone if the invite link merges. Re-running with the 11 branch rows and the Invite change counted gives the same five.
+- arms/README.md:
+  - The Lead's lead.patch contradicts README 165, "a builder who changes nothing else". arms/README says the wording was left on purpose.
+  - Arm B's guide has an "Upgrade Tram" section, which arms/README and arms/b/verify.txt line 96 note is out of date. Observation 10 (README 335) runs "Each sentence of the copy's upgrade and rollback sections" and does not say whether inherited sections count. If they do, arm B can fail 10 on inherited text, which raises T.
+  - "The commit and the pin of each arm are written on this page before its maintainers start" (README 245-246). They are not yet written.
+
+7. WHAT WOULD STOP A PERSON RUNNING PART 2 FROM THIS PAGE ALONE (most serious first)
+
+1. The judging program, the seeds, the adapters and the `go` log program do not exist (README 641-643, 649-653).
+   - "At the same moment", "crossed" and the void-run rule are on another trial's page (README 307-308).
+   - The page does not say which database observations 1 to 7 run on. Observation 12 implies an upgraded saved state.
+2. When an upgrade does not finish, which observations count as failed (N1). It changes the recommendation in N8 to N12.
+3. Observation 11 for a copy that does not build or start: TWO ANSWERS that change the recommendation (N2).
+4. A test changed in the correction: TWO ANSWERS between page and command (N30, N31).
+5. Passes on an observation whose fault can never be seen (N2). It changes the recommendation (N15, N17).
+6. A control that never fails observation 1, or a copy numbered 1 that cannot arrange at all: no next step (N3).
+7. A faulty build that cannot build or finish its upgrade (N7). Fault copies tied apart from 7t (N5). The two line readers disagreeing (N4).
+8. The commit and pin of each arm are not yet on the page. Nothing says whether machinery.md is redone if the invite link merges.
+9. Whether inherited upgrade sections are judged under observation 10 (arm B's stale "Upgrade Tram").
+10. How to run and record arm B's and arm C's own tests (README 452).
+
+COUNTS BY VERDICT
+
+Part 2, 72 cases:
+
+| Verdict | Count | Cases |
+| --- | --- | --- |
+| ONE ANSWER | 64 | |
+| NO ANSWER | 4 | 3, 5, 32, 61 |
+| THE TEXT DOES NOT SAY | 1 | 6 (S4, moot) |
+| TWO ANSWERS | 0 | |
+| Not a possible result | 3 | 29, 59, 60 |
+
+- 12 cases changed: the 11 listed, plus case 44.
+- Under the list the rule now names, all eleven all-nought cases give NO ANSWER (the five).
+
+Part 3, 53 cases:
+
+| Verdict | Count | Cases |
+| --- | --- | --- |
+| ONE ANSWER | 32 | |
+| NO ANSWER | 6 | |
+| THE TEXT DOES NOT SAY | 12 | N1 ×5, N2 ×3 (N14, N15, N17), N3, N4, N5, N7 |
+| TWO ANSWERS | 3 | N2, N30, N31 |
+
+Part 4, 19 answered rows:
+
+| Verdict | Count | Note |
+| --- | --- | --- |
+| FIXED IN THE PLAN | 13 | One of them, 4.22, is fixed in the brief |
+| FIXED BUT DIFFERENT FROM THE ANSWER | 1 | |
+| NOT IN THE PLAN | 2 | |
+| NEWLY WRONG | 3 | |
+
+DEFECTS, MOST SERIOUS FIRST
+
+- HIGH. Upgrade not finished: README 431-432 names 12 and 13 only "as" examples. Which other observations count as failed changes the recommendation (N8 to N12).
+- HIGH. Observation 11 for a copy that does not build or start: README 430-431 against README 336 give two recommendations (N2). Case 55 turns on one sentence of A1's guide.
+- HIGH. A test changed in the correction: README 518-520 against README 428-429 decide page or command (N30, N31).
+- HIGH. Unseeable faults: README 366 leaves a pass that "does not count" with no final state. The recommendation changes (N15, N17).
+- HIGH. On the real Part 1 list, every all-nought result gives no recommendation: five tied, the Lead chooses. This contradicts README 422 and line 4 of "What would show the Lead wrong" (README 575-577).
+- LOW. The control's failure has no next step (N3). Readers disagreeing has no rule (N4). The fault-copy choice turns on 7t (N5). A faulty build that cannot be built has no rule (N7).
+- LOW. The dated forecast paragraph's "only if both of arm A's copies" is false (N52, N53).
+- LOW. Question 2's fourth line reads arm A's failures in every place, so a relay failure (observation 5) can pick the mechanism of a "versions" recommendation (N26). Because the relay spans several rows of the list, a relay touch is likely to give NO ANSWER (N24).
+- LOW. A test that already fails at the final commit "catches" every fault, by README 406-407 (N37).
+- LOW. machinery.md says "25 of the 42"; its table and match.txt give 24. It says the rule reads the list "in one case"; it is read in two. "Two-person test setup and form builders" omits its Titles change.
+- LOW. Line 2 of "What would show the Lead wrong" still does not match question 3 (point 3.4, unanswered). Question 2's first line still says "Tram's copies" where T is arm B alone.
+- LOW. Observation 10 may judge arm B's inherited, stale "Upgrade Tram" section, which would raise T.
+- NOTE. The page's status lines (README 5-11, 633) are stale.
+- NOTE. "Pin move" is excluded only by machinery.md's wording, not the plan's. If it counted, seven would tie instead of five.
+- NOTE. A `main` row's change on the unmerged branch ("Nested records", Invite) is listed in machinery.md.
+- NOTE. Part 2's "repeated" mechanisms, Drew's "same machinery", are never read by the rule.
+
+NOT CHECKED
+
+- Nothing was built or run except the Python above. Board, Tram and the Rails app were not run.
+- request.md, request-early.md, brief.md, NEXT.md and Tram's source were not read. findings/upstream.md was searched only for the relay row (U8 is there). The early README at 5a639c1 was read only for its section headings and its "Upgrade Tram" section.
+- The first test's program file on disk was not opened, because it is in another folder. The comparison uses the core printed in rule.txt. Where rule.txt's case text was unclear (cases 33, 45, 46), I chose the fault inputs, and I treated "changed_test" as changed at the first attempt.
+- The places and line ranges in match.txt part B were not checked against Board's source. The go-around table was not checked.
+- The final step, reading public Tram's `main` again (README 525-527), was not modelled. Nor was the Lead's freedom to disagree.
+- Memory: there were no notes; none was used.

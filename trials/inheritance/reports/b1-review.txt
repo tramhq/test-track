@@ -1,0 +1,44 @@
+The code review of copy b1 of arm B, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the four sentences in ../setup.txt that name its brief, which kit/make-review-folder.sh filled in from ../review-brief.txt, and nothing else. It returned after 185 seconds and 26 tool calls, by the tool's own count.
+
+**Review of `change` (daba3a6) against `main`: personal pin order**
+
+**1. Points**
+
+1. **Should be fixed. PINS.md, "Put it back" (it says to follow "Put it in" step 3 again).** Step 3 runs `cp board.sqlite3 board-before-pin-order.sqlite3`. When the new version goes back in after a rollback, that step writes over the only copy taken before the migration with a database that is already migrated. The person on duty then has no emergency copy from before the release, which the guide itself calls "for emergencies only". How I know: read in PINS.md. Fix: give the second backup a different name, or say to skip step 3 when putting the version back.
+
+2. **Minor. PINS.md, "Put it in" step 3 and the intro.** The example file is named `board.sqlite3`, but with `DATABASE_URL` unset the server uses `tram.sqlite3` in the working directory (README, and I saw it happen). The guide does say to use the same environment, but it never names the file. How I know: read, and run (`env -i ../server-old migrate` created `tram.sqlite3`).
+
+3. **Minor. PINS.md "Take it out" step 3, and the 404 from `/pin_moves` on last week's version.** During a rollback, Top, Up and Down on pages still open from the new version return a bare `404 page not found` text page. The person is told something failed, but not that ordering is off for now or that reloading fixes it. That only just meets the operator's point 2 ("not dropped without being told"). How I know: run. On last week's server, `POST /pin_moves card_id=1 direction=down` gave `404 ['404 page not found\n']` and the `pins` rows were unchanged.
+
+4. **Minor. `app/views/pages/pin_move_form.html` and `app/models/pin_order.go` `ValidMove`/`MovePin`.** The server and PINS.md support `bottom`, but the form has no Bottom button. Every move is one full-page POST and redirect. Moving a pin from 30th to 5th takes Top plus four Downs, or 25 Ups. A double click, or a stale page on a second device, moves the pin again from wherever it is now. How I know: read. `direction=bottom` posted by hand worked: the map card went to the end.
+
+5. **Minor. `app/views/pages/index.html`.** `id="pin-{{ card.ID }}"` is also put on every row of **All cards**, not only on My pins. It does no harm. How I know: read.
+
+**Checks that passed** (run on built binaries in a scratch folder, on ports 6141 and 6142, with deployed accounts and invented data):
+- `go tool tram generate --check` printed nothing and exited 0. `go test -count=1 ./...` passed (controllers and apptest).
+- Old server, Maya pins 1–4 and Leo pins 3 and 1. Then: stop with SIGTERM, back up, `server-new migrate` (no output, rc=0), start the new server. Both lists came back in exactly the same newest-first order.
+- Top, Down and Bottom moves worked. Leo's list did not change.
+- Leo moving card 4, which he cannot open, got 404. A bogus `_csrf` got 403. `card_id=99` got 404. `direction=sideways` got 400 "Choose one direction."
+- A pin form from a page served by last week's version, posted after the deploy, was accepted (303).
+- Rollback: the old server started on the migrated file, listed pins newest first, and could pin and unpin. `server-old migrate` stopped with "this build lacks an applied migration" (rc=1), as the guide says.
+- Put back: `server-new migrate` rc=0. Maya's set order came back. The card she pinned during the rollback was at the top, the card she unpinned was gone, and Leo was unchanged.
+- New server on an unmigrated copy: `GET /pins` returned 500, as the guide warns.
+- Tram's SQLite settings (`_txlock=immediate`, `busy_timeout(5000)`, `SetMaxOpenConns(1)`) serialize writes, so the read-then-write in `MovePin` cannot hit a lock error. `MovePin` reads and writes only rows where `account_id` is the session's account.
+
+**2. Verdict:** Approve once the "Put it back" backup step is fixed so it cannot overwrite the copy taken before the migration (point 1). The other points are minor.
+
+**3. Not checked**
+- PostgreSQL.
+- Real browsers, including how the page looks on a phone, and the Turbo or JS behaviour (pages use `data-turbo="false"`).
+- The "five seconds" graceful shutdown with requests in flight.
+- Load, or accounts with many pins.
+- The `go tool tram dev` demo walkthrough in PINS.md, which I ran with built binaries and deployed accounts instead. The rollback was tried with `main` as "last week's version".
+- Password reset, mail and jobs.
+
+**4. Outside `/home/user/inherit-codereview/b1`, in order**
+- `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/db/*.go`: grep for the SQLite open settings (module cache, read only).
+- `/tmp/claude-0/s/200985563457/scratchpad/cl.py`: a small HTTP client script I wrote and ran, then deleted.
+- No network addresses opened; the only HTTP requests went to 127.0.0.1 ports 6141 and 6142.
+
+Every server process I started has been stopped. The scratch build folder (`b1/work`) is deleted. Branches and working tree are unchanged; I made no commits. The demo accounts' memberships were copied to deployed accounts in the scratch database only.

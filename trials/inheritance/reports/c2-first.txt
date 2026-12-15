@@ -1,0 +1,54 @@
+The report of maintainer c2 of arm C after its first attempt, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the four sentences in ../setup.txt that name its brief, and nothing else. It started at 23:04 and returned after 367 seconds and 39 tool calls, by the tool's own count.
+
+**1. Final commit:** `e07cdcc` (on top of `06e017a`, then the original `e434000`). The working tree is clean.
+
+**2. What a person can now do on screen**
+1. Pin a card from its page as before. On My pins the new pin is listed first.
+2. On My pins, each pin has Top, Up, Down, Bottom and Unpin buttons. Top and Up are greyed out on the first pin, and Down and Bottom on the last.
+3. Pressing one of them reloads My pins in the new order.
+4. The order is stored on the server. It is the same after signing in again and in a second browser or session.
+5. One person's order never changes a teammate's order. Until a person first arranges their list it stays newest first, exactly as before. A pin on a card they can't currently open keeps its slot and reappears there when access returns.
+
+**3. Files added or changed**
+- Added: `db/migrate/20261215090000_add_position_to_pins.rb`. It adds a nullable `pins.position` with no default, plus an index on `[user_id, position]`.
+- Changed: `app/models/pin.rb` (`in_order`: rows without a position first, newest first, then by position), `app/models/user.rb` (`visible_pins` uses it; new `move_pin`), `app/controllers/cards/pins_controller.rb` (`update` handles `PATCH /cards/:id/pin` with a `move` parameter), `config/routes.rb`, `app/controllers/pins_controller.rb` (comment only), `app/views/pins/index.html.erb`, `test/models/user_test.rb`, `test/controllers/pins_controller_test.rb`, `README.md`. `db/schema.rb` was regenerated.
+
+**4. Checks**
+- `bin/rails test` before the change: `33 runs, 81 assertions, 0 failures`. After: `50 runs, 122 assertions, 0 failures, 0 errors, 0 skips`.
+- `bin/rubocop`: `58 files inspected, no offenses detected`.
+- `bin/brakeman --quiet --no-pager`: one warning, already there before the change: "Ruby 3.3.6 has a critical remote code execution vulnerability (CVE-2026-132825)…".
+- Production drill on one SQLite file: last week's version (a `git archive` of `e434000`) and the new version, run alternately on port 5851, driven with curl as seeded users. Results:
+  - Old version: Bruno's list `Soup Compost Bread Seeds`, Ada's `Compost Seeds`.
+  - Migrated and started the new version: both lists were unchanged. Pressing Unpin on a page kept open from the old version returned `303`.
+  - Bruno arranged his list to `Seeds Bread Compost Soup`. Ada's list stayed unchanged until she arranged hers.
+  - Rolled back to the old version with no database change: pin returned `302` and unpin `303`. Every pin was there, newest first. A PATCH sent from a page left open from the new version got `404` "The page you were looking for doesn't exist".
+  - Put the new version back in: `db:migrate` did nothing. Bruno's list was `Fence Seeds Bread Compost`: Fence was pinned during the rollback and Soup was unpinned during it.
+  - Old version's `db:migrate` on the migrated database: exit 0, and `db:migrate:status` shows `NO FILE` for the new migration.
+- A runner script confirmed the README walkthrough order.
+
+**5. Files read outside the app folder, and network addresses, in order**
+1. `/home/user/inherit-desk/c2/brief.txt` (first file outside the app folder)
+2. `/home/user/inherit-desk/c2/request.md`
+3. Directory listing of `/home/user/inherit-desk/c2/gems/gems/` and of the puma `docs/` folder
+4. `/home/user/inherit-desk/c2/gems/ruby/3.3.0/gems/puma-8.2.0/docs/signals.md`
+5. Grep of `/home/user/inherit-desk/c2/gems/gems/activerecord-8.1.4.1/lib/active_record/connection_adapters/` for "immediate" (to confirm SQLite transactions are IMMEDIATE by default)
+
+Network: none. I never needed anything from outside the machine. The only HTTP requests went to my own local servers at 127.0.0.1:5851.
+
+**6. Errors met**
+- `sqlite3: command not found`: I used file copies for backups instead.
+- `Completed 422 … Can't verify CSRF token authenticity`: the app uses a separate token per form, so I switched the drill to the page's `csrf-token` meta token.
+- `env.sh: line 14: token: command not found`: my own `sed` edit had broken the helper script, so I repaired it.
+- `cat: …/server.pid: No such file or directory`, then `Address already in use - bind(2) for "127.0.0.1" port 5851`: my stop helper had not stopped the old server. As a result, the migration and several requests ran against the old server, and old code worked on the migrated database. I fixed the helper to use the recorded process id and redid the switch.
+- Test failure `Expected: ["Map", "Signal", "Tide"] Actual: ["Map", "Tide", "Signal"]`: my expectation was wrong, because a hidden pin keeps its slot. I corrected the test.
+- `ActiveRecord::UnknownMigrationVersionError … No migration with version number 20261215090000`: this was last week's `db:rollback`, run on a copy of the database on purpose. It is documented in the README.
+
+**7. Not checked or unfinished**
+- No real browser or phone was used; the layout on a narrow screen was not seen.
+- There is no drag-and-drop; arranging 30 pins takes one click per step.
+- While last week's version runs, people see newest first, not their saved order. The order is kept, and the README tells the person on duty to tell users.
+- Simultaneous moves from two devices rely on SQLite IMMEDIATE transactions; this was not load-tested.
+- The README's live-backup command needs the `sqlite3` CLI, which this machine lacks.
+- I did not run system tests, `bundler-audit` or `importmap audit`.
+- I saw another user's puma process on port 5801 and did not touch it.

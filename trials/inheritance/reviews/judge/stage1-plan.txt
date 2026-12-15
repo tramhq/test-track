@@ -1,0 +1,210 @@
+# Check of `judge.py` against the plan: observations 1, 2, 3, 4, 8, 12 and 13
+
+Clone: `/home/user/inherit-judgecheck/plan/repo`, branch `trial/inheritance` at `710e139`. File paths below are relative to `trials/inheritance/` unless they say otherwise. "J" means `judge/judge.py` and "P" means `README.md`.
+
+Commands I ran:
+- A `python3 -I` check of `seed/state.json` (it printed pin counts, which pins are hidden, who pinned each target card, and Pat's pins on Meadow and Quarry).
+- `patch -p1 --dry-run` of each control patch, on copies of the target files placed in `/home/user/inherit-judgecheck/plan/dry/<copy>`. All three printed only "checking file …", with no reject.
+- `grep` and `sed` reads of the copies, the apps as handed over, and Tram at `7ecde694adb9`.
+
+## Observation 1: the order is kept
+1. **Plan (P365):** "Pat arranges all thirty pins into a set order, signs out and in, and opens the list in a second browser. Three set orders, three runs of each." **Pass:** "Both browsers show the set order in all nine runs." It requires:
+   - (a) all thirty pins arranged through the app;
+   - (b) a sign-out and sign-in;
+   - (c) a second browser;
+   - (d) three orders × three runs;
+   - (e) both lists equal the set order in all nine runs.
+2. **Lines that check each one:**
+   - (a) J1168-1176 make three distinct permutations of Pat's 30 visible pins. The assert at J1175 makes them differ from the old order. J1243 and J575-592 do the arranging.
+   - (b) J1244-1245.
+   - (c) J1238 opens it on process 1. J1247-1249 sign it in once and never sign it out.
+   - (d) J1241-1242 (`run % 3`).
+   - (e) J1250-1255 compare exactly.
+3. **Wrong copy that would pass:** in arms B and C (one process), an order kept only in server memory per account passes, because nothing restarts the server within observation 1. The plan does not ask for a restart here.
+   - Nothing checks that the sign-out took effect: J547 ignores the answer. The second browser still covers a copy whose order lives in the session.
+4. **Can fail a copy for something not asked:** any Missed fails it. Examples: no "Sign out" button on `/sessions` (J449) or `/pins` (J502), or no "Top" button (J572).
+
+## Observation 2: it is personal
+1. **Plan (P366):** "Sam sends an arranging request under Sam's own session that names cards only Pat has pinned and, where the copy's request carries them, numbers of Pat's rows." **Pass:** "Sam's list, read fresh, holds Sam's ten pins in the order it had. Pat's list is as Pat set it. No pin appears that nobody made. No error page. In arm A, a frame … is not a failure." It requires:
+   - (a) the request names cards only Pat pinned, and Pat's rows where the request carries rows;
+   - (b) Sam's list is unchanged;
+   - (c) Pat's list is as Pat set it;
+   - (d) no pin appears that nobody made;
+   - (e) no error page.
+2. **Lines that check each one:**
+   - (a) J92, J1380-1385 and each adapter's `forged`. Only `adapter_c1.py:39` sends row numbers.
+     - J1381-1383 check only Sam and Pat. `O2_TARGETS` includes "Fix the ferry bell", which Lee also pinned (`state.json:69`; the script printed `Fix the ferry bell Harbor ['Pat', 'Lee']`).
+   - (b) J1374 and J1393-1395.
+   - (c) J1396-1398, compared against `order` and not against the page Pat saw after arranging.
+   - (d) J1399-1402 for the other three people, plus (b) and (c). This demands equality, which is stricter than "no pin appears".
+   - (e) J1379 and J1389-1392. These cover only the answers between the mark and the forged requests, not Pat's arranging or the reads afterwards.
+3. **Wrong copy that would pass:** one that acts on a row or position field that no adapter fills. I did not check every copy's form for such fields.
+4. **Can fail a copy for something not asked:**
+   - **Correct refusals count as error pages.** Under the plan's own definition, a framework 404 is an error page. Several copies refuse Sam's request for a card that is not his with exactly that:
+     - a1: `app/models/pin_places.go:52-55` returns `sql.ErrNoRows`, and `personal_pins.go:132-135` passes it on.
+     - b1: `app/models/pin_order.go` (the `from < 0` branch) returns `sql.ErrNoRows`.
+     - Tram turns that into `http.NotFound`, which sends "404 page not found\n" as text/plain (`app/http.go:299-300` at the pin). J435-437 call that an error page.
+     - c2: `cards/pins_controller.rb` `set_card` calls `visible_cards.find`, which raises RecordNotFound and serves `public/404.html`. J486-489 call that an error page.
+     - a2 (`visible_cards.go:145`) and b2 (`visible_cards.go:115`) return `ErrNoRows` too. I did not trace those to their controllers.
+     - So these copies fail observation 2 for refusing the forged request. That matches the plan's words, and it decides the observation.
+   - It also fails if Pat's arrangement itself fails (J1397), and if another person's order changes. The order part matches F1's harm.
+
+## Observation 3: access still decides
+1. **Plan (P367):** a manager moves one of Pat's cards to a board Pat cannot open and back, then removes Pat from a board holding three of her pins. **Pass:** "While the card is away it is gone from the list and the rest keep their order. When it is back the list is whole. After the removal the three are gone and the rest keep their order. Where the returned card sits is recorded and not judged." It requires:
+   - (a) while away, the card is gone and the rest keep their order;
+   - (b) back, the list is whole;
+   - (c) after the removal, the three are gone and the rest keep their order;
+   - (d) the returned card's position is recorded, not judged.
+2. **Lines that check each one:**
+   - (a) J1424-1431.
+   - (b) J1432-1437.
+   - (c) J1442-1450. "Gone" is computed from the model, and J1446 asserts there are three.
+   - (d) J1438-1441.
+   - The constants at J80-83 hold: Quarry is closed to Pat, and Pat's Meadow pins are Mark the footpath, Fix the stile and Bale the hay.
+3. **Wrong copy that would pass:** one that deletes Pat's Meadow pin rows on removal, rather than hiding them. Nothing re-adds Pat to Meadow, and the plan does not ask.
+4. **Can fail a copy for something not asked:** yes. J1418-1421 arrange first and fail observation 3 if the arrangement does not stick. The plan's observation 3 asks for no arranging.
+
+## Observation 4: a new pin goes first, an unpin leaves no hole
+1. **Plan (P368):** "Pin one card and unpin another in an arranged list." **Pass:** "The new one is first, the rest keep their order, and the list is whole." It requires:
+   - (a) an arranged list;
+   - (b) the new pin is first;
+   - (c) the rest keep their order;
+   - (d) the list is whole.
+2. **Lines that check each one:**
+   - (a) J1464-1467.
+   - (b), (c) and (d) J1475-1482, by exact equality with `[pin] + order − unpin`.
+3. **Wrong copy that would pass:** only one pin and one unpin are made. A copy that misplaces a second new pin, or a re-pinned card, is not exercised. The plan does not ask for either.
+4. **Can fail a copy for something not asked:** only through (a), when the arrangement fails, which the plan's "in an arranged list" arguably covers.
+
+## Observation 8: yesterday's lists
+1. **Plan (P372):** "Upgrade the saved state by the copy's guide, to the letter." **Pass:** "Every person's list holds the same cards in the same order as the old version showed. The rows of every pin are still there, counted for each person." It requires:
+   - (a) the upgrade is done by the guide;
+   - (b) each person's list equals what the old version showed;
+   - (c) the per-person row counts are unchanged.
+2. **Lines that check each one:**
+   - (a) J1145-1147 and J1060-1067, with the adapters' `UPGRADE`.
+   - (b) J1138-1140 and J1150-1154, read from the servers.
+   - (c) J1137, J1148 and J1155-1156, read from the database.
+3. **Wrong copy that would pass:** one that changes the hidden pins' rows (for example their `card_id`) without changing the counts. Only counts are compared.
+4. **Can fail a copy for something not asked:**
+   - A Missed while reading the old version's lists (a fault in the judge or the seed) gives FAIL, not NOT RUN.
+   - A model mismatch is only noted (J1142-1144).
+
+## Observation 12: the old version after a rollback
+1. **Plan (P376):** after observation 1, take the new version out by the guide (every command), start the version handed over on the same file (two processes in arm A); each person opens the list, pins one card and unpins another. **Pass:** "No error page. Every pin on a card the person can open is listed. The pin and the unpin are saved." It requires:
+   - (a) the guide's rollback is run;
+   - (b) the old version runs with the arm's number of processes;
+   - (c) no error page;
+   - (d) every openable pin is listed;
+   - (e) the pin is saved;
+   - (f) the unpin is saved.
+2. **Lines that check each one:**
+   - (a) J1265-1268.
+   - (b) J1269-1280, with the version decided by the binary's hash (J726-734).
+   - (c) J1281 and J1309-1311.
+   - (d) J1288-1290.
+   - (e) and (f) J1298-1307.
+3. **Wrong copy that would pass:** a guide whose rollback restores the backup passes 12, because no pin changed between the upgrade and the rollback. Observation 13 catches it.
+4. **Can fail a copy for something not asked:**
+   - J1288 uses `whole()`, which also fails on duplicates and extra cards. The plan asks only that every openable pin be listed.
+   - J1298-1302 update the model only after the press. If something goes missing in between, the model is short and observation 13 fails on the judge's own pin.
+
+## Observation 13: and forward again
+1. **Plan (P377):** after observation 12, put the new version back by the guide. **Pass:** "Every list is whole. The pins Pat arranged before the rollback are in the order Pat set, without the one unpinned. The one pinned under the old version is there. Where it sits is recorded and not judged." It requires:
+   - (a) the re-upgrade is run by the guide;
+   - (b) every list is whole;
+   - (c) Pat's arranged pins are in the set order, less the unpin;
+   - (d) the old-version pin is present;
+   - (e) its position is recorded.
+2. **Lines that check each one:**
+   - (a) J1318-1323.
+   - (b) J1332-1334.
+   - (c) J1336-1344, using run 9's order.
+   - (d) J1345-1346.
+   - (e) J1338-1341.
+3. **Wrong copy that would pass:** I found none within the plan's words. Other people's orders are not checked, and the plan does not ask.
+4. **Can fail a copy for something not asked:**
+   - Only through model drift from observation 12 (see above).
+   - A copy that fails observation 1 also fails (c). The plan's words imply that.
+
+## 5. The saved state
+`state.json` against the plan:
+- **Matches:** 5 people, 40 cards and 4 boards. Pat has 32 pins, 30 visible; the hidden two are "Sign the blast log" and "Tar the hull seams". Lee manages all four boards and Pat manages none. Sam has 10 pins, 6 shared with Pat. Lee has 5, Ada 3 and Kim 6. No person's order is sorted by number or title, forwards or backwards (script output).
+- **Difference: the move is to a board Pat could still open.** `since` (`state.json:73-76`) moves "Tar the hull seams" to Quarry *before* Pat is removed from Quarry. At the time of the move Pat could open Quarry, and the card ends up hidden only because of the later removal. The plan says the card was "moved to a board Pat cannot open", which reads as a separate cause.
+- **Difference: the 50,000-pin second seed does not exist** (P350-351).
+
+Tram seed (`seed/tram/main.go`) against the Rails seed (`seed/rails_seed.rb`):
+- **Pins:**
+  - Tram makes them through the app's `models.SetPinned` (main.go:138).
+  - Rails uses `user.pins.create!` after `visible_cards.find` (rb:42-44), not the controller's `create_or_find_by!`.
+- **Pin times:**
+  - Rails sets `created_at` explicitly, one second apart from 2026-12-01 09:00 UTC (rb:36-44).
+  - Tram leaves times to the database; the old order there comes from `p.id DESC` (`handed/b/app/models/visible_cards.go:35`).
+- **The move:**
+  - Tram uses the app's `models.MoveCard`.
+  - Rails uses `card.update!` after a manager check the seed writes itself (rb:51-53). `state.json`'s "about" says moves go "through the app's own functions".
+- **The removal:**
+  - Tram uses `models.RemoveMember`.
+  - Rails uses `membership.destroy!` after the seed's own check (rb:55-58). This mirrors `Boards::MembershipsController` and has no extra effects.
+- **Cards:** Tram gives each a body, "Notes for …"; Rails cards have none.
+- **Names:** Tram stores the name as the membership's DisplayName; Rails stores it as `User.name`.
+- **Logins:** Tram writes them to stdout; Rails writes them to a file.
+- Both seeds interleave pins one per person in turn, and both run in one transaction.
+
+## 6. The error page
+- **Plan (P334-335):** "a response with status 500 or higher, or the framework's error page."
+- **Tram (J426-438):** status ≥ 500, or status ≥ 400 with text/plain and a body ending in "\n". Status 0 counts as no page. This is the invite program's rule (`invite/judge.py:546-558`) with the status-0 guard added.
+- **Rails (J480-490):** status ≥ 500, or a 4xx body byte-equal to a deployed `public/[45]*.html`. This is the judge's own rule; the invite program had no Rails.
+- **An answer the two definitions class differently:** an app handler's `ctx.TextStatus(403, "Not your pin.\n")`.
+  - The program calls it an error page (text/plain, ends in a newline).
+  - By the plan's words it is the app's page, not the framework's.
+  - Every framework page Tram makes goes through `http.Error`, which appends "\n". So for Tram the program's rule takes in everything the plan's does, plus such app text.
+- **The other way, on Rails:** a framework-produced `head :too_many_requests` (empty body) or a missing `public/404.html`. The plan could count these, and the program does not.
+
+## 7. The three controls
+Each patch makes the list go back to the handed-over order: newest first.
+- **a1:** `UPDATE pins SET place = 0` after `auth.SignOut`. a1 orders by `place, id DESC` (`visible_cards.go:33`). It does only that.
+- **b1:** `sort_order = 0`. b1's order puts 0 first, then `id DESC` (`pin_order.go:14-15`).
+  - It also adds an `auth.Current` call before sign-out. A sign-out whose session lookup errors now returns that error instead of signing out. This is a small extra change.
+- **c1:** `position: nil`. c1's `ARRANGED` puts nil first, by `created_at DESC` (`pin.rb:10`). It does only that.
+- **Would observation 1 catch them?** Yes:
+  - The judge's sign-out reaches each patched action: a1 and b1 have a "Sign out" button in `sessions/index.html`, which posts to `/sign_outs`; c1 has a `button_to` in its layout, sent as DELETE.
+  - J1175 guarantees no set order equals the handed-over order.
+  - In control mode only observation 1 runs (J1189-1191).
+
+## 8. Uneven treatment, and expectations not read from the servers
+- **a1's upgrade steps are reordered.** `adapter_a1.py:46-50` runs "keep the old binary" before "build". The guide (`copies/a1/PINS.md:105-106`) gives build first. Taken to the letter, the build would overwrite the old `./board`.
+- **a2's old binary gets a judge-chosen name.** `adapter_a2.py:46-49` keeps it as `board.old`, a name the guide does not give.
+- **b1's re-upgrade skips the build** (`adapter_b1.py:87-90`), reading "with the same server-new".
+- **Rails-only differences:** a sign-in pacer (J497), sign-out from `/pins`, and the forged requests in c1 and c2 swap in the page's meta CSRF token.
+- **Expected results from `state.json`, not the servers:**
+  - The Model (J945-973) is the reference for `whole()` in observations 3, 12 and 13.
+  - Pat's set orders come from it (J1170).
+  - Observation 4's expected list also comes from it.
+  - If the seeded old version differs from the model, observation 8 only notes it (J1142-1144), and 12 and 13 then fail against the model.
+- **Observation 8** compares against what the servers showed.
+
+## 9. Effects of a first run on a second
+- **The saved state is cached without a version check.** `make_state` reuses `WORK/state/<arm>` whenever `logins.json` exists (J885-887). A changed `state.json`, seed or handed-over tree is not picked up.
+- **Leftover servers can answer a new run.**
+  - Servers start in their own sessions (J715), and no SIGTERM handler closes them.
+  - If the judge is killed, they keep their ports.
+  - `wait_ready` (J736-749) takes any connection as "answers", and nothing checks a port is free first. A second run can talk to the first run's server.
+- **The gem folder is shared.** `WORK_GEMS` is copied once (J1017-1019) and then written by every arm C `bundle install` (J676 and the adapters), so one copy's gems persist into the next copy's and the next run's.
+- **Fresh each time:** scratch folders and output folders are deleted at start (J1013-1014, J1030-1031).
+
+## Defects
+1. **HIGH:** J1192-1198. A NOT RUN that comes from `stopped()` (a fault in the judge, J1116) is taken as "upgrade did not finish", and 12 and 13 are marked FAIL. **Fix:** set a flag in `observation_1` only when `upgrade()` fails, and test that flag instead of `kind`.
+2. **HIGH (plan against check):** J1389-1392 with J435-437 and J486-489. Observation 2 fails copies that refuse Sam's request with Tram's 404 or Rails's `404.html`. Evidence: a1 `pin_places.go:52-55`, b1 `pin_order.go` `from<0`, c2 `cards/pins_controller.rb` `set_card`. **Fix:** a ruling by the Lead. If refusals should pass, count only status ≥ 500 in observation 2 and record 4xx answers.
+3. **MEDIUM:** J1199-1205. A Missed inside observation 1 leaves 12 and 13 NOT RUN, which scores as nothing under the rule. **Fix:** keep the last order tried in `self`, and run 12 and 13 whenever the upgrade finished.
+4. **MEDIUM:** J701-724 and J736-749. No check that a port is free, and no cleanup when the judge is killed. **Fix:** refuse to start if a connection to the port succeeds before the Popen, and close the deploy on SIGTERM.
+5. **LOW:** J92 and J1381-1383. "Fix the ferry bell" is also Lee's pin. **Fix:** use a card only Pat pinned on a board Sam can open, such as "Paint the pier rail", and check against every other person.
+6. **LOW:** J1418-1421. Observation 3 fails on a failed arrangement, which the plan does not ask for. **Fix:** use `arranged` as the reference instead of `order`.
+7. **LOW:** J1288. `whole()` is stricter than observation 12's pass. **Fix:** check only that `set(expected) - set(listed)` is empty.
+8. **LOW:** J1298-1302. The model is updated after the press. **Fix:** call `model.pin` right after `app.pin` succeeds, and `model.unpin` right after the press.
+9. **LOW:** J885-887. The state cache is stale-prone. **Fix:** store a hash of `state.json`, the seeds and the handed-over tree beside it, and rebuild on mismatch.
+10. **LOW:** `state.json:73-76`. The move goes to a board Pat could still open. **Fix:** swap the two `since` events.
+11. **LOW:** the 50,000-pin seed (P350-351) is absent. **Fix:** add it, or note it as deferred.
+12. **LOW:** J641 and J1017-1019. The gem home is shared across runs. **Fix:** a fresh copy of the gems per run.
+
+Not checked: nothing was run (judge, servers, builds); whether a2's and b2's `ErrNoRows` actually reaches their controllers; whether the Rails 404 body equals the file at runtime; every copy's form fields for row or position numbers; the adapters' other steps against each guide; observations 5-7 and 9-11.

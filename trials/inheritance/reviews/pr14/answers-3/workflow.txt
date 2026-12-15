@@ -1,0 +1,43 @@
+export const meta = {
+  name: 'check-answers-3',
+  description: 'Two agents with clean clones read the last commit of pull request 14: one the rewritten section of the finding, one every sentence the commit changed',
+  phases: [
+    { title: 'Read', detail: 'one reader of the rewritten section, one checker of the changed sentences' },
+  ],
+}
+const HEAD = args.head
+const BASE = args.base
+const ROOT = args.root
+const RULES = (folder) => `
+Rules for this task:
+- Work only in ${ROOT}/${folder}. Make it. Clone https://github.com/tramhq/test-track.git there and run: git checkout --detach ${HEAD}  (the repository uses SHA-256 object names). Do not read any other checkout of this repository on this machine, and do not change folder to any path outside ${ROOT}/${folder} in any command, including commands you put in the background.
+- Read only. Do not push, comment, open issues or change anything on the network. Do not start servers.
+- Your final message is the report itself. Facts and observations only: for each defect the file and line, the sentence quoted, the file and line that shows it wrong, and a grade (SHOULD BE FIXED when a reader would believe something false that matters to the page's conclusion; MINOR otherwise). Then a list "Checked and found right" and a list "Not checked". Do not include an account of how you reasoned your way there. Do not write names of companies, products or models that make or are AI agents in your report. Keep it under 800 words, not counting quotations.
+`
+phase('Read')
+const out = await parallel([
+  () => agent(`You are a careful and sceptical reader who has never seen this project.
+${RULES('r1')}
+Do NOT open anything under trials/inheritance/reviews/pr14/ in your clone: it holds other people's opinions of the page you are about to read.
+Read findings/005-arranged-pins.md from its first line to the end of the section "Where that leaves the Lead", then its sections "What we would tell Tram", "What would change the Lead's mind" and "Limits". It is a finding of an experiment in which six maintainers each made one change to an application (arms A, B, C; copies a1, a2, b1, b2, c1, c2). Its author has just rewritten the section "Where that leaves the Lead" for the third time.
+(1) In "Where that leaves the Lead", hold every sentence that states a fact against the file it rests on, and report each one that is wrong or that claims more than the file shows:
+- the rule it cites and rows F13, F18 and U13: findings/upstream.md (the section "Friction with no request yet" and the row U13);
+- what each maintainer was sent after the first attempt, and in whose voice: trials/inheritance/corrections/*.txt;
+- which maintainers answered for one action and which for the whole app, and what they built: trials/inheritance/reports/<copy>-second.txt and trials/inheritance/attempts/<copy>-final-commits/*.patch (for the two wrappers, read the hunk in main.go to see what is wrapped);
+- where Tram's check of a request's origin sits: clone Tram read-only with  git clone https://github.com/tramhq/tram.git ${ROOT}/r1/tram  and read  git show 7ecde694adb9:app/http.go  (search for CrossOriginProtection);
+- what the run found an app can answer without a wrapper: trials/inheritance/reviews/own-page/README.md and the three returns beside it;
+- the plan's rule and what it says of comparing arms and of an error page: trials/inheritance/README.md (search for "first attempts", "error page", "Which recommendation follows").
+(2) The section sets out a strict and a loose reading of the ledger's rule and takes the strict one. Is each reading stated fairly from the rule's words and from rows F13 and F18? Is there a fact on this page, or in the files above, that the section leaves out and that would move a sceptical reader toward the other reading? Does the conclusion (keep it as friction, U13 stays withdrawn, the call is close) follow from what is listed?
+(3) Does anything in the title, the first three paragraphs, "What we would tell Tram", "What would change the Lead's mind" or "Limits" contradict the rewritten section, or contradict findings/upstream.md rows U13, F13 and F18, README.md's row for finding 5, or NEXT.md (search it for "F18" and "close")? Quote both sides with line numbers.
+(4) Does the page anywhere still compare the two frameworks by the size of corrections in a way its own text says the plan does not allow?`, { label: 'read4:section', phase: 'Read', model: '<second kind>' }),
+  () => agent(`A pull request was reviewed three times and its author has just answered the third check in one commit. Your task is to hold what that commit changed against the saved files.
+${RULES('r2')}
+In the clone run: git diff --stat ${BASE} ${HEAD}   and then read  git diff ${BASE} ${HEAD}  for every file it lists except the four new files under trials/inheritance/reviews/pr14/answers-2/ (read those whole: finding.txt, pages.txt and fresh.txt are three checkers' returns, workflow.txt the script that asked for them).
+(1) trials/inheritance/reviews/pr14/README.md has a new section "The third check" with a table of points. For every row: is the point described as the return makes it, is the grade the return's, and was the thing in the column "Done" actually done at ${HEAD} (find the text and give file and line)? Then list every defect that finding.txt, pages.txt or fresh.txt reports which has NO row in that table, and for each say whether it was fixed anyway.
+(2) For every other changed or added sentence or table cell that states a fact, in findings/005-arranged-pins.md, findings/upstream.md, NEXT.md, README.md, findings/README.md, LOG.md (the new last entry), trials/inheritance/reviews/own-page/README.md, trials/inheritance/faults/README.md and reviews/pr13/README.md: find the file it rests on and say whether it is right. Useful sources: trials/inheritance/attempts/<copy>-final-commits/*.patch (count added and removed lines per file yourself, leaving out files whose name contains _gen); trials/inheritance/corrections/*.txt; trials/inheritance/reviews/own-page/fresh.txt, board.txt, refute.txt; trials/inheritance/faults/README.md (the section "The Lead's forecast, held against this"); trials/inheritance/README.md (search for "T is the number", "error page"); the entry before the last in LOG.md, which the new entry says it corrects.
+(3) Do LOG.md's new last entry, NEXT.md (the section "In flight" and the list "Waiting on Drew"), the pr14 page's section "What this review does not show" and findings/005-arranged-pins.md now agree with each other on: how many rounds of checking were made, what is left before the merge, whether request U13 is withdrawn and on what reason, and what would make row F18 a request? Quote any two sentences that disagree.
+(4) Two saved files had a product's name replaced by words in square brackets in this commit: reviews/pr13/merge.txt and trials/inheritance/faults/b2-F5/report.txt. Does the page beside each say so? Run  git grep -n -i -E "session:" -- '*.txt' '*.md' | head -40  and report any line outside a commit message that still names the tool's session line by its key (do not print a product's name; give file and line).
+(5) Run: python3 bin/check-handoff ; echo "exit $?"   (expected to fail in a new clone for an unpinned address), then: git config --replace-all user.email 1+placeholder@users.noreply.github.com   and run it again. Report the last line of each.
+(6) Search the added lines of  git diff ${BASE} ${HEAD} --text -U0  for names of companies, products or models that make or are AI agents (use a pattern of your own; do not print the pattern or the names; give the count of names in it and file and line of each hit), for e-mail addresses that could reach an inbox, and for tokens or keys.`, { label: 'read4:diff', phase: 'Read', model: '<second kind>' }),
+])
+return { section: out[0], diff: out[1] }

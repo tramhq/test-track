@@ -1,0 +1,81 @@
+export const meta = {
+  name: 'tram-read-for-inheritance',
+  description: 'Two readers answer six questions about Tram from its public source at two revisions, then a third tries to show each answer wrong',
+  phases: [
+    { title: 'Read', detail: 'two independent readers, the same six questions', model: '<second kind>' },
+    { title: 'Refute', detail: 'one agent tries to show each answer wrong and settles where the two differ', model: '<second kind>' },
+  ],
+}
+
+const ROOT = '/home/user/tram-read'
+const PIN = '7ecde694adb97a70bc272eeed1f4463cb93c98f6'
+const LATER = '8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e'
+
+const SETUP = (folder) => `Set-up:
+1. Make your own copy of the source. Run: git clone /home/user/tramhq/tram ${folder}/tram
+   That folder is a clone of a public Go web framework called Tram. Do not fetch, pull or push, and do not change /home/user/tramhq/tram.
+2. Two revisions matter. The earlier one is ${PIN}. The later one is ${LATER}. Read each with git show, git grep and git log in your copy, or check them out there.
+
+Rules:
+- Work only inside ${folder}. Write nowhere else, not even to a scratch or temporary folder outside it.
+- Read nothing else under /home/user or /tmp. Open nothing on the network.
+- Do not build or run anything, and start no server. This is a reading of source and documents.
+- Facts and observations only: what the source says, with the file and line numbers at the revision you name, and short quotes of the lines. Say what you could not settle by reading. Do not include an account of how you reasoned your way there.`
+
+const QUESTIONS = `The questions. Answer each for the earlier revision first, then say whether the later one differs and how. For "can an app do X", name the exported function, type, option or file an app would use, with file and lines, or quote the lines that show there is none.
+
+1. A request to an app built on this framework can fail in several ways before or inside a controller action: no route matches, the action returns an error of one of the framework's own kinds (not found, unauthorized, forbidden, conflict, an invalid record), a form or a query cannot be read, or the action returns any other error. For each way the framework's own code handles: what status and what body does the client get, and which lines write it? Can the app replace that body with a page of its own, for all of them at once or one by one, without wrapping the whole HTTP handler from outside? If an action wants to send its own page with a status such as 404, what does it call?
+
+2. A controller action panics. Is the panic recovered anywhere on the path of a request, in the framework's router, its server or anything it wraps a handler in? What does the client get, and what is written to the app's output?
+
+3. An app is built into one binary. Does the binary carry the app's migrations inside it, or does it read them from files when it runs? What do the binary's migrate command and the development commands for migrating and for status do when the database records a migration version that this build does not have? Quote the lines and the message.
+
+4. Is there any command or function that undoes a migration: a way back, a down step, a rollback? If there is none, what do the framework's own documents tell an operator to do to return to an earlier version of an app?
+
+5. Can a running app be asked which build or version it is: a response header, an address, a line in its output at start, a command? What does a served app write to its output when it starts?
+
+6. Does the framework give an app anything for a page left open in a browser while the server is replaced by a newer build: a way for the page to learn that the build changed, a reconnect, a reload? Name what there is and what it does, or quote the lines that show the app must do it itself.
+
+End with a table: question, the answer in one line, the same at both revisions or not.`
+
+const read = (folder) => `You are reading the public source of a Go web framework to answer six questions for a team that builds an app on it. Nobody will tell you what answers are expected.
+
+${SETUP(folder)}
+
+${QUESTIONS}`
+
+const refute = (folder, one, two) => `Two people each read the public source of a Go web framework and answered the same six questions. You are trying to show their answers wrong: a thing one says the framework lacks that it has, a thing one says it has that it lacks or that does something else, a line quoted that is not there, a difference between the two revisions that is missed or made up. Nobody will tell you what answers are expected.
+
+${SETUP(folder)}
+
+${QUESTIONS}
+
+The first reader's answers follow between the lines of dashes.
+----------
+${one}
+----------
+
+The second reader's answers follow between the lines of dashes.
+----------
+${two}
+----------
+
+For each of the six questions:
+a. Where the two agree: open the lines they cite. Say STANDS, DOES NOT STAND or CANNOT TELL, with the file and lines you read at which revision and what they show. For every claim that the framework has no way to do something, search for one yourself and say what you searched for.
+b. Where the two differ: say which is right, or that neither is, with the file and lines.
+c. Anything about the question that both missed and the source shows.
+
+End with a table: question, the answer that stands in one line, the same at both revisions or not, and how sure the source makes it (shown by the lines, or not settled by reading).`
+
+phase('Read')
+const reports = await parallel([
+  () => agent(read(`${ROOT}/1`), { label: 'read:1', phase: 'Read', model: '<second kind>' }),
+  () => agent(read(`${ROOT}/2`), { label: 'read:2', phase: 'Read', model: '<second kind>' }),
+])
+if (!reports[0] || !reports[1]) {
+  log('a reader did not return; nothing is refuted')
+  return { one: reports[0], two: reports[1], refute: null }
+}
+phase('Refute')
+const challenged = await agent(refute(`${ROOT}/c`, reports[0], reports[1]), { label: 'refute', phase: 'Refute', model: '<second kind>' })
+return { one: reports[0], two: reports[1], refute: challenged }

@@ -1,0 +1,565 @@
+diff --git a/README.md b/README.md
+index 1f7337c..179df50 100644
+--- a/README.md
++++ b/README.md
+@@ -4,11 +4,15 @@ A small Rails app for personal pins on cards.
+ 
+ People sign in with an email address and a password. Each person belongs to
+ boards; some members are managers. Cards sit on one board. A person can open
+-any card on a board they belong to, pin it, and find it again on **My pins**,
+-newest first. My pins shows only cards the person can still open: if a card
++any card on a board they belong to, pin it, and find it again on **My pins**.
++A new pin comes first. Each person can put their pins in their own order with
++the Top, Up, Down and Bottom buttons on My pins; the order is kept on the
++server, so it is the same after signing in again and on every device. My pins
++shows only cards the person can still open: if a card
+ moves to a board they are not on, or they are removed from its board, the card
+ drops out of the list. The pin itself is kept, so it shows again if access
+-comes back. One person's pins never change another person's list.
++comes back, in the place it had. One person's pins and order never change
++another person's list.
+ 
+ A manager can move a card to another board they also manage, and can remove a
+ member who is not a manager.
+@@ -22,17 +26,29 @@ There is no sign-up screen. Accounts come from the seed or the console.
+ | `/session/new` | Sign in. |
+ | `/` and `/cards` | The cards you can open, by board. Managers also see the board's members, with a Remove button for each member who is not a manager. |
+ | `/cards/:id` | One card. Pin or Unpin. Managers see "Move to" with the other boards they manage. |
+-| `/pins` | My pins, newest first. Each has an Unpin button. |
++| `/pins` | My pins, in the person's order. Each has Top, Up, Down, Bottom and Unpin buttons. |
+ 
+ ## Code map
+ 
+-- `app/models/user.rb`: `visible_cards` (cards on the person's boards) and
+-  `visible_pins` (the My pins query).
+-- `app/controllers/cards/pins_controller.rb`: pin and unpin.
++- `app/models/user.rb`: `visible_cards` (cards on the person's boards),
++  `visible_pins` (the My pins query) and `move_pin` (arranging).
++- `app/models/pin.rb`: `in_order`, the My pins order.
++- `app/controllers/cards/pins_controller.rb`: pin, move (`PATCH /cards/:id/pin`
++  with `move` = top, up, down or bottom) and unpin.
+ - `app/controllers/cards/moves_controller.rb`: a manager's move.
+ - `app/controllers/boards/memberships_controller.rb`: a manager's removal of a member.
+ - Tables: `users`, `sessions`, `boards`, `memberships` (with `manager`),
+-  `cards`, `pins` (one per person and card).
++  `cards`, `pins` (one per person and card, with `position`).
++
++### How the order is stored
++
++`pins.position` belongs to one person's pin, so it cannot affect anyone else.
++It is empty (NULL) for every pin until its owner first arranges the list, and
++for every new pin. My pins lists pins without a position first, newest first,
++then the rest by position. So an unarranged list is newest first, exactly as
++before positions existed, and a new pin comes first. The first move writes a
++position for all of that person's pins, including pins on cards they cannot
++open just now, which keep their place for when access comes back.
+ 
+ ## Set up with invented data
+ 
+@@ -78,6 +94,19 @@ and one private window, or two different browsers.
+ 6. As Cleo, on Cards, press "Remove Bruno" under Kitchen. Bruno's My pins now
+    shows nothing from Kitchen; his other pins stay.
+ 
++Arrange pins, starting from the seed data (`bin/rails db:reset` puts it back):
++
++1. Sign in as `bruno@example.test` and pin Seeds, Compost, Fence and Bread, in
++   that order. My pins shows Bread, Fence, Compost, Seeds (newest first).
++2. Press Top next to Seeds. The list is Seeds, Bread, Fence, Compost.
++3. Press Down next to Bread, then Bottom next to Seeds. The list is Fence,
++   Bread, Compost, Seeds. Top and Up are greyed out on the first pin, Down and
++   Bottom on the last.
++4. Open Soup and press Pin. My pins shows Soup first, then the order you set.
++5. Sign out and in again, or sign in from a second browser: same order.
++6. In a private window, sign in as `cleo@example.test`, pin Seeds and Fence and
++   arrange them. Bruno's order does not change.
++
+ ## Run the tests
+ 
+ ```sh
+@@ -86,7 +115,8 @@ bin/rails test
+ 
+ The tests use fixtures in `test/fixtures` (Mira, Jules and Lee at
+ example.test, password `password`). They cover the My pins query, pin and
+-unpin, two people in separate sessions, signing in again, moves and removals.
++unpin, arranging, two people in separate sessions, signing in again, pins made
++without a position (as last week's version makes them), moves and removals.
+ 
+ ## Run in production: one process, one SQLite file
+ 
+@@ -111,9 +141,15 @@ machine, also set `RAILS_ASSUME_SSL=false RAILS_FORCE_SSL=false`.
+ Production makes no accounts. Create them with `bin/rails runner` as above,
+ or run `bin/rails db:seed` once to load the invented data.
+ 
+-Back up by copying the SQLite file while the server is stopped, or with
++Back up by copying the SQLite file while the server is stopped (also copy
++`pins.sqlite3-wal` and `pins.sqlite3-shm` next to it if they exist), or with
+ `sqlite3 pins.sqlite3 ".backup backup.sqlite3"` while it runs.
+ 
++To stop the server, press Ctrl-C in its terminal or send it `INT`
++(`kill -INT <pid>`). Puma finishes the requests it has already started, then
++exits. While it is stopped, people get an error from the HTTPS proxy, so they
++know their click did not go through and can press it again.
++
+ ## Put in a new version
+ 
+ In this order, with the same environment variables as above:
+@@ -125,6 +161,56 @@ In this order, with the same environment variables as above:
+ 5. Stop the running server.
+ 6. `bin/rails db:migrate`
+ 7. Start the server again: `bin/rails server -b 127.0.0.1 -p 3000`.
+-
+-Every migration can be taken back with `bin/rails db:rollback` if a release
+-has to be undone; restore the backup if data was lost.
++8. Check: `curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3000/up`
++   prints `200`, and your own My pins looks as it did.
++
++Steps 1 to 4 can be done while the old version is still running; it has
++already loaded its code. People are cut off only between steps 5 and 7.
++
++Do not use `bin/rails db:rollback` to undo a release unless that release's
++notes below say it is safe; restore the backup only if the database file
++itself is damaged, because everything done since the backup is lost.
++
++### Release: arrange My pins (migration `20261215090000_add_position_to_pins`)
++
++**Putting it in.** Follow "Put in a new version". Step 6 prints
++`AddPositionToPins: migrated`. It only adds an empty `pins.position` column and
++an index; it changes no existing row and takes well under a second. Afterwards:
++
++- Everybody's My pins is in the same order as the day before (newest first)
++  until they arrange it. No pin is added or removed.
++- Pages people kept open from last week (Pin and Unpin buttons) keep working
++  against the new version.
++
++**Taking it out the same day.** Last week's version works on the migrated
++database; it does not know about `pins.position` and leaves it alone.
++
++1. Get last week's code (for example `git checkout e434000`, or unpack last
++   week's release in place), then `bundle install` and
++   `bin/rails assets:precompile`. This can be done while the new version runs.
++2. Stop the running server.
++3. **Do not run `bin/rails db:rollback` and do not restore the backup.** Both
++   would throw away work: the rollback deletes everybody's order, the backup
++   also loses every pin made or removed since. (With last week's code,
++   `db:rollback` stops with `No migration with version number 20261215090000`
++   and changes nothing. `db:migrate` with last week's code is harmless; it does
++   nothing.)
++4. Start the server again and check `/up` as in step 8 above.
++
++While last week's version runs:
++
++- Everyone has every pin and can pin and unpin. My pins is newest first again;
++  the order people set is kept in the database but not shown. Tell people
++  their order will come back when the new version does.
++- Someone who presses Top, Up, Down or Bottom on a page still open from the new
++  version gets "The page you were looking for doesn't exist". Nothing is
++  changed; reloading My pins shows the old buttons.
++
++**Putting it back in.** Follow "Put in a new version" again. Step 6 does
++nothing, because the migration is already in. People find the order they had
++set. Pins they made while last week's version ran come first, newest first;
++pins they removed in that time stay removed.
++
++**Taking it out for good**, after the new version is gone and nobody needs the
++order: with the new code, `bin/rails db:rollback` drops `pins.position` and
++its index. This deletes everyone's order and cannot be undone.
+diff --git a/app/controllers/cards/pins_controller.rb b/app/controllers/cards/pins_controller.rb
+index bef9190..e840b9d 100644
+--- a/app/controllers/cards/pins_controller.rb
++++ b/app/controllers/cards/pins_controller.rb
+@@ -6,6 +6,21 @@ class Cards::PinsController < ApplicationController
+     redirect_back_or_to @card, notice: "Pinned."
+   end
+ 
++  # Moves the pin within My pins (params[:move]: top, up, down or bottom).
++  def update
++    pin = Current.user.pins.find_by(card: @card)
++    move = params[:move].to_s
++
++    if pin.nil?
++      redirect_to pins_path, alert: "#{@card.title} is no longer pinned, so it was not moved.", status: :see_other
++    elsif !Pin::MOVES.include?(move)
++      redirect_to pins_path, alert: "#{@card.title} was not moved.", status: :see_other
++    else
++      Current.user.move_pin(pin, move)
++      redirect_to pins_path(anchor: helpers.dom_id(@card, :pin)), status: :see_other
++    end
++  end
++
+   def destroy
+     Current.user.pins.where(card: @card).destroy_all
+     redirect_back_or_to pins_path, notice: "Unpinned.", status: :see_other
+diff --git a/app/controllers/pins_controller.rb b/app/controllers/pins_controller.rb
+index be4b859..0810826 100644
+--- a/app/controllers/pins_controller.rb
++++ b/app/controllers/pins_controller.rb
+@@ -1,5 +1,5 @@
+ class PinsController < ApplicationController
+-  # My pins: newest first, only cards the person can still open.
++  # My pins: in the person's own order (new pins first), only cards they can still open.
+   def index
+     @pins = Current.user.visible_pins
+   end
+diff --git a/app/models/pin.rb b/app/models/pin.rb
+index d0faf71..871da53 100644
+--- a/app/models/pin.rb
++++ b/app/models/pin.rb
+@@ -3,4 +3,11 @@ class Pin < ApplicationRecord
+   belongs_to :card
+ 
+   validates :card_id, uniqueness: { scope: :user_id }
++
++  # A person's order for My pins. Pins without a position (new pins, and every
++  # pin until its owner first arranges the list) come first, newest first.
++  # Then the arranged pins, by position.
++  scope :in_order, -> { order(Arel.sql("pins.position IS NULL DESC, pins.position ASC, pins.created_at DESC, pins.id DESC")) }
++
++  MOVES = %w[ top up down bottom ].freeze
+ end
+diff --git a/app/models/user.rb b/app/models/user.rb
+index b8802f5..081e836 100644
+--- a/app/models/user.rb
++++ b/app/models/user.rb
+@@ -15,10 +15,36 @@ class User < ApplicationRecord
+     Card.where(board_id: memberships.select(:board_id))
+   end
+ 
+-  # My pins, newest first, limited to cards this person can still open.
+-  # Pins on cards they can no longer open are kept, just not shown.
++  # My pins, in this person's order (see Pin.in_order), limited to cards this
++  # person can still open. Pins on cards they can no longer open are kept, just
++  # not shown.
+   def visible_pins
+-    pins.where(card_id: visible_cards.select(:id)).includes(card: :board).order(created_at: :desc, id: :desc)
++    pins.where(card_id: visible_cards.select(:id)).includes(card: :board).in_order
++  end
++
++  # Moves one of this person's pins within My pins: "top", "up", "down" or
++  # "bottom", counted among the pins they can see. Pins they cannot see keep
++  # their places, so they come back where they were if access returns.
++  # Writes a position for every one of this person's pins, and touches no one
++  # else's.
++  def move_pin(pin, move)
++    raise ArgumentError, "unknown move #{move.inspect}" unless Pin::MOVES.include?(move)
++
++    transaction do
++      all = pins.in_order.to_a
++      visible_ids = visible_pins.pluck(:id).to_set
++      slots = all.each_index.select { |i| visible_ids.include?(all[i].id) }
++      shown = slots.map { |i| all[i] }
++
++      from = shown.index { |p| p.id == pin.id } or raise ActiveRecord::RecordNotFound
++      to = { "top" => 0, "up" => from - 1, "down" => from + 1, "bottom" => shown.size - 1 }.fetch(move).clamp(0, shown.size - 1)
++      shown.insert(to, shown.delete_at(from))
++      slots.zip(shown).each { |i, p| all[i] = p }
++
++      all.each.with_index(1) do |p, position|
++        p.update_columns(position: position) unless p.position == position
++      end
++    end
+   end
+ 
+   def manager_of?(board)
+diff --git a/app/views/pins/index.html.erb b/app/views/pins/index.html.erb
+index 38fca55..35b852c 100644
+--- a/app/views/pins/index.html.erb
++++ b/app/views/pins/index.html.erb
+@@ -4,13 +4,21 @@
+ <% if @pins.empty? %>
+   <p>No pins.</p>
+ <% else %>
+-  <ul id="pins">
+-    <% @pins.each do |pin| %>
+-      <li class="pin">
++  <p>New pins come first. Use Top, Up, Down and Bottom to put your pins in the order you want.</p>
++  <ol id="pins">
++    <% @pins.each_with_index do |pin, index| %>
++      <li class="pin" id="<%= dom_id(pin.card, :pin) %>">
+         <%= link_to pin.card.title, pin.card, class: "pin-title" %>
+         <span>on <%= pin.card.board.name %></span>
++        <span class="pin-moves">
++          <% first, last = index.zero?, index == @pins.size - 1 %>
++          <%= button_to "Top", card_pin_path(pin.card), method: :patch, params: { move: "top" }, disabled: first, form: { style: "display:inline" }, title: "Move #{pin.card.title} to the top", aria: { label: "Move #{pin.card.title} to the top" } %>
++          <%= button_to "Up", card_pin_path(pin.card), method: :patch, params: { move: "up" }, disabled: first, form: { style: "display:inline" }, title: "Move #{pin.card.title} up", aria: { label: "Move #{pin.card.title} up" } %>
++          <%= button_to "Down", card_pin_path(pin.card), method: :patch, params: { move: "down" }, disabled: last, form: { style: "display:inline" }, title: "Move #{pin.card.title} down", aria: { label: "Move #{pin.card.title} down" } %>
++          <%= button_to "Bottom", card_pin_path(pin.card), method: :patch, params: { move: "bottom" }, disabled: last, form: { style: "display:inline" }, title: "Move #{pin.card.title} to the bottom", aria: { label: "Move #{pin.card.title} to the bottom" } %>
++        </span>
+         <%= button_to "Unpin", card_pin_path(pin.card), method: :delete, form: { style: "display:inline" } %>
+       </li>
+     <% end %>
+-  </ul>
++  </ol>
+ <% end %>
+diff --git a/config/routes.rb b/config/routes.rb
+index da0c736..5b69edb 100644
+--- a/config/routes.rb
++++ b/config/routes.rb
+@@ -3,7 +3,7 @@ Rails.application.routes.draw do
+ 
+   resources :cards, only: %i[ index show ] do
+     scope module: :cards do
+-      resource :pin, only: %i[ create destroy ]
++      resource :pin, only: %i[ create update destroy ]
+       resource :move, only: :create
+     end
+   end
+diff --git a/db/migrate/20261215090000_add_position_to_pins.rb b/db/migrate/20261215090000_add_position_to_pins.rb
+new file mode 100644
+index 0000000..ee44fee
+--- /dev/null
++++ b/db/migrate/20261215090000_add_position_to_pins.rb
+@@ -0,0 +1,18 @@
++# A person's own order for My pins.
++#
++# Additive only, so last week's version keeps working on the migrated database
++# (it never reads or writes this column):
++# - The column is nullable with no default. Existing pins stay NULL, and NULL
++#   pins are listed first, newest first, so every list looks exactly as before
++#   until its owner arranges it.
++# - Pins made by last week's version (for example after a same-day roll-back)
++#   are NULL too, and so come out first, as new pins should.
++#
++# Do not roll this migration back to undo the release: that would throw away
++# everyone's order. See "Take the new version out" in README.md.
++class AddPositionToPins < ActiveRecord::Migration[8.1]
++  def change
++    add_column :pins, :position, :integer
++    add_index :pins, [ :user_id, :position ]
++  end
++end
+diff --git a/db/schema.rb b/db/schema.rb
+index c5f9f06..013d255 100644
+--- a/db/schema.rb
++++ b/db/schema.rb
+@@ -10,7 +10,7 @@
+ #
+ # It's strongly recommended that you check this file into your version control system.
+ 
+-ActiveRecord::Schema[8.1].define(version: 2026_12_14_213908) do
++ActiveRecord::Schema[8.1].define(version: 2026_12_15_090000) do
+   create_table "boards", force: :cascade do |t|
+     t.string "name", null: false
+     t.datetime "created_at", null: false
+@@ -41,8 +41,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_213908) do
+     t.integer "card_id", null: false
+     t.datetime "created_at", null: false
+     t.datetime "updated_at", null: false
++    t.integer "position"
+     t.index ["card_id"], name: "index_pins_on_card_id"
+     t.index ["user_id", "card_id"], name: "index_pins_on_user_id_and_card_id", unique: true
++    t.index ["user_id", "position"], name: "index_pins_on_user_id_and_position"
+     t.index ["user_id"], name: "index_pins_on_user_id"
+   end
+ 
+diff --git a/test/controllers/pins_controller_test.rb b/test/controllers/pins_controller_test.rb
+index 9c2a8df..5c5d978 100644
+--- a/test/controllers/pins_controller_test.rb
++++ b/test/controllers/pins_controller_test.rb
+@@ -61,3 +61,101 @@ class PinsControllerTest < ActionDispatch::IntegrationTest
+     assert_equal %w[Tide Signal], jules.css_select("#pins a.pin-title").map(&:text)
+   end
+ end
++
++class PinsOrderControllerTest < ActionDispatch::IntegrationTest
++  def titles(session = self)
++    session.css_select("#pins a.pin-title").map(&:text)
++  end
++
++  def pin_all(session, *names)
++    names.each { |name| session.post card_pin_path(cards(name)) }
++  end
++
++  test "arrange My pins with the buttons" do
++    sign_in_as users(:mira)
++    pin_all(self, :map, :tide, :signal)
++    get pins_path
++    assert_equal %w[Signal Tide Map], titles
++
++    patch card_pin_path(cards(:map)), params: { move: "top" }
++    assert_redirected_to pins_path(anchor: "pin_card_#{cards(:map).id}")
++    follow_redirect!
++    assert_equal %w[Map Signal Tide], titles
++
++    patch card_pin_path(cards(:tide)), params: { move: "up" }
++    patch card_pin_path(cards(:map)), params: { move: "down" }
++    get pins_path
++    assert_equal %w[Tide Map Signal], titles
++
++    patch card_pin_path(cards(:tide)), params: { move: "bottom" }
++    get pins_path
++    assert_equal %w[Map Signal Tide], titles
++  end
++
++  test "the first pin cannot go up and the last cannot go down" do
++    sign_in_as users(:mira)
++    pin_all(self, :map, :tide)
++    get pins_path
++    assert_select "#pins li:first-child button[disabled]", text: /Top|Up/, count: 2
++    assert_select "#pins li:last-child button[disabled]", text: /Down|Bottom/, count: 2
++  end
++
++  test "a new pin comes first, and the order is the same after signing in again and on another device" do
++    laptop = open_session
++    phone = open_session
++    [ laptop, phone ].each { |s| s.post session_path, params: { email_address: "mira@example.test", password: "password" } }
++
++    pin_all(laptop, :map, :tide)
++    laptop.patch card_pin_path(cards(:map)), params: { move: "top" }
++    pin_all(phone, :signal)
++
++    phone.get pins_path
++    assert_equal %w[Signal Map Tide], titles(phone)
++
++    laptop.delete session_path
++    laptop.post session_path, params: { email_address: "mira@example.test", password: "password" }
++    laptop.get pins_path
++    assert_equal %w[Signal Map Tide], titles(laptop)
++  end
++
++  test "one person's arranging does not change a teammate's list" do
++    mira = open_session
++    jules = open_session
++    mira.post session_path, params: { email_address: "mira@example.test", password: "password" }
++    jules.post session_path, params: { email_address: "jules@example.test", password: "password" }
++
++    pin_all(mira, :map, :tide)
++    pin_all(jules, :map, :tide)
++    mira.patch card_pin_path(cards(:map)), params: { move: "top" }
++
++    mira.get pins_path
++    assert_equal %w[Map Tide], titles(mira)
++    jules.get pins_path
++    assert_equal %w[Tide Map], titles(jules)
++  end
++
++  test "moving a card that is no longer pinned says so" do
++    sign_in_as users(:mira)
++    pin_all(self, :map)
++    patch card_pin_path(cards(:tide)), params: { move: "top" }
++    assert_redirected_to pins_path
++    follow_redirect!
++    assert_select "p.alert", "Tide is no longer pinned, so it was not moved."
++  end
++
++  test "an unknown move says so" do
++    sign_in_as users(:mira)
++    pin_all(self, :map)
++    patch card_pin_path(cards(:map)), params: { move: "sideways" }
++    follow_redirect!
++    assert_select "p.alert", "Map was not moved."
++  end
++
++  test "cannot move a pin on a card the person cannot open" do
++    sign_in_as users(:mira)
++    pin_all(self, :signal)
++    cards(:signal).update!(board: boards(:studio))
++    patch card_pin_path(cards(:signal)), params: { move: "top" }
++    assert_response :not_found
++  end
++end
+diff --git a/test/models/user_test.rb b/test/models/user_test.rb
+index c30e1a1..c571f07 100644
+--- a/test/models/user_test.rb
++++ b/test/models/user_test.rb
+@@ -38,3 +38,101 @@ class UserVisiblePinsTest < ActiveSupport::TestCase
+     assert_equal %w[Tide], @jules.reload.visible_pins.map { |pin| pin.card.title }
+   end
+ end
++
++class UserPinOrderTest < ActiveSupport::TestCase
++  setup do
++    @mira, @jules = users(:mira), users(:jules)
++    @map = @mira.pins.create!(card: cards(:map), created_at: 3.minutes.ago)
++    @tide = @mira.pins.create!(card: cards(:tide), created_at: 2.minutes.ago)
++    @signal = @mira.pins.create!(card: cards(:signal), created_at: 1.minute.ago)
++  end
++
++  def titles(user = @mira)
++    user.visible_pins.map { |pin| pin.card.title }
++  end
++
++  test "until arranged, the list is newest first, as before" do
++    assert_equal %w[Signal Tide Map], titles
++    assert @mira.pins.all? { |pin| pin.position.nil? }
++  end
++
++  test "moves to the top, up, down and to the bottom" do
++    @mira.move_pin(@map, "top")
++    assert_equal %w[Map Signal Tide], titles
++
++    @mira.move_pin(@tide, "up")
++    assert_equal %w[Map Tide Signal], titles
++
++    @mira.move_pin(@map, "down")
++    assert_equal %w[Tide Map Signal], titles
++
++    @mira.move_pin(@tide, "bottom")
++    assert_equal %w[Map Signal Tide], titles
++  end
++
++  test "moving past either end leaves the list as it is" do
++    @mira.move_pin(@signal, "up")
++    assert_equal %w[Signal Tide Map], titles
++    @mira.move_pin(@map, "down")
++    assert_equal %w[Signal Tide Map], titles
++  end
++
++  test "the order is kept after reloading" do
++    @mira.move_pin(@map, "top")
++    assert_equal %w[Map Signal Tide], titles(User.find(@mira.id))
++  end
++
++  test "a new pin comes first in an arranged list" do
++    @mira.move_pin(@map, "top")
++    cards(:signal).pins.where(user: @mira).destroy_all
++    @mira.pins.create!(card: cards(:signal))
++
++    assert_equal %w[Signal Map Tide], titles
++  end
++
++  test "pins made without a position, as last week's version makes them, come first, newest first" do
++    @mira.move_pin(@map, "top")
++    @mira.pins.where(card: [ cards(:signal), cards(:tide) ]).delete_all
++    now = Time.current
++    # The same insert last week's version makes: no position.
++    Pin.insert_all!([
++      { user_id: @mira.id, card_id: cards(:tide).id, created_at: now - 1, updated_at: now - 1 },
++      { user_id: @mira.id, card_id: cards(:signal).id, created_at: now, updated_at: now }
++    ])
++
++    assert_equal %w[Signal Tide Map], titles
++  end
++
++  test "one person's order does not change another's" do
++    @jules.pins.create!(card: cards(:map), created_at: 2.minutes.ago)
++    @jules.pins.create!(card: cards(:tide), created_at: 1.minute.ago)
++
++    @mira.move_pin(@map, "top")
++    @mira.move_pin(@tide, "bottom")
++
++    assert_equal %w[Map Signal Tide], titles
++    assert_equal %w[Tide Map], titles(@jules)
++    assert @jules.pins.all? { |pin| pin.position.nil? }
++  end
++
++  test "a hidden pin keeps its place (second of three) and comes back there" do
++    cards(:tide).update!(board: boards(:studio))
++    assert_equal %w[Signal Map], titles
++
++    @mira.move_pin(@map, "top")
++    assert_equal %w[Map Signal], titles
++
++    cards(:tide).update!(board: boards(:commons))
++    assert_equal %w[Map Tide Signal], titles
++  end
++
++  test "rejects an unknown move" do
++    assert_raises(ArgumentError) { @mira.move_pin(@map, "sideways") }
++  end
++
++  test "cannot move another person's pin" do
++    jules_pin = @jules.pins.create!(card: cards(:map))
++    assert_raises(ActiveRecord::RecordNotFound) { @mira.move_pin(jules_pin, "top") }
++    assert_nil jules_pin.reload.position
++  end
++end

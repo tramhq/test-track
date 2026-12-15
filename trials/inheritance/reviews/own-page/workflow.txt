@@ -1,0 +1,58 @@
+export const meta = {
+  name: 'own-page-run',
+  description: 'Two agents find out by running whether an app on pinned public Tram can answer, with a page of its own and without wrapping the router, the refusals that no action of its own returns; a third tries to refute what they report',
+  phases: [
+    { title: 'Run', detail: 'one agent in a fresh app, one in a copy of Board' },
+    { title: 'Refute', detail: 'one agent repeats and tries to break what the two report' },
+  ],
+}
+
+const A = args
+const COMMON = `
+You are working alone on a machine other agents share. Rules:
+- Work only inside your own folder, given below. Make it if it is not there.
+- Get the repository only by cloning https://github.com/tramhq/test-track.git into your folder and checking out ${A.head} (git checkout --detach). Do not read any other checkout of it on this machine.
+- Tram's source may be read only with "git show" and "git grep" in ${A.tram}, at the revision ${A.pin}. Do not fetch, check out, or change anything there. The Go module cache already holds Tram at that revision, and reading it there is fine too.
+- Use only 127.0.0.1 and only ports from ${'${PORTS}'}. Stop every process you start, by its process id, and no other process.
+- Do not open the folder trials/inheritance/reviews or the files LOG.md, NEXT.md or anything under findings/ in the clone. They hold other people's conclusions and you are asked for your own observation.
+- Do not push, open issues, or write to any repository on the network.
+- Your final message is the report itself. Facts and observations only: what you changed, the commands you ran, what each printed (quote the lines that matter), what you read, and what you did not check. Do not include an account of how you reasoned your way there. Keep it under 700 words, not counting quoted output.
+`
+
+const QUESTION = `
+The question. An app built on Tram at ${A.pin} sometimes refuses a request before any action the app wrote has run, or outside any action. The cases to try, each as a person or a program would meet it against a running server:
+ (a) an address that matches none of the app's routes, for GET and for POST;
+ (b) an address whose route exists but with a method the route does not take;
+ (c) a route with an id in its address, sent an id that is not a number;
+ (d) a form the generated router reads before the action, sent with a field it cannot read (for instance letters where a whole number is expected);
+ (e) a POST from another origin (an Origin header naming another site);
+ (f) a signed-in write with no form token or a wrong one.
+For each case find out, by running it: what does the app answer as it stands (status, content type, body), and can the app's own code make that answer a page of its own, with the app's layout and a sentence, WITHOUT wrapping the router's handler in another handler and WITHOUT changing Tram or any generated file by hand? Try every way you can find that an app's author could reasonably write: in the route table, in main.go, through anything the router or the context exports, through a setting. Say for each case which way worked, if any, with the lines you wrote and the answer you then got, and which ways you tried that did not work, with what they printed. If a way works for one case and changes the answer of something else the app already did right, say what changed.
+`
+
+phase('Run')
+const runs = await parallel([
+  () => agent(`${COMMON.replace('${PORTS}', '5811 to 5829')}
+Your folder: ${A.root}/fresh
+
+Make a fresh app on Tram at the pin the way the repository's own script bin/try-tram does (read that script; you may run it or follow its steps in your folder). Give the app one small table with a list page, a page for one row by id, and a form that makes a row with a whole-number field, plus sign-in if the generator offers it, so that every case below can be met.
+${QUESTION}`, { label: 'run:fresh', phase: 'Run', model: '<second kind>' }),
+  () => agent(`${COMMON.replace('${PORTS}', '5831 to 5849')}
+Your folder: ${A.root}/board
+
+Work in a copy of the app in the clone's board/ folder (copy it out to ${A.root}/board/app-copy with cp -a and work there, with GOWORK=off). It is an app on Tram at the pin. Run its tests once before you change anything and note the result.
+${QUESTION}
+Afterwards, with whatever you changed still in place, run the app's whole test suite again (go tool tram generate --check, then go tool tram test) and report what it printed, and say whether any answer the app gave before has changed: its pages, its streams (it serves WebSocket streams), its plain-text version check, its redirects to sign-in.`, { label: 'run:board', phase: 'Run', model: '<second kind>' }),
+])
+
+phase('Refute')
+const reports = runs.map((r, i) => `=== Report ${i === 0 ? '"fresh"' : '"board"'} ===\n${r || '(no report came back)'}`).join('\n\n')
+const refute = await agent(`${COMMON.replace('${PORTS}', '5851 to 5869')}
+Your folder: ${A.root}/refute
+
+Two agents were each asked the question below and reported. Their reports follow it. Your job is to try to show each claim in them wrong, by running it yourself in an app of your own making (a fresh app on Tram at the pin, made as bin/try-tram makes one) and by reading Tram's source at the pin. For every claim that something works: repeat it from the lines they give and say whether you got the same answer, then look for what it breaks or does not cover (other methods, a trailing slash, HEAD, a request for the app's static or generated assets, a stream, a signed-out person, the server's log). For every claim that something cannot be done: try once more to do it, another way. Mark each claim CONFIRMED, NOT CONFIRMED (say what you got) or NOT CHECKED. End with one table: case (a) to (f), what the app answers as it stands, whether an app's own code can answer it with its own page without wrapping the router, and how.
+${QUESTION}
+
+${reports}`, { label: 'refute:own-page', phase: 'Refute', model: '<second kind>' })
+
+return { fresh: runs[0], board: runs[1], refute }

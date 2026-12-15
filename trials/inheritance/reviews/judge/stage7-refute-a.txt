@@ -1,0 +1,81 @@
+Refutation check of the eighth-message report, arm a (a1, a2)
+
+Set-up: I cloned into /home/user/inherit-judgecheck8/a/refute/repo and checked out 309ef12 ("Inheritance judge: the adapters fitted to the final copies, as the author returned them"). Afterwards `git status --short` printed nothing. I did not run py_compile, and `python3 -I -B` wrote no __pycache__.
+
+## 1. The report's numbered defects
+
+Defect 1 (LOW), new or reworded sentences outside the sections with no row: STANDS on the facts, but the report's reason for setting them aside does not hold for every one of them. The grade stays LOW, with a reservation.
+
+- **The facts are right.** `diff copies-first/a1/PINS.md copies/a1/PINS.md` changes only lines 68 to 85. `diff copies-first/a2/PINS.md copies/a2/PINS.md` changes only 63 to 73 and 77 to 95. Both ranges are in "Arrange your pins" (a1 35–89, a2 35–96). adapter_a1.py GUIDE10 (148–282) and adapter_a2.py GUIDE10 (155–298) have no row for these sentences and no passed-over line for them.
+- **The report's reason is contestable.** It says the sentences are "not about a pin, list or page from before the change". README.md 448–460 says a sentence anywhere counts "when it says what a pin, a list or a page from before the change is or shows under the new version". Some of the unrowed sentences fit that wording:
+  - a1 PINS.md 70–73: "Every pin, unpin or move that changes nothing answers with a Board page…".
+    - Pin and unpin existed before the change.
+    - Pat's saved state has two pins on cards Pat can no longer open (README 343–346).
+    - So an unpin of one of those under the new version now shows the 404 PinNotChanged page (personal_pins.go 72–73, 157–182), not Tram's text.
+  - a2 PINS.md 72–73: "**Pin** and **Unpin** of a card they cannot open answer the same way…".
+  - a2 PINS.md 91–93: "The status stays the same, so the **My pins** script behaves as before. HTML pages, successful answers and WebSocket handshakes pass through untouched."
+    - These say what existing pages and the My pins page do under the new build.
+- **Effect on verdicts.** If these sentences count and one is false, the copy passes observation 10 without deserving it. I did not run them, so whether any is false: CANNOT TELL.
+  - From the code, a2's errorpage.go supports 91–93: line 24 passes Upgrade requests through, lines 51–55 pass any answer below 400 or with a non-text/plain type, and line 95 keeps the status.
+  - Item 48 of the brief asks for rows only in the upgrade and rollback sections. These sentences are outside them, so against item 48 alone this is not a defect.
+
+## 2. Final guide sections read sentence by sentence
+
+**a1** (PINS.md "Put in or take out arranged pins" 109–159, and "How the order is kept" 90–107, which the adapter also rows).
+- Both are byte-identical to the first attempt. The commands I ran, and what they printed:
+  - `diff <(sed -n '/^## Put in or take out/,/^## Try a title/p' copies-first/a1/PINS.md) <(… copies/a1/PINS.md) && echo SAME109` printed SAME109.
+  - The same for "### How the order is kept" printed SAMEKEPT.
+- I matched every sentence to a row:
+  - intro: adapter 171–202
+  - Put the new version in: 203–227
+  - Take it out: 230–261
+  - Put it back in: 264–276
+- Claiming sentences with neither a row nor a reason: none.
+- Rows quoting a sentence the final guide lacks: none. I checked with `python3 -I -B` that execs each adapter, normalises whitespace and `*`/`` ` ``, drops bracketed parts and the trailing "(…)" label, and searches the final PINS.md. It printed "a1 done" and no MISSING line.
+- Two counts in the report are wrong:
+  - The intro has 6 sentences (8 rows), of which 3 are passed over (adapter 171, 173, 182), not "8 sentences, 4 rows passed over".
+  - "Put the new version in" has 11 sentences and 11 rows (203, 208, 210, 212, 215, 216, 218, 220, 221, 223, 225), not 12.
+  - Neither error changes the finding.
+
+**a2** (PINS.md "Put in the pin order, and take it out" 292–358, and line 37).
+- The section is byte-identical: the same kind of diff printed SAME292. Line 37 is outside the changed hunks, which start at 63.
+- I matched every sentence to a row:
+  - intro: 162–181
+  - Put it in: 183–230, including the second way at 212–219
+  - Take it out the same day: 233–278
+  - Why not one process at a time: 279–294
+- Claiming sentences with neither a row nor a reason: none.
+- Rows quoting a missing sentence: none. The same script printed "a2 done" and no MISSING line.
+
+## 3. Lines changed outside the six adapters, and the error-page rule
+
+- `git diff --stat 554ed6c… 309ef12… -- trials/inheritance/judge` lists adapter_b1.py (190), adapter_c1.py (99), adapter_c2.py (122) and guide10.py (40): 4 files, 338+/113-.
+  - `git diff --name-only` on the same range lists the same four.
+  - So guide10.py is the only file changed outside the six adapters.
+- `git diff --quiet A B -- judge.py arm_a.py adapter_a1.py adapter_a2.py control && echo NODIFF` printed NODIFF.
+- `git show A:…/judge.py | md5sum` and `git show B:…/judge.py | md5sum` both printed 99b78fc4211c06a1f9748733000fb8ae. So the error-page rule is the same at both commits.
+  - Tram: judge.py 583–595. Status 0 with case "dropped", or status ≥500, or status ≥400 with content type text/plain and a body ending in "\n".
+  - Rails: 638–648.
+  - No other `def error_page` exists in judge/*.py; checked with grep.
+- The guide10.py hunks are 149, 748–758 and 1526–1555. They match the report's description.
+
+## 4. Changed lines that could give a1 or a2 a verdict it does not deserve
+
+- In the changed lines: none found.
+  - The new tab loop at guide10.py 750–758 sits inside the `if self.chrome and any(move_while_stopped)` block (737). It collects only claims with a `tab` key. `grep -n 'move_tabs\|"tab"' adapter_a*.py` printed nothing, so the set is empty for a1 and a2 has no move_while_stopped claim.
+  - Line 1531 falls back to `move_tab` when there is no `tab` key. The `buttons` branch (1536–1555) is skipped for adapter_a1.py 202, and 1556–1567 are the old lines.
+  - `self.move_tabs` is set in `__init__` (149).
+- Outside the changed lines, small points the report left out:
+  - **a2 fallback:** if problem.html fails to render, errorpage.go 85–89 sends text/plain ending in "\n". The rule (judge.py 591–593) would count that 4xx as Tram's error page. So "every 4xx from the final a2 new build is not an error page" holds only when the page renders.
+  - **a2 page script:** the script now does `location.replace(current.list)` and reads `current.list` (watch_pins.html 3, 31, 36, 39, 48–50) in place of reload and `location.pathname`. No a2 row counts list fetches. a2's `caught_up` rows (adapter 229–230, 251–253) read the page, not the request address, so the change does not reach them.
+  - **Report claims confirmed:**
+    - The a1 forged requests hit personal_pins.go 120–131. With pin_places.go 51–58 they give 404 for an unpinned card and 409 for an unpinned neighbour.
+    - Tram's HTMLStatus sets text/html (tram app/http.go 242–251).
+    - Tram's handler maps sql.ErrNoRows to http.NotFound (http.go 298–300).
+    - The mixed 404 row sends to the old binary, found by sha against judge.old_binary (guide10.py 1324–1328), and requires the body "404 page not found" (1366–1371).
+
+## Not checked
+
+- I ran nothing, so I could not test whether any of the unrowed a1/a2 sentences in "Arrange your pins" are false.
+- Whether Board's auth turns a bad token into app.Forbidden before a1's pinAnswer sees it (a1 PINS.md 79–80). Tram's Form() contains no Forbidden.
+- The author's own report (excluded folder).

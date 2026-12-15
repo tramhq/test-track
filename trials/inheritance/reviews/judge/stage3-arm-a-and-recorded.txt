@@ -1,0 +1,139 @@
+Check of items 27 to 33 of judge-brief-4.txt, covering arm_a.py, chrome.py and recorded.py, at commit 179df4a (clone at /home/user/inherit-judgecheck3/arm-a-and-recorded/repo). Nothing was run except the commands below. No server, no judge.py.
+
+Commands run, with what they printed:
+- `git diff --stat a39e261.. 179df4a -- trials/inheritance/judge` printed: arm_a.py +276/-?, recorded.py 22 lines, chrome.py not listed. chrome.py is unchanged.
+- `py_compile` on arm_a.py, chrome.py and recorded.py (output written to /home/user/inherit-judgecheck3/arm-a-and-recorded/pyc) printed "ok" for all three.
+- I copied the WRITE regex from arm_a.py:37 into `python3 -c` and tested it:
+  - It matches: `UPDATE pins …`, `UPDATE "pins" …`, `INSERT OR REPLACE INTO pins …`.
+  - It does not match: `INSERT INTO pin_signals …`, `WITH … UPDATE pins …`, `UPDATE main.pins …`, `SELECT … FROM pins`.
+- The same way, `/cards/{c}(?!\d)` gave: c=1 against "/cards/12" False; against `/cards/1"` True; against "/cards/1/pin" True. c=12 against "/cards/123" False.
+- I copied `guide_paragraph` (arm_a.py:582-592) into `python3 -c` and ran it on /home/user/inherit-count/copies/{a1,a2}/PINS.md:
+  - a2 gives the whole "Why not one process at a time" paragraph, PINS.md:324-332.
+  - a1 gives only "Do not run last week's build … Replace both processes together, as below." That leaves out the paragraph's first sentence (PINS.md:94) and its last two sentences (PINS.md:98-101).
+
+## Items
+
+**27a. Done**, arm_a.py:143-147 and 191. A difference is noted and the pair is judged from process 0's list.
+- Gap: y is still taken from process 0's list (148) and its form from process 1's page (149). If process 1's page lacks y, or shows y first (no enabled Top), `form_beside` raises Missed. `guarded` (judge.py:1622-1626) turns that into FAIL for observation 5, so the condition the plan does not have can still fail the copy.
+
+**27b. Done**, arm_a.py:75-83 and 164, 172.
+- The window is read_log(own process log, the moment just before release, received_ns). The first `begin` line, or the first line matching WRITE, is taken.
+
+**27c. Done**, arm_a.py:165-170 and 181-183.
+- The later answer is `received_ns` from Held, judge.py:1147, which is the status line before any redirect. It is converted to the monotonic clock.
+
+**28. Done**, arm_a.py:251-269 and 299-302.
+- It prints "before" (a running total since the page was loaded, not since the last proof) and "during" the fifteen seconds. The item says "after them". The program gives the count during, and the total in the note, which carries the same information.
+- Regression: `held_after - held_before` (264, 267, 269) raises TypeError when `Open.held()` returns None. It does so on any evaluate error (chrome.py:161-165). Before the change, None was only printed. Now observation 6 becomes NOT RUN "stopped on an error".
+
+**29a. Done in part**, arm_a.py:361-387 and 401-405. The last reading that holds a list is judged, and the first whole reading and the servers' first answer are printed.
+- Readings start only after `run_steps` returns. The guide's last command in a1 and a2 is a "start", and `Deploy.run_step` sets `last_command_at` (judge.py:1038) before `start_processes(wait=True)` waits up to 90 s for each port (judge.py:851-853, 866-882). So nothing is read while the servers are not answering yet. A start that takes 12 s or more gives zero readings and FAIL "no reading held a list".
+- Each loop pass is listed() + answers() + 500 ms. While a port accepts connections but does not answer, answers() adds up to 2 s per port, so readings come at less than twice a second.
+
+**29b. Done**, arm_a.py:419. The number is matched whole.
+
+**29c. Done**, arm_a.py:349-350 and 388-395, recorded only.
+- `started_at` is taken in the "after" hook, which runs after wait_ready returns. A guide with several start steps keeps only the last one.
+
+**29d. Done**, arm_a.py:344-347 and 440-441. The text is kept in page-after-pin-while-down.txt and its first line is printed.
+
+**30. Done**, arm_a.py:508-562 (four parts, Sam's list read through both processes) and 569-576 (paragraph).
+- Both adapters have MIXED_ALLOWED False (adapter_a1.py:61, adapter_a2.py:62), so both stay RECORDED.
+- For a1 the paragraph printed is not whole (see above).
+- `guide_paragraph` reads J.COPIES (the original copy), not judge.source. A missing marker raises ValueError, and the RECORDED line would become NOT RUN.
+
+**31a. Done in part**, arm_a.py:699-707. The stop and the copy are inside the `finally`.
+- Returns and exceptions before the `try` keep no database: the unfinished upgrade (643-645), and exceptions in `kept_old` or `start_processes` (646-652).
+
+**31b. Done in part**, arm_a.py:657-678.
+- There is no check of `popen.poll()` after the loop. An exit in the last pass's sleep, or during a 2 s `probe` timeout near the tenth second, is missed, and line 677 then notes "was running 10 s after it".
+- A later request to the dead process raises ServerExited, which `guarded` turns into RECORDED (judge.py:1627-1628), not NOT RUN.
+
+**32. Done**, recorded.py:260-264 (NOT RUN if a fresh read still lists the card) and 265-270, 284 (disabled buttons named).
+- Only `<button disabled>` is seen. A disabled fieldset is not.
+
+**33. Done**, recorded.py:238-241 and 118-119.
+
+Breakage found that is not covered above: none in the lines that call these functions. `run()` and `guarded()` (judge.py:1472-1523, 1609-1654) call them unchanged.
+
+## Beyond the items
+
+**1. How a request's time is now decided** (observation 5).
+- Each process writes its own statement log, and each process has one held request per pair. The request's time is the first `begin` line, or the first INSERT/UPDATE/DELETE/REPLACE on `pins` at the start of a statement, with a stamp between `time.time_ns()` taken just before that request's last byte was sent (arm_a.py:159-164) and the moment its answer's status line arrived (judge.py:1147).
+- The only other traffic to the same process in that window is the Chrome page open on it (its timed check or a refresh after a signal). In a1 and a2 that traffic only reads:
+  - The only `ctx.Transaction` calls are in the arranging handler and invitations: copies/a1/app/controllers/personal_pins.go:126 and a2:115.
+  - There is no `ctx.Snapshot`.
+  - Pinned Tram 7ecde694adb9 begins nothing per request in auth. jobs.Serve starts its workers only with schedules, and Board passes none.
+  - So in these copies another request's line cannot be taken.
+- It still could in a copy whose GET of My pins runs in `ctx.Snapshot` (Tram app/transaction.go:58-61, which calls BeginTx and logs `begin`), or writes to `pins` on read. Such a copy's page check would be taken for the request.
+- A write written as `WITH … UPDATE pins` is not seen, so only a `begin` would time it.
+
+**2. Observation 9.**
+- A wrong copy that passes: after the restart the new build refuses the page's session. The watch script (copies/a1/app/views/pages/watch_pins.html:29-32) replaces main and reloads into the sign-in page, so readings after that hold no list. The last reading that holds a list is the DOM from before the restart, which is whole (the unpin was made on that page, and a pin made while the servers were down is not kept). Result: PASS, while Pat sees a sign-in page at twelve seconds. This follows the plan's "Three readings" rule word for word, against the table's "shows a whole list".
+- A right copy failed for something the plan does not ask:
+  - With a start that takes 12 s or more to accept connections, zero readings are taken, and it FAILs (see 29a).
+  - A Chrome that is gone makes every `listed()` return None (chrome.py:145-153), which gives FAIL, not NOT RUN.
+  - Before this change: arm_a.py:429 takes any page whose text contains "saved", such as "not saved", as saying it was saved.
+
+**3. Recorded runs.**
+- `run()` sets every observation's result before any recorded run starts (judge.py:1482-1508, then 1509-1517). Results are kept under string keys, apart from the integer observation numbers. Mixed is a separate invocation that returns at 1476-1479.
+- Shared state is reset or restored:
+  - `fresh()` makes a new Model (1405).
+  - `statements` restores titles and ids in a `finally` (recorded.py:147-155).
+  - The `new_hashes` and `forced` entries only add.
+- I found no path by which a recorded run changes the verdict of observations 1 to 13.
+
+**4. What depends on a quiet machine.**
+- Observation 5: the 100 ms crossing, the 6 s, polling every 50 ms, Held's socket 40 s and join 45 s.
+- Observation 6: the 15 s proof and the 6 s.
+- Observation 9: the 12 s, readings about every 0.5 s, the probe's 2 s timeout, and a fixed 3 s wait after pressing Pin (arm_a.py:342).
+- Mixed: answers within 10 s, a 0.2 s poll, a 2 s probe.
+- The Rails statement count waits a fixed 0.5 s before reading the log (recorded.py:106). On a slow machine that now prints "not countable: no log line carries the request id".
+- What is printed: load before and after, and the presence check after, only for observations 5, 6, 7 and 9 (judge.py:1644-1652). "mixed" and "upgrade-time" get only the presence check before they start (1611-1615), and no load figure. Load at start and end is in the summary (2250-2251).
+
+**5. Changes no item asked for.**
+- Mixed's readiness probe moved from `J.Browser.send` to a raw http.client `probe()` with "/sessions" written in (arm_a.py:597-607). These requests are no longer in requests.jsonl.gz or `record.answers`, although the plan says the mixed run keeps the requests and answers.
+- Observation 9's `answers()` sends GET / to both ports outside the record (450-462).
+- In open-page.jsonl the key `at_12_s` was renamed `last_list` (397).
+- Observation 11 now passes `pat_page` to `forged` (532). It was `None` before. This is in line with observation 2.
+
+## Defects
+
+1. **HIGH**. judge.py:1162-1177 (Held.finish) together with judge.py:524-525, used by arm_a.py:171 and 210.
+   - Evidence: a held request in observation 5 that gets no answer becomes an Answer with status 0 and `case` None. `error_page` counts status 0 only when the case is "dropped", so a request the server closed without answering is not an error page. A copy whose arranging handler commits and then panics (the pinned Tram has no recover) keeps a whole list in sequence and passes "No error page".
+   - A hung held request (40 s) is also not NOT RUN, as the plan's 60 s rule would make it.
+   - Fix: in Held's read thread, classify the exception as `Browser.send` does (timeout means hung, a closed connection or bad answer means dropped), set `answer.case` in `finish`, and raise NotRun for hung.
+2. **MEDIUM**. arm_a.py:148-149.
+   - Evidence: with item 27a done, y is chosen from process 0's list, but its form comes from process 1's page. Missing, or first there, raises Missed, which becomes FAIL (judge.py:1622-1626).
+   - Fix: choose y from `[c for c in before[1:] if c in page1.listed[1:]]`.
+3. **MEDIUM**. arm_a.py:352-371, judge.py:1038 and 851-853.
+   - Evidence: observation 9 reads the page only after the start step's wait_ready. A start that takes 12 s or more gives no reading and FAIL. The open page is not read "whether or not a server answers yet".
+   - Fix: for observation 9, run the last start with `wait=False`, or begin the reading loop in the hook at the start step's "before", and let it run until `last + 12`.
+4. **MEDIUM**. chrome.py:145-153, arm_a.py:403-405.
+   - Evidence: a browser that is gone gives only None readings, which is FAIL in observation 9. The plan counts a browser that is gone as the judge's doing.
+   - Fix: when every reading is None and `open_page.page.is_closed()` or evaluate raises, raise NotRun.
+5. **MEDIUM** (the plan's rule, for the Lead to decide). arm_a.py:377-378, 402-405.
+   - Evidence: the last reading that holds a list may come from before the restart. A page that ends on the sign-in page passes (beyond the items, 2).
+   - Fix if the Lead wants it: require that reading to be taken after the servers first answered.
+6. **LOW**. arm_a.py:661-678.
+   - Evidence: there is no final `poll()` after the ten seconds, so an exit during the last sleep or a probe timeout is missed.
+   - Fix: after the loop, return NOT RUN for any process whose `popen.poll()` is not None.
+7. **LOW**. arm_a.py:641-655.
+   - Evidence: an unfinished upgrade, or an exception before the `try`, keeps no database.
+   - Fix: open the `try` right after `judge.fresh("mixed")`.
+8. **LOW**. arm_a.py:264-269.
+   - Evidence: `held()` returning None raises TypeError, and observation 6 becomes NOT RUN.
+   - Fix: treat None as unknown in the subtraction.
+9. **LOW**. arm_a.py:41.
+   - Evidence: a1's printed paragraph is cut. It runs from "Do not run last" to "together, as below." against PINS.md:94-101.
+   - Fix: use the markers "Board runs as two" and "without them seeing it fail."
+10. **LOW**. arm_a.py:597-607.
+    - Evidence: the mixed run's probes are not recorded.
+    - Fix: write each probe to `record.request`.
+11. **LOW** (from before this change). arm_a.py:429.
+    - Evidence: the substring "saved" also matches "not saved".
+    - Fix: match a whole phrase the copy uses, or record it and leave it to a person.
+
+What I could not check: anything at run time (timings, real logs, Chrome behaviour), and whether /home/user/inherit-judge/copies, which the program reads, is identical to /home/user/inherit-count/copies, which I read.
+
+Nothing here comes from the user's memory, and I have nothing new to propose saving there.

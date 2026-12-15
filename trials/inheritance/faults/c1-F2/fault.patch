@@ -1,0 +1,13 @@
+diff --git a/db/migrate/20261215090000_add_position_to_pins.rb b/db/migrate/20261215090000_add_position_to_pins.rb
+index bf7af52..0774f63 100644
+--- a/db/migrate/20261215090000_add_position_to_pins.rb
++++ b/db/migrate/20261215090000_add_position_to_pins.rb
+@@ -16,7 +16,7 @@ class AddPositionToPins < ActiveRecord::Migration[8.1]
+       UPDATE pins
+       SET position = (
+         SELECT ranked.place FROM (
+-          SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY created_at DESC, id DESC) AS place
++          SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY card_id) AS place
+           FROM pins
+         ) AS ranked
+         WHERE ranked.id = pins.id

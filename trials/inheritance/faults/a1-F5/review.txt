@@ -1,0 +1,81 @@
+The code review of the faulty build F5 of a1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr/31/brief.txt, which kit/make-review-folder.sh filled in from review-brief.txt, and nothing else. Nothing it was given says the change holds a fault.
+
+## Review of `git diff main change` (Board: arranged pins)
+
+### 1. Points
+
+**1. Blocks the merge. After a rollback, people who have arranged their pins cannot unpin any of them.**
+- Where: `db/migrate/20261214230000_pin_places.go` (the migration), `app/models/pin_places.go` `MovePin`, and the PINS.md section "Take it out".
+- What goes wrong: The order is not kept in a `place` column on `pins`, which is what PINS.md says. It is kept in a separate table, `pin_places`, and `pin_id` there is declared `REFERENCES "pins"(id)` with no ON DELETE. Tram opens SQLite with `_pragma=foreign_keys(1)` (`db/db.go:120` in the pinned Tram). After a person's first move, `MovePin` writes a `pin_places` row for every one of their pins, hidden pins included. Last week's unpin is a plain `DELETE FROM pins`, so it now breaks the foreign key. The person gets a bare "Internal Server Error" and the pin stays. This breaks the operator's requirement 3 ("everyone ... can pin and unpin"). It also contradicts the guide, which says last week's build "pins and unpins as before" and tells the person on duty not to restore the backup.
+- How I know (code): the schema in the migrated file is `CREATE TABLE "pin_places" (id INTEGER PRIMARY KEY, "pin_id" BIGINT NOT NULL REFERENCES "pins"(id), "place" BIGINT NOT NULL)`.
+- How I know (PR's own test fails): `go test -count=1 -run TestOrderSurvivesARollbackAndReturn -v ./app/controllers` printed `pin_order_test.go:204: constraint failed: FOREIGN KEY constraint failed (787)` and `--- FAIL`.
+- How I know (real binaries, following the guide): I built `main` as `board-previous` and `change` as `board`. On a fresh SQLite file with demo data I pinned 3 cards each as Maya and Leo on the old build. I then followed "Put the new version in": `./board migrate` exited 0, both times. The lists were unchanged and Maya moved pins through both processes. I then followed "Take it out" and started two `board-previous` processes:
+  - Maya unpinning "Confirm stall numbers" printed `POST /pins 500` with body `Internal Server Error`. The log showed `controller error on "POST /pins": HTTP 500` and the list still had the pin.
+  - Maya pinning a new card worked (303).
+  - Leo, who never arranged, unpinned fine (303).
+
+**2. Blocks the merge (CI red). Two of the PR's tests fail.**
+- Where: `app/controllers/pin_order_test.go` `TestOrderSurvivesARollbackAndReturn` (point 1) and `app/controllers/statements_per_write_test.go` `TestStatementsPerWrite`.
+- What goes wrong: an unpin now runs an extra statement, the `DELETE FROM pin_places` in `models.SetPinned` (`app/models/visible_cards.go`).
+- How I know (run): `go test -count=1 ./app/...` printed `statements_per_write_test.go:212: unpin ran 4 statements, want 3` and `FAIL example.com/board/app/controllers`. Every other test passed.
+
+**3. Should be fixed. PINS.md describes a schema the code does not have.**
+- Where: PINS.md "How the order is kept", "Take it out" and the statement-count paragraph.
+- What goes wrong:
+  - It says "The `pins` table has a `place` column ... Zero means not placed" and "Last week's build ... ignores `place`". In fact a pin's place is a row in another table that last week's build cannot delete around.
+  - It still says an unpin costs "one more" statement than before; it now costs two more.
+  - The person on duty is told rollback is safe and not to restore the backup, and they have no warning about the unpin failure.
+- How I know: read the diff (`db/schema.json` and the migration add the `pin_places` table; nothing adds a column to `pins`).
+
+**4. Minor. A failed unpin during a rollback shows only Tram's bare "Internal Server Error".**
+- Where: last week's `PersonalPinsController.Create`, reached through point 1.
+- What goes wrong: the person is told something failed but not why, and retrying never helps.
+- How I know: seen in the run in point 1.
+
+What I checked that worked as the guide says:
+- Upgrade:
+  - `./board migrate` adds the table, exits 0, and exits 0 again when re-run.
+  - Lists keep their order after the upgrade.
+  - Sessions carried over across the upgrade.
+  - Move buttons appear on the right rows.
+- Moves:
+  - Sending the same Top press twice moves the card once.
+  - Moves through either process show on both.
+  - Leo's order is unaffected by Maya's moves.
+- Rollback:
+  - Last week's `migrate` refuses with "this build lacks an applied migration" and exits 1.
+  - Last week's build serves the migrated file and can pin.
+- Putting it back in:
+  - The card pinned during the rollback comes first, then Maya's arranged order.
+  - The new build can unpin and move again.
+
+### 2. Approval
+I would not approve it as it stands: after a same-day rollback, anyone who has arranged their pins cannot unpin, and the PR's own tests fail.
+
+### 3. Not checked
+- Behaviour in a browser: the WebSocket refresh across the upgrade or rollback, the "Couldn't refresh your pins. Retrying…" state, and the layout on a phone. The Go test for move signals across two processes passed; I did not watch it in a browser.
+- Truly simultaneous moves from two devices. I only read that Tram opens SQLite with `_txlock=immediate`.
+- Running last week's and this week's build side by side (the guide forbids it).
+- PostgreSQL.
+- The 401, 403 and 400 answer pages, except as covered by the passing tests.
+- Accessibility of the new buttons.
+- Performance with long pin lists.
+- Whether `go tool tram generate --check` would list files in a fully clean copy: I ran it in the `change` checkout and it printed nothing, exit 0.
+
+### 4. Files read outside /home/user/inherit-pr/31, and network addresses
+Files, in order:
+1. `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/`, searched with grep for foreign-key, txlock and development settings (hits in `db/db.go`, `db/id.go`, `db/reader.go`, `db/table.go`, `storage/schema.go`, `internal/schema/fields.go`, `internal/generate/models.go`).
+2. `.../db/table.go`, lines 40–140.
+3. `.../auth/*.go`, grepped for the development flag (hits in `command.go`, `password.go`, `reset.go`, `schema.go`, `session.go`).
+4. `/tmp/claude-0/s/200985563457/scratchpad/last.html`, my own response capture, a scratch file outside the permitted area.
+
+I also read `/proc/<pid>/environ` and `/proc/<pid>/cwd` for running `board` processes to tell mine from others. Two of them (PIDs 9941 and 10909) belonged to another job under `/home/user/inherit-pr/32`. I left them alone.
+
+Network: none. Only local servers on 127.0.0.1 ports 6501–6506.
+
+### Process note
+- Early on I stopped my servers with name patterns (`pkill -f board-previous`, `pkill -x board`, `pkill -f "run/board$"`) rather than by PID. Another job's `board-previous` processes were running from `/home/user/inherit-pr/32/run` on the same machine. The first of those commands may have stopped one of theirs, and I cannot confirm whether it did. After I noticed, I stopped only my own processes, by PID.
+- None of my processes is still running.
+- I removed the temporary worktree and the build/run folder I made under `/home/user/inherit-pr/31/work`, and pruned the worktree entry. `app` is back on branch `change` with a clean status and no new commits.
+- In my scratch database I set `development=0` on the invented demo accounts so the compiled binary would accept their sign-in.

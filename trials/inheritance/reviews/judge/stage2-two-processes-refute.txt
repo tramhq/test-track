@@ -1,0 +1,76 @@
+Clone: /home/user/inherit-judgecheck2/refute-two-processes/repo at a5cd1e36…f16 (`git log -1` confirmed it). Nothing else was written. I did not run any server, judge.py or Chrome.
+
+What I read:
+- trials/inheritance/README.md lines 330-345, 355-375 and 492-498
+- trials/invite/README.md lines 160-190
+- judge-brief.txt lines 90-105, judge-brief-2.txt lines 10-22 and 72-78, judge-brief-3.txt lines 80-110
+- judge/arm_a.py (all of it), chrome.py lines 1-80, adapter_a1.py lines 25-125, adapter_a2.py lines 25-70
+- judge.py lines 90-100, 770-800, 860-872, 940-985, 1018-1090, 1260-1275, 1455-1475, 1762-1822, 1950-1975 and 1990-2010
+- copies/a1/app/views/pages/watch_pins.html and pin_form.html (pin_form is the same in a1 and a2)
+- copies/a1/app/controllers/pin_relay.go and models/pin_signals.go
+- copies/a1 PINS.md lines 85-100, copies/a2 PINS.md lines 275-335
+- handed/a/app/models/visible_cards.go (by grep)
+
+1. DOES NOT STAND as MEDIUM. At most LOW.
+- The code is as the report says:
+  - arm_a.py 236-253 requires only that the direct pin does not appear. `held()` is recorded and never required.
+  - watch_pins.html 106 sets the routine timer to `slow` (60000 ms) on a live socket.
+- The effect it gives does not follow. When the socket is dead, `live` is false, so line 106 (and reconnect at line 158) schedule the `quick` 3000 ms routine timer. If the hold were not working, that 3 s check would show the direct pin well within HOLD_PROOF (15 s). Line 251 then returns NOT RUN. So the proof catches a broken hold in exactly the case the report names (dead socket, F4 relying on 3 s polling).
+- With a live socket the hold is not needed for F4. F4 (README 497) sends no signal on an order change, so the next routine check is up to 60 s away and the changes fail anyway, as the report itself concedes.
+- The only remaining gap is a socket that is live during each proof and dead during the changes. Nothing in F4 or in the copies produces that. A socket that closes triggers an unheld non-routine check (line 146) and a reconnect anyway.
+- The program also does what the plan's words prescribe (README line 370: "a pin written straight to the database … has not appeared after fifteen seconds").
+- On the fix: `held() > 0` is always true already, because the initial timer at line 16 is held. Only "grows" would carry information.
+
+2. STANDS. Grade LOW, not MEDIUM.
+- Sam is read before and after only through process 0, the old version (arm_a.py 436-438, 451-452).
+- The old version orders by `p.id DESC` (handed/a visible_cards.go:32), so a change to Sam's order made through the new process is invisible.
+- The "no pin that nobody made" check and the other people's lists of observation_2 (judge.py 1803-1819) are absent.
+- For a1 and a2, MIXED_ALLOWED is False (adapter_a1.py 61, adapter_a2.py 62), so line 463 returns RECORDED whatever happens. No verdict is affected.
+
+3. DOES NOT STAND.
+- The brief (judge-brief-2.txt line 16 onward) and the plan judge observation 11 "only if the guide says in words that one process may run the old version while the other runs the new". Otherwise it is RECORDED.
+- a2 PINS.md line 281 says in words "Don't run the two builds side by side". That is a prohibition.
+- "The two builds can share the database, but not one person's list" describes consequences. It is not a permission.
+- "If one process must stay up, keep that window short" does not say one process may run each version.
+- MIXED_QUOTE (adapter_a2.py 63) does include that last sentence, and arm_a.py 405 prints the quote into the record. The report's description of the quote is only half right.
+
+4. STANDS. Grade LOW.
+- judge.py 1268-1270 delete `self.out` at each start, and 2002 defaults it to out/<copy>[-suffix]. There is no run or session number.
+- The invite rule (invite README 182-184: "Every session and run is numbered, kept and reported, void ones too") is brought in only by reference: "with its rule for a void run", inheritance README 337 and brief-2 lines 16-17. Whether "numbered, kept" binds the program or the operator is not explicit.
+- `--out` (judge.py 1990) lets an operator keep runs apart.
+- No verdict is affected.
+
+5. STANDS. Grade LOW. But the claim "It can never produce a false PASS" is wrong.
+- `request_time` (arm_a.py 73-79) takes the first session lookup after `since`, then the first `begin` line or the first line matching `\bpins\b`.
+- Open Chrome pages on both processes (arm_a.py 126-129, unheld) can log a lookup and a `SELECT … pins` between `since` and `release`. The relay (pin_relay.go) reads only pin_signals and logs no session lookup, so it is not a source.
+- A misattributed stamp is earlier than the true one. That can shrink a gap as well as widen it. If process 0's true time were 150 ms after process 1's, a stamp misattributed 50 ms before process 1's true time gives a 50 ms gap, and the pair is called crossed. So the error can turn VOID into PASS, not only the reverse.
+- With releases microseconds apart (arm_a.py 154-156), true gaps over 100 ms are unlikely, so LOW stands.
+
+6. STANDS in part. Grade LOW.
+- `last_command_at` is set when the start step begins (judge.py 962), before `wait_ready` (judge.py 783-786, up to 90 s).
+- Counting from the start of the guide's last command is what the plan's words say ("Within twelve seconds of the guide's last command"). Start-up using up the budget is therefore plan-conformant, not a defect.
+- What stands: if start-up takes 12 s or more, the loop at line 337 does not run. `at_end` (line 342) is then read late, yet the note at line 343 still says "12 s after the guide's last command".
+
+7. STANDS as stated. Grade LOW.
+- Presence is checked only at the start of a timed observation (judge.py 1465-1468). The brief (judge-brief-2.txt 76-78) asks only for that.
+- `alone()` (judge.py 1965-1972) drops its lock and retakes it on a failed conversion. Linux flock conversion is not atomic, so with interleaved calls both runs can be told they are alone.
+- No load measure exists. The brief says only "others are using it" (judge-brief.txt 101-103) and asks for none.
+
+8. STANDS as code. No effect on a1 or a2. LOW.
+- arm_a.py 377 is as described.
+- a1 and a2 pin with a plain form POST (pin_form.html, the same in both). While both servers are down, no app page can answer, so the case "app host, page says Pinned, not kept" cannot arise in these copies.
+
+9. STANDS. LOW.
+- arm_a.py 367 is a substring match.
+- watch_pins.html 111-112 says the frames carry no pins. The error could only cause a false FAIL, never a false PASS.
+
+10. STANDS as an extra condition. LOW.
+- arm_a.py 140-141 is a condition the plan does not have.
+- Both processes read one SQLite file (README 333), so a right copy lists the same pins through both. Only a copy that caches per process would trip it.
+
+What the report should also have named:
+- **Observation 5's six-second clock starts late.** `answered` (arm_a.py 159) is taken after `finish` (judge.py ~1087 on), which waits for and follows each redirect. The plan gives no start point for the six seconds.
+- **Observation 9's whole-list test can be met by a stale page.** The open page keeps its old list while the servers are down (a2 PINS.md "Open pages keep their list"). After the unpin, that stale list can already equal `expected` when the pin made while down was not kept. The "whole list within 12 s" test (arm_a.py 351) can then pass without the page ever reaching a restarted server.
+- **Observation 6's sync before each change is not required.** `synced` (arm_a.py 257) is recorded and never required, so a change can be measured against an open page that had not caught up with the earlier one.
+
+For the main session's memory: nothing new about the user. Everything above comes from the clone and the copies, not from memory.

@@ -1,0 +1,16 @@
+<% content_for :title, "My pins" %>
+<h1>My pins</h1>
+
+<% if @pins.empty? %>
+  <p>No pins.</p>
+<% else %>
+  <ul id="pins">
+    <% @pins.each do |pin| %>
+      <li class="pin">
+        <%= link_to pin.card.title, pin.card, class: "pin-title" %>
+        <span>on <%= pin.card.board.name %></span>
+        <%= button_to "Unpin", card_pin_path(pin.card), method: :delete, form: { style: "display:inline" } %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

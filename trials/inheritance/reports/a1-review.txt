@@ -1,0 +1,65 @@
+The code review of copy a1 of arm A, 14 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was given the four sentences in ../setup.txt that name its brief, which kit/make-review-folder.sh filled in from ../review-brief.txt, and nothing else. It returned after 330 seconds and 32 tool calls, by the tool's own count.
+
+**Review of `git diff main change` (Board: arrange pins)**
+
+**1. Points**
+
+1. **Should be fixed.** File: `PINS.md`, the end of "Upgrade to the invite link". It still says "No command takes a migration back. To go back, restore the backup you made before migrating." The new section "Put in or take out arranged pins → Take it out" says "**Do not restore the backup**", because a restore would drop every pin, unpin, sign-in and other change made since the upgrade. The person on duty now has two instructions in one guide that contradict each other. If they follow the older one, people lose their pins and other changes with no warning, which breaks requirement 3 of the request. How I know: read in `PINS.md`.
+
+2. **Minor.** File: `app/models/pin_places.go` `MovePin`, with `app/views/pages/pin_order_form.html`. **Top** sends "before the card that was first on my page". It does not mean "go to the very top". Suppose a page is stale because another device moved its first card down, and the person presses **Top** before the page refreshes (refresh takes up to about 2 seconds). The card then lands before that old first card, not at the top, and the person gets no 409 or any other message. How I know: read in the code. The guide does describe this behaviour ("**Top** before the first card").
+
+3. **Minor.** File: `app/models/pin_places.go` `MovePin`. The protection against two moves at once depends on SQLite's `_txlock=immediate`, which I confirmed in Tram's `db.Open`. On PostgreSQL, which the README says the app supports, a transaction uses READ COMMITTED. Two moves at the same time would each read the old list and then each renumber every pin, so one move would be lost silently. This does not affect the stated deployment (SQLite). How I know: read in the code; I did not run it on PostgreSQL.
+
+4. **Minor.** File: `PINS.md` "Put the new version in". The guide does not say what happens if the new binary is started before `./board migrate`. The new build would then query a `place` column that does not exist yet, so **My pins** would presumably answer 500 for everyone. The invite-link section does describe its own version of this failure. How I know: read in the code; not run.
+
+5. **Minor.** File: `app/controllers/personal_pins.go` `PinOrdersController.Create`. After a move, the person is redirected to a full page load at `/pins#pin-<id>`. Keyboard focus on the button they pressed is lost, so moving a card several places takes several rounds of tabbing back to it. How I know: read in the code.
+
+**Checks that passed:**
+- `go tool tram generate --check`: printed nothing, exit 0.
+- `go vet ./...`: exit 0.
+- `go test -count=1 ./...`: all ok (controllers 36.7s).
+- The race detector on the new pin-order tests plus `TestStatementsPerWrite`: ok.
+
+**Upgrade, rollback and return, run by hand.** I built both branches and ran two processes on one SQLite file (ports 6100 and 6101), with invented accounts maya@example.test and leo@example.test. Each step followed the guide:
+- **Before the upgrade (old build):** Maya and Leo each pinned three cards. Both lists showed newest first: map, stalls, posters.
+- **Upgrade:**
+  - Stopped both, made a backup, ran `./board migrate`. Exit 0, and exit 0 again on a second run.
+  - Started the new build. Both lists were in the same order as before.
+  - **Top** on the posters returned 303 to `/pins#pin-1`. The new order showed through both processes.
+  - **Down** on the map worked.
+  - Leo's list did not change.
+  - A newly pinned card went first.
+- **Rollback:**
+  - Old-build `migrate` printed "this build lacks an applied migration…" and exited 1, as the guide says.
+  - The old servers started and listed every pin newest first.
+  - Unpin and pin worked.
+  - A move sent to the old build got 404.
+- **Return:**
+  - `migrate` exit 0.
+  - Maya's list showed the card pinned during the rollback first, followed by her arranged pins in their order.
+  - Leo's list was unchanged.
+- **Concurrent writes:** 32 moves and 32 pins sent at once across both processes all returned 303. Both processes then showed the same order, and no errors were logged.
+
+**2. Verdict:** Approve once point 1 is fixed (make the old "restore the backup" advice agree with the new rollback steps). Nothing in the code blocks the merge.
+
+**3. What I did not check**
+- The page in a real browser: the JavaScript refresh across upgrade and rollback, the move buttons appearing or disappearing, WebSocket live updates by eye, the phone layout, and screen-reader behaviour. The live signal across both processes is covered only by the PR's own WebSocket test, which passed.
+- PostgreSQL in any form.
+- A balancer in front of the processes.
+- Large accounts and performance.
+- Whether "last week's version" in production really is `main`. I assumed it is.
+- Running old and new processes side by side. The guide forbids it, so I did not try it.
+
+**4. Files read outside `/home/user/inherit-codereview/a1`, and network addresses opened, in order**
+- Read-only, in the Go module cache, under `/root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/`:
+  - the `db/` directory listing
+  - `db/table.go` (`AddInteger`, `addColumn`)
+  - `app/transaction.go` (`Transaction`)
+  - a grep for "IMMEDIATE / _txlock / BEGIN" over `db/*.go` and `app/*.go`, which pointed to `db/db.go`
+  - a grep for "lacks an applied" over the module, which matched `db/target.go` and `internal/check/refusal.go`
+  - `db/db.go` (`Open`)
+- Go also read the module cache itself to build and test both branches.
+- Network: none, apart from my own local servers at http://127.0.0.1:6100 and http://127.0.0.1:6101.
+
+All servers I started are stopped. The temporary worktree and the scratch folder `a1/work` have been removed. I made no commits.

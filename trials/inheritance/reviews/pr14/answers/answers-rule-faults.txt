@@ -1,0 +1,98 @@
+Review of the Lead's answers to rule.txt and faults.txt (tramhq/test-track at 8d8dc3d8c929fa739fa93038c3d16e77871fe4c9e875e4ecc4bd41a25124bdac)
+
+Clone: /home/user/inherit-pr14b/a2/test-track, detached at that commit.
+
+## Defects
+
+**1. SHOULD BE FIXED. Row F17 of the ledger now claims a catch that the record contradicts.**
+- Where: findings/upstream.md:111.
+- What it says: "In the three copies that were given faulty builds, those tests caught every build that broke a promise across versions".
+- What the record shows: c1-F2 breaks the observation-8 promise, which is across versions. It passes all 48 of c1's tests, including c1's stand-in test. See trials/inheritance/faults/README.md:142 and :170, and record/final/ladder/c1-F2. It is caught first at rung 5.
+- How it got this way: before the review the row said "every faulty build on Tram". That was true (`git diff 048b3bd 8d8dc3d -- findings/upstream.md`). Widening it to "the three copies" made it false.
+- What a reader wrongly believes: that the stand-in tests caught every across-versions build, including Rails' F2.
+
+**2. MINOR. A point is credited to both reviewers when only one made it.**
+- Where: trials/inheritance/reviews/pr14/README.md:83-86 and LOG.md:5096-5099.
+- What they say: both reviewers pointed out that the faulty builds' page had quoted the 11:25 rule without the clause that ends F3.
+- What the reports say: only faults.txt (D1) makes that point. disagree.txt:105 says only that the 11:25 rule "would also have ended F3 in a1 and b2". It says nothing about how the page quoted it.
+
+**3. MINOR. "Quotes all three parts" overstates the quotation.**
+- Where: the claim is at pr14/README.md:212 (D1 row). The quotation is at faults/README.md:84-89.
+- What is exact: only the third part is in quotation marks. Against LOG.md:4524-4528 it is word for word, apart from a lower-case first letter and single quotes in place of the double ones around "nothing else".
+- What is paraphrased: the first two parts.
+  - Part 1, "A second maker that makes the fault means the fault runs", drops the condition "which builds, upgrades and does the harm".
+  - Part 2, "One that stops too ends it", drops "by the plan's first two cases" and "the finding says that no faulty build was shown to fail observation 13 on Tram".
+- What is missing: the log's own third bullet, "Nothing else is sent to a third maker" (LOG.md:4532), is not given. The page's "three parts" splits the log's first bullet in two.
+- The rule's time is borne out: commit 3d86e9c is at 11:25:59. launches.txt:57 has the second makers launched "about 11:25Z" and back at 11:29Z.
+
+**4. MINOR. The stated reason for ending the nine does not fit the three F5 builds.**
+- Where the reason is given:
+  - faults/README.md:330-359. The bullets argue from "a guide states the promise". The fourth bullet then says that the sentences describing tables "are not the promise the fault breaks".
+  - findings/README.md:63-67: "a build that broke the promise broke both … ended nine faulty builds of eleven".
+  - NEXT.md:511-514: "ends every fault against a promise the guide states. The inheritance trial lost nine of eleven that way".
+- What the record shows: all three F5 builds fail observation 10 only on sentences about a removed column or the new table, not on the promise. See record/final/a1-2-F5, b2-2-F5 and c1-2-F5, guide-sentences.tsv.
+- Where the F5 reason is given: faults.txt (6) ended F5 on those sentences together with the maker's "nothing else" condition. pr14/README.md:79-82 carries that, and the faults page and the finding do not.
+- What a reader wrongly believes: that all nine failed observation 10 on the promise their fault breaks.
+
+**5. MINOR. Some sentences report catches of ended builds without "as observed".**
+- findings/005-arranged-pins.md:370-377: "Both makers put it in the list's own query, where three and seven tests caught it" (F2).
+- faults/README.md:197-198: "Those three tests are what caught F3 in all three arms, and F5 in both Tram arms for the right reason".
+- faults/README.md:389-404: the tables "The first rung that caught each fault" and "Ten of eleven" carry no "as observed". The page does say it once at :15-16, and again at :406.
+- NEXT.md:57-59: "The copy's own tests caught ten, a code review caught all eleven". The next sentences qualify it.
+
+## Point by point
+
+**rule.txt**
+- Point 1: fixed. The new title is at finding:1, it says "every Tram copy", and "What fell" has "Five did … c1 … built nothing" (:313-314).
+- Point 2: fixed. Rails beside Tram uses first attempts only (:587-612). There is a separate section (:286-288), "What fell" (:315-316) and the limits (:775-779). The log lists it under misses.
+- Point 3: fixed. Finding :145-150 and :365-369 agree with each other.
+- Point 4: fixed. The title no longer claims the place, and the opening gives 0.25 (:9).
+- Point 5: the U13 draft is gone. No "three earlier requests" is left in the finding.
+- Point 6: fixed (finding :92-95).
+- (b), count heading: the new LOG entry says the heading and the sentence are wrong.
+- (b), not settled: launches.txt:82 has the readers back at 14:56Z and the run started at 14:56:41Z. The verdict prints 14:56:42.275, so it is as the page says.
+- (c): fixed. See (d) below.
+
+**faults.txt**
+- D1: made. Also see defects 2 and 3. a1-3-F3 and b2-3-F3 fail observation 10, and a1-1 and b2-1 pass it.
+- D2: made in three places: faults :299-307, record README :462-468, and finding :519-526 and :790-792.
+- D3: made (faults :50-71). The patches change `p.id DESC` to `p.card_id`, and the rollback sentences are FALSE in a1-4-F2 and b2-4-F2.
+- D4: made. It matches the patches: a1 uses `q.place > 0`, and b2 uses `q.list_position <> 0 AND q.id < p.id` with listedPin in MovePin.
+- D5: fixed. The link goes to #what-the-lead-expects.
+- D6: fixed. The Tram per-test times are 0.08 to 0.45 s, and the one exception is 5.13 s. c1's "Finished in" times are 3.64 to 3.99 s.
+- D7: made in three places.
+- D8: made in three places.
+- (1): the sign-ins are said on the faults page (:313-315) and in the record (:470-474).
+- (4): made.
+- Rung-6 table: every count of false and not-checked sentences, and every run time, matches final/*/verdicts.txt and running-time.txt.
+- (6): the ruling is applied to the nine that fail observation 10, which is exactly the F2, F3 and F5 builds.
+
+**(c)** Only the third part is quoted, and it is exact. Parts 1 and 2 are paraphrases (defect 3).
+
+**(d)** Confirmed. The diff of trials/inheritance/README.md between the two commits touches only the status paragraph. git log shows 8fa6a76 (06:20:11) and then 8d8dc3d, which matches "as it stood at 06:20 UTC".
+
+**(e)** The Lead goes no further than the reviewers and stops no shorter, with these exceptions:
+- It credits both reviewers with the point about the quotation (defect 2).
+- It does not carry the F5-specific reason onto the faults page or the findings index (defect 4).
+
+What the Lead does say matches the faults reviewer's (6) list point for point:
+- F4 and F1 ran, and F2, F3 and F5 are ended in every build that fails observation 10.
+- Their results are kept as observed.
+- No fault that ran was shown to fail 8, 12 or 13.
+- The third question has nothing to rest on.
+- The forecast is held against ended builds.
+
+## Checked and found right
+- Each sentence that says how many faults ran says two of eleven, with nine ended, and none contradicts another. Read in findings/005, faults/README, record/README:428-431, README.md:29, NEXT.md:57-64 and :295-298 and :351, BASELINES.md:50, and findings/README.md:63-67. findings/README.md:60-61 ("As the builds ran, ours was wrong for three faults of five") is hedged.
+- The 11 observation-10 verdicts: 9 FAIL (every F2, F3 and F5) and 2 PASS (F4 and F1). The final copies all PASS.
+- The plan's second case, F table and forecast text (README.md:579-583, :596-604, :785-790) are quoted correctly where cited.
+- The anchors used exist: the ruling, the nine-builds section, the four-builds section, the forecast, #reviewer-only, #challenge-a-passing-result and #friction-with-no-request-yet.
+
+## Not checked
+- check-numbers-rule.txt beyond its rule points, and the other four reports' points.
+- LOG.md entries before 15 December, and whether the earlier LOG entries (for example :4541, "F3 runs in all three arms") should carry a forward note.
+- trials/inheritance/part-2, machinery.md and rebuild.md, beyond a search for the word "fault".
+- Whether a1-F5 or c1-F5 would fail observation 10 had the column been kept.
+- Nothing was run except git, grep, sed and awk.
+
+Memory held nothing for this task.

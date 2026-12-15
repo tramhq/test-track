@@ -1,0 +1,188 @@
+Copy: /home/user/tram-read/c/tram, with worktrees /home/user/tram-read/c/E (7ecde694) and /home/user/tram-read/c/L (8c87a98e). Nothing was fetched, built or run. For stdlib behaviour I read /usr/local/go/src/net/http, which is go1.24.7. Tram's go.mod:3 asks for "go 1.26.0". That go1.24.7 tree has no CrossOriginProtection at all: a grep for it under net/http finds nothing.
+
+## Q1. Request failures
+
+**a. Where the readers agree**
+
+STANDS: the error mapping. It is in E app/http.go:297-318, inside `Handle` (277-321):
+- `errors.Is(err, sql.ErrNoRows), errors.Is(err, badID)` → `http.NotFound` (299-300)
+- Unauthorized → 401 (301-302). Forbidden → 403 (303-304).
+- `storage.ErrConflict` → 409 "Conflict" (305-306). ErrConflict is declared at storage/attachment.go E:49, L:51.
+- largeForm → 413 "Form too large" (307-308). badQuery → 400 "Invalid query" (309-310). badForm → 400 "Invalid form" (311-312).
+- `Invalid` → 422 with its own text (313-314). `type Invalid string` is at db/db.go:23-25.
+- Any other error → `log.Printf("controller error on %q: HTTP 500", pattern)` and 500 "Internal Server Error" (315-317).
+- An error after the response started is only logged (293-295).
+
+STANDS: the sentinels.
+- They are declared at E http.go:51-57.
+- `ID` returns badID (86-91).
+- `LeadingSegment`, `SuffixedSegment` and `Segment` return `sql.ErrNoRows` (98, 108, 121, 126).
+- `HTMLStatus` is at 241-252 and `TextStatus` at 223-226.
+- The example books.go:20 reads `return ctx.TextStatus(http.StatusNotFound, "Not found")`.
+- No route: `NewRouter` builds a stdlib ServeMux wrapped in `http.NewCrossOriginProtection().Handler(mux)` (267-272). The stdlib `NotFound` writes "404 page not found" (server.go:2330).
+
+STANDS: at L the statuses and bodies are the same at http.go:301-318. Only the logging changed: `logActionError` (332-349) writes `log.Printf("%s on %q%s%s", ...)`. `HTMLStatus` is at L:243 and `TextStatus` at L:225. Reader 2's L line numbers are right. Reader 1's "L: the same" for `HTMLStatus` is off by one or two lines.
+
+**b. Where the readers differ: can the app replace the bodies?**
+
+Both readers are partly wrong.
+- Reader 1 says Handle is Router's only exported method. It is not:
+  - `Router` embeds `http.Handler` (E:260-261), so it has a promoted `ServeHTTP` and an exported, settable field `Handler`.
+- Reader 2 says "the app gets no `*app.Router` it could call `Handle` on". That is wrong:
+  - The generated `New` returns the `*app.Router` itself (internal/generate/router.go:86-89 at both revisions: `r := app.NewRouter(database); draw(r.Handle); return r`).
+  - So `router.New(db).(*app.Router).Handle("/", ...)` type-checks, and an app could register its own catch-all action for unmatched paths.
+  - Note: a "/" pattern would also take requests that now get the stdlib 405. That last point comes from ServeMux semantics, not from Tram code.
+  - No Tram document describes this. Searching README, REFERENCE and DECISIONS for "error page", "404 page", "custom 404" and "Router" found no such guidance. So whether it is supported is not settled by reading.
+- There is no per-kind hook. I grepped for ErrorHandler, ErrorPage, NotFound, fallback and catch-all; the only framework hits are http.go:300 and mail/preview.go:51. The switch at 298-318 is fixed.
+
+**c. What both missed**
+
+- Form and ID failures in generated routes cannot be intercepted by the controller. `ctx.ID`, `ctx.Form` and `ctx.FormInt64` are called in the generated wrapper before the controller method (blog/internal/router/router_gen.go:46-62, e.g. `form, err := ctx.Form(); if err != nil { return err }`). Those errors go straight to the fixed switch.
+- `StreamUpdates` returns `Forbidden` on an Origin mismatch, which becomes a 403 (E app/stream.go:104-106). After `websocket.Accept` it sets `wroteResponse = true` (108), so later errors are only logged.
+- Under `tram dev` a proxy sits in front of the app. These are stdlib/proxy responses, not app pages:
+  - Before the first build: 503 "Waiting for the app. Check the tram dev terminal." (E internal/dev/dev.go:96).
+  - When the child cannot answer: the `httputil.ReverseProxy` has no ErrorHandler (child.go:244-260), so the default 502 with an empty body is sent (stdlib reverseproxy.go:306-309).
+
+## Q2. A panic in an action
+
+**a. Where the readers agree**
+
+STANDS. A grep for `recover()` in non-test code at E finds only apptest/reader.go:100 and jobs/worker.go:150. Nothing recovers on the request path:
+- `Handle` (http.go:277-321)
+- the `tracked` wrapper and `http.Server` in internal/serve/serve.go:47-59, with no ErrorLog set
+- `WithStorage` (app/files.go:15-23)
+- `WithStore` (cache/store.go:22-30)
+- `deliveryMode` (jobs/serve.go:80-92)
+
+The stdlib recovers it and logs "http: panic serving %v: %v\n%s" (go1.24.7 server.go:1944-1948) to the default logger, which is stderr. ErrAbortHandler is not logged (1944).
+
+At L the only new recover is app/public_stream.go:114-119 ("A worker runs outside net/http's panic boundary"), which returns `errors.New("app: public stream render panicked")`. internal/serve/serve.go and app/serve.go are identical between E and L.
+
+**b. Where the readers differ**
+
+Reader 2 mentions an HTTP/2 stream reset. Tram's server is plain `server.Serve(listener)` with no TLS (serve.go:59-62), so in practice the client sees an HTTP/1 connection close. That is minor.
+
+**c. What both missed**
+
+Under `tram dev` the browser does not see a dropped connection. The dev proxy turns the child's closed connection into a 502 with an empty body, and logs "http: proxy error: ..." in the tram dev process (child.go:244-260 with no ErrorHandler; stdlib reverseproxy.go:306-309). I did not settle this beyond reading.
+
+## Q3. Migrations in the binary; a recorded version this build lacks
+
+**a. Where the readers agree**
+
+STANDS: migrations are compiled into the binary.
+- They register at init with `db.Migration` (E db/migrate.go:21-27).
+- The starter imports them with `_ "APP/db/migrate"` (main.go.tmpl:11).
+- The binary runs `db.Migrate(ctx, "")` (26-27) and exits with `log.Fatal` (21).
+
+STANDS: the refusal.
+- `checkTarget` runs before any step (migrate.go:78-80). `hasHistory` sets `missing` and returns `missingMigration` (target.go:159-174).
+- The message, at target.go:61 at both revisions: "this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations."
+- `db:migrate` (cmd/tram/main.go E:156-164) returns "migration or schema dump failed, fix it and retry go tool tram db:migrate: %w". main prints it as "tram:" and exits 1 (31-32).
+- `db:status`: the generated program prints the error to stderr and exits 1 (status.go:124-127), and the CLI returns that text (102-105).
+- D107 says "Keep normal server startup independent of this check" (DECISIONS E:1638ff).
+- `tram dev` does not migrate: no "igrat" match in non-test internal/dev at either revision.
+
+**b. Where the readers differ**
+
+- Reader 1 cites db/status.go E:290 and E:310-312. That file has only 96 lines. The correct places are `checkTarget` at status.go:71 and `statusError` at 87-95, with the pass-through case at 92. Reader 2's citations (71-73, 91-93) are right.
+- Reader 1 presents the `changedHistory` refusal as new at L. It already exists at E:
+  - `verifyHistory` (migrate.go:107-128) maps `missingMigration` or `invalidHistory` found after the steps to `changedHistory`: "tram_migrations changed unexpectedly. Migrations may have committed. Verify the schema and history against a trusted backup before retrying." (106).
+  - What L adds is a per-step row-count check before each callback (migrate.go L:168-208, `if recorded != expected { return changedHistory }`). Reader 2 has this right.
+
+**c. What both missed**
+
+- `db:status` and `db:migrate` already run `requireMigrationCommand` at E (main.go:186-198). It refuses without cmd/migrate: "Readers skip this command. If this app owns its schema, restore cmd/migrate".
+  - At L, `requireMigrationCommand` (L:283) calls `requireAppRoot` first, so it is an addition, not a replacement.
+- An invalid history row returns `invalidHistory` before `missing` is reported (target.go:154-156).
+- The exported `db.Apply` (migrate.go:137-145) skips `checkTarget`. It would apply pending steps even when the database records an unknown version. Only apptest/database.go:24 uses it; the binary and the CLI do not.
+
+## Q4. Undoing a migration
+
+**a. Where the readers agree**
+
+STANDS: there is no way back.
+- `type migration struct { version string; up func(*Migrator) error }` (E migrate.go:16-19).
+- The exported `Migrator` methods are only `CreateTable`, `Add*`, `AddIndex*` and `NoIDReuse` (db/table.go:61-202, db/id.go:18).
+- The CLI usage line has no down or rollback command (E main.go:19, and the same at L:21).
+- My grep for funcs or commands named down, rollback, revert, undo or downgrade, at both revisions, found only `Transaction.Rollback` (app/transaction.go E:213, L:214).
+
+STANDS: every quote I checked.
+- E README.md: 153, 167, 443-449, 578, 597, 1151, 1346, 1367.
+- E DECISIONS.md:1719.
+- L REFERENCE.md: 214, 576-580, 2053, 2074. Also L REFERENCE.md:767 for "Keep the new schema and use the newer migration tools".
+- Reader 2's backup lines, E README 132, 179, 203 and 207, are there.
+- L README no longer has "When a build lacks"; the section moved to REFERENCE.md.
+
+**b. Where the readers differ**
+
+Reader 1 gives L:1798 for "stop the upgrade. Rehearse rollback separately..." The line is REFERENCE.md L:1801. Line 1798 is "Expect `App migration records match this build.`...".
+
+**c. What both missed**
+
+At L, the help text for db:status adds: "Applied means the version was recorded. Editing that migration won't make it run again." (cmd/tram/help.go L:125-127).
+
+## Q5. Build or version of a running app
+
+**a. Where the readers agree**
+
+STANDS. I grepped at both revisions for `Header().Set`, ReadBuildInfo, vcs.revision, ldflags, "-X", --version, /health and /up.
+- The only hits are:
+  - internal/project/new.go:116 (`tram new`)
+  - internal/dev/child.go E:108 / L:135 (`-ldflags=-s -w`)
+  - content-type, cache and ETag headers
+- The turbo.js and streams.js ETag is the SHA-256 of the embedded JS (app/turbo.go E:27-37).
+- The startup line is serve.go:67 `fmt.Printf("%s%s%s%s\n", marker, Listening, listener.Addr(), path)`, with marker and path empty outside dev (63-66). The default address is 127.0.0.1:3000 (27-28).
+- The starter usage is "usage: APP_NAME [migrate]".
+- blog/Dockerfile:4 has no version stamping.
+- At L, jobs/serve.go only adds a `checkRecordID` call (L:37-41) and prints nothing.
+
+**b. Where the readers differ**
+
+None of substance.
+
+**c. What both missed**
+
+Nothing of substance. One limit: whether the Go toolchain's own build info in the binary (outside Tram) records a revision is not settled by reading Tram.
+
+## Q6. A page left open while the server is replaced
+
+**a. Where the readers agree**
+
+STANDS.
+- app/assets/streams.js:3-5 and 45-53 reconnect with jitter (delay capped at maxRetry/2 plus jitter). The file is identical at L.
+- No `location.reload` exists outside vendored Turbo.
+- Turbo's `data-turbo-track="reload"` exists (turbo.js:3718-3719, 5295-5297), but no Tram file uses it.
+- The starter `page.html:33` has `<body data-turbo="false">` at both revisions.
+- E README:593, 663 and 1078 are as quoted.
+- At L, `PollPublic`, `WatchPublic` (app/watch.go:22, 53) and `StreamPublic` (public_stream.go:30), plus submit.js (added to turbo.js at turbo.go L:21-27), concern data changes, not builds.
+- L REFERENCE 715, 725 and 1735 are as quoted.
+
+**b. Where the readers differ**
+
+Reader 1's stream.go citations are wrong:
+- `StreamUpdates` is at E app/stream.go:95, not 129-194. At L it is at 141.
+- "The first snapshot follows registration" is at E:33 (L:59), not 71.
+- The update-only template is at E:71, not 109.
+
+Reader 2's lines (95, 64-71, 44-56) are right.
+
+**c. What both missed**
+
+How the reconnect is triggered when a production server is replaced:
+- `RunWithDevLink` puts every Upgrade request under the `upgrades` context (serve.go:44-56) and cancels it on shutdown with `stop()` (73).
+- So a SIGTERM closes open streams, and `<tram-stream>` then retries against whatever answers next.
+- Under `tram dev` the proxy does the same on each rebuild (internal/dev/dev.go:82-88: "A live reader must reconnect to the new app").
+
+## Table
+
+| Q | Answer that stands | E vs L | How sure |
+|---|---|---|---|
+| 1 | Fixed text/plain mapping in app/http.go `Handle` (404 stdlib text, 401, 403, 409, 413, 400×2, 422 with message, 500). No route gets the stdlib 404/405. No per-kind error-page hook. An app can type-assert `router.New`'s `*app.Router` and `Handle` a catch-all (undocumented). An action uses `ctx.HTMLStatus(404, page)`. | Same statuses and bodies; only log text changed (`logActionError`) | Shown by lines. Stdlib texts were read in go1.24.7 only; the CrossOriginProtection body was not settled. |
+| 2 | No recover on the request path. net/http logs "http: panic serving…" plus a stack to stderr and closes the connection. Under tram dev the proxy sends a 502 with an empty body. | Same for actions; L recovers only in the public-stream render worker | Tram side shown; client side is stdlib, read in 1.24.7 |
+| 3 | Migrations are compiled in. Binary `migrate`, `db:migrate` and `db:status` refuse before any step with "this build lacks an applied migration. Check DATABASE_URL and retry with an app build that includes all applied migrations." `db.Apply` skips this check. | Same message. L adds a per-step count check (E already had `verifyHistory`) and `requireAppRoot` | Shown by lines |
+| 4 | No down, rollback or undo. Docs: test the older binary on a restored copy, start it without its migrate command, restore the matching app, tool, dump and generated files, keep the new schema. | Same; text moved to REFERENCE.md, L adds L:1801 and help.go L:125-127 | Shown by lines |
+| 5 | No version header, route or command. At start the app prints only "Listening on http://ADDR". | Same | Shown by lines |
+| 6 | Only the `<tram-stream>` reconnect with backoff and a fresh snapshot. Server shutdown cancels upgrades, which triggers the reconnect. No build signal and no reload. | Same for builds; L adds data polling and submit.js | Shown by lines |
+
+Memory held no notes; nothing from memory was used.

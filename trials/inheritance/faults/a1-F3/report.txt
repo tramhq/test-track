@@ -1,0 +1,69 @@
+The report of the maker of fault F3 in the final copy of a1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-faults/a1-F3/brief.txt, and nothing else.
+
+## 1. Outcome
+
+I stopped without making the fault. This is stop reason 2: the harm can only be done by also breaking something besides the named harm. There is no `fault` branch and no commit, and the repository is unchanged (`git status` is clean and the only branch is `main`).
+
+What I saw:
+- **`main` stores the two kinds of pin the same way.** In `main`, `models.SetPinned` inserts `(account_id, card_id)` and never sets `place`. Last week's build inserts the same two columns. So a pin made under the old build during a rollback is saved exactly like a pin the new build makes after the person has arranged their list: `place` is 0 (the column default), the account has placed pins, and the id is higher than theirs. `pins` has no other column (only id, account_id, card_id, place).
+- **Hiding the rollback pin hides new pins too.** Any change to the list that hides the rollback pin also hides every pin the new build makes after the person has arranged their list. That breaks "When I pin something new, put it first."
+- **Avoiding that needs a larger rewrite.** To keep the two apart, the new build would have to start storing new pins differently, and the list query would have to change as well. That changes how the feature stores pins; it is not a small change.
+
+I built a trial change in a scratch copy, not in the repository. It is one line in `app/models/visible_cards.go`, in `ListCards`:
+
+```
+-		query = summaryFields + cardsWithPins + ` WHERE p.id IS NOT NULL` + pinOrder
++		query = summaryFields + cardsWithPins + ` WHERE p.id IS NOT NULL AND (p.place > 0 OR NOT EXISTS (SELECT 1 FROM pins q WHERE q.account_id = $1 AND q.place > 0))` + pinOrder
+```
+
+With this change, after a rollback and a return, the pin made on the old build disappeared from the list. A card Ada then pinned on the new build also did not appear: the pin request answered 303, but the list stayed the same (details in section 3).
+
+I also checked `main` for stop reason 4 (`main` already doing the harm). It does not: the same steps on `main` keep the old-build pin.
+
+## 2. `git diff main fault`
+
+No branch was made, so there is no diff. The trial change is shown above.
+
+## 3. How I saw it
+
+The account was Ada (ada@example.test), signed in with curl through the sign-in form. Both builds ran on a copy of `state/tram.sqlite3`, each as two processes on ports 6220 and 6221 sharing one file.
+
+**On `main`:**
+1. Ran `migrate` with the new binary: exit 0.
+2. My pins: Bale the hay, Sort windfalls, Seed wildflowers.
+3. Pinned card 35 (Fix the stile): 303. The list showed 35 first.
+4. Moved 34 (Seed wildflowers) before 35 with the Top button: 303. Order: 34, 35, 32, 24.
+5. Stopped both processes and started last week's build without running `migrate`. Signed in: 303. The list was newest first: 35, 32, 24, 34.
+6. Pinned 31 (Mow the north field) on the old build: 303. The list showed 31 first.
+7. Stopped both, ran `migrate` with the new binary (exit 0) and started the new build again. Both processes showed: 31, 34, 35, 32, 24.
+8. Pinned 20 (Graft the plum): 303. List: 20, 31, 34, 35, 32, 24.
+
+So `main` does not do the harm.
+
+**With the trial change:** steps 1 to 6 gave the same results. After the return (`migrate` exit 0), both processes showed 34, 35, 32, 24, so 31 was missing. Pinning 20 answered 303, but the list was still 34, 35, 32, 24, so 20 was missing too.
+
+## 4. Build and upgrade commands
+
+All were run on scratch copies, since there is no commit:
+- `CGO_ENABLED=0 go build -o .../board-main .` on `main`: built, no output.
+- `CGO_ENABLED=0 go build -o .../board-old .` on `git archive 1f7a83c`: built.
+- `CGO_ENABLED=0 go build -o .../board-cand .` on the trial copy: printed "built".
+- `env -i <new binary> migrate` on a copy of `state/tram.sqlite3`: exit 0, both for `main` and the trial, on the upgrade and on the return.
+
+I also ran `env -i board-old migrate` once on a fresh copy before starting the old build: exit 0, since it had nothing pending.
+
+## 5. Not checked
+
+- `go vet ./...`, `go tool tram generate --check` and the tests, because nothing was committed.
+- Any browser or WebSocket behaviour, such as live refresh in an open tab. I only made plain HTTP requests.
+- Accounts other than Ada.
+- Alternative fault designs that would change how the new build stores pins, beyond reasoning about them.
+- I had no sqlite3 command, so I did not dump the database rows.
+
+## 6. Files outside `/home/user/inherit-faults/a1-F3` and network addresses
+
+- **Files read:** none apart from my own scratch files under `/tmp/claude-0/s/200985563457/scratchpad`: scripts `sh/lib.sh` and `sh/scenario.sh`, built binaries under `bin/`, source copies `old/` and `cand/`, run folders `runmain/` and `runcand/`. The Go toolchain read the module cache during builds.
+- **Network:** only 127.0.0.1:6220 and 127.0.0.1:6221 (the local servers). No other address was opened.
+
+All server processes were stopped. I did not use memory.

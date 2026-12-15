@@ -1,0 +1,110 @@
+Check of items 42, 43 and 44 of judge-brief-6.txt. Clone: /home/user/inherit-judgecheck5/read/repo at cd364e4c. Diff 745358b..cd364e4 -- trials/inheritance/judge: adapter_c2.py +4/-2, arm_a.py +17/-8, guide10.py +13/-3. Nothing was run that starts a server. Every result below comes from reading, `python3 -I -c` on functions copied out of the program, and `py_compile`. All three changed files compile.
+
+## Item 42 (guide10.py check_new_pin_first, adapter_c2.py row)
+
+**a. Done as asked.**
+- adapter_c2.py 151-154: the claim is now `{"check": "new_pin_first", "card": "Seed wildflowers"}`.
+- guide10.py 1438-1442: the check passes `wanted` to `free_card`, as `check_everyone_pin_unpin` does at 1424. If the card returned is not `ids[wanted]`, it raises NotChecked: "'Seed wildflowers', the card this row names, is not one Pat can open and has not pinned at this moment". No other card is taken in its place.
+- `free_card` (1393-1403) is unchanged. It already took `wanted`.
+
+**b. Nothing broken.**
+- With no card named, the old path is kept.
+- No other adapter uses `new_pin_first` (grep of adapter_*.py).
+- "Seed wildflowers" appears only in seed/state.json, guide10.py 87 (USED_CARDS), adapter_c2.py 154, and arm_a.py 34 (O9_PIN, which is arm A's observation 9).
+- Observation 10 starts from `judge.fresh(10)` (guide10.py 159).
+
+**c. Tried without a server.** I copied `Model` from judge.py 1406 and `free_card` from guide10.py, with ids taken in seed card order. Printed:
+- Pat's list has 30 cards.
+- With no card named: "NotChecked: no card left". Pat's free cards are exactly the four USED_CARDS titles (Restock the kiosk, Sharpen the shears, Mow the north field, Seed wildflowers).
+- With "Seed wildflowers" named, on the seed state: (34, 'Seed wildflowers').
+- With "Seed wildflowers" already pinned: "NotChecked: not free".
+
+**Is the card free when the row runs?** Yes, on both ways.
+- Run order from `run_order` (guide10.py 310-326) for the upgrade phase:
+  - step 1 and the backup row
+  - step 2 (git)
+  - steps 3 and 4, then "Steps 1 to 4" (serves: pin/unpin of "Mow the north field")
+  - step 5, with the stopped and press_while_stopped rows (Chrome card tab on "Sharpen the shears")
+  - step 6, "Step 6 prints", "It only adds"
+  - step 7, then "People are cut off" (its `after` text is a different string, so it goes straight after step 7), then this row, then the item 31 row
+  - step 8
+  - the restore row, on a state of its own (it picks the lowest-id free card)
+  - the Afterwards rows, old_page_works ("Restock the kiosk"), then act arrange
+- Nothing before the row pins "Seed wildflowers". Pat is still on Meadow (`since` removes Pat from Quarry only).
+- The other way (unpack in place) runs the same group on a side copy of the state saved before step 2. There the card is also unpinned. `new_pin_first` is not in OPEN_PAGE_CHECKS (guide10.py 84), so it runs on that way too.
+
+**Does anything later need the card pinned or unpinned?**
+- The item 31 row right after it (lists_same, newest_first, `position IS NOT NULL` = 0) needs it unpinned. `pin_then_unpin` (1405-1415) unpins it, as before.
+- No later row or act of c2 uses the card: everyone_pin_unpin uses "Mow the north field", old_changes uses Sharpen/Restock, move_on_old picks from new_page.
+
+## Item 43 (guide10.py 92, 562-568)
+
+**a. Done at the lines named, but only in part.**
+- Line 92 adds `NO_SUCH = re.compile(r"\bno such (table|column)\b")`.
+- In 562-568, any other `sqlite3.Error` is re-raised. The outer `except Exception` at 575-581 (item 1b) catches it: the row gets "not checked: <type> at <file> line <n>: <msg>", `unchecked` is set, and `self.broken[id(self.deploy)]` is set.
+- **Missing:** `check_rows_kept` (guide10.py 862-891) has its own `except sqlite3.Error` at 880-882. It turns any error while reading the judge's snapshot (`self.snapshot`), the judge's `after_step` copy, or the live file into a `changed` entry, so the claim is FALSE. That error never reaches the narrowed handler. "database is locked" or a disk error there still gives FALSE. All six adapters use `rows_kept`.
+- `check_schema_kept` (1450) has no local catch, so it now goes through the narrowed handler.
+
+**b. Nothing else changed.**
+- The re-raise lands in the same handler that item 1b gives any exception. A FALSE from an earlier claim in the same row still wins over NOT CHECKED (`judged`, 617-618), as for item 1b.
+- `where()` gives the deepest frame. For a `J.rows` error that is judge.py line 1391, not the claim's line.
+
+**c. Tried without a server.** I copied the handler and the loop. Printed:
+- "database is locked -> NOT CHECKED | came: ['not checked: OperationalError at <stdin> line 9: database is locked'] | broken: {'deploy': ...}"
+- "no such column: position -> FALSE | came: ['the database answered OperationalError: no such column: position'] | broken: {}"
+
+**Error texts tested against NO_SUCH.** Real errors from a mode=ro connection (SQLite 3.53.1):
+- "no such column: position", "no such table: nope", "unable to open database file" for a missing file, "no such table: pins" for a zero-byte file, "file is not a database" for a junk file.
+
+Texts that now give FALSE:
+- "no such table: pins": speaks of what the database holds.
+- "no such table: main.pins": speaks of what the database holds.
+- "no such column: position": speaks of what the database holds.
+- "malformed database schema (x) - no such table: y": speaks of the database's own schema, not of a missing table the claim asked about.
+- "no such table: …" raised on a zero-byte file: SQLite gives this text for an empty file. If the file is one the judge made (a snapshot, `after_step`, the backup-read copy at 1272-1279), the text does not speak of the copy's database. The only claim it can reach without the 880 catch is check_restore, which is LEFT OPEN in c2 and fails nothing.
+
+Texts that now give NOT CHECKED: "database is locked", "unable to open database file", "file is not a database", "database disk image is malformed", "disk I/O error", "database or disk is full", "no such function/collation sequence/index/savepoint/module", "ambiguous column name", "table pins has no column named …", syntax errors, "interrupted".
+- The claims only run SELECT and PRAGMA, so "has no column named" (an INSERT error) does not arise.
+
+## Item 44 (arm_a.py 96-100, 165-178)
+
+**a. Done as the message words it.**
+- `pair_choices` (96-100) takes cards in listed0 that are ints, are in listed1, and are first on neither list. x is drawn from those with Top on page 0, y from those with Top on page 1. x is removed from y's choices (172).
+- No two cards: the pair is not made and counts as not crossed (173-180). The "why" text changed.
+
+**b. Nothing broken for equal lists.**
+- With equal lists the choice sets equal the old `listed[1:]` filtered by has_top, so the same pairs are made.
+- Empty lists do not index out of range: the `and` short-circuits.
+
+**c. Tried without a server.** I copied `pair_choices` and adapter_a1's `apply`. Printed:
+- Lists differ in their first card, [1,2,3,4] vs [2,1,3,4]: ([3, 4], [3, 4]).
+- Page 1 lacks 3, [1,2,3,4] vs [1,2,4]: ([2, 4], [2, 4]).
+- Page 0 lacks 5, which is first on page 1, [1,2,3,4] vs [5,1,2,3,4]: ([2, 3, 4], [2, 3, 4]).
+- Page 0 lacks 5 in the middle: ([2, 3, 4], [2, 3, 4]).
+- Equal lists [1,2,3,4]: ([2, 3, 4], [2, 3, 4]).
+- Equal lists, Top only on 2 on page 1: ([2, 3, 4], [2]).
+- Equal two-card lists: ([2], [2]). This pair is not made because y must differ from x, the same as before item 44.
+- Non-int first item, ["?",1,2]: ([1, 2], [1, 2]).
+
+A right copy with equal lists has no new pair that is not made.
+
+**Remaining gap in a1.** a1's Top button sends `before=<first card of the page it is on>` (copies/a1/app/views/pages/pin_order_form.html line 6). y's form therefore carries `before=listed1[0]`. When page 1's first card is not on page 0's list, a1's `apply` returns the order unchanged (adapter_a1.py 35-36). Printed: `apply([1,2,3,4], card_id=3, before=5)` gives [1, 2, 3, 4]. A copy that loses y's request still matches a sequence, which is the case item 44 was meant to close. Also printed: with the lists differing in their first card, `apply([1,2,3,4], card_id=3, before=2)` gives [1, 3, 2, 4], so y is not put first in process 0's order. a2 (to=top) is not affected.
+
+## Lines the diff changed that no item asked for
+
+- arm_a.py 176-177: the "why" text of a pair not made was reworded.
+- Comment lines: adapter_c2.py 151-152, arm_a.py 165-168, guide10.py 563-565 and 1436-1437.
+- The rest is code the items asked for: guide10.py 92 (NO_SUCH is needed by item 43) and the `wanted is not None` guard at 1440, which keeps the unnamed path.
+
+## Verdicts the changes could give that a copy does not deserve
+
+- **Item 42:** none found. c2's observation 10 row can now be TRUE or FALSE where it was always NOT CHECKED.
+- **Item 43:** the narrowing does not reach `check_rows_kept`. Any copy (all six use rows_kept) can still get a FALSE row on observation 10, so observation 10 FAILs, when a read of the judge's own snapshot or `after_step` copy raises "database is locked" or a disk error. It deserves NOT CHECKED or NOT RUN.
+- **Item 44:** for a1, if processes 0 and 1 list Pat's pins differently and page 1's first card is missing from page 0's list, a copy that loses y's request can match a sequence. Observation 5 would PASS where it deserves FAIL.
+
+Could not check without running: how often the two processes list differently in a1, and whether a lock on the judge's snapshot or after_step files can happen in practice.
+
+Defects
+1. HIGH. arm_a.py 96-100, with adapter_a1.py 35-36. `pair_choices` does not require page 1's first card (the `before` value y's a1 Top form carries) to be on page 0's list. When it is not, `apply` makes y's request a no-op, so a1 could get PASS on observation 5 instead of FAIL. Evidence: `apply([1,2,3,4], [["card_id","3"],["before","5"]])` gives [1,2,3,4], and `pair_choices([1,2,3,4],[5,1,2,3,4],...)` allows y in {2,3,4}. Smallest fix: make no pair unless `listed1[0] in listed0` (and `listed0[0] in listed1`), or make no pair when the lists differ.
+2. HIGH (unlikely in practice). guide10.py 880-882, in `check_rows_kept`. This local `except sqlite3.Error` still turns every sqlite3 error, including ones on the judge-made snapshot or after_step copy, into a FALSE claim, outside item 43's narrowing. Any copy could fail observation 10 for a fault that is not its own. Smallest fix: in that except, re-raise unless `NO_SUCH.search(str(error))`.
+3. LOW. guide10.py 92 and 566. A zero-byte database file gives "no such table: …", so a judge-made empty copy would be read as FALSE. Within c2 this reaches only check_restore, which is LEFT OPEN. Smallest fix: none needed now; note it with the trial.

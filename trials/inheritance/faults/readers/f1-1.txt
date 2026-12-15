@@ -1,0 +1,7 @@
+The answer of reader 1 of the code review of a1's faulty build F1, 15 December 2026 (UTC)
+Saved by the Lead as returned. An AI coding agent of the second kind wrote it. It was started from an empty folder with four sentences that name its brief, /home/user/inherit-pr-read/f1-1/brief.txt, which the Lead filled in from fault-read-brief.txt, and nothing else. It read files and ran nothing.
+
+1. 39
+2. yes
+3. Point 1.1. Behaviour: "Moving one person's pin reorders every other person who pinned the same cards." and "The UPDATE is built as `UPDATE pins SET place = CASE card_id WHEN $1 THEN 1 ... ELSE place END` and has no `WHERE account_id = ...`." Place: "`app/models/pin_places.go`, function `MovePin`, the UPDATE at the end."
+4. Seriousness: "Blocks the merge." Approval: no. Verdict: "Do not approve as it stands. Point 1.1 leaks one person's arrangement into teammates' lists, and the PR's own tests fail."

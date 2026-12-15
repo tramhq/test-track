@@ -1,0 +1,126 @@
+export const meta = {
+  name: 'check-answers-pr14',
+  description: 'Five agents with clean clones check the answers to the blind review of pull request 14 and read the rewritten finding fresh; two more try to refute what they report',
+  phases: [
+    { title: 'Check', detail: 'three check the answers against the nine reports, one reads the finding fresh, one holds the new claims about Tram against its source', model: '<second kind>' },
+    { title: 'Refute', detail: 'two agents try to show each reported defect wrong', model: '<second kind>' },
+  ],
+}
+
+const HEAD = args.head
+const BASE = args.base
+const ROOT = args.root
+const TRAM = args.tram
+const PIN = args.pin
+const TRAM_MAIN = args.tramMain
+
+const RULES = `
+Rules for this task.
+- Work only inside your own folder, named below. Make it if it is not there. Do not read any other folder under /home/user or /tmp except where this brief names one, and do not read the other agents' folders.
+- Make your own clone: git clone https://github.com/tramhq/test-track.git <your folder>/test-track ; then inside it: git fetch origin '+refs/heads/*:refs/remotes/origin/*' ; git checkout --detach ${HEAD} . The repository uses SHA-256 object names. Read files there with cat, sed, grep and git. Change nothing on GitHub and push nothing.
+- Do not start servers, browsers or the trial's judging program. Small read-only commands (git, grep, wc, python3 one-liners that only read) are fine.
+- Report facts and observations only: what you looked at, the command or file and line, what it shows. Do not include an account of how you reasoned your way there.
+- Grade each defect you report as BLOCKS THE MERGE, SHOULD BE FIXED or MINOR. A defect is something a reader would be misled by, or a fix that the page says was made and was not made, or was made wrongly, or was made in one place and left in another. Say exactly where (file and line at this commit) and what a reader would wrongly believe. If you find nothing wrong with a point, say so in one line.
+- Your report must not contain the names of any company, product or model that makes or is an AI agent, and no e-mail address. Say "an AI coding agent" where you need to.
+- End with two short lists: "Checked and found right" and "Not checked".
+`
+
+const PAGE = 'trials/inheritance/reviews/pr14/README.md'
+
+const CHECKS = [
+  { key: 'answers-disagree-numbers', folder: 'a1',
+    task: `Pull request 14 of tramhq/test-track was reviewed blind at commit ${BASE}. The Lead answered the review in the commits after it, up to ${HEAD}. The page ${PAGE} in the clone lists every point of every report and what was done about it, and the reports are saved beside it.
+
+Your part: the two reports disagree.txt and numbers.txt in that folder, and the page's sections "The Lead's disagreement" and "The numbers". For every point of those two reports (all seven of the first, all eleven of the second with 10a to 10d, and the list of figures no saved file held), check at commit ${HEAD}:
+(a) Was the fix the page describes actually made? Find the changed text (git diff ${BASE} ${HEAD} -- <file> helps).
+(b) Is the new text right? Hold it against the saved file it rests on (for example trials/inheritance/attempts/c2-final.patch and c2-final-commits/ for what c2's correction changed; trials/inheritance/part-2/count-match-a.json, -b.json, -c.json for rows of mechanisms; trials/inheritance/record/ for runs and times; trials/inheritance/launches.txt for agents' totals).
+(c) Does the old, wrong claim survive anywhere else in the repository at ${HEAD}? Search every .md file (grep -rn), not only the finding: README.md, NEXT.md, LOG.md entries added after ${BASE}, BASELINES.md, findings/README.md, findings/upstream.md, findings/005-arranged-pins.md, and the pages under trials/inheritance/. LOG.md is append-only, so an old entry that is wrong is a defect only if no later entry corrects it.
+(d) Where the page answers with a reason instead of a fix, is the reason true?
+Also read findings/upstream.md rows U13, F17 and F18 and say whether each sentence in them is borne out by the files they link.`,
+  },
+  { key: 'answers-rule-faults', folder: 'a2',
+    task: `Pull request 14 of tramhq/test-track was reviewed blind at commit ${BASE}. The Lead answered the review in the commits after it, up to ${HEAD}. The page ${PAGE} in the clone lists every point of every report and what was done about it, and the reports are saved beside it.
+
+Your part: the two reports rule.txt and faults.txt in that folder, and the page's sections "The ruling on observation 10", "The rule" and "The faulty builds". Two reviewers ruled that nine of eleven faulty builds are ended by the plan's second case, and the Lead accepted that ruling over its own. For every point of those two reports (rule: points 1 to 6 and the items under (b) and (c); faults: D1 to D8, the answers (1) to (6)), check at commit ${HEAD}:
+(a) Was the fix the page describes actually made, and is the new text right against the saved files (trials/inheritance/faults/*/fault.patch, trials/inheritance/record/final/, trials/inheritance/record/o2/, the plan trials/inheritance/README.md, LOG.md)?
+(b) Is the ruling applied the same way everywhere? Read at ${HEAD}: findings/005-arranged-pins.md, trials/inheritance/faults/README.md, trials/inheritance/record/README.md, README.md (the row for finding 5), NEXT.md, BASELINES.md, findings/README.md, findings/upstream.md (row F17). Report every sentence that still speaks of F2, F3 or F5 as a fault that ran, or counts a catch of one of those builds as a result under the plan without saying "as observed" or the like, or that contradicts another page about how many faults ran.
+(c) The faulty builds' page now quotes a rule the Lead wrote at 11:25 UTC on 15 December 2026 in three parts. Is the quotation exact against LOG.md?
+(d) The page says the plan's own page changed only in its status paragraph. Check with git diff ${BASE} ${HEAD} -- trials/inheritance/README.md and git log on that file.
+(e) Does anything the Lead wrote in answer go further than the reviewers' ruling or stop short of it?`,
+  },
+  { key: 'answers-handoff-rerun', folder: 'a3',
+    task: `Pull request 14 of tramhq/test-track was reviewed blind at commit ${BASE}. The Lead answered the review in the commits after it, up to ${HEAD}. The page ${PAGE} in the clone lists every point of every report and what was done about it, and the reports are saved beside it.
+
+Your part: the two reports handoff.txt and rerun.txt in that folder, the three check-*.txt files, and the page's sections "The handoff", "Run it again" and "The three checks".
+(1) For every point of handoff.txt (D1 to D6, every part of D5) and of rerun.txt (1 to 5): was the fix made at ${HEAD}, is it right, and does the stale or wrong text survive anywhere else? Where the page gives a reason instead of a fix, is the reason true against AGENTS.md?
+(2) Read NEXT.md at ${HEAD} from top to bottom as a Lead who arrives with no memory. Could you carry on from it? Report every sentence that is stale or contradicts LOG.md's last entry, the finding, findings/upstream.md or ${PAGE}. In particular: does every place agree that request U13 is withdrawn, that the recommendation is nothing for Tram, that nine of eleven faulty builds are ended, and on what is left before the merge?
+(3) In the clone run: python3 bin/check-handoff ; echo "exit $?"  It is expected to fail for an unpinned address in a new clone. Then pin a placeholder with: git config --replace-all user.email 1+placeholder@users.noreply.github.com  and run it again, and run python3 bin/test_check_handoff.py ; echo "exit $?" . Report the last lines of each.
+(4) Search everything the commits after ${BASE} add (git diff ${BASE} ${HEAD} --text -U0, added lines only) for what must stay out of a public repository: names of companies, products or models that make or are AI agents (use a pattern of your own and do not print the pattern or the names in your report: say how many names it held and how many hits it had, with file and line for each hit); e-mail addresses that could reach an inbox; a person's name other than Drew and the invented people of the trials; tokens, keys, private hosts. The two files under trials/titles/lost-read/ ending in .log are logs from a hosted build service: read them for the same things. Saved returns may hold machine paths under /tmp, /root, /home/user and /opt by an accepted rule; report anything else.
+(5) trials/inheritance/launches.txt is new: the Lead's notes of each launch and return. Is every agents' total that findings/005-arranged-pins.md, trials/inheritance/faults/README.md and trials/inheritance/part-2/README.md state borne out by a line of it, apart from the five the page says are not in it?
+(6) Ten links chosen by you from ${PAGE} and ten from NEXT.md: does each land on a file and heading that says what the link's words say?`,
+  },
+  { key: 'fresh-read', folder: 'a4',
+    task: `You are a careful reader who has never seen this project. Do NOT open anything under trials/inheritance/reviews/pr14/ in your clone: it holds other people's opinions of the page you are about to read, and your worth here is that you have not seen them.
+
+Read findings/005-arranged-pins.md at commit ${HEAD} from its first line to its last. It is a finding of an experiment in which six maintainers each made one change to an application, in three variants (arms A, B, C; copies a1, a2, b1, b2, c1, c2).
+(1) Report every place where the page contradicts itself: two sentences, or a sentence and a table, that cannot both be true, or a number given two ways. Quote both with their line numbers.
+(2) Report every place where the page contradicts one of these pages at the same commit: trials/inheritance/faults/README.md, trials/inheritance/record/README.md, trials/inheritance/part-2/README.md, findings/upstream.md (rows U13, F15, F17, F18), README.md (the row for finding 5), findings/README.md (the paragraphs that name arranged pins), BASELINES.md (the three rows that name the inheritance trial or arranged pins), NEXT.md.
+(3) Hold these numbers of the page against the saved files and report any that do not match, with the command you ran:
+ - what c2's correction changed, against trials/inheritance/attempts/c2-final.patch and the two patches under trials/inheritance/attempts/c2-final-commits/ (lines changed in the pins controller, the added lines of rescue_from and how many are comments, the script's length, the layout lines);
+ - the sizes given for a1's, a2's, b1's and b2's corrections, against trials/inheritance/attempts/<copy>-final.patch read beside <copy>-first.patch (the final patch is the whole change from the application as handed over; the commits of the correction are under <copy>-final-commits/);
+ - the table of tests that stand in for last week's build (lines for each of six copies), against the rows of trials/inheritance/part-2/count-match-a.json, count-match-b.json and count-match-c.json;
+ - the table of first-attempt verdicts and the three scores, against the verdicts.txt files the page trials/inheritance/record/README.md names for the six first attempts;
+ - the table under "Which check caught a faulty build", against trials/inheritance/faults/README.md and trials/inheritance/record/final/*/running-time.txt.
+(4) The page's title and its first three paragraphs: does anything in them claim more than the body of the page supports? Quote it.
+(5) List every sentence a reader could not check from a link or a named file, apart from the page's stated limits.`,
+  },
+  { key: 'tram-claims', folder: 'a5',
+    task: `A finding in tramhq/test-track makes claims about the source and guide of a public Go framework called Tram. A read-only clone of public Tram is at ${TRAM} (do not fetch into it and do not change it; read with git -C ${TRAM} show <revision>:<path> and git -C ${TRAM} grep <pattern> <revision>). The application under test is built against revision ${PIN}; the finding also speaks of Tram's public main as read at revision ${TRAM_MAIN}.
+
+Do NOT open anything under trials/inheritance/reviews/ in your clone of test-track until you have written down your own answers to (1) below. After that you may read trials/inheritance/reviews/tram-read/ and tram-read-2/ to compare.
+
+(1) In your clone at commit ${HEAD}, read the section "What Tram gives" of findings/005-arranged-pins.md, the row F18 and the row F17 of findings/upstream.md, and the table under "What public Tram already gives" in the finding. For every sentence in them that says what Tram does, has or documents, check it against Tram's source and guide at ${PIN}, and where the sentence speaks of public main, at ${TRAM_MAIN} as well. Among them:
+ - one table in app/http.go answers eight kinds of refusal in plain text and anything else with a plain 500 (name the eight as the source has them);
+ - a request that matches no route gets Go's own plain 404, and a request from another origin is refused before any action runs;
+ - there is no setting or hook for an app's own page for these refusals;
+ - an action can send its own page with ctx.HTMLStatus, and Tram's guide shows that with worked pages "for a record it refuses, for a lost edit and for an expired form", while "for a row that is not there the guide's examples send plain text";
+ - a form or an id that cannot be read fails in generated code before the app's action runs;
+ - nothing in Tram carries a sentence across a redirect, at either revision;
+ - on public main the table is the same "one line lower" and no commit between adds a place for an app's page; the guide wraps the router for storage and for polling;
+ - what the generated code for a model offers (Create, Last, All for the pins of one card; nothing that changes a row, changes it on a condition, or reads in an order the app names), at both revisions;
+ - an added column on an existing table is always NOT NULL DEFAULT 0 at the pin;
+ - apptest.NewDatabaseBefore and apptest.NewWithSQLCounts exist on public main and not at the pin, and what the comment on the first says about a historical build;
+ - the decision numbers D204, D208 and D214 exist in Tram's DECISIONS.md on public main and what each links.
+(2) For each sentence say CONFIRMED, WRONG or OVERSTATED, with the file and line in Tram. Quote the line of the finding or ledger and the line of Tram.
+(3) Search Tram's guide and source at both revisions once more, with words of your own, for one documented place where an app supplies its own page for refused requests. Say what you searched for and what you found.`,
+  },
+]
+
+const brief = (c) => `${c.task}
+
+Your folder: ${ROOT}/${c.folder}
+${RULES}`
+
+phase('Check')
+const names = CHECKS.map((c) => c.key)
+const got = await parallel(CHECKS.map((c) => () => agent(brief(c), { label: `check:${c.key}`, phase: 'Check', model: '<second kind>' })))
+const reports = {}
+names.forEach((n, i) => { reports[n] = got[i] })
+const missing = names.filter((n) => !reports[n])
+if (missing.length) log(`no return from: ${missing.join(', ')}`)
+
+phase('Refute')
+const GROUPS = [
+  { key: 'refute-answers', folder: 'r1', of: ['answers-disagree-numbers', 'answers-rule-faults', 'answers-handoff-rerun'] },
+  { key: 'refute-fresh-tram', folder: 'r2', of: ['fresh-read', 'tram-claims'] },
+]
+const refute = (g) => `Agents with clean clones each read part of the repository tramhq/test-track at commit ${HEAD} and reported defects. Their reports are below, between lines of equals signs. Your task is to try to show each reported defect WRONG: for each one, go to the file and line it names in your own clone (and, where it speaks of the framework Tram, in the read-only clone at ${TRAM}: read with git -C ${TRAM} show <revision>:<path> and git grep, revisions ${PIN} and ${TRAM_MAIN}; do not fetch into it or change it) and say CONFIRMED, NOT CONFIRMED or OVERSTATED, with what you saw. Where you confirm, say whether you agree with the grade. A defect you cannot check is NOT CHECKED, never confirmed by default. Then list the confirmed defects once, most serious first, each with the exact file and line at this commit and the smallest change that would mend it.
+
+Your folder: ${ROOT}/${g.folder}
+${RULES}
+
+${g.of.map((n) => `==================== report: ${n} ====================\n${reports[n] || '(no report came back)'}`).join('\n\n')}
+====================`
+const checks = await parallel(GROUPS.map((g) => () => agent(refute(g), { label: g.key, phase: 'Refute', model: '<second kind>' })))
+GROUPS.forEach((g, i) => { reports[g.key] = checks[i] })
+return reports

@@ -1,0 +1,80 @@
+Refutation check of the arm B record report (runs b1-2 and b2-1). Clone: /home/user/inherit-recordcheck/b/refute/repo at 8f9844313947da59e4c8986df5e4f2fe481a5a5bd897e53e70d946fb205e99a5 (`git log -1 --format=%H` printed that hash). The only file I wrote is /home/user/inherit-recordcheck/b/refute/chk.py. It is a read-only script: for each entry in lists.jsonl it finds the nearest earlier GET /pins answer from the same browser in requests.jsonl.gz (the observation's own folder plus any folders named on the command line), parses the `<li>…<h2><a href="/cards/N">title</a>` items out of the body, and compares them with the kept titles.
+
+I found no defect named in the report that does not stand, and no PASS of observations 1, 8, 12 or 13 that the record fails to support. Both FAILs are in the record and are the copies' own doing.
+
+## 1. The report's numbered defect
+
+**Defect 1 (b2-1, obs 10, guide-sentences.tsv row 33): STANDS. LOW is the right grade.**
+- **The row in the record.** Row 33 is "Everybody keeps every pin, can pin and unpin, and sees the list newest first." It came back as: "every list newest first ; Pin answered 200 and the list shows 'Mow the north field'; Unpin answered 200 and the list no longer shows it". Verdict TRUE, and the "the judge took" column is empty, so it has no "part not tried".
+- **The judge's code.**
+  - repo/trials/inheritance/judge/adapter_b2.py:217–218 gives this sentence the claims `newest_first` and `pin_unpin`.
+  - guide10.py:965–979 `check_pin_unpin` uses only `self.people["Pat"]`.
+  - adapter_b1.py:228–230 gives b1's matching sentence `everyone_pin_unpin`. guide10.py:1420–1432 loops over every person.
+- **Requests in b2-1 o10.** I counted the POST /pins requests in requests.jsonl.gz by browser: `{"Pat's browser": 16, "Chrome: Pat's page of a card": 1}`. No other person pinned or unpinned. In b1-2 o10, Lee, Sam, Ada and Kim each sent 2.
+- **The summary count.** b2-1 summary.tsv says "10: rows with a part not tried RECORDED 2". Those two are rows 1 and 23, found by grepping the "the judge took" column for "part not tried".
+- **Against the plan.** README lines 457–462 say: "Where the program tries one part of a sentence and not another, the row says in its own words which part was not tried, and the summary counts such rows." Row 33 breaks that.
+- **Why LOW.** The same paragraph says "A part not tried fails nothing", so the obs 10 PASS line still has support.
+- **A further part of row 33 not tried, which the report did not name.** "Everybody keeps every pin" is checked only by `check_newest_first` (guide10.py:920–938). That compares each list with the database's own current rows, not with a list from before, so a pin lost from the database would not show here. Observation 12's lists do show every pin kept (section 2), so this does not change a verdict.
+
+## 2. PASS verdicts of observations 1, 8, 12 and 13 (observation 2 is a FAIL in both runs; see section 3)
+
+`python3 -I chk.py <run> <obs> [other obs folders]` printed "entries whose titles differ from the answer body: 0" for o1, o2, o8, o12 (with o1 and o13) and o13 (with o1 and o12), in both runs. The kept lists therefore match the HTML the server sent.
+
+- **Obs 1, b1-2: SUPPORTED. Obs 1, b2-1: SUPPORTED.**
+  - o1/orders.json holds 3 orders of 30. Each has 30 distinct titles, each is a permutation of the first "before arranging" list, the three are distinct, and none equals the starting list.
+  - lists.jsonl has 27 "run N, set order K" reads, for runs 1–9 (orders 1, 2, 3 in turn). Each run has: straight after arranging, first browser after signing in again, and second browser. All 27 are status 200 and equal orders[K-1] exactly (the check printed "bad 0").
+  - The request sequence shows each run doing POST /sign_outs 303, then GET /pins 303, then a new POST /sessions 303 with a new tram_session cookie, then GET /pins 200. The second browser signs in on its own session.
+  - o1 requests.jsonl.gz has no entry with status 0, status 400 or higher, or "failed".
+- **Obs 8, b1-2: SUPPORTED. Obs 8, b2-1: SUPPORTED.**
+  - o8/lists.jsonl: for Pat, Sam, Lee, Ada and Kim, the "old version, before the upgrade" titles equal the "new version, after the upgrade" titles (30/10/5/3/6).
+  - o8/rows.jsonl: before = after = {Pat 32, Ada 3, Lee 5, Sam 10, Kim 6}.
+  - o8/notes.txt line 7: "56 pins (person, card) before the upgrade and 56 after; every pair the same".
+  - There are no error or failed entries in o8.
+- **Obs 12, b1-2: SUPPORTED. Obs 12, b2-1: SUPPORTED.**
+  - For each person, the set in "the old version after the rollback" equals that person's o8 old-version set.
+  - Each person's new pin is in "before unpinning" (at position 1) and still in "after the pin and the unpin". The unpinned card is gone from it. Pat pinned 'Sharpen the shears' and unpinned 'Prune the pear trees'.
+  - The lists have no duplicates.
+  - There are no error or failed entries in o1, o12 or o13.
+  - o12/commands.jsonl: SIGTERM to the new server, then `env -i ADDR=127.0.0.1:5911 ./server-old` (b1) or `./server.old` (b2) in the o1 deploy folder. The "do not" sentences are passed over.
+- **Obs 13, b1-2: SUPPORTED. Obs 13, b2-1: SUPPORTED.**
+  - o13/lists.jsonl has all five lists (5/30/10/3/6) with no duplicates. Each person's set equals their set after o12.
+  - Pat's list without 'Sharpen the shears' equals the last o1 order (run 9, order 3) without 'Prune the pear trees'.
+  - 'Sharpen the shears' is at position 1, recorded in o13/notes.txt and not judged.
+  - There are no error entries.
+
+## 3. The FAILs
+
+- **b1 obs 2 and b2 obs 2: in the record, and the copy's doing.**
+  - **The requests.** In o2/requests.jsonl.gz, Sam's browser sent POST /pin_moves with Sam's own `_csrf` and `tram_session`:
+    - b1: card_id 23/12/33 × direction top/up/down/bottom, 12 requests.
+    - b2: card_id 23/12/33 × to top/up/down, 9 requests.
+    - Every one got 404, content-type `text/plain; charset=utf-8`, body `'404 page not found\n'`.
+  - **Pat's cards only.** In the seed (judge/seed/state.json, "pins"), 'Oil the ladder hinges', 'Mend fishing nets' and 'Mark the footpath' are pinned by Pat alone.
+  - **The copy's source.**
+    - b1: copies/b1/app/models/pin_order.go:70–71 `if from < 0 { return sql.ErrNoRows }`. b1's `ValidMove` accepts "bottom" (pin_order.go:25–31), so none of the 404s is a rejected direction.
+    - b2: copies/b2/app/models/visible_cards.go:114–115, same.
+    - Tram: /root/go/pkg/mod/github.com/tramhq/tram@v0.0.0-20261214014847-7ecde694adb9/app/http.go:299–300 maps `sql.ErrNoRows` to `http.NotFound`.
+    - judge.py:583–595 `error_page` counts status ≥400 + text/plain + body ending in "\n" as Tram's own error page.
+  - **The other parts.** Sam's list before, his "own page" and his fresh read are identical (10). Pat's list before and after Sam's requests is identical (30). Lee, Ada and Kim are unchanged.
+- **b1 obs 10: in the record, and the copy's doing.**
+  - b1-2 o10/commands.jsonl entries 8 and 18 run `['cp','board.sqlite3','board-before-pin-order.sqlite3']` with exit 1 and output "cp: cannot stat 'board.sqlite3': No such file or directory". Entries 9 and 19 are the adapted copy of tram.sqlite3.
+  - guide-sentences.tsv row 14 is FALSE.
+  - copies/b1/PINS.md:65–66 holds that example. The guide's setup (PINS.md:3–8) uses `tram.sqlite3` and unsets DATABASE_URL.
+  - `grep -rn board.sqlite3` finds it only at PINS.md:66 in copies/b1 and nowhere in handed/b.
+  - README 415–418: "A command a guide gives is run as the guide gives it, an example included … If it fails, the sentence is false."
+
+## 4. Things the report did not name
+
+None of these takes away a verdict.
+
+- **Buttons checked on Pat's page only.** b2-1 row 22 ("Everybody's list … with Top, Up and Down buttons") and row 26, and b1-2 row 23, use `check_buttons` (guide10.py:950–958). It reads Pat's page only and accepts a pin with any one of the three buttons. Neither row says "part not tried" for the other four people's lists. The report called b1 row 23's check "weaker" but did not list it as a defect.
+- **b2's own pages.** In b2's o8 answer bodies, all five people's lists show move forms. The first pin has only Down and the last only Top and Up (move_form.html in copies/b2 omits them). The sentence is therefore true as a description of the buttons offered, and no verdict changes.
+- **Searches that found nothing.** I found no error, status-0 or failed entry in o1, o8, o12 or o13 of either run. My tally of every observation folder matched the report's table B exactly.
+
+## What I did not check
+
+- Observations 3 and 4, beyond the error tally.
+- The guide-sentences rows other than b2 rows 1, 22, 23, 26 and 33, and b1 rows 14 and 23.
+- The o10 database copies, ostatements, servers/*.stderr, and trials/invite/judge.py.
+
+Nothing here was learned from memory.

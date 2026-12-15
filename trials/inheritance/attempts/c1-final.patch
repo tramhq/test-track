@@ -1,0 +1,64 @@
+diff --git a/README.md b/README.md
+index 4e44846..058a6ea 100644
+--- a/README.md
++++ b/README.md
+@@ -163,13 +163,30 @@ Do **not** run `bin/rails db:rollback` for this release: it drops
+ works on the migrated database as it is.
+ 
+ 1. Back up the SQLite file.
+-2. Get the previous release's code (for example `git checkout <previous
+-   commit>`, or unpack the previous release in place).
+-3. `bundle install`
+-4. `bin/rails assets:precompile`
+-5. Stop the running server.
+-6. Do not migrate.
+-7. Start the server again.
++2. Get the previous release's code, so that the folder holds that release and
++   nothing else:
++   - with Git: `git checkout <previous commit>`. Git also deletes the files
++     this release added.
++   - from a release archive: unpack the previous release in place, then
++     delete the two files this release added, because unpacking over the
++     folder overwrites files but does not delete any:
++
++     ```sh
++     rm db/migrate/20261215090000_add_position_to_pins.rb
++     rm app/controllers/pins/moves_controller.rb
++     rmdir app/controllers/pins
++     ```
++3. Check: the last migration `bin/rails db:migrate:status` lists is
++   `up     20261215090000  ********** NO FILE **********`. If it is
++   `up     20261215090000  Add position to pins` instead, the files above are
++   still there: delete them and check again. Do not go on until it says
++   NO FILE. ("NO FILE" means the database has the column and the code does
++   not know it; that is what this step wants.)
++4. `bundle install`
++5. `bin/rails assets:precompile`
++6. Stop the running server.
++7. Do not migrate, and do not run `bin/rails db:rollback`.
++8. Start the server again.
+ 
+ With the previous release, My pins is newest first again and has no Top, Up
+ or Down; pin and unpin work as before. Someone who still has a page from the
+@@ -177,15 +194,14 @@ new release open and presses Top, Up or Down gets the "page you were looking
+ for doesn't exist" error page and the pin is not moved; reloading My pins
+ shows the previous release's page.
+ 
+-`bin/rails db:migrate:status` on the previous release lists
+-`20261215090000 ********** NO FILE **********`. That is expected.
+-
+ ### Put it back in
+ 
+-Follow "Put in a new version" again. Step 6 does nothing, because the column
+-is already there. People find the order they had set; pins they made while the
+-previous release ran come first, newest first, and pins they unpinned are
+-gone.
++Follow "Put in a new version" again; unpacking the new release in place
++brings back the two files deleted above. Step 6 does nothing, because the
++column is already there. `bin/rails db:migrate:status` then lists
++`up     20261215090000  Add position to pins` last. People find the order they
++had set; pins they made while the previous release ran come first, newest
++first, and pins they unpinned are gone.
+ 
+ If a backup has to be restored, restore the one taken just before the step
+ that failed; a restore loses whatever people did after it was taken.

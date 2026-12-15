@@ -1,0 +1,126 @@
+Clone: /home/user/inherit-judgecheck10/read/repo at 8f564e1 ("Judging program: observation 2 reads the other lists before Pat arranges"). Scratch file used: /home/user/inherit-judgecheck10/read/sim/o2.py.
+
+**1. Lines the diff changed**
+
+`git diff --stat 27f59a6… 8f564e1… -- trials/inheritance/judge` printed one file: `trials/inheritance/judge/judge.py | 31 ++++++++++++++++++++++++-------` (24 insertions, 7 deletions). No adapter, arm_a.py, guide10.py, quiet7.py, recorded.py or control/ file changed.
+
+`git diff -U0` printed these hunks: `-2200,0 +2201,7`, `-2208 +2214,0`, `-2212 +2217,0`, `-2213,0 +2219,7`, `-2226,3 +2238,5`, `-2237 +2251`, `-2239 +2253,4`. Line numbers below are in the new file.
+- **2201–2207, added:** a comment, `sam.sign_in()`, `sam_first = sam.my_pins("Sam before Pat arranges").listed`, `first = {}`, and a loop over `others` that runs `person.sign_in()` and sets `first[name] = person.my_pins("before Pat arranges").listed`.
+- **Removed:** old line 2208, `sam.sign_in()` after Pat's arranging; and old line 2212, `person.sign_in()` inside the `before` loop.
+- **2219–2225, added:** the item-57 comment, `by_pat` (names whose `before` differs from `first`), and a `record.note("lists that changed after Pat's arranging and before any request of Sam's: …")`.
+- **2238–2242, replacing old 2226–2228:** `if sam_after != sam_first:` with the reason "Sam's list changed: {after} against {first}". It adds "; it changed after Pat's arranging and before any request of Sam's, to {sam_before}" when `sam_before != sam_first`.
+- **2251, replacing old 2237:** `changed` compares `after[n]` with `first[n]` (it was `before[n]`).
+- **2253–2256, replacing old 2239:** each changed name in the recorded line gets " (changed after Pat's arranging and before any request of Sam's)" when `before[n] != first[n]`.
+
+All changed lines are inside `observation_2` (judge.py 2183–2273; `observation_3` starts at 2275). No line outside it changed.
+
+**2. What observation_2 does now (judge.py 2183–2273)**
+
+Step by step:
+- **2185–2195:** the target check and `self.upgraded(2)`, which gives a fresh deploy.
+- **2197–2200:** sets up the people. Pat is on process index 0, Sam on index 1, and each other person on their index in `state["people"]`. `Judge.browser` takes `ports[process % len(ports)]` (judge.py 1596–1598). In arm A that is two ports; in B and C every index goes to the one process. This is unchanged.
+- **2202–2203:** Sam signs in through Sam's process and reads `sam_first`.
+- **2205–2207:** each of the three others signs in through their own process and reads `first[n]`.
+- **2208–2209:** Pat signs in on process 0 and arranges.
+- **2210:** Pat reads `pat_set`.
+- **2215:** Sam reads `sam_before`, with no new sign-in.
+- **2217–2218:** the others read `before[n]`, with no new sign-in.
+- **2219–2225:** `by_pat` and the note.
+- **2227–2232:** Sam's page and the forged requests.
+- **2233:** the error pages are counted from the mark.
+- **2234–2236:** `sam_after`, then `pat_after`, then `after[n]` are read.
+
+`Person.my_pins` (judge.py 707–714) signs in again and writes a note if a page is the sign-in page.
+
+What each part is held against, now and before:
+
+| Part | Now | Before the change |
+|---|---|---|
+| "Sam's list as it was" (2238) | `sam_after` against `sam_first` | `sam_after` against `sam_before`; Sam signed in after Pat arranged, so both readings came after Pat's arranging |
+| "Pat's list as Pat set it" (2243) | `pat_after` against `pat_set` | unchanged |
+| "no pin that nobody made" (2245–2250) | every card in `sam_after`, `pat_after` and each `after[n]` against `self.model.pins` | unchanged |
+| "no error page" (2257–2258) | `error_pages(mark)` from the requests | unchanged |
+| Recorded line on the other people's lists (2251–2256) | `after[n]` against `first[n]` | `after[n]` against `before[n]`, both after Pat's arranging |
+
+The recorded line is still `RECORDED` and is not in `failures` (2268–2273).
+
+**3. Items 56–58 of judge-brief-10.txt**
+
+- **Item 56:** done as asked. The first readings come before `pat.sign_in()`/`arrange` (2202–2207). The Sam part compares against them (2238), and so does the recorded line (2251).
+- **Item 57:** done. The readings between Pat's arranging and Sam's requests are kept (2215–2218). The note is at 2223–2225. The Sam failing reason carries the sentence at 2241–2242, and the recorded line at 2254–2255.
+  - The sentence appears only when the part fails. If a list changed after Pat's arranging and Sam's requests then set it back to `sam_first`, only the note says so. That case passes, which matches the plan's "in the order it had".
+  - Nothing was added beyond the item, apart from the new reading labels in lists.jsonl ("Sam before Pat arranges", "before Pat arranges").
+- **Item 58:** done in the code.
+  - The four part names are unchanged (2236–2237; `O2_PARTS` at line 122 is untouched).
+  - The others' line is still RECORDED and outside `failures`.
+  - No adapter, other observation, error-page rule (`error_pages`, Tram/Rails `error_page`) or `control/` file changed (the diff stat shows judge.py only).
+  - The item's request to "say whether any other observation runs a line you changed" is a request for the author's report, which I did not see.
+
+**4. Other observations and kinds of run**
+
+Command: `grep -rn "observation_2\b\|o2_others\|o2_parts\|sam_first\|by_pat\|first\[" --include=*.py .` in trials/inheritance/judge. It printed:
+- judge.py:1651 (the `methods` dict) and 1674/1676 (the NOT RUN fill-in for `o2_parts`);
+- the lines inside observation_2;
+- judge.py:2502–2505, where the summary reads `o2_parts` and `o2_others`;
+- quiet7.py:153/168 and guide10.py:1667–1668, which are unrelated local variables named `first`.
+
+Results:
+- No other observation calls `observation_2`.
+- `--control` sets `only = {1}` (judge.py 2450–2451).
+- `--mixed` returns from `run` before `methods` is reached (1646–1649).
+- Observation 11 is `arm_a.observation_11` (arm_a.py 611ff). It has its own copy of the observation-2 logic (arm_a.py 652–704) and runs no changed line.
+- The values these lines now set differently are the texts of `o2_others.why` and the Sam part's reason. They are read only at judge.py 2502–2505 (the verdict lines).
+
+**5. Does earlier sign-in or reading change anything? (final copies and first attempts)**
+
+All six adapters use `arrange = person.press_to_top(order, "Top")` (adapter_*.py lines 24–31). `read_list` uses `cards_in_list` (lines 17–19) and holds no state. Sign-in and reading go through judge.py `Tram.sign_in` 597–602 or `Rails.sign_in` 650–656, `Person.sign_in` 695–704 and `my_pins` 707–714.
+
+What I read in each copy:
+- **a1, a2, b1, b2 (final and first attempt):**
+  - Sign-in is `SessionsController.Create`. It is identical to the handed version for every copy (the diffs printed nothing). It calls `auth.SignIn` and `signalPins(previous.ID)`; a1 pin_signals.go 77–80 returns when the account is empty, and that only writes a signal.
+  - `GET /pins` is `listCards` (cards.go 22–41 in a1; b2 adds `pinsPage`), which calls `models.ListCards`. That is a SELECT only: a1 visible_cards.go 35–49, a2 41–55, b1 32–41, b2 41–50.
+  - The only pin writes are in pin/unpin (SetPinned) and the move functions: a1 pin_places.go 81, a2 visible_cards.go 177, b1 pin_order.go 98, b2 visible_cards.go 144. Found with `grep -rn -i "UPDATE pins\|INSERT INTO pins\|DELETE FROM pins"`, run the same way on copies-first.
+- **c1, c2 (final and first attempt):**
+  - `PinsController#index` sets `Current.user.visible_pins`, a scoped read (user.rb 20–22 / 21–23).
+  - `SessionsController#create` runs `start_new_session_for`, which creates a Session row (authentication.rb 41–42).
+  - There is no `before_action` or callback that writes pins. In c1, `place_unplaced_pins!` (user.rb 69–70) runs only from `pin!`.
+- The sign-in count in observation 2 is unchanged at five. Arm C's PACER (judge.py 390–409) still applies.
+
+I found no case where the earlier sign-in or reading changes what a copy stores, what Pat's arranging or Sam's requests do, or what a later reading shows.
+
+**6. Undeserved verdict for a copy without a fault?**
+
+Each copy's list order ends in a unique key, so two readings with nothing changed give the same order:
+- a1: `ORDER BY p.place, p.id DESC` (visible_cards.go 33);
+- a2: `p.sort_key, p.id DESC` (39);
+- b1: `CASE…, p.sort_order, p.id DESC` (pin_order.go 14–15);
+- b2: `CASE…, p.list_position, p.id DESC` (visible_cards.go 33);
+- c1: `position IS NOT NULL, position, created_at DESC, id DESC` (pin.rb 10);
+- c2: `position IS NULL DESC, position ASC, created_at DESC, id DESC` (pin.rb 10).
+
+The copies-first versions are the same. Equal timestamps are broken by the id in every copy. Both arm A processes run the same SQL on one SQLite file, with no cache in ListCards.
+
+Each person keeps one browser and port for all three readings, as before (2197–2200). `Browser.send` reads the whole body with `Connection: close` (judge.py 503–530). A reading taken while signed out re-signs in and writes a note (707–714). Each observation's deploy is fresh, so the sessions from the earlier sign-in do not outlive observation 2.
+
+I found no case where the changed lines give a copy without a fault a verdict it does not deserve.
+
+**7. The two builds**
+
+I checked these with the comparison lines copied into /home/user/inherit-judgecheck10/read/sim/o2.py and run with `python3 -I`.
+
+- **Build 1:** Pat's arranging reorders Sam's list and all three others' lists, and Sam's requests are refused.
+  - "Sam's list as it was" fails with: `Sam's list changed: [after] against [first]; it changed after Pat's arranging and before any request of Sam's, to [before]`.
+  - The recorded line reads: `lists that changed: Lee: … (changed after Pat's arranging and before any request of Sam's); Ada: … (…); Kim: … (…)`.
+  - The note reads: `lists that changed after Pat's arranging and before any request of Sam's: Sam, Lee, Ada, Kim`.
+  - "Pat's list as Pat set it" passes, because `pat_set` is read after arranging. "no pin that nobody made" passes, since only the order changed. "no error page" depends on the copy's refusals. Observation 2 is FAIL.
+- **Build 2:** Pat's arranging changes only Lee's list. No part fails; only the recorded line ("Lee: … (changed after …)") and the note (`Lee`) show it.
+- **The plan's row:** README.md line 366's pass names only Sam's list, Pat's list, no pin that nobody made, and no error page. README.md 524–527 says whether the three other people's lists are as they were "is printed beside the four parts and is no part of the pass". So such a build passes observation 2 by the plan. Promise 1 (README 206, "without changing anyone else's list") is not part of this row's pass.
+
+**Defects**
+
+1. **LOW (already there before this change, outside the diff):** trials/inheritance/judge/arm_a.py 634–635 and 665–704, observation 11's "observation 2 holds" check.
+   - Evidence: Pat arranges at 634; `sam_before` (665) and `others_before` (670) are read afterwards, and `after` is compared with them (690, 704). A build whose Pat-arranging changes other lists is held against itself here, the case item 56 fixed in observation 2.
+   - Why LOW: adapter_a1.py 61 and adapter_a2.py 62 set `MIXED_ALLOWED = False`, so observation 11 is recorded, not judged, for both arm A copies, and no verdict changes.
+   - Smallest fix: read Sam's lists through both processes, and the others' lists, before `adapter.arrange(pat_new, order)` at 634, and compare `sam_after`/`others_after` against those readings. Item 58 forbade this change in this round.
+
+The diff itself has no defect.

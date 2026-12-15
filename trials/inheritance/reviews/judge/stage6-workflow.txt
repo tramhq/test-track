@@ -1,0 +1,43 @@
+export const meta = {
+  name: 'check-judge-seventh',
+  description: 'One reader holds the lines changed for the seventh message against its two items',
+  phases: [
+    { title: 'Read', detail: 'one reader, the two items of the seventh message', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const BEFORE = args.before
+const folder = '/home/user/inherit-judgecheck6/read'
+
+const prompt = `You are checking two small corrections to a judging program that someone else wrote. You have not seen how it was written and nobody will tell you. No result of this program counts yet: it is checked first.
+
+Set-up, in this order:
+1. Make your own clone. Run: git clone https://github.com/tramhq/test-track ${folder}/repo
+   Then in it: git checkout ${COMMIT}
+2. The trial's plan is trials/inheritance/README.md in that clone. Part 2 has the table of thirteen observations under "Reviewer only: decide what a pass means", with the paragraphs "How a guide is read" and "An answer that never comes". The program is in trials/inheritance/judge/. The message that asked for these two corrections is trials/inheritance/judge-brief-7.txt, with items 45 and 46. It tells the author to change nothing else. The message before it, judge-brief-6.txt, has items 42 to 44, which these two complete.
+3. To see what the seventh message's work changed, run in the clone: git diff ${BEFORE} ${COMMIT} -- trials/inheritance/judge
+4. The six finished copies of the application, as plain folders, are at /home/user/inherit-count/copies/<copy> (a1, a2, b1, b2, c1, c2). Arms A and B are a Go application on a framework called Tram; arm C is a Rails application. Read that folder freely and nothing else under /home/user/inherit-count. Change nothing.
+
+Rules:
+- Work only inside ${folder}. Do not write anywhere else, not even to a scratch or temporary folder outside it. Do not push, do not open or comment on anything on GitHub, do not contact anyone.
+- Do not open these in the clone: trials/inheritance/reports, trials/inheritance/logs, trials/inheritance/attempts, trials/inheritance/reviews, trials/inheritance/part-2, questions, reviews, LOG.md, NEXT.md. They hold what other people concluded, and this check is meant to be made without it.
+- Do not start any server and do not run judge.py or anything that listens on a port. Reading, and small commands that start nothing (grep, git diff, python -c on a pure function you copy out, python -m py_compile), are enough.
+- Facts and observations only: what you found, where (file and line), the command you ran and what it printed, and what you could not check. Do not include an account of how you reasoned your way there.
+
+This is a check of two corrections and not a reading of the program. Read the lines the diff changed and the lines that call them. Leave everything else.
+
+For each of items 45 and 46:
+a. Is it done as the message asks? Give the file and lines. If it is not done, or done in part, say what is missing.
+b. Did doing it break something that worked before?
+c. Try it without a server: copy the function out and call it with made-up values. For item 45, follow an error raised inside check_rows_kept to the place that decides the row's verdict, for an error whose text says "database is locked" and for one whose text says "no such table", and say what the row and the state are after each. Then list every other place in guide10.py that catches sqlite3.Error or a wider exception around a read of a database, and say for each whether an error of the machine can still end there as a FALSE sentence. For item 46, call the choice with [1,2,3,4] and [5,1,2,3,4], with [1,2,3,4] and [2,1,3,4], with two equal lists, and with an empty list, and say which cards can be chosen. Then, for each of the two adapters of arm A (adapter_a1.py and adapter_a2.py), say whether there is still any pair the choice allows in which the model's "apply" leaves the order as it was for x's request or for y's.
+
+Then:
+1. List every line the diff changed that neither item asked for.
+2. Say whether either change can give a copy a verdict it does not deserve: which copy or kind of copy, which observation, and which verdict it would get against which it deserves.
+
+End with a numbered list headed "Defects". For each: HIGH, MEDIUM or LOW; the file and lines; the evidence; the smallest fix. HIGH means a copy could get a verdict it does not deserve. If there is none, say so in one line. Do not pad.`
+
+phase('Read')
+const report = await agent(prompt, { label: 'read:seventh', phase: 'Read', model: '<second kind>' })
+return { report }
