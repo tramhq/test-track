@@ -4777,3 +4777,76 @@ brief named the two cases. No person read the guide.
 
 **Next.** The runs of record, in the order logged earlier today,
 into a folder of their own. No agent is at work while they run.
+
+## 2026-12-15 · F1 passes the observation it must fail: the program reads its baseline too late, and its author is asked to move it
+
+**Decided.** The plan's sentence applies as it stands: "Each fault
+that runs must fail the observation named. One that does not shows
+the program cannot see that harm, and no result at that observation
+is final until it can or the fault is ended." The author of the
+judging program gets a tenth message with one item. No result at
+observation 2 is final until the changed program has made that
+observation on every copy.
+
+**What was seen.** The run of record of a1's final copy with F1 in
+it, [`final/a1-6-F1`](trials/inheritance/record/final/a1-6-F1/verdicts.txt),
+passes all four parts of observation 2. [F1](trials/inheritance/faults/a1-F1/fault.patch)
+is in `MovePin`: the statement that saves an order no longer names
+the account and sets places by card. The run's own file of the
+lists it read, which stays on the machine, shows the fault at work.
+At the reading "before Sam's requests" Sam's list begins 30, 36, 11
+where the same reading in the run without the fault begins 24, 14,
+30, and Lee's, Ada's and Kim's lists are in another order too. Pat's
+own arranging changed four other people's lists. The program takes
+Sam's list "in the order it had" after Pat has arranged, so it held
+a changed list against itself. Sam's forged requests were refused
+before the statement and changed nothing more.
+
+**Why the program and not the fault.** The plan's pass for
+observation 2 says Sam's list "holds Sam's ten pins in the order it
+had". F1's row says "One person's arranging request changes another
+person's list". The harm done is the one named, and reading the
+lists before Pat arranges shows it. The plan ends a fault only "if
+the program cannot be made to see the harm". It can.
+
+**The rule, written before the author is asked.**
+
+* The change is to observation 2 alone. Sam's list and the three
+  other people's lists are read before Pat arranges. One more
+  reading of each, between Pat's arranging and Sam's requests, goes
+  into the notes, so that a run says which step changed a list. The
+  four parts keep their names. The other people's lists stay
+  recorded and no part of the verdict, because the plan's pass does
+  not name them.
+* Two readers who have not seen the change read it before any run
+  of record, as for the ninth message.
+* `judge.py` is the same file at `554ed6c`, which judged the first
+  attempts, and at `27f59a6`, which judged the final copies. Only
+  three adapters and `guide10.py` differ. So the change is one diff
+  to both. The first attempts are judged by `554ed6c` with that diff
+  and the rest by `27f59a6` with it.
+* The plan says "every copy already judged is judged again by the
+  changed program". The Lead reads that for this change as
+  observation 2 alone, made again on the six first attempts, the six
+  final copies and the eleven faulty builds, provided the readers
+  confirm that the diff touches no line another observation runs.
+  To the letter all twenty-three would be judged again whole, about
+  four hours of the machine. The Lead does not do that, and the
+  finding says so. If the readers find another observation touched,
+  that observation is made again as well.
+* What the changed program prints at observation 2 for a first
+  attempt replaces that copy's line in what
+  [the rule](trials/inheritance/README.md#which-recommendation-follows)
+  reads, pass or fail, whatever that does to the recommendation.
+* F1 must then fail observation 2. If it does not, the author gets
+  another message. An unfaulted copy that now fails has a fault of
+  its own, and that is reported as found.
+* Observation 7 for the final a1 and a2 is made last, by the changed
+  program.
+
+**Forecast, before any run.** No copy without a fault changes its
+line at observation 2, and no faulty build other than F1 does.
+
+**Not quiet.** The three faulty builds of c1 are still being judged
+by the program at `27f59a6`. The author is not written to until
+they end.
