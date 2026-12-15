@@ -275,7 +275,9 @@ quiet. [Another](trials/inheritance/kit/ladder.sh) climbs rungs 1 to
 on one tree. The Lead tried it once on b1 and on c1 without a fault,
 where every command ended with status 0, and kept no timing from
 that. [The brief](trials/inheritance/fault-brief.txt) for the agent
-that makes each faulty build is written and not yet used. **Two readings of the six
+that makes each faulty build is written and not yet used, and [a
+script](trials/inheritance/kit/make-fault-folder.sh) makes that
+agent's folder. **Two readings of the six
 copies are done before any verdict**, and [one page](trials/inheritance/part-2/README.md)
 holds both. Two readers and a matcher for each arm counted what each
 maintainer used, adapted, bypassed and disabled and what the next
