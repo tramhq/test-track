@@ -1,0 +1,156 @@
+Review of the answers to disagree.txt and numbers.txt, PR 14 at 8d8dc3d8 (SHA-256 repo)
+
+I cloned to /home/user/inherit-pr14b/a1/test-track and detached at 8d8dc3d8c929fa739fa93038c3d16e77871fe4c9e875e4ecc4bd41a25124bdac. "Finding" below means findings/005-arranged-pins.md at that commit, and T means trials/inheritance/.
+
+## Defects
+
+**D1. SHOULD BE FIXED. Ledger row F17 now says the stand-in tests caught every faulty build across versions in all three copies. One of them was not caught.**
+- Where: findings/upstream.md:111 (F17): "In the three copies that were given faulty builds, those tests caught every build that broke a promise across versions".
+- What the files show:
+  - c1-F2 is a fault across versions. The plan names observation 8 for it (T/README.md:600), and its run fails observation 8 (T/faults/README.md, rung-6 table).
+  - c1-F2 passes all 48 tests at rung 3. The rung table in T/faults/README.md says "all 48 pass" and "Rung 5 … Rung 3 passes all 48". T/faults/catching-tests.tsv has no row for c1-F2.
+- Before the review, the row said "every faulty build on Tram", which was true. The rewrite dropped "on Tram" and brought in c1, and that made it false.
+- What a reader would wrongly believe: that the hand-made stand-in caught every fault across versions in Rails too. Rails' migration fault got past every test.
+
+**D2. SHOULD BE FIXED. c2's "13 lines" is set beside a1's 64 and b2's 33, but the numbers are counted differently.**
+- Where:
+  - Finding:256 ("13 lines changed in the action")
+  - Finding:258-260 ("a1 and b2 mended it … in 64 lines and 33. c2 mended the same action in 13")
+  - upstream.md:29, U13 ("in 13 changed lines")
+  - The new LOG.md entry ("changed the action by 13 lines")
+  - T/reviews/pr14/README.md, row 1 of the disagreement table
+- What the file shows: in T/attempts/c2-final.patch:105-139, cards/pins_controller.rb is +8/−5. That 13 counts both added and removed lines, and 3 of the 8 added lines are comments.
+- a1's 64 (12-line view plus 52 controller lines) and b2's 33 (15+18) are added lines only (finding table lines 252, 255, 553).
+- What a reader would wrongly believe: that the costs are 13 against 33 and 64. Counted the same way, they are 8 against 33 and 64, or 5 lines of code. This feeds the reason "Tram's documented way mended it at a cost near Rails' own" (finding:338-339).
+
+**D3. SHOULD BE FIXED. c2's `rescue_from` is presented as a whole-app net, the equal of the 97- and 128-line wrappers.**
+- Where:
+  - Finding:327-328: "Rails gives its like in three lines"
+  - upstream.md:112, F18: "A Rails copy that wanted the same net for its whole app wrote three lines of `rescue_from`"
+  - Finding:265-266 says the same in milder words.
+- What the file shows (c2-final.patch:78-88):
+  - The `rescue_from` catches only `ActiveRecord::RecordNotFound`.
+  - The same correction had to replace `head :forbidden` in moves_controller.rb by hand (patch lines 90-103).
+  - It added a 36-line script for every other error answer (patch lines 141-181).
+- The a2 and b1 wrappers rewrite every plain answer of 400 or more (finding:253-254).
+- What a reader would wrongly believe: that Rails gives the wrapper's coverage in three lines. This over-credits Rails in the same way as the claim that withdrew U13, and F18 is the row Tram's team reads.
+
+**D4. SHOULD BE FIXED. "One trial" is the reason given for withdrawing U13, and the pages never reconcile it with row F13.**
+- Where the reason is given:
+  - upstream.md:29 (U13: "this was one trial")
+  - Finding:346-348
+  - upstream.md:112 (F18: "Met in one trial")
+- What conflicts with it:
+  - F18 itself says "row F13 was the first sighting of that". F13 (upstream.md:107) is from the invitation trial.
+  - LOG.md:4363 says of the same wrappers "This is the second trial to meet it, after row F13". No later entry corrects that, and the new entry does not mention it.
+- A case can be made that F13 did not hold a builder up, because its workaround is "left as it is". No page makes that case.
+- What a reader would wrongly believe: that the ledger rule plainly rules out a request. The record's own log counts this as the second trial.
+
+**D5. MINOR. The old LOG entries still say "nine kinds of refused request", and no later entry corrects them.**
+- Where: LOG.md:4361 and LOG.md:4393.
+- The new entry's list of what fell (LOG.md, about line 5120-5133) leaves this out. It is corrected only in U13 and in finding:213-218.
+
+**D6. MINOR. The old 26-tree claim (numbers 10c) survives in rebuild.md.**
+- Where: T/rebuild.md:296-298, "Each of the 26 trees … gave the same sixteen characters as its saved `copy:` line".
+- What the files show: three of the 26 trees have no saved run. The same page says so at T/rebuild.md:166-167, and so does T/reviews/rebuild/build.txt:15-17 and 84 ("none saved").
+
+**D7. MINOR. U13's withdrawal says every earlier answer was the documented `ctx.HTMLStatus` way.**
+- Where: upstream.md:29, "what those answers show is Tram's documented way, `ctx.HTMLStatus` from the action".
+- The finding (lines 299-301) says "mostly", and gives pins as a redirect to sign-in.
+
+**D8. MINOR. The index pages give one reason for the withdrawal where the finding gives two.**
+- Where: findings/README.md:76-80 ("rested on a misreading of one patch") and README.md:29 ("we had misread how the Rails version was mended").
+- The finding and T/reviews/pr14/README.md give two reasons that fell, the patch and Board's history.
+
+**D9. MINOR. Finding:537-541 speaks of "the two faults across versions".**
+- What the plan and the faults page show:
+  - The forecast is about F3 and F5.
+  - F2 is also a fault across versions (T/README.md:600, observation 8), and the F2 forecast is a separate sentence (T/README.md:788).
+- What a reader would wrongly believe: that every fault across versions was caught by the stand-in tests. c1-F2 was not.
+
+**D10. MINOR. The newly saved launch notes give a different time for when the pull request opened.**
+- Where: T/launches.txt says "16:18Z pull request 14 opened".
+- The GitHub API gives created_at 2026-12-15T16:15:46Z, and the new LOG entry says 16:15.
+
+**D11. MINOR. Finding:296-297 says "the agent who checked them".**
+- Two different checkers confirmed the point: check-numbers-rule.txt:28-33 and check-disagree-faults.txt:8-9.
+
+## Each point of disagree.txt
+
+1. Fixed: the c2 row at finding:256, "What fell" at 293-297, and U13. Faults remain in the new text: D2, D3. The old claim survives nowhere except in "What fell", where it is quoted as fallen.
+2. Fixed (finding:301-305). Board's code matches: board/app/controllers/cards.go:84-96 returns 409 via `ctx.HTMLStatus` and plain `err` for a non-manager. No "Conflict" claim survives outside the LOG's correction.
+3. Fixed (finding:298-312). The quoted draft is gone, and grep finds no "three earlier requests". See D7 for U13's wording.
+4. Fixed: finding:305, and a note added at T/machinery.md:9-14. The times are right: machinery.md last commit 22:18:42Z, merge a6de265 at 22:42:56Z. No "unmerged" survives.
+5. Fixed (finding:213-219: eight refusals plus 500, the unmatched route and cross-origin). The old LOG survives: D5. T/reviews/tram-read*/README.md say "nine" with 500 listed, which is accurate.
+6. Fixed: finding:117-121, 200-207, 340-342. c1-first.patch:150 has `head :bad_request`. arms/c/app pins_controller.rb still uses `set_card`. arms/c/app/public holds 404.html and the others.
+7. Fixed (finding:175-178). It matches T/request.md:24-26.
+
+## Each point of numbers.txt
+
+1. Fixed: finding:137-143, 448-471, upstream F17, T/faults/README.md:186-208, T/part-2/README.md:157-162.
+   - The table's line counts match count-match-{a,b,c}.json: 42, 87, 30, 27, 35 and 29.
+   - No "three maintainers" survives in any .md file.
+   - New error in F17: see D1.
+2. Fixed. The quote is gone, and U13 is withdrawn.
+3. Fixed. Same as disagree 1; see D2 and D3.
+4. Fixed: finding:183-185 and 771-773. a1, a2 and b2 fail only observation 2; b1 and c2 also fail 10.
+5. Fixed (finding:386-389). It matches count-match-a.json: a1 5 lines, a2 7 lines.
+6. Fixed: finding:566-568, and part-2/README.md:55-56. It matches T/reports/a2-review.txt:8-18.
+7. Fixed (finding:420-422). It matches the summary.tsv statement rows: 36, 37, 36, 40, 40 and 204, 205, 204, 208, 208; a1 has 6.
+8. Fixed (finding:515). The b2 runs take 18 s and c1-F2 takes 778 s.
+9. Fixed: finding:211 and 693-694.
+10a. Reworded (finding:372-375). It names the reading as its source.
+10b. Reworded (finding:640-642). It is supported by T/reviews/tram-read-2/versions-read.txt:179 and NEXT.md:368.
+10c. Fixed (finding:721-724) and in BASELINES. It survives in rebuild.md: see D6.
+10d. Fixed (finding:592-593).
+11. Fixed: T/faults/README.md:401 and 179-184. The Rails times of 3.64 to 3.99 s match "Finished in" in record/final/ladder/c1*/3-4.txt.
+
+Figures no saved file held: T/launches.txt is saved, and the page's reason is true.
+- The makers' 96+128+42=266 tool calls and 412/465/157 s are in the file.
+- So are the reviewers' 175+43+18=236 tool calls and 631/164/200 s, and the readers' 43 calls and 34 s.
+- So is each maintainer's correction: 215/23, 375/32, 264/26, 114/12, 88/7, 603/31.
+- The five totals said to be missing are missing, and its last lines say so.
+- "About 21" is 236/11=21.5. The 200 s is reviewer 39 alone.
+- "Two at a time" matches T/faults/workflow-reviews-1.txt:5.
+- No "22 tool calls" or "two to five minutes" survives.
+- See D10 for the time in that file.
+
+## U13, F17 and F18 (upstream.md:29, 111, 112)
+
+U13:
+- These are borne out: withdrawn before it was sent; the old text it quotes; `rescue_from` never reached; eight refusals plus 500; never on `main` (ea05896 is not an ancestor of origin/main).
+- "13 changed lines" is +8/−5 (D2).
+- "what those answers show is … ctx.HTMLStatus" goes too far (D7).
+- "this was one trial" is unreconciled with F13 (D4).
+
+F17:
+- These are borne out by the part-2 README and count-match-*.json: all six, four on Tram and two on Rails; 27 to 87 lines; three copied statements, b1 with a simpler unpin, b2's not the old build's own.
+- The Tram sentences match T/reviews/tram-read-2/README.md:50-51.
+- "caught every build that broke a promise across versions" is false for c1-F2 (D1).
+
+F18:
+- These are borne out by the finding and tram-read-2/README.md:43: eight plus 500, Go's 404, HTMLStatus, F13, no redirect sentence, 64 and 33 lines, 128 and 97 lines under the same name, the same table on `main`.
+- "the same net … three lines of rescue_from" is overstated (D3).
+- "Met in one trial" conflicts with its own F13 sentence (D4).
+
+## Checked and found right
+- The c2 row's other parts: the script is 36 lines, the layout +2, 603 s and 31 calls.
+- The Board titles and invite code cited.
+- c1's design and the Rails public/ files.
+- The request's point 2.
+- The anchors linked from the changed pages exist.
+- The machinery.md note's times.
+- Statement counts, test times and run times.
+- The part-2 stand-in rows and the reviews naming the stale button.
+- The agent totals in launches.txt.
+- findings/README.md's forecast count of three of five.
+- BASELINES rows for the 26 folders and for Rails.
+- NEXT.md:299-303 and 74-80.
+
+## Not checked
+- Tram's own source and guide (requests.md, live.md, accounts.md). Only the saved readings were read.
+- Whether three reviewers listed the 404 as working (finding:180-182).
+- The observation-10 ruling and the other reports' sections of the page.
+- When the U13 commit (ea05896, 16:13:04Z) was pushed.
+- The rerun, the rule and the handoff answers.
+- Anything that needs a run.

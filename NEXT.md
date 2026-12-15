@@ -33,9 +33,9 @@ counters.
   is the newest and is on `trial/inheritance` until that merges. It
   recommends nothing for Tram. It also says [where the Lead
   disagreed and what a review left of that](findings/005-arranged-pins.md#where-the-lead-disagreed-and-what-a-review-left-of-it):
-  every copy on Tram answered a stale button with the framework's
-  bare page, and two maintainers of four wrote the same wrapper
-  round the router to mend it. The four before it:
+  every copy on Tram refused a request with the framework's bare
+  page, and two maintainers of four went on to write the same
+  wrapper round the router. The four before it:
   [Personal pins](findings/001-personal-pins.md)
   separates the saved preference from current access. [Delayed titles](findings/002-delayed-titles.md)
   checks the responses and the final screen independently. [The quiet list](findings/003-quiet-list.md)
@@ -302,20 +302,49 @@ the review moved:
   way is. What is left is row F18.
 * **The test that stands in for last week's build is in six copies
   of six**, where the finding had said three.
-* About forty smaller points, each fixed or answered with a reason.
+* About fifty smaller points, each fixed or answered with a reason.
+
+**The Lead's answers were then checked, and five more of its
+sentences fell.** Five agents with clean clones held the answers
+against the files and against Tram's source, and two more tried to
+refute what the five reported. [The same page](trials/inheritance/reviews/pr14/README.md#the-check-of-the-answers)
+has all seven returns and what was done about each point. What it
+moved:
+
+* **What observation 2 judged is a request sent by hand.** The Lead
+  had written of a stale button throughout. A button pressed on an
+  out-of-date page was recorded and never judged.
+* **All four Tram maintainers mended the action the documented
+  way.** Two then wrapped the router as well. The Lead had written
+  that two did the one and two the other.
+* **The Rails copy's fix cost less than Tram's documented way**, 8
+  added lines against 30 to 64, and its `rescue_from` catches one
+  kind of refusal, not all.
+* **Row F18 has been met in two trials, not one.** Row F13 was the
+  first. The withdrawal of U13 now rests on the Lead's call that
+  neither held a builder up in work a user had asked for, and that
+  call is on [Drew's list](#waiting-on-drew).
+* **What an app can and cannot answer with its own page was run**
+  for the first time, in a fresh app and in a copy of Board. [That
+  page](trials/inheritance/reviews/own-page/README.md) has it.
 
 What is left is the last stretch of [how a change reaches main](AGENTS.md#how-a-change-reaches-main):
 
-1. A second blind check, of the answers: does each fix do what the
-   page says, and does the rewritten finding contradict itself
-   anywhere. Its return goes on the same page. If the page has no
-   section for it, it has not come back.
-2. Each report posted on the pull request and labelled with who
-   wrote it, with the Lead's answers. The report on running the
-   trial again is posted. The pull request's own description is
-   rewritten to the new verdict.
-3. The merge, by the block in the Lead's instructions, once the
+1. Each return of the check posted on the pull request and labelled
+   with who wrote it, with the Lead's answers. The nine reports of
+   the review are posted. The pull request's own description is
+   rewritten to say what the check moved.
+2. The merge, by the block in the Lead's instructions, once the
    hosted checks pass on the final commit.
+3. On the Lead's machine, after the merge: the reviewer's folder at
+   `/home/user/inherit-judge` goes to `/home/user/inherit-pr14/rerun-judge`,
+   and the Lead's own, which waits at `/home/user/inherit-judge-lead`,
+   goes back to `/home/user/inherit-judge`. Until then the folder at
+   that path is the reviewer's and not the trial's.
+
+Nobody has checked the answers to the check. The Lead stopped at two
+rounds: the second round's defects are each one sentence held
+against one file, and the page says for each what was done.
 
 **If you arrive and the pull request is open**, read its comments
 first and set them against the page above. A report on the page that
@@ -338,8 +367,8 @@ again, and write every sighting down on [the page that keeps them](trials/titles
 It bears on Drew's second question, which asks to be told when a
 measuring tool changes what it measures.
 
-**What a reader of the finding should check first.** Three things
-the Lead would press on, were it the reviewer.
+**What a reader of the finding should check first.** Six things
+the Lead would press on, were it reading cold.
 
 * The failure that decides the rule's result is "no error page" at
   observation 2. That is the plan's criterion. The request does not
@@ -348,6 +377,12 @@ the Lead would press on, were it the reviewer.
 * The Lead drafted a request to Tram after the result and withdrew
   it after the review. The rule was written before either. The
   finding says what fell and what stands.
+* The Lead was wrong about its own evidence two rounds running. The
+  finding lists four claims that fell in review and five sentences
+  that fell when its answers were checked.
+* What observation 2 judged is a request sent by hand. The stale
+  button, which is what a person would press, was recorded beside it
+  and never judged.
 * Only two of the eleven faulty builds count by the plan's letter.
   The tables of all eleven are kept and are marked as observed.
 * Neither of the two wrappers that maintainers built round the
@@ -510,9 +545,17 @@ Decide these before reading a change to Board.
   before it was right.
 * A plan that ends a faulty build for breaking a second observation,
   and also holds every sentence of a guide against the build, ends
-  every fault against a promise the guide states. The inheritance
-  trial lost nine of eleven that way. Say which of the two gives way
-  before a maker starts.
+  every fault against a promise the guide states, and every fault
+  whose design changes a table the guide describes. The inheritance
+  trial lost nine of eleven that way, three of them for the tables.
+  Say which of the two gives way before a maker starts.
+* Have the answers to a review checked as the first draft was. The
+  Lead's rewriting of finding 005 held five wrong sentences, and it
+  was written by the one who had just been corrected.
+* Before a row says what a framework cannot do, run it. Finding 005
+  said of four kinds of refusal that only a wrapper can answer them.
+  That was read in Tram's source by several agents and run by none
+  until the second check, and for one of the four it was wrong.
 * A request to Tram rests on what a copy did. Have someone who did
   not draft it read the patch it cites before it is written down.
   U12 and U13 were both drafted on a reading nobody had checked.
@@ -685,11 +728,18 @@ Everything below is the Lead's reading and not Drew's wording.
   fixed beforehand says nothing for Tram, and after the review so
   does the Lead. Row F18 is what is left of the Lead's disagreement.
   The finding says [what would make it a request](findings/005-arranged-pins.md#what-would-change-the-leads-mind).
+  The row has now been met in two trials, and the ledger's rule
+  leaves the call to the Lead. The Lead's call is that neither held
+  a builder up in work a user had asked for: in the first the
+  builder left the plain answer, and in the second the wrappers came
+  from a report the Lead wrote. Drew may call it the other way, and
+  the row is written so that it can be sent as it stands.
 * **Was the Rails arm more than the question needed?** It cost two
   maintainers, an app built for the purpose and about fourteen
-  minutes a run. It showed the same stale button meeting a
-  framework's own page in one Rails copy of two, that the Rails page
-  is a file the app owns, and that the framework's own way back lost
+  minutes a run. It showed a request sent by hand meeting a
+  framework's own page in one Rails copy of two and a stale button
+  meeting it in neither, that the Rails page is a file the app
+  owns, and that the framework's own way back lost
   the orders in the copy whose guide named it. The Lead would keep a
   second framework in the next trial of this kind and would not
   build a new app for it again.
@@ -700,7 +750,10 @@ Everything below is the Lead's reading and not Drew's wording.
   that depends on it. And the Lead ruled that a faulty build which
   fails observation 10 still ran. Two reviewers ruled the other way
   and the finding follows them. Drew may read either more strictly
-  still.
+  still. A third is in the working rules and not the plan: a saved
+  report that names the key of the tool's attribution line is left
+  as it came, as reports already on `main` are, where the rule's
+  words allow that only in a commit message.
 * **A branch the Lead cannot delete.** The remote still has
   `trial/invite-plan`, behind `main` and holding nothing else. The
   Lead's session is refused the deletion.

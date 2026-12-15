@@ -28,8 +28,9 @@ out of its saved reports. A reviewer of pull request 14 found the
 line, and the Lead put words in square brackets in the pattern's
 place. The line as it came is in the branch's earlier commits, which
 are not rewritten. The second search, for the names of eight large
-companies, is left as it came: none is a product for agents, and one
-of them is where this repository lives.
+companies, is left as it came. None is the name of a product for
+agents. The return's next line calls one of the eight a company that
+makes AI tools, and another is where this repository lives.
 
 ## What stands
 

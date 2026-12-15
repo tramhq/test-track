@@ -210,7 +210,8 @@ program of commit `27f59a6`, which made the runs in
 and 13 on observation 1's file straight after it, so the new
 `verdicts.txt` has a line for each of the three. The whole run of
 that copy took 46 seconds on the trial's machine and this short one
-took 8. Run it from the checkout, on a machine with nothing else at
+took 7 by its own file, and 8 by the count of the reviewer who ran
+it. Run it from the checkout, on a machine with nothing else at
 work, after the gems and the Go modules are in place. A reviewer's
 first try was refused at a load of 0.79. That was about two minutes
 after the Go modules came down, and a waiting loop of the reviewer's
@@ -233,8 +234,8 @@ program on the same saved state.
 
 A run of arm C is far slower and prints nothing for minutes. It
 installs the gems, builds the assets and migrates several times. The
-same command with `c2` in place of `b1` took 378 seconds, and the
-whole run of c2 took 835 on the trial's machine.
+same command with `c2` in place of `b1` took 377 seconds by its own
+file, and the whole run of c2 took 835 on the trial's machine.
 
 To judge a first attempt or a faulty build, put it in the copy's place
 with [`kit/run-fault.sh`](kit/run-fault.sh), which takes the tree as
@@ -295,7 +296,9 @@ On 15 December 2026 an AI coding agent wrote the script and ran it
 from a fresh clone at `21bde3d`, into a folder of its own and not at
 `/home/user/inherit-judge`. Each of the 26 trees was the same as the
 tree on the trial's machine by `diff -r`, with the same file modes,
-and each gave the same sixteen characters as its saved `copy:` line.
+and each of the 23 that a saved run judged gave the same sixteen
+characters as its saved `copy:` line. No run printed one for the
+three apps as handed over.
 
 A second agent then followed this page from a clone of its own. It
 ran the script, the block for the gems, the block for the Go modules

@@ -1,0 +1,93 @@
+## Setup
+- I cloned test-track into /home/user/catchall/refute/tt and checked out f6e0837 detached. I read only bin/try-tram.
+- I followed try-tram's steps in /home/user/catchall/refute with GOWORK=off and the DB variables unset: `go run github.com/tramhq/tram/cmd/tram@7ecde694…  new board`. It printed `Created board.` and the pin is `github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9`. `generate --check` exited 0.
+- I ran `generate scaffold Item name:string count:integer`, `generate auth`, `go get ./cmd/migrate`, `db:migrate` and `tram test` (ok).
+- I applied the auth/doc.go recipe to items: `auth.Require` in Create, `_csrf` in the form, `s.As(s.LoginAccount("first"))` in the test. I added app/views/problems/index.html (`Index(title, sentence)` in `layouts.Page`).
+- Servers ran on 127.0.0.1:5851–5858 from run0, run1 and run2. Each was stopped by `kill $pid; wait`.
+- The probe is /home/user/catchall/refute/scripts/probe.sh. Outputs are in run0/probe-*.txt and run1/probe1-*.txt.
+- **Incident:** one compound command backgrounded its own `cd`. A throwaway test file was created, run with `go test` and deleted in /home/user/work/inherit. `git status` there printed file names (findings/…, NEXT.md, reviews/…). I opened none of them, and nothing is left there.
+
+## Read in Tram (git show 7ecde694adb9)
+- `app/http.go`:
+  - `NewRouter` sets `Handler: http.NewCrossOriginProtection().Handler(mux)`, and mux is unexported.
+  - `Handle` maps errors to `http.NotFound` and `http.Error`. `largeForm` gives 413.
+  - `badForm`, `badID`, `badQuery` and `largeForm` are unexported.
+- Context methods that touch headers: only NoStore, SetCookie, writeText, HTMLStatus and Download (files.go). There is no Allow setter.
+- `Getenv` in non-test code: DATABASE_URL, ADDR, the dev marker, _TRAM_DEV_TIMINGS and TRAM_SMTP_ADDR. None of them controls errors.
+- A probe test printed `Router.Handler dynamic type: http.HandlerFunc` and `has SetDenyHandler: false`.
+- apptest/app_gen.go has `apptest.New(t, router.New, setup.Systems...)`.
+
+## Baseline (all CONFIRMED for both reports)
+```
+a GET|POST|HEAD /nope, /items/, /_tram/nope.js   404 | text/plain | 404 page not found
+b POST /pages 405 [Allow: GET, HEAD]; DELETE /items [Allow: GET, HEAD, POST]; GET /sign_outs [Allow: POST]; POST /_tram/turbo.js, OPTIONS /items 405 text/plain
+c /items/abc, /0, /999, HEAD /items/abc          404 | text/plain
+d count=abc (signed in or guest), count=1&count=2, %zz, %zz on /sessions   400 | text/plain | Invalid form
+e Origin evil: 403 text/plain "...Sec-Fetch-Site is missing, and Origin does not match Host"; Sec-Fetch-Site cross-site: "...detected from Sec-Fetch-Site header"
+f no or wrong _csrf 403 Forbidden; guest 401 Unauthorized; sign_outs the same
+```
+The server log printed only `Listening on …` for every refusal, in every build.
+
+## Claims
+**(a) main.go `r.Handle("/", 404 page)`: CONFIRMED.**
+- GET, POST, HEAD, a trailing slash and /_tram/nope.js all give `404 text/html <title>Not found`.
+- Side effects, CONFIRMED and one more: POST /pages, DELETE /items, POST /items/1, OPTIONS /items, POST /_tram/turbo.js **and GET /sign_outs** all became the 404 page.
+- POST /nope with an evil Origin is still the plain 403.
+- Another way I tried, `r.Handle("GET /", …)`, gives the page for GET and HEAD only. POST /nope became `405 text/plain [Allow: GET, HEAD]`, and GET /sign_outs became the 404 page.
+
+**(b) method-less patterns that render 405: CONFIRMED.**
+- Every 405 is `text/html` with no Allow header.
+- POST /_tram/turbo.js gives our 404.
+- No Context method sets Allow (read).
+
+**(c)**
+- Re-registering `"GET "+routes.ItemPattern` panics: CONFIRMED (`conflicts with pattern "GET /items/{id}"`). `"POST "+ItemsPattern` panics the same way, which confirms Board's assumption.
+- Route-table overlap: CONFIRMED (`overlapping GET patterns "/items/{id}" (items) and "/items/{id}" (item_pages)`).
+- Board R1: CONFIRMED (`items: Path requires a standalone Show`).
+- The item_pages way: CONFIRMED. The generated code is `ctx.Segment("id", false)`. My `ItemPagesController.Show(ctx, raw string)` makes abc, 0, 1.5, a%20b and HEAD give `404 text/html`. `/items/%2E%2E` is still `404 text/plain` (CONFIRMED).
+- Cost, partly NOT CONFIRMED: no view edits were needed. I added routes/item_path.go with `func ItemPath(id int64) string { return ItemPagePath(strconv.FormatInt(id, 10)) }`.
+- Board's "/cards/999 still plain": NOT CONFIRMED as a limit of the way. Catching `sql.ErrNoRows` in the action gave `/items/999 → 404 text/html "There is no item with that number."`
+- Nested routes: NOT CHECKED (my app has none).
+- **New way (host-bound):** `r.Handle("GET 127.0.0.1"+routes.ItemPattern, …)` registers without a panic. /items/abc gives `404 text/html`, but with `Host: localhost` it is still `404 text/plain`.
+
+**Board's catch-all Path errors: CONFIRMED.**
+```
+Path "/{rest...}" allows one alphanumeric extension on the final named segment
+overlapping GET patterns "/items/{id}" (items) and "/{first}/{second}" (misses)
+Path "/{page}" needs another segment after a leading capture
+```
+The name "missing" first gave `expected plural Name and explicit Only actions`.
+
+**(d) removing count from Permit and parsing in Create: CONFIRMED.**
+- count=abc and count=1&count=2 give `422 text/html` with `Count must be one whole number.`
+- A guest sending count=abc changed 400 → 401.
+- A `%zz` body, a 2 MB body and `%zz` on /sessions are still `400 text/plain Invalid form`.
+
+**Board R4 (Create removed from the route table, `POST /items` registered in main.go): CONFIRMED.**
+- `%zz` gives `400 text/html`.
+- A 7 MB multipart body went from `413 text/plain` to my `400 text/html`.
+- `tram routes` no longer lists POST /items.
+- `tram test`: `--- FAIL: TestCreateItem … items_test.go:19: sql: no rows in result set`. Tests use `router.New` (read), which CONFIRMS Board's claim. I reverted this change.
+- Board's own (d) field details: NOT CHECKED.
+
+**(e) no way: CONFIRMED.**
+- Even with "/" in place, POST /nope with an evil Origin gives the plain 403. GET with an evil Origin reaches the app's 404 page.
+- `Router.Handler` is an `http.HandlerFunc` with no `SetDenyHandler`. Replacing it would be wrapping, and I did not try that.
+
+**(f) catching `app.Forbidden` and `app.Unauthorized` in the action: CONFIRMED.**
+- Items: no or wrong token gives `403 text/html "Form expired"`, and a guest gets `401 text/html`.
+- sign_outs: a guest gets `401 text/html`, but only after I first mapped Unauthorized to 403. That broke `sessions_test.go:35: want HTTP 401, got 403`, and I fixed it.
+
+**Not checked:** Board's own app, its dev-account sign-in claim, PostgreSQL, `tram dev`, streams/WebSocket, and nested routes.
+
+## Table
+| case | as it stands | own page without wrapping? | how |
+|---|---|---|---|
+| (a) | 404 text/plain | Yes, with a side effect | `r.Handle("/", …)` in main.go. Every 405 becomes 404 unless (b)'s patterns are added. Tests do not see it. |
+| (b) | 405 text/plain + Allow | Partly | Method-less pattern per route in main.go. Allow is lost, the list is kept by hand, and turbo.js POST becomes 404. |
+| (c) | 404 text/plain | Yes, for the Show route | Route table: Show moved to a `Path` resource taking a string. `%2E%2E` stays plain; host-bound main.go pattern works only for one Host. |
+| (d) | 400 text/plain | Partly | Drop the typed field from Permit and parse in the action. Unparseable or oversized bodies stay plain, unless Create moves to main.go, which breaks tests. |
+| (e) | 403 text/plain | No | CrossOriginProtection runs before the mux. No setting, accessor or deny hook. |
+| (f) | 403/401 text/plain | Yes | `errors.Is(err, app.Forbidden/Unauthorized)` in each action. |
+
+Files: /home/user/catchall/refute/board/problems.go, /home/user/catchall/refute/board/config/routes.go, /home/user/catchall/refute/board/app/controllers/{item_pages.go,items.go,sign_outs.go}, /home/user/catchall/refute/board/routes/item_path.go

@@ -1,0 +1,206 @@
+Check of three reports on PR 14, tramhq/test-track at 8d8dc3d8c929fa739fa93038c3d16e77871fe4c9e875e4ecc4bd41a25124bdac
+Clone: /home/user/inherit-pr14b/r1/test-track, detached at that commit (HEAD 8d8dc3d, then e48ba42, then 048b3bd). T = trials/inheritance/. I did not read the Tram clone because no point needed Tram's source. I made two read-only GitHub API GETs: the PR's created_at and its comment list.
+
+== Report: answers-disagree-numbers ==
+
+D1. CONFIRMED. I agree with SHOULD BE FIXED.
+- findings/upstream.md:111 (F17) says: "In the three copies that were given faulty builds, those tests caught every build that broke a promise across versions".
+- F2 must fail observation 8 (T/README.md:600), and the plan's "Across versions" place is observations 8 to 13 (T/README.md:673).
+- T/faults/README.md shows c1-F2 is not caught by the stand-in tests:
+  - :142 gives c1-F2 "all 48 pass".
+  - :170 gives c1-F2 "none" in the table of catching tests.
+  - :285 gives "8, **fails**".
+  - :395 gives "**Rung 5**, the review. Rung 3 passes all 48".
+- `git diff 048b3bd 8d8dc3d -- findings/upstream.md` shows the old row said "every faulty build on Tram".
+- A note on the reporter's evidence: catching-tests.tsv lists tests, not faults, so "no row for c1-F2" proves little. The table at faults/README.md:170 is the real evidence.
+
+D2. CONFIRMED. I agree with SHOULD BE FIXED.
+- c2-final.patch, cards/pins_controller.rb: 8 lines added, 3 of them comments, and 5 removed. That makes 13 = 8 + 5.
+- The finding's own table at findings/005-arranged-pins.md:553 counts added lines only: 64 and 37 for the app.
+- Finding:252-256 and :258-260 set c2's "13" beside those added-only counts.
+- The same 13 is in upstream.md:29 and in LOG.md ("changed the action by 13 lines").
+
+D3. CONFIRMED. I agree with SHOULD BE FIXED, but it is less serious than D1.
+- c2-final.patch, application_controller.rb: the `rescue_from` catches only `ActiveRecord::RecordNotFound`.
+- In the same patch, moves_controller.rb's `head :forbidden` was replaced by hand. Neither the rescue nor a public/ page would have caught that empty 403.
+- The a2 and b1 wrappers hold back every plain answer of 400 or more (finding:253-254).
+- Finding:327-328 says "Rails gives its like in three lines", and finding:265 says "c2's net is three lines of code".
+- F18 (upstream.md:112) says "the same net for its whole app wrote three lines of `rescue_from`". It softens this with "Rails puts a page for the rest in the app's own tree", but that page covers no 403.
+
+D4. CONFIRMED. I agree with SHOULD BE FIXED.
+- LOG.md:4363 says "This is the second trial to meet it, after row F13".
+- These places all say one trial: upstream.md:29 ("this was one trial"), upstream.md:112 ("Met in one trial"), finding:346-348, and the new LOG entry ("What stands is one trial").
+- Nothing reconciles the two. The new entry's "Would reopen it" ("A second trial in which a builder writes a wrapper") implies F13 does not count, but nothing says so.
+
+D5. CONFIRMED. MINOR, agreed.
+- LOG.md:4361 says "nine kinds of refused request", and LOG.md:4393 says "Nine kinds".
+- The new entry's "Fell" bullets and its misses list (LOG.md about :5113-5150) do not correct it.
+
+D6. CONFIRMED. MINOR, agreed.
+- T/rebuild.md:296-298 says each of the 26 trees "gave the same sixteen characters as its saved `copy:` line".
+- But T/rebuild.md:165-167 says no run printed one for the three handed apps, and T/reviews/rebuild/build.txt:15-17 says "none saved".
+
+D7. CONFIRMED. MINOR, agreed.
+- upstream.md:29 says "what those answers show is Tram's documented way, `ctx.HTMLStatus`".
+- The finding's pins example (:299-300) is "a redirect to sign-in", and finding:29 and LOG say "mostly".
+- Finding:311-312 has the same unhedged sentence ("So Board's history shows the documented way in use"), so this is in two places.
+
+D8. CONFIRMED. MINOR, agreed.
+- findings/README.md:76-80 says "rested on a misreading of one patch", and README.md:29 says "misread how the Rails version was mended".
+- Finding:293-312 lists two reasons that fell.
+
+D9. CONFIRMED. MINOR, agreed.
+- Finding:537-540 says "the two faults across versions ... the tests that stand in for last week's build caught both".
+- F2 also must fail observation 8, which is across versions.
+- The forecast (T/README.md:787-788) treats F2 separately.
+
+D10. CONFIRMED. MINOR, agreed.
+- T/launches.txt:88 says "2026-12-15T16:18Z pull request 14 opened".
+- The API gives created_at 2026-12-15T16:15:46Z. LOG.md:5079 says 16:15, and handoff.txt:60 says 16:15:46Z.
+
+D11. CONFIRMED. MINOR, and trivial.
+- Finding:296 says "the agent who checked them".
+- Two checkers confirmed the point: check-disagree-faults.txt:8-12 and check-numbers-rule.txt:28-33.
+
+== Report: answers-rule-faults ==
+
+1. CONFIRMED. This is the same defect as D1 above. SHOULD BE FIXED, agreed.
+
+2. CONFIRMED. MINOR, agreed.
+- pr14/README.md:83-86 says "Both point out ... that the faulty builds' page had quoted that rule without the clause that ends F3".
+- Only faults.txt:7-15 (D1) makes that point. disagree.txt:105 says only that the 11:25 rule "would also have ended F3 in a1 and b2".
+- The new LOG entry repeats "Both pointed out".
+
+3. CONFIRMED. MINOR, agreed.
+- pr14/README.md:212 says "The page quotes all three parts".
+- T/faults/README.md:84-89: only the third part is in quotation marks. Parts one and two are paraphrases that drop the conditions in LOG.md:4524-4531.
+- LOG.md:4532 has a separate bullet, "Nothing else is sent to a third maker", which the page does not give.
+
+4. CONFIRMED. MINOR, agreed.
+- The three F5 builds fail observation 10 on table or column sentences. The promise sentences are "not checked":
+  - record/final/b2-2-F5/verdicts.txt:11 fails on "Nothing else changes." (table pin_positions is new).
+  - a1-2-F5:14 fails with "no such column: place".
+  - c1-2-F5:11 fails on "pins.position is not there".
+- Yet findings/README.md:63-67 says "a build that broke the promise broke both ... ended nine".
+- NEXT.md:511-514 says "ends every fault against a promise the guide states ... nine of eleven".
+- The faults page's own intro (:330-332) does mention "or describes the tables", but its bullets argue from the promise.
+
+5. CONFIRMED. MINOR, agreed.
+- Finding:376-377 says "where three and seven tests caught it" with no "as observed".
+- T/faults/README.md:197-198 says "Those three tests are what caught F3 in all three arms, and F5 ..." unhedged.
+- NEXT.md:57-59 is qualified in the very next sentences, so it is weak as an instance.
+
+== Report: answers-handoff-rerun ==
+
+D6, verify.txt:135. CONFIRMED. MINOR, agreed.
+- T/reviews/rebuild/README.md:30-32 says of the second search "none is a product for agents".
+- verify.txt:135 calls that browser maker "a company that makes AI tools".
+
+D6, b2-F5/report.txt:4. CONFIRMED. MINOR, agreed.
+- report.txt:4 names the attribution trailer keys in its prose, including the product-named session key.
+- AGENTS.md:144 keeps product names out of "pages and saved reports". Its only exception is "the last lines of a commit message".
+- The reason given for leaving it, at pr14/README.md:243, relies on the patches' trailers. That is a different exception.
+
+Rerun times. CONFIRMED. MINOR, agreed.
+- rerun-runs/b1-1/running-time.txt says "7 seconds", and c2-1/running-time.txt says "377 seconds".
+- rebuild.md:213 says "took 8", and rebuild.md:236 and pr14/README.md:262 and :281 say 378.
+- rerun.txt:41 and :57 say 8 s and 378 s, so the page follows the reviewer's own count, not the saved files it links. check-handoff-rerun.txt:52 also says 377.
+
+pr14/README.md:307, "four of the rerun's five". CONFIRMED. MINOR, and trivial.
+- check-handoff-rerun.txt:64 says "3. CONFIRMED in part".
+
+The handoff omits the moved judging folder. CONFIRMED. I agree with SHOULD BE FIXED.
+- LOG.md:5184-5187 says the folder went to /home/user/inherit-judge-lead and "goes back when the pull request is merged".
+- launches.txt:89 says "Move it back after the review".
+- `grep -rn inherit-judge-lead --include=*.md` finds only LOG.md:5185. NEXT.md has no line for it.
+- The two sources disagree on when the folder goes back.
+
+NEXT.md "Three things" with four bullets. CONFIRMED. MINOR.
+- NEXT.md:341-354 says "Three things the Lead would press on, were it the reviewer" and lists four bullets.
+
+NEXT.md:305, "About forty smaller points". NOT CHECKED. I did not count the page's rows.
+
+NEXT.md:73, "two rows of friction from it". OVERSTATED.
+- F16 is the operator question's row. It cites questions/operator.md, and commit 7324abd belongs to the operator question.
+- "It" in NEXT.md:66-73 is the inheritance trial. Saying the trial gave F17 and F18 is defensible.
+
+NEXT.md:313-316, "The report on running the trial again is posted". CONFIRMED as now stale. MINOR.
+- The PR's comments show part 6 at 16:38:10Z, and parts 1-5, the three checks and the Lead's answer at 17:17:52-17:17:59Z. That is after 8d8dc3d.
+- This is true at the commit and stale only on GitHub.
+
+launches.txt:88, 16:18Z. CONFIRMED. This is the same as D10.
+
+trials/titles/lost-read/README.md:33, "Their return is added here". CONFIRMED. MINOR.
+- The folder holds README.md and the two logs only.
+- The present tense can also be read as a promise, so it is a weak instance.
+
+pr14/README.md:171-175, "each maintainer's" totals in launches.txt. CONFIRMED. MINOR.
+- launches.txt:1-6 has only start times for the first attempts. A grep finds none of 634, 672 or "returned first".
+- The correction totals are at :46-51. The first-attempt totals (finding:478, :547) are not in the notes, and the page does not list them among the missing totals.
+
+== Confirmed defects, most serious first, with the smallest mend ==
+
+1. findings/upstream.md:111 (F17)
+   - Mend: replace "In the three copies that were given faulty builds, those tests caught every build that broke a promise across versions" with "In the three copies that were given faulty builds, those tests caught every such build on Tram; Rails' F2, in a migration, passed all 48 tests".
+2. findings/upstream.md:112 (F18), findings/005-arranged-pins.md:327-328, and :265
+   - Mend: say the three lines catch only a missing record, and that a 403 was mended by hand. For example: "wrote three lines of `rescue_from` for a missing record, and mended a refusal elsewhere by hand".
+3. findings/005-arranged-pins.md:256 and :258-260, findings/upstream.md:29, the new LOG entry, and pr14/README.md row 1
+   - Mend: give c2 as "8 lines added, 3 of them comments (13 changed)", so the count matches a1's 64 and b2's 33.
+4. findings/upstream.md:29 and :112, and finding:346-348
+   - Mend: add one sentence to F18 and U13, saying F13 is not counted as a second sighting because there the plain answer was left as it is and held no builder up, and that LOG.md:4363's "second trial" is withdrawn.
+5. NEXT.md, near :307-318
+   - Mend: add the step "Move /home/user/inherit-judge-lead back to /home/user/inherit-judge after the merge". Make launches.txt:89 say "after the merge" too.
+6. LOG.md new entry, and pr14/README.md:83-86
+   - Mend: say only the faults reviewer pointed out the page's missing clause.
+7. findings/README.md:63-67 and NEXT.md:511-514
+   - Mend: add "or a sentence about the tables the fault's design changed (the three F5 builds)".
+8. findings/005-arranged-pins.md:537-540
+   - Mend: "the two faults across versions" becomes "F3 and F5". Optionally add that c1-F2 passed every test.
+9. findings/upstream.md:29
+   - Mend: "what those answers show is" becomes "those answers mostly show". Make the same change at finding:311.
+10. T/rebuild.md:296-298
+    - Mend: "gave the same sixteen characters as its saved `copy:` line" becomes "...as its saved `copy:` line, or for the three handed apps as kit/handed-hashes.txt".
+11. T/launches.txt:88
+    - Mend: 16:18Z becomes 16:15Z.
+12. LOG.md
+    - Mend: add one line to the new entry's misses saying that "nine kinds" at LOG.md:4361 and :4393 is eight plus a 500.
+13. findings/README.md:76-80 and README.md:29
+    - Mend: add "and on a misreading of Board's earlier requests".
+14. pr14/README.md:212
+    - Mend: "quotes all three parts" becomes "gives all three parts and quotes the third".
+15. T/faults/README.md:197-198 and finding:376-377
+    - Mend: add "as observed".
+16. T/reviews/rebuild/README.md:30-32
+    - Mend: note that verify.txt:135 calls one of the eight a maker of AI tools.
+17. T/faults/b2-F5/report.txt:4
+    - Mend: put words in square brackets in place of the product-named trailer key. Alternatively, change pr14/README.md:243 so it does not claim the rule allows it.
+18. rebuild.md:213 and :236, and pr14/README.md:262 and :281
+    - Mend: change to 7 and 377 to match the saved running-time.txt, or say that those times are the reviewer's.
+19. NEXT.md:341
+    - Mend: "Three things" becomes "Four things".
+20. pr14/README.md:172-175
+    - Mend: add the six first-attempt totals to the list of totals not in the notes.
+21. pr14/README.md:307
+    - Mend: "four of the rerun's five" becomes "three of the rerun's five, and the fourth in part".
+22. findings/005-arranged-pins.md:296
+    - Mend: "the agent who checked them" becomes "the two agents who checked them".
+23. trials/titles/lost-read/README.md:33
+    - Mend: "Their return is added here" becomes "Their return will be added here".
+
+Checked and found right
+- In c2-final.patch the `rescue_from` is 7 lines with 3 comments, and the script is 36 lines.
+- The U13 row is marked withdrawn.
+- The rule text at LOG.md:4518-4532 is as the rule-faults report says.
+- The 11 observation-10 verdicts of the three F5 builds are as reported in report 2.
+- AGENTS.md:144's exception is limited to commit-message trailers.
+- The PR's created_at, and the times of its comments.
+
+Not checked
+- Tram's source at 7ecde694adb9 and 2f377935961d. No point needed it.
+- Report 1's per-point "fixed" verdicts for numbers.txt and disagree.txt, beyond the defects above.
+- Report 3's name, address and token search, its link check, and its check-handoff runs.
+- The count of about forty smaller points (NEXT.md:305).
+- NEXT.md D5 (a) to (e), and BASELINES rows.
+- Anything that needs a run.
+
+Nothing for memory.

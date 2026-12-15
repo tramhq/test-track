@@ -30,7 +30,8 @@ sighting is the instrument and not Board: the driver turns its
 holding of requests off just as the page asks for its list. A test
 of that moment alone lost no request in 700 rounds. On 15 December
 2026 four agents were asked for the cause and told to change the
-replay only if they can show it. Their return is added here.
+replay only if they can show it. Their return will be added here
+when it is back.
 
 **The Lead's miss.** The record of the first sighting says a second
 would reopen it. The second came the same day and was not written

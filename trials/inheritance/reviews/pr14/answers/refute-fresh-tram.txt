@@ -1,0 +1,149 @@
+CHECK OF TWO REPORTS ON findings/005-arranged-pins.md, test-track at 8d8dc3d8c929fa739fa93038c3d16e77871fe4c9e875e4ecc4bd41a25124bdac
+Clone: /home/user/inherit-pr14b/r2/test-track (HEAD is that commit, checked with git log -1). Tram was read only with git show and git grep in /home/user/tram-read3/tram.
+
+=== Report "fresh-read" ===
+
+1. Two reasons or four fell. CONFIRMED. L27 says "Two of the reasons", L159 says "took two of its reasons away", L765 says "on four grounds, and two were wrong". "What fell in review" (L293-316) has four bullets. The third ("Five did") and the fourth (a forbidden comparison) are corrections, not the two named reasons, and the page never says so. I agree with SHOULD BE FIXED.
+
+2. The forecast at L537-540 ("the two faults across versions ... caught both"). CONFIRMED. faults/README.md:433 shows the forecast was about F3 and F5. The page does not name them. F2 is also a harm across versions (faults/README.md table: "After the upgrade ..."). c1-F2 passed rungs 1 to 4 (faults/README.md:18-21), and the page's own L370-371 says it passed all 48 tests. I agree with SHOULD BE FIXED.
+
+3. The stale button mixed up with observation 2 (L181-185, L769-773). CONFIRMED. In record/*/verdicts.txt, observation 2 FAILs on Sam's own request: a1-2:7 POST /pin-order, a2-1:7 /pin-moves, b1-2:7 and b2-1:7 /pin_moves, and c2-1:7 "POST /cards/33/pin: Rails's own error page 404.html". The stale press is a separate "recorded stale: RECORDED" line in each run. c2's stale press got 303 (c2-1:15), and record/README.md:180-189 puts the stale press under "Recorded and not judged". So being content with a bare 404 for a stale button would change no verdict, and c2's failure was not a bare 404. I agree with SHOULD BE FIXED.
+
+4. "At a stale button, for all three cards" (L322-323). CONFIRMED. Each stale line names one card, 'Clean the slipway', pressed with Top/Up/Down. The three cards are those of Sam's request. I agree with SHOULD BE FIXED.
+
+5. The a1 row at L189. CONFIRMED. record/README.md:89 gives a1 a row of its own with the 409. MINOR is right.
+
+6. 42/27/35 against "39, 24 and 10". CONFIRMED. faults/README.md:160-169 counts single tests (TestOrderSurvivesARollbackAndReturn 39, TestPinsFromPreviousBuildComeFirst 24, a c1 test of 10). The table at L454 counts the whole stand-in with helpers. The page does not explain the difference. MINOR.
+
+7. "In what the guide obliges, Tram ahead" (L606). CONFIRMED. The table at L577 gives obliging sentences b1 13, b2 14, c1 13, c2 12. The claim rests on the steps to take the version out. MINOR.
+
+8. Who read public main (L656 against L694). NOT CONFIRMED. tram-read-2/README.md:13-20 says three readers took one subject each, each with one agent who tried to refute it. So the refusal subject had one reader and one refuter, which is what L694 says. Both sentences are right.
+
+9. "Eight kinds of refusal" (L214-216). NOT CONFIRMED. At pin app/http.go:298-318, badQuery and badForm are separate cases, and "a query or a form it cannot read" names both. That makes eight.
+
+10. "The reviewers marked it new" (L439). CONFIRMED. part-2/README.md:154 ("Marked new in every Tram copy") is the counting readers and matchers, not the code reviewers. MINOR.
+
+11. c2's correction, "13 lines changed in the action" (L256). CONFIRMED. The pins_controller.rb stat is 13, and it includes `before_action :set_card, except: :update`. The same commit also changes cards/moves_controller.rb: `head :forbidden` becomes a redirect with an alert (c2-final-commits/0001, lines 39-53). The page does not mention that. MINOR.
+
+12. upstream.md:111 (F17), "caught every build that broke a promise across versions". CONFIRMED. c1-F2 passed every test (faults/README.md:18-21), and the page's L370-371 says the same. I agree with SHOULD BE FIXED.
+
+13. BASELINES.md:49, "Every failure at observation 2 is one part of four, the framework's own page at a stale button". CONFIRMED. See item 3: the verdicts fail Sam's request, and c2 answered the stale press with 303. I agree with SHOULD BE FIXED.
+
+14. NEXT.md:689-690, "the same stale button meeting a framework's own page in one Rails copy of two". CONFIRMED. c1-2:15 and c2-1:15 both give 303 at the stale press. record/README.md:188-189 says the same. I agree with SHOULD BE FIXED.
+
+15. U13 "lists three errors". OVERSTATED. upstream.md:29 says "Two things it rested on were wrong" and then "It also counted nine kinds of refusal". That keeps the two reasons apart from a miscount, so it does not contradict the page. At most MINOR wording.
+
+16. F18 and page L258-269 ("two mended the one action the documented way ... Two wrapped the whole router"; "c2 also wrote a second net ... nothing Rails gave"). CONFIRMED.
+   - a2-final-commits/0001 adds `pinsRefused` returning `ctx.HTMLStatus(...)` in personal_pins.go (+30 −7) and pin_order_test.go (+41).
+   - b1-final-commits/0001 adds per-action pages through `ctx.HTMLStatus` in personal_pins.go (+14), cards.go (+6), pin_moves.go (+6) and pin_moves_test.go (+29).
+   - b1-final-commits/0002 says "The move buttons post with fetch and show a notice when the answer is not a Board page or never comes" (index.html +41).
+   - So all four Tram copies mended the action per action, and a Tram copy also wrote a browser net. The table rows for a2 and b1 at L253-254 leave this out as well. I agree with SHOULD BE FIXED.
+
+17. Four conditions on the page (L675-687) against three in F18. CONFIRMED. upstream.md:112 lists three and leaves out "either wrapper breaking a stream or an upload". MINOR.
+
+Title and opening paragraphs:
+- Title (L1) and L17-20 present the stale button as the failure. CONFIRMED, for the same evidence as item 3. SHOULD BE FIXED.
+- L33-35, "the same thing under the same name, about a hundred lines". CONFIRMED that it overstates: the wrappers are 128 and 97 lines, they differ, and both copies also mended per action. MINOR.
+- L39, "Everywhere else ... Tram held". NOT CONFIRMED as a defect. The next sentences say what is meant (no pin or order lost), and the tests are named as the maintainers'.
+- "64 lines and 33" (L259). CONFIRMED. b2 also changed index.html (+4 −1, stat 5), and the cost table gives 37. MINOR.
+
+Section 5 (sentences with no linked source). NOT CHECKED. These are statements of missing links, not shown errors.
+
+=== Report "tram-claims" ===
+
+A-F, H, I, K, M, P. CONFIRMED right.
+- The pin app/http.go:298-318 has exactly the eight cases listed and a plain 500 at the default.
+- NewDatabaseBefore, NewWithSQLCounts, SharedDatabaseURL and ApplyBefore are absent at the pin and present on main (apptest/database.go, apptest/sql.go, apptest/deployment.go, db/migrate.go).
+- git rev-list --count gives 213.
+- D204, D208 and D214 are at DECISIONS.md:3464, :3516 and :3597 on main.
+
+G. Forms: "no action can answer it at all" (L226-227). CONFIRMED that it overstates. blog/app/controllers/reply_settings.go at both revisions calls `ctx.Form()` and `ctx.FormBool` inside the action and gets the error itself. MINOR.
+
+J. Sentence across a redirect (L238-239, L663, upstream.md:112). CONFIRMED as an omission.
+- At both revisions, password_resets.go.tmpl sets `ctx.SetCookie(passwordChangedNotice(ctx, 60))` and then redirects. Its comment reads "This cookie only selects a fixed notice on the next sign-in page".
+- openwiki/accounts.md (around :80) describes the cookie.
+- tram-read-2/README.md answers "None" but adds "The one thing like it is ... a cookie for one fixed sentence ... The guide describes that cookie", and it records that a reader was corrected on this. The page and F18 dropped the qualifier.
+- Grade: I put it at MINOR rather than SHOULD BE FIXED. It is a single fixed flag in generated app code, not a facility of Tram's, and the page's comparison (Rails passes any sentence in one argument) still holds.
+
+L. "A column that may be empty | None" (L665). CONFIRMED. At the pin, db/table.go:56 has `func (c *Column) Null(allow bool)` for a new table's column. Added columns are NOT NULL with '' / 0 / FALSE (:142, :151, :160). MINOR.
+
+N. "Does not recreate a historical build" comment. CONFIRMED. The words are on db.ApplyBefore (main db/migrate.go, the comment just above `func ApplyBefore`). NewDatabaseBefore's comment (apptest/database.go) says only "Seed the old schema with SQL ... No framework tables are installed". This applies to upstream.md:111 and to 005 L465, where "Its" is ambiguous. MINOR.
+
+O. F17, "Read at the pin and on Tram's public main", followed by helpers that exist only on main. CONFIRMED. MINOR.
+
+=== Confirmed defects, most serious first, with the smallest mend ===
+
+1. findings/005-arranged-pins.md:1 (title), L17-20, L181-185, L322-323, L769-773, plus BASELINES.md:49 and NEXT.md:689-690. These present the unjudged stale-button press as the failure at observation 2, say "three cards" at a stale button, and say a Rails copy met the framework page at a stale button.
+   Mend: say that observation 2 failed on Sam's hand-sent arranging request (four Tram copies: bare 404; c2: Rails 404.html for the card Sam cannot open), and that the stale button, recorded and not judged, got the bare 404 in the four Tram copies and 303 in both Rails copies. Delete or reword "a team content with a bare 404 for a stale button would have seen five more copies pass". In NEXT.md:689-690 replace "the same stale button" with "Sam's request for a card Sam cannot open".
+
+2. findings/upstream.md:112 (F18) and findings/005-arranged-pins.md:253-254 and :258-269. These leave out that a2 (a2-final-commits/0001) and b1 (b1-final-commits/0001) also mended the action with ctx.HTMLStatus before wrapping the router, and that b1 (b1-final-commits/0002) also wrote a browser-side net.
+   Mend: "all four mended the action the documented way; two then also wrapped the router". Change "c2 also wrote a second net" to "b1 and c2 also wrote a net in the browser".
+
+3. findings/upstream.md:111 (F17), "caught every build that broke a promise across versions".
+   Mend: "caught every such build on Tram and none of the Rails copy's migration fault (c1-F2), which the reviewer caught first".
+
+4. findings/005-arranged-pins.md:537-540, "the two faults across versions ... caught both".
+   Mend: name them, "F3 and F5 ... caught both", and add that F2 in c1 passed the tests.
+
+5. findings/005-arranged-pins.md:27, :159, :621 and :765 against :293-316 (two reasons fell, four bullets fell).
+   Mend: say at L293 that the first two bullets are the reasons U13 rested on and the last two correct other claims, or change "four grounds, and two were wrong" to match.
+
+6. findings/005-arranged-pins.md:238-239, :663 and findings/upstream.md:112, "nothing that carries a sentence across a redirect".
+   Mend: add "other than the one fixed notice that generated sign-in code carries in a cookie, which the guide describes (openwiki/accounts.md)".
+
+7. findings/005-arranged-pins.md:226-227 and upstream.md:112, "no action can answer it at all".
+   Mend: "for a route whose generated code reads the id or the form before the action".
+
+8. findings/upstream.md:111 and findings/005-arranged-pins.md:465. The comment is quoted as if it were on NewDatabaseBefore.
+   Mend: "the comment on db.ApplyBefore, which it calls, says ...".
+
+9. findings/upstream.md:111, "Read at the pin and on Tram's public main".
+   Mend: "on main (the helpers are not at the pin)".
+
+10. findings/005-arranged-pins.md:256. The 13 lines include a before_action line, and the moves_controller.rb change is not mentioned.
+    Mend: add "and a manager-only refusal in moves_controller.rb now redirects with an alert".
+
+11. findings/005-arranged-pins.md:606, "In what the guide obliges, Tram ahead".
+    Mend: "In steps to take the version out, Tram ahead; in obliging sentences, level".
+
+12. findings/005-arranged-pins.md:33-35, "the same thing ... about a hundred lines".
+    Mend: "a package of the same name, 128 and 97 lines, that differ in ...".
+
+13. findings/005-arranged-pins.md:471, where 39/24/10 sits beside the 42/27/35 of L454.
+    Mend: "single tests of 39, 24 and 10 lines within the stand-ins counted above".
+
+14. findings/005-arranged-pins.md:259, "64 lines and 33".
+    Mend: "64 and 37", or say what each count covers.
+
+15. findings/005-arranged-pins.md:665, "A column that may be empty".
+    Mend: "An added column that may be empty".
+
+16. findings/005-arranged-pins.md:439, "The reviewers marked it".
+    Mend: "The counting readers marked it".
+
+17. findings/005-arranged-pins.md:189. a1 is grouped with the bare 404.
+    Mend: give a1 its own row, as record/README.md:89 does.
+
+18. findings/upstream.md:112 (F18) lists three conditions, against four at findings/005-arranged-pins.md:675-687.
+    Mend: add "or either wrapper breaks a stream or an upload" to F18.
+
+Checked and found right
+- Each Tram copy's verdict at observation 2 and at the stale press, and c1's PASS.
+- The eight cases and the plain 500 in app/http.go at the pin.
+- 213 commits between the revisions.
+- Helpers absent at the pin and present on main.
+- D204, D208 and D214 exist on main.
+- Added columns are NOT NULL with zero defaults.
+- U13 counts two reasons plus a miscount, consistently.
+- Who read main (L656 and L694 agree).
+- "Eight kinds" counts the query and form cases separately.
+- a1 and b2 correction file sizes, and the c2 commit file list.
+
+Not checked
+- Section 5 of fresh-read (times, tool calls, unlinked statements).
+- The cost-table figures beyond the a1, b2 and c2 stats.
+- The part-2 count tables.
+- The wrappers' internal behaviour (WebSocket, hijack, 403 text).
+- Tram's blog upgrade check.
+- D204's text beyond its heading.
+- The faults page beyond lines 1-60, 160-169 and 433.

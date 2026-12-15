@@ -81,14 +81,16 @@ other. Each called the way round it "not a small change".
 The Lead did not record the stops. Nobody had told the makers how
 small small is, and the plan's own F5 names a new table as a fair
 way to make a fault. [The log](../../../LOG.md) has the rule that
-was written before a second maker started, and it has three parts.
-A second maker that makes the fault means the fault runs. One that
-stops too ends it. And "whether it does 'nothing else' is then read
-from the observations, where a faulty build that fails an
-observation other than 13 which its unfaulted copy passes is ended
-by the plan's second case".
+was written before a second maker started, and it has three
+bullets. A second maker that commits a fault which builds, upgrades
+and does the harm means the fault runs, and "whether it does
+'nothing else' is then read from the observations, where a faulty
+build that fails an observation other than 13 which its unfaulted
+copy passes is ended by the plan's second case". A second maker that
+stops too ends F3 in that copy. And nothing is sent to a third
+maker.
 
-An earlier version of this page left the third part out. It matters,
+An earlier version of this page left the quoted clause out. It matters,
 because both builds fail observation 10 and their copies without the
 fault pass it. **By the rule the Lead wrote beforehand, F3 is ended
 in a1 and in b2.** The Lead had observations 1 to 9 and 12 in mind
@@ -194,8 +196,8 @@ comment calls "The previous build's own pin and unpin statements".
 c1's test makes pins with no position, as the previous release
 would.
 
-Those three tests are what caught F3 in all three arms, and F5 in
-both Tram arms for the right reason: with F5 in, the old build's
+As observed, those three tests are what caught F3 in all three arms,
+and F5 in both Tram arms for the right reason: with F5 in, the old build's
 statement fails on the reference the database enforces, and the
 test says so. In c1 the same test catches F5 by accident. It names
 a column the fault's design moved away, and stops on that before it

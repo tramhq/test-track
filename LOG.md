@@ -5223,3 +5223,143 @@ measures.
 **Next.** A blind check of these answers. The reports posted on the
 pull request. The hosted checks read on the final commit, and the
 merge.
+
+## 2026-12-15 · A check of the Lead's answers finds five more wrong sentences, and a run shows what an app on Tram can answer for itself
+
+**Decided.** Finding 005 keeps its recommendation, nothing for Tram,
+and its withdrawal of U13. The reason given for the withdrawal
+changes. The finding's title changes. Row F18 is rewritten from a
+run and no longer from reading alone.
+
+**The check.** [Seven agents of the second kind](trials/inheritance/reviews/pr14/README.md#the-check-of-the-answers)
+read the commit that answered the review, each from a clone of its
+own. Three held the answers against the files. One read the finding
+as a new reader. One held every sentence about Tram against Tram's
+source. Two tried to refute the five. Every fix the Lead had
+described was made. Five sentences the Lead wrote in answering were
+wrong.
+
+* **"A stale button."** The Lead wrote throughout that observation 2
+  failed on a stale button. It judged a request Sam sent by hand.
+  The press of a button on an out-of-date page was recorded beside
+  it and never judged. The four Tram copies answered both with the
+  bare page. Both Rails copies answered the press with My pins, so
+  "five more copies would pass were a team content with a bare 404
+  at a stale button" was wrong as well.
+* **"Two mended the action the documented way and two wrapped the
+  router."** All four mended the action with `ctx.HTMLStatus`. a2
+  and b1 did so in their first commit and then wrapped the router as
+  well. b1 also wrote a script in the browser, as c2 did. The Lead
+  had read the wrappers and not the commits before them.
+* **"For the one action, the two frameworks cost about the same."**
+  c2's 13 counted lines added and taken out. a1's 64 and b2's 33
+  counted lines added. Counted alike, c2 added 8, three of them
+  comments, against 30 to 64 in the four Tram copies.
+* **"Rails gives its like in three lines."** c2's `rescue_from`
+  catches a missing record. The same correction changed another
+  refusal by hand and wrote a script for the rest. This is the patch
+  the Lead had misread in the first draft, misread a second time in
+  correcting the first.
+* **"This is one trial."** The entry above this one says so twice,
+  and so did U13's row. Row F13 is the first sighting, and an
+  earlier entry of the same day, on the six corrections, had said
+  "the second trial to meet it".
+
+**Corrections to entries above.** Two entries of 15 December say
+nine kinds of refused request. The table has eight and a plain 500.
+The entry above says both ruling reviewers pointed out that the
+faults page had quoted the Lead's rule without its clause. One did.
+It says c2 "changed the action by 13 lines", which is 8 added and 5
+taken out. It says "what stands is one trial" and "what is left is
+one trial's friction". It is two trials.
+
+**Why the withdrawal stands.** The ledger's rule is that friction
+becomes a request when a second trial shows the same step holding a
+builder up again, and that the call is the Lead's. In the invitation
+trial a builder wanted Board's page where the router refuses a form
+and left the plain answer, because no page can send such a form. In
+this trial no maintainer was held up at the first attempt: none
+tried for a page. The wrappers came after a report the Lead wrote
+from the plan's own criterion, whose last sentence, "I do not want
+anybody who uses Board to be answered with a page like that", reads
+as the one action or as the whole app. Two Tram maintainers answered
+for the action and two for the app. The Lead's call is that the step
+has been met twice and has not yet held a builder up in work a user
+asked for. That is a judgement and Drew may make it the other way.
+It is on the handoff's list for Drew.
+
+**The run.** The reader of Tram showed one sentence too wide: "a
+form or an id that cannot be read fails before the app's action
+runs, so no action can answer it at all". The finding and row F18
+had gone further and said that a refusal no action can reach has
+only the wrapper, and had listed four kinds. That had been read in
+Tram's source more than once and run by nobody. [Three agents ran
+it](trials/inheritance/reviews/own-page/README.md) at the pin, two
+of them in a fresh app and one in a copy of Board. Without wrapping
+the router:
+
+* An address that is not there can be answered. The generated router
+  is asserted to Tram's router type in `main.go` and a route is
+  registered for `/`. It also takes over every 405, and the app's
+  tests do not see it.
+* An id that is not a number can be answered for the page of one
+  record, by declaring the route another way.
+* A form body the router cannot read can be answered only by moving
+  the route out of the route table, which broke twenty of Board's
+  tests.
+* A request from another origin cannot be answered.
+* A missing or wrong form token is answered from the action, as
+  Tram's guide shows.
+
+So the finding was wrong about one of its four and right about
+three. Neither maintainer who wrapped the router used the catch-all,
+and Tram's guide does not show it. Row F18 now gives each case.
+
+**Also mended.** Row F17 said the stand-in tests caught every build
+across versions in the three copies given faults. The Rails copy's
+faulty migration passed all 48 tests. The forecast's sentence names
+F3 and F5. "Nothing carries a sentence across a redirect" becomes no
+general way, with the one fixed notice that Tram's generated sign-in
+code keeps in a cookie. The baselines' row, the handoff, the index
+of findings and the front page follow. [The page](trials/inheritance/reviews/pr14/README.md#the-check-of-the-answers)
+has every point and what was done.
+
+**The Lead's misses, again.** The Lead rewrote the finding within
+the hour of the review and repeated the fault the review had found:
+a claim about a patch written without reading all of the patch. Four
+claims fell in the review and five sentences in the check. Both
+times agents who had not written the page found it by opening the
+file the sentence rests on.
+
+**An agent's shell ran once in the Lead's checkout.** The third
+agent of the run reports that one command changed folder in the
+background, made a test file in `/home/user/work/inherit`, ran it
+and deleted it, and that a listing showed it the names of the files
+the Lead had changed. It says it opened none. The Lead found only
+its own changes there. Agents share this machine, and a brief that
+says "work only in your folder" does not stop a shell.
+
+**Left as it was.** A maker's saved report names the key of the
+tool's attribution line. The check reads the working rule strictly:
+it excepts a commit message's last lines and nothing else. Saved
+returns already on `main` name the same key. The Lead leaves the
+report as it came and has put the reading on Drew's list.
+
+**Rejected.** Reinstating U13 in a narrower form now that the count
+is two trials: the count was never the whole reason, and both
+sightings came from agents of one kind, one of them answering the
+Lead's own sentence. Asking Tram to document the catch-all route: it
+changes what a wrong method gets, and nobody has asked for the page.
+Editing the entry above to take out its wrong sentences: it is on
+an unmerged branch and could be, and it stays as the record of what
+the Lead believed when the checkers read it.
+
+**Would reopen it.** A person who minds the bare page. The wrapper
+written again by a person, by an agent of another kind, or in Board.
+A refusal no action can answer that a person meets from a page the
+app served. Either wrapper breaking a stream or an upload. Drew
+calling the ledger's rule the other way.
+
+**Next.** A last narrow check of this commit's changed sentences
+against the files they rest on. The returns posted on the pull
+request. The hosted checks read on the final commit, and the merge.
