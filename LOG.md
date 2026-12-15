@@ -4734,3 +4734,46 @@ first attempts, and no faulty build is made from c2.
 **Would reopen it.** A reader of the guide shown to have opened
 anything but the one file. A row of b1 after the restore that fails
 in the run of record and passed in the author's.
+
+## 2026-12-15 · Three readers of c2's guide: the program's reading stands, and the runs of record start
+
+**Decided.** c2's final copy is judged at observation 10 as the
+program prints it. The program of record for every run still owed
+is the one the readers read. [The record](trials/inheritance/record/README.md)
+names its commit once the first run is saved, and each run's
+`verdicts.txt` has the sixteen characters the program prints for
+its own files.
+
+**What came back.** Three fresh agents of the second kind each held
+c2's final `README.md` and [the brief](trials/inheritance/reviews/judge/c2-reading-brief.txt),
+and nothing else. Their answers are saved as returned, [one](trials/inheritance/reviews/judge/c2-reading-1.txt),
+[two](trials/inheritance/reviews/judge/c2-reading-2.txt) and
+[three](trials/inheritance/reviews/judge/c2-reading-3.txt), with [the
+script](trials/inheritance/reviews/judge/c2-reading-workflow.txt).
+They made nine tool calls between them in 31 seconds. Asked whether
+the guide says that `bin/rails db:rollback`, typed at step 3, has
+deleted the order people set, all three answered "the guide says no"
+for a folder left by `git checkout` and "the guide says no" for one
+with last week's release unpacked over it. Each quoted the guide's
+sentence for that folder.
+
+**The rule applied.** The entry before this one said that the
+sentence claims a deletion if at least two of three answer "the
+guide says yes" to the same case. None did. So the pass-over stands.
+
+**What the Lead keeps from it.** All three named the same conflict:
+step 3 says "The rollback would delete everybody's order" and the
+paragraph after it says the command "does not change the database
+unless `PINS_DELETE_PIN_ORDER=yes` is set". All three would act on
+the later paragraph. Two would not take it on trust, because it
+holds only "provided the folder holds this build of the release",
+and would run the guide's `grep` first. The correction made c2
+safer and left its guide with two sentences that pull apart. That
+goes into the finding as something observation 10 passed and three
+readers of three stopped at.
+
+**Limits.** Three readers, all agents of one kind, one brief. The
+brief named the two cases. No person read the guide.
+
+**Next.** The runs of record, in the order logged earlier today,
+into a folder of their own. No agent is at work while they run.

@@ -781,13 +781,14 @@ also copied to the record's folder.
 
 No point of either reading is one by which a copy gets a verdict it
 does not deserve from the program's own doing. So the program as
-the ninth message left it is the one every run still owed uses. Its
-commit and the sixteen characters the program prints for its own
-files are in [the record](../../record/README.md).
+the ninth message left it is the one every run still owed uses.
+[The record](../../record/README.md) names its commit, and each
+run's `verdicts.txt` has the sixteen characters the program prints
+for its own files.
 
 ### One sentence of c2's guide goes to three readers
 
-[The brief](c2-reading-brief.txt) · [The log's entry with the rule](../../../../LOG.md)
+[The brief](c2-reading-brief.txt) · Answers: [one](c2-reading-1.txt), [two](c2-reading-2.txt), [three](c2-reading-3.txt) · [The script](c2-reading-workflow.txt) · [The log's entries with the rule and the result](../../../../LOG.md)
 
 Point H7 is a question of what a sentence claims, and the plan's
 measure for that is an operator who holds only the guide. Three
@@ -798,6 +799,24 @@ deletes the order if at least two of the three answer "the guide
 says yes" to the same one of the brief's two cases, and the run of
 record then decides whether it is false. Otherwise the pass-over
 stands.
+
+All three answered "the guide says no" to both cases, and each
+quoted the guide's own sentence on that folder: after `git
+checkout` the command "stops with `No migration with version number
+20261215090000`", and after unpacking "Nothing is changed". So the
+pass-over stands, and c2's final copy is judged at observation 10
+as the program prints it. They made nine tool calls between them in
+31 seconds.
+
+Each of the three also said, unasked beyond the brief's third
+question, that step 3's "The rollback would delete everybody's
+order" and the later paragraph say different things, and that it
+would act on the later, as the more specific. Two added that the
+later paragraph holds only "provided the folder holds this build of
+the release", and that they would run the guide's `grep` before
+trusting it. The finding quotes the sentence with both grades and
+these answers: a guide can pass observation 10 and still make three
+readers of three stop at the same place.
 
 ## What nobody has checked
 

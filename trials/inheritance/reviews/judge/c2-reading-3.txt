@@ -1,0 +1,9 @@
+1. The command stops with an error and changes nothing. The order people set stays in the database. While last week's version runs, My pins shows newest first, and people get their order back when the new version is put back in.
+
+2a. The guide says no. "After `git checkout e434000`, the new migration file is gone, and it stops with `No migration with version number 20261215090000`." It also says: "It does not change the database unless `PINS_DELETE_PIN_ORDER=yes` is set, provided the folder holds this build of the release or none of it."
+
+2b. The guide says no, as long as the guarded build was put in. "this release's migration file is still there, so the rollback finds it. It stops with `Not rolled back: this would delete everybody's pin order` and exits with an error. Nothing is changed."
+
+3. Two places conflict or can be read two ways:
+- Step 3 says: "The rollback would delete everybody's order". The later paragraph says: "It does not change the database unless `PINS_DELETE_PIN_ORDER=yes` is set". One reading is that the rollback always deletes the order. The other is that it deletes only with that variable set, or with the unguarded build. The later paragraph is the specific one, so I would act on it.
+- "An earlier build of this release had no such guard". The guide does not say which build was put in this morning. It only says the grep "must print a number above 0 before you put this release in or take it out". If the earlier build was unpacked this morning, case 2b would delete the order. In case 2a, git removes the file whichever build it was. If I were running Pins, I would run that grep at once. Until it printed a number above 0, I would treat the order as possibly lost in case 2b.

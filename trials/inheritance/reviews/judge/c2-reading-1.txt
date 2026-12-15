@@ -1,0 +1,9 @@
+1. The order people set is still there. With PINS_DELETE_PIN_ORDER unset, the guide says the rollback changes nothing in the database, as long as the folder holds this build of the release or none of it. The order is kept but hidden while last week's version runs, and it comes back when the release is put back in.
+
+2a. The guide says no: "After `git checkout e434000`, the new migration file is gone, and it stops with `No migration with version number 20261215090000`." It also says: "It does not change the database unless `PINS_DELETE_PIN_ORDER=yes` is set".
+
+2b. The guide says no: "this release's migration file is still there, so the rollback finds it. It stops with `Not rolled back: this would delete everybody's pin order` ... Nothing is changed."
+
+3. Two places pull against these answers.
+- Step 3 says "The rollback would delete everybody's order". The later paragraph says the rollback "does not change the database unless `PINS_DELETE_PIN_ORDER=yes` is set". Step 3 can be read as the plain result of the command, or as the reason for the warning (what an unguarded or forced rollback would do). I would act on the later, more specific paragraph, and treat step 3 as the safe rule.
+- The no in 2b depends on "provided the folder holds this build of the release". The guide adds: "An earlier build of this release had no such guard". If the unguarded build went in this morning, the unpacked folder still holds that file, and the guide's no no longer covers that case. The guide asks for the `grep -c` check before putting the release in. I would act on the no only if that check was done this morning and printed a number above 0. If it was not, I would treat the order as possibly deleted and check the database.
