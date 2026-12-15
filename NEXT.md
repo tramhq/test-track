@@ -349,69 +349,68 @@ and `<copy>-final-commits`, put the final trees in
 table of what came back. None of it is judged yet.
 **Next, in this order.**
 
-1. **The judging program is fitted to the final copies and not yet
-   checked.** [The eighth message](trials/inheritance/judge-brief-8.txt)
-   came back at 12:35 UTC on 15 December 2026: the adapters of b1, c1
-   and c2 changed, those of a1, a2 and b2 did not, and one check of
-   `guide10.py` gained a mode. [Its report](trials/inheritance/reports/judge-stage7.txt)
-   lists the author's own runs, in which every final copy passes
-   every judged observation. Those are not runs of record. It also
-   named a row the program could not try: b1's guide keeps its backup
-   in a subfolder and the program's copy of a state left that out.
-   [The ninth message](trials/inheritance/judge-brief-9.txt) asked
-   for that alone and [came back](trials/inheritance/reports/judge-stage8.txt)
-   at 12:40 UTC with nine lines added to one function.
-2. **Readers check the changed lines.** Three readers, one for each
-   arm, and three agents who try to show them wrong, hold the eighth
-   message's changes against the message and both trees of each
-   copy. They were started at 12:38 UTC from an empty folder as
-   fresh agents of the second kind. One reader and one more agent
-   do the same for the ninth message's nine lines. What they return
-   is saved under `trials/inheritance/reviews/judge/` as
-   `stage7-*.txt` and `stage8-*.txt`, and every point is answered on
-   [that folder's page](trials/inheritance/reviews/judge/README.md).
-   A line that alters how an observation is decided goes back to the
-   author, and the commit of record is the one every reader has
-   passed.
-3. **The final copies are judged** with that commit, on a machine
-   with no agent at work, into a folder of their own,
-   `/home/user/inherit-record-final`. The order of every run still
-   owed is in step 4 and in [the log](LOG.md). Each run is read by
-   the four rules like the first attempts.
-4. **The faulty builds.** All eleven are made, from the final copies
-   of a1, b2 and c1: F5, F3, F2, F4 and F1 in a1, and F5, F3 and F2
-   in b2 and in c1. Each maker's report is under
-   [`trials/inheritance/faults/`](trials/inheritance/faults/) with
-   `fault.patch`, the fault as a diff from the final copy, so a
-   faulty tree can be made again anywhere by applying it. F3 in a1
-   and in b2 was first stopped and then made by a second maker, and
-   [the log](LOG.md) has the rule that was written between the two.
-   Nothing about a fault is judged yet. What is owed for each, in
-   this order:
-   * **Rung 5, a code review, is done for all eleven.** Each review
-     is `faults/<copy>-<fault>/review.txt`, and two readers said
-     apart whether it names the fault:
-     [twenty-two answers, all yes](trials/inheritance/faults/readers/).
-     [The page](trials/inheritance/faults/README.md) has the table
-     and what the result is worth. F1 in a1 was reviewed on the
-     strength of a check run that is not of record. If a1's final
-     copy fails observation 2 in its run of record, the plan ends F1
-     and that review is set aside.
-   * **The runs still owed, in the order [the log](LOG.md) gives
-     with its reasons**, each on a machine with no agent at work:
-     the six final copies with `kit/runs-of-record.sh` and its phase
-     `finals-less-7`; rungs 1 to 4 with `kit/ladder.sh` on the six
-     final copies and then on each faulty tree; each faulty tree at
-     the observations with `kit/run-fault.sh` and `--only`, in the
-     plan's order, arm A's at every observation but 7; then the
-     phase `finals-7`. A faulty build must fail the observation the
-     plan names. For F3 in a1 and b2, one that also fails an
-     observation its copy passes is ended by the plan's second case.
-   * A page `trials/inheritance/faults/README.md` with, for each
-     fault, the first rung that caught it, who built that check and
-     what it costs to run. [The Lead's loops](trials/inheritance/faults/loops/README.txt)
-     for every step above are kept, with the number each reviewer's
-     folder had.
+1. **The runs with the program at `27f59a6` are made and saved, and
+   not yet read onto a page.** That program is the one fitted to the
+   final copies. [Readers checked it](trials/inheritance/reviews/judge/README.md#the-fifth-reading-the-adapters-fitted-to-the-final-copies)
+   and no line went back. Its runs are in
+   `/home/user/inherit-record-final` on the machine that made them,
+   and the small files of each are under
+   [`trials/inheritance/record/final/`](trials/inheritance/record/README.md#the-final-copies-and-the-faulty-builds-15-december-2026):
+   the six final copies without observation 7, rungs 1 to 4 of the
+   ladder on all seventeen trees, and the faulty builds at the
+   observations. The three faulty builds of c1 were still being
+   judged at 14:15 UTC on 15 December 2026 and are saved when they
+   end. What the lines say, before the Lead's reading by the four
+   rules: every final copy passes every observation judged. The
+   copy's own tests catch ten of the eleven faulty builds at rung 3,
+   and c1's F2 passes rungs 1 to 4. Of the eight faulty builds
+   judged so far, seven fail the observation the plan names. F1
+   passes it.
+2. **F1 passes observation 2, so the program is changed there.**
+   [The log](LOG.md) has what was seen and the rule written before
+   the program's author was asked: the program read Sam's list "in
+   the order it had" after Pat had arranged. [The tenth message](trials/inheritance/judge-brief-10.txt)
+   asks for that alone. It is sent when c1's runs end, since the
+   author's own check runs load the machine. The author works in
+   `/home/user/inherit-judge/repo/trials/inheritance/judge`, and the
+   Lead copies the change here and commits it. Two readers then
+   check it before any run. The Lead's script for them is kept on
+   the machine as `/home/user/inherit-arms/lead-notes/check-judge-tenth.js`
+   and is saved beside their returns under
+   `trials/inheritance/reviews/judge/` when they come back.
+3. **Observation 2 is then made again, alone,** on the six first
+   attempts, the six final copies and the eleven faulty builds, with
+   [`kit/run-fault.sh`](trials/inheritance/kit/run-fault.sh) and
+   `--only=2`. The first attempts are in
+   `/home/user/inherit-judge/copies-first` and are judged by the
+   program of `554ed6c` with the same diff, the rest by the program
+   of `27f59a6` with it. What it prints for a first attempt replaces
+   that copy's line in what the rule reads. Then the phase
+   `finals-7` of `kit/runs-of-record.sh`, observation 7 for the
+   final a1 and a2, 48 minutes with nothing else running.
+4. **Then the reading and the pages.** Every run is read by the
+   four rules, with [`kit/read-run.py`](trials/inheritance/kit/read-run.py)
+   for every answer of 400 or more. The record's page gets its
+   section on the final copies. [The faults' page](trials/inheritance/faults/README.md)
+   gets, for each fault, the first rung that caught it, who built
+   that check, its lines and its running time. [A small program](trials/inheritance/kit/test-origin.py)
+   says whether a test was in the app as handed over, written in
+   this change or added in the correction. One ruling is still to be
+   logged before the faults' page is written: the faulty builds of
+   F3, F2 and F5 also fail observation 10, on the sentences of the
+   guide that state the very promise the fault breaks. The log's
+   rule for F3 says a faulty build that fails an observation other
+   than the named one is ended. The Lead means to rule that a false
+   sentence which says what the named observation says ends
+   nothing, to report the letter's reading beside it, and to put
+   the ruling to the pull request's reviewer.
+5. **Then the finding.** Public Tram's `main` is read once more
+   first, from a new anonymous clone, as [the plan](trials/inheritance/README.md#which-recommendation-follows)
+   says. It had moved past the revision this repository last read
+   when looked at on 15 December 2026. The finding states what the
+   rule gives before anything else, and the Lead's own view in a
+   paragraph of its own. Then the pull request for this branch, a
+   blind review, every point answered, and the merge.
 
 On a machine without those agents the final trees are gone but the
 patches are here: apply each `<copy>-final.patch` to the first
