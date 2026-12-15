@@ -366,28 +366,30 @@ table of what came back. None of it is judged yet.
    and c1's F2 passes rungs 1 to 4. Of the eight faulty builds
    judged so far, seven fail the observation the plan names. F1
    passes it.
-2. **F1 passes observation 2, so the program is changed there.**
-   [The log](LOG.md) has what was seen and the rule written before
-   the program's author was asked: the program read Sam's list "in
-   the order it had" after Pat had arranged. [The tenth message](trials/inheritance/judge-brief-10.txt)
-   asks for that alone. It is sent when c1's runs end, since the
-   author's own check runs load the machine. The author works in
-   `/home/user/inherit-judge/repo/trials/inheritance/judge`, and the
-   Lead copies the change here and commits it. Two readers then
-   check it before any run. The Lead's script for them is kept on
-   the machine as `/home/user/inherit-arms/lead-notes/check-judge-tenth.js`
-   and is saved beside their returns under
-   `trials/inheritance/reviews/judge/` when they come back.
-3. **Observation 2 is then made again, alone,** on the six first
-   attempts, the six final copies and the eleven faulty builds, with
-   [`kit/run-fault.sh`](trials/inheritance/kit/run-fault.sh) and
-   `--only=2`. The first attempts are in
-   `/home/user/inherit-judge/copies-first` and are judged by the
-   program of `554ed6c` with the same diff, the rest by the program
-   of `27f59a6` with it. What it prints for a first attempt replaces
-   that copy's line in what the rule reads. Then the phase
-   `finals-7` of `kit/runs-of-record.sh`, observation 7 for the
-   final a1 and a2, 48 minutes with nothing else running.
+2. **F1 passed observation 2, and the program is changed there
+   and read.** [The log](LOG.md) has what was seen and the rule
+   written before the program's author was asked: the program read
+   Sam's list "in the order it had" after Pat had arranged. [The
+   tenth message](trials/inheritance/judge-brief-10.txt) asked for
+   that alone, [the author's report](trials/inheritance/reports/judge-stage9.txt)
+   is saved, and [two readers](trials/inheritance/reviews/judge/README.md#the-sixth-reading-observation-2-reads-the-other-lists-before-pat-arranges)
+   sent no line back. The changed program is commit `8f564e1` for
+   the final copies and the faulty builds, and commit `277f2c3` for
+   the first attempts: the program that judged them, with the same
+   diff.
+3. **Observation 2 is being made again, alone,** on the six first
+   attempts, the six final copies and the eleven faulty builds, by
+   [one script](trials/inheritance/kit/o2-again.sh) started at 14:56
+   UTC on 15 December 2026, into `/home/user/inherit-record-o2` and
+   `/home/user/inherit-record-first-o2`. Its output is
+   `/home/user/inherit-arms/lead-notes/record-o2.out`. So far F1
+   fails observation 2 as it must, the six final copies pass it, and
+   five first attempts print the lines they printed before. Nothing
+   of these runs is saved here yet. The same command then starts the
+   phase `finals-7` of `kit/runs-of-record.sh` with commit
+   `8f564e1`: observation 7 for the final a1 and a2, 48 minutes with
+   nothing else running. On a machine without those folders, run the
+   script again: it takes about twenty minutes.
 4. **Then the reading and the pages.** Every run is read by the
    four rules, with [`kit/read-run.py`](trials/inheritance/kit/read-run.py)
    for every answer of 400 or more. The record's page gets its
