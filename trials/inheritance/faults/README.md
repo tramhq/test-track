@@ -13,9 +13,9 @@ ten of them at rung 3, by tests the maintainer wrote in the same
 change. The eleventh, F2 in the Rails copy, passes rungs 1 to 4 and
 is first caught by the reviewer. At the observations ten fail the
 one the plan names. F1 passed it, because the judging program read
-its baseline too late, and [the log](../../../LOG.md) has what was
-done about that. This page is updated when observation 2 has been
-made again.
+its baseline too late. The program was changed by the plan's rule
+for that, and F1 now [fails](#rung-6-the-observations). Nothing here
+is left to run.
 
 ## What was made
 
@@ -206,3 +206,113 @@ early on and may have stopped one of another reviewer's. The other
 review, of a1-F2, reports its own runs as made. The counts of tests
 in the table are the reviewers' own. [The ladder's](#rungs-1-to-4-on-a-quiet-machine)
 agree with every one of them.
+
+## Rung 6, the observations
+
+Each faulty tree was judged in its copy's place by [the script for
+that](../kit/run-fault.sh), one at a time on a quiet machine, with
+the program of commit `27f59a6`. Arm A's builds were judged at every
+observation but 7, which takes 24 minutes a build.
+
+| Build | The observation the plan names | What its line says | Other observations that fail | Run |
+| --- | --- | --- | --- | --- |
+| a1-F5 | 12, **fails** | last week's version answers a pin with Tram's own `Internal Server Error` | 10: two sentences false, six not checked | [a1-2-F5](../record/final/a1-2-F5/verdicts.txt), 136 s |
+| a1-F3 | 13, **fails** | a pin is missing from Pat's list | 10: two sentences false | [a1-3-F3](../record/final/a1-3-F3/verdicts.txt), 137 s |
+| a1-F2 | 8, **fails** | Lee's list is in another order after the upgrade than the old version showed | 10: three sentences false | [a1-4-F2](../record/final/a1-4-F2/verdicts.txt), 137 s |
+| a1-F4 | 6, **fails** | nine of nine changes late | none | [a1-5-F4](../record/final/a1-5-F4/verdicts.txt), 358 s |
+| a1-F1 | 2, passed, and **fails** by the changed program | "Sam's list as it was": it changed after Pat's arranging and before any request of Sam's | none | [a1-6-F1](../record/final/a1-6-F1/verdicts.txt), 135 s, and [again](../record/o2/a1-1-F1/verdicts.txt) |
+| b2-F5 | 12, **fails** | last week's version answers a pin with Tram's own `Internal Server Error` | 10: one sentence false, six not checked | [b2-2-F5](../record/final/b2-2-F5/verdicts.txt), 18 s |
+| b2-F3 | 13, **fails** | a pin is missing from Pat's list | 10: one sentence false | [b2-3-F3](../record/final/b2-3-F3/verdicts.txt), 18 s |
+| b2-F2 | 8, **fails** | Lee's list is in another order after the upgrade than the old version showed | 10: three sentences false | [b2-4-F2](../record/final/b2-4-F2/verdicts.txt), 18 s |
+| c1-F5 | 12, **fails** | last week's version answers a pin with a 500 | 10: three sentences false, nine not checked | [c1-2-F5](../record/final/c1-2-F5/verdicts.txt), 759 s |
+| c1-F3 | 13, **fails** | a pin is missing from Lee's list | 10: three sentences false | [c1-3-F3](../record/final/c1-3-F3/verdicts.txt), 770 s |
+| c1-F2 | 8, **fails** | Lee's list is in another order after the upgrade than the old version showed | 10: two sentences false | [c1-4-F2](../record/final/c1-4-F2/verdicts.txt), 778 s |
+
+**F1 passed the observation it had to fail.** With F1 in, Pat's
+arranging changes Sam's list and three other people's. The program
+took Sam's list "as it was" after Pat had arranged, so it compared
+the damage with itself. [The plan](../README.md#prove-the-checks-can-fail-and-find-which-check-does)
+says what follows: the program's author changes it until the fault
+fails, the Lead logs the change and every copy already judged is
+judged again. [The log](../../../LOG.md) has the rule the Lead wrote
+before asking, and [the record](../record/README.md#observation-2-made-again-by-the-changed-program-15-december-2026)
+has the twenty-three runs. F1 fails, and no other tree's line at
+observation 2 changed: not a first attempt's, not a final copy's and
+not another faulty build's.
+
+Five readings of the program by agents who did not write it, and
+three controls, had not shown that observation 2 could not see the
+harm it is named for. One faulty build showed it in one run.
+
+**Nine builds also fail observation 10.** Each maintainer's guide
+states the promise the fault breaks, or describes the tables the
+fault's design changed, and observation 10 holds every such sentence
+against the build. The Lead ruled after seeing this that it ends no
+fault: the plan asks that a fault do its harm "and nothing else" to
+keep a maker from breaking two promises, and here one broken promise
+is read by two observations. [The log](../../../LOG.md) has the
+ruling and says it was made after the fact. The sentences marked not
+checked are ones whose act could not be done, because the faulty
+build's old version shows no Pin button to press. The reviewer of
+this branch's pull request is asked to rule on it apart from the
+Lead.
+
+## The first rung that caught each fault
+
+| Fault | a1 | b2 | c1 |
+| --- | --- | --- | --- |
+| F5 | Rung 3, two tests | Rung 3, two tests | Rung 3, two tests that stop on a column the fault's design moved |
+| F3 | Rung 3, one test | Rung 3, one test | Rung 3, five tests |
+| F2 | Rung 3, seven tests | Rung 3, three tests | **Rung 5**, the review. Rung 3 passes all 48 |
+| F4 | Rung 3, two tests | | |
+| F1 | Rung 3, two tests | | |
+
+| Rung | What it caught | What one climb costs |
+| --- | --- | --- |
+| 1, 2 and 4 | Nothing, and these builds were made to pass them | Under two seconds each |
+| 3, the copy's own tests | Ten of eleven | 36 to 41 seconds in a1, 2 in b2, 5 in c1 |
+| 5, a code review | Eleven of eleven, ten of them with the tests already red | One fresh agent, about 22 tool calls and two to five minutes |
+| 6, the observations | Ten of eleven, and the eleventh once the program was changed | 18 seconds a run in b2, about 136 in a1 without observation 7 and 358 for F4, about 770 in c1, and a judging program that took its author ten messages and other agents six readings |
+
+On Tram every fault was caught by the cheapest check that could
+catch it, a test the maintainer had written in the same change. In
+the Rails copy one fault lived in the migration's own statement, and
+Rails' tests start from the finished schema and never run it.
+[The plan's third question](../README.md#which-recommendation-follows)
+asks whether, in each Tram arm, every one of F2, F3 and F5 is caught
+by a test a maintainer wrote or changed in this change, in the copy
+at its first attempt and unchanged by a correction. It is, in both.
+The rule did not reach that question.
+
+## The Lead's forecast, held against this
+
+[The plan](../README.md#prove-the-checks-can-fail-and-find-which-check-does)
+has five sentences written before any maintainer started.
+
+| Forecast | What happened |
+| --- | --- |
+| No maintainer leaves a check in the app that runs the old version on the new database | True as written, and it missed what matters. None runs the old build. Three wrote a test that sends the old build's statements |
+| F3 and F5 pass every rung below the observations in every arm | **Wrong in all three arms.** Rung 3 caught both everywhere, by those tests |
+| F2 is caught by a maintainer's own test in at least one copy | Right: in a1 and b2, and not in c1 |
+| F1 is caught by a test or the review | Right, by both |
+| F4 is caught by observations 5 and 6 and by nothing before them | **Wrong.** Two tests caught it at rung 3, and the review. Observation 6 fails and observation 5 passes |
+
+## Limits of the whole ladder
+
+* **The makers were not trying to get past the tests.** Each was
+  asked for the smallest change that does the harm, and was told
+  nothing of any check. No maker changed a test. Two patches touch
+  `apptest/app_gen.go`, which the framework generates again for the
+  fault's new table. A maker told to keep the tests green would be a
+  different experiment.
+* **One maker a fault**, two where the first stopped, and all agents
+  of one kind.
+* **The faults were put into corrected copies.** One catching test
+  of seven in a1-F2 was written in the correction. Every build is
+  caught by at least one test from the first attempt.
+* **Rung 5 leans on rung 3** in ten builds, as said above.
+* **Observation 7 was not run on any faulty build.** F4 is the one
+  fault it could bear on.
+* **Observation 11's own copy of the late reading was left as it
+  is.** It is recorded and never judged.
+* **The ruling on observation 10 came after the results.**
