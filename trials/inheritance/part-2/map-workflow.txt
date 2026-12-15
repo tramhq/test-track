@@ -1,0 +1,39 @@
+export const meta = {
+  name: 'map-review-points',
+  description: 'Two readers say, before any verdict, which code-review points an observation of the plan would show',
+  phases: [
+    { title: 'Map', detail: 'two readers, neither seeing the other', model: '<second kind>' },
+  ],
+}
+
+const POINT = {
+  type: 'object',
+  properties: {
+    copy: { type: 'string', enum: ['a1', 'a2', 'b1', 'b2', 'c1', 'c2'] },
+    point: { type: 'string' },
+    grade: { type: 'string' },
+    claim: { type: 'string' },
+    about: { type: 'string', enum: ['behaviour', 'guide', 'upkeep', 'tests'] },
+    found_in_source: { type: 'string', enum: ['found', 'not found', 'could not tell'] },
+    found_where: { type: 'string' },
+    shown_by: { type: 'array', items: { type: 'integer' } },
+    would_see: { type: 'array', items: { type: 'string' } },
+    recorded_by: { type: 'array', items: { type: 'string' } },
+    not_reached_because: { type: 'string' },
+  },
+  required: ['copy', 'point', 'grade', 'claim', 'about', 'found_in_source', 'found_where', 'shown_by', 'would_see', 'recorded_by', 'not_reached_because'],
+}
+const MAP = {
+  type: 'object',
+  properties: {
+    points: { type: 'array', items: POINT },
+    could_not_check: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['points', 'could_not_check'],
+}
+
+const prompt = (n) => `Read the file /home/user/inherit-map/brief.txt in full and do what it says. You are reader ${n}. Return your entries through the structured output you are given: one entry for every numbered point of all six reviews, with "point" as the reviewer's own number (for example "1" or "2"), and empty lists or an empty string where a field has nothing.`
+
+const both = await parallel([1, 2].map((n) => () =>
+  agent(prompt(n), { label: `map:reader-${n}`, phase: 'Map', schema: MAP, model: '<second kind>' })))
+return { one: both[0], two: both[1] }

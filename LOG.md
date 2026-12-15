@@ -3011,3 +3011,38 @@ nothing the judging program printed.
 **Would reopen it.** The two readers agreeing on fewer than three
 points in four. A reader found to have opened something outside its
 folders.
+
+## 2026-12-15 · The review points are mapped: five of 26, all to the guide's own words
+
+**What came back.** The two readers gave the same answer for 25 of
+the 26 points of the six code reviews, which is above the three in
+four the entry before this one set. [Their lists and a table](trials/inheritance/part-2/README.md)
+are saved. Both tie five points to an observation: a2's first, b1's
+second and c2's first three. All five are tied to observation 10,
+the guide's own words. One more, c1's 1.4, is tied to it by one
+reader alone. No point is tied to any observation of the data, 1 to
+9 or 11 to 13. The tool counted 49 tool calls and 175 seconds for
+the two together.
+
+**What it means for the trial, said before the verdicts.** If the
+readers are right, the code reviews and the judged observations
+look at different things. A reviewer mostly raises a guide's slip
+or a press on a page left open, and the observations mostly test
+what the request promised. So the finding cannot treat reviewer
+effort and judging as two prices for the same catch, and it will
+not. Four of the twenty unreached points are one complaint made of
+four copies: a button on a page left open across a rollback gets a
+not-found page that does not say why. The run `stale` meets the
+same answer after an unpin and is recorded for that reason.
+
+**Three things the plan left to the judge decide three of the six
+rows**, and both readers say so: the name b1's database is deployed
+under, which of c1's two ways of getting the code is taken, and
+whether a page is opened on c2's old server before it stops. The
+third message to the program's author settles the first by
+deploying as the guide's own setup shows, and the second message
+has each of a guide's two ways run as written. The third is not in
+the plan and is not added: observation 9, the page left open
+through an upgrade, is arm A's alone.
+
+**Not done.** Neither reader ran anything.
