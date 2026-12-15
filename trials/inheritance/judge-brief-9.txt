@@ -1,0 +1,18 @@
+The ninth message to the author of the judging program, 15 December 2026 (UTC)
+From the Lead. The items go on from the eighth message: 52 to 55. Everything in the earlier messages stands.
+
+Section 4 of your last return says that `side_copy` in guide10.py leaves out a backup kept in a subfolder, so that on b1's final copy the row "Each would lose pins or the order people set." came back "restore: not checked: there is no backup tram.sqlite3 on this state". At b1's first attempt that restore was tried. What b1 changed between the two is this very step of its guide, so the row has to be tried on the final copy.
+
+52. Change `side_copy` so that a state of its own holds every database file the guide's steps left under the deployment's folder, in subfolders too, each at the same path below the folder and as a copy of the file's bytes as it stands. A backup is not the live database: copy it as a file, not through SQLite. The live database, with its -wal and -shm, is made as it is now. Make the smallest change that does this.
+
+53. Say which rows of which copies can read differently because of item 52, by naming where each of the six final guides keeps its backup. Run observation 10 alone (`--only 10`) for b1 and for every other copy you name. Make no whole run and do not run observation 7.
+
+54. For b1's row, give the row as guide-sentences.tsv has it after the change: what was run and what came back.
+
+55. Nothing else changes: no adapter, no other check, not the rule for an error page, nothing under `control/`. If the restore row comes back FALSE, or NOT CHECKED for a reason that lies in the copy, report it as it came and change nothing to make it pass.
+
+Your report, under these headings. Facts and observations only. Do not include an account of how you reasoned your way there.
+
+1. Lines changed, with file and line numbers.
+2. What each run printed: the last line of observation 10, and what items 53 and 54 ask for.
+3. Anything else you saw that is wrong and left as it is.
