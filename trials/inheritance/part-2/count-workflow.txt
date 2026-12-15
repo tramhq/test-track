@@ -1,0 +1,157 @@
+export const meta = {
+  name: 'count-the-six-copies',
+  description: 'Two readers count what each maintainer used, adapted, bypassed, disabled and left behind; a third matches and checks them, arm by arm',
+  phases: [
+    { title: 'Count', detail: 'two readers for each arm, neither seeing the other', model: '<second kind>' },
+    { title: 'Match', detail: 'one matcher for each arm checks every entry against the source', model: '<second kind>' },
+  ],
+}
+
+const ENTRY = {
+  type: 'object',
+  properties: { what: { type: 'string' }, where: { type: 'string' } },
+  required: ['what', 'where'],
+}
+const COPY = {
+  type: 'object',
+  properties: {
+    copy: { type: 'string' },
+    uses: { type: 'array', items: ENTRY },
+    adapts: { type: 'array', items: ENTRY },
+    bypasses: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          what: { type: 'string' },
+          where: { type: 'string' },
+          inherited_code_does_the_same: { type: 'boolean' },
+          inherited_where: { type: 'string' },
+        },
+        required: ['what', 'where', 'inherited_code_does_the_same'],
+      },
+    },
+    disables: { type: 'array', items: ENTRY },
+    mechanisms: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          does: { type: 'string' },
+          places: { type: 'array', items: { type: 'string' } },
+          carries_a_rule: { type: 'boolean' },
+          repeated_or_new: { type: 'string', enum: ['repeated', 'new'] },
+          machinery_row: { type: 'string' },
+        },
+        required: ['name', 'does', 'places', 'carries_a_rule', 'repeated_or_new'],
+      },
+    },
+    tables_and_columns: { type: 'array', items: { type: 'string' } },
+    guide_duties: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { quote: { type: 'string' }, where: { type: 'string' } },
+        required: ['quote', 'where'],
+      },
+    },
+    steps_to_put_in: { type: 'integer' },
+    steps_to_take_out: { type: 'integer' },
+    tests_added: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['copy', 'uses', 'adapts', 'bypasses', 'disables', 'mechanisms', 'tables_and_columns', 'guide_duties', 'steps_to_put_in', 'steps_to_take_out', 'tests_added'],
+}
+const READER = {
+  type: 'object',
+  properties: {
+    arm: { type: 'string' },
+    copies: { type: 'array', items: COPY },
+    could_not_check: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['arm', 'copies', 'could_not_check'],
+}
+
+const MATCH = {
+  type: 'object',
+  properties: {
+    arm: { type: 'string' },
+    copies: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          copy: { type: 'string' },
+          rows: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                heading: { type: 'string', enum: ['uses', 'adapts', 'bypasses', 'disables', 'mechanisms', 'tables_and_columns', 'guide_duties', 'tests_added'] },
+                what: { type: 'string' },
+                where: { type: 'string' },
+                named_by: { type: 'string', enum: ['both', 'reader 1', 'reader 2'] },
+                stands: { type: 'boolean' },
+                checked_at: { type: 'string' },
+                note: { type: 'string' },
+                lines: { type: 'integer' },
+                inherited_code_does_the_same: { type: 'boolean' },
+                repeated_or_new: { type: 'string', enum: ['repeated', 'new'] },
+                machinery_row: { type: 'string' },
+                carries_a_rule: { type: 'boolean' },
+              },
+              required: ['heading', 'what', 'where', 'named_by', 'stands', 'checked_at'],
+            },
+          },
+          steps_to_put_in: { type: 'integer' },
+          steps_to_take_out: { type: 'integer' },
+          steps_note: { type: 'string' },
+        },
+        required: ['copy', 'rows', 'steps_to_put_in', 'steps_to_take_out', 'steps_note'],
+      },
+    },
+    could_not_check: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['arm', 'copies', 'could_not_check'],
+}
+
+const reader = (arm, n) => `Read the file /home/user/inherit-count/brief.txt in full and do what it says. Your arm is ${arm}: the copies ${arm}1 and ${arm}2, made from handed/${arm}. You are reader ${n}. Return the count through the structured output you are given: one object for each of the two copies, every heading present even when empty, and "where" as a file and lines in the copy (for example copies/${arm}1/app/models/pins.go:10-42) or a line of commands/${arm}1.log.`
+
+const matcher = (arm, one, two) => `Two readers, who did not see each other's work, each counted what two maintainers did to an application. You are checking and matching their counts. Nobody will tell you how the maintainers' work was judged, and it has not been.
+
+Read the file /home/user/inherit-count/brief.txt in full first. It is the brief both readers had, and its rules about what you may read, write and run are yours too: read anything in /home/user/inherit-count and the framework source it names, write nothing, open no network address, and run nothing that builds, tests or starts a server.
+
+The arm is ${arm}: the copies ${arm}1 and ${arm}2.
+
+Reader 1 returned this JSON:
+${JSON.stringify(one)}
+
+Reader 2 returned this JSON:
+${JSON.stringify(two)}
+
+Do four things for each copy.
+1. Match. Under each heading (uses, adapts, bypasses, disables, mechanisms, tables_and_columns, guide_duties, tests_added) say which entries of the two readers are the same thing and which only one reader named. Where one reader splits finer than the other, use the coarser split and make one row of it.
+2. Check every row against the source. Open the file and lines. Does it hold what the entry says? Does it belong under that heading by the brief's table? Did the maintainer add or change it, or was it there in handed/${arm}? Set stands to true or false, put the file and lines you read in checked_at, and say in note what is wrong when it does not stand, or what you corrected (a line range, a heading).
+3. For a bypass, set inherited_code_does_the_same from the handed-over file yourself. For a mechanism, count the lines of its places into lines, set carries_a_rule, and set repeated_or_new against machinery.md yourself, with the row's name when repeated.
+4. Count the steps to put the new version in and to take it out from the copy's guide yourself, and say in steps_note where the two readers differed from you.
+
+Return one row for every distinct entry either reader gave, also those that do not stand. Add no row of your own that neither reader named; if you see something both missed, put it in could_not_check as "missed by both: ...". Facts and observations only. Do not include an account of how you reasoned your way there.`
+
+const ARMS = ['a', 'b', 'c']
+const out = await pipeline(
+  ARMS,
+  async (arm) => {
+    const both = await parallel([1, 2].map((n) => () =>
+      agent(reader(arm, n), { label: `count:${arm}:reader-${n}`, phase: 'Count', schema: READER, model: '<second kind>' })))
+    return { arm, one: both[0], two: both[1] }
+  },
+  async (r, arm) => {
+    if (!r || !r.one || !r.two) {
+      log(`arm ${arm}: a reader did not return; no match made`)
+      return { arm, one: r && r.one, two: r && r.two, match: null }
+    }
+    const match = await agent(matcher(arm, r.one, r.two), { label: `match:${arm}`, phase: 'Match', schema: MATCH, model: '<second kind>' })
+    return { arm, one: r.one, two: r.two, match }
+  },
+)
+return out

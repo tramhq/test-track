@@ -3046,3 +3046,49 @@ the plan and is not added: observation 9, the page left open
 through an upgrade, is arm A's alone.
 
 **Not done.** Neither reader ran anything.
+
+## 2026-12-15 · The count of the six copies is back, and the two readers agree on 0.87 of it
+
+**What came back.** Six readers and three matchers, as the entry
+that started them says. The matchers made 370 rows from the two
+readers' lists and both readers had named 323: 0.91 in arm A, 0.87
+in arm B and 0.84 in arm C, each above the three in four that would
+have made the count unreliable. Eighteen rows did not stand when the
+matcher opened the file, mostly an entry under the wrong heading. [The page](trials/inheritance/part-2/README.md#what-each-maintainer-used-adapted-bypassed-and-disabled)
+has the tables and all nine returns. The tool counted 159 tool calls
+and 1,020 seconds for the nine together. No return names a path
+outside the readers' folder. That is what the returns say, and
+nobody watched what a reader opened.
+
+**What the count holds, before any verdict.**
+
+* Every one of the four Tram copies reads the person's pins and
+  writes their order with SQL written by hand. The Rails copies
+  write one or two fragments. The Lead read the generated file for
+  pins in the app as handed over: it offers create, last and all for
+  the pins of one card, and no update, no order and no reading by
+  person. Read, not run.
+* The Tram copies wrote 220 to 277 lines of mechanism and the Rails
+  copies 128 and 165.
+* In arm A, nine of a1's twelve mechanisms and eight of a2's ten
+  are kinds Board's team already maintains.
+* The Rails copies added 15 and 17 tests, the Tram copies 3 to 7.
+* Steps to take the version out: three or four in five copies and
+  seven in c1.
+
+None of this says a copy is better. That is for the verdicts.
+
+**One of the plan's own measures reads too low, and the page says
+so.** The plan asks whether the inherited code does the same "in
+that file", so that following the house style is not read as a gap
+in the framework. Two maintainers put their SQL in a new file, which
+answers no by the letter while the file beside it does the same.
+The finding will give the count by the letter and say that all four
+Tram copies followed what the app already did.
+
+**Not done.** Nothing was built or run. The time each added test
+takes is still to be taken on a quiet machine. Whether each
+generated file is what the generator writes was not checked.
+
+**Would reopen it.** A run of the generators that shows a file the
+readers took for generated was edited by hand, or the reverse.

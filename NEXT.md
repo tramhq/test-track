@@ -245,16 +245,15 @@ when its words cannot be done as written. If the author's report has
 no heading "The third message", the corrections were not made: give
 them to whoever holds the program. After the program come a second
 reading of all of it, the control, and the Lead's own judged runs of
-the first attempts on a quiet machine. **The count of what each
-maintainer used, adapted, bypassed and disabled is running**, from [its own brief](trials/inheritance/count-brief.txt)
-in a folder [a script](trials/inheritance/kit/make-count-folder.sh)
-makes. If it did not come back, make the folder and start two
-readers and a matcher for
-each arm again, as [the log](LOG.md) describes. Two more readers
-have said, before any verdict, [which points of the six code reviews an observation should bear out](trials/inheritance/part-2/README.md):
-five of 26, all at observation 10. The count's returns go under
-`trials/inheritance/part-2` too, as files named `count-`. If none
-is there, the count did not come back. On 14 December 2026 Drew
+the first attempts on a quiet machine. **Two readings of the six
+copies are done before any verdict**, and [one page](trials/inheritance/part-2/README.md)
+holds both. Two readers and a matcher for each arm counted what each
+maintainer used, adapted, bypassed and disabled and what the next
+maintainer inherits, and the readers agree on 0.87 of it. Two more
+readers said which points of the six code reviews an observation
+should bear out: five of 26, all at observation 10. Still owed to
+that page: the time each added test takes, from a run on a quiet
+machine. On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)

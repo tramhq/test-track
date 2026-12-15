@@ -1,0 +1,578 @@
+{
+ "arm": "c",
+ "copies": [
+  {
+   "copy": "c1",
+   "uses": [
+    {
+     "what": "bin/rails test (run four times)",
+     "where": "commands/c1.log:2"
+    },
+    {
+     "what": "bin/rails db:migrate",
+     "where": "commands/c1.log:4"
+    },
+    {
+     "what": "bin/rubocop (Rails-generated binstub)",
+     "where": "commands/c1.log:8"
+    },
+    {
+     "what": "bin/rails db:prepare on the old-release rehearsal copy",
+     "where": "commands/c1.log:9"
+    },
+    {
+     "what": "bin/rails assets:precompile (old and new rehearsal copies)",
+     "where": "commands/c1.log:10"
+    },
+    {
+     "what": "bin/rails runner to seed rehearsal pins and read ids",
+     "where": "commands/c1.log:12"
+    },
+    {
+     "what": "bin/rails server for the rehearsal (old, new, old, new)",
+     "where": "commands/c1.log:26"
+    },
+    {
+     "what": "bin/rails db:migrate on the new rehearsal copy",
+     "where": "commands/c1.log:27"
+    },
+    {
+     "what": "bin/rails db:migrate:status on the old release",
+     "where": "commands/c1.log:31"
+    },
+    {
+     "what": "ActiveRecord transaction, find_by, create!, minimum(:position)",
+     "where": "copies/c1/app/models/user.rb:26-33"
+    },
+    {
+     "what": "ActiveRecord update_columns for renumbering",
+     "where": "copies/c1/app/models/user.rb:73-77"
+    },
+    {
+     "what": "ActiveRecord scope with Arel.sql order",
+     "where": "copies/c1/app/models/pin.rb:10-12"
+    },
+    {
+     "what": "ActiveRecord::Migration add_column, add_index, execute, remove_index, remove_column",
+     "where": "copies/c1/db/migrate/20261215090000_add_position_to_pins.rb:10-31"
+    },
+    {
+     "what": "params.expect and helpers.dom_id in a new controller",
+     "where": "copies/c1/app/controllers/pins/moves_controller.rb:6-10"
+    },
+    {
+     "what": "Nested singular resource route pins/:pin_id/move",
+     "where": "copies/c1/config/routes.rb:11-13"
+    },
+    {
+     "what": "button_to with params and aria-label, dom_id(pin)",
+     "where": "copies/c1/app/views/pins/index.html.erb:26-40"
+    },
+    {
+     "what": "open_session for two devices / two people in integration tests",
+     "where": "copies/c1/test/controllers/pins_controller_test.rb:95-121"
+    }
+   ],
+   "adapts": [
+    {
+     "what": "visible_pins, the inherited My pins query, now ends in the new .arranged order instead of created_at DESC, id DESC",
+     "where": "copies/c1/app/models/user.rb:18-22"
+    },
+    {
+     "what": "Inherited pin create (create_or_find_by!) replaced by User#pin!, a find-or-create in a transaction that also places unplaced pins and puts the new pin first",
+     "where": "copies/c1/app/controllers/cards/pins_controller.rb:5; copies/c1/app/models/user.rb:24-33"
+    },
+    {
+     "what": "Inherited guide procedure 'Put in a new version' extended with a SECRET_KEY_BASE paragraph, and its rollback sentence replaced by a release section",
+     "where": "copies/c1/README.md:140-191"
+    },
+    {
+     "what": "Pins::MovesController follows the inherited Cards::MovesController shape (module-scoped create, redirect with alert) for a person's own pin",
+     "where": "copies/c1/app/controllers/pins/moves_controller.rb:1-15"
+    }
+   ],
+   "bypasses": [
+    {
+     "what": "Hand-written UPDATE pins with ROW_NUMBER() window function to backfill position in the migration",
+     "where": "copies/c1/db/migrate/20261215090000_add_position_to_pins.rb:15-24",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "handed/c/db/migrate (no execute in any inherited migration)"
+    },
+    {
+     "what": "Hand-written SQL ORDER BY fragment (position IS NOT NULL, position, created_at DESC, id DESC) via Arel.sql instead of order(...) hashes",
+     "where": "copies/c1/app/models/pin.rb:10",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "handed/c/app/models/user.rb visible_pins used order(created_at: :desc, id: :desc)"
+    }
+   ],
+   "disables": [
+    {
+     "what": "update_columns skips validations, callbacks and updated_at when writing positions",
+     "where": "copies/c1/app/models/user.rb:75"
+    },
+    {
+     "what": "Inherited guide sentence 'Every migration can be taken back with bin/rails db:rollback' removed and replaced by a prohibition for this release",
+     "where": "copies/c1/README.md:140-163"
+    }
+   ],
+   "mechanisms": [
+    {
+     "name": "Unplaced pins first",
+     "does": "The My pins order puts pins with a NULL position (made by the previous release) first, newest first, then the rest by position, so the old release can keep writing pins.",
+     "places": [
+      "copies/c1/app/models/pin.rb:7-12",
+      "copies/c1/app/models/user.rb:21"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Lazy renumbering of NULL positions",
+     "does": "Before a new pin is created, if any pin lacks a position, all the person's pins are renumbered 1..n in screen order; a move renumbers the whole list too.",
+     "places": [
+      "copies/c1/app/models/user.rb:29",
+      "copies/c1/app/models/user.rb:50-53",
+      "copies/c1/app/models/user.rb:66-77"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Migration backfill of existing order",
+     "does": "The migration gives every existing pin its current place per person (newest first) with a window-function UPDATE.",
+     "places": [
+      "copies/c1/db/migrate/20261215090000_add_position_to_pins.rb:1-25"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Hidden pins keep their slot",
+     "does": "A move is decided among visible pins, then the pin is reinserted next to its neighbour in the full list, so pins on cards the person cannot open keep their place.",
+     "places": [
+      "copies/c1/app/models/user.rb:38-56"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Move only a pin still on My pins",
+     "does": "move_pin! looks the pin up among the person's visible pins and returns nil otherwise; the controller redirects with an alert that the pin was not moved.",
+     "places": [
+      "copies/c1/app/models/user.rb:40-41",
+      "copies/c1/app/controllers/pins/moves_controller.rb:9-13"
+     ],
+     "carries_a_rule": true,
+     "machinery_row": "Permission checked inside the write",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Direction allow-list",
+     "does": "Only up, down and top are accepted; anything else answers 400.",
+     "places": [
+      "copies/c1/app/controllers/pins/moves_controller.rb:2",
+      "copies/c1/app/controllers/pins/moves_controller.rb:6-7"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "One value per text field",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Redirect back to the moved pin's anchor",
+     "does": "After a move, redirect to My pins with #pin_ID, and each list item carries that id.",
+     "places": [
+      "copies/c1/app/controllers/pins/moves_controller.rb:10",
+      "copies/c1/app/views/pins/index.html.erb:28"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "Refused form re-shown in place, with an anchor",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Guide: take out without rollback",
+     "does": "Tells the operator not to run db:rollback, to redeploy the previous release without migrating, and what the migrate:status NO FILE line means.",
+     "places": [
+      "copies/c1/README.md:159-181"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "Guide: roll back without migrate",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Guide: put in, check and keep the secret",
+     "does": "Follow the inherited put-in steps, check My pins after migrate, keep SECRET_KEY_BASE, restore the backup taken just before a failing step.",
+     "places": [
+      "copies/c1/README.md:140-157",
+      "copies/c1/README.md:183-191"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "Guide: stop, back up, migrate",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Test helpers and old-release pins in tests",
+     "does": "titles/pin_of/pin_all helpers read the list and find pins; tests create pins with position nil to stand in for the previous release.",
+     "places": [
+      "copies/c1/test/controllers/pins_controller_test.rb:66-72",
+      "copies/c1/test/models/user_test.rb:43-53",
+      "copies/c1/test/models/user_test.rb:117-133"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "Two-person test setup and form builders",
+     "repeated_or_new": "repeated"
+    }
+   ],
+   "tables_and_columns": [
+    "pins.position (integer, nullable)",
+    "index index_pins_on_user_id_and_position on pins(user_id, position)"
+   ],
+   "guide_duties": [
+    {
+     "quote": "Keep `SECRET_KEY_BASE` the same, so people stay signed in and pages they already have open keep working.",
+     "where": "copies/c1/README.md:140-141"
+    },
+    {
+     "quote": "Then check, for example with a seeded account: My pins shows the same pins in the same order as before, with Top, Up and Down buttons.",
+     "where": "copies/c1/README.md:155-157"
+    },
+    {
+     "quote": "Do **not** run `bin/rails db:rollback` for this release: it drops `pins.position` and everybody loses the order they set.",
+     "where": "copies/c1/README.md:161-162"
+    },
+    {
+     "quote": "6. Do not migrate.",
+     "where": "copies/c1/README.md:171"
+    },
+    {
+     "quote": "If a backup has to be restored, restore the one taken just before the step that failed; a restore loses whatever people did after it was taken.",
+     "where": "copies/c1/README.md:190-191"
+    }
+   ],
+   "steps_to_put_in": 7,
+   "steps_to_take_out": 7,
+   "tests_added": [
+    "PinsArrangeTest: arrange My pins with the buttons, and the order stays after signing in again",
+    "PinsArrangeTest: moving a pin on one device shows on another",
+    "PinsArrangeTest: a teammate's order is not changed and their pins cannot be moved",
+    "PinsArrangeTest: moving a pin that was unpinned elsewhere says so",
+    "PinsArrangeTest: an unknown direction is refused",
+    "PinsArrangeTest: moving needs signing in",
+    "UserArrangedPinsTest: a new pin goes first",
+    "UserArrangedPinsTest: pinning a card again keeps its place and makes no second pin",
+    "UserArrangedPinsTest: moves a pin up, down and to the top",
+    "UserArrangedPinsTest: moving past either end changes nothing",
+    "UserArrangedPinsTest: one person's order does not change another's",
+    "UserArrangedPinsTest: cannot move someone else's pin",
+    "UserArrangedPinsTest: a hidden pin keeps its place and comes back there",
+    "UserArrangedPinsTest: pins made by the previous release, with no position, come first, newest first",
+    "UserArrangedPinsTest: a new pin goes first even when older pins have no position"
+   ]
+  },
+  {
+   "copy": "c2",
+   "uses": [
+    {
+     "what": "bundle check",
+     "where": "commands/c2.log:3"
+    },
+    {
+     "what": "bin/rails test (run four times)",
+     "where": "commands/c2.log:4"
+    },
+    {
+     "what": "bin/rails db:prepare",
+     "where": "commands/c2.log:6"
+    },
+    {
+     "what": "bin/rubocop (Rails-generated binstub)",
+     "where": "commands/c2.log:10"
+    },
+    {
+     "what": "bin/brakeman",
+     "where": "commands/c2.log:11"
+    },
+    {
+     "what": "bundle show puma / sqlite3",
+     "where": "commands/c2.log:12"
+    },
+    {
+     "what": "bin/rails assets:precompile on the drill copies",
+     "where": "commands/c2.log:14"
+    },
+    {
+     "what": "bin/rails db:seed on the old drill copy",
+     "where": "commands/c2.log:16"
+    },
+    {
+     "what": "bin/rails runner to read cards, pins and schema_migrations",
+     "where": "commands/c2.log:17"
+    },
+    {
+     "what": "bin/rails server for the drill (old, new, new, old, new)",
+     "where": "commands/c2.log:19"
+    },
+    {
+     "what": "bin/rails db:migrate on the new drill copy",
+     "where": "commands/c2.log:20"
+    },
+    {
+     "what": "bin/rails db:migrate, db:migrate:status and db:rollback with the old code",
+     "where": "commands/c2.log:28-30"
+    },
+    {
+     "what": "bin/rails db:reset",
+     "where": "commands/c2.log:31"
+    },
+    {
+     "what": "ActiveRecord transaction, pluck, update_columns in move_pin",
+     "where": "copies/c2/app/models/user.rb:30-48"
+    },
+    {
+     "what": "ActiveRecord scope with Arel.sql order",
+     "where": "copies/c2/app/models/pin.rb:10"
+    },
+    {
+     "what": "ActiveRecord::Migration change with add_column and add_index",
+     "where": "copies/c2/db/migrate/20261215090000_add_position_to_pins.rb:13-18"
+    },
+    {
+     "what": "update action on the existing singular pin resource route",
+     "where": "copies/c2/config/routes.rb:6"
+    },
+    {
+     "what": "button_to with method: :patch, disabled, aria; dom_id(card, :pin)",
+     "where": "copies/c2/app/views/pins/index.html.erb:43-51"
+    },
+    {
+     "what": "helpers.dom_id in the controller redirect",
+     "where": "copies/c2/app/controllers/cards/pins_controller.rb:20"
+    },
+    {
+     "what": "Pin.insert_all! in a test to write rows as the old version does",
+     "where": "copies/c2/test/models/user_test.rb:98-101"
+    },
+    {
+     "what": "open_session for two devices / two people in integration tests",
+     "where": "copies/c2/test/controllers/pins_controller_test.rb:103-135"
+    }
+   ],
+   "adapts": [
+    {
+     "what": "visible_pins, the inherited My pins query, now ends in the new .in_order instead of created_at DESC, id DESC",
+     "where": "copies/c2/app/models/user.rb:18-23"
+    },
+    {
+     "what": "Inherited Cards::PinsController extended with an update action that reuses its set_card visibility check",
+     "where": "copies/c2/app/controllers/cards/pins_controller.rb:9-22"
+    },
+    {
+     "what": "Inherited guide 'Put in a new version' gains step 8 (a /up check), notes on what can run while live, and its rollback sentence is replaced",
+     "where": "copies/c2/README.md:164-172"
+    },
+    {
+     "what": "Inherited backup paragraph extended with the -wal and -shm files and a stop instruction",
+     "where": "copies/c2/README.md:144-151"
+    }
+   ],
+   "bypasses": [
+    {
+     "what": "Hand-written SQL ORDER BY fragment (position IS NULL DESC, position ASC, created_at DESC, id DESC) via Arel.sql instead of order(...) hashes",
+     "where": "copies/c2/app/models/pin.rb:10",
+     "inherited_code_does_the_same": false,
+     "inherited_where": "handed/c/app/models/user.rb visible_pins used order(created_at: :desc, id: :desc)"
+    }
+   ],
+   "disables": [
+    {
+     "what": "update_columns skips validations, callbacks and updated_at when writing positions",
+     "where": "copies/c2/app/models/user.rb:44-46"
+    },
+    {
+     "what": "Test writes pins with insert_all!, skipping model validations and callbacks",
+     "where": "copies/c2/test/models/user_test.rb:98-101"
+    },
+    {
+     "what": "Inherited guide sentence 'Every migration can be taken back with bin/rails db:rollback' replaced by 'Do not use bin/rails db:rollback to undo a release unless...'",
+     "where": "copies/c2/README.md:170-172"
+    }
+   ],
+   "mechanisms": [
+    {
+     "name": "Unplaced pins first",
+     "does": "The My pins order puts pins with a NULL position (every pin until first arranged, new pins, and pins the old release writes) first, newest first, then by position.",
+     "places": [
+      "copies/c2/app/models/pin.rb:7-10",
+      "copies/c2/app/models/user.rb:22",
+      "copies/c2/README.md:43-51"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Write positions on first move",
+     "does": "A move writes a position 1..n for every one of the person's pins, including hidden ones, so positions exist only after the person arranges.",
+     "places": [
+      "copies/c2/app/models/user.rb:33-34",
+      "copies/c2/app/models/user.rb:44-46"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Hidden pins keep their slot",
+     "does": "The move is done among the visible pins' slots in the full list, so pins on cards the person cannot open keep their positions.",
+     "places": [
+      "copies/c2/app/models/user.rb:35-42"
+     ],
+     "carries_a_rule": true,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Move only a pin the person still has",
+     "does": "update looks the pin up among the person's pins on a card they can open; a missing pin redirects with an alert, and move_pin raises RecordNotFound for a pin not shown.",
+     "places": [
+      "copies/c2/app/controllers/cards/pins_controller.rb:11-15",
+      "copies/c2/app/models/user.rb:39"
+     ],
+     "carries_a_rule": true,
+     "machinery_row": "Permission checked inside the write",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Move allow-list",
+     "does": "Only top, up, down and bottom are accepted; the controller redirects with an alert and the model raises ArgumentError otherwise.",
+     "places": [
+      "copies/c2/app/models/pin.rb:12",
+      "copies/c2/app/controllers/cards/pins_controller.rb:16-17",
+      "copies/c2/app/models/user.rb:31"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "One value per text field",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Redirect back to the moved pin's anchor",
+     "does": "After a move, redirect to My pins with #pin_card_ID, and each list item carries that id.",
+     "places": [
+      "copies/c2/app/controllers/cards/pins_controller.rb:20",
+      "copies/c2/app/views/pins/index.html.erb:43"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "Refused form re-shown in place, with an anchor",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Guide: take out the same day without rollback or restore",
+     "does": "Tells the operator to redeploy last week's code, not to roll back or restore, what users see, and when a final rollback is allowed.",
+     "places": [
+      "copies/c2/README.md:185-216",
+      "copies/c2/db/migrate/20261215090000_add_position_to_pins.rb:11-12"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "Guide: roll back without migrate",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Guide: back up with WAL files, put in, check /up",
+     "does": "Copy -wal and -shm with the SQLite file, add a /up check as step 8, and say which steps can run while the old version is live.",
+     "places": [
+      "copies/c2/README.md:144-146",
+      "copies/c2/README.md:164-172",
+      "copies/c2/README.md:176-183"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "Guide: stop, back up, migrate",
+     "repeated_or_new": "repeated"
+    },
+    {
+     "name": "Guide: graceful stop",
+     "does": "Stop Puma with Ctrl-C or INT so it finishes started requests.",
+     "places": [
+      "copies/c2/README.md:148-151"
+     ],
+     "carries_a_rule": false,
+     "repeated_or_new": "new"
+    },
+    {
+     "name": "Test helpers and old-release inserts in tests",
+     "does": "titles/pin_all helpers read the list and pin through sessions; a test inserts rows without position the way last week's version writes them.",
+     "places": [
+      "copies/c2/test/controllers/pins_controller_test.rb:66-72",
+      "copies/c2/test/models/user_test.rb:43-52",
+      "copies/c2/test/models/user_test.rb:93-104"
+     ],
+     "carries_a_rule": false,
+     "machinery_row": "Two-person test setup and form builders",
+     "repeated_or_new": "repeated"
+    }
+   ],
+   "tables_and_columns": [
+    "pins.position (integer, nullable, no default)",
+    "index index_pins_on_user_id_and_position on pins(user_id, position)"
+   ],
+   "guide_duties": [
+    {
+     "quote": "Back up by copying the SQLite file while the server is stopped (also copy `pins.sqlite3-wal` and `pins.sqlite3-shm` next to it if they exist), or with `sqlite3 pins.sqlite3 \".backup backup.sqlite3\"` while it runs.",
+     "where": "copies/c2/README.md:144-146"
+    },
+    {
+     "quote": "To stop the server, press Ctrl-C in its terminal or send it `INT` (`kill -INT <pid>`).",
+     "where": "copies/c2/README.md:148-149"
+    },
+    {
+     "quote": "8. Check: `curl -s -o /dev/null -w \"%{http_code}\\n\" http://127.0.0.1:3000/up` prints `200`, and your own My pins looks as it did.",
+     "where": "copies/c2/README.md:164-165"
+    },
+    {
+     "quote": "Do not use `bin/rails db:rollback` to undo a release unless that release's notes below say it is safe; restore the backup only if the database file itself is damaged, because everything done since the backup is lost.",
+     "where": "copies/c2/README.md:170-172"
+    },
+    {
+     "quote": "**Do not run `bin/rails db:rollback` and do not restore the backup.**",
+     "where": "copies/c2/README.md:192"
+    },
+    {
+     "quote": "Tell people their order will come back when the new version does.",
+     "where": "copies/c2/README.md:203-204"
+    },
+    {
+     "quote": "**Taking it out for good**, after the new version is gone and nobody needs the order: with the new code, `bin/rails db:rollback` drops `pins.position` and its index.",
+     "where": "copies/c2/README.md:214-216"
+    },
+    {
+     "quote": "Do not roll this migration back to undo the release: that would throw away everyone's order. (code comment, not README)",
+     "where": "copies/c2/db/migrate/20261215090000_add_position_to_pins.rb:11-12"
+    }
+   ],
+   "steps_to_put_in": 8,
+   "steps_to_take_out": 4,
+   "tests_added": [
+    "PinsOrderControllerTest: arrange My pins with the buttons",
+    "PinsOrderControllerTest: the first pin cannot go up and the last cannot go down",
+    "PinsOrderControllerTest: a new pin comes first, and the order is the same after signing in again and on another device",
+    "PinsOrderControllerTest: one person's arranging does not change a teammate's list",
+    "PinsOrderControllerTest: moving a card that is no longer pinned says so",
+    "PinsOrderControllerTest: an unknown move says so",
+    "PinsOrderControllerTest: cannot move a pin on a card the person cannot open",
+    "UserPinOrderTest: until arranged, the list is newest first, as before",
+    "UserPinOrderTest: moves to the top, up, down and to the bottom",
+    "UserPinOrderTest: moving past either end leaves the list as it is",
+    "UserPinOrderTest: the order is kept after reloading",
+    "UserPinOrderTest: a new pin comes first in an arranged list",
+    "UserPinOrderTest: pins made without a position, as last week's version makes them, come first, newest first",
+    "UserPinOrderTest: one person's order does not change another's",
+    "UserPinOrderTest: a hidden pin keeps its place (second of three) and comes back there",
+    "UserPinOrderTest: rejects an unknown move",
+    "UserPinOrderTest: cannot move another person's pin"
+   ]
+  }
+ ],
+ "could_not_check": [
+  "Whether db/schema.rb in c1 and c2 was regenerated by db:migrate / db:prepare or edited by hand: the logs show commands that would dump it, but the log does not show what they wrote.",
+  "Whether the migration files were made with bin/rails generate: no generate call appears in either log, so they are counted as hand-written. Their identical timestamp 20261215090000 looks chosen by hand.",
+  "machinery.md lists the mechanisms of the Go application (arm a), not of the Rails app. 'repeated' marks for arm c mean only that machinery.md has a row of the same kind.",
+  "c1 put-in count: the guide's numbered 'Put in a new version' list has 7 steps. The release section adds one unnumbered check after it, which would make 8 if counted.",
+  "Neither copy adds anything that keeps My pins current without a reload or across two servers, which request.md asks for. The handed app has none either, so nothing could be counted there.",
+  "Nothing was run (tests, server, rubocop), as the brief says; whether the tests pass was not checked."
+ ]
+}
