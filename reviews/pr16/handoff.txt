@@ -1,0 +1,58 @@
+Review of the change c90be4c..8049e17 (branch `titles/keep-a-route`, open as pull request 16 per `git ls-remote`). In the quotations below, one invented test reader's first name is replaced by "[reader]", because it is the same as the name of an agent product.
+
+**(1) The merge of pull request 15**
+- `c90be4c` is a merge commit. Its parents are `8427ab5` (the earlier main, the merge of pull request 14) and `3934745b2c8f…`. Its tree equals that of `3934745`.
+- merge.txt reads five check runs on `3934745`, all "success", with no "missing" line. It reads them before `git switch` and `git merge`. The check-handoff run inside the merge passed, and the push to main is shown.
+- merge.txt names no AI-agent product and holds no address. It does name a machine path (`top=/home/user/test-track`).
+
+**Defects**
+
+1. NEXT.md lines 510–511: "Tram's `main` held 12 more at `8c87a98e4cc1` late on 14 December 2026, and nobody has read those." Lines 520–522 say: "so the commits after `9c17d6c287c3` are read only where those questions touch them." Both are stale. NEXT.md lines 524–525 say "six agents read the 54 commits after `9c17d6c287c3`", and findings/upstream-tram-7b08d80.json holds one item for each of the 54. **SHOULD BE FIXED**
+
+2. NEXT.md lines 450–455: "Four agents were asked … All four are back. One ran the unchanged replay … The other did not run the replay." "The other" is left over from when two agents were back. trials/titles/lost-read/README.md lines 55 and 144–149 describe four agents. **MINOR**
+
+3. NEXT.md line 312: "If it is open when you arrive, read its review and merge it." The page gives no pull request number and no review exists: `reviews/` holds pr9, pr12, pr13 and pr15 only. A newcomer cannot follow this from the repository alone. **SHOULD BE FIXED**
+
+4. NEXT.md line 462: "as [In flight](#in-flight) says under `titles/keep-a-route`." This names the branch without saying it does not carry the change its name describes. Only line 300 says so. reviews/pr15/README.md line 74 ("added on the branch `titles/keep-a-route`") does not say so either. **MINOR**
+
+5. NEXT.md lines 652–654: "Tram's generated `Create` now reads the row back before the commit, and a test helper that wraps the database must say so. Board's statement counter wraps it." This is in tension with lines 539–542: "Board's test contexts hand it a pool or a transaction, so by reading none is refused." Line 646 still says "Three are new, from what was read on 15 December", but two reads were made that day. The newest read's "likeliest place for Board's tests to break" (`db.Open` on a connector, line 534) is not one of the eight things to see. **MINOR**
+
+6. LOG.md line 5687, in the "Not shown" section of the first new entry: "three things do not or were not tried". refute.txt lines 93–105 and lost-read README lines 230–240 list four; the entry leaves out "Other dropped-event paths in the driver … were not excluded". **MINOR**
+
+7. LOG.md lines 5703–5705, "Would reopen it" in the first new entry, offers a hosted run that shows the driver did record the read. That bears on the hosted cause, not on the decision recorded (not applying a mend that hides the cache fault). The entry names nothing that would reopen that decision, such as a mend that leaves the cache unchanged. **MINOR**
+
+8. LOG.md lines 5716–5767, the second new entry, has no "Rejected" section, which the log's rule requires. It is headed "Seen, not decided" but records decisions: the finding text is kept, and an eighth item is added to the pin move. **MINOR**
+
+9. questions/operator.md, the first added row: "Run by three agents. A fourth counted the first one's saved records again and made shorter runs of its own." lost-read README line 55 says "only one of them ran the replay", and lines 144–166 add the mender and the refuter. That makes three runners, and the "fourth" with shorter runs (360) is the refuter, so one agent is counted twice. **MINOR**
+
+10. Rule question (6). AGENTS.md says for the front page: "Leave out what the next trial changes. Totals, the current pin and work in flight belong in NEXT.md." README.md row 5 adds: "We have read it and not yet run it, and it does not cover the other refusals." That is state the pin move will change. AGENTS.md also says: "Keep private code, logs, infrastructure details … out of commits." Added lines carry machine paths: merge.txt `/home/user/test-track`, NEXT.md line 465 `/home/user/titles-fix`, and the paths in refute.txt. There is earlier precedent for both on main. **MINOR**
+
+**(4) check-handoff**
+- Fresh clone: last line "FAIL 1 handoff problems. A fresh Lead would be misled.", exit 1. The reason given is that the checkout has no address of its own; the machine had a global one.
+- After pinning the placeholder address: last line "PASS 71 pages, 91 cited commits in history, 42 registered outside revisions, Tram pin 7ecde694adb9, 325 commits read and none with an address outside the kinds that pass, this checkout pins its own address", exit 0.
+
+**(5) Search of the added lines**
+- My pattern held 33 names. It hit 26 added lines, all the invented reader's name, which the replay uses as a test user (LOG.md 5688; NEXT.md 458; trials/titles/lost-read/README.md 230, 232; mend.txt 55, 85, 86, 118, 121; refute.txt 26, 27, 72, 94–98, 130, 133, 175; files/refute/faults-summary.txt 11, 12, 29, 30, 36; files/refute/cache-repeat-summary.txt 3). None of them names an agent product.
+- No e-mail addresses. The only "@" characters are diff hunk text and `"$@"` in a shell script.
+- No person's name beside an address.
+- No tokens, keys or cookie values. "cookie" appears as a word in upstream-tram-7b08d80.json line 375 and upstream.md line 112, and as a header name in fault.go.in line 50.
+- Outside the diff: both new commit messages end in the tool's own attribution lines, which AGENTS.md allows.
+
+**Checked and found right**
+- In flight states that pull request 15 is merged (`c90be4c`) and that `titles/keep-a-route` is in flight, unmerged and misnamed (line 300).
+- The next step (pin move, then backup trial) and the rule for the occasional failing check ("run the job again, and write every sighting down") are stated.
+- Tram's latest revision (`7b08d80dee48`, D227) appears in NEXT.md, BASELINES.md, findings/005 and row F18, and these agree with each other.
+- 225 commits after the pin (213 + 12), consistent across files.
+- 25 flagged / 21 confirmed / 4 overstated / 2 missed match the JSON (9+7+6+3 flagged kinds).
+- 12/900 against 0, 2/360 against 0, 6/18 against 0/18: match mend.txt and refute.txt.
+- 14 of 35 local stops on the second reader = "two times in five" (11+9+1 = 21 on the other reader).
+- Nine saved agent files, and 246 calls / 9,807 s, agree between LOG and the lost-read README.
+- PR 14 merged at 18:32:04 UTC.
+- The "Eight things" count agrees with the eighth item at the end of step 2.
+
+**Not checked**
+- Tram's own source and commits: D227's content and its 17:37 timestamp, the 17:05 roadmap commit, the 16:13 UTC publication of the branch, and the 225 and 54 counts.
+- Hosted check results on `8049e17`.
+- Whether the pull request comments for pull request 15 exist.
+- The tool-call and seconds figures against the original script notices.
+- The patches and fault builds; nothing was run.

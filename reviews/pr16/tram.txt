@@ -1,0 +1,76 @@
+Review of test-track 8049e170 against c90be4c9, with Tram read at 7b08d80. I only read; nothing was run.
+
+Defects
+
+1. findings/005-arranged-pins.md:1088-1099. The section leaves out limits that Tram's own text states. Quoted: "In the Lead's view its close call is now less close. The refusal that was judged has a documented place on public Tram."
+   What shows it wrong:
+   - Tram REFERENCE.md (13e51cb) says: "The value names a view with no parameters in app/views/errors". internal/generate/views.go checkNotFoundViews refuses any other kind of view.
+   - Every view Board has takes parameters (board/app/views/pages/*.html line 1, for example `Navigation(email string)`). Each of the four maintainers' mended pages also takes parameters (a1-final.patch `PinNotChanged(heading, message, email)`, a2/b1 `Problem(title, message…)`). So the page D227 allows could not be the page any of them built.
+   - DECISIONS.md D227 tried and rejected a single page for every 404: "A shared page for every mapped 404 turned missing files into HTML and broke the archive test". This is Tram's stated position on F18's "one place".
+   - REFERENCE says "Drop the selection and regenerate before switching back to an older tool". That is a rollback step, and Board's trials test rollback.
+   None of this appears in the section, row F18 or NEXT's eighth thing.
+   Grade: SHOULD BE FIXED.
+
+2. findings/005-arranged-pins.md:1074 and upstream.md:112. Quoted: "It also covers the id that is not a number" and "and the id that is not a number".
+   What shows it wrong: this holds only for an id in the path. app/http.go `ctx.ID` returns badID, and only badID shares the 404 branch (http.go:314). In all four copies the pin's id is a form field read with `ctx.FormInt64` (a1-first.patch:211, a2:177, b1:132, b2:112). A value that is not a number there returns badForm, which is answered with the plain 400 "Invalid form" (http.go:333). So for the arranging request it is not covered.
+   Grade: SHOULD BE FIXED.
+
+3. LOG.md:5716. Quoted: "hours after finding 005 was written".
+   What shows it wrong: the finding was first committed at 16:13:04 UTC (ea05896). D227 is dated 17:37:11 UTC, 84 minutes later. The finding's last answers (e43bac9, 18:19) and the merge (8427ab5, 18:32) came after D227.
+   Grade: MINOR.
+
+4. LOG.md:5742. Quoted: "Rows F15 and I5 … were answered the same way".
+   What shows it wrong: row I5 (upstream.md:123) says the launcher "kept out of Tram". The JSON's slice-2 refuter (19303e6) says the commit "answers I5 less than 'partly' suggests".
+   Grade: MINOR.
+
+5. NEXT.md:537 and LOG.md:5752. Quoted: "This is the likeliest place for Board's tests to break."
+   What shows it wrong: neither the reader nor the refuter of cbd7734 ranks it. Both say only that what the connector's Driver() returns "was not read".
+   Grade: MINOR.
+
+6. BASELINES.md:92 ("three more tried to refute them") and NEXT.md:524 ("six agents read the 54 commits").
+   What shows it wrong: the workflow's REFUTE step 1 checks only the flagged kinds (25 commits). Step 2 opens five unflagged commits per slice. 27ea96c was "not opened beyond its file list".
+   Grade: MINOR.
+
+7. NEXT.md:532-562, the list of what to look at first. 8204d97 is missing.
+   What shows it wrong: the slice-1 refuter's "missed" entry says that item's for_board was false. The commit changes the scaffold generator (internal/generate/connect.go), and board/README.md:92-98 tells a maintainer to scaffold a resource with a parent reference.
+   Grade: MINOR.
+
+8. upstream.md:112. Quoted: "The call is close and Drew may make it the other way."
+   What shows it wrong: the row keeps this sentence after its new D227 sentence, while 005:1092 says "now less close" and NEXT.md:916 says sending is "less worth while".
+   Grade: MINOR.
+
+9. README.md:29. Quoted: "it does not cover the other refusals".
+   What shows it wrong: D227 also covers an unreadable path id (http.go:314).
+   Grade: MINOR.
+
+On (2): would D227's page answer the four first attempts?
+- All four return a bare `sql.ErrNoRows` when the moved pin is gone (a1:636, a2:712, b1:456, b2:447). `ctx.Transaction` passes it through unchanged (app/transaction.go:95). So the claim holds.
+- D227 would answer it only if all of these were true:
+  - `NotFound` is named on the action's own resource: `pin_orders` (a1) or `pin_moves` (a2, b1, b2), not `personal_pins`.
+  - Board is regenerated with a Tram at or after 13e51cb. Its pin 7ecde69 has no `route.Resource.NotFound`.
+  - The view has no parameters and sits in `app/views/errors`, which Board lacks.
+  - The action has not already written a response, the person is signed in (otherwise a plain 401), and the form is readable (otherwise a plain 400).
+- That it is a form post does not matter otherwise: `WithNotFound` wraps every registration of the resource.
+- In a1, a neighbouring pin that is gone already gets that copy's own 409 page.
+
+On (3): what the section claims
+- That the recommendation stays and the row stays friction is supported: D227 covers one kind of refusal, per resource.
+- Strongest case that it claims too much: D227 is unrun, its page cannot take the arguments every maintainer's page took, and it leaves untouched the all-refusals want the row is about. So the call has not moved.
+- Strongest case that it claims too little: D227 tested and rejected both a wrapper that watches the status and a shared 404 page. That is Tram's answer to "one place" and could close the row as answered differently. Also, Tram's roadmap item appeared 52 minutes after the public branch carrying the U13 draft.
+
+Checked and found right
+- Commit counts: 54 commits that are not merges since 9c17d6c287c3; 225 commits since 7ecde694adb9; 12 since 2f377935961d.
+- JSON counts: 25 flagged (7, 6 and 12 by slice), 21 confirmed, 4 overstated, 2 missed entries that say something false about Board. Every slice has one item per commit.
+- D227 is 13e51cb, dated 17:37:11 UTC. The "stale button" roadmap item is 27ea96c, dated 17:05:22 UTC. Neither diff names Test Track, Board or F18.
+- The wrapper quotation is exact.
+- The page keeps 404 and covers `sql.ErrNoRows` and badID in every action of the resource.
+- The list of refusals not covered is right: cross-origin protection in NewRouter (http.go:286), and the 405, 401, 403, 409, 413, 400 and 422 branches.
+- Bullets on Create/InsertReturning, deployment checks (Board has five migrations), NewDatabaseBefore/ApplyBefore, PendingEmails, NewDatabaseWithSQLCounts, GOWORK=off (PINS.md:7) and the db/schema.json check match the JSON. The description of sqlcount.go:23-33 is right.
+- ea05896 is dated 16:13:04 UTC.
+
+Not checked
+- The 19:08 UTC read time, and push times, including "public since 16:13".
+- What modernc's connector returns from Driver().
+- Whether Board's generated router reads a form before the action.
+- Anything by a run.
+- The parts of LOG.md and NEXT.md that are not about Tram.

@@ -1071,9 +1071,37 @@ public since 16:13 UTC that day.
 all four copies on Tram the first attempt answers an arranging
 request for a pin that is gone by returning a missing row, by their
 [saved patches](../trials/inheritance/attempts), and that is the
-error the new page answers. It also covers the id that is not a
-number, which [the run at the pin](../trials/inheritance/reviews/own-page/README.md)
-could answer only for the page of one record.
+error the new page answers. It also covers an id in the path that
+is not a number, which [the run at the pin](../trials/inheritance/reviews/own-page/README.md)
+could answer only for the page of one record. An id in a form field
+is another matter. One that is not a number is still answered with
+Tram's plain 400, and in all four copies the arranging request
+carries its card's id in a form field.
+
+**What has to be so before it answers that request**, by a
+reviewer's reading of Tram's diff. The page is named on the
+resource the action belongs to, which is the new resource each
+copy added for arranging and not the one for the list. The app is
+generated again by a Tram that has the decision. The view takes no
+arguments and sits in `app/views/errors`, a folder Board does not
+have. The person is signed in, the form can be read, and the
+action has written nothing yet.
+
+**The limits Tram's own text gives.** The value "names a view with
+no parameters", and the generator stops on any other. Every view
+Board has takes arguments, the signed-in person's address for the
+navigation among them. So does every view the four maintainers
+wrote or changed for a refusal, by their [final patches](../trials/inheritance/attempts):
+a page of its own with a heading, a message and that address in
+one copy, a problem page with a title and a message in two, and a
+notice added to the list page in three. So the page D227 allows is
+not a page any of them wrote. Whether such
+a view can show who is signed in some other way was not read. The
+decision tried one page for every 404 of the route table and gave
+it up: it "turned missing files into HTML and broke the archive
+test". And an app that names a page must take the name out and
+generate again before it steps back to an older Tram, which is a
+step this repository's trials make.
 
 **What it does not cover.** An address that matches no route, a
 wrong method, a request from another origin, a missing or wrong
@@ -1089,11 +1117,21 @@ already gives](#what-public-tram-already-gives) says of one place
 for an app's page "None, by reading". That was so at `2f377935961d`
 and is no longer so for a missing record. The recommendation stays
 nothing for Tram. Row F18 stays friction, with what was seen added
-to it. In the Lead's view its close call is now less close. The
-refusal that was judged has a documented place on public Tram.
-That is near the first of the things this page said [would close
-the row](#what-would-change-the-leads-mind), a documented place,
-though this one was added afterwards and is for that one refusal
-and not the rest. Nobody sent the row. [Board's pin move](../NEXT.md#next-step)
-is where it is run: name the page on Board's resources, press a
-stale button, and see what is left for a wrapper to do.
+to it.
+
+**Whether it moves the close call is not settled by reading.** The
+Lead first wrote here that the call was now less close, and a
+reviewer of this section showed what that left out. For it: the
+refusal that was judged has a documented place on public Tram,
+which is near the first of the things this page said [would close
+the row](#what-would-change-the-leads-mind), though this one was
+added afterwards. Against it: nobody has run it, its page cannot
+take what every maintainer's page took, and the want the row
+records, one place for every refusal, is untouched. A third
+reading is that Tram has answered that want with a no: it tried a
+wrapper that watches the status and a shared page, and kept
+neither. The Lead does not choose between these on a reading.
+Nobody sent the row. [Board's pin move](../NEXT.md#next-step) is
+where it is run: name the page on Board's resources, press a stale
+button, see what the page can and cannot say, and see what is left
+for a wrapper to do.

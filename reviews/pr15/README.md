@@ -72,3 +72,5 @@ is saved as written, but for the two lines the tool adds to the
 commit message, each of which a note in square brackets replaces.
 This section and that file were added on the branch
 `titles/keep-a-route`, since the merge could not record itself.
+That branch is named for a change it does not carry, as [its own
+review](../pr16/README.md) says.
