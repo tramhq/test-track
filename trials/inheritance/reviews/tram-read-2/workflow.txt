@@ -1,0 +1,85 @@
+export const meta = {
+  name: 'read-tram-again',
+  description: 'Three readers each answer questions about public Tram at its newest revision against the pinned one, and a second agent tries to refute each',
+  phases: [
+    { title: 'Read', detail: 'three readers, one subject each', model: '<second kind>' },
+    { title: 'Refute', detail: 'one agent for each reader tries to show it wrong', model: '<second kind>' },
+  ],
+}
+
+const HEAD = args.head
+const PIN = args.pin
+const LAST = args.last
+const ROOT = '/home/user/tram-read3'
+
+const SETUP = (folder) => `Set-up:
+- A clone of the public repository of a Go web framework called Tram is at ${ROOT}/tram. Its working tree is at revision ${HEAD}, the newest on its main branch. Two older revisions are in the same clone: ${PIN} ("the pin", which an application team builds against) and ${LAST} (the newest revision that team had read before today).
+- Read the clone freely. Change nothing in it: no checkout, no switch, no reset, no fetch, no pull, no commit, no file written or removed. To read an older revision use git show <revision>:<path>, git grep <words> <revision>, git diff <revision> ${HEAD} -- <path>, git log.
+- Your own folder is ${folder}. Make it if it is missing. Write notes only there. Write nowhere else, not even to a scratch or temporary folder.
+- Do not use the network. Do not open or comment on anything on GitHub. Do not contact anyone. Do not build or run Tram or anything that listens on a port. Reading and searching are enough.
+- Read nothing under /home/user other than ${ROOT}/tram and your own folder.
+- Facts and observations only: what you found, where (file and line at ${HEAD}, and the commit that brought it, with its subject line), the command you ran and what it printed, and what you could not settle. Do not include an account of how you reasoned your way there. Where the answer is "nothing", say what you searched for and where.`
+
+const SUBJECTS = [
+  { key: 'refused', title: 'what an application can show for a refused request, and counting statements in a test',
+    questions: `1. Take a request that Tram itself refuses or answers with an error before or instead of the application's own page: a route that matches nothing, a method that is not allowed, a record that is not found (a controller action that returns the database's "no rows" error), a form that cannot be read, a missing or wrong token against forged requests, a request from a person who is not signed in, a value the database layer calls invalid, a conflict, a body too large, a panic in a controller. For each kind you can find at ${HEAD}: what status and what body does Tram send, from which file and lines? Is the body plain text or a page?
+2. At ${HEAD}, is there a way that Tram's guide or documentation describes for an application to answer any of those with a page of its own (its own layout and words) in place of Tram's body? Name the function, option, hook, template or file, the documentation page and lines that describe it, and which of the kinds in question 1 it covers and which it does not.
+3. The same two questions at the pin, ${PIN}. Then list every commit between the pin and ${HEAD} that changed what is sent or what an application can do about it, with its subject line.
+4. At ${HEAD}, what does Tram give an application's own test to count the SQL statements one request makes? Name the function and the documentation. Was it there at the pin? Can it count the statements of a request served by a second server process?
+5. At ${HEAD} and at the pin: does Tram give an application a message that is carried across a redirect and shown once on the next page (what other frameworks call a flash or a notice)? Name the function and its documentation, or say what you searched for. If there is none, what does Tram's guide show an action doing when it wants to send a person back to a list with one sentence about what just happened?`,
+  },
+  { key: 'migrations', title: 'changing the tables of an application that has data, and going back',
+    questions: `1. At ${HEAD}, what can a migration written with Tram's own migration calls do to a table that already has rows? For each of these say yes or no with file and lines: add a column that may be empty (NULL); add a column that must not be empty, with a default other than zero or the empty string; change the rows that exist (a data statement, a backfill); create a table whose rows refer to another table's rows by a reference the database enforces; rename or remove a column; run a statement the application writes by hand.
+2. The same at the pin, ${PIN}. Then list every commit between the pin and ${HEAD} that changed any of those answers, with its subject line.
+3. At ${HEAD}, can a migration be taken back (a rollback, a "down")? If not, what does Tram's guide tell a team to do when a new build has to be replaced by the previous build after its migration has run? Quote the lines and name the page.
+4. The merges into main since ${LAST} include pull requests whose branches are named before-migration, first-schema-change, migration-wait, migration-report, adopted-journal, journal-boundary, system-history, archive-start, archive-tests and archive-page. For each: what does it change for a team that uses Tram, in one or two sentences, with the files it touched and the documentation it added or changed? Say plainly when one has nothing to do with changing the tables of a running application.
+5. At ${HEAD}, does Tram's guide have a page or section on putting a new build with a migration into service and on going back to the previous build: what the person on duty runs, in what order, what must still work while the previous build runs on the migrated database? Name it, and say what it tells and what it leaves to the application's team.`,
+  },
+  { key: 'versions', title: 'two builds on one database, two server processes, and an order of rows a person sets',
+    questions: `1. At ${HEAD}, does Tram give an application, as something the application's team can run on their own application, any check, test helper, command or documented recipe that runs a previous build of the application, or the SQL statements a previous build sends, against a database that the new build has migrated? Name it with file and lines and the documentation. Say separately what Tram does of this kind only for its own sample applications and its own tests.
+2. The same at the pin, ${PIN}. Then list every commit between the pin and ${HEAD} that changed the answer, with its subject line.
+3. At ${HEAD}, when an application runs as two server processes on one database file, and a person's save is handled by one process, what does Tram give so that a page left open against the other process learns of the change? Name the mechanism, its files and its documentation, and say what the application's team still has to write. What do the merges since ${LAST} whose branches are named two-servers, shared-desk, shared-source and reader-transactions change here?
+4. At ${HEAD}, does Tram have anything, in its library, its generator or its guide, for an order of rows that a person sets by hand: a position column, moving a row before or after another, renumbering the rows in one statement, keeping the order per person? Name it or say what you searched for.
+5. The merges since ${LAST} whose branches are named test-database-work, generated-write and model-dependencies: what does each change for a team that writes tests for its own application, in one or two sentences, with files and documentation?
+6. At ${HEAD}, does the code Tram generates for a table give an application a way to change one row that exists (an update), to change it only under a condition, and to read one person's rows in an order the application names? Name the generated functions with the generator's file and lines, and say which of the three were there at the pin.
+7. Tram's DECISIONS.md at ${HEAD} links to a repository named test-track in several entries. List every entry that does: its number and title, the line, and the path the link points at. For each, say what Tram changed in code or documentation under that entry, with files, and whether the change is in the library or generator (so any application gets it) or only in Tram's own sample application or its own tests. Say which of these entries were added after ${LAST}. Do not open the links.`,
+  },
+]
+
+const read = (s, folder) => `You are reading the source and the guide of a web framework to answer questions of fact for a team that builds an application on it. Your subject: ${s.title}.
+
+${SETUP(folder)}
+
+The questions:
+
+${s.questions}
+
+End with a short list headed "Not settled": each thing above that you could not answer from the clone, and why.`
+
+const refute = (s, folder, report) => `Another agent read the source and the guide of a web framework and answered questions of fact. You are trying to show its answers wrong, in both directions: something it says is there that is not, or does less than it says; and something it says is missing that is there. Its subject: ${s.title}.
+
+${SETUP(folder)}
+
+The questions it was asked:
+
+${s.questions}
+
+Its report follows between the lines of dashes.
+----------
+${report}
+----------
+
+1. For each answer in the report that names a file, lines, a function, a documentation page or a commit: open it yourself. Is it as the report says? Say one of STANDS, DOES NOT STAND, CANNOT TELL, with what you read.
+2. For each answer that says "nothing", "no" or "not there": search yourself, with other words than the report used, in the code, the generator's templates, the guide and the commit subjects since the pin. Give each command and what it printed. Name anything you find that the report missed.
+3. Name any answer that says more than the code or the guide supports: a function that exists but is not documented for applications, a page that describes a plan and not something that works, a helper that only Tram's own tests can use.
+4. End with a list headed "What the team should take as fact", one line for each question: the answer as it stands after your check.`
+
+const results = await pipeline(
+  SUBJECTS,
+  (s) => agent(read(s, `${ROOT}/${s.key}-read`), { label: `read:${s.key}`, phase: 'Read', model: '<second kind>' }),
+  (report, s) => report
+    ? agent(refute(s, `${ROOT}/${s.key}-refute`, report), { label: `refute:${s.key}`, phase: 'Refute', model: '<second kind>' })
+        .then((r) => ({ key: s.key, report, refute: r }), (e) => ({ key: s.key, report, refute: null, error: String(e && e.message) }))
+    : { key: s.key, report: null, refute: null },
+)
+return results

@@ -1,0 +1,172 @@
+Refutation check of the "versions" report. Clone: /home/user/tram-read3/tram. `git rev-parse HEAD` printed 2f377935961d704a9f5cc0ce4caa07ecb4f89529 and `git status --porcelain` printed nothing. I changed nothing in the clone. I made /home/user/tram-read3/versions-refute and wrote no files in it. File:line references are at 2f37793 unless another revision is named. Pin = 7ecde69. Base = 8c87a98.
+
+Overall: almost every citation holds. I found no item that "does not stand" outright. There are five gaps, and the report answered one of its own "not settled" items wrongly by leaving it open. Details follow.
+
+## 1. Citation checks
+
+**Q1 (at 2f37793)**
+- **STANDS.** CLI subcommands are `routes`, `dev`, `generate`, `db:status`, `db:migrate` and `test`. I read them with `sed -n 140,210p cmd/tram/main.go`.
+- **STANDS.** db/migrate.go:201-204: the `ApplyBefore` comment reads "does not recreate a historical build or install framework tables. Insert old records using SQL…"
+- **STANDS.** apptest/deployment.go:
+  - `SharedDatabaseURL` is l.14-28. Its comment says "runs no migrations".
+  - `PendingEmail`/`PendingEmails` are l.30-74.
+- **STANDS.** REFERENCE.md:2128 "**In your own app**".
+- **STANDS.** REFERENCE.md:2143-2159 "Rehearse the upgrade" uses 66078f0 ("Merge pull request #86 from tramhq/codex/database-url"). It says the run "should **fail**".
+- **STANDS.** The starter template internal/project/starter/README.md.tmpl:64 and blog/README.md:64 both name `apptest.SharedDatabaseURL`. Template line 192 reads "check whether an older server could accept it…".
+- **STANDS.** D208 says "Keep startup in the exercise": a launcher was tried and not shipped.
+- **STANDS.** apptest/database.go:34-45 is `NewDatabaseBefore`. REFERENCE.md:809-853 holds the recipe. Line 853 says "try the actual older build" and links to D204.
+- **STANDS.** Prose lines REFERENCE.md:256, 900, 1939 and 1959 are as quoted. `git blame` gives 256→f3da341, 1939→5aa490d, 1959→f3da341, 853→f082ca1 (last edit).
+- **STANDS.** Tram-only items:
+  - blog/testdata/retry/retry_test.go:3,29 has `-second-blog`.
+  - internal/check/draft_handoff_test.go:25-26 and saved_post_handoff_test.go:24-25 hold the flags.
+  - REFERENCE.md:2722 and 2743 are the recipe headings.
+  - internal/project/testdata/rsvp/README.md "Try the two releases" installs old=…9aafafde0df6 and new=…0df530c25c11.
+  - db/integer_test.go:12 is `TestIntegerMigration`, with `oldInsert` at l.26.
+  - internal/project/open_form_test.go:12 is `TestOpenForm`.
+
+**Q2 (pin and commits)**
+- **STANDS.** At the pin, `git ls-tree --name-only 7ecde69 apptest/` lists no deployment.go.
+- **STANDS.** `git grep -c -E "SharedDatabaseURL|PendingEmails|NewDatabaseBefore|ApplyBefore|second-blog" 7ecde69` printed nothing.
+- **STANDS.** Pin README.md:153 has "Verify that the previous binary…". Pin README.md:443 is "### When a build lacks an applied migration", followed by "When switching back to an older binary…". Pin README.md:1346 and 1367 are the two "Check a rollback" recipes.
+- **STANDS.** All six commits are after the pin (`merge-base --is-ancestor`), with subjects as given: 56c1ade, 5aa490d, 9700f61, f082ca1 (merge 7ff2432), 19303e6 (merge dae7f99), f3da341. `git log -S` agrees: SharedDatabaseURL→19303e6, NewDatabaseBefore→9700f61, second-blog→19303e6, "Also try [both builds]"→5aa490d, "actual older build"→9700f61, "older server could accept"→5aa490d.
+
+**Q3**
+- **STANDS.** app/watch.go:
+  - l.19-26: `PollPublic` doc reads "once a second… StreamPublic and StreamUpdates are unaffected".
+  - l.42-62: `WatchPublic`.
+- **STANDS.** live/live.go: l.27-31 `FetchVersioned`, l.33-36 `Attachment`.
+- **STANDS.** cache/schema.go: l.13-18 `Group`, l.34-43 `Schema`.
+- **STANDS.** blog/db/setup/cache.go:5 and setup.go:11 hold `cache.Schema(Discussion)`.
+- **STANDS.** blog/main.go reads `BLOG_LIVE` at l.60. l.85-86 apply `if live == "database" { handler = app.PollPublic(handler) }`.
+- **STANDS.** REFERENCE.md sections:
+  - 2178 "Watch replies arrive". Its text reads "does not receive the first server's broadcast".
+  - 2205 "Share a public refresh". Line 2217 says StreamPublic/StreamUpdates do not follow writes on another server.
+  - 2219 "Keep a discussion current on two servers".
+- **STANDS.** D152 and D153 headings are at DECISIONS.md 2672 and 2684.
+- **STANDS.** d3002af "Keep a public discussion current across blog processes" and cb97711 "Share one public refresh across established readers" are both after the pin. `git grep -c "WatchPublic\|PollPublic\|StreamPublic" 7ecde69 -- app` printed nothing.
+- **STANDS.** D181 is "**Open.**" REFERENCE.md:1122 reads "Neither proposed signal ships."
+- **STANDS.** The merge branches and their second parents:
+  - two-servers: dae7f99 / 19303e6
+  - shared-desk: 7fcfbdc / 8c39d70 ("Check one title rule in two editions and an import preview", D195)
+  - shared-source: 3d9b959 / b6e34df ("Generate typed records for tables with multiple foreign keys", D207)
+  - reader-transactions: 0df530c / 2a6a982 ("Keep reader transactions read-only on PostgreSQL", D217)
+
+  None of them touches app/watch.go, live/, app/stream.go, app/public_stream.go, app/assets/streams.js, cache or internal/watch.
+- **STANDS.** `git log 8c87a98..2f37793` on those paths lists only 6a5f161 (removes cache/schema_test.go only) and 0e81527 (cache/fetch.go, cache/store.go).
+- Small omission: reader-transactions also changed apptest/sql_driver.go (35 lines). It still has nothing to do with notification.
+
+**Q4**
+- **STANDS.** blog/app/models/post_page.go:57-84 uses "position" only as a paging column (id or bookmarks.id).
+
+**Q6**
+- **STANDS.** internal/generate/model.go.tmpl:
+  - l.41-50 `Create` via `db.InsertReturning`.
+  - l.21 `Collection`.
+  - l.52-55 child `Last` (`ORDER BY id DESC LIMIT 1`).
+  - l.57-59 child `All` (`WHERE fk=$1 ORDER BY id`).
+  - l.60-62 `Find` (top-level only).
+  - l.64-66 top-level `Last`.
+  - l.68-69 top-level `All` (`ORDER BY id DESC`).
+  - l.9-10 projection-only comment.
+- **STANDS.** The pin template has the same set, with `Create` using `QueryRowContext` (pin l.39-48). ProjectionOnly is absent at the pin (`grep -c` printed 0).
+- **STANDS.** blog/app/models/post.go:69-71 is the hand-written conditional `UPDATE … WHERE id AND author_id AND title_revision`. The REFERENCE.md:1124 section links D81. D184 is the separate entry.
+
+**Q5**
+- **STANDS.** test-database-work (c40c3d1 / fb109f3):
+  - db/migrate.go and db/schema.go add `sqliteCatalog`, which checks `PRAGMA main.schema_version`. The cache lives within one migration run on one database. It is not shared across tests.
+  - D212 (DECISIONS.md:3569) says "Use a dedicated pool and one migrator".
+  - REFERENCE.md:855 "Time a fresh SQLite test database".
+- **STANDS.** generated-write (11f299d / f56726c):
+  - db/insert.go: l.8-23 `WrapExecutor`, l.38-47 `InsertReturning` doc and signature.
+  - l.90 error "db: Create needs *sql.DB, *db.Database or *sql.Tx. Use db.WrapExecutor for a wrapper".
+  - REFERENCE.md:300 "Check a generated create".
+  - D209.
+- **STANDS.** model-dependencies (7ff2432 / f082ca1):
+  - apptest/database.go:15-31: `NewDatabase` → `newDatabase` → `database.Migrate`.
+  - REFERENCE.md:833-842: a pending `create_notes` with a nullable `title` fails `TestCreatePost`.
+  - D206 is at DECISIONS.md:3492.
+
+**Q7**
+- **STANDS.** `grep -n -o "test-track[^)]*" DECISIONS.md` gives 12 links on 11 lines: 2519, 2533, 2736, 2870, 3157, 3179, 3224, 3254, 3470 (two), 3520, 3609. The entries are D144, D145, D157, D164, D179, D181, D184, D187, D204, D208, D214, as the report lists. Paths and pinned hashes match.
+- **STANDS.** `git log --reverse -S"## Dnnn."` confirms each adding commit and subject as listed.
+- **STANDS.** `git grep test-track 8c87a98 -- DECISIONS.md` shows 8 links. 9700f61, 19303e6 and e28e3c5 are not ancestors of 8c87a98. So D204, D208 and D214 were added after 8c87a98.
+- **STANDS.** The file lists for each commit match `git show --stat`. One omission: e28e3c5 also added internal/check/testdata/rails/README.md (25 lines). It is still Tram-only.
+
+## 2. "Nothing / no" answers re-searched
+
+**Q1 "no app-runnable check that runs a previous build"**
+- Command: `git grep -n -i -E "rollback|roll back|downgrade|both builds|two builds|older (binary|writer|server|release|copy)|previous (release|server|writer)|old (binary|writer|server|release)"` over *.go, *.md and *.tmpl, excluding DECISIONS.md, rounds, openwiki and _test.go.
+- Result: the conclusion holds. No tool runs an old build. Items the report missed:
+  - **(a) A refusal on the older build's side, at both revisions.** db/target.go:69 `missingMigration` = "this build lacks an applied migration…". It is used by `(*Database).Migrate` (db/migrate.go:120), `db.Migrate` (169) and `db:status` (db/status.go:97). At the pin it was db/target.go:61. It came in b92f334 "Stop migration when a build lacks an applied version". It does not run the old build. It is what an older build's migration command and `db:status` print against a newer database. Docs: REFERENCE.md:896-900.
+  - **(b) An app-facing recipe about work the previous version left.** REFERENCE.md:1435 "Check a job left by the previous version" points to jobs/id_upgrade_test.go. It says "In your app, keep a test with the earlier name, a colliding ID and the expected effect". It came in 4ab4ff2 "Check what a worker does with a label queued before an upgrade", after the pin. It covers queued jobs, not a previous build's SQL against a migrated schema.
+  - **(c) More Tram-only older-writer tests that the report did not list:**
+    - blog/testdata/rails_editor/reason_test.go. REFERENCE "Record why a title changed" says "The previous Go editor still writes five history fields" after `reason` is added. It came in d00fe4d "Keep a title correction and its reason through a writer rollback".
+    - blog/testdata/rails_editor/main_test.go, from e28e3c5.
+    - internal/check/testdata/mysql/invoice_write_test.go, from 3ab7a64 "Keep a MySQL invoice and its notice together across a Rails handoff".
+  - **(d) More prose with no tool behind it:** REFERENCE.md:1095 "Test rollback with saves and queued replies", 1153 "Rehearse the switch" and 2116 "Check compatibility before switching back". All link to Tram's own recipes.
+
+**Q2 commit list**
+- Command: `git log --no-merges $P..HEAD | grep -i -E "older|previous|rollback|upgrade|both|handoff|switch"`. It turned up 4ab4ff2, d00fe4d, e28e3c5, 3ab7a64, f934ae4, 48835e3 and bf6494f in addition to the six listed.
+- Of these, only 4ab4ff2 adds app-facing guidance near the topic: queued work from the previous version. d00fe4d, e28e3c5 and 3ab7a64 add Tram-only older-writer tests.
+- f934ae4 "Check the first migration on an inherited database" uses `NewDatabaseBefore` for inherited databases. It is not an old build.
+
+**Q4 "nothing for hand-set order"**
+- Command: `git grep -n -i -E "\b(rank|ranking|ordinal|seq|priority|weight|drag|sortable|reorder|renumber|row_number|manual order|custom order|insert before|insert after|place before|place after)\b"` over *.go, *.tmpl, *.md, *.html and *.js, excluding testdata and tests. Hits are only CSS font-weight, DECISIONS prose about a "ranking" report, VISION's "priority order", Turbo fetch priority and `seq` variables.
+- Command: `git grep -i position` over non-test *.go and *.tmpl. Hits are only post_page.go paging, bookmark.go:22 "keeps the original position when a reader saves a post twice" (save-order, not hand-set) and Go AST positions.
+- Command: `git log $P..HEAD | grep -i -E "order|position|rank|sort|move|renumber"` printed 1dcaf20 (reply-ordering → a019f34 "Check where a guest's reply lands during an import") and 428e086 (order-submit → 3331f42). Both are ancestors of the pin and neither is about hand-set order.
+- Command: `git grep -E "func .*Order|OrderBy"` found no library helper.
+- **STANDS: nothing.**
+
+**Q6 "no update, no conditional update, no app-named order"**
+- Command: `grep -rn -E "UPDATE|Update|SET " internal/generate/seed internal/generate/*.tmpl` printed nothing.
+- Command: `git grep "UPDATE " -- internal/generate ':!*_test.go'` printed nothing.
+- seed/model.tmpl is only `Validate` and `Published`.
+- The exported db API (Adopt, ValidateText, Collect, Open, WrapExecutor, InsertReturning, Migration, Migrate, Apply, ApplyBefore, OpenReader, migrator DSL) has no update helper. `UPDATE` appears only in framework-internal auth (auth/password.go:104, auth/reset.go:61).
+- **STANDS: none of the three, at the pin or at head.**
+
+## 3. Where the report says more than the code or guide supports
+
+1. **Q3:** "what the team still writes … the `ctx.Broadcast` after commit." For the cross-process case this is not required. REFERENCE.md:2231 says "Writers can stay as they are". The `WatchPublic` doc (app/watch.go:49-52) says that with PollPublic the stream polls, and Broadcast drives only local refreshes. Broadcast matters only for readers on the same process.
+2. **Q5 test-database-work:** "reuses table descriptions within a run". The cache (`sqliteCatalog`) is per migration run on one database. It is not reused across tests. D212 says "Each fresh test runs every callback on its own database."
+3. **Q6:** "The guide puts hand-written queries in app/models (template l.10)". That line is a generated-code comment emitted only for multi-reference (ProjectionOnly) tables. It is not general guide text.
+4. **Q1:** the rsvp recipe is classed as Tram-only. It lives under internal/project/testdata, yet REFERENCE.md:1959 addresses the reader ("Before a release, keep the real forms open…") and links to it. The recipe works on a generated app named rsvp, with steps a team could copy. Whether it is "app-facing": CANNOT TELL. It is a manual recipe, not a tool.
+5. **Q1/Q2:** `SharedDatabaseURL` and `PendingEmails` are exported and documented for applications (REFERENCE.md:2128, starter README:64). They do not run a previous build: the team supplies the old binary, the launcher and the assertions (D208). The report says this correctly. `ApplyBefore` and `NewDatabaseBefore` reproduce an old schema from the current build's migrations only (db/migrate.go:201).
+6. **Q7 "not settled" item, now settled.** `git merge-base --is-ancestor <c> 7ecde69` succeeded for 68edcd1 (D144) and 2d38977 (D145). Both entries were already at the pin.
+
+## What the team should take as fact
+
+1. At 2f37793, Tram gives an application no check, command or test helper that runs a previous build, or replays its SQL, against a migrated database. The pieces it does give:
+   - shared-database helpers: `apptest.SharedDatabaseURL` and `apptest.PendingEmails` (apptest/deployment.go);
+   - old-schema setup from the current build: `apptest.NewDatabaseBefore` and `db.ApplyBefore`;
+   - the "this build lacks an applied migration" refusal (db/target.go:69);
+   - prose advice (REFERENCE.md:256, 853, 900, 1939, 1959, 2116; the job recipe at 1435).
+
+   Tram only:
+   - two-binary runs: blog/testdata/retry `-second-blog`; internal/check draft_handoff and saved_post_handoff;
+   - older-writer and old-SQL tests: rails_editor (including reason_test.go), mysql invoice_write_test.go, db/integer_test.go, internal/project/open_form_test.go;
+   - the rsvp manual recipe.
+2. At the pin there was no app helper either, only the README prose and the "lacks an applied migration" refusal. Tram had its own two-binary handoff checks. Commits that changed the answer:
+   - 56c1ade (guidance moved to REFERENCE.md)
+   - 5aa490d
+   - 9700f61
+   - f082ca1 / 7ff2432
+   - 19303e6 / dae7f99
+   - f3da341
+   - 4ab4ff2 (previous-version job recipe)
+   - d00fe4d, e28e3c5 and 3ab7a64 (Tram-only older-writer tests)
+
+   None of them runs an old build for an app.
+3. For two processes, Tram offers `app.WatchPublic` plus the `app.PollPublic` middleware. Reads go through `live.FetchVersioned` and `Attachment`. Revisions come from `cache.Schema(cache.Group{…})`, and the browser side is app/assets/streams.js. Docs: REFERENCE.md:2178-2235, D152, D153. The mechanism came after the pin (cb97711, d3002af).
+   - The team writes the cache group in migration setup, a named int64 view type with `PublicUpdates(live.Context)`, and the `PollPublic` wrapping. Broadcast is needed only for same-process readers.
+   - It covers public views only. Private pages have nothing (D181 Open).
+   - The four named merges change nothing here.
+4. There is nothing for a hand-set row order (position column, before/after moves, renumbering, per-person order) in the library, generator or guide.
+5. For a team testing its own app:
+   - test-database-work: faster fresh SQLite migration in tests, with no app change. Use a dedicated pool and one migrator (D212, REFERENCE.md:855).
+   - generated-write: generated `Create` goes through `db.InsertReturning`. A test context that wraps the executor must return `db.WrapExecutor(...)` from `DB()` (D209, REFERENCE.md:300).
+   - model-dependencies: `apptest.NewDatabase` runs `(*db.Database).Migrate` with deployment checks, so a bad pending migration fails every test. Upgrade tests use `NewDatabaseBefore` + `d.Migrate` (D206, REFERENCE.md:809-853).
+6. Generated code gives `Create`, `Find` (top-level), `Last`, `All` and the parent `Collection()`. It has no update, no conditional update and no app-chosen order: order is always by id (internal/generate/model.go.tmpl:41-75). This was the same at the pin.
+7. Eleven DECISIONS entries link to test-track: D144, D145, D157, D164, D179, D181, D184, D187, D204 (two links), D208, D214. Lines, paths and adding commits are as the report lists.
+   - Library or generator changes: D144, D145, D164, D179, D204, D208. D208 also adds the Tram-only retry test.
+   - Sample app or Tram tests only: D157, D181 (Open), D184, D187, D214.
+   - Added after 8c87a98: D204, D208, D214. D144 and D145 were already at the pin.

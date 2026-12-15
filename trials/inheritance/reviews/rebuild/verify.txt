@@ -1,0 +1,171 @@
+## Set-up done
+
+- I cloned the repository into /home/user/inherit-rebuild/verify/test-track. The clone took 1.2 s. The fetch and `git checkout --detach 21bde3da4af1c8c1` gave HEAD `21bde3da…611bf`.
+- `git apply --check` and then `git apply /home/user/inherit-rebuild/build/rebuild.patch` both passed. `git status` shows only the two new files: rebuild.sh has 156 lines and rebuild.md has 307.
+- Every command ran with HOME=/home/user/inherit-rebuild/verify/home and TMPDIR=/home/user/inherit-rebuild/verify/tmp, so nothing was written outside verify. I made OUT at /home/user/inherit-rebuild/verify/out.
+- Tools on this machine: git 2.43.0, GNU tar 1.35, Python 3.13.18, GNU patch 2.7.6, go 1.24.7, ruby 3.3.6 and bundler 4.0.18. sh is dash 0.5.12.
+
+## 1. Following the page
+
+**Make the folders.** The page's block fails for a stranger today.
+- `origin/trial/inheritance` is now `2ce76e6`. That is two commits past 21bde3d: `27caaf2` and `2ce76e6`, committed Tue Dec 15 16:03:30 2026. Those commits change only faults/README.md and record/README.md.
+- `git show origin/trial/inheritance:trials/inheritance/kit/rebuild.sh` printed `fatal: path 'trials/inheritance/kit/rebuild.sh' exists on disk, but not in 'origin/trial/inheritance'`.
+- The page needs to say that the script is on the branch only once it is pushed, and how to check that it is there.
+- What I mended: I stayed at 21bde3d with the patch applied and ran the script from there.
+
+**The script.** I ran `sh trials/inheritance/kit/rebuild.sh "$PWD" /home/user/inherit-rebuild/verify/out`.
+- Exit 0 in 1.01 s.
+- Counts printed: handed a 94, b 59, c 124. Final copies a1 103, a2 102, b1 69, b2 62, c1 126, c2 126. Faults a1-F1 to F4 103 each, a1-F5 104, b2-F2 and F3 62, b2-F5 63, c1-F2 and F3 126, c1-F5 127.
+- Last line: `made /home/user/inherit-rebuild/verify/out from commit 21bde3da4af1c8c1bd22193a63fea6e40de7156f328e7a97438b6959875611bf. Not made: /home/user/inherit-rebuild/verify/out/gems`.
+- The script wrote nothing to HOME or TMPDIR.
+
+**The refusals:**
+- Run again into the existing out: `../out exists: give a folder that does not`, exit 1.
+- One argument: `usage: sh rebuild.sh REPO OUT`, exit 2.
+- An empty SHA-256 repository: `… does not hold commit 21bde3da…`, exit 1.
+
+**Arm C's gems block.** I ran it as written, with only `out=` changed.
+- Exit 0 in 18 s.
+- First lines: `Don't run Bundler as root. …`. Last lines: `Bundle complete! 18 Gemfile dependencies, 104 gems now installed.` and `Bundler version 2.5.22`.
+- It wrote a cache under `$HOME/.bundle`, which the page does not say.
+- Bundler 2.5.22 was not fetched. Ruby 3.3.6 carries it as a default gem: `specifications/default/bundler-2.5.22.gemspec`.
+
+**Go modules block.** I ran it as written, with only `out=` changed, under `renice 10`.
+- Exit 0 in 14 s.
+- Output: `go: downloading go1.26.12 (linux/amd64)` and `go version go1.26.12 linux/amd64`.
+- The go 1.24.7 on this machine fetched 1.26.12. That is an older command, not the newer one the page names.
+- The module cache is 677 MB, at /home/user/inherit-rebuild/verify/home/go.
+
+**Hash check block.** Run from the checkout with the KIT path replaced by my OUT: 26 lines ending in `same`, then `0 of 26 trees differ`. Exit 0 in 0.12 s. It ran after the Go block, so the Go block changed no tree.
+
+**Not run:** the browser Python block, Chrome, run-of-record.sh and run-fault.sh. The task forbids running the judging program.
+
+## 2. The 26 trees, checked myself
+
+- My hash file is /home/user/inherit-rebuild/verify/check/myhash.py. It repeats judge.py lines 2536 to 2543. Each saved hash is the last field of the `copy:` line in the verdicts.txt the page names.
+- The handed apps have no saved `copy:` line, so the saved column shows the hash of the Lead's tree.
+- `diff -r` was against /home/user/inherit-judge/<tree> for the apps and copies, and against /home/user/inherit-faults/trees/<name> for the faults.
+
+| Tree | Files differ | Mine | Saved (source) | Same |
+|---|---|---|---|---|
+| handed/a | 0 | 220c552c25791efa | none; Lead's tree 220c552c25791efa | yes |
+| handed/b | 0 | b4c2be7605cdeecf | none; Lead's tree b4c2be7605cdeecf | yes |
+| handed/c | 0 | 02ea1827e316bb1d | none; Lead's tree 02ea1827e316bb1d | yes |
+| copies-first/a1 | 0 | f156f1b78f78d4f9 | f156f1b78f78d4f9 (a1-2) | yes |
+| copies-first/a2 | 0 | 8b3d9bde3efac37b | 8b3d9bde3efac37b (a2-1) | yes |
+| copies-first/b1 | 0 | 8288617aa2f5d48e | 8288617aa2f5d48e (b1-2) | yes |
+| copies-first/b2 | 0 | 6166ba880c78e9f5 | 6166ba880c78e9f5 (b2-1) | yes |
+| copies-first/c1 | 0 | e2495092e0fdbe04 | e2495092e0fdbe04 (c1-2) | yes |
+| copies-first/c2 | 0 | d87f07251326bc4a | d87f07251326bc4a (c2-1) | yes |
+| copies/a1 | 0 | f583ab5933d0a464 | f583ab5933d0a464 (final/a1-1) | yes |
+| copies/a2 | 0 | 206bdb2478f793d7 | 206bdb2478f793d7 (final/a2-1) | yes |
+| copies/b1 | 0 | 9831cef2eb46e80d | 9831cef2eb46e80d (final/b1-1) | yes |
+| copies/b2 | 0 | 9d2b911d1e80a021 | 9d2b911d1e80a021 (final/b2-1) | yes |
+| copies/c1 | 0 | 8447881947ab643d | 8447881947ab643d (final/c1-1) | yes |
+| copies/c2 | 0 | f8bfbfd785f91e8e | f8bfbfd785f91e8e (final/c2-1) | yes |
+| faults/a1-F1 | 0 | ae1dab6ae7a58022 | ae1dab6ae7a58022 (final/a1-6-F1) | yes |
+| faults/a1-F2 | 0 | a09ee80f87f6ee58 | a09ee80f87f6ee58 (final/a1-4-F2) | yes |
+| faults/a1-F3 | 0 | fb0fa23e5d70304a | fb0fa23e5d70304a (final/a1-3-F3) | yes |
+| faults/a1-F4 | 0 | 9988d952e8b68df3 | 9988d952e8b68df3 (final/a1-5-F4) | yes |
+| faults/a1-F5 | 0 | cfb9078e3f5b89c8 | cfb9078e3f5b89c8 (final/a1-2-F5) | yes |
+| faults/b2-F2 | 0 | d5f4a92488979e9e | d5f4a92488979e9e (final/b2-4-F2) | yes |
+| faults/b2-F3 | 0 | a59d6a4e9a3c0d8f | a59d6a4e9a3c0d8f (final/b2-3-F3) | yes |
+| faults/b2-F5 | 0 | dc7d56380bb97acb | dc7d56380bb97acb (final/b2-2-F5) | yes |
+| faults/c1-F2 | 0 | ab8acb4eef1325bd | ab8acb4eef1325bd (final/c1-4-F2) | yes |
+| faults/c1-F3 | 0 | 5570bd1e129fd317 | 5570bd1e129fd317 (final/c1-3-F3) | yes |
+| faults/c1-F5 | 0 | 5a3e4986f383f8dd | 5a3e4986f383f8dd (final/c1-2-F5) | yes |
+
+**Other comparisons:**
+- **File modes and empty folders.** `find -printf '%M %p'` gave 0 differing lines on all 26 trees. There are no symlinks in out.
+- **The Lead's folders hold files the script does not make.** Lead's copies/ and copies-first/ each hold commits.txt, and Lead's KIT holds brief*.txt. All eleven briefs are byte for byte the same as trials/inheritance/judge-brief*.txt.
+- **out/repo is not the Lead's repo.** `diff -rq -x __pycache__` gives 40 lines. BASELINES.md, README.md, board/PINS.md, findings/upstream.md, trials/backup/README.md and setup.txt differ. Many files are only in out/repo: kit scripts, record/, part-2/, faults/, corrections/ and briefs. Only in the Lead's: `reviews/` and `judge/out`.
+- **The parts the program reads match.** `out/repo/trials/quiet` equals the Lead's, and it equals `trials/quiet` at 554ed6c, 27f59a6, 8f564e1, 277f2c3 and 21bde3d, with 0 lines each. judge.py reads only `trials/quiet/counted.go` under REPO (line 1156). run-of-record.sh compares only trials/quiet.
+- **The gems.** out/gems/ruby/3.3.0/gems has 103 folders and the Lead's has 117, so the Lead's has 14 more, not 17. They are bcrypt_pbkdf, dotenv, ed25519, et-orbi, fugit, kamal, net-scp, net-sftp, net-ssh, ostruct, raabro, solid_cache, solid_queue and sshkit. specifications/ shows the same 103 against 117. The Lead's top level has a gems/ folder with 46 entries.
+
+## 3. The script
+
+- **sh -n.** Exit 0, no output. It ran under dash. It uses only POSIX sh constructs. It needs Git 2.28 or later for `git init -b`, and the page does not say so.
+- **Silent pass after a missing patch.** In `step()` (lines 85 to 89), `test -s` skips a patch that is not there without a word.
+  - Shown: I made a commit in a throwaway worktree under verify/tmp without attempts/b2-final.patch and pointed a copy of the script at it.
+  - The script printed `copies-first/b2 and copies/b2: 62 files in the final copy`, and copies/b2 equalled copies-first/b2.
+  - It stopped only later, when faults/b2-F5 did not apply: `error: patch failed: app/controllers/personal_pins.go:37`, exit 1.
+  - For a2, b1 or c2, which have no faults, it would end with exit 0.
+  - The worktree and its output are removed. The commit object stays dangling in my clone.
+- **Pipelines.** `git archive | tar -x` (lines 76, 93, 98 and 144) has only tar's exit status, because dash has no pipefail: `set: Illegal option -o pipefail`. Tested: a failing `git archive` gives tar an empty stream, and tar exits 2, so the script stops. An archive cut off part way was not tested.
+- **The printed counts.** `$(find … | wc -l)` on lines 114, 128 and 139 hides a failure of find. This affects only the printed count.
+- **Writes outside OUT.** `mkdir -p "$out"` on line 70 makes missing parent folders of OUT. Apart from that, nothing is written outside OUT. Scratch is OUT/.rebuild, removed at the end. If the script stops part way, OUT and OUT/.rebuild stay, and a second run then refuses.
+- **Folders of this machine.** It names none outside the checkout. GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 are set only after the cat-file check on line 55.
+- **The comment on lines 27 and 28** says every patch is applied with `git apply --index`. Arm B's base.patch and lead.patch are applied with plain `git apply` (lines 104 and 105), then `add -A`.
+
+## 4. Sentences of the page that are not true, and what a stranger must guess
+
+**Not true:**
+- **Line 55**, "A newer `go` command fetches it": go 1.24.7 fetched go1.26.12.
+- **Lines 57 and 58**, "Bundler 2.5.22 … is fetched by `bundle install` if it is not there": Ruby 3.3.6 already carries Bundler 2.5.22. The block also writes `$HOME/.bundle`, which the page does not say.
+- **Lines 65 and 66**, "read `/home/user/inherit-judge` and nothing else": judge.py also reads BROWSER_PYTHON, CHROME and the Go module cache (lines 85, 86 and 798). o2-again.sh reads /home/user/inherit-faults/trees, as the page's own line 82 says.
+- **Line 73**: `origin/trial/inheritance` does not hold the script.
+- **Line 79**: the last line printed goes on with `. Not made: OUT/gems`.
+- **Lines 83 and 84**, "o2-again.sh names that path. Nothing else does": `git grep` at 21bde3d also finds it in faults/loops/README.txt:16, faults-of-record.sh:6 and :31, ladder-final.sh:8 and :18, and make-fault-reviews.sh:11.
+- **Lines 39 and 40**, "applies each patch with `git apply --index`": arm B's two patches are not.
+- **Line 53** lists `patch`, which neither the script nor any block uses. find, cp, cut and wc are used and not listed.
+- **Line 30**, "this repository as the judging program reads it": out/repo differs from the Lead's repo in 40 entries. Only trials/quiet, which the program reads, is the same.
+- **Line 258**, "17 more": there are 14 more.
+- **Lines 285 to 287**, "Chrome … Each is made again by a block above": no block installs Chrome.
+- **Line 299**, "in under a second": my run took 1.01 s.
+
+**A stranger must guess:**
+- **Chrome version.** The page gives none. The saved runs show `Chromium 158.0.8127.88`, for example in record/a1-3-only-7/quiet-handed.txt, as does arms/b/build.txt.
+- **Python for the browser venv.** The page gives no version. The pins trial's observations.md names Python 3.12.14.
+- **Platform.** Only the Go output shows linux/amd64.
+- **Git.** Version 2.28 or later is needed for `init -b`.
+- **Who runs it.** Bundler warns about running as root, and the page does not say which user to be.
+- **After a failure.** The page does not say to remove OUT after the script stops.
+- **Which branch commit.** The page does not say that 21bde3d is no longer the branch's tip.
+
+**Claims about what cannot be made again:** I found none that I can show is wrong, apart from the count of 17 above.
+- commits.txt holds 40 character, SHA-1 style names, for example a1.
+- No kit file or judge.py reads commits.txt except export-final.sh and make-judge-folder.sh, which writes it.
+- logs/ holds the six first-attempt command logs.
+- The briefs are the same files, as shown in section 2.
+
+## 5. Search of the two files
+
+- `grep -niE 'anthropic|claude|openai|chatgpt|gpt|codex|copilot|gemini|deepmind|mistral|llama|meta ai|cursor|devin|cognition|sonnet|opus|haiku|xai|grok|perplexity|qwen|deepseek|windsurf|codeium|tabnine|aider|replit|amazon q|bedrock' rebuild.md kit/rebuild.sh`: no output, exit 1.
+- `grep -niE 'google|microsoft|amazon|meta\b|apple|nvidia|ibm|github'`:
+  - rebuild.md:59 and :220 hold `/usr/bin/google-chrome`. That is a company that makes AI tools, but here it is a path fixed in judge.py.
+  - rebuild.md:70 holds the github.com clone URL.
+- `grep -nE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+'`: only `kit/rebuild.sh:66: … user.email=rebuild@example.test`. `.test` is a reserved name and reaches no inbox.
+- `hostname` printed `vm`. `grep -nF vm` on both files: no output, exit 1. The grep for host, IP and `.local` patterns found only the `.local/browser` path.
+- `grep -nE '—|–| - '` found only rebuild.md:149, `python3 - "$PWD"`, which is a command argument. No dash is used as punctuation.
+
+## Left in verify
+
+- out/, including out/gems
+- home/go (677 MB) and home/.bundle
+- check/myhash.py and check/pageblock.sh
+- run1.log, gems.log and go.log
+
+No processes are left running. Nothing was committed or pushed.
+
+## To change
+
+1. **kit/rebuild.sh, lines 84 to 86.** Change the comment to "A patch that is not there stops the script. An empty patch commits nothing." Make `test -f "$2"` the first line of `step()`, before `if test -s "$2"; then`.
+2. **rebuild.md, after line 75.** Add: "The script is on the branch only from the commit that added this page. Check that `trials/inheritance/kit/rebuild.sh` is in your checkout before you run it."
+3. **rebuild.md, lines 83 and 84.** Replace "[`kit/o2-again.sh`](kit/o2-again.sh) names that path. Nothing else does," with "[`kit/o2-again.sh`](kit/o2-again.sh) names that path, and so do `faults-of-record.sh`, `ladder-final.sh` and `make-fault-reviews.sh` in [`faults/loops`](faults/loops/)."
+4. **rebuild.md, line 258.** Replace "The trial's folder held 17 more" with "The trial's folder held 14 more".
+5. **rebuild.md, lines 65 and 66.** Replace "read `/home/user/inherit-judge` and nothing else. So make the folder there." with "read the trial's folders at `/home/user/inherit-judge` and nowhere else. So make the folder there. They also need the Python, Chrome and Go module cache named below."
+6. **rebuild.md, lines 59 to 61.** Add: "The saved runs name Chromium 158.0.8127.88. The page does not know which Python the trial's browser Python was made with."
+7. **rebuild.md, lines 55 and 56.** Replace "A newer `go` command fetches it" with "Any `go` command from 1.21 on fetches it. Go 1.24.7 did".
+8. **rebuild.md, lines 57 and 58.** Replace "Bundler 2.5.22, which the lock file names, is fetched by `bundle install` if it is not there." with "Ruby 3.3.6 carries Bundler 2.5.22, the version the lock file names. `bundle install` keeps a cache under `$HOME/.bundle`."
+9. **rebuild.md, line 51.** Replace "The script was tried with Git 2.43.0." with "The script needs Git 2.28 or later for `git init -b`. It was tried with Git 2.43.0."
+10. **rebuild.md, line 30.** After "less what … leaves out", add: "It is not the folder the Lead's program read, which came from an earlier commit. The program reads only `trials/quiet` there, and that folder is the same at every commit of the program."
+11. **rebuild.md, lines 285 to 287.** Replace "Each is made again by a block above, with the network." with "The Python and the module cache are made again by a block above, with the network. Chrome is installed by hand."
+12. **rebuild.md, lines 39 and 40.** Replace "It applies each patch with `git apply --index`" with "It applies arm B's two patches with `git apply` before the first commit, and every other patch with `git apply --index`".
+13. **rebuild.md, after line 79.** Add: "If the script stops, remove OUT before you run it again."
+14. **rebuild.md, line 53.** Replace "`sh`, `tar`, `patch` and `python3`" with "`sh`, `tar`, `find`, `cp` and `python3`".
+15. **kit/rebuild.sh, line 70.** Replace `mkdir -p "$out"` with `mkdir "$out"`, so that a missing parent stops the script and no folder is made outside OUT.
+16. **rebuild.md, line 299.** Replace "in under a second" with "in about a second".
+
+## Memory
+
+Nothing from memory was used. Nothing new is proposed for it.

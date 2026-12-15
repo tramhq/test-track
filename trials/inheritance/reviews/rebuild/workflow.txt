@@ -1,0 +1,63 @@
+export const meta = {
+  name: 'rebuild-inheritance-folders',
+  description: 'One agent writes a script and a page that make the inheritance trial folders again from the repository alone, and a second follows the page from a fresh clone and compares every tree',
+  phases: [
+    { title: 'Build', detail: 'write kit/rebuild.sh and rebuild.md, compare every tree', model: '<second kind>' },
+    { title: 'Verify', detail: 'a fresh agent follows the page and compares again', model: '<second kind>' },
+  ],
+}
+
+const HEAD = args.head
+const ROOT = '/home/user/inherit-rebuild'
+
+const COMMON = (folder) => `Set-up:
+- The repository is tramhq/test-track on GitHub, public, with SHA-256 object names. Clone it yourself into ${folder}/test-track: git clone https://github.com/tramhq/test-track.git ${folder}/test-track, then git fetch origin '+refs/heads/*:refs/remotes/origin/*' and git checkout --detach ${HEAD} (the branch trial/inheritance). Work only inside ${folder}. Write nowhere else, not even in a scratch or temporary folder: set TMPDIR to a folder inside ${folder} for any tool that needs one.
+- The trial is under trials/inheritance in the clone. Its runs were made on this machine from folders outside the repository. Those folders still exist and you may READ them and must change nothing in them:
+  /home/user/inherit-judge/handed/a, b, c   the three applications as handed to maintainers, plain trees
+  /home/user/inherit-judge/copies-first/a1, a2, b1, b2, c1, c2   each maintainer's first attempt, plain trees
+  /home/user/inherit-judge/copies/a1 ... c2   each final copy after one correction, plain trees
+  /home/user/inherit-faults/trees/<copy>-F<n>   eleven faulty builds, plain trees
+  /home/user/inherit-judge/gems, /home/user/inherit-judge/repo, /home/user/inherit-judge/work   what else the judging program reads or writes
+- Read nothing else under /home/user or /tmp. Do not run the judging program (trials/inheritance/judge/judge.py), do not start any server and do not run a test suite: other work on this machine is being timed. git, patch, diff, python3 for hashing, and bundle install into your own folder are fine. Stop only processes you started, by process id.
+- Push nothing, open nothing on GitHub, contact nobody. Use invented data only.
+- In anything you write for the repository: no name of a company, product or model that makes AI tools (say "an AI coding agent" if you must), no address that could reach a person's inbox, no machine name. Plain short sentences. The pages of this repository use hyphens only inside compound words and never use a dash as punctuation: follow that.
+- Facts and observations only in your report: files written, commands run, what each printed, what does not match, what you left undone. Do not include an account of how you reasoned your way there.`
+
+const build = `You are a builder for a public research repository. A trial's folders live outside the repository and go when this machine goes. Your job is a script and a page that make them again from the repository alone, so that a team elsewhere can repeat the trial's runs.
+
+${COMMON(`${ROOT}/build`)}
+
+What to read first in the clone: trials/inheritance/arms/README.md (how the three applications handed over are stored), trials/inheritance/setup.txt, trials/inheritance/attempts/ (each copy's first attempt as <copy>-first.patch against the application handed over, and <copy>-final.patch from the first attempt to the final copy; c1 and others may have a small or absent final patch), trials/inheritance/faults/<name>/fault.patch (each faulty build as a diff from the final copy), trials/inheritance/kit/*.sh (make-desk.sh, make-judge-folder.sh, export-final.sh, run-of-record.sh, run-fault.sh, ladder.sh say what the runs expect and where), trials/inheritance/judge/judge.py (the constants KIT and BROWSER_PYTHON near the top, and the function copy_hash, which makes the sixteen characters printed in the line "copy:" of every saved verdicts.txt under trials/inheritance/record/), and trials/invite/rebuild.md, which is this repository's page of the same kind for an earlier trial and the model for tone and shape.
+
+What to write, in the clone:
+1. trials/inheritance/kit/rebuild.sh, POSIX sh, used as: sh trials/inheritance/kit/rebuild.sh REPO OUT. From a checkout REPO of this branch and nothing else on the machine but ordinary tools (git, patch, tar, Go 1.26.12 for anything that needs it, Ruby 3.3.6 and bundler for arm C), it makes OUT with: handed/a, handed/b, handed/c; copies-first/<copy> for the six; copies/<copy> for the six final copies; faults/<name> for the eleven faulty trees; and whatever else under OUT the judging program reads (look at how make-judge-folder.sh fills repo/ and at what judge.py reads under KIT: say in the page which parts the script makes and which it leaves to a named command). It must refuse to write into a folder that exists. It must stop on the first error. It must not need the network except where the page says so.
+2. trials/inheritance/rebuild.md: what the script makes, the exact commands, what must be installed and in which version, what on the original machine is NOT in the repository and cannot be made again (name each), how to check the result (the copy_hash of each tree against the "copy:" line of a named verdicts.txt), and how to make one short run of record from the rebuilt folder (the judging program reads /home/user/inherit-judge and a Python with Playwright at a fixed path: say plainly what a reader on another machine has to do about both, without changing the judging program). Link the plan, the record's page and the kit. Do not describe results of the trial.
+
+Then check your own work, in ${ROOT}/build/out (not in the Lead's folders):
+3. Run the script. For each of the three applications handed over, the twelve copies and the eleven faulty trees, compare the tree you made with the Lead's tree by diff -r (give the count of differing or missing files and name them), and compute copy_hash's sixteen characters for your tree with a small Python file that imports nothing from the judging program but repeats its function exactly. Compare with the "copy:" line in the saved verdicts: for first attempts trials/inheritance/record/<run>/verdicts.txt as trials/inheritance/record/README.md names the runs, for final copies trials/inheritance/record/final/<copy>-1/verdicts.txt, for faulty builds trials/inheritance/record/final/<copy>-<n>-F<m>/verdicts.txt.
+4. If a tree cannot be made the same from the repository alone, do not copy it from the Lead's folders. Say which and why, and what file the repository lacks.
+
+Return: (a) the full path of one patch file inside ${ROOT}/build that adds or changes exactly the files you wrote in the clone, made with git diff or git format-patch against ${HEAD}; (b) a table with one row for each of the twenty-six trees: made or not, files that differ from the Lead's tree, your hash, the saved hash, same or not; (c) every command of the page that you ran and what it printed, and every command of the page you did not run; (d) what is not reproducible from the repository alone.`
+
+const verify = (report) => `You are checking another agent's work on a public research repository. It wrote a script and a page meant to let a team elsewhere make a trial's folders again from the repository alone. Follow the page as a stranger would, find where it fails or leaves you guessing, and compare what it makes with the originals.
+
+${COMMON(`${ROOT}/verify`)}
+
+The builder's report follows between the lines of dashes. It names a patch file under ${ROOT}/build: you may read that one file and nothing else under ${ROOT}/build. Apply it to your own clone with git apply.
+----------
+${report}
+----------
+
+1. Read trials/inheritance/rebuild.md in your clone and do exactly what it says, in order, with OUT inside ${ROOT}/verify. Do not look at the script before your first run of it. Give each command, how long it took and its last lines. Stop at the first step that fails and say what the page would have needed to say; then mend only what is needed to go on, say what you mended, and continue.
+2. For each of the three applications handed over, the twelve copies and the eleven faulty trees that the script made: diff -r against the Lead's tree, and the sixteen characters of copy_hash (read the function in trials/inheritance/judge/judge.py and repeat it in a small Python file of your own) against the "copy:" line of the saved verdicts.txt that the page names. One row for each tree: files that differ, your hash, the saved hash, same or not. Do this yourself; do not take the builder's table.
+3. Read the script. Name anything in it that would write outside OUT, that depends on a folder of this machine outside the checkout, that would pass silently after a failed step, or that a POSIX sh would not accept. Run sh -n on it.
+4. Name every sentence of the page that is not true of what you saw, every version or tool a stranger would have to guess, and every claim about what cannot be made again that you can show is wrong.
+5. Search the two files for a name of a company, product or model that makes AI tools, for an address that could reach an inbox and for a machine name. Give the command and what it printed.
+End with a list headed "To change", most serious first, each with the file, the line and the words you would put there.`
+
+phase('Build')
+const report = await agent(build, { label: 'build:rebuild', phase: 'Build', model: '<second kind>' })
+if (!report) return { build: null, verify: null }
+phase('Verify')
+const check = await agent(verify(report), { label: 'verify:rebuild', phase: 'Verify', model: '<second kind>' })
+return { build: report, verify: check }

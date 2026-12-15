@@ -4973,3 +4973,90 @@ be judged again whole.
 **Next.** Observation 7 for the final a1 and a2 by commit `8f564e1`,
 48 minutes with nothing else running. Then the reading of every run
 onto the record's page.
+
+## 2026-12-15 · The runs end: the rule gives nothing for Tram, the Lead disagrees on one point, and public Tram is read again
+
+**The last runs.** c1 with F5, F3 or F2 in passes observation 2 by
+the changed program, as forecast, so all twenty-three trees are
+judged again there and one line moved, F1's. Observation 7 was then
+made alone for the final a1 and a2 by commit `8f564e1`, with nothing
+else at work: both pass, inside every budget on the copy and on the
+app handed over, in 1,078 and 1,081 seconds. The entry above said 48
+minutes for the two. It was 36. [The record's page](trials/inheritance/record/README.md#the-final-copies-and-the-faulty-builds-15-december-2026)
+now has the Lead's reading of every run, and no run is left to make.
+
+**What the rule gives.** [The plan's rule](trials/inheritance/README.md#which-recommendation-follows)
+counts first attempts over the four Tram copies. The order itself
+scores 1.0, four failures of observation 2 over four copies. Across
+versions scores 0.25, b1's one sentence at observation 10. Across
+processes scores nought. The highest place is the order itself, and
+the rule's line for it is: the fault is in the product's rule, no
+framework owns that, and the recommendation is nothing for Tram,
+with what tripped the maintainers written for adopters. Its second
+and third questions are not asked.
+
+**Where the Lead disagrees, and why it is said apart.** Observation
+2 did not fail on the order. Every list was right in every copy. It
+failed on its fourth part, "no error page": the four Tram copies
+answered with Tram's own `404 page not found`. The Lead wrote the
+rule's line expecting a list in the wrong order, and the label does
+not fit what failed. The page is the framework's, an action can
+replace it only place by place, and in its one correction each of
+the four maintainers built a replacement alone, two of them a
+wrapper round the whole router under the same name. So the Lead
+drafts one request, U13: let an app supply the page that answers a
+request Tram refuses. [Finding 005](findings/005-arranged-pins.md)
+states the rule's result first and the Lead's after it, as the plan
+asks.
+
+**What weakens the Lead's side, written here before the review.**
+
+* "No error page" is the plan's criterion. The request does not ask
+  for a page at a refusal, and no maintainer was told that a
+  framework's page would count against the copy. Three reviewers of
+  Tram copies saw the 404 and listed it among the things that work.
+* The disagreement was written after the result. The rule was not.
+* Neither wrapper was run on an upload or a long answer. What each
+  does there is read from its file.
+* Four copies and one kind of agent.
+
+**Rejected.** Reporting the Lead's reading alone, as if the rule had
+said it: the plan forbids that, and a rule that is set aside when it
+disappoints was never a rule. Reporting the rule's result alone: it
+would tell Drew that nothing was found at a place where four
+maintainers each built the same missing piece. Asking Tram for a
+way back or for statements in a migration: the copies with neither
+did a little better across versions than the copies with both.
+
+**Public Tram read again**, as the plan asks before a finding is
+written. Six agents [read `main` at `2f377935961d`](trials/inheritance/reviews/tram-read-2/README.md),
+213 commits after the pin, three reading and three trying to show
+them wrong. Nothing was run. The table of plain answers is the same
+and there is still no one place for an app's page, so the
+recommendation is not "move the pin". Two things did change that
+bear on this trial. Tram's decision D204 gives a test the tables as
+they were before a named migration, and it links ledger row F15 and
+Board's own test by commit: a row of friction nobody sent. Its
+comment says it does not recreate a historical build, so the hand
+copy of last week's statements stays, and that is new row F17. And
+eleven of Tram's decisions now link this repository, three added
+since the Lead's last reading.
+
+**What that means for the ledger.** "Not sent" has stopped meaning
+"not seen". The Lead keeps writing rows as before and keeps asking
+Drew before sending any. What changes is one sentence in the ledger
+and in what Drew is told: a row written in public may be acted on
+while Drew is still deciding.
+
+**The trial's folders can be made again.** An agent wrote
+[a script and a page](trials/inheritance/rebuild.md) that make the
+apps handed over, the six first attempts, the six final copies and
+the eleven faulty builds from this repository alone. All twenty-six
+trees came out the same as the trees the runs judged, by a file by
+file comparison and by the hash each saved run prints. A second
+agent then followed the page from a fresh clone. What it could not
+make again is on the page: the trial's own gem folder above all.
+
+**Next.** The pull request for this branch, its blind review, the
+answers, and the merge. Then Board's pin moves and the backup trial
+runs, in the order Drew asked to keep.

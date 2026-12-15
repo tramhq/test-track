@@ -50,6 +50,19 @@ When a maintainer's own test asserts a behaviour, ask whose path the
 test follows. One was right about an address and silent about the
 person the app had just sent there.
 
+In [arranged pins](005-arranged-pins.md), the judging program had
+been read five times by agents who did not write it, and each of its
+controls failed as it must. A faulty build still passed the
+observation named for its harm, because the program took "the list as
+it was" after the damage was done. Judge every faulty build, and
+treat the first one that passes as a fault in the program until it
+is shown otherwise. Write down which check you expect to catch each
+fault before any is made. Ours was wrong for three of five. The rule
+for the recommendation was fixed beforehand too, and it filed the
+one failure under a heading that did not describe it. When a rule
+gives its answer, read what failed before reading the heading, and
+show the rule's answer and your own side by side.
+
 ## When a finding belongs upstream
 
 First isolate whether the problem belongs to the app, its documentation, an optional integration or the framework. For a temporary bridge, name the point at which it can safely be removed. For a recurring problem, describe what would prevent it.

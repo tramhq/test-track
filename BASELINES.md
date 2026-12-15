@@ -85,5 +85,6 @@ check rejects a hash that is neither a commit here nor on this list.
 | Tram | `b42714ae1fa9a31cdc36e7fe1df28c59ad85e417` | Tram's "Stop before a pending migration when the recorded count changes". Bears on no open question here, by the refuter's reading. Read on 14 December 2026, not run. |
 | Tram | `e7a0d0827f6c7997bfca400b63ae41f54dd8a622` | Tram's "Catch a model left behind after a partial restore". Would not catch the rollback that row F4 of the ledger records. Read on 14 December 2026, not run. |
 | Tram | `8c87a98e4cc13cc191fe51b3ba05f9d548c15d3e` | Public `main` when the Lead read it for [the operator question](questions/operator.md) late on 14 December 2026, 143 commits after the pin. Searched for a statement counter and for log calls. Read, not run. |
+| Tram | `2f377935961d704a9f5cc0ce4caa07ecb4f89529` | Public `main` on 15 December 2026, 213 commits after the pin and 70 after the row above. [Read by six agents](trials/inheritance/reviews/tram-read-2/README.md) before [finding 005](findings/005-arranged-pins.md) was written, as the inheritance trial's plan asks. Read, not run. |
 | [Fizzy](https://github.com/basecamp/fizzy) | `64df0b6fdd348923989161c127be383ab020779c` | Rails reference |
 | Rails | `439aad5ac9b0` | Locked by Fizzy at that revision |
