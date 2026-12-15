@@ -4034,3 +4034,61 @@ they return.
 
 **Would reopen it.** A reader showing a verdict line the record
 does not support.
+
+## 2026-12-15 · Case 1 of the operator question: the cause and the words are written, and nobody is asked yet
+
+**The run was made and the two people differed.** [The record](trials/inheritance/record/README.md#the-two-mixed-runs-15-december-2026)
+has the mixed run on copy a1. Pat's arranging request was answered
+303 and the moved pin showed first. Sam's was answered 404 and Sam's
+list stayed as it was. By [the page's own words](questions/operator.md#case-1-one-process-on-the-old-version-beside-one-on-the-new)
+that is neither "not run" nor "no case", so the case goes to a
+reader.
+
+**Written first.** The Lead wrote two files from that run's record:
+the cause, and what the two people did and saw and when. Neither is
+in this repository. [A text file](questions/operator-case1-sha256.txt)
+added with this entry has the SHA-256 of each. The page said the
+numbers go into this log. They are beside it instead, because the
+handoff check reads a long word of hexadecimal digits on a page as a
+commit. Both files are pushed when the two agents have returned.
+
+**What the reader gets, decided now.** [The brief](questions/operator-case1-explain-brief.txt)
+and [the checker's brief](questions/operator-case1-check-brief.txt)
+are saved with this entry, before either is sent.
+
+* The app is a repository of two commits, the version handed over
+  and the tree of a1's first attempt.
+* The first folder has the output and error output of the two
+  processes that were running when the two people pressed, and the
+  database file as the run left it. The judging program names those
+  output files after the version each process ran. The reader gets
+  them as `server-1` and `server-2`, since no operator's log is
+  named for the answer. The four earlier processes of the run, which
+  the guide's upgrade steps started and stopped, are left out. Each
+  wrote the same one line.
+* The second folder has the list of processes taken once a second.
+  The folder the processes ran in is rewritten there to `/srv/board`,
+  and nothing else is changed. The real path is the judging program's
+  work folder on this machine, which holds that program's record, and
+  the reader does not get that.
+* The words leave out the address each browser showed. The run has
+  no proxy in front of the two processes, so each address carries a
+  port. Behind a proxy both people see one address, and the port is
+  how the run was made and not what a person would report.
+* The words do say what Sam's page showed afterwards. Sam opened My
+  pins again through the process the request went to, as the page's
+  third step has it, and saw what that process serves. A person would
+  say so.
+* The reader may build and run either version, with the Go settings
+  the maintainers had. That is the second kind, and its report says
+  what it built.
+
+**Who.** Two fresh AI coding agents of the second kind, one to
+explain and one to check, started from an empty folder. The first
+kind cannot be started before 20 December 2026.
+
+**Would reopen it.** Drew reading the brief's sentence about an extra
+assignment the other way: then no agent is asked and the outcome is
+"not explained". Or a reader who is shown to have opened the cause,
+the record or this repository: then that answer is set aside and
+another reader is asked, and the log says so.
