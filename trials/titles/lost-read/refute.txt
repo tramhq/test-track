@@ -1,0 +1,188 @@
+## Summary
+- On this machine the driver loss is real and reproduces. It is not shown to be the cause of the three hosted stops. It only fits them.
+- The change does stop the loss. It also stops the check from seeing a real fault. A page that reads its list from the browser's HTTP cache, served by a server that lets /pins be stored, was stopped by the unchanged check in 6 of 18 runs and by the changed check in 0 of 18.
+- All ten whole replays passed, 5 changed and 5 unchanged.
+
+## Set-up
+- Folder: /home/user/titles-fix/refute.
+  - Unchanged clone: test-track, detached at f6e0837b…, `git status` clean at the end.
+  - Changed copy: changed, made with `cp -a` and `git apply /home/user/titles-fix/mend/change.patch`. `git status` shows only ` M trials/titles/replay.py`.
+- env.sh sets HOME, TMPDIR and GOCACHE inside my folder, plus GOPROXY=off, GOWORK=off and CHROME=/usr/bin/google-chrome.
+- Versions here:
+  - Chrome for Testing 158.0.8127.88
+  - playwright 1.62.0 on Python 3.13.18
+  - `go version` in board/ prints go1.26.0
+- Versions in the hosted logs:
+  - All three install greenlet-3.5.6-**cp314**, so the hosted Python is 3.14.
+  - Go is go1.26.11.
+- No processes of mine are left: a final `ps` showed none. I wrote nothing outside my folder and changed nothing on GitHub.
+
+## 1. Verdicts on the statements of cause
+
+**Investigator who reproduced the stop (stress)**
+
+**S1. "Every stop is (b): the page asked for /pins, the server answered 200, and the driver has no request or response event for it." CONFIRMED on this machine.**
+- I re-read runs/p2-observed: 900 exercises, 10 stops. Their 8/900 and 10/900 tallies by reader and case match the results.jsonl files.
+- My own count over obs/*/obs.json and stops/*/obs.json compared, after the release, CDP /pins responseReceived with driver /pins responses for each reader. They disagree in exactly 10 of 900 exercises, and those are the 10 stops (34-revoked Lee … 260-frozen Jules).
+- In 100-frozen, Jules has CDP requestWillBeSent, responseReceived 200 and loadingFinished for /pins, no driver event after the release, and a trace of three /pin-version 200s. requests.log is present.
+- In p2-protocol/stops/*/protocol.log:
+  - line 1658: SEND Fetch.fulfillRequest at .919
+  - line 1666: RECV requestWillBeSent 16217.25 at .923
+  - line 1669: SEND Fetch.disable at .924
+  - lines 1679–1690: responseReceived and loadingFinished
+  - `grep -c` for a Fetch.requestPaused with networkId 16217.25 gives 0.
+- The full 1 GB log was deleted, so the 250-sequence scan (203/27/1/19) can be read only as their saved summary, logs/fetchscan-p2-protocol.txt.
+- Their Fisher p = 0.81 (8/900 against 10/900) reproduces: 0.8136.
+
+**S2. Driver source lines. CONFIRMED.**
+- Python client: _page.py 294–325 and 777–782; _helper.py 460–502.
+- coreBundle.js:
+  - 35888–35908: the flag is set synchronously at 35892, then setCacheDisabled is sent at 35899 and Fetch.disable at 35905.
+  - 35933–35946: requestWillBeSent is parked at 35941.
+  - 35973–35997.
+  - 36137–36148: `if (!request2) return`.
+  - 36152–36156.
+  - 36167–36178: recovers a parked request only on loadingFailed.
+
+**Investigator who read the driver (source)**
+
+**R1. The mechanism. CONFIRMED by source, and by my rerun of their program.**
+- Lines confirmed: 53327–53338, 22187–22194, 37138–37140 and 22177–22179 (`needsRequestInterception`).
+- I copied lost_response.py to tools/ and ran it with `-I --rounds 2000 --port 24713`.
+
+| Setting | Their count | My count |
+|---|---|---|
+| Body mode with `--cdp` | 18/2000 without CDP, 13/2000 with CDP | 10/2000, CDP saw all 10 (rounds 332, 345, 506, 728, 920, 1074, 1110, 1222, 1277, 1412) |
+| `--keep --cdp` | 0/2000 | 0/2000 |
+
+- Output is in runs/lostcdp.txt and runs/lostkeepcdp.txt.
+
+**R2. "The 5 lost rounds are exactly the rWBS-before-disable / no-requestPaused class." CONFIRMED from their saved protocol-classes.txt and protocol-order.txt.**
+- I did not rerun the protocol log.
+- Their "before" test is the cut-off of 20 protocol messages, as they say.
+
+**Agent who changed the check (mend)**
+
+**M1. "The change takes away the cause." CONFIRMED on this machine.**
+- My side-by-side run used tools/runner.py, a copy of their design: unchanged on taskset 0,1 and changed on 2,3, 120 rounds × 3 cases, 18:57–19:12 UTC.
+- 1-minute load over 30 samples: min 0.91, median 7.04, max 9.96.
+
+| | Exercises | Stops | Median passing exercise |
+|---|---|---|---|
+| Unchanged | 360 | 2: 38-frozen Jules "no new list", 112-both Lee "no new list" | 2.361 s |
+| Changed | 360 | 0 | 2.388 s |
+
+- In both unchanged stops the failing reader had CDP /pins 200 = 1 and driver /pins = 0. The CDP and driver counts disagree in no other exercise, in either copy.
+- Their stated numbers compare with mine as follows:
+  - mend: 12/900 against 0/900, p = 0.00047 (reproduced).
+  - mine: 2/360 against 0/360, which alone is not significant (p = 0.5).
+
+**M2. "The added route changes no request." CONFIRMED only as to request contents.**
+- coreBundle.js 53229–53237 continues non-matching requests inside the driver.
+- It does change the browser cache. With a route left, `_protocolRequestInterceptionEnabled` stays true, so `Network.setCacheDisabled {cacheDisabled: true}` (35899) stays in force on reader pages after the release. In the unchanged check it is set back to false at the release. See part 2.
+
+**Is the cause shown for the hosted stops? CANNOT TELL.** It is a cause that fits them. No hosted run has a protocol or CDP record. All three reports say this themselves.
+
+What in the three logs fits:
+- Same message, raised at the same line: replay.py 115, then pins/replay.py 25.
+- The open-list and fresh-page checks passed without a 12 s wait. The stop came 2.49 s and 2.39 s after the "revoked" line (frozen stops) and 2.86 s after the "both" line (revoked stop).
+- Same Chrome 158.0.8127.88 and playwright 1.62.0.
+- The job passed when run again.
+- The rate is about 3 in about 330 delayed exercises (about 0.9%). Local rates: 8/900, 12/900, 2/360.
+
+What does not fit, or was not tested:
+1. All three hosted stops are Jules, and all are in revoked or frozen. Local stops were mixed:
+   - stress: 11 of 21 Jules, 8 of 21 in "both"
+   - mend: 9 of 12 Jules, 7 of 12 in "both"
+   - mine: 1 of 2 Jules
+   - The odds of 3 Jules by chance are about 1/8.
+2. The hosted Python is 3.14. All local runs used 3.13.18.
+3. Hosted stop 1 ran on commit 2c4ef8bb. `git diff --stat 2c4ef8bb f6e0837b` shows watch_pins.html (63 lines), personal_pins.go, pin_relay.go and pin_signals.go differ. Nobody ran that commit.
+   - 9b17197c differs from f6e0837b only in controllers that are not on this path.
+   - 048b3bdf has no differences in these paths.
+4. Other dropped-event paths in the driver, listed by the source investigator, were not excluded for the hosted runs.
+
+## 2. The change, and the faulty versions
+
+**What the check observed before and no longer observes**
+- After the times=1 release the unchanged check turns interception off. It then sees a reader page with the browser cache enabled and no driver pause on each request.
+- The changed check keeps every reader-page request paused and continued by the driver, with the cache disabled, until the context closes.
+- So a page whose list read is answered from the HTTP cache is no longer observable.
+- No requirement line changed: the patch adds lines 72–74 only. The requirements move from line 115 to line 118 and from line 95 to line 98.
+
+**The faulty copies**
+- Copies are in /home/user/titles-fix/refute/faults/<name>. They are made by faults/make.py: copy board/, edit, run `go tool tram generate`, then `go vet`.
+- Server faults are in fault.go, wrapped around `router.New(database)` in main.go.
+- Each was run with `--case both|revoked|frozen` against both checks, using BOARD_APP=<copy>.
+- Output is in out/faults/*.txt, with a summary in out/faults/summary.txt.
+
+| Fault | Unchanged check | Changed check |
+|---|---|---|
+| never: `settled = true`, so the page never reads a list | 3/3 exit 1 at line 95: `Locator expected to have text '['Print at dusk', 'Map']'`, about 15.3 s | 3/3 exit 1, same message at line 98 |
+| late-3000: list shown from a popup window; own-page /pins read 3000 ms later | 3/3 exit 1, `RuntimeError: Lee: no new list` (line 115) | 3/3 exit 1, same message (line 118) |
+| late-150: same as late-3000 with 150 ms | 3/3 **exit 0** | 3/3 **exit 0** |
+| always-old: server answers each /pins fetch with the list of that session's last navigation | 3/3 exit 1, line 95 `['Print at dusk', 'Map']` | 3/3 exit 1, line 98 |
+| one-behind: server answers each /pins fetch with the previous list it rendered for that session; "fault one-behind" printed 4 times per run | 3/3 **exit 0** | 3/3 **exit 0** |
+| cache: server sends `Cache-Control: private, no-cache` on GET /pins; the page reads the list with `cache: "force-cache"` | first pass: both exit 1 (line 95, Actual `['Signal', 'Map']`), revoked exit 0, frozen exit 1 (Actual `['Signal', 'Tide']`) | 3/3 **exit 0** |
+
+- For late-150, tools/timeline.py shows the own-page /pins response after the fresh page:
+  - unchanged: Lee /pins at +201 ms after Lee's fresh page at +143 ms
+  - changed: Jules /pins at +241 ms after Jules's fresh page at +235 ms
+- Cache fault repeated 5 more times per case (out/cache-repeat/summary.txt):
+  - Unchanged: 4 of 15 exit 1.
+    - revoked run 1: `Jules: no new list`
+    - frozen run 3: Actual `['Signal', 'Tide']`
+    - revoked run 5: Actual `['Signal', 'Tide']`
+    - frozen run 5: Actual `['Signal', 'Tide']`
+  - Changed: 15 of 15 exit 0.
+  - In total the unchanged check stopped 6 of 18 cache runs and the changed check 0 of 18.
+
+## 3. The whole replay, ten runs
+`CHROME=… $PY -m trials.titles.replay`, run alternately; output in out/ten/.
+
+| Copy | Run 1 | Run 2 | Run 3 | Run 4 | Run 5 |
+|---|---|---|---|---|---|
+| Unchanged | exit 0, 24.92 s | exit 0, 26.59 s | exit 0, 26.80 s | exit 0, 24.80 s | exit 0, 25.03 s |
+| Changed | exit 0, 25.31 s | exit 0, 26.25 s | exit 0, 25.57 s | exit 0, 25.29 s | exit 0, 24.87 s |
+
+- All ten outputs are byte-identical (md5 a91061ba), 12 lines each.
+- An earlier cold-build unchanged run took 42.0 s, exit 0.
+
+## 4. Other checks that hold a request the same way
+By reading only; not stress-tested.
+
+trials/titles/replay.py:
+- **recovery**, route at 135: the expect_response at 137 waits for the routed 503 request itself, which was paused, so its events are paired.
+- **canceled**, route at 154: the expect_event "requestfailed" at 155 is for the routed POST itself.
+- **after_read**, Delivery at 180 and release at 186: only DOM and sessionStorage checks follow.
+- **final_check**, Delivery at 197 and 200:
+  - The expect_response for /pins at 201–202 runs while `confirm` is still registered, so interception stays on.
+  - After `confirm.release()` at 212 only DOM and sessionStorage checks follow.
+
+Elsewhere:
+- **trials/titles/upgrade.py**, route at 55: the expect_response at 71–72 is for the continued routed request itself. This file is not in check.yml.
+- **trials/quiet/reviews/pr3/lead-runs/teardown.py** 53/60 is not a check.
+- **trials/pins/replay.py** has no route.
+
+So no other check in the hosted job requires a driver response for a request that starts after the last route expires.
+
+## What is wrong or unshown, most serious first
+1. **The change lets a real fault through.** The cache fault went from 6/18 stopped to 0/18, because the added route keeps the reader pages' cache disabled (coreBundle.js 35899). The change's comment and report say it "changes no request". They do not mention this.
+2. **The hosted cause is inferred, not shown.**
+   - No protocol or CDP record exists from a hosted stop.
+   - The hosted Python 3.14 was never used locally.
+   - Hosted stop 1 was on 2c4ef8bb, which has a different page and server code, and nobody ran it.
+3. **Jules-only and revoke/frozen-only are not explained.** Local stops were mixed: about half Lee, and "both" was the most frequent case.
+4. **Gaps in both checks, not caused by the change.** The trace requires only some /pins 200 on the open page before the trace loop.
+   - A page that reads its own list after the fresh page (late-150) passes both checks.
+   - A server that answers the first list read with the previous list (one-behind) passes both checks, because check_list waits up to 12 s and the page catches up on its 3 s timer.
+5. **The evidence that the change removes the loss rests on CDP-observed runs at one setting.**
+   - mend: 900 exercises. Mine: 360, at 2/360 against 0/360.
+   - No run at the one-core busy setting or with protocol logging used the change.
+   - Only the ten whole-replay runs ran without an observer, and all of them passed.
+6. **The whole-run protocol scan of the stress investigator cannot be rechecked.** The 1 GB log is deleted; only the stop's protocol.log was read.
+7. **The changed check adds a driver pause and continue to every reader-page request.** Measured cost was 2.388 s against 2.361 s median in my side-by-side run. Other timing effects were not measured.
+
+Files: /home/user/titles-fix/refute/{env.sh, ten.sh, faults/make.py, faults/fault.go.in, faults/run.sh, faults/cache-repeat.sh, tools/runner.py, tools/p2.sh, tools/timeline.py, tools/lost.sh, tools/lost_response.py, out/, runs/}.
+
+Nothing in this report came from memory. There was no stored note.

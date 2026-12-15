@@ -5639,3 +5639,129 @@ as a finding is.
 **Next.** The mend and its refutation, on a branch the Lead makes
 for them when both are back, with a blind review. Then Board's pin
 moves to public Tram.
+
+## 2026-12-15 · A mend that stops the replay's false stop would hide a real fault, so it is not applied
+
+**Decided.** The delayed-titles replay stays as it is on `main`.
+An agent's three-line mend is saved and not applied. Pull request
+15 is merged at `c90be4c`.
+
+**Why.** The mend keeps one route registered on each reader's page,
+so the browser driver never turns its holding of requests off as
+the page reads its list. Side by side on two cores the unchanged
+replay stopped 12 times in 900 and the changed one never. The agent
+told to refute it got 2 in 360 against none. Then it built six
+faulty copies of Board. Five came out the same under both checks.
+The sixth serves the list so that the browser may store it and
+reads it with the cache preferred. The unchanged replay stopped on
+it 6 times in 18 and the changed replay 0 times in 18, because the
+driver keeps a page's browser cache off while any route is
+registered, and the mend keeps one registered to the end.
+[The counts and both returns](trials/titles/lost-read/README.md#the-mend-an-agent-made-and-why-the-replay-does-not-have-it).
+
+**What it says about the tool.** The unchanged replay already has
+the cache off until it lets the held notice go. It caught the
+cache fault a third of the time. So the check has been changing
+what it measures since it was written, and nobody had asked. That
+is [Drew's second question](questions/operator.md#observations-so-far)
+in a place the Lead did not expect it, and two rows there record
+it: a tool that missed what happened, and a tool that changes what
+happens. Board's own answers ask not to be stored, so no verdict on
+Board moves.
+
+**The Lead's part in it.** The brief told the mender to prefer
+taking the cause away over loosening what the check requires. That
+steered it to keep the driver's holding on. The mender did write
+that the cache stays off and set it aside because Board does not
+store. Only the agent told to break the changed check built a
+Board that does.
+
+**Evidence.** Four returns and the script under [the lost-read
+folder](trials/titles/lost-read/README.md), with nine of the
+agents' own files that make the faulty copies and the side by side
+run. 246 tool calls and 9,807 seconds for the four, by the
+script's notice.
+
+**Not shown.** That the three hosted stops are this loss. The
+refuter's word is that it cannot tell: the message, the line, the
+versions and the rate fit, and three things do not or were not
+tried. The hosted stops all name Jules where 14 of 35 here name
+Lee, the hosted Python is a version newer than any run here, and
+the first hosted stop was on a commit nobody ran. Why the
+unchanged replay misses the cache fault two times in three is the
+Lead's guess and not an observation. Two faults pass both checks,
+and those gaps are open.
+
+**Rejected.** Applying the mend because Board does not store its
+answers: a check is for the Board somebody breaks next, not the
+one that passes today. Loosening the requirement to accept a
+second session's word when the driver has none: not tried, and it
+would leave the cache as it is, off for part of every run. Leaving
+the cause unrecorded until a mend exists: the next Lead would meet
+the same stop with nothing.
+
+**Would reopen it.** A hosted run with a second session listening
+that shows the driver did record the read. A stop of another
+hosted check on a request made after a route ran out.
+
+**Next.** Two things for the replay, on a branch of their own and
+after the pin move has started: hold the notice without the
+driver's routes, and run the unchanged replay a few hundred times
+on the hosted machine with a second session printing when it
+stops. Then, as Drew ordered the work, Board's pin moves to public
+Tram, now at `7b08d80dee48`. Six agents read the 54 commits since
+the last commit by commit read on 15 December. The next entry has
+what they found.
+
+## 2026-12-15 · Public Tram gains a page for a missing record, hours after finding 005 was written
+
+**Seen, not decided.** Six agents read the 54 commits public Tram
+gained since the last commit by commit read, up to `7b08d80dee48`.
+One of them changes what finding 005 says of public Tram. Nothing
+was run and no recommendation moves.
+
+**What.** Tram's decision D227, in a commit dated 17:37 UTC on 15
+December 2026, lets a resource in the route table name a view of
+the app's. Tram answers a missing record or an unreadable path id
+with it, in any action of that resource, still as a 404. A commit
+dated 17:05 UTC had put "a way back from a stale button" on Tram's
+roadmap. Neither names this repository. The branch with finding 005
+had been public since 16:13 UTC, and pull request 14 merged at
+18:32 UTC with a table that says public Tram has no such place. It
+was so at the revision read for the finding and not at the head by
+then.
+
+**What the Lead did.** Added [a section after the finding](findings/005-arranged-pins.md#after-the-finding),
+a sentence to [row F18](findings/upstream.md#friction-with-no-request-yet),
+the new head to [the baselines](BASELINES.md) and an eighth thing
+to see to [the pin move](NEXT.md#next-step). The finding's own
+text is not rewritten: it was right about the revision it read.
+
+**Why it matters beyond the row.** The Lead's call on F18 was close
+and turned on whether a second trial had met the same want. Tram
+has now met part of the want without being asked. Rows F15 and I5,
+which were never requests either, were answered the same way, and
+Tram's decisions link them. This one has no link. The Lead cannot
+tell from Tram's commits whether it came from reading this
+repository.
+
+**The rest of the read.** [The return](findings/upstream-tram-7b08d80.json)
+has an item for each commit: 25 flagged, 21 of those confirmed and
+4 called overstated by a second agent, and two more items found
+false about Board. [The handoff](NEXT.md#state) lists what to look
+at first when the pin moves. The likeliest break is Board's own
+statement counter, which opens a pool from the driver of a pool
+that Tram now builds another way.
+
+**Not shown.** Anything by a run. Whether D227's page answers the
+copies' refusals is read from four saved patches and Tram's diff.
+
+**The Lead's mistake.** The first launch of this read passed two of
+its three lists of commits as placeholder words. The Lead saw it at
+once, stopped the run and started it again with a line in the
+script that refuses such lists.
+
+**Would reopen it.** The pin move showing that D227's page does not
+answer a stale button in Board. A later Tram commit taking it back.
+
+**Next.** Review and merge this branch. Then the pin move.

@@ -1,0 +1,14 @@
+diff --git a/trials/titles/replay.py b/trials/titles/replay.py
+index af832c2..796b907 100644
+--- a/trials/titles/replay.py
++++ b/trials/titles/replay.py
+@@ -69,6 +69,9 @@ def delayed(readers, editor, path, mode):
+     traces = {name: [] for name in readers}
+     for name, page in readers.items():
+         page.on("response", lambda response, trace=traces[name]: trace.append(response))
++        # When the last route of a page expires, the driver turns interception off as the
++        # page fetches its list, and can drop the events of that request. Keep one route.
++        page.route("**/never-requested", lambda route: route.continue_())
+     checks = {name: Delivery(page, NOTICE) for name, page in readers.items()}
+     rename(editor, path, FIRST)
+     for name, check in checks.items():

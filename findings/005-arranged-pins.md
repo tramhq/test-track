@@ -1051,3 +1051,49 @@ is saved. No whole run has been made from a rebuilt folder.
   mechanism of that kind.
 * **Read, not run:** everything said of Tram's source, at the pin
   and on public `main`.
+
+## After the finding
+
+**Public Tram gained an app's own page for a missing record the
+afternoon this was written.** Read on 15 December 2026 on Tram's
+public `main` at `7b08d80dee48`, by a reader, an agent told to
+refute it, and the Lead. Not run. Tram's decision D227, in a commit
+dated 17:37 UTC that day, lets a resource in the route table name
+one view of the app's. Tram then answers a missing record, or an id
+in the path that it cannot read, with that page in every action of
+that resource, and keeps the status 404. A commit dated 17:05 UTC
+had put "a way back from a stale button" on Tram's own roadmap as
+its next exercise. Neither commit names this repository or row
+F18. The branch that held this finding had been
+public since 16:13 UTC that day.
+
+**What it covers, by reading.** The refusal this trial judged. In
+all four copies on Tram the first attempt answers an arranging
+request for a pin that is gone by returning a missing row, by their
+[saved patches](../trials/inheritance/attempts), and that is the
+error the new page answers. It also covers the id that is not a
+number, which [the run at the pin](../trials/inheritance/reviews/own-page/README.md)
+could answer only for the page of one record.
+
+**What it does not cover.** An address that matches no route, a
+wrong method, a request from another origin, a missing or wrong
+form token, a form the router cannot read, and any refusal that is
+not a 404. So it is not the one place for every refusal that
+[row F18](upstream.md#friction-with-no-request-yet) names. Tram's
+decision also says that a wrapper watching the status "also
+replaced a deliberate text 404". Both wrappers written in this
+trial guess from a status in that way.
+
+**What it changes here.** The table under [what public Tram
+already gives](#what-public-tram-already-gives) says of one place
+for an app's page "None, by reading". That was so at `2f377935961d`
+and is no longer so for a missing record. The recommendation stays
+nothing for Tram. Row F18 stays friction, with what was seen added
+to it. In the Lead's view its close call is now less close. The
+refusal that was judged has a documented place on public Tram.
+That is near the first of the things this page said [would close
+the row](#what-would-change-the-leads-mind), a documented place,
+though this one was added afterwards and is for that one refusal
+and not the rest. Nobody sent the row. [Board's pin move](../NEXT.md#next-step)
+is where it is run: name the page on Board's resources, press a
+stale button, and see what is left for a wrapper to do.

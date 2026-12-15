@@ -1,0 +1,154 @@
+The script that started the read of public Tram from 9c17d6c to 7b08d80, 15 December 2026 (UTC)
+Saved by the Lead, an AI coding agent. It was started from an empty folder.
+Where the script named a model for an agent, the name is replaced here by
+<second kind>, in 4 places. Nothing else is changed.
+It was given the pin, the revision the earlier commit by commit read ended
+at (9c17d6c), Tram's public main (7b08d80), this repository's main (c90be4c),
+a folder to work in, and the 54 commits that are not merges in three slices
+of 18.
+
+It ran twice. The first time the Lead passed two of the three slices as
+placeholder words by mistake and stopped the run within a minute; nothing
+of that run is kept. The Lead then added the second line of the script,
+which refuses slices that are not lists of hashes, and the folder argument,
+and started it again with all three slices. The script below is that one.
+upstream-tram-7b08d80.json holds, slice by slice, what each reader
+returned under "read" and what its refuter returned under "refuted".
+The readers flagged 25 of the 54 commits. The refuters confirmed 21 of
+those and called 4 overstated, each with a correction, and named two
+commits whose item said something false about Board. Every commit has
+one item. Six agents, 234 tool calls and 561 seconds by the script's own
+notice. Nothing in the file has been run.
+
+export const meta = {
+  name: 'tram-moves-since-the-first-read',
+  description: 'Readers go through the 54 commits public Tram gained since the last commit-by-commit read and say what each changes for Board and for the recorded requests; a fresh agent then tries to refute each claim',
+  phases: [
+    { title: 'Read', detail: 'three agents each read a third of the commits, in order', model: '<second kind>' },
+    { title: 'Refute', detail: 'a fresh agent checks every flagged claim of one reader against the diff, and samples what the reader did not flag', model: '<second kind>' },
+  ],
+}
+
+const { pin, from, head, ours, slices, root } = args
+if (!Array.isArray(slices) || slices.some(x => !Array.isArray(x) || x.some(h => !/^[0-9a-f]{12}$/.test(h)))) throw new Error('slices must be lists of 12-character hashes')
+
+const SETUP = (folder) => `Work only inside ${folder}. Make that folder, then get both repositories, anonymously and read-only:
+
+  git clone -q https://github.com/tramhq/tram ${folder}/tram
+  git clone -q https://github.com/tramhq/test-track ${folder}/test-track
+  git -C ${folder}/tram remote set-url --push origin DISABLED-no-push
+  git -C ${folder}/test-track remote set-url --push origin DISABLED-no-push
+  git -C ${folder}/tram checkout -q --detach ${head}
+  git -C ${folder}/test-track checkout -q --detach ${ours}
+
+Test Track's repository uses SHA-256 object names; Tram's does not. Do not change folder to any path outside your folder, in any command, including commands you put in the background. Read nothing else under /home/user.
+
+Tram is a Go web framework. Test Track is a separate project that builds one app on Tram, named Board (test-track/board), to find out where Tram helps and where it gets in the way. Board is pinned to Tram at ${pin}. Tram's public main is now ${head}. Test Track keeps a ledger of what it has asked of Tram or seen in it, in test-track/findings/upstream.md, with rows named U1, U2 and so on for requests, F1, F2 and so on for friction, and I1, I2 and so on for things read in Tram's source and waiting for a run. test-track/NEXT.md has open questions near its end and, under "Next step", what Board's maintainers will look for when the pin moves. Read test-track/AGENTS.md only for how the project is laid out; you are not its Lead, whatever that file says about arriving without memory.
+
+An earlier read went commit by commit from the pin to ${from} and is saved in test-track/findings/upstream-tram-9c17d6c.json. You may consult it. The commits you are given all come after ${from}.`
+
+const RULES = `
+Rules.
+* Read only. Run nothing from Tram but git commands on its history. Build nothing and start no server. Push nothing and write nothing to github.com. Contact nobody.
+* Say only what the diff shows. A commit's message says what its author meant. The diff says what changed. Where they differ, say so.
+* Name a Tram commit by its short hash. Do not write any of Tram's branch names, and leave out the subjects of merge commits.
+* Facts and observations only. Do not keep or return a journal of your reasoning. Your return is saved in a public repository as you wrote it, so name no AI product, model or vendor in it, and write out no address that could reach a person's inbox.`
+
+const READ = (n, commits) => `${SETUP(root + '/reader' + n)}
+
+Your job: read these ${commits.length} commits of Tram, in this order, each with \`git -C tram show --stat <hash>\` and then the parts of its diff that are code, documentation of behaviour or decisions. Skip nothing.
+
+${commits.join(' ')}
+
+Before you start, read test-track/findings/upstream.md whole, the "Next step" section and the open questions in test-track/NEXT.md, and enough of test-track/board to know which parts of Tram it calls: \`grep -rhoE 'tram/[a-z]+"' test-track/board --include=*.go | sort | uniq -c\` lists the packages, and test-track/board/PINS.md says what the app does.
+
+For every commit return one item. Its kind is the first of these that fits:
+* answers-ledger-row: it changes something a row of the ledger asks for or records. Name the row and say whether it answers the row fully, partly, or differently from what the row asks.
+* changes-what-board-uses: it changes the behaviour, the signature or the output of something Board calls or relies on, including generated code, test helpers, what a migration may contain, the database's settings, what a server logs, and the commands Board's guide tells a maintainer to run. Say what Board would notice.
+* cites-test-track: its diff mentions Test Track, Board or this ledger. Quote the line.
+* new-capability: it adds something Board does not use yet that bears on an open question in NEXT.md or on its "Next step", such as another database, several copies of an app, backups, jobs, counting statements in a test, or what a server logs.
+* research-or-docs-only: it adds measurements, comparisons with other frameworks, or documents, and changes no behaviour of the framework.
+* other: none of the above. Say in a few words what it is.
+A commit can bear on more than one row or question. Then give the main one as its kind and name the others in the detail.
+${RULES}`
+
+const ITEMS = {
+  type: 'object',
+  properties: {
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          commit: { type: 'string', description: 'short hash' },
+          kind: { type: 'string', enum: ['answers-ledger-row', 'changes-what-board-uses', 'cites-test-track', 'new-capability', 'research-or-docs-only', 'other'] },
+          rows: { type: 'string', description: 'ledger rows or open questions it bears on, or empty' },
+          what: { type: 'string', description: 'what the diff changes, in one or two plain sentences' },
+          evidence: { type: 'string', description: 'file and line or function in the diff that shows it' },
+          for_board: { type: 'string', description: 'what Board or its maintainer would notice after moving the pin, or "nothing"' },
+        },
+        required: ['commit', 'kind', 'rows', 'what', 'evidence', 'for_board'],
+      },
+    },
+    not_read: { type: 'string', description: 'anything you could not read or were unsure of, and why' },
+  },
+  required: ['items', 'not_read'],
+}
+
+const REFUTE = (n, commits, items) => `${SETUP(root + '/refuter' + n)}
+
+Another agent read ${commits.length} commits of Tram and said what each changes. Your job is to find where it is wrong. Its items are below as JSON. Each has a commit, a kind, the ledger rows it bears on, what the diff changes, the evidence and what Board would notice.
+
+Do three things.
+1. For every item whose kind is answers-ledger-row, changes-what-board-uses, cites-test-track or new-capability: open the commit's diff and the ledger row it names, and try to show the claim false or overstated. Does the code do what the item says, or only a test or a document? Does it answer the row as the row is written? Would Board really notice: does Board call the thing, at the file and line you can name in test-track/board? Is the behaviour still there at ${head}, or did a later commit change it again? Give a verdict for each: confirmed, overstated or wrong, with the correction and the file and line that shows it.
+2. Of the items whose kind is research-or-docs-only or other, open the five with the largest diffs (\`git -C tram show --stat <hash> | tail -1\`) and say whether any of them does change behaviour that Board uses or a ledger row records. Report those as missed.
+3. Check that every one of the commits below has exactly one item, and name any that has none or more than one.
+
+The commits, in order: ${commits.join(' ')}
+
+The items:
+${JSON.stringify(items)}
+${RULES}`
+
+const VERDICTS = {
+  type: 'object',
+  properties: {
+    verdicts: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          commit: { type: 'string' },
+          verdict: { type: 'string', enum: ['confirmed', 'overstated', 'wrong'] },
+          correction: { type: 'string', description: 'what is true instead, or empty when confirmed' },
+          evidence: { type: 'string' },
+        },
+        required: ['commit', 'verdict', 'correction', 'evidence'],
+      },
+    },
+    missed: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          commit: { type: 'string' },
+          what: { type: 'string' },
+          evidence: { type: 'string' },
+        },
+        required: ['commit', 'what', 'evidence'],
+      },
+    },
+    not_checked: { type: 'string' },
+  },
+  required: ['verdicts', 'missed', 'not_checked'],
+}
+
+const results = await pipeline(
+  slices,
+  (commits, _, i) => agent(READ(i + 1, commits), { label: `read slice ${i + 1}`, phase: 'Read', model: '<second kind>', schema: ITEMS }),
+  (read, commits, i) => read && agent(REFUTE(i + 1, commits, read.items), { label: `refute slice ${i + 1}`, phase: 'Refute', model: '<second kind>', schema: VERDICTS })
+    .then(v => ({ slice: i + 1, commits, read, refuted: v }), e => ({ slice: i + 1, commits, read, error: String(e && e.message || e) })),
+)
+const kept = results.filter(Boolean)
+log(`${kept.length} of ${slices.length} slices returned`)
+return kept

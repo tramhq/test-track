@@ -1,0 +1,73 @@
+package main
+
+// Fault injection for the refutation runs. Not part of Board.
+
+import (
+	"bytes"
+	"fmt"
+	"net/http"
+	"os"
+	"sync"
+)
+
+const faultMode = "MODE"
+
+type faultCapture struct {
+	h      http.Header
+	status int
+	buf    bytes.Buffer
+}
+
+func (c *faultCapture) Header() http.Header { return c.h }
+func (c *faultCapture) WriteHeader(s int) {
+	if c.status == 0 {
+		c.status = s
+	}
+}
+func (c *faultCapture) Write(b []byte) (int, error) {
+	if c.status == 0 {
+		c.status = 200
+	}
+	return c.buf.Write(b)
+}
+
+var faultMu sync.Mutex
+var faultKept = map[string][]byte{}
+
+func fault(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/pins" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		c := &faultCapture{h: http.Header{}}
+		next.ServeHTTP(c, r)
+		if c.status == 0 {
+			c.status = 200
+		}
+		body := c.buf.Bytes()
+		navigate := r.Header.Get("Sec-Fetch-Mode") == "navigate"
+		key := r.Header.Get("Cookie")
+		if c.status == 200 && (faultMode == "always-old" || faultMode == "one-behind") {
+			faultMu.Lock()
+			old, ok := faultKept[key]
+			if navigate || faultMode == "one-behind" {
+				faultKept[key] = append([]byte(nil), body...)
+			}
+			faultMu.Unlock()
+			if ok && !navigate {
+				fmt.Fprintf(os.Stderr, "fault %s: answered a /pins fetch with an older list\n", faultMode)
+				body = old
+			}
+		}
+		for k, v := range c.h {
+			w.Header()[k] = v
+		}
+		w.Header().Del("Content-Length")
+		if faultMode == "cache" {
+			w.Header().Set("Cache-Control", "private, no-cache")
+		}
+		w.WriteHeader(c.status)
+		w.Write(body)
+	})
+}
