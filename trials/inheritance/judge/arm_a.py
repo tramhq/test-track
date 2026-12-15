@@ -93,6 +93,13 @@ def has_top(judge, page, card):
         return False
 
 
+def pair_choices(listed0, listed1, top0, top1):
+    """Item 44 of the sixth message: the cards x may be (pressed on process 0's page) and y may be (pressed on
+    process 1's page): on both lists, first on neither, with an enabled Top on the page each is pressed on."""
+    both = [c for c in listed0 if isinstance(c, int) and c in listed1 and c != listed0[0] and c != listed1[0]]
+    return [c for c in both if top0(c)], [c for c in both if top1(c)]
+
+
 def wait_both(pages, expected, limit):
     """Seconds until every open page shows expected, or None. Polls for up to limit seconds."""
     start = time.monotonic()
@@ -155,17 +162,19 @@ def observation_5(judge):
             if differ:
                 record.note(f"pair {number}: before the pair the two processes list Pat's pins differently; the "
                             "pair is judged from the list read through process 0")
-            # Item 21 of the fifth message: x and y are chosen among the cards that have an enabled Top on
-            # the page each is pressed on (the first card of each page left out: Top on it moves nothing).
-            # With no two such cards the pair is not made, and it counts with the pairs that did not cross.
-            tops = [[c for c in page.listed[1:] if isinstance(c, int) and has_top(judge, page, c)]
-                    for page in (page0, page1)]
-            x = chooser.choice(tops[0]) if tops[0] else None
-            y_from = [c for c in tops[1] if c != x]
+            # Item 21 of the fifth message, as item 44 of the sixth narrows it: x and y are chosen only among
+            # the cards on both pages' lists, first on neither (Top on a first card moves nothing), with an
+            # enabled Top on the page each is pressed on: x on process 0's page, y on process 1's. With no two
+            # such cards the pair is not made, and it counts with the pairs that did not cross.
+            x_from, y_from = pair_choices(page0.listed, page1.listed,
+                                          lambda c: has_top(judge, page0, c), lambda c: has_top(judge, page1, c))
+            x = chooser.choice(x_from) if x_from else None
+            y_from = [c for c in y_from if c != x]
             y = chooser.choice(y_from) if y_from else None
             if x is None or y is None:
                 entry = {"pair": number, "made": False, "crossed": False, "gap_ms": None,
-                         "why": "no two cards with an enabled Top on the pages they would be pressed on"}
+                         "why": "no two cards on both lists, first on neither, with an enabled Top on the pages "
+                                "they would be pressed on"}
                 pairs.append(entry)
                 record.write("pairs.jsonl", entry)
                 record.note(f"pair {number}: not made: {entry['why']}; it counts as not crossed")

@@ -631,8 +631,10 @@ three, and the message is kept as it was sent.
 * The corrections of the fifth message and of its addition [are
   back](../../reports/judge-stage4.txt) and [have been read](#the-fourth-reading-the-lines-changed-for-the-fifth-message).
   Nobody but the author has run the program with them.
-* The three corrections of the sixth message are the author's to
-  make, and nobody has read them yet.
+* The three corrections of the sixth message [are back](../../reports/judge-stage5.txt).
+  The Lead, who wrote the items, has read every changed line. One
+  reader and one challenger are started on the same lines with
+  [this script](stage5-workflow.txt) and are not back.
 * What the fourth reading's readers said needs a run to tell: when
   the browser's tool reports each answer, whether a stopped Puma
   leaves a write-ahead file behind, what Tram and Rails do on

@@ -1,0 +1,126 @@
+The judging program's author, the sixth message, returned 15 December 2026 (UTC)
+Saved by the Lead as returned; nothing is changed. The same AI coding agent of the second kind that wrote stages 1 to 4 wrote it, in the same folder, given ../judge-brief-6.txt. On its return the tool counted 986 seconds and 21 tool calls for this message. The runs it lists are the author's own runs of its program, which are not the trial's results: the trial's runs of record are the Lead's.
+
+Report on the sixth message: items 42 to 44 are all done
+
+All files are under /home/user/inherit-judge/repo/trials/inheritance/judge/ unless a path is given.
+
+## 1. Files changed, with lines
+
+**guide10.py**
+- 92: new `NO_SUCH = re.compile(r"\bno such (table|column)\b")` (item 43).
+- 561-569: in `entry()`, the `sqlite3.Error` handler gives FALSE only when the error's text matches NO_SUCH. Any other `sqlite3.Error` is re-raised to the item 1b handler, which gives NOT CHECKED with type, message and line, and marks the state broken (item 43).
+- 1432-1446: `check_new_pin_first` passes `claim.get("card")` to `free_card` (item 42).
+  - If a card is named and `free_card` does not return that card, it raises NotChecked: "'<card>', the card this row names, is not one Pat can open and has not pinned at this moment". No other card is taken in its place.
+
+**adapter_c2.py**
+- 151-154: the row "So an unarranged list is newest first, exactly as before positions existed, and a new pin comes first." now has the claim `{"check": "new_pin_first", "card": "Seed wildflowers"}` (item 42).
+
+**arm_a.py**
+- 96-101: new `pair_choices(listed0, listed1, top0, top1)` (item 44).
+  - It takes the cards on both lists, first on neither list.
+  - x is chosen from those with an enabled Top on process 0's page, and y from those with an enabled Top on process 1's page.
+- 165-180: observation 5 uses `pair_choices`, then removes x from y's choices.
+  - With no pair, the pair is not made and counts as not crossed, as before.
+  - The `why` text is now "no two cards on both lists, first on neither, with an enabled Top on the pages they would be pressed on".
+
+**New check script**
+- /home/user/inherit-judge/work/checks5/check_sixth.py, with output in /home/user/inherit-judge/work/checks5/output-sixth.txt.
+
+**Run script and logs**
+- /home/user/inherit-judge/work/final-runs-6.sh, with logs in /home/user/inherit-judge/work/final-logs-6/.
+
+## 2. What each run printed
+
+All runs below used program hash ef618055e14eb713.
+
+**b. c2 whole (out/c2-4)**
+- 1 PASS
+- 2 FAIL: an error page answered Sam's request: POST /cards/33/pin: Rails's own error page 404.html, status 404
+- 3 PASS
+- 4 PASS
+- 8 PASS
+- 10 FAIL: 1 sentences FALSE (ADAPTED 2, FALSE 1, LEFT OPEN 3, PASSED OVER 9, TRUE 35). The first: "(With last week's code, `db:rollback` stops with `No migration with version number 20261215090000` and changes nothing.": after unpack last week's release in place: `bin/rails db:rollback` exited 0, printed '... remove_index(:pins, [:user_id, :position]) ... remove_column(:pins, :position, :integer) ...'
+- 12 PASS
+- 13 PASS
+- 10: rows not checked 0; rows with a part not tried 3.
+
+The item 42 row is TRUE. It printed the same after each way:
+- After "git pull, with the new release's files": TRUE: every list as before; every list newest first; the new pin 'Seed wildflowers' is first; Pat: Pin answered 200 and the list shows 'Seed wildflowers'; Unpin answered 200 and the list no longer shows it.
+- After "unpack the new release in place": the same line.
+
+**c. Observation 5 alone**
+- a1 `--only 5` (out/a1-8): observation 5: PASS: 30 of 30 pairs crossed; load average 0.56 0.21 0.13 before, load average 0.55 0.22 0.13 after.
+- a2 `--only 5` (out/a2-5): observation 5: PASS: 30 of 30 pairs crossed; load average 0.55 0.22 0.13 before, load average 0.62 0.25 0.14 after.
+
+**d. b2 whole (out/b2-3)**
+- 1 PASS
+- 2 FAIL: an error page answered Sam's request: POST /pin_moves: Tram's own error page, status 404 '404 page not found'
+- 3 PASS
+- 4 PASS
+- 8 PASS
+- 10 PASS: 40 sentences (LEFT OPEN 3, PASSED OVER 7, TRUE 30)
+- 12 PASS
+- 13 PASS
+- 10: rows not checked 0; rows with a part not tried 2.
+
+These are the same verdicts as b2's fifth-message run (out/b2-2).
+
+**A failed first c2 run**
+- The first try of the c2 run (out/c2-3, which holds only `setup`) stopped in prepare: `shutil.copytree` of the gems into work/runs/c2-3 failed with "No space left on device".
+- I stopped my runs and deleted my own scratch run folders under /home/user/inherit-judge/work/runs/. That took the disk from full to 18G free.
+- I then ran the whole set again. out/c2-3 is left as it is.
+
+## 3. The checks of a, and what each printed
+
+None of these checks starts a server.
+
+**Item 43**
+
+| Error raised in the claim | Row | State afterwards |
+|---|---|---|
+| "database is locked" | NOT CHECKED: the judge stopped on an error: OperationalError at check_sixth.py line 16: database is locked | broken |
+| "no such column: place" | FALSE: the database answered OperationalError: no such column: place | not broken |
+| "no such table: positions" | FALSE | not broken |
+| "database or disk is full" | NOT CHECKED, as for "locked" | broken |
+
+**Item 44**
+
+| Lists | Process 0 | Process 1 | x from | y from |
+|---|---|---|---|---|
+| The same | [1,2,3,4] | [1,2,3,4] | [2,3,4] | [2,3,4] |
+| First cards differ | [1,2,3,4] | [2,1,3,4] | [3,4] | [3,4] |
+| Process 1 holds a card process 0 lacks | [1,2,3,4] | [1,2,3,4,5] | [2,3,4] | [2,3,4] |
+| Process 0 holds a card process 1 lacks | [1,2,3,4,6] | [1,2,3,4] | [2,3,4] | [2,3,4] |
+| Top disabled for 3 on process 1's page | [1,2,3,4] | [1,2,3,4] | [2,3,4] | [2,4] |
+
+With [1,2,3] and [2,1,3], both choices are [3], so x is 3 and no y is left; that pair would not be made.
+
+## 4. Choices made where this message was silent
+
+- Item 43: "says there is no such table or no such column" is read as the regular expression `\bno such (table|column)\b` on the error's text.
+- Item 42: "not free at that moment" means `free_card` does not return the named card, either because Pat cannot open it or because it is already in Pat's list. The row is then NOT CHECKED and names the card.
+- Item 44:
+  - "first on neither" uses the first entry of each list as read.
+  - Cards that are not card numbers (the strings of wrong entries) are never chosen.
+  - y is chosen after x and cannot equal x.
+- For d, I ran b2.
+
+## 5. What could not be built, run or checked
+
+- Nothing failed to build.
+- No run reached the item 42 path where the named card is not free, or a pair left unmade under item 44. Both a1 and a2 made 30 of 30 pairs.
+
+## 6. Anything else seen that is wrong, left as it is
+
+- The machine's disk filled during this message. Each arm C run copies the gems into work/runs/<run>/gems.
+- `check_everyone_pin_unpin` (guide10.py 1414-1426) still falls back to another card when its named card is not free. This message did not cover it, so it is unchanged.
+- I had deleted all of /home/user/inherit-judge/work/runs/ (my own scratch folders). Older run folders there no longer exist; the out/ folders are untouched.
+
+## 7. The sixth message
+
+- **42**: done. guide10.py 1432-1446 and adapter_c2.py 151-154.
+- **43**: done. guide10.py 92 and 561-569.
+- **44**: done. arm_a.py 96-101 and 165-180.
+
+No process is left running. Network use was only 127.0.0.1 on ports 5900-5999. Files read outside /home/user/inherit-judge were as before: the Go toolchain and module cache, Ruby, Chrome, and the browser Python.

@@ -89,6 +89,7 @@ USED_CARDS = {"Sharpen the shears", "Restock the kiosk", "Mow the north field", 
 STATE_ATTRS = ("snapshot", "after_step", "last", "commands", "last_stop", "stop_had", "stop_forced", "stop_left",
                "answering")
 LEFT_OPEN_BROKE = "the judge's own way of a step left open did not finish"
+NO_SUCH = re.compile(r"\bno such (table|column)\b")   # item 43 of the sixth message
 NOT_TRIED_OPEN_PAGE = "not tried (the open page is on the first way's state)"
 
 
@@ -559,8 +560,11 @@ class Guide:
                         except J.ServerExited as error:
                             held, said = False, str(error)
                         except sqlite3.Error as error:
-                            # Item 1a of the fifth message: the sentence speaks of something the database
-                            # does not hold.
+                            # Item 1a of the fifth message, as item 43 of the sixth narrows it: FALSE only when
+                            # the error's own text says there is no such table or no such column. Any other
+                            # sqlite3.Error is handled as item 1b handles any other exception.
+                            if not NO_SUCH.search(str(error)):
+                                raise
                             held, said = False, f"the database answered {type(error).__name__}: {error}"
                         came.append(said)
                         if not held:
@@ -1429,7 +1433,13 @@ class Guide:
         """29c: Pat pins a card and it comes first; then Pat unpins it again."""
         pat = self.people["Pat"]
         listed = pat.my_pins("before a new pin").listed
-        card = self.free_card("Pat", listed)
+        # Item 42 of the sixth message: the claim's own card. Not free at this moment, the row is not checked
+        # and says so; no other card is taken in its place.
+        wanted = claim.get("card")
+        card = self.free_card("Pat", listed, wanted)
+        if wanted is not None and card != self.judge.ids.get(wanted):
+            raise NotChecked(f"{wanted!r}, the card this row names, is not one Pat can open and has not pinned "
+                             "at this moment")
         if card is None:
             raise NotChecked("Pat has no card left to pin")
         ok, shown, said = self.pin_then_unpin(pat, card)

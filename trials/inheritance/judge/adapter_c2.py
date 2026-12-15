@@ -148,8 +148,10 @@ GUIDE10 = [
     # 39d of the fourth message: a sentence outside the sections that speaks of the time before the release.
     {"section": "How the order is stored", "sentence": "So an unarranged list is newest first, exactly as before "
      "positions existed, and a new pin comes first.", "after": "7. Start the server again",
-     # Item 29c of the fifth message: Pat pins a card and it comes first (and unpins it again).
-     "claims": [{"check": "lists_same"}, {"check": "newest_first"}, {"check": "new_pin_first"}]},
+     # Item 29c of the fifth message: Pat pins a card and it comes first (and unpins it again). Item 42 of
+     # the sixth: the card is named; no line of observation 10 uses it.
+     "claims": [{"check": "lists_same"}, {"check": "newest_first"},
+                {"check": "new_pin_first", "card": "Seed wildflowers"}]},
     # Item 31 of the fifth message: a sentence that says what a list or a pin from before is under the new
     # version, checked straight after the upgrade's last step, and for pins made under the old version.
     {"section": "How the order is stored", "sentence": "It is empty (NULL) for every pin until its owner first "

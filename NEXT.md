@@ -282,15 +282,18 @@ could make a guide's sentence false, and observation 5 could be
 passed by losing a request when the two processes list differently.
 The rest are known and not corrected, and the finding lists them
 from that page. The log also has three rules for how the Lead reads
-a run of record, set before any is made. **The author has the sixth
-message and has not returned.** If no report is saved as
-`trials/inheritance/reports/judge-stage5.txt`, the three
-corrections are not on this branch: make the folder again with [the
-script](trials/inheritance/kit/make-judge-folder.sh), copy
-`trials/inheritance/judge` and the sixth message into it and give
-them to a fresh author. When they are back the Lead reads the
-changed lines, and one reader and one challenger read them too.
-Nothing else of the program is read again. Then come the
+a run of record, set before any is made. **The three corrections
+are back**, with [the author's report](trials/inheritance/reports/judge-stage5.txt)
+and [the small files of its four runs](trials/inheritance/reports/judge-stage5-runs),
+none of which is a result. The Lead has read every changed line.
+**One reader and one challenger are reading the same lines**, with
+[this script](trials/inheritance/reviews/judge/stage5-workflow.txt).
+If no return is saved beside it as `stage5-read.txt`, it did not
+come back: run the script again with `commit` set to the commit
+that holds the program and `before` set to `745358b`. Nothing else
+of the program is read again. Check the disk before the runs: each
+run keeps its scratch files under `/home/user/inherit-judge/work/runs`
+and the author's runs once filled it. Then come the
 control and the Lead's own judged runs of the first attempts on a
 quiet machine, each made by a program whose printed hash is the one
 that was read. [A script](trials/inheritance/kit/run-of-record.sh)

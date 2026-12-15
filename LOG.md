@@ -3714,3 +3714,57 @@ reads the same lines itself.
 cannot be made as written. A run of record whose verdict rests on
 a line that one of the points left uncorrected names, which the
 Lead would then rule on from the record.
+
+## 2026-12-15 · The three corrections are back, and the Lead has read them
+
+The author of the judging program returned [its report](trials/inheritance/reports/judge-stage5.txt)
+on [the sixth message](trials/inheritance/judge-brief-6.txt). It
+says items 42, 43 and 44 are done and that it changed nothing else.
+[The small files of its four runs](trials/inheritance/reports/judge-stage5-runs)
+are saved beside it. None of them is a result. The tool counted 986
+seconds and 21 tool calls.
+
+**What the Lead checked when it came back.** All four runs print
+the same sixteen characters of the program's hash, and the Lead
+computed the same sixteen from the copy saved on this branch. The
+last change to a program file is 75 seconds older than the start of
+the first of the four.
+
+**The Lead read every changed line.** The change is six places in
+three files. In c2's row the card is named. The check of a new pin
+asks for that card and is "not checked", naming the card, when it is
+not free. A database error now makes a sentence false only when its
+text says there is no such table or no such column. Any other is
+raised again, and the Lead read that the handler it reaches is the
+one item 1b made, on the outer of the two guards, so the row is
+"not checked" and the state is marked broken. In observation 5 both
+cards now come from what both lists hold, first on neither. With
+two equal lists the cards that can be chosen are the ones that could
+be chosen before, so nothing moves for a copy whose processes
+agree. Nothing else is changed.
+
+**What the author's runs print, which is not a result.** c2 run
+whole gives the verdicts it gave before, and the row of item 42 is
+now TRUE after both ways, with no row "not checked". a1 and a2 pass
+observation 5 run alone, 30 pairs of 30. b2 run whole gives the
+verdicts of its run before.
+
+**A full disk.** The author's first try of the c2 run stopped
+before it began, because the disk was full. Each run keeps its
+scratch files under the author's folder, a run of arm C copies the
+gems there, and four rounds of runs had filled it. The author
+removed its own old scratch folders and ran again. The outputs of
+its runs are untouched, and the small files of every run are on
+this branch. A run of record keeps its scratch files in the same
+place. The Lead found 16 GB free before starting any, and a run
+needs well under one. A run that stops on a full disk is "not
+run" and is made again.
+
+**Not done.** Nobody but the author and the Lead has read the
+three corrections. One reader and one challenger are started on
+those lines now, with [this script](trials/inheritance/reviews/judge/stage5-workflow.txt).
+The Lead wrote the items, so its own reading is not a blind one.
+
+**Would reopen it.** The reader or the challenger showing that one
+of the three changes can give a copy a verdict it does not
+deserve.
