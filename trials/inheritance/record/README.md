@@ -180,8 +180,13 @@ was taken at 1.15.
 | c2 | 40 and 208, as Rails logs them | 2.0 s | 303, back to My pins |
 
 The Tram copies' statements are counted by building each copy a
-second time against a copy of Tram changed to log them. The Rails
-copies' are read from the framework's own log.
+second time against a copy of Tram changed to log them, and starting
+that build in place of the copy's own. The Rails copies' are read
+from the framework's own log: the server is started again with the
+log level set to debug, which the app's generated settings read from
+`RAILS_LOG_LEVEL`, and the lines are picked out by the request id
+that Rails puts on the answer. [Drew's second question](../../../questions/operator.md#observations-so-far)
+has a row for the difference.
 
 In observation 9, the requests from the open page that reached a
 restarted process within the twelve seconds were three answers and
