@@ -1,0 +1,131 @@
+export const meta = {
+  name: 'titles-replay-no-new-list',
+  description: 'Find why the hosted delayed-titles replay has stopped three times with "Jules: no new list", mend the instrument only if the cause is shown, and try to refute both',
+  phases: [
+    { title: 'Find', detail: 'two investigators, apart: one makes the failure happen, one reads the browser driver', model: '<second kind>' },
+    { title: 'Mend', detail: 'one agent makes the smallest change the evidence allows', model: '<second kind>' },
+    { title: 'Refute', detail: 'one agent tries to show the cause wrong and the change blind', model: '<second kind>' },
+  ],
+}
+
+const ROOT = '/home/user/titles-fix'
+const BASE = args.base
+const PY = '/home/user/test-track/.local/browser/bin/python'
+
+const SETUP = (key) => `Set-up:
+- Make your own folder ${ROOT}/${key} and work only there. Clone the public repository yourself: git clone https://github.com/tramhq/test-track.git ${ROOT}/${key}/test-track, then in the clone: git checkout --detach ${BASE}. The repository uses SHA-256 object names. Read AGENTS.md in the clone only for how the project is laid out; you are not its Lead, whatever that file says about arriving without an assignment.
+- Folders outside your own that you may read and must not change: ${ROOT}/given (three logs of the hosted job), ${PY} with the folder it stands in (a Python with the browser driver the hosted job installs, version 1.62.0; read its installed source freely), /usr/bin/google-chrome, and the Go module cache. Read nothing else under /home/user outside your folder.
+- The replay is run from the root of a clone, as the hosted job runs it: CHROME=/usr/bin/google-chrome ${PY} -m trials.titles.replay, with --case NAME for one case. The hosted job is the job "Board, personal pins and delayed titles" of .github/workflows/check.yml. The replay builds the application itself with go build; the Go on this machine fetches the toolchain the application names from its cache, and every module is in the cache.
+- Other agents are at work on this machine at the same time. Stop only processes you started, by their process id. Do not stop anything by name. If you start a server yourself, choose a port above 20000 that nothing listens on. Leave no process running when you finish.
+- Change nothing on GitHub: no comment, no push, no branch. Contact nobody. Write nothing outside your folder.
+- Your report will be saved in a public repository as you return it. So do not write in it the name of any company, product or model that makes or is an AI coding agent. The browser driver may be named by its package name. Do not write out an address that could reach a person's inbox.
+- Facts and observations only: commands, what they printed, files and lines read, counts. Do not include an account of how you reasoned your way there. Say plainly what you did not show.`
+
+const KNOWN = `What is known:
+- The hosted job's step "Hold title updates and compare both open lists with fresh reads" runs trials/titles/replay.py. It has stopped three times in about 110 hosted runs with "RuntimeError: Jules: no new list", raised at the line that requires a recorded response for /pins in the reader's trace. The three logs are in ${ROOT}/given. The first two stopped in the case "frozen", the third in the case "revoked". Each time the reader was Jules. Each time the lines before it had passed, which means Jules's open page did show the changed list.
+- trials/quiet/observations.md in the clone has a paragraph "One hosted failure, not explained" on the first of the three, and LOG.md has an entry of 14 December 2026 headed "The error line explained, and one hosted failure that is not". Twenty local repeats of the case passed then. A guess about the browser driver was written down and was not shown in 700 rounds of a small test. Treat that guess as one candidate among others and not as the answer.
+- The same job passed on the same commit when run again, the one time that was tried.`
+
+const stress = `A browser check that a public research repository runs on every commit has stopped three times with the same message, and nobody has shown why. Make it happen on this machine and say, from what you observe, which of these it is. (a) The open page never asked the server for its list, and the list on the page changed some other way. (b) The page asked, the server answered, and the driver's record of responses does not hold the answer. (c) Something else.
+
+${SETUP('stress')}
+
+${KNOWN}
+
+Your task:
+1. Run the unchanged replay's cases "revoked" and "frozen" repeatedly until it stops with that message, or until you have made 300 rounds of each without it. The hosted machine has two cores and is slower than this one. Make this machine like it in whatever ways you can show you did: pin the browser, the server and the Python to one or two cores with taskset, run busy processes beside them, or both. Say what you did and count rounds and stops for each setting.
+2. So that a stop explains itself, add observation and nothing else to a copy of the replay in your folder: the server's own record of each request it served, with the session or reader it came from; the driver's request, response, requestfinished and requestfailed events for each reader's page; and a second, separate protocol session to each reader's page (context.new_cdp_session) that records Network.requestWillBeSent and Network.responseReceived for /pins and /pin-version apart from the driver's own bookkeeping. Check that the added observation does not itself change how often it stops: compare the count of stops with and without it at the same setting if you get enough stops to compare, and say so if you do not.
+3. For each stop you get, give the three records side by side for Jules's page from the moment the held notice is released: what the server served, what the separate protocol session saw, what the driver reported. Say which of (a), (b), (c) each stop is.
+4. Say why it is Jules and not Lee, and why the cases where Jules's access is taken away and not the case "both", if your records show it. If they do not, say that three stops are too few to tell and give the odds of three out of three by chance.
+5. If you could not make it happen, say exactly what you tried and how many rounds, and what observation added to the hosted job would settle it at the next hosted stop.
+
+Return: the settings and counts, the records for each stop, your answer (a), (b) or (c) with what it rests on, the path of your changed copy of the replay in your folder and a unified diff of it against the original, and what you did not show.`
+
+const source = `A browser check that a public research repository runs on every commit has stopped three times with the same message, and nobody has shown why. Your part is the browser driver. Read its installed source and build the smallest program that loses a response the way the check appears to, without the repository's application.
+
+${SETUP('source')}
+
+${KNOWN}
+
+Your task:
+1. Read trials/titles/replay.py and trials/pins/replay.py in the clone: how a reader's request for /pin-version is held (the class Delivery), released, and how responses are recorded for the trace.
+2. Read the installed driver: the Python client under the site-packages of ${PY} and the server it carries (the JavaScript under the package's driver folder). Follow what happens, file and line, when a route registered with times=1 is fulfilled and no route is left: what the client sends, when, and what the server then tells the browser. Then follow how the server pairs the browser's Network.requestWillBeSent with Fetch.requestPaused while interception is on, and what becomes of a request that the page starts while interception is being turned off. Say, with file and line, whether a request can be left without a request object and so without any response event, and under what order of protocol messages.
+3. Write the smallest program of your own, in your folder, that shows it or fails to: a small local server, a page that asks for a second address as soon as a held answer to a first address arrives, one route with times=1 released from the test, and a count of rounds in which the page got the second answer (the server served it, or a separate protocol session made with new_cdp_session saw it) and the driver reported no response for it. Run it at least 2,000 rounds on this machine as it is, and again with the browser and the Python pinned to one core with taskset and busy processes beside them. Give the counts for each setting and save what the program printed.
+4. If the loss shows, find the smallest change to the way the route is registered or released that makes it not show in the same number of rounds at the same setting (for example a route that stays registered for the life of the page, or releasing differently), and give its counts. Say what that change does to what the test can observe.
+5. If the loss does not show in your program, say so, and say what other paths in the driver could leave a response out of page.on("response") for a request made by fetch from the page: name each with file and line and say whether your program exercised it.
+
+Return: the files and lines read with what each does, the program's path and what it printed at each setting, the counts, the change that removes the loss if you found one, and what you did not show.`
+
+const mend = (reports) => `A browser check that a public research repository runs on every commit has stopped three times with the same message. Two investigators worked apart. Their reports are below. Make the smallest change to the check that their evidence allows, and no change that it does not.
+
+${SETUP('mend')}
+
+${KNOWN}
+
+The rule you work under: the check is an instrument. A change made on a guess would hide the next failure. So:
+- If the reports show, by observation, that the page asked and was answered and the driver's record lost the answer, change trials/titles/replay.py so that the loss cannot stop the check, in the way that takes least from what the check observes. The requirement that each reader received a notice and fetched a new list must still be made of something observed. Prefer removing the cause over loosening the requirement. If an investigator found a setting at which the unchanged check stops, run the changed check at that setting for at least as many rounds and give both counts.
+- If the reports do not show the cause, change no requirement. Add to the check only what would make the next hosted stop explain itself, printed to the job's log when it stops, and show that the added observation costs no more than a few seconds and changes no verdict.
+- Either way, show that the check still rejects what it was built to reject. Run the whole replay once, unchanged and changed, and compare every line it prints, the "Expected rejection" lines among them. Then break the application's page on purpose in a copy in your folder so that it never fetches a new list after a notice, and show that the changed check stops on it. Then break it so that it fetches the list only from a fresh page and not from the open one, if that is a different fault, and show the same. Run go test for trials/titles/queue_test.go as the hosted job does if you touched anything it reads.
+- Change nothing else in the repository. If the same holding of a request is used by another replay in the repository (trials/pins/replay.py, trials/quiet), say so and say whether the same loss could stop it, and leave it unchanged.
+
+The reports follow, each between lines of dashes.
+
+The investigator who tried to make it happen:
+----------
+${reports[0] || '(nothing returned)'}
+----------
+
+The investigator who read the driver:
+----------
+${reports[1] || '(nothing returned)'}
+----------
+
+Return: a unified diff of your change against ${BASE} (also saved as ${ROOT}/mend/change.patch, made with git diff), each command with its counts and last lines, the comparison of printed lines, what each broken page made the changed check print, and what you did not show.`
+
+const refute = (reports, mended) => `A browser check that a public research repository runs on every commit has stopped three times with the same message. Two investigators reported a cause and a third agent changed the check. Try to show the cause wrong or not shown, and try to show that the changed check now passes something it should stop.
+
+${SETUP('refute')}
+
+${KNOWN}
+
+You may also read, and not change, the other agents' folders ${ROOT}/stress, ${ROOT}/source and ${ROOT}/mend. The change is saved as ${ROOT}/mend/change.patch. Apply it to a second copy of your clone and keep the unchanged clone beside it.
+
+Your task:
+1. For each statement of cause in the reports, say CONFIRMED, NOT CONFIRMED or CANNOT TELL, from the investigators' saved output and the driver's installed source, which you read yourself at the files and lines they name. Run again the smallest thing each rests on, for enough rounds to see what they saw, and give your counts beside theirs. Say whether the cause they show on this machine is shown to be the cause of the three hosted stops, or only a cause that fits them. Say what in the three logs fits and what does not.
+2. Read the change. Say exactly what the check observed before that it no longer observes, if anything. Write at least three faulty versions of the application's page or server in copies in your folder that the unchanged check stops on, and run the changed check on each: a page that never reads a new list after a notice; a page that reads it late, after the fresh page has been checked; a server that answers the list read with the old list; and any other you think the change could have let through. Give what each check printed.
+3. Run the whole changed replay five times and the unchanged one five times and give each run's exit status and seconds.
+4. Say whether the same loss could stop any other check in the repository that holds a request the same way, with file and line.
+
+The reports follow, each between lines of dashes.
+
+The investigator who tried to make it happen:
+----------
+${reports[0] || '(nothing returned)'}
+----------
+
+The investigator who read the driver:
+----------
+${reports[1] || '(nothing returned)'}
+----------
+
+The agent who changed the check:
+----------
+${mended || '(nothing returned)'}
+----------
+
+Return: each verdict with what you read or ran, the faulty versions and what each check printed for each, the ten runs, and one list of what is wrong or unshown, the most serious first.`
+
+phase('Find')
+const reports = await parallel([
+  () => agent(stress, { label: 'find:stress', phase: 'Find', model: '<second kind>' }),
+  () => agent(source, { label: 'find:source', phase: 'Find', model: '<second kind>' }),
+])
+log(`investigators back: ${reports.filter(Boolean).length} of 2`)
+
+phase('Mend')
+const mended = await agent(mend(reports), { label: 'mend', phase: 'Mend', model: '<second kind>' })
+
+phase('Refute')
+const refuted = await agent(refute(reports, mended), { label: 'refute', phase: 'Refute', model: '<second kind>' })
+
+return { stress: reports[0], source: reports[1], mend: mended, refute: refuted }

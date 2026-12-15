@@ -1,0 +1,59 @@
+REPORT: review of 8427ab5..8313725 (handoff/after-inherit)
+
+DEFECTS
+
+1. SHOULD BE FIXED. LOG.md, new entry, "The replay." paragraph:
+"Two are back. Both lost the same read on this machine: the page asked for its list, the server answered, a second protocol session saw it, and the browser driver recorded nothing."
+NEXT.md line 422-424 says the same: "Two are back, and both lost the same read on this machine: the page asked for its list, the server answered, and the browser driver recorded nothing."
+Shown wrong by find-source.txt line 149: "I did not run trials/titles/replay.py or the Board application. I have no reproduction of "Jules: no new list" itself." That agent lost a `/next?r=N` fetch in its own small program (lines 83-90), not the page's list. Only find-stress.txt observed the replay's list read.
+
+2. SHOULD BE FIXED. trials/titles/lost-read/README.md line 54:
+"**Every stop that was recorded is the same.** The page asked for `/pins`. The server answered 200. A separate protocol session saw..."
+find-stress.txt line 69 limits this to "all 13 stops recorded with observation". The unchanged replay's 8 stops (line 17, "original") had no protocol session and no server log. Line 221 adds that the server record came from a copy of the app with logging added. The line-1 summary ("Every stop I recorded is (b)") claims more than the agent's own evidence.
+
+3. SHOULD BE FIXED. trials/titles/lost-read/README.md line 73:
+"**Jules and the two cases are not the cause.**"
+find-stress.txt line 72 says only "My records do not show a Jules-specific or revoke-specific cause", and line 77 says "Three stops are too few to tell". find-source.txt line 151: "I did not show why the failures came only in "frozen" and "revoked", or only for Jules." The section also leaves out the stress agent's odds for Jules in a revoke case together, 1/27 ≈ 0.037 (line 80).
+
+4. SHOULD BE FIXED. NEXT.md lines 552-554 against lines 428-430:
+"One thing runs beside the next step, on a branch of its own: the replay's lost read"
+against "look for a branch named for the lost read, and if there is none, start that work again from the two returns that are saved."
+The first sentence says the branch exists. The second says it may not. The clone's remote has only `main` and `handoff/after-inherit`. workflow.txt line 20 tells every agent, the mend and refute agents included: "Change nothing on GitHub: no comment, no push, no branch." So their work cannot appear on a branch, and a Lead with no memory is sent to look for something that cannot exist. The page does not say that their work would be under /home/user/titles-fix/mend and refute (workflow.txt lines 11, 61).
+
+5. MINOR. trials/titles/lost-read/README.md lines 30-31, the paragraph before the new section, which this change edits:
+"A test of that moment alone lost no request in 700 rounds."
+The same page's line 75 ("does not hold up") contradicts it, as does find-source.txt line 134 (10 in 700). It is left standing as known.
+
+6. MINOR (an omission that bears on the inference). The section never says that slower settings lost fewer: find-stress.txt line 26 ("1/900 against 18/1800") and find-source.txt line 109 ("Pinning to one core with busy processes gave fewer losses"). workflow.txt line 36 says the hosted machine "has two cores and is slower than this one". The section's link between the hosted stops and this loss rests on that machine.
+
+7. MINOR. The section says the two changes "would keep the driver's holding on". It leaves out the costs that find-source.txt lines 137-144 give for what the test observes: caching is disabled for the page, every request makes an extra round trip, and with the second change later checks are delayed.
+
+8. MINOR. README line 64 ("In every lost round... In no kept round...") leaves out that "before" was judged by a cut-off of 20 protocol messages, which find-source.txt line 132 calls "a heuristic".
+
+THE MERGE (1)
+- 8427ab5dfba9... is "Merge pull request #14 from tramhq/trial/inheritance", made 18:32:04Z. Its parents are f6e0837 (main's previous first-parent tip, pull request 13) and e43bac97c85b.... Its tree equals e43bac9's tree (empty diff; merge.txt lines 2357-2358 match).
+- merge.txt lines 30-35 show all five check runs of e43bac9 as "success" before the `git merge`, and they are checked for completeness.
+- merge.txt has no "@" and no product or model names. The commit object 8427ab5 itself carries the attribution trailer that merge.txt replaces with bracketed notes.
+
+CHECK-HANDOFF (5)
+- In the new clone: "FAIL 1 handoff problems. A fresh Lead would be misled." (exit 1)
+- With the address pinned: "PASS 70 pages, 90 cited commits in history, 40 registered outside revisions, Tram pin 7ecde694adb9, 321 commits read and none with an address outside the kinds that pass, this checkout pins its own address" (exit 0)
+
+SEARCH OF ADDED LINES (6)
+- Pattern of 36 names. One of them also matches the fixture reader name, so it was excluded. Hits: 0.
+- E-mail addresses: 0.
+- Tokens, keys or cookie values: 0. The only long-hex hits are object names: merge.txt lines 15, 17, 30, 2357, 2360, 2374, 2376 and find-source.txt line 18.
+
+CHECKED AND FOUND RIGHT
+- The README section's 8/900 and 10/900; "Lee as well as Jules, all three cases"; Lee 10 and Jules 11; 18 in 2,000 and 0 in 2,000 for both changes; 10 in 700; "Lead's count never saved"; the order of messages; "What neither showed"; and the claim that the hosted cause is inferred, not shown. The section does not claim that the cause of the hosted stops is shown.
+- The section's intro: the clones at f6e0837 under /home/user/titles-fix, the briefs of two agents not back, and `<second kind>` in workflow.txt.
+- LOG: four rounds of 9/7/3/2 agents (pr14/README.md lines 5-16, 317-325, 377-387, 424-433); "nine faulty builds"; "five sentences"; "one number and three arguments"; the fourth round on F18; five hosted checks on e43bac9; the replay passed on the final commit; 8/900; 2,000 rounds.
+- launches.txt's new line matches merge.txt.
+- NEXT.md says plainly what is merged, that handoff/after-inherit is in flight, the next step (the pin move), and the interim rule for the replay (run again, record the sighting). No sentence still speaks of pull request 14 as open.
+
+NOT CHECKED
+- Whether every return and answer was posted on pull request 14, and whether its description was rewritten (that needs a read of the network).
+- Whether the folders were moved on the Lead's machine.
+- Task w0qkc9lb1.
+- Whether the saved returns are byte-identical to what came back.
+- The parts of NEXT.md outside the changed hunks and the In flight and Next step sections, beyond a scan.

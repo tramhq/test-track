@@ -477,6 +477,24 @@ it names and read both wrappers' patches again.
 the withdrawal of U13 and row F18 as friction. It changed what the
 Lead says its call rests on.
 
+## The merge
+
+Every return above is posted on [the pull request](https://github.com/tramhq/test-track/pull/14),
+each labelled with who wrote it, and so are the Lead's answers to
+each round. The hosted checks on the final commit `e43bac9` were
+read first, and five of five had succeeded. The block in [the
+working rules](../../../../AGENTS.md#how-a-change-reaches-main) was
+run once on 15 December 2026 and made `8427ab5`. [Its output](merge.txt)
+is saved as written, but for the two lines the tool adds to the
+commit message, each of which a note in square brackets replaces.
+This section and that file were added on the branch
+`handoff/after-inherit`, since the merge could not record itself.
+
+Afterwards the Lead moved the judging folders on its own machine.
+The trial's own is back at `/home/user/inherit-judge`, the path the
+trial's pages name, and the one the first reviewer made there is at
+`/home/user/inherit-pr14/rerun-judge`.
+
 ## What this review does not show
 
 * **Every reviewer and every check was an AI coding agent of one

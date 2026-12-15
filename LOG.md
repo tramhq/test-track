@@ -5548,3 +5548,94 @@ description rewritten. The hosted checks read on the final commit,
 and the merge. Then the judging folders go back, and the work on the
 replay's lost read, which two agents have now reproduced on this
 machine, gets its own branch.
+
+## 2026-12-15 · Pull request 14 is merged, and two agents lose the replay's read on this machine
+
+**Decided.** The inheritance trial is on `main`. The replay's lost
+read gets a branch of its own, and nothing in the replay changes
+until its mend has been read blind.
+
+**The merge.** Every return of the review and of the three checks
+was posted on the pull request with the Lead's answers, and its
+description was rewritten. The five hosted checks passed on the
+final commit `e43bac9`. The block in the working rules ran once and
+made `8427ab5`. [Its output](trials/inheritance/reviews/pr14/merge.txt)
+is saved. The judging folders on the Lead's machine went back: the
+trial's own to `/home/user/inherit-judge`, the reviewer's to
+`/home/user/inherit-pr14/rerun-judge`.
+
+**What the pull request cost in reading.** Four rounds, each by
+agents of the second kind with clean clones: nine on the first
+commit, seven on the answers, three on the answers to those, two on
+the answers to those. The first took the request away and ended nine
+faulty builds. The second took five sentences. The third took one
+number and three arguments. The fourth showed that the ledger's
+letter does not settle the call on row F18. The commit that answers
+the fourth was read by the Lead alone.
+
+**The replay.** Four agents were asked on 15 December why the hosted
+replay stops now and then with "Jules: no new list". Two are back.
+One ran the replay. Unchanged, it stopped 8 times in 900 runs of
+three cases on this machine, for Lee as well as Jules. A copy that
+also listens stopped 13 times in all, and each of those is the same:
+the page asked for its list, the server answered, a second protocol
+session saw it, and the browser driver recorded nothing. The other
+agent did not run the replay or Board. It read the driver and lost
+a request the same way in a small program of its own. The order of
+messages in both protocol logs is the one the Lead suspected on 14
+December: the driver turns its holding of requests off as the page
+sends its next request. Two changes each lost none in 2,000 rounds
+of the small program. [The page](trials/titles/lost-read/README.md#what-two-agents-found-on-this-machine)
+has both returns. The Lead's own "none in 700 rounds" of 14 December
+does not hold up: the same program lost 10 in 700 on the agent's
+run, and the Lead's count was never saved.
+
+**What is inferred and not seen.** That the three hosted stops are
+this loss. They share its message and its line. Against it: all
+three name Jules in a case that takes Jules's access away, where
+this machine lost Lee's read as often and in every case, and a
+machine held to one busy core lost fewer than the machine as it
+was. Neither agent showed why.
+
+**Why it bears on Drew's second question.** That question asks to be
+told when a measuring tool changes what it measures. Here a
+measuring tool misses what happened: the page got its list and the
+check said it had not. And either change that stops the miss makes
+the tool heavier on what it watches: the driver then stops and lets
+go every request the page makes, and the page loses the browser's
+cache. It is recorded on the page that keeps the sightings, beside
+the work that exposed it, and will be set beside [the question](questions/operator.md)
+when the mend is in.
+
+**Not done.** The agent that mends the replay and the one that
+tries to refute it are not back. Nothing has been observed on the
+hosted machine but the replay's own line.
+
+**Rejected.** Changing the replay on these two returns without the
+refuter: it is a check, and a check that is changed to stop failing
+needs the harder read. Holding the merge of pull request 14 for it:
+the replay passed on the final commit, and the fault is outside the
+branch.
+
+**Would reopen it.** A hosted stop whose second protocol session
+shows the driver did record the request. A stop after the mend.
+
+**The review of this entry's own change.** Two agents read the
+branch blind. The record of the merge held. The Lead's first
+summary of the replay's two returns did not: it said both agents
+lost the same read when one never ran the replay, called all 21
+stops the same when 13 were watched, said Jules and the two cases
+"are not the cause" when the returns say only that nothing shows
+it, and left out that a slower machine lost fewer and that either
+mend weighs on what the replay watches. This entry and the pages
+are as corrected. [The eight points and their answers](reviews/pr15/README.md).
+
+**The lesson.** The checks of pull request 14 found the Lead's
+finding saying more than its evidence, and this review found the
+same of a summary written the hour after. A summary of a saved
+return is held against the return line by line before it is pushed,
+as a finding is.
+
+**Next.** The mend and its refutation, on a branch the Lead makes
+for them when both are back, with a blind review. Then Board's pin
+moves to public Tram.

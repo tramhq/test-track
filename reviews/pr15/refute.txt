@@ -1,0 +1,52 @@
+REPORT: check of the reviewer's defects, clone at /home/user/pr15-review/r2/repo (detached at 8313725, diff against 8427ab5)
+
+1. CONFIRMED, SHOULD BE FIXED.
+LOG.md (new entry, "The replay."): "Both lost the same read on this machine: the page asked for its list, the server answered, a second protocol session saw it, and the browser driver recorded nothing." NEXT.md lines 422-424 say the same.
+find-source.txt line 149: "I did not run trials/titles/replay.py or the Board application. I have no reproduction of "Jules: no new list" itself." Its loss is of `/next?r=N` in its own program (lines 83-90). Its own server served the request and its protocol session saw it ("CDP saw all 13", line 101), so the pattern is the same. But no page asked for "its list".
+
+2. CONFIRMED, SHOULD BE FIXED.
+README line 54: "**Every stop that was recorded is the same.** The page asked for `/pins`. The server answered 200. A separate protocol session saw..."
+find-stress.txt line 69 limits the claim: "In all 13 stops recorded with observation". The 8 stops of the unchanged replay (line 17, "original") had no protocol session and no server log. Line 211 says observed stops "also have obs.json and requests.log". Line 221: "The server record comes from a copy of the app with logging added. The unchanged app was used only in the "original" runs." The point about the line-1 summary ("Every stop I recorded is (b)") is right, but that file is a saved return, not text written in this change.
+
+3. CONFIRMED, SHOULD BE FIXED.
+README line 69: "**Jules and the two cases are not the cause.**"
+find-stress.txt line 72: "My records do not show a Jules-specific or revoke-specific cause." Line 77: "Three stops are too few to tell." Line 80: "Both together at 1/3 each: 1/27 ≈ 0.037." find-source.txt line 151: "I did not show why the failures came only in "frozen" and "revoked", or only for Jules." The heading states a negative that neither return shows. README line 72 does add "too few to say more", but it gives no odds.
+
+4. OVERSTATED, MINOR.
+NEXT.md lines 552-554, "One thing runs beside the next step, on a branch of its own", reads as present fact. Lines 428-430 hedge: "look for a branch named for the lost read, and if there is none, start that work again". workflow.txt line 20 ("Change nothing on GitHub: no comment, no push, no branch.") binds the agents, not the Lead.
+- LOG.md new entry, "Next.": "The mend and its refutation, on a branch of their own with a blind review". The branch is the Lead's to make, so it can exist. Lines 428-430 also cover the case where it does not.
+- The reviewer's statement that the remote has only `main` and `handoff/after-inherit` is wrong. `git ls-remote origin` also lists `refs/heads/trial/invite-plan`, plus pull refs.
+- Confirmed: NEXT.md never names /home/user/titles-fix (no grep hit), and the mend and refute work would sit under /home/user/titles-fix/mend and /home/user/titles-fix/refute (workflow.txt line 11, ROOT; SETUP line 16). README line 40 does name /home/user/titles-fix.
+
+5. CONFIRMED, MINOR.
+README lines 30-31: "A test of that moment alone lost no request in 700 rounds." This line is unchanged context in the diff; the change edits only lines 33-35 of that paragraph. Line 73 says it "does not hold up", and find-source.txt line 134 gives "Playwright reported no response for it in 10" of 700.
+
+6. CONFIRMED, MINOR.
+The section never mentions that slower settings lost fewer. find-stress.txt line 26: "1/900 against 18/1800". find-source.txt line 109: "Pinning to one core with busy processes gave fewer losses than the machine as it is, not more." workflow.txt line 36: "The hosted machine has two cores and is slower than this one."
+
+7. CONFIRMED, MINOR.
+README line 85: "Either change above would keep the driver's holding on." The section leaves out the costs. find-source.txt line 138: "adds a round trip to each". Line 139: "the page never uses the browser cache". Line 143: "delays the page's checks by that time". Line 140 adds that the held request's fulfil behaviour is unchanged.
+
+8. CONFIRMED, MINOR.
+README lines 62-64: "In every lost round of a protocol log ... In no kept round of the reader's own log was that so." The heuristic is not mentioned. find-source.txt line 132: "'Before' was judged as Fetch.disable being sent within 20 protocol messages after the `requestWillBeSent`; that cut-off is a heuristic."
+
+Missed by the reviewer
+- The reviewer's own report, under defect 4, says the remote has only `main` and `handoff/after-inherit`. `refs/heads/trial/invite-plan` also exists.
+- No other defect found in the files read.
+
+Checked and found right
+- README: 8/900 and 10/900, on two cores, in all three cases, for Lee and Jules (find-stress.txt lines 17-18).
+- README: Lee 10 and Jules 11 (find-stress.txt line 73).
+- README: 18 in 2,000, and 0 in 2,000 for both changes (find-source.txt lines 100, 103-104).
+- README: 10 in 700 (find-source.txt line 134).
+- README: the Lead's count was never saved (find-source.txt line 154).
+- README: the hosted cause is described as inferred (find-stress.txt line 217).
+- README: the mend and refute briefs are present in workflow.txt (lines 59-70 and the refute brief).
+- LOG.md: "the same program lost 10 in 700" and "Two changes each lost none in 2,000 rounds".
+
+Not checked
+- THE MERGE, CHECK-HANDOFF and SEARCH OF ADDED LINES sections of the reviewer's report: merge.txt, check-handoff, the name and secret search.
+- pr14/README.md round counts, and launches.txt.
+- NEXT.md outside lines 415-433 and 545-560.
+- The rest of workflow.txt beyond the briefs' set-up and the mend and refute lines.
+- Anything on the network beyond `git ls-remote`.

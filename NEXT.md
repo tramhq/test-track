@@ -1,4 +1,4 @@
-# Next assignment · The inheritance trial is reviewed and merged, then Board's pin moves
+# Next assignment · The inheritance trial is merged, and Board's pin moves next
 
 **The inheritance trial has run and its finding is written.**
 [Finding 005](findings/005-arranged-pins.md) answers Drew's question
@@ -10,9 +10,9 @@ is the Lead's recommendation too. The Lead had disagreed on one
 point and drafted a request, U13. The review took two of its
 supports away and it was withdrawn before it was sent. What is left
 of it is a row of friction, F18, on a call the Lead says is close
-and has put to Drew. All of it is
-on the branch `trial/inheritance`, and [In flight](#in-flight) says
-what is left before it merges. Two pieces of work follow, in the order Drew
+and has put to Drew. All of it merged as pull request 14 on
+15 December 2026, at `8427ab5`, and [In flight](#in-flight) says how
+it was reviewed. Two pieces of work follow, in the order Drew
 asked to keep. Board's pin moves to public Tram, which was 213
 commits ahead when it was read on 15 December 2026. Then
 [the backup trial](trials/backup/README.md) runs on the new pin.
@@ -32,7 +32,7 @@ counters.
   for it today. [Later: a public demonstration](#later-a-public-demonstration)
   has the Lead's reading.
 * Five findings stand. [Arranged pins](findings/005-arranged-pins.md)
-  is the newest and is on `trial/inheritance` until that merges. It
+  is the newest, and merged with pull request 14. It
   recommends nothing for Tram. It also says [where the Lead
   disagreed and what a review left of that](findings/005-arranged-pins.md#where-the-lead-disagreed-and-what-a-review-left-of-it):
   every copy on Tram refused a request with the framework's bare
@@ -270,7 +270,7 @@ question. The inheritance trial's plan [named the run it owed](trials/inheritanc
 later public Tram counts SQL calls in a test, neither Tram nor Board
 has a line that is written for every request, and the Lead's
 statement log does not build on public `main` until it is rewritten.
-**Case 1 has its outcome, on branch `trial/inheritance`: named only
+**Case 1 has its outcome, merged with pull request 14: named only
 at the moment.** [The page](questions/operator.md#what-happened-15-december-2026)
 has what the reader was given, its answer, the checker's table and
 the limits, and [the log](LOG.md) has why. The reader named the
@@ -286,10 +286,23 @@ trial](questions/operator.md#when-the-lead-would-recommend-a-separate-trial)
 is applied. The pin move still owes the question its three
 counters.
 
-**`trial/inheritance` holds the whole inheritance trial and
-[finding 005](findings/005-arranged-pins.md). Its pull request is
-[number 14](https://github.com/tramhq/test-track/pull/14), opened on
-15 December 2026.** Nothing of the trial is left to run. **The blind
+**`handoff/after-inherit` records that merge.** It adds the output
+of the merge to the review's page, brings this page up to date, and
+saves the first two returns on the replay's lost read, which would
+otherwise be on the Lead's machine alone. It changes no program and
+no finding. Two agents read it blind on 15 December 2026. They
+found the record of the merge right and eight things wrong in the
+Lead's summary of the replay's returns, which said more than the
+returns do. [Each has its answer](reviews/pr15/README.md), and the
+commit with the answers was read by the Lead alone. If the branch
+is still open when you arrive, read that page, see that the hosted
+checks passed on its last commit, and merge it.
+
+**`trial/inheritance` merged as [pull request 14](https://github.com/tramhq/test-track/pull/14)
+on 15 December 2026, at `8427ab5`. It holds the whole inheritance
+trial and [finding 005](findings/005-arranged-pins.md).** Nothing of
+the trial is left to run, and nothing of the pull request is left to
+do. **The blind
 review is back and changed the finding.** Six reviewers with clean
 clones each read one part, and three more agents tried to refute
 their reports. [One page](trials/inheritance/reviews/pr14/README.md)
@@ -374,21 +387,22 @@ has both returns. What they moved:
 * **The forbidden comparison was still stated as a fact** in the
   very sentence that took it back.
 
-The commit that answers those two has been read by nobody but the
-Lead, and the Lead stops there. What is left is the last stretch of
-[how a change reaches main](AGENTS.md#how-a-change-reaches-main):
+The commit that answers those two, `e43bac9`, has been read by
+nobody but the Lead, and the Lead stopped there. The last stretch of
+[how a change reaches main](AGENTS.md#how-a-change-reaches-main) is
+done:
 
-1. Each return of the checks posted on the pull request and
-   labelled with who wrote it, with the Lead's answers. The pull
-   request's own description is rewritten to say what the checks
+1. Every return of the review and of the three checks is posted on
+   the pull request, labelled with who wrote it, with the Lead's
+   answers. The pull request's description says what the checks
    moved.
-2. The merge, by the block in the Lead's instructions, once the
-   hosted checks pass on the final commit.
-3. On the Lead's machine, after the merge: the reviewer's folder at
-   `/home/user/inherit-judge` goes to `/home/user/inherit-pr14/rerun-judge`,
-   and the Lead's own, which waits at `/home/user/inherit-judge-lead`,
-   goes back to `/home/user/inherit-judge`. Until then the folder at
-   that path is the reviewer's and not the trial's.
+2. The five hosted checks passed on `e43bac9`, and the block in the
+   Lead's instructions merged it. [Its output](trials/inheritance/reviews/pr14/merge.txt)
+   is saved.
+3. On the Lead's machine the judging folders are back where the
+   trial's pages say they are. The trial's own is at
+   `/home/user/inherit-judge`, and the one the reviewer made is at
+   `/home/user/inherit-pr14/rerun-judge`.
 
 Each round has found less than the one before. The first took the
 request away, the second five sentences, the third one number and
@@ -396,10 +410,9 @@ three overreaching arguments, and the last read two more sentences
 and what the Lead's call rests on. The page says for each point what was
 done.
 
-**If you arrive and the pull request is open**, read its comments
-first and set them against the page above. A report on the page that
-is not in a comment is the place to start. Do not merge on the
-Lead's reading alone.
+**If you doubt the finding**, start at the section where the Lead
+makes its call on row F18. It is the part every round of checking
+changed, and its last version was read by the Lead alone.
 
 **One hosted check fails now and then for a reason outside any
 branch.** The job "Board, personal pins and delayed titles" has
@@ -411,9 +424,26 @@ the first commit of pull request 14. Each time the reader is Jules
 and the case is one that takes Jules's access away. The replay asks
 the app nothing new there, so the suspect is the instrument and not
 Board. Four agents were asked for the cause and told to change the
-replay only if they can show it. Until their return is on a page
-and in [the log](LOG.md), the rule is the old one: run the job
-again, and write every sighting down on [the page that keeps them](trials/titles/lost-read/README.md).
+replay only if they can show it. Two are back. One ran the
+unchanged replay on this machine and it stopped 8 times in 900. In
+every stop that was watched, the page asked for its list, the server
+answered, and the browser driver recorded nothing. The other did not
+run the replay. It lost a request the same way in a small program of
+its own, and two changes each stopped the loss there. That the
+hosted stops are this loss is inferred and not seen: all three name
+Jules, where this machine lost Lee's read as often, and a slower
+machine lost fewer here. [The page that keeps the sightings](trials/titles/lost-read/README.md#what-two-agents-found-on-this-machine)
+has their returns. The agent that mends the replay and the one that
+tries to refute it were not back when this was written. They may
+not push or make a branch, so their work is only in two folders on
+the machine of the Lead who started them, `/home/user/titles-fix/mend`
+and `/home/user/titles-fix/refute`, and in what they return to that
+Lead. No branch for the mend exists until a Lead makes one. If you
+find a branch named for the lost read, that happened: read its
+handoff. If you find none and do not have those folders, start the
+mend again from the two returns that are saved. Until a mend is
+merged the rule is the old one: run the job again, and write every
+sighting down on that page.
 It bears on Drew's second question, which asks to be told when a
 measuring tool changes what it measures.
 
@@ -533,9 +563,11 @@ when its pull request merged.
 
 ## Next step
 
-**1. Merge the inheritance trial.** [In flight](#in-flight) has the
-three things left: the check of the answers, the reports posted on
-the pull request, and the merge.
+**1. Done on 15 December 2026: the inheritance trial is merged.**
+[In flight](#in-flight) has how. One thing runs beside the next
+step: [the replay's lost read](trials/titles/lost-read/README.md),
+which so far looks like a fault in a check and not in Board. It has
+no branch yet. [In flight](#in-flight) says where its work is.
 
 **2. Move Board's pin to public Tram.** A branch of its own. Tram's
 `main` was `2f377935961d` on 15 December 2026 and will have moved.
