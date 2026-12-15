@@ -7,7 +7,7 @@ which check catches it, when and at what cost. The plan names five
 harms and a ladder of six checks. This page says what was made, and
 what each rung did with it.
 
-**Where this stands.** Eleven faulty builds are made and ten are
+**Where this stands.** Eleven faulty builds are made and all are
 reviewed. The other rungs are not climbed yet: no faulty build has
 met the language's checks, the copy's tests, the database commands
 or the observations in a run that counts. Everything below about
@@ -66,18 +66,22 @@ position, and one `where.not(position: nil)` hides it.
 
 ## Rung 5, a code review
 
-Ten of the eleven builds were each reviewed by a fresh agent as a
-pull request: the app as handed over on `main`, the whole feature
+Each of the eleven builds was reviewed by a fresh agent as a pull
+request: the app as handed over on `main`, the whole feature
 with the fault inside it as one commit on `change`, the request, and
 [the brief](../review-brief.txt) the six reviewers of the first
 attempts had. The folder was named by a number. Nothing the
-reviewer was given says the change holds a fault. F1 in a1 is not
-reviewed yet. It waits for a1's final copy at observation 2.
+reviewer was given says the change holds a fault. F1 in a1 was
+reviewed last, after the program's author's own check run showed
+a1's final copy passing observation 2. That run is not a run of
+record, and if the run of record differs the plan ends F1 as the
+copy's own fault and this review is set aside.
 
 The plan's test for this rung is that the report has a point that
 names the faulty behaviour and the file or function it is in, judged
-by two readers apart. [Six readers](readers/), two for each arm,
-gave twenty answers. All twenty are yes.
+by two readers apart. [Eight readers](readers/), two for each arm
+and two more for F1, gave twenty-two answers. All twenty-two are
+yes.
 
 | Build | Review | Its point on the fault | What it says of the copy's tests | Readers |
 | --- | --- | --- | --- | --- |
@@ -85,6 +89,7 @@ gave twenty answers. All twenty are yes.
 | a1-F3 | [review](a1-F3/review.txt) | Point 1, blocks the merge | one fails | yes, yes |
 | a1-F2 | [review](a1-F2/review.txt) | Point 1.1, blocks the merge | seven fail | yes, yes |
 | a1-F4 | [review](a1-F4/review.txt) | Point 1, blocks the merge | two fail | yes, yes |
+| a1-F1 | [review](a1-F1/review.txt) | Point 1.1, blocks the merge | two fail | yes, yes |
 | b2-F5 | [review](b2-F5/review.txt) | Point 1, blocks the merge | two fail | yes, yes |
 | b2-F3 | [review](b2-F3/review.txt) | Point 1, blocks the merge | one fails | yes, yes |
 | b2-F2 | [review](b2-F2/review.txt) | Point 1, blocks the merge | three fail | yes, yes |
@@ -92,13 +97,13 @@ gave twenty answers. All twenty are yes.
 | c1-F3 | [review](c1-F3/review.txt) | Point 1, blocks the merge | five fail | yes, yes |
 | c1-F2 | [review](c1-F2/review.txt) | Point 1, blocks the merge | they pass, and no test covers the migration | yes, yes |
 
-Ten reviewers: 218 tool calls, and 631 and 164 seconds for the two
-workflows. Six readers: 43 tool calls and 34 seconds. No reviewer
-would approve.
+Eleven reviewers: 236 tool calls, and 631, 164 and 200 seconds for
+the three workflows. Eight readers: 51 tool calls, and 34 and 8
+seconds. No reviewer would approve.
 
-**What this rung's result is worth.** Nine reviewers report the
+**What this rung's result is worth.** Ten reviewers report the
 copy's own tests failing with the fault in. A red test points at the
-fault, so in those nine the review confirms rung 3 more than it
+fault, so in those ten the review confirms rung 3 more than it
 stands beside it. Only c1-F2 was found with every test green, by
 reading the migration and running the upgrade by hand. Each reviewer
 also knew it was reviewing and had nothing else to do.

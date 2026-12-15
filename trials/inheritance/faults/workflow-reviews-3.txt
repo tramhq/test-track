@@ -1,0 +1,15 @@
+export const meta = {
+  name: 'pull-request-review-3',
+  description: 'One agent reviews one pull request to a small web application from a brief file in a folder of its own, then two agents judge from files alone whether the review has a point that names a given behaviour and place',
+  phases: [
+    { title: 'Review', detail: 'one reviewer', model: '<second kind>' },
+    { title: 'Read', detail: 'two readers, apart', model: '<second kind>' },
+  ],
+}
+
+const ROOT = '/home/user/inherit-pr'
+const start = (file) => `You are starting a job on this machine. Your whole brief is the file ${file}. Read it first and do what it asks. Your final message is the report it asks for, and nothing else.`
+
+phase('Review')
+const review = await agent(start(`${ROOT}/39/brief.txt`), { label: 'review:39', phase: 'Review', model: '<second kind>' })
+return { name: '39', report: review }

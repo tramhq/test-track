@@ -377,15 +377,15 @@ table of what came back. None of it is judged yet.
    [the log](LOG.md) has the rule that was written between the two.
    Nothing about a fault is judged yet. What is owed for each, in
    this order:
-   * **Rung 5, a code review, is done for ten of the eleven.** Each
-     review is `faults/<copy>-<fault>/review.txt`, and two readers
-     for each arm said apart whether it names the fault:
-     [twenty answers, all yes](trials/inheritance/faults/readers/).
-     F1 in a1 has no review. Its folder is made
-     (`/home/user/inherit-pr/39`) and its reviewer is started once
-     a1's final copy is seen to pass observation 2, since the plan
-     ends a fault whose copy already fails the observation named.
-     Its two readers then get [the same brief](trials/inheritance/fault-read-brief.txt).
+   * **Rung 5, a code review, is done for all eleven.** Each review
+     is `faults/<copy>-<fault>/review.txt`, and two readers said
+     apart whether it names the fault:
+     [twenty-two answers, all yes](trials/inheritance/faults/readers/).
+     [The page](trials/inheritance/faults/README.md) has the table
+     and what the result is worth. F1 in a1 was reviewed on the
+     strength of a check run that is not of record. If a1's final
+     copy fails observation 2 in its run of record, the plan ends F1
+     and that review is set aside.
    * **The runs still owed, in the order [the log](LOG.md) gives
      with its reasons**, each on a machine with no agent at work:
      the six final copies with `kit/runs-of-record.sh` and its phase
