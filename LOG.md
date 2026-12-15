@@ -4422,3 +4422,39 @@ the Lead's.
 
 **Would reopen it.** A run that shows one of the six otherwise, or a
 later public Tram that changes one.
+
+## 2026-12-15 · The faulty builds are being made, from the final copies of a1, b2 and c1
+
+**Which copies.** The plan takes, in each arm, the copy that passed
+the most observations at its first attempt, and the copy numbered 1
+when the two passed the same number. a1 and a2 each failed one, so
+arm A's is a1. b2 failed one and b1 two, so arm B's is b2. c1 failed
+one and c2 two, so arm C's is c1. Each fault is made from that copy's
+final commit.
+
+**What a maker gets.** [The brief](trials/inheritance/fault-brief.txt)
+with its fields filled in by [the kit](trials/inheritance/kit/make-fault-folder.sh),
+the app as two commits, the request and the saved state. It does not
+get the plan, the observations, the program or the ladder. [The sums
+of each brief and request](trials/inheritance/faults/given-sha256.txt)
+are saved with this entry, before any maker has returned.
+
+**Eleven makers**, fresh agents of the second kind, each started from
+an empty folder with the four sentences that name its brief: F5, F3,
+F2, F4 and F1 in a1, then F5, F3 and F2 in b2 and in c1. Two
+workflows, two makers at a time in each.
+
+**Started before the final copies are judged, and why that is
+allowed.** A maker needs the final tree and nothing the program
+says. The plan ends a fault when the copy already fails the
+observation named. That is read from the final copies' runs of
+record, which come later, and a maker has its own way to stop when
+the app already does the harm. So a fault made now can still be
+ended then, and nothing made now can change a verdict.
+
+**Not quiet.** The makers work while the program's author makes its
+own check runs. None of those is a run of record. No run of record
+is started until every maker and every reader has returned.
+
+**Would reopen it.** A maker shown to have read the plan or the
+program.
