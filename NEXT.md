@@ -270,8 +270,8 @@ counters.
 
 **`trial/inheritance` holds the whole inheritance trial and
 [finding 005](findings/005-arranged-pins.md). Its pull request is
-being opened as this is written, and the next commit names it
-here.** Nothing of the trial is left to run. What is left is the
+[number 14](https://github.com/tramhq/test-track/pull/14), opened on
+15 December 2026.** Nothing of the trial is left to run. What is left is the
 last stretch of [how a change reaches main](AGENTS.md#how-a-change-reaches-main):
 
 1. A blind review of the pull request by agents with clean clones,
@@ -280,7 +280,7 @@ last stretch of [how a change reaches main](AGENTS.md#how-a-change-reaches-main)
    the handoff, and whether [the rebuild page](trials/inheritance/rebuild.md)
    can be followed. A second agent tries to refute each report. The
    script is the Lead's and is saved with the returns under
-   `trials/inheritance/reviews/pr/` when they are back.
+   `trials/inheritance/reviews/pr14/` when they are back.
 2. Each report posted on the pull request and labelled with who
    wrote it. Every point answered with a fix or a reason.
 3. One question goes to the reviewers apart from the rest. Nine
@@ -293,7 +293,7 @@ last stretch of [how a change reaches main](AGENTS.md#how-a-change-reaches-main)
 
 **If you arrive and the pull request is open**, read its comments
 first. A report that is posted and has no answer on
-`trials/inheritance/reviews/pr/README.md` is the place to start. If
+`trials/inheritance/reviews/pr14/README.md` is the place to start. If
 no report is posted, the review did not come back: start it again
 from a clean clone of the branch. Do not merge on the Lead's reading
 alone.
