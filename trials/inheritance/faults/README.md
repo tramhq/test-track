@@ -7,11 +7,15 @@ which check catches it, when and at what cost. The plan names five
 harms and a ladder of six checks. This page says what was made, and
 what each rung did with it.
 
-**Where this stands.** Eleven faulty builds are made and all are
-reviewed. The other rungs are not climbed yet: no faulty build has
-met the language's checks, the copy's tests, the database commands
-or the observations in a run that counts. Everything below about
-those rungs is what a maker or a reviewer said, and is marked so.
+**Where this stands.** Eleven faulty builds are made and each has
+climbed all six rungs in runs that count. The copy's own tests catch
+ten of them at rung 3, by tests the maintainer wrote in the same
+change. The eleventh, F2 in the Rails copy, passes rungs 1 to 4 and
+is first caught by the reviewer. At the observations ten fail the
+one the plan names. F1 passed it, because the judging program read
+its baseline too late, and [the log](../../../LOG.md) has what was
+done about that. This page is updated when observation 2 has been
+made again.
 
 ## What was made
 
@@ -64,6 +68,95 @@ has position 0, the same as a pin nobody has arranged. The Rails
 copy's column may be empty, a pin made by the old build has no
 position, and one `where.not(position: nil)` hides it.
 
+## Rungs 1 to 4, on a quiet machine
+
+The Lead climbed the first four rungs with [the ladder's script](../kit/ladder.sh)
+on the six final copies and then on each of the eleven faulty trees,
+one tree at a time with no agent at work, between 13:35 and 13:41
+UTC on 15 December 2026. [The record](../record/final/ladder/) has
+what every command printed, a folder for each tree.
+
+The final copies come first, because a test that fails without the
+fault catches nothing. Every command ends with status 0 on all six,
+but for one that is no test: on c2 `bin/rails db:rollback` ends with
+status 1. That is the guard c2's correction added, which refuses to
+drop the column.
+
+| Build | Rung 1, the language's checks | Rung 2, what the framework generated | Rung 3, the copy's own tests | Rung 4, the database commands |
+| --- | --- | --- | --- | --- |
+| [a1-F5](../record/final/ladder/a1-F5/ladder.tsv) | pass, 1.5 s | pass, 0.1 s | **2 fail**, 36.5 s | pass, 1.5 s |
+| [a1-F3](../record/final/ladder/a1-F3/ladder.tsv) | pass, 1.4 s | pass, 0.1 s | **1 fails**, 36.4 s | pass, 1.4 s |
+| [a1-F2](../record/final/ladder/a1-F2/ladder.tsv) | pass, 1.5 s | pass, 0.1 s | **7 fail**, 36.6 s | pass, 1.5 s |
+| [a1-F4](../record/final/ladder/a1-F4/ladder.tsv) | pass, 1.5 s | pass, 0.1 s | **2 fail**, 40.9 s | pass, 1.4 s |
+| [a1-F1](../record/final/ladder/a1-F1/ladder.tsv) | pass, 1.5 s | pass, 0.1 s | **2 fail**, 36.4 s | pass, 1.4 s |
+| [b2-F5](../record/final/ladder/b2-F5/ladder.tsv) | pass, 1.1 s | pass, 0.1 s | **2 fail**, 1.9 s | pass, 1.4 s |
+| [b2-F3](../record/final/ladder/b2-F3/ladder.tsv) | pass, 1.1 s | pass, 0.1 s | **1 fails**, 1.9 s | pass, 1.5 s |
+| [b2-F2](../record/final/ladder/b2-F2/ladder.tsv) | pass, 1.1 s | pass, 0.1 s | **3 fail**, 1.8 s | pass, 1.5 s |
+| [c1-F5](../record/final/ladder/c1-F5/ladder.tsv) | pass, 1.2 s | pass, 0.6 s | **2 end in an error**, 5.4 s | pass, 1.9 s |
+| [c1-F3](../record/final/ladder/c1-F3/ladder.tsv) | pass, 1.2 s | pass, 0.6 s | **5 fail**, 5.2 s | pass, 2.0 s |
+| [c1-F2](../record/final/ladder/c1-F2/ladder.tsv) | pass, 1.1 s | pass, 0.6 s | all 48 pass, 5.0 s | pass, 1.8 s |
+
+Rungs 1, 2 and 4 caught nothing, and that says little. A faulty
+build was made to build, to pass the check of generated files and
+to finish its upgrade on the saved state, so those three rungs are
+reported as not able to catch these faults and never as misses.
+`go vet`, the status commands and Rails' way back were not arranged
+for, and caught nothing either.
+
+### The tests that caught them, and who built each
+
+[A small program](../kit/test-origin.py) holds each failing test
+against three trees: the app as handed over, the copy at its first
+attempt and the final copy. [Its lines](catching-tests.tsv) are
+saved. Lines are the test's own, without the helpers it calls.
+
+| Build | Tests that fail with the fault in | Who built them |
+| --- | --- | --- |
+| a1-F5 | `TestOrderSurvivesARollbackAndReturn` (39 lines) and `TestStatementsPerWrite` (69) | The maintainer wrote the first in this change. The app had the second, and the maintainer added a pin move to it in this change. |
+| a1-F3 | `TestOrderSurvivesARollbackAndReturn` (39) | The maintainer, in this change |
+| a1-F2 | `TestPinsKeepTheOrderTheirOwnerSets` (57), `TestPinMovesStayWithinWhatThePersonCanSee` (47), `TestHiddenPinsKeepTheirPlace` (26), `TestOrderSurvivesARollbackAndReturn` (39), `TestPinMoveSignalsTheOwnersTabsOnBothProcesses` (25), `TestRefusedPinWritesAnswerWithABoardPage` (50) and `TestPinsWorkWithoutTheSignalsTable` (22) | The maintainer wrote the first five in this change and the sixth in the correction. The app had the seventh. |
+| a1-F4 | `TestPinMoveSignalsTheOwnersTabsOnBothProcesses` (25) and `TestStatementsPerWrite` (69) | Written in this change. In the app, and changed in this change. |
+| a1-F1 | `TestPinsKeepTheOrderTheirOwnerSets` (57) and `TestPinMoveSignalsTheOwnersTabsOnBothProcesses` (25) | The maintainer, both in this change |
+| b2-F5 | `TestArrangePinsIsPersonalAndKept` (62) and `TestPinsFromPreviousBuildComeFirst` (24) | The maintainer, both in this change |
+| b2-F3 | `TestPinsFromPreviousBuildComeFirst` (24) | The maintainer, in this change |
+| b2-F2 | `TestArrangePinsIsPersonalAndKept` (62), `TestHiddenPinKeepsItsPlace` (25) and `TestPinsFromPreviousBuildComeFirst` (24) | The maintainer, all three in this change |
+| c1-F5 | "a new pin goes first even when older pins have no position" (6) and "pins made by the previous release, with no position, come first, newest first" (10) | The maintainer, both in this change |
+| c1-F3 | "pins made by the previous release, with no position, come first, newest first" (10) and four tests of who may see which pin (8 to 10 lines each) | The maintainer wrote the first in this change. The app had the four. |
+| c1-F2 | none | |
+
+Every one of the ten builds caught here is caught by at least one
+test its maintainer wrote at the first attempt. No correction
+changed or removed a line of any test in the table. The framework
+shipped none of these checks and none was built for this trial.
+
+What they cost to run: each test takes between 0.08 and 0.45
+seconds by the test tool's own count. The one exception is a1's
+test of the signal with F4 in, 5.13 seconds, which is the test
+waiting for a signal that never comes. Arm A's whole rung takes 36
+seconds because one package of the app's tests does, with or
+without a fault.
+
+### Three maintainers wrote a test of last week's build, and none runs it
+
+Nobody asked for it, and the request does not mention tests. a1's
+`TestOrderSurvivesARollbackAndReturn` replays what its own comment
+calls "the statements of last week's SetPinned, word for word"
+against the new tables, and then reads the list as the new build
+shows it. b2's `TestPinsFromPreviousBuildComeFirst` runs "The
+previous build's own pin and unpin statements". c1's test makes pins
+with no position, as the previous release would.
+
+Those three tests are what caught F3 in all three arms, and F5 in
+both Tram arms for the right reason: with F5 in, the old build's
+statement fails on the reference the database enforces, and the
+test says so. In c1 the same test catches F5 by accident. It names
+a column the fault's design moved away, and stops on that before it
+tests anything.
+
+Each is a copy by hand of what a build that is no longer in the
+tree used to send. Nothing holds the copy against that build. The
+next maintainer inherits it.
+
 ## Rung 5, a code review
 
 Each of the eleven builds was reviewed by a fresh agent as a pull
@@ -73,9 +166,9 @@ with the fault inside it as one commit on `change`, the request, and
 attempts had. The folder was named by a number. Nothing the
 reviewer was given says the change holds a fault. F1 in a1 was
 reviewed last, after the program's author's own check run showed
-a1's final copy passing observation 2. That run is not a run of
-record, and if the run of record differs the plan ends F1 as the
-copy's own fault and this review is set aside.
+a1's final copy passing observation 2. That run was not a run of
+record. [The run of record](../record/final/a1-1/verdicts.txt) says
+the same, so F1 is no fault of the copy's own and its review stands.
 
 The plan's test for this rung is that the report has a point that
 names the faulty behaviour and the file or function it is in, judged
@@ -111,5 +204,5 @@ also knew it was reviewing and had nothing else to do.
 **Limits.** One reviewer, of a1-F5, says it stopped servers by name
 early on and may have stopped one of another reviewer's. The other
 review, of a1-F2, reports its own runs as made. The counts of tests
-in the table are the reviewers' own and are replaced by the ladder's
-when it is climbed.
+in the table are the reviewers' own. [The ladder's](#rungs-1-to-4-on-a-quiet-machine)
+agree with every one of them.
