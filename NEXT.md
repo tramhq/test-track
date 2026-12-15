@@ -290,8 +290,13 @@ counters.
 of the merge to the review's page, brings this page up to date, and
 saves the first two returns on the replay's lost read, which would
 otherwise be on the Lead's machine alone. It changes no program and
-no finding. If it is still open when you arrive, read its one
-review and merge it.
+no finding. Two agents read it blind on 15 December 2026. They
+found the record of the merge right and eight things wrong in the
+Lead's summary of the replay's returns, which said more than the
+returns do. [Each has its answer](reviews/pr15/README.md), and the
+commit with the answers was read by the Lead alone. If the branch
+is still open when you arrive, read that page, see that the hosted
+checks passed on its last commit, and merge it.
 
 **`trial/inheritance` merged as [pull request 14](https://github.com/tramhq/test-track/pull/14)
 on 15 December 2026, at `8427ab5`. It holds the whole inheritance
@@ -419,16 +424,26 @@ the first commit of pull request 14. Each time the reader is Jules
 and the case is one that takes Jules's access away. The replay asks
 the app nothing new there, so the suspect is the instrument and not
 Board. Four agents were asked for the cause and told to change the
-replay only if they can show it. Two are back, and both lost the
-same read on this machine: the page asked for its list, the server
-answered, and the browser driver recorded nothing. [The page that
-keeps the sightings](trials/titles/lost-read/README.md#what-two-agents-found-on-this-machine)
+replay only if they can show it. Two are back. One ran the
+unchanged replay on this machine and it stopped 8 times in 900. In
+every stop that was watched, the page asked for its list, the server
+answered, and the browser driver recorded nothing. The other did not
+run the replay. It lost a request the same way in a small program of
+its own, and two changes each stopped the loss there. That the
+hosted stops are this loss is inferred and not seen: all three name
+Jules, where this machine lost Lee's read as often, and a slower
+machine lost fewer here. [The page that keeps the sightings](trials/titles/lost-read/README.md#what-two-agents-found-on-this-machine)
 has their returns. The agent that mends the replay and the one that
-tries to refute it were not back when this was written. Their
-returns are not in the repository: look for a branch named for the
-lost read, and if there is none, start that work again from the two
-returns that are saved. Until a mend is merged the rule is the old
-one: run the job again, and write every sighting down on that page.
+tries to refute it were not back when this was written. They may
+not push or make a branch, so their work is only in two folders on
+the machine of the Lead who started them, `/home/user/titles-fix/mend`
+and `/home/user/titles-fix/refute`, and in what they return to that
+Lead. No branch for the mend exists until a Lead makes one. If you
+find a branch named for the lost read, that happened: read its
+handoff. If you find none and do not have those folders, start the
+mend again from the two returns that are saved. Until a mend is
+merged the rule is the old one: run the job again, and write every
+sighting down on that page.
 It bears on Drew's second question, which asks to be told when a
 measuring tool changes what it measures.
 
@@ -550,8 +565,9 @@ when its pull request merged.
 
 **1. Done on 15 December 2026: the inheritance trial is merged.**
 [In flight](#in-flight) has how. One thing runs beside the next
-step, on a branch of its own: [the replay's lost read](trials/titles/lost-read/README.md),
-which is a fault in a check and not in Board.
+step: [the replay's lost read](trials/titles/lost-read/README.md),
+which so far looks like a fault in a check and not in Board. It has
+no branch yet. [In flight](#in-flight) says where its work is.
 
 **2. Move Board's pin to public Tram.** A branch of its own. Tram's
 `main` was `2f377935961d` on 15 December 2026 and will have moved.

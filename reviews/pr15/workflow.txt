@@ -1,0 +1,33 @@
+export const meta = {
+  name: 'review-pr15',
+  description: 'One blind reviewer with a clean clone reads pull request 15: the record of a merge, the handoff read cold, and a summary of two saved returns',
+  phases: [
+    { title: 'Review', detail: 'one reviewer, then one agent that tries to refute its defects' },
+  ],
+}
+const HEAD = args.head
+const BASE = args.base
+const ROOT = args.root
+const RULES = (folder) => `
+Rules for this task:
+- Work only in ${ROOT}/${folder}. Make it. Clone https://github.com/tramhq/test-track.git there and run: git checkout --detach ${HEAD}  (the repository uses SHA-256 object names). Do not read any other checkout of this repository on this machine, and do not change folder to any path outside ${ROOT}/${folder} in any command, including commands you put in the background.
+- Read only. Do not push, comment, open issues or change anything on the network. Do not start servers.
+- Your final message is the report itself. Facts and observations only: for each defect the file and line, the sentence quoted, the file and line that shows it wrong, and a grade (SHOULD BE FIXED when a reader would believe something false that matters, or would be sent the wrong way; MINOR otherwise). Then a list "Checked and found right" and a list "Not checked". Do not include an account of how you reasoned your way there. Do not write names of companies, products or models that make or are AI agents in your report. Keep it under 700 words, not counting quotations.
+`
+phase('Review')
+const review = await agent(`A small pull request records that a larger one was merged, brings a handoff page up to date, and saves two reports with a summary of them. You have not seen any of the work. Find defects with evidence.
+${RULES('r1')}
+In the clone run: git diff --stat ${BASE} ${HEAD}   and read  git diff ${BASE} ${HEAD}  for LOG.md, NEXT.md, trials/inheritance/reviews/pr14/README.md, trials/titles/lost-read/README.md and trials/inheritance/launches.txt. Read the three new files under trials/titles/lost-read/ whole (find-source.txt and find-stress.txt are two agents' reports; workflow.txt is the script that asked for them), and the head and tail of trials/inheritance/reviews/pr14/merge.txt.
+(1) The merge. The pull request says pull request 14 was merged at a commit whose name begins 8427ab5, from a final commit beginning e43bac9. Check with git: is ${BASE} that merge commit, are its parents the earlier main and the commit beginning e43bac9, and does merge.txt show every hosted check of that commit as "success" before the merge? Does anything in merge.txt name a product that makes or is an AI agent, or hold an e-mail address that could reach an inbox?
+(2) trials/titles/lost-read/README.md has a new section "What two agents found on this machine". Hold every sentence of it, and of the paragraph before it, against find-source.txt and find-stress.txt. Report any number, any claim of cause, or any "every" or "no" that the two reports do not bear out, and anything the reports say that the section leaves out and that would change what a reader concludes. Does the section claim that the cause of the hosted stops is shown?
+(3) The new last entry of LOG.md: hold each factual sentence against the files (the two reports; trials/inheritance/reviews/pr14/README.md for the four rounds of reading and how many agents each had; merge.txt).
+(4) Read NEXT.md from its first line as a Lead who arrives with no memory and no other source. After this change, is it clear what is merged, what is in flight, what the next step is, and what to do about the replay that stops now and then? Quote any sentence that is stale now that pull request 14 is merged (for example one that still speaks of that pull request as open, or of a step as left to do that the same page says is done), and any two sentences that disagree.
+(5) Run: python3 bin/check-handoff ; echo "exit $?"   (expected to fail in a new clone for an unpinned address), then: git config --replace-all user.email 1+placeholder@users.noreply.github.com   and run it again. Report the last line of each.
+(6) Search the added lines of  git diff ${BASE} ${HEAD} --text -U0  for names of companies, products or models that make or are AI agents (use a pattern of your own; do not print the pattern or the names; give the count of names in it and file and line of each hit), for e-mail addresses that could reach an inbox, and for tokens, keys or cookie values.`, { label: 'review:pr15', phase: 'Review', model: '<second kind>' })
+const refute = await agent(`A reviewer has reported defects in a small pull request. Your task is to try to show each reported defect wrong, from the files.
+${RULES('r2')}
+The reviewer's report follows between the lines of dashes. For each numbered defect in it, open the files it cites in your own clone and say CONFIRMED (the defect is real as stated), OVERSTATED (real but smaller than stated; say how) or REFUTED (the cited files do not show it; quote what they do show). Add nothing of your own except, at the end, any defect you came across on the way that the reviewer missed, with file and line.
+----------
+${review}
+----------`, { label: 'refute:pr15', phase: 'Review', model: '<second kind>' })
+return { review, refute }
