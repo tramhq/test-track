@@ -367,8 +367,38 @@ table of what came back. None of it is judged yet.
 3. **The final copies are judged** with the run script's phase
    `finals` and the new commit, on a machine with no agent at work,
    and each run is read by the four rules like the first attempts.
-4. **The faulty builds**, from the final copies of a1, b2 and c1, in
-   the plan's order.
+4. **The faulty builds.** All eleven are made, from the final copies
+   of a1, b2 and c1: F5, F3, F2, F4 and F1 in a1, and F5, F3 and F2
+   in b2 and in c1. Each maker's report is under
+   [`trials/inheritance/faults/`](trials/inheritance/faults/) with
+   `fault.patch`, the fault as a diff from the final copy, so a
+   faulty tree can be made again anywhere by applying it. F3 in a1
+   and in b2 was first stopped and then made by a second maker, and
+   [the log](LOG.md) has the rule that was written between the two.
+   Nothing about a fault is judged yet. What is owed for each, in
+   this order:
+   * **Rung 5, a code review.** Ten fresh agents of the second kind
+     are each reviewing one faulty build as a pull request, in
+     folders named by a number so that the path tells them nothing:
+     31 a1-F5, 32 a1-F2, 33 a1-F4, 34 b2-F5, 35 b2-F2, 36 c1-F5,
+     37 c1-F3, 38 c1-F2, 40 a1-F3, 41 b2-F3. F1 in a1 waits until
+     a1's final copy is judged at observation 2, since the plan
+     ends a fault whose copy already fails the observation named.
+     Save each return as `faults/<copy>-<fault>/review.txt`. Then
+     two readers for each arm, apart, answer
+     [one question](trials/inheritance/fault-read-brief.txt) for
+     each review.
+   * **Rungs 1 to 4**, with `kit/ladder.sh`, on the three final
+     copies without a fault and then on each faulty tree, on a quiet
+     machine, after the final copies' runs of record.
+   * **Rung 6, the observations**, with `kit/run-fault.sh`, one
+     faulty tree at a time on a quiet machine, in the plan's order.
+     Each must fail the observation the plan names. One that fails
+     another observation which its copy passes is ended by the
+     plan's second case.
+   * A page `trials/inheritance/faults/README.md` with, for each
+     fault, the first rung that caught it, who built that check and
+     what it costs to run.
 
 On a machine without those agents the final trees are gone but the
 patches are here: apply each `<copy>-final.patch` to the first
