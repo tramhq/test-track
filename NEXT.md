@@ -404,13 +404,13 @@ readers said which points of the six code reviews an observation
 should bear out: five of 26, all at observation 10. Still owed to
 that page: the time each added test takes, from a run on a quiet
 machine. **Seen while the program was written, for [Drew's second
-question](questions/operator.md), and not yet written up.** To count
-the statements of one request, [the program](trials/inheritance/judge/recorded.py)
+question](questions/operator.md), and written up there** in the
+table at its foot and on [the record's page](trials/inheritance/record/README.md#recorded-and-not-judged):
+to count the statements of one request, [the program](trials/inheritance/judge/recorded.py)
 builds each Tram copy a second time against a changed copy of Tram
-that logs every statement, as the earlier trials did. In the Rails
-arm it restarts the server with one setting and reads the
-framework's own log by the request's id. Write that beside the
-counts when the runs of record have them. On 14 December 2026 Drew
+that logs every statement, and in the Rails arm it restarts the
+server with one setting and reads the framework's own log by the
+request's id. On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
