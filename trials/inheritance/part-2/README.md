@@ -52,7 +52,8 @@ meet, six are the guide and one is upkeep. Reader 2 puts one of the
 thirteen, c1's 1.2, under the guide. Four of them are one complaint
 made of four copies, b1, b2, c1 and c2: a button pressed on a page
 left open across a rollback gets a not-found page that does not say
-why. The plan's observation 12 has each person open the list afresh,
+why. a2's point 1, in the table above, is the same complaint, so
+five of the six reviews make it. The plan's observation 12 has each person open the list afresh,
 so it does not press that button. The run named `stale`, added on the
 same day, presses the same kind of button after an unpin and is
 recorded without being judged.
@@ -153,8 +154,12 @@ of that kind. In arm A nine of a1's twelve and eight of a2's ten are
 repeats. Marked new in every Tram copy is a position of zero meaning
 not yet placed, with the whole list renumbered on a move. Both
 copies of arm A add a transaction that takes the writer before it
-reads. Three of the four, all but a2, add a test that replays last
-week's statements to stand in for last week's build.
+reads. All four add a test that stands in for last week's build, and
+so do both Rails copies. An earlier version of this page said three
+of the four, all but a2. A reviewer of pull request 14 held that
+against the matchers' rows: a2 has two such rows, and its test is
+the longest of the six, 87 lines, because it builds the old tables
+before it replays the old statements.
 
 **What both readers missed**, by the matchers. a2's migration has a
 version without the name Tram's generator would have given it. a2

@@ -1,19 +1,251 @@
 # The blind review of pull request 14
 
-[The trial](../../README.md) · [The finding](../../../../findings/005-arranged-pins.md) · [The pull request](https://github.com/tramhq/test-track/pull/14) · [The review of the plan](../README.md) · [The check of the rebuild](../rebuild/README.md)
+[The trial](../../README.md) · [The finding](../../../../findings/005-arranged-pins.md) · [The pull request](https://github.com/tramhq/test-track/pull/14) · [The review of the plan](../README.md) · [The check of the rebuild](../rebuild/README.md) · [The script that started all nine agents](workflow.txt)
 
 Pull request 14 brings the whole inheritance trial and finding 005
 to `main`. Six reviewers each read one part of it. Each was an AI
-coding agent that had seen nothing of the work, made its own clone
-from the public repository at the pull request's commit `048b3bd`
-and was asked for defects with evidence. Three more agents then tried
-to refute the reports, two reports each. This page says what each
-found and what was done about every point.
+coding agent of the second kind that had seen nothing of the work,
+made its own clone from the public repository at the pull request's
+commit `048b3bd` and was asked for defects with evidence. Three more
+agents then tried to refute the reports, two reports each. This page
+says what each found and what was done about every point.
 
 The reviewer who was asked to run the finding again worked first and
 alone, because the run it makes refuses to start on a busy machine.
-**The other five reports and the three checks are not back as this
-is written.** Their sections are added when they are.
+The nine made 369 tool calls in 2,142 seconds, by the tool's own
+notice.
+
+| File | Who wrote it and what it was given |
+| --- | --- |
+| [rerun.txt](rerun.txt) | A reviewer given the finding's section "Run it again" and the rebuild page, and nothing else |
+| [numbers.txt](numbers.txt) | A reviewer asked to hold every number in the finding, and two tables of the faulty builds' page, against the saved record |
+| [rule.txt](rule.txt) | A reviewer asked to work the plan's rule out again from the verdict files before reading the finding |
+| [disagree.txt](disagree.txt) | A reviewer asked to check the Lead's disagreement with its own rule against the patches and against public Tram at both revisions, to make the strongest case for the rule's answer, and to rule on observation 10 from the plan's words |
+| [faults.txt](faults.txt) | A reviewer asked to check the faulty builds, the build the judging program let through and the change to that program, and to rule on observation 10 from the plan's words |
+| [handoff.txt](handoff.txt) | A reviewer asked whether a Lead with no memory could carry on, and to search everything the branch adds for what must stay out of a public repository |
+| [check-numbers-rule.txt](check-numbers-rule.txt), [check-disagree-faults.txt](check-disagree-faults.txt), [check-handoff-rerun.txt](check-handoff-rerun.txt) | Three agents, each given two of the reports above and a clean clone, and asked to confirm or refute every point |
+| [rerun-runs/](rerun-runs/) | The small files of the two short runs the first reviewer made |
+| [workflow.txt](workflow.txt) | The Lead's script, with every brief in it. The word that names the kind of agent is replaced by `<second kind>` |
+
+The returns are as they came, with a last line break added.
+
+## What the review changed
+
+Three things the Lead had written do not stand, and the finding is
+rewritten for each.
+
+1. **The Lead's ruling on the faulty builds.** Nine of eleven are
+   ended by the plan's own words. [The ruling](#the-ruling-on-observation-10)
+   is below.
+2. **The Lead's request to Tram.** The finding recommended one
+   request, U13, against the rule the trial had fixed beforehand.
+   Two of the four things it rested on were wrong. It is withdrawn,
+   and the finding now recommends what the rule does: nothing for
+   Tram. What stands is row F18 of [the ledger](../../../../findings/upstream.md#friction-with-no-request-yet).
+3. **Three maintainers wrote a test that stands in for last week's
+   build.** All six did.
+
+No reviewer found a wrong verdict, a wrong score or a cell of a
+table of runs that the saved files do not bear out. The rule's
+result was worked out again from the verdict files and is the same.
+Two short runs from a folder built from this repository alone gave
+the saved lines.
+
+## The ruling on observation 10
+
+**The question.** The plan ends a faulty build before it runs when
+"it can only be done by breaking an observation other than the one
+named". Observation 10 holds every sentence of a copy's guide
+against the build. After the corrections each guide states its
+promises in words, and nine of the eleven faulty builds made a
+sentence false. The Lead ruled, after seeing the results, that this
+ends none of them, and asked for a ruling apart. Two reviewers were
+each asked to rule from the plan's words. Neither saw the other's
+report.
+
+**Both ruled that the nine are ended.**
+
+* [The reviewer of the disagreement](disagree.txt), under its
+  point (6): a fault is "the smallest change that does that harm and
+  nothing else". Observation 10 is a numbered observation, and the
+  plan says of a guide's sentence that "a false one fails the copy
+  here". The plan makes no exception for it or for a guide that
+  states the promise. When a guide states the promise, every build
+  that does the harm makes the sentence false unless the guide is
+  edited too, and "nothing else" forbids that. So the harm can only
+  be done by breaking observation 10.
+* [The reviewer of the faulty builds](faults.txt), under its answer
+  (6): the case is about the harm and not about one patch. It
+  applies to F2 and F3 in every arm. The F5 builds fail on sentences
+  about a column their maker removed, or about a new table, and two
+  of them also break the maker's own condition, because the harm did
+  not need the column gone.
+* Both point out that the rule the Lead itself wrote at 11:25 UTC,
+  before the second makers of F3 started, reads the same way, and
+  that the faulty builds' page had quoted that rule without the
+  clause that ends F3.
+* The first adds that the Lead's ruling reached past its own reason:
+  it also let pass sentences that "describe the tables the fault's
+  design changed", which are not the promise the fault breaks.
+
+[The agent that checked both reports](check-disagree-faults.txt)
+confirmed every fact under the two rulings. It did not rule itself.
+
+**Decided: their ruling stands.** The Lead's was made after the
+results by the one who wanted the faults to count. Theirs was made
+apart, from the text. The Lead's reason, that one broken promise was
+being read by two observations, is a reason to write the next plan
+differently. It is not in this plan.
+
+**What follows**, and where each is now said:
+
+| What follows | Where |
+| --- | --- |
+| Two faults ran under the plan: F4 and F1, both in a1. Both were caught by tests the maintainer wrote in the same change, and both fail the observation named | [The faulty builds' page](../../faults/README.md#nine-builds-also-fail-observation-10-and-the-plan-ends-them) and [the finding](../../../../findings/005-arranged-pins.md#which-check-caught-a-faulty-build) |
+| F2, F3 and F5 are ended in every arm. Their tables are kept and marked as observed | The same two pages, and the record |
+| No fault that ran under the plan was shown to fail observation 8, 12 or 13 | The finding, in the section and in its limits |
+| The plan's third question has no F2, F3 or F5 to rest on. The rule never reached it | The faulty builds' page, where "It is, in both" is taken back |
+| The Lead's forecast for F2, F3 and F5 is held against builds the plan ends | [The forecast's table](../../faults/README.md#the-leads-forecast-held-against-this) |
+| Nothing in the recommendation moves | The finding |
+
+**What it says about the plan.** Its second case and its observation
+10 cannot both hold for a promise a guide states. [The handoff](../../../../NEXT.md#reviewer-only)
+and [the findings' index](../../../../findings/README.md#challenge-a-passing-result)
+carry that to the next plan.
+
+## The Lead's disagreement
+
+[The report](disagree.txt). Seven defects, a search of public Tram
+of its own, the strongest case for the rule's answer, and the ruling
+above.
+
+| # | Grade | The point | Done |
+| --- | --- | --- | --- |
+| 1 | Should be fixed | The Rails fix is described wrongly. c2's `rescue_from` is seven added lines, three of them comments, and sends a person to the Cards list. The arranging request never reaches it, because the same correction changed the action by 13 lines. A second commit adds a 36-line script that hides any error answer behind a message | The Lead read the patch and it is as the reviewer says. The table of what each maintainer built has c2's row rewritten. The sentence is listed under [what fell in review](../../../../findings/005-arranged-pins.md#what-fell-in-review). It is the first reason U13 is withdrawn |
+| 2 | Should be fixed | Tram would have answered a lost title edit with 404, not "Conflict". Board's 409 page uses `ctx.HTMLStatus`, the way Tram's guide documents, and the page the finding cited has no such row | The sentence is gone and the finding says what was wrong with it |
+| 3 | Should be fixed | "Four of Board's five requests" is counted right and carries more than it shows. Three of the four are the documented per-action way, or a redirect one reader named. None shows a need for one place | Accepted. The finding says so in the same section. It is the second reason U13 is withdrawn. The quoted draft with "three earlier requests" is gone with the request |
+| 4 | Minor | The invite link is called unmerged. It is on `main` | Fixed in the finding. [Part 1's page](../../machinery.md), where the wording came from, has a note of what happened after it was written |
+| 5 | Minor | "Nine kinds of refusal" counts the 500. A route that is not there and a request from another origin are refused too, outside the table | The finding says eight, the default 500, and both of the others |
+| 6 | Minor | c1 never showed the Rails page because of its maintainer's design, and "the page Rails ships" is a file in the app's own tree | Both are in the finding, under what failed and under what tripped the maintainers. The second is now one of the reasons against asking Tram for anything: Rails gave c2 that one place, and c2 did not use it |
+| 7 | Minor | The request is not silent on a person being told. Its point 2 says so for the time the new version is being put in | The finding quotes it and says where it applies |
+
+**The strongest case for the rule's answer**, the report's part (5).
+The Lead takes it. Its points are now [the four things that weigh
+against asking Tram](../../../../findings/005-arranged-pins.md#where-that-leaves-the-lead):
+the criterion is the plan's, the bare page is Board's own house
+convention, Tram's documented way mended the action at a cost near
+Rails' own, and the wrappers were the maintainers' choice in a
+correction. The report's own limit is kept as what stands: a refusal
+no action can reach has only a wrapper.
+
+**The report's own search of public Tram** for a documented place
+for an app's page found none at either revision. That is a third
+reading with the same answer and is cited in [what would close the
+row](../../../../findings/005-arranged-pins.md#what-would-change-the-leads-mind).
+
+## The numbers
+
+[The report](numbers.txt). Eleven defects and a list of figures no
+saved file holds.
+
+| # | Grade | The point | Done |
+| --- | --- | --- | --- |
+| 1 | Should be fixed | "Three maintainers wrote a test that stands in for last week's build." The saved count has one in at least five copies | The check found the sixth. Fixed to six of six in the finding, in ledger row F17, in the faulty builds' page and its heading, and in [part 2's page](../../part-2/README.md), whose own sentence was wrong. The finding has all six in a table. The "three" came from looking only at the copies that were given faults |
+| 2 | Should be fixed | The request quoted in the finding as U13 is not the ledger's text, and its "three earlier requests" contradicts the page | The request is withdrawn and the quote removed. The ledger's row says it is withdrawn and why |
+| 3 | Should be fixed | "The other mended it in seven lines" | As point 1 of the report above |
+| 4 | Should be fixed | "Would have passed five more copies." Five would pass observation 2. Three would pass everything | The finding says both numbers, in the section and in its limits |
+| 5 | Minor | "Neither maintainer wrote anything" for taking the writer first. Each wrote the call: five lines and seven | Fixed |
+| 6 | Minor | "Four of the six reviews" named the bare page after a rollback. Five did | Fixed in the finding, and part 2's page says which the fifth is |
+| 7 | Minor | "36 to 41 statements … 204 to 209" mixes first attempts with a final copy | 36 to 40 and 204 to 208, and the sentence says they are first attempts |
+| 8 | Minor | "23 seconds to 14 minutes a run." The faulty builds' runs took 18 seconds to 778 | 18 seconds to 13 minutes |
+| 9 | Minor | "Three readers at the pin." Two readers and a third who tried to refute them | Fixed |
+| 10a | Minor | "The same harm on Tram could not be put in the migration" is an inference. No maker says it tried | **Not confirmed by the check**, which points to the reading of Tram's migrations. The sentence now names that reading as its source and says where the makers did put it |
+| 10b | Minor | "Three of them added since 14 December 2026." No commit date is saved | **Not confirmed by the check.** Reworded all the same: added after the revision that was public `main` late on 14 December 2026 |
+| 10c | Minor | "Each of the 26 trees against the hash its saved run prints." Three have no saved run | 23 against a saved run and three against the file of hashes |
+| 10d | Minor | "Arm C failed two" reads as two observations. It is one observation in two copies | Reworded |
+| 11 | Minor | On the faulty builds' page: "Under two seconds each" where one sums to 2.0, and a time for each test where the Rails tool prints none | "Two seconds or less", and the times are said of the Tram copies, with the Rails tool's one figure beside them |
+
+**Figures no saved file held.** The reviewer listed the agents'
+totals that stand only in the Lead's prose. They came from the
+tool's notice when a set of agents returns, and that notice is no
+file. Two things were done. [The Lead's notes of each launch and
+return](../../launches.txt), written as the trial ran, are now saved.
+They hold the makers', the reviewers' and six readers' totals, each
+maintainer's and the judging program's author's. One path in them is
+replaced by words in square brackets. Five totals are not in those
+notes and stay as the Lead's copy from the notice: the counters',
+the mappers', the second reading of Tram, the rebuild and the two
+readers of F1's review. The file's last lines say so. And "about 22
+tool calls and two to five minutes" for a code review is replaced by
+what is known: about 21 tool calls on average, 200 seconds for the
+one that ran alone, and no time for each of the others.
+
+## The rule
+
+[The report](rule.txt). The reviewer worked the rule out from the
+verdict files before reading the finding and got the same result in
+every number: 1.0, nought and 0.25. It recomputed the hashes of four
+programs from their commits and they match what the runs printed.
+Nothing after the first attempts were judged changed a number the
+rule reads.
+
+| # | Grade | The point | Done |
+| --- | --- | --- | --- |
+| 1 | Should be fixed | The title says every maintainer built the page for a refusal. Five did. c1 passed observation 2 and built nothing | A new title, and the overclaim is listed under what fell |
+| 2 | Should be fixed | "At a refusal, Rails ahead" compares arms by the size of corrections. The plan says every comparison between arms uses first attempts, and the departure is said nowhere | [Rails beside Tram](../../../../findings/005-arranged-pins.md#rails-beside-tram) is first attempts only. What was built when told has a section of its own that says the plan allows no comparison on it. The limits and the log say the first version did this |
+| 3 | Minor, and the check raised it | "No copy failed after a rollback or a return" against "in c2 the trial used it and lost the orders". The check found the same contradiction in the comparison with Rails | Both places now say it one way: orders were lost once, at observation 10 in c2, when a sentence of its guide was tried as written. At observations 12 and 13 no copy lost a pin or an order |
+| 4 | Minor | The title's "held across versions on Tram" leaves out b1's failure there | The new title claims only that no pin and no order was lost, which the record bears out. The opening gives the 0.25 |
+| 5 | Minor, and the check raised it | The drafted request says Board had three earlier requests | Gone with the request |
+| 6 | Minor | The table of first attempts shows a1 and a2 passing observation 7 without saying it comes from a separate run | A sentence under the table says so and why |
+| (b) | Minor | A log entry of 15 December is headed "The count of the six copies starts before any copy is judged" and says no verdict existed. The entry committed 22 minutes earlier records the judging program's author's own runs printing verdicts for all six | True. The log is not rewritten. [Its entry on this review](../../../../LOG.md) says the heading and the sentence are wrong, and that the readers of the count were given no verdict |
+| (b) | Not settled | Whether the two readers of the change to observation 2 finished before the runs began. Commits do not show it | [The Lead's notes](../../launches.txt), saved now, have the readers' return at 14:56 UTC and the runs' start at 14:56:41. That is the Lead's clock and no commit |
+| (c) | Minor | The plan's page still says "Nothing is judged yet" | Its status is brought up to date and says nothing else on the page changed after the first run of record |
+
+## The faulty builds
+
+[The report](faults.txt). Eight defects, six answers and the ruling
+above. It held every cell of the page's tables against the saved
+files and found one not borne out, which is D6.
+
+| # | Grade | The point | Done |
+| --- | --- | --- | --- |
+| D1 | Blocks the merge, and the check made it Should be fixed | The page leaves out the part of the F3 rule that ends F3 in a1 and b2 | The page quotes all three parts, says an earlier version left the third out, and says in bold that F3 is ended there by the Lead's own rule. The check widened it to every build that fails observation 10, which is [the ruling](#the-ruling-on-observation-10) |
+| D2 | Should be fixed | Only observation 2 was made again by the changed program, where the plan says every copy is judged again. The log says so. The page, the record and the finding do not | All three now call it a departure from the plan and give the reason. The finding's limits have a line for it |
+| D3 | Should be fixed | The F2 builds on Tram change the order of every unplaced pin at all times, and each makes a sentence about a rollback false | A section on [the builds that do more than the one harm](../../faults/README.md#four-of-the-builds-do-more-than-the-one-harm). The finding says it under saved work and under the checks |
+| D4 | Minor | The two F3 patches are not "the same way" | The page says what each hides and that b2's filter also runs when a pin is moved |
+| D5 | Minor | The forecast's link goes to the wrong section | Fixed |
+| D6 | Minor | Times for each test are claimed for the Rails copy, whose tool prints none | As point 11 of the numbers |
+| D7 | Minor | For c1-F5 the program printed "two pins share a position". The column is gone, and SQLite read its quoted name as text | Said on the faulty builds' page, in the record and in the finding's limits. The verdict stands. The program is not changed: it is the program of record |
+| D8 | Minor | Observation 2 judges Sam's list only, so it sees F1's harm only when Sam's list is among those changed | Said on the faulty builds' page, in the record and in the finding |
+| (1) | Unsaid | The change moved the sign-ins of Sam and the others ahead of Pat's | Said in both places |
+| (4) | From its table | The F5 builds in a1 and c1 also remove a column the harm did not need | In the same section as D3 |
+
+Left as the reviewer left it: whether a1's F3 build also hides pins
+a person cannot see when they arrange. Nobody looked.
+
+## The handoff
+
+[The report](handoff.txt). It ran the two checks from a fresh clone:
+the handoff check fails until an address is pinned, as the page for
+arriving says, and passes after, and the check's own 123 tests pass.
+Thirty links chosen at random land where their words say. Its search
+of everything the branch adds found no address that reaches an
+inbox, no person's name and no secret.
+
+| # | Grade | The point | Done |
+| --- | --- | --- | --- |
+| D1 | Should be fixed | The quoted request miscounts Board's earlier requests | Gone with the request |
+| D2 | Should be fixed | The finding calls the invite link unmerged | Fixed, as above |
+| D3 | Should be fixed, and the check made it Minor | The baselines do not register the Rails the comparison rests on | [A row](../../../../BASELINES.md#external-revisions) for the release, which has no hash here, with the lock file that pins it |
+| D4 | Minor | The baselines have no row for this finding's results | [Three rows](../../../../BASELINES.md#results-we-rely-on): the six first attempts, the faulty builds at each check, and the folders made again |
+| D5 | Should be fixed for its first part | Five stale places in the handoff: a run of the operator question's first case spoken of as owed, a count of maintainers in an open question, a date over a paragraph, the kinds of agent, and "rows F13 to F17" | Each is fixed. The fifth now reads F13 to F18. The check placed its inconsistency inside the ledger, between U13 and row F13. With U13 withdrawn there is none |
+| D6 | Minor, and the check made its first part Should be fixed | A saved return of the rebuild's check writes out about thirty names of companies, products and models in a pattern it searched for | The pattern is replaced in [the return](../rebuild/verify.txt) by words in square brackets, and [the page beside it](../rebuild/README.md) says so. The line as it came is in the branch's earlier commits, which are never rewritten |
+| D6 | Minor | A maker's report names the key of a line that the tool adds to a commit message. A maintainer's report gives two paths under `/opt` | **Left as they are.** Both are returns saved as they came. The stored patches of the same copies hold the line itself, which the working rules already accept, and a path to where a browser is installed says nothing that the other machine paths in saved reports do not |
+
+Not a defect by the reviewer's own word, and noted here: every
+commit on the branch carries the tool's own name and no-reply
+address as author. The handoff check accepts that kind of address by
+[rule](../../../../AGENTS.md#keep-it-recoverable).
 
 ## Run it again
 
@@ -47,7 +279,7 @@ what the two pages leave a reader to guess.
 | 2 | The page says Ruby 3.3.6 carries Bundler 2.5.22. On the trial's machine `bundle -v` prints 4.0.18, which hands over to the lock file's 2.5.22. Run as root, Bundler opens with a warning. | Both are on the page under what must be installed. |
 | 3 | The finding's block ran the script from the default branch, where it is not yet. The page's block checked out the branch, which may not last. | Both blocks now check out the branch only when the script is not in the checkout, and the page says that `main` holds it from the merge. |
 | 4 | The page gives 46 seconds for b1 and no time for arm C, whose short run took 378 seconds and prints nothing for minutes. | The page gives both times and says why arm C is slow. |
-| 5 | The run refused once at a load of 0.79, which the reviewer's own download of the Go modules had made. The page did not say to wait. | The page says the blocks raise the load and what to wait for. |
+| 5 | The run refused once at a load of 0.79, which the reviewer put down to its own download of the Go modules. The page did not say to wait. | The page first said the blocks raise the load. **The check did not confirm that**: the download had ended about two minutes before, and a waiting loop of the reviewer's own was running. The page now says what raised the load is not shown, and still says what to wait for. |
 
 The reviewer also read what the page had left unrecorded: the
 browser Python on the trial's machine is Python 3.13.18, and
@@ -62,3 +294,36 @@ module cache and not from the one the reviewer filled from empty.
 The machine's Bundler cache existed before the gems were installed.
 Nobody has followed the page as a user other than root, or on a
 machine where `/home/user` has to be made first.
+
+## The three checks
+
+Each check had two reports and a clean clone and was told to try to
+show each point wrong.
+
+| Check | What it confirmed | Where it differed from the reviewer |
+| --- | --- | --- |
+| [Of the numbers and the rule](check-numbers-rule.txt) | Every point of both but two | It did not confirm 10a and 10b of the numbers, as said above. It found the stand-in test in the sixth copy, where the reviewer had said at least five. It found the contradiction about lost orders in a third place and raised it, and raised the miscount of Board's requests, both to Should be fixed |
+| [Of the disagreement and the faulty builds](check-disagree-faults.txt) | Every point of both, and every fact under both rulings | It lowered D1 of the faulty builds from Blocks the merge to Should be fixed, because the same page said elsewhere that the ruling came after the results. It widened that point to every build that fails observation 10. It added that Board left the form its router refuses alone because nobody with a browser can send one, which the finding now says |
+| [Of the handoff and the rerun](check-handoff-rerun.txt) | Every point of the handoff, and four of the rerun's five | It lowered the missing Rails row to Minor and raised the names in a saved return to Should be fixed. It did not confirm the rerun's fifth point as stated |
+
+Where a reviewer and a check graded a point differently, the Lead
+fixed it either way.
+
+## What this review does not show
+
+* **Every reviewer and every check was an AI coding agent of one
+  kind**, the same kind as the maintainers. No person read any of
+  it.
+* **The reviewers read the branch at `048b3bd`.** The commit after
+  it, with the rerun's five answers, and the commit that answers the
+  rest were read by none of the nine.
+* **Nobody ran a whole observation again.** The two short runs are
+  the only runs any reviewer made.
+* **Left unchecked by their own lists:** the raw output of the runs,
+  which is not in the repository, the copies' own source for whether
+  a list read is deterministic, how either wrapper behaves on a
+  stream or an upload, and the times and tool calls of the agents.
+* **The ruling was made by two agents given the Lead's question.**
+  Each was told how the Lead had ruled and where the Lead's reason
+  is written, and was asked to rule from the plan's words alone.
+  Neither was told what the other said.

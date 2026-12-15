@@ -2,10 +2,12 @@
 
 [Drew's brief](brief.md) · [The request](request.md) · [The request for the two small apps](request-early.md) · [The maintainer's brief](maintainer-brief.txt) · [The plan's review and the answers](reviews/README.md) · [Handoff](../../NEXT.md) · [Log](../../LOG.md) · [Board's guide](../../board/PINS.md) · [Asked of Tram](../../findings/upstream.md)
 
-**Status on 14 December 2026: Part 1 has run. For Part 2 the six
-maintainers' folders are made, and [the set-up](setup.txt) says what
-each was handed and how each is started. All six maintainers have returned
-and their first attempts are saved. Nothing is judged yet.** A first attempt is saved as
+**Status on 15 December 2026: both parts have run and are judged,
+and [the finding](../../findings/005-arranged-pins.md) has the
+result. This page is the plan. But for this paragraph it is as it
+stood at 06:20 UTC on 15 December 2026, before the first run of
+record at 08:55.** [The set-up](setup.txt) says what each maintainer
+was handed and how each was started. A first attempt is saved as
 `attempts/<copy>-first.patch` against the app handed over, with its
 commits one by one beside it, its report under `reports/` and the log
 of its commands under `logs/`.

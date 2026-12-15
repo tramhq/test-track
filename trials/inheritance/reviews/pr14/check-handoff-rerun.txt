@@ -1,0 +1,104 @@
+CHECK OF TWO REVIEWS OF PULL REQUEST 14 (tramhq/test-track, trial/inheritance at 048b3bd, against main at f6e0837)
+
+Clone: /home/user/inherit-pr14/verify-handoff-rerun/test-track, detached at 048b3bdf…; `git merge-base HEAD f6e0837…` printed f6e0837…. The remote branch is now at e48ba42…, which I did not read. I only read the two reviewers' folders (/home/user/inherit-pr14/handoff was not needed; I read /home/user/inherit-pr14/rerun). I ran no judging program and changed nothing on GitHub.
+
+== REPORT 1: the handoff, and what must stay out of a public repository ==
+
+D1. CONFIRMED. I agree it SHOULD BE FIXED.
+- findings/005-arranged-pins.md:457-458 sits inside the quoted request U13 and says "Board had already written its own answer to a refusal for each of its three earlier requests."
+- The same page at 225-233 lists four earlier requests (pins, titles, invite link, quiet list) and says only the quiet list "brought none". findings/upstream.md:29 (U13) says "Four of Board's five requests so far have brought their own answer to a refusal."
+- The count of answers, three, is right. The sentence is still wrong because it says Board had only three earlier requests. This is text meant to be sent to Tram.
+
+D2. CONFIRMED. I agree it SHOULD BE FIXED.
+- findings/005-arranged-pins.md:229 says "For the invite link, on a branch not yet merged".
+- trials/inheritance/machinery.md:22 still says "`board/invite`, whose pull request is still open". `git log -1 --format=%ad -- trials/inheritance/machinery.md` gives 2026-12-14 22:18.
+- `git log -1 --format='%h %s' a6de265` printed "a6de265 Merge pull request #11 from tramhq/board/invite". It is an ancestor of main, and a6de265:board/app/controllers/invitations.go exists. trials/inheritance/README.md:267 shows arm A was handed that merge.
+- A reader would believe the invite link is not yet in Board.
+
+D3. CONFIRMED, but I take it as MINOR, not SHOULD BE FIXED.
+- BASELINES.md:89-90 register Rails only as `439aad5ac9b0`, the version locked by the reference app. Rails 8.1.4.1, named at findings/005-arranged-pins.md:75, trials/inheritance/README.md:269 and arms/README.md:79, has no row.
+- The section's own rule (BASELINES.md:57-58) concerns commit hashes, and the handoff check enforces only hashes.
+- The version is also pinned in the stored app: trials/inheritance/arms/c/app/Gemfile.lock:203 has "rails (8.1.4.1)" and :358-359 has "BUNDLED WITH 2.5.22". So the revision is recoverable from the repository. It is missing from the register only.
+
+D4. CONFIRMED. I agree it is MINOR.
+- `grep -n -i 'inherit\|005' BASELINES.md` finds no row under "Results we rely on" (lines 20-54) for finding 005.
+- The diff to BASELINES.md adds only the Tram `2f377935961d` row (line 88).
+
+D5. CONFIRMED in each part. Only the first part SHOULD BE FIXED; the rest are MINOR.
+- (a) NEXT.md:238-241 describes case 1 in the future tense ("run once by that trial's judging program after the first attempts are judged"). NEXT.md:251 says "This trial's plan now names the run it owes".
+  - NEXT.md:255 then says "Case 1 has its outcome", and LOG.md:4986 says "no run is left to make".
+  - A newcomer reads that a run is still owed. SHOULD BE FIXED.
+- (b) NEXT.md:524-527 says "Two of them have now changed code another agent wrote to answer a user's report."
+  - In this trial, six maintainers each changed an app another agent had written. Each then corrected its copy after a report written "as the person who runs the app would write it" (findings/005-arranged-pins.md:70-71).
+  - The sentence is out of date. Its qualifier "to answer a user's report" keeps it from being plainly false. MINOR.
+- (c) NEXT.md:590 says "Where that stands on 14 December 2026", but :597-600 reports finding 005 "on 15 December 2026". MINOR.
+- (d) NEXT.md:196-201 names agent kinds for pull requests 2 to 4 and the invite trial only. findings/005-arranged-pins.md:566-569 says every agent in this trial was of the second kind, though the plan meant two kinds. The page is incomplete, not false. MINOR.
+- (e) NEXT.md:616 says "rows F13 to F17 are friction that has become no request". U13 (findings/upstream.md:29) says "Row F13 below was the first sighting of the form case".
+  - upstream.md itself still keeps F13 at line 103, under "Friction with no request yet" (line 81). So NEXT.md agrees with the table's placement, and the inconsistency lies inside upstream.md. MINOR.
+
+D6. CONFIRMED, and worse than the reviewer said for one file: SHOULD BE FIXED, not MINOR.
+- trials/inheritance/reviews/rebuild/verify.txt:133 is a saved return. In prose it quotes a search pattern that writes out about thirty names of AI model and coding-agent companies, products and models. Line 135 calls a browser maker "a company that makes AI tools".
+- AGENTS.md:144 says "product names for agents are kept out of this repository's pages and saved reports". This line breaks the project's own stated rule, and it is the most concentrated such text in the branch.
+- trials/inheritance/faults/b2-F5/report.txt:4 names a session-trailer key that carries a product name. It describes an accepted trailer. MINOR.
+- trials/inheritance/reports/c2-second.txt:36 names `/opt/pw-browsers/...` and `/opt/node-tools/.../chromedriver`. MINOR, as the reviewer said.
+- `git log --format='%an <%ae>' f6e0837..048b3bd | sort | uniq -c` printed 110 commits, all with the tool's own attribution as author. The reviewer is right that this is not a defect under the project's rule.
+- The reviewer's step (1) result reproduces: `python3 bin/check-handoff` in a fresh clone ends "FAIL 1 handoff problems. A fresh Lead would be misled." for the unpinned address only.
+
+== REPORT 2: can the finding be run again ==
+
+The reviewer's run files are at /home/user/inherit-pr14/rerun/runs/27f59a6/tree/trials/inheritance/judge/out/{b1-1,c2-1}/verdicts.txt.
+- `grep -vxFf record/final/<copy>-1/verdicts.txt <new>` prints only the run: and load: lines for both b1 and c2.
+- The program:, inputs: and copy: lines read 467efaf527c5cbdc, 33acdc5aeb15f7f6 and 9831cef2eb46e80d for b1. They match the saved file, as the reviewer reported.
+- The log mtimes give 16:27:49 to 16:27:56 for b1 and 16:28:09 to 16:34:26 (377 s) for c2.
+
+1. CONFIRMED. I agree it is MINOR.
+- trials/inheritance/rebuild.md:197 says "A short run is observation 1 alone".
+- judge.py at 27f59a6 has `RUN_ORDER = [1, 12, 13, …]` (line 99) and calls `self.chain_1_12_13(wanted)` (line 1657).
+- The new b1-1/verdicts.txt holds "observation 1: PASS", "observation 12: PASS" and "observation 13: PASS".
+
+2. CONFIRMED. I agree it is MINOR.
+- rebuild.md:58-59 says "Ruby 3.3.6. It carries Bundler 2.5.22".
+- On this machine `bundle -v` printed 4.0.18 and `gem list bundler` printed "bundler (4.0.18, default: 2.5.22)".
+- /home/user/inherit-pr14/rerun/gems.log opens with "Don't run Bundler as root…" and ends "Bundler version 2.5.22". Neither the switch to 2.5.22 nor the warning is mentioned on the page.
+
+3. CONFIRMED in part. I agree it is MINOR.
+- findings/005-arranged-pins.md:527-533 has no checkout. rebuild.md:77 has `git checkout --detach origin/trial/inheritance`. `git cat-file -e origin/main:trials/inheritance/kit/rebuild.sh` printed "fatal: path … exists on disk, but not in 'origin/main'".
+- The finding exists only on the branch until the merge, and AGENTS.md:44 requires a merge commit, so the finding's block works once the branch is merged.
+- The lasting part is rebuild.md:77, which fails once the branch trial/inheritance is deleted.
+
+4. CONFIRMED. I agree it is MINOR.
+- rebuild.md:199-201 gives 46 s for b1 and no time for arm C. record/final/c2-1/running-time.txt says "835 seconds".
+- The reviewer's c2 short run took 377 s by its log and verdicts mtimes.
+- The c2 log has 12 lines that mention bundle install, assets:precompile or db:migrate.
+
+5. NOT CONFIRMED as stated.
+- The refusal itself was not saved. No file in /home/user/inherit-pr14/rerun outside the clone holds "load average 0.79".
+- The reviewer's own report says a busy-wait loop of its own was running at the time.
+- gomod-fresh.log was last written at 16:19, about two minutes before the 16:21 refusal, and its block took 7 s on 4 CPUs.
+- The evidence does not show that the page's own steps raise the load past 0.50. The gate's behaviour matches rebuild.md:210 and run-of-record.sh:77-79.
+
+== ALSO CHECKED ==
+- rebuild.md:235-236 does say that a run of arm C on the gems folder made by the page "has not been tried". The reviewer's c2 run matched the saved lines.
+- AGENTS.md:44 and :61 require merge commits, so commits 21bde3d and 27f59a6 stay reachable after a merge.
+
+== NOT CHECKED ==
+- Commit e48ba42 on the branch after 048b3bd.
+- The reviewer's step (1) test suite and its passing check-handoff run with a pinned address.
+- The reviewer's link sample in report 1.
+- The 103 or 104 gem count, the Chrome and Playwright versions, and /home/user/inherit-judge.
+
+== CONFIRMED DEFECTS OF BOTH REPORTS, MOST SERIOUS FIRST ==
+1. SHOULD BE FIXED: report 1 D1. U13's quoted text says Board had "three earlier requests" (findings/005-arranged-pins.md:457-458); it had four.
+2. SHOULD BE FIXED: report 1 D6, verify.txt part. trials/inheritance/reviews/rebuild/verify.txt:133-135 writes out about thirty AI company, product and model names in a saved report, against AGENTS.md:144. The reviewer rated it MINOR.
+3. SHOULD BE FIXED: report 1 D2. findings/005-arranged-pins.md:229 calls the invite link unmerged; it was merged at a6de265 and arm A ran on it.
+4. SHOULD BE FIXED: report 1 D5(a). NEXT.md:238-241 and :251 speak of a case 1 run still owed, but it is done (NEXT.md:255, LOG.md:4986).
+5. MINOR: report 1 D3. Rails 8.1.4.1 is not in BASELINES.md, though it is pinned in arms/c/app/Gemfile.lock:203. The reviewer rated it SHOULD BE FIXED.
+6. MINOR: report 1 D5(b) to (e). These are NEXT.md:524-527, :590, :196-201 and :616. For (e), the inconsistency is inside findings/upstream.md, between U13 at line 29 and F13 at line 103.
+7. MINOR: report 1 D4. BASELINES.md has no row for finding 005's results.
+8. MINOR: report 1 D6, other parts. trials/inheritance/faults/b2-F5/report.txt:4 names a trailer key that carries a product name. trials/inheritance/reports/c2-second.txt:36 gives /opt machine paths.
+9. MINOR: report 2 defect 1. rebuild.md:197 says "observation 1 alone"; the run also makes 12 and 13.
+10. MINOR: report 2 defect 2. rebuild.md:58-59 does not mention a newer Bundler on PATH, its switch to 2.5.22, or the warning about running as root.
+11. MINOR: report 2 defect 4. No time is given for an arm C run: 377 s short, 835 s whole.
+12. MINOR: report 2 defect 3. rebuild.md:77 depends on the branch trial/inheritance surviving the merge.
+
+Nothing for memory.

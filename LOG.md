@@ -5060,3 +5060,166 @@ make again is on the page: the trial's own gem folder above all.
 **Next.** The pull request for this branch, its blind review, the
 answers, and the merge. Then Board's pin moves and the backup trial
 runs, in the order Drew asked to keep.
+
+## 2026-12-15 · The review of pull request 14 overturns the Lead twice: nine faulty builds are ended, and the request to Tram is withdrawn
+
+**Decided.** Three things, each against what the Lead wrote in the
+entries before this one.
+
+1. The ruling on observation 10 is the reviewers' and not the
+   Lead's. Nine of the eleven faulty builds are ended by the plan's
+   second case. Two ran: F4 and F1, both in a1. The tables of all
+   eleven stay on [the faulty builds' page](trials/inheritance/faults/README.md),
+   marked as observed.
+2. U13 is withdrawn before it was sent. The Lead's recommendation is
+   now the rule's: nothing for Tram. What stands of the disagreement
+   is row F18 of the ledger, friction and no request.
+3. Row F17 says six maintainers of six wrote the test that stands in
+   for last week's build. It said three.
+
+**The review.** Pull request 14 was opened at 16:15 UTC on 15
+December 2026. Nine agents of the second kind, started from an empty
+folder by [one script](trials/inheritance/reviews/pr14/workflow.txt):
+six reviewers with clean clones, one part each, and three who each
+tried to refute two of the reports. 369 tool calls and 2,142 seconds
+by the tool's notice. The reviewer who ran the trial again went
+first and alone, because a run of record needs a quiet machine.
+[One page](trials/inheritance/reviews/pr14/README.md) has the nine
+returns and an answer to every point.
+
+**Why the ruling goes to the reviewers.** The Lead ruled after
+seeing the results, said so, and asked for a ruling apart. Two
+reviewers got the same question and neither saw the other's report.
+Both rested on the plan's words: a fault ends when "it can only be
+done by breaking an observation other than the one named",
+observation 10 is a numbered observation, and the plan makes no
+exception for a guide that states the promise. Both pointed out that
+the Lead's own rule of 11:25 UTC for F3 reads the same way, and that
+the faulty builds' page had quoted that rule without the clause that
+ends F3. The Lead's reason, that one broken promise was being read
+by two observations, is a reason to write the next plan differently.
+It is not in this plan. A ruling made after a result by the one who
+wants the result does not outrank two made apart from the text.
+
+**What the ruling costs.** No fault that ran under the plan was
+shown to fail observation 8, 12 or 13. The third question of the
+plan's rule has no F2, F3 or F5 to rest on. The Lead's forecast for
+those three is held against builds the plan ends. The recommendation
+does not move, because the rule stopped at its first question.
+
+**Why U13 is withdrawn.** The entry before this one drafted it on
+four things. Two stand and two fell.
+
+* Stands: four Tram copies of four showed Tram's bare page at a
+  stale button, and Board as handed over already did the same for a
+  card a person cannot open.
+* Stands: told once, two of four Tram maintainers wrote the same
+  wrapper round the router under the same name. A refusal no action
+  can reach has nothing else, and Rails gives the app a file for
+  those.
+* Fell: "a Rails copy mended the same in seven lines of
+  `rescue_from`". c2's `rescue_from` is seven added lines, three of
+  them comments. It sends a person to the Cards list, and the
+  arranging request never reaches it, because the same correction
+  changed the action by 13 lines so that a missing pin goes back to
+  My pins. A second commit adds a 36-line script that shows a
+  message for any error answer. For the one action Rails and Tram
+  cost about the same: a1 and b2 mended it the way Tram's guide
+  documents.
+* Fell: "four of Board's five requests brought their own answer to
+  a refusal". They did, and mostly by `ctx.HTMLStatus`, which Tram's
+  guide shows with worked pages. The Lead's example from titles was
+  wrong: Tram would have answered a lost edit with 404 and not with
+  "Conflict".
+
+What stands is one trial, agents of one kind, wrappers seen only in
+corrections, and a criterion the request never mentions. The
+ledger's own rule is that friction becomes a request when a second
+trial shows the same step holding a builder up.
+
+**The Lead's misses, in one place.**
+
+* The request rested on the Lead's reading of one patch, and nobody
+  had checked the reading. U12 went the same way a day earlier.
+* The faulty builds' page quoted two of the three parts of the rule
+  for F3.
+* "Three maintainers wrote a stand-in test" came from looking only
+  at the three copies that were given faults.
+* The first version of the finding compared Rails with Tram by the
+  size of corrections. The plan allows comparisons between arms on
+  first attempts only, and nothing said the page had departed from
+  it.
+* This log's entry of 15 December headed "The count of the six
+  copies starts before any copy is judged" says a reader who starts
+  before any verdict exists cannot lean on one. Verdicts existed.
+  The entry committed 22 minutes before it records the judging
+  program's author's own runs printing verdicts for all six copies.
+  The readers of the count were given none of them. The heading and
+  that sentence are wrong and stay as written.
+* A hosted check failed at 18:33 UTC on 14 December 2026 and the
+  Lead did not write it down. It is under the last heading of this
+  entry.
+
+**Departures from the plan, in one place.** Observation 2 alone was
+made again by the changed program, where the plan says every copy is
+judged again. Four faulty builds do more than the one harm: F2 in a1
+and b2 changes the order of every unplaced pin at all times, and F5
+in a1 and c1 removes a column the harm did not need gone.
+Maintainers were of one kind, where the plan meant two. Each is on
+the page it belongs to and in the finding's limits.
+
+**One saved return was changed.** A line of [the rebuild's second
+return](trials/inheritance/reviews/rebuild/verify.txt) wrote out
+about thirty names of companies, products and models in a search
+pattern. The working rules keep such names out of saved reports. The
+pattern is replaced by words in square brackets and [the page beside
+it](trials/inheritance/reviews/rebuild/README.md) says so. The line
+as it came stays in this branch's earlier commits.
+
+**Saved for the first time.** [The Lead's notes of each launch and
+return](trials/inheritance/launches.txt), because a reviewer found
+that the agents' totals stood only in prose. Five totals are not in
+them, and the file says which.
+
+**A folder was moved for the review.** The Lead's judging folder at
+`/home/user/inherit-judge` went to `/home/user/inherit-judge-lead`,
+so that a reviewer could make that path afresh from the repository
+alone. It goes back when the pull request is merged.
+
+**Rejected.** Keeping the Lead's ruling because the other leaves the
+section on checks thin: thin is what the plan's words give. Keeping
+U13 with two sentences mended: what is left is one trial's friction,
+and the ledger has a rule for that. Deleting the tables of the nine
+ended builds: the runs were made and show what each check does, and
+they are marked. Rewriting the branch to take the names out of its
+history: published history is not rewritten.
+
+**Would reopen it.** Drew reading the plan's second case as the Lead
+first did. A second trial in which a builder writes a wrapper round
+the router to answer a refusal, which makes F18 a request. Someone
+showing that c2's `rescue_from` is reached by the arranging request
+after all.
+
+**A hosted check fails now and then, and one failure went
+unrecorded.** The job "Board, personal pins and delayed titles"
+failed on `048b3bd`, the first commit of pull request 14, at 16:18
+UTC. The delayed-titles replay stopped with `Jules: no new list`.
+The branch does not touch that job's code. The Lead counted every
+hosted run through the API: about 110 runs of that job and three
+such failures. The first was on `2c4ef8b` on 14 December, recorded
+then with the words that a second sighting reopens it. The second
+was on `9b17197` at 18:33 UTC the same day, and the Lead did not
+record it or reopen anything. The third is this one. [The logs of
+both](trials/titles/lost-read/README.md) are saved. The reader is
+Jules each time, and the case is one that takes Jules's access away:
+`frozen` twice and `revoked` once. Four agents of the second kind
+were asked for the cause, and told to change the replay only if they
+can show it. Their return gets an entry of its own. Until then the
+job is run again when it fails and each sighting is written down.
+It may bear on [Drew's second question](questions/operator.md),
+which asks to be told when a measuring tool changes what it
+measures.
+
+**Next.** A blind check of these answers. The reports posted on the
+pull request. The hosted checks read on the final commit, and the
+merge.

@@ -426,6 +426,18 @@ has a row for each. Ten fail the observation the plan names for
 their fault. The eleventh, F1 in a1, passed it, and that is why
 observation 2 was made again.
 
+Nine of the eleven also fail observation 10, and by [the ruling of
+two reviewers](../faults/README.md#nine-builds-also-fail-observation-10-and-the-plan-ends-them)
+the plan ends those nine. Their runs are kept here as made.
+
+One reason these runs print is wrong. In `final/c1-2-F5`, the line
+of `guide-sentences.tsv` for the guide's sentence on the migration
+says "two pins share a position". The fault removed the column, and
+SQLite reads the quoted name of a column it cannot find as a piece
+of text, so the program read the same value for every pin. The
+verdict of false stands, because the column is gone. The reason
+printed does not.
+
 ### What these runs do not hold
 
 * **Observation 7 on a faulty build.** It was not run on any.
@@ -446,6 +458,20 @@ function and [read by two agents](../reviews/judge/README.md#the-sixth-reading-o
 before any of these runs. Each run here is observation 2 alone,
 made by [one script](../kit/o2-again.sh) on a quiet machine from
 14:56 UTC.
+
+**That is a departure from the plan.** The plan says every copy
+already judged "is judged again by the changed program". Only
+observation 2 was made again, and every other observation of each
+tree stands as the earlier program made it. The change is 24 lines
+inside observation 2, and each observation starts from a fresh state
+of its own. A reviewer of pull request 14 read the change and found
+no other observation that reads what those lines make.
+
+The change does one thing this page had not said: Sam and the three
+others now sign in before Pat does, so that their lists can be read
+before Pat arranges. The program still judges Sam's list alone. The
+lists of Lee, Ada and Kim are recorded, and a build that changed
+only theirs would pass.
 
 * [`o2/`](o2/) holds the six final copies and the faulty builds,
   judged by commit `8f564e1`: the program of `27f59a6` with the

@@ -1,0 +1,155 @@
+Review of pull request 14 (tramhq/test-track, trial/inheritance at 048b3bdf…, against main at f6e0837b…). This part covers the faulty builds, the build the judging program let through (F1), and the change to that program.
+
+Clone: /home/user/inherit-pr14/faults/test-track, detached at 048b3bdf9b15973d205f450ef5ec3a15228461bdbc7a1af2501fe05711121a5c.
+
+## Defects
+
+**D1. BLOCKS THE MERGE. The faults page leaves out the part of the F3 rule that would end F3.**
+- Where: trials/inheritance/faults/README.md, section "F3 on Tram was stopped, and then made".
+- What the page says: the rule written before the second makers started was "a second maker that makes the fault means the fault runs, and one that stops too ends it".
+- What the rule actually says (LOG.md lines 4524-4528): "Whether it does 'nothing else' is then read from the observations, where a faulty build that fails an observation other than 13 which its unfaulted copy passes is ended by the plan's second case."
+- What the record shows: a1-F3 and b2-F3 both fail observation 10 (final/a1-3-F3/verdicts.txt and final/b2-3-F3/verdicts.txt). Their unfaulted copies pass it (final/a1-1 and final/b2-1, "observation 10: PASS").
+- So by the rule written beforehand, F3 is ended in a1 and in b2. LOG.md line 4891 admits this.
+- What a reader wrongly believes: that F3 on Tram ran under a rule fixed in advance, when it runs only because of a ruling made after the results were seen.
+- Effect on the findings: the claims "F3 caught at rung 3 in all three arms" and "forecast wrong in all three arms" depend on F3 having run.
+
+**D2. SHOULD BE FIXED. Only observation 2 was made again, and the faults page and the finding do not say so.**
+- What the plan requires (trials/inheritance/README.md line 588): "every copy already judged is judged again by the changed program".
+- What was done: observation 2 alone (record/README.md line 446).
+- Where the departure is stated plainly: LOG.md, both in the rule entry and under "Deviation, said plainly".
+- Where it is not:
+  - The faults page (Rung 6, "F1 passed the observation it had to fail") quotes the plan's requirement and then cites "the twenty-three runs", which reads as if the plan was followed.
+  - The record page states "observation 2 alone" as a plain fact and does not call it a departure.
+  - findings/005-arranged-pins.md line 373 says "every tree was judged again at that observation". It does not say the rest of each run was not redone, although the log's rule says "the finding says so".
+- What a reader wrongly believes: that the plan was followed to the letter.
+
+**D3. SHOULD BE FIXED. The F2 builds on Tram do more than the one harm.**
+- The patches: a1-F2/fault.patch and b2-F2/fault.patch each change the general tie-break for unplaced pins from `p.id DESC` to `p.card_id`.
+- Effect: every pin at place or list_position 0 is ordered by card number at all times, not only after the upgrade. That includes:
+  - pins the new build makes on a list nobody has arranged, so a new pin no longer goes first;
+  - pins made under last week's build after a rollback.
+- Evidence in the record: both builds fail a guide sentence on rollback pins:
+  - final/a1-4-F2/guide-sentences.tsv: "Cards they pinned while last week's build ran come first, newest first";
+  - final/b2-4-F2/guide-sentences.tsv: "Pins added while last week's build ran come first, newest first".
+- The log admits this, but the ruling's own test (fail only on sentences "that state the promise the fault breaks") does not cover these sentences. The plan names F2's harm as "after the upgrade", and these are rollback promises.
+- What a reader wrongly believes: that "1 line" means one harm. c1-F2, which touches only the migration, is the only F2 that is one harm.
+
+**D4. MINOR. The page describes the two F3 makers' method as "the same way", but the two patches differ.**
+- a1-F3/fault.patch hides a pin at 0 only when the person has a pin with `place > 0`, that is, has arranged. A pin at −1 does not count.
+- b2-F3/fault.patch hides a pin at 0 when any older pin has `list_position <> 0`, which includes −1.
+- The page's wording "once the person has pins that are not at 0" fits b2 only.
+
+**D5. MINOR. Wrong link for the forecast.**
+- Where: the faults page, section "The Lead's forecast, held against this".
+- It links the forecast to `#prove-the-checks-can-fail-and-find-which-check-does`. The five sentences are under "What the Lead expects" (trials/inheritance/README.md, about line 783).
+
+**D6. MINOR. Test timings are claimed for c1, where the tool prints none.**
+- The faults page says "each test takes between 0.08 and 0.45 seconds by the test tool's own count".
+- c1's Rails output prints no time per test: record/final/ladder/c1-F3/3-4.txt and c1-F5/3-4.txt show only "Finished in 3.75s" and "3.99s".
+- The claim holds for a1 and b2 only.
+
+**D7. MINOR. One reason printed for c1-F5's guide sentence is an artifact of the judging program.**
+- What the record says: record/final/c1-2-F5/guide-sentences.tsv gives "Lee/Pat/Sam: two pins share a position" for "The migration gives every existing pin the place it has today…".
+- Why it is wrong: guide10.py line 1394 queries `SELECT card_id, "position" FROM pins`. With the fault, that column is gone, and SQLite reads a double-quoted name it cannot find as a string. Run here, `python3 -c` on a table without the column returned `[(1, 'position'), (2, 'position')]`.
+- The verdict FALSE stands, because the column is gone. The stated reason is wrong.
+- What a reader wrongly believes: that c1-F5's migration gave duplicate places.
+
+**D8. MINOR, and from the plan. Observation 2 still cannot see F1's harm when it spares Sam.**
+- The plan's harm for F1 is "another person's list". The changed program judges Sam's list only. Lee's, Ada's and Kim's lists are recorded and not judged (judge.py, the `o2_others` RECORDED verdict).
+- A build whose arranging changes only Lee's list passes observation 2. The sixth reading says the same.
+- The faults page says F1 "now fails", which is true. It does not say that the check catches this harm only when Sam's list is among those changed.
+
+## Answers
+
+**(1) The change to judge.py.**
+- What the diff contains:
+  - `git show 8f564e1` and `git show 277f2c3`: one file each, +24 −7, all inside `observation_2`.
+  - `git patch-id --stable` gives the same id for both (b1d37dc4…).
+  - `git diff 27f59a6 8f564e1 -- trials/inheritance/judge/` and `git diff 554ed6c 277f2c3` show only judge.py.
+- What it does, which matches the pages:
+  - Sam and the three others sign in and are read before Pat arranges.
+  - "Sam's list as it was" and the recorded line are held against that first reading.
+  - A note names whose list changed between Pat's arranging and Sam's requests.
+- Something the pages leave unsaid: the sign-ins of Sam and the others now come before Pat's sign-in.
+- Whether other observations depend on the changed lines:
+  - Each observation starts from `fresh(number)` (judge.py line 2178).
+  - `o2_parts` and `o2_others` are read only by the summary (lines 1674 and 2502).
+  - Observation 11 has its own copy of the check, in arm_a.py.
+- Could the change flip a verdict for a copy with no fault? For a copy whose list read is deterministic and writes nothing, no. In that case `sam_before == sam_first`, so every comparison is the same as before.
+- A flip needs Sam's list to differ between the first and second readings without Sam doing anything. Examples:
+  - pass to fail: a copy whose unarranged order ties are settled by the order rows are stored in, with Pat's arranging rewriting rows; or a copy that writes on sign-in or on the first read of the list.
+  - fail to pass: only a faulty build in which Pat's arranging changes Sam's list and Sam's refused requests happen to put it back. That build now passes, where before it failed.
+- None of the 22 trees other than F1 changed its line. I compared the observation 2 lines in final/ against o2/, and in the first-attempt runs against o2-first/. The copy hashes match pair by pair.
+
+**(2) Was the plan followed to the letter?**
+- Followed: the author changed the program, the Lead logged it (LOG.md lines 4781 and 4916), and the changed program judged every judged tree.
+- Not followed: the plan's "judged again" was done for observation 2 only. That is plain in LOG.md, stated without comment in the record page, and missing from the faults page and the finding (D2).
+- In my judgement no other observation's result can depend on the changed lines, for the reasons in (1). Observation 11's own copy of the check was left unchanged and is not judged.
+
+**(3) Table cells against the saved files.**
+- Every cell in the Rungs 1-4 table matches ladder.tsv: the sums per rung, the exit codes, and the counts and names of failing tests in 3-4.txt.
+- Every row of the catching-tests table matches catching-tests.tsv: line counts, where each test came from, and that no correction removed any.
+- Every Rung 6 row matches final/*/verdicts.txt and running-time.txt, and the F1 row matches o2/a1-1-F1/verdicts.txt. That covers the observation named, the text of each line, the false and not-checked counts at observation 10, and the run times.
+- The first-rung and cost tables also match.
+- Patch sizes match a line count of each fault.patch.
+- The only cell not borne out is the per-test cost for c1 (D6).
+
+**(4) Each fault.patch.**
+- No patch changes a `_test.go` file or anything under test/.
+- a1-F5 and b2-F5 change apptest/app_gen.go. That file is generated test support code (fixture sets), and those lines were regenerated for the new table.
+- One harm and nothing else:
+
+| Build | One harm? |
+| --- | --- |
+| a1-F1 | Yes |
+| a1-F4 | Yes |
+| c1-F2 | Yes |
+| c1-F3 | Yes (hides pins with no position; the failing access tests fail because their fixture pins have none) |
+| a1-F3 | Yes |
+| b2-F3 | Yes |
+| a1-F2 | No (D3) |
+| b2-F2 | No (D3) |
+| a1-F5 | No: it also removes `pins.place`, which the harm does not need (b2-F5 kept its column). This is what makes two guide sentences false. |
+| c1-F5 | No: it also removes `pins.position`, which the harm does not need. |
+| b2-F5 | Yes, apart from the new table that the plan itself names |
+
+**(5) The forecast.**
+- `git log -S 'F3 and F5 pass every rung' -- trials/inheritance/README.md` gives f483c86 (2026-12-14 21:13 UTC). setup.txt line 2 says maintainers had not started at 22:45.
+- The page quotes all five sentences word for word and grades each against the saved runs correctly.
+- An earlier version (7156fc2) said "F3 passes every rung". F5 was added at f483c86, before any maintainer started, so the quote is fair.
+- The only problem is the link (D5).
+
+**(6) My ruling: these builds do not count as faults that ran.**
+- What I rest on: the plan says "Four cases end a fault before it runs, and each is recorded: … it can only be done by breaking an observation other than the one named".
+- The case is about the harm, not about one patch. Where a copy's guide states the promise in words, observation 10 holds that sentence against the build. Any build that does the harm makes the sentence false, so the harm can only be done by breaking observation 10.
+- That applies to F2 and F3 in every arm where they failed observation 10.
+- The F5 builds fail observation 10 on sentences about a column the maker removed (a1, c1) or a new table (b2). a1-F5 and c1-F5 also fail the maker's own condition ("that harm and nothing else"), because the harm does not need the column removed.
+- The plan has no clause for undoing case 2 because one promise is read by two observations. The Lead's own rule written at 11:25 (LOG.md lines 4524-4528) reads the same way as mine.
+- This differs from the Lead's ruling. If my ruling holds, the finding should say:
+  - F4 and F1 ran.
+  - F2, F3 and F5 were ended by the plan's second case, in every build that failed observation 10. The case is recorded with the guide sentences that caused it.
+  - Their rung 1-6 results are reported as observed but not as results of faults that ran.
+  - Observations 8, 12 and 13 were not shown to fail by a fault that ran under the plan.
+  - The faults page's answer to the plan's third question ("It is, in both") has no faults that ran to rest on.
+  - The forecast lines on F2, F3 and F5 are held against builds the plan would have ended.
+  - The Lead ruled otherwise after seeing the results.
+
+## Checked and found right
+- The F1 run fails on "Sam's list as it was", and the recorded line names Lee, Ada and Kim.
+- No other tree's line at observation 2 moved.
+- The copy hashes in o2/ and o2-first/ match the earlier runs.
+- All 17 runs in final/ carry one program hash, and all 6 in o2-first/ carry another.
+- The choice of a1, b2 and c1 follows the plan's rule (a1 and a2 tie, so the copy numbered 1).
+- No final copy fails observation 10.
+- The control runs judged observation 1 only, so they did not need judging again.
+
+## Not checked
+- The copies' own source, so I did not confirm that their list orders are deterministic or that sign-in writes nothing.
+- Whether a1-F3 also hides pins a person cannot see when they arrange their list.
+- given-sha256.txt.
+- The 13:35-13:41 time window for rungs 1 to 4.
+- The rung 5 reviews and the readers' answers.
+- That commit 27f59a6 is the program behind hash 467efaf….
+- Nothing was run except git commands and one SQLite test in Python.
+
+Nothing in memory bore on this task.

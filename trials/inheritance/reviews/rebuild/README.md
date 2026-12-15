@@ -20,8 +20,16 @@ the judging program, a server or a test suite.
 | [build.txt](build.txt) | The first agent's return: the patch it made, its comparison of all 26 trees, which commands of the page it ran and what cannot be made again |
 | [verify.txt](verify.txt) | The second agent's return: the page followed from a fresh clone, the 26 trees compared again by a hash program of its own, the script read for ways to pass wrongly, and sixteen things to change |
 
-The returns are as they came, with a last line break added. The
-second quotes the words it searched the two files for.
+The returns are as they came, with a last line break added, but
+for one line of the second. It quoted the pattern it had searched
+the two files for, and the pattern wrote out about thirty names of
+companies, products and models. This repository keeps such names
+out of its saved reports. A reviewer of pull request 14 found the
+line, and the Lead put words in square brackets in the pattern's
+place. The line as it came is in the branch's earlier commits, which
+are not rewritten. The second search, for the names of eight large
+companies, is left as it came: none is a product for agents, and one
+of them is where this repository lives.
 
 ## What stands
 

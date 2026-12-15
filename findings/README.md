@@ -57,11 +57,31 @@ observation named for its harm, because the program took "the list as
 it was" after the damage was done. Judge every faulty build, and
 treat the first one that passes as a fault in the program until it
 is shown otherwise. Write down which check you expect to catch each
-fault before any is made. Ours was wrong for three of five. The rule
-for the recommendation was fixed beforehand too, and it filed the
-one failure under a heading that did not describe it. When a rule
-gives its answer, read what failed before reading the heading, and
-show the rule's answer and your own side by side.
+fault before any is made. As the builds ran, ours was wrong for
+three faults of five.
+
+The same plan ended a fault for breaking any observation but the one
+named for it, and one of its observations held every sentence of a
+copy's guide against the build. Once a guide stated a promise, a
+build that broke the promise broke both, and the plan's own words
+ended nine faulty builds of eleven. The Lead ruled otherwise after
+seeing the results and asked two reviewers to rule apart. Both ruled
+against the Lead, and their ruling stands. Before a maker starts,
+set each way a fault can end against every observation and see that
+a fault can survive. A ruling made after a result, by the one who
+wants the result, goes to someone else.
+
+The rule for the recommendation was fixed beforehand too, and it
+filed the one failure under a heading that did not describe it. The
+Lead read what failed, disagreed with the rule and drafted a request
+for Tram. A blind review found the request rested on a misreading of
+one patch. The copy said to have been mended in seven lines at one
+place had been mended inside its action, which is the way the other
+framework documents too. When a rule gives its answer, read what
+failed before reading the heading. When you then disagree with your
+own rule, have someone else read the patch you cite before the
+request is written down. It is the claim that most needs a second
+reader, and it was the one that had none.
 
 ## When a finding belongs upstream
 

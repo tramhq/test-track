@@ -6,6 +6,13 @@ Status on 14 December 2026: read, matched and written up. Nothing here
 was built or run. It is a reading of Board's source and history and of
 Tram's source at the pin.
 
+**Since then.** The branch `board/invite` was merged into `main` as
+pull request 11 at 22:42 UTC on 14 December 2026, 24 minutes after
+this page was last written. Where the page says that pull request is
+still open, or that the branch's rows wait for a merge, it speaks of
+the time it was written. The page was not read again against `main`
+after the merge.
+
 Two AI coding agents of the second kind each read Board on `main` and
 on the branch `board/invite` and listed every mechanism the app's
 team wrote and now has to keep working: code that is not the

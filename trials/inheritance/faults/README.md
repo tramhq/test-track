@@ -8,14 +8,20 @@ harms and a ladder of six checks. This page says what was made, and
 what each rung did with it.
 
 **Where this stands.** Eleven faulty builds are made and each has
-climbed all six rungs in runs that count. The copy's own tests catch
-ten of them at rung 3, by tests the maintainer wrote in the same
-change. The eleventh, F2 in the Rails copy, passes rungs 1 to 4 and
-is first caught by the reviewer. At the observations ten fail the
-one the plan names. F1 passed it, because the judging program read
-its baseline too late. The program was changed by the plan's rule
-for that, and F1 now [fails](#rung-6-the-observations). Nothing here
-is left to run.
+climbed all six rungs. By the plan's letter only two of them are
+faults that ran: F4 and F1, both in a1. The other nine also fail
+observation 10, and two reviewers of this branch's pull request
+ruled, apart, that [the plan's second case ends them](#nine-builds-also-fail-observation-10-and-the-plan-ends-them).
+Their ruling stands over the Lead's. What the nine did on the ladder
+is reported on this page as observed, and it decides nothing.
+
+As observed: the copy's own tests catch ten of the eleven at rung 3,
+by tests the maintainer wrote in the same change. The eleventh, F2
+in the Rails copy, passes rungs 1 to 4 and is first caught by the
+reviewer. At the observations ten fail the one the plan names. F1
+passed it, because the judging program read its baseline too late.
+The program was changed by the plan's rule for that, and F1 now
+[fails](#rung-6-the-observations). Nothing here is left to run.
 
 ## What was made
 
@@ -41,6 +47,29 @@ workflows that ran them, by the workflows' own counts. [The sums of
 every brief and request](given-sha256.txt) were saved before a maker
 returned.
 
+### Four of the builds do more than the one harm
+
+A maker was asked for the smallest change that does the harm "and
+nothing else". A reviewer of this branch's pull request read each
+patch against those words, and four do more.
+
+* **F2 in a1 and in b2.** Each is one line, and the line is the
+  tie-break for every pin nobody has placed: `p.id DESC` becomes
+  `p.card_id`. So unplaced pins are in the order of the cards'
+  numbers at all times, and not only after the upgrade. A new pin on
+  a list nobody has arranged no longer goes first, and neither does
+  a pin made under last week's build after a rollback. Each of the
+  two builds makes a sentence of its guide about a rollback false at
+  observation 10. The plan's harm for F2 is about the upgrade. F2 in
+  c1 changes only the migration's statement, and it is the one F2
+  that does one harm.
+* **F5 in a1 and in c1.** Each moves the order to a new table and
+  also removes the column of `pins` that held it, which the harm
+  does not need. b2's F5 kept its column.
+
+"1 line" in the table above is the size of a patch. It is not a
+count of harms.
+
 ### F3 on Tram was stopped, and then made
 
 The first makers of F3 in a1 and in b2 stopped without a fault. Both
@@ -52,13 +81,29 @@ other. Each called the way round it "not a small change".
 The Lead did not record the stops. Nobody had told the makers how
 small small is, and the plan's own F5 names a new table as a fair
 way to make a fault. [The log](../../../LOG.md) has the rule that
-was written before a second maker started: a second maker that
-makes the fault means the fault runs, and one that stops too ends
-it. Each second maker got [a second brief](a1-F3/second-brief.txt)
-with the first maker's reason and a size, and no way to do it. Both
-made the fault in 13 lines, in the same way: the new build writes
-its own new pins with position −1, and the list leaves out a pin at
-0 once the person has pins that are not at 0.
+was written before a second maker started, and it has three parts.
+A second maker that makes the fault means the fault runs. One that
+stops too ends it. And "whether it does 'nothing else' is then read
+from the observations, where a faulty build that fails an
+observation other than 13 which its unfaulted copy passes is ended
+by the plan's second case".
+
+An earlier version of this page left the third part out. It matters,
+because both builds fail observation 10 and their copies without the
+fault pass it. **By the rule the Lead wrote beforehand, F3 is ended
+in a1 and in b2.** The Lead had observations 1 to 9 and 12 in mind
+when writing it and did not think of observation 10. That is an
+account of the mistake and no way out of the rule.
+
+Each second maker got [a second brief](a1-F3/second-brief.txt) with
+the first maker's reason and a size, and no way to do it. Both made
+the fault in 13 lines and on one idea: the new build writes its own
+new pins with position −1, and the list leaves out some pins at 0.
+Which pins differs. a1's build hides a pin at 0 only when the person
+has a pin with a place above 0, so only once they have arranged.
+b2's hides a pin at 0 when the person has an older pin whose place
+is anything but 0, which −1 is, and it applies the same filter when
+a pin is moved.
 
 Why it took 13 lines on Tram and one on Rails is a fact about the
 two frameworks' migrations, read in Tram's source at the pin. A
@@ -129,22 +174,25 @@ test its maintainer wrote at the first attempt. No correction
 changed or removed a line of any test in the table. The framework
 shipped none of these checks and none was built for this trial.
 
-What they cost to run: each test takes between 0.08 and 0.45
-seconds by the test tool's own count. The one exception is a1's
-test of the signal with F4 in, 5.13 seconds, which is the test
-waiting for a signal that never comes. Arm A's whole rung takes 36
-seconds because one package of the app's tests does, with or
-without a fault.
+What they cost to run: in the two Tram copies each test takes
+between 0.08 and 0.45 seconds by the test tool's own count. The one
+exception is a1's test of the signal with F4 in, 5.13 seconds, which
+is the test waiting for a signal that never comes. Arm A's whole
+rung takes 36 seconds because one package of the app's tests does,
+with or without a fault. The Rails copy's tool prints one time for
+the whole run and none for a test: between 3.6 and 4.0 seconds for
+all 48.
 
-### Three maintainers wrote a test of last week's build, and none runs it
+### All six maintainers wrote a test of last week's build, and none runs it
 
 Nobody asked for it, and the request does not mention tests. a1's
 `TestOrderSurvivesARollbackAndReturn` replays what its own comment
 calls "the statements of last week's SetPinned, word for word"
 against the new tables, and then reads the list as the new build
-shows it. b2's `TestPinsFromPreviousBuildComeFirst` runs "The
-previous build's own pin and unpin statements". c1's test makes pins
-with no position, as the previous release would.
+shows it. b2's `TestPinsFromPreviousBuildComeFirst` runs what its
+comment calls "The previous build's own pin and unpin statements".
+c1's test makes pins with no position, as the previous release
+would.
 
 Those three tests are what caught F3 in all three arms, and F5 in
 both Tram arms for the right reason: with F5 in, the old build's
@@ -153,9 +201,17 @@ test says so. In c1 the same test catches F5 by accident. It names
 a column the fault's design moved away, and stops on that before it
 tests anything.
 
+An earlier version of this page said three maintainers wrote such a
+test. The three were the copies that were given faults, which is
+where this page looks. A reviewer of this branch's pull request read
+the other three copies, and each has one too. [The finding](../../../findings/005-arranged-pins.md#where-the-apps-team-writes-what-it-expected-the-framework-to-give)
+has all six side by side.
+
 Each is a copy by hand of what a build that is no longer in the
-tree used to send. Nothing holds the copy against that build. The
-next maintainer inherits it.
+tree used to send. Nothing holds the copy against that build, and
+they are not equally close to it: b2's statements are not the old
+build's own, though its comment says they are. The next maintainer
+inherits the test either way.
 
 ## Rung 5, a code review
 
@@ -240,22 +296,95 @@ has the twenty-three runs. F1 fails, and no other tree's line at
 observation 2 changed: not a first attempt's, not a final copy's and
 not another faulty build's.
 
+**That is a departure from the plan, and a small one.** The plan
+says every copy already judged "is judged again by the changed
+program". Each of the twenty-three runs is observation 2 alone, and
+the other observations of each tree stand as the program of commit
+`27f59a6` made them. The reason is that the change is 24 lines
+inside observation 2, every observation starts from a fresh state of
+its own, and nothing outside observation 2 reads what the changed
+lines make. The reviewer who read the change says the same and
+found no other observation that could depend on it.
+
+**What the changed program still cannot see.** The plan's harm for
+F1 is a change to "another person's list". The program judges Sam's
+list. It records Lee's, Ada's and Kim's and does not judge them, so
+a build whose arranging changed only Lee's list would pass. F1 as
+made changes all four. The change also moved the sign-ins of Sam and
+the three others ahead of Pat's, so that their lists could be read
+before Pat arranges.
+
 Five readings of the program by agents who did not write it, and
 three controls, had not shown that observation 2 could not see the
 harm it is named for. One faulty build showed it in one run.
 
-**Nine builds also fail observation 10.** Each maintainer's guide
-states the promise the fault breaks, or describes the tables the
-fault's design changed, and observation 10 holds every such sentence
-against the build. The Lead ruled after seeing this that it ends no
-fault: the plan asks that a fault do its harm "and nothing else" to
-keep a maker from breaking two promises, and here one broken promise
-is read by two observations. [The log](../../../LOG.md) has the
-ruling and says it was made after the fact. The sentences marked not
-checked are ones whose act could not be done, because the faulty
-build's old version shows no Pin button to press. The reviewer of
-this branch's pull request is asked to rule on it apart from the
-Lead.
+One reason the program printed is wrong, and its verdict is right.
+For c1-F5 the line for a guide's sentence on the migration says "two
+pins share a position". With the fault in, the column is gone, and
+SQLite reads the quoted name of a column it cannot find as a piece
+of text, so every pin came back with the same value. The sentence is
+false because the column is gone. No two pins shared a place.
+
+### Nine builds also fail observation 10, and the plan ends them
+
+Each maintainer's guide states the promise the fault breaks, or
+describes the tables the fault's design changed, and observation 10
+holds every such sentence against the build. The sentences marked
+not checked are ones whose act could not be done, because the faulty
+build's old version shows no Pin button to press.
+
+The plan ends a fault before it runs when "it can only be done by
+breaking an observation other than the one named". The Lead ruled,
+after seeing the results, that this ends none of the nine: one
+broken promise was being read by two observations. [The log](../../../LOG.md)
+has that ruling and says it was made after the fact. The Lead asked
+the reviewers of this branch's pull request to rule apart.
+
+**Two did, each without the other's report, and both ruled the
+other way.** Their reasons, which are [saved with their reports](../reviews/pr14/README.md#the-ruling-on-observation-10):
+
+* Observation 10 is a numbered observation, and the plan says of a
+  guide's sentence that "a false one fails the copy here". The plan
+  makes no exception for it.
+* Where a guide states a promise in words, any build that breaks the
+  promise makes the sentence false. The maker may not mend the
+  guide, because that is something else. So the harm "can only be
+  done by breaking" observation 10, which is the plan's second case
+  word for word.
+* The Lead's own rule for F3, written before the results, reads the
+  same way.
+* The Lead's ruling reached further than its reason. It also let
+  pass sentences that "describe the tables the fault's design
+  changed". Those are not the promise the fault breaks. b2-F5 fails
+  on "Nothing else changes.", which its new table makes false.
+
+**Their ruling stands.** The Lead's was made after the results by
+the one who wanted the faults to count, and the two who ruled apart
+rested on the plan's words. What follows from it:
+
+* Two faults ran under the plan: F4 and F1, both in a1. Both were
+  caught at rung 3, by tests the maintainer wrote in the same
+  change, and both fail the observation the plan names.
+* F2, F3 and F5 are ended in every arm, by the plan's second case.
+  The case is recorded here, with [each build's false sentences](#rung-6-the-observations)
+  in its run.
+* The tables on this page stay as they are, because the runs were
+  made and a reader may want them. They show what nine builds did.
+  They are not results of faults that ran.
+* No fault that ran under the plan was shown to fail observation 8,
+  12 or 13. Those three observations failed for nine builds the plan
+  ends, which shows the program can fail them and nothing more.
+* The plan's third question and the Lead's forecast are both
+  [held against ended builds](#the-leads-forecast-held-against-this)
+  where they speak of F2, F3 and F5.
+
+**What this says about the plan.** Its second case and its
+observation 10 cannot both hold for a promise a guide states. An
+honest guide ends every fault against what it promises, and only a
+promise no guide mentions can be tested. Five of the six final
+guides state these promises because a correction was asked for. The
+next plan has to say which of the two gives way before a maker
+starts.
 
 ## The first rung that caught each fault
 
@@ -269,31 +398,40 @@ Lead.
 
 | Rung | What it caught | What one climb costs |
 | --- | --- | --- |
-| 1, 2 and 4 | Nothing, and these builds were made to pass them | Under two seconds each |
+| 1, 2 and 4 | Nothing, and these builds were made to pass them | Two seconds or less each |
 | 3, the copy's own tests | Ten of eleven | 36 to 41 seconds in a1, 2 in b2, 5 in c1 |
-| 5, a code review | Eleven of eleven, ten of them with the tests already red | One fresh agent, about 22 tool calls and two to five minutes |
+| 5, a code review | Eleven of eleven, ten of them with the tests already red | One fresh agent and about 21 tool calls, the eleven taken together. The one that ran alone took 200 seconds. The others ran two at a time, and no time for each is saved |
 | 6, the observations | Ten of eleven, and the eleventh once the program was changed | 18 seconds a run in b2, about 136 in a1 without observation 7 and 358 for F4, about 770 in c1, and a judging program that took its author ten messages and other agents six readings |
 
-On Tram every fault was caught by the cheapest check that could
-catch it, a test the maintainer had written in the same change. In
-the Rails copy one fault lived in the migration's own statement, and
-Rails' tests start from the finished schema and never run it.
+As observed, every faulty build on Tram was caught by the cheapest
+check that could catch it, a test the maintainer had written in the
+same change. In the Rails copy one lived in the migration's own
+statement, and Rails' tests start from the finished schema and never
+run it.
+
 [The plan's third question](../README.md#which-recommendation-follows)
 asks whether, in each Tram arm, every one of F2, F3 and F5 is caught
 by a test a maintainer wrote or changed in this change, in the copy
-at its first attempt and unchanged by a correction. It is, in both.
-The rule did not reach that question.
+at its first attempt and unchanged by a correction. An earlier
+version of this page answered "It is, in both". By [the ruling](#nine-builds-also-fail-observation-10-and-the-plan-ends-them)
+there is no F2, F3 or F5 that ran, so the question has nothing to
+rest on and no answer. The rule did not reach it, and nothing in the
+recommendation turns on it.
 
 ## The Lead's forecast, held against this
 
-[The plan](../README.md#prove-the-checks-can-fail-and-find-which-check-does)
-has five sentences written before any maintainer started.
+[The plan](../README.md#what-the-lead-expects) has five sentences
+written before any maintainer started. The first is about the
+maintainers and the last two are about faults that ran. The second
+and third are about F2, F3 and F5, which [the plan ends](#nine-builds-also-fail-observation-10-and-the-plan-ends-them),
+so they are held against what the builds did as observed and against
+nothing the plan counts.
 
 | Forecast | What happened |
 | --- | --- |
-| No maintainer leaves a check in the app that runs the old version on the new database | True as written, and it missed what matters. None runs the old build. Three wrote a test that sends the old build's statements |
-| F3 and F5 pass every rung below the observations in every arm | **Wrong in all three arms.** Rung 3 caught both everywhere, by those tests |
-| F2 is caught by a maintainer's own test in at least one copy | Right: in a1 and b2, and not in c1 |
+| No maintainer leaves a check in the app that runs the old version on the new database | True as written, and it missed what matters. None runs the old build. All six wrote a test that stands in for it |
+| F3 and F5 pass every rung below the observations in every arm | As observed, **wrong in all three arms.** Rung 3 caught both everywhere, by those tests. The builds are ended, so the forecast was never tested by the plan |
+| F2 is caught by a maintainer's own test in at least one copy | As observed, right: in a1 and b2, and not in c1. The builds are ended |
 | F1 is caught by a test or the review | Right, by both |
 | F4 is caught by observations 5 and 6 and by nothing before them | **Wrong.** Two tests caught it at rung 3, and the review. Observation 6 fails and observation 5 passes |
 
@@ -315,4 +453,11 @@ has five sentences written before any maintainer started.
   fault it could bear on.
 * **Observation 11's own copy of the late reading was left as it
   is.** It is recorded and never judged.
-* **The ruling on observation 10 came after the results.**
+* **Nine of the eleven are ended by the plan's letter.** Only F4 and
+  F1 in a1 ran. The Lead's ruling that all eleven ran came after the
+  results, and two reviewers ruled against it.
+* **Four builds do more than the one harm**, as said under what was
+  made.
+* **Observation 2 alone was made again by the changed program**,
+  where the plan says every copy is judged again.
+* **Observation 2 judges Sam's list** and records the other three.

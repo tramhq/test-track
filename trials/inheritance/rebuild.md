@@ -211,10 +211,11 @@ and 13 on observation 1's file straight after it, so the new
 `verdicts.txt` has a line for each of the three. The whole run of
 that copy took 46 seconds on the trial's machine and this short one
 took 8. Run it from the checkout, on a machine with nothing else at
-work, after the gems and the Go modules are in place. The blocks
-above raise the load themselves: a reviewer's first try was refused
-at 0.79 just after the Go modules came down. Wait until the first
-figure of `cat /proc/loadavg` is under 0.50.
+work, after the gems and the Go modules are in place. A reviewer's
+first try was refused at a load of 0.79. That was about two minutes
+after the Go modules came down, and a waiting loop of the reviewer's
+own was running, so what raised the load is not shown. Wait until
+the first figure of `cat /proc/loadavg` is under 0.50.
 
 ```sh
 commit=27f59a600797a5c3d4589eeba5581f78da12947efd733acfabc17e92e2ae755f
