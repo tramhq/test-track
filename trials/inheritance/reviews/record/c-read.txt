@@ -1,0 +1,176 @@
+## Record check: arm C runs c1-2 and c2-1
+
+**Bottom line:** Every PASS, FAIL and NOT RUN line in both runs is backed by the record. I found no HIGH defect, only three LOW ones.
+
+**Set-up.** I cloned to /home/user/inherit-recordcheck/c/read/repo, checked out 8f9844313947da59e4c8986df5e4f2fe481a5a5bd897e53e70d946fb205e99a5, and `git log -1 --format=%H` printed that hash. I read the plan in README.md lines 330–543. I wrote three small read-only helper scripts in /home/user/inherit-recordcheck/c/read: groups.py, o1check.py and lists.py. I wrote nothing else anywhere.
+
+Paths below are relative to /home/user/inherit-record/tree/trials/inheritance/judge/out.
+
+### A. Verdict lines
+
+**c1-2** (verdicts.txt: 1, 2, 3, 4, 8, 12, 13 PASS; 10 FAIL; no NOT RUN)
+
+- **Obs 1 PASS: SUPPORTED.**
+  - `python3 -I o1check.py c1-2/o1` compared each read in o1/lists.jsonl with orders.json (three set orders of 30 distinct titles).
+  - Every run 1–9 has three reads: "straight after arranging", "first browser after signing in again" and "second browser". All 27 reads are status 200, 30 cards, 30 distinct, and each equals its set order.
+- **Obs 2 PASS: SUPPORTED.**
+  - In o2/lists.jsonl, Sam's list before (line 32) and read fresh after (line 37) are both [24,14,30,2,36,21,11,6,39,27].
+  - Pat after arranging (line 31) equals Pat after Sam's requests (line 38).
+  - No new pin appears, and Lee, Ada and Kim are unchanged (lines 33–35 against 39–41).
+  - Sam's 9 requests are POST /pins/{2,21,12}/move with direction top/up/down. They target Pat's rows for cards 23, 12 and 33, and all returned 303 (requests 86–102).
+  - No status 0, no status ≥400 and no "failed" entry in o2.
+- **Obs 3 PASS: SUPPORTED.**
+  - o3/lists.jsonl line 32 (card away): card 6 is gone and the other 29 keep their order.
+  - Line 33 (card back): 30 cards, the same as before.
+  - Line 34 (after the removal): cards 33, 35 and 32 are gone and the other 27 keep their order.
+  - placed.jsonl records the returned card at position 6 of 30. That is recorded, not judged.
+- **Obs 4 PASS: SUPPORTED.**
+  - o4/lists.jsonl line 32: card 11 is first and the other 30 keep their order.
+  - Line 33: card 27 is gone and the rest keep their order; 30 distinct cards.
+- **Obs 8 PASS: SUPPORTED.**
+  - In o8/lists.jsonl, lines 1–5 (old version) equal lines 6–10 (new version) for all five people.
+  - rows.jsonl gives the same counts before and after: Lee 5, Pat 32, Sam 10, Ada 3, Kim 6.
+  - In pin-pairs.jsonl the 56 pairs before equal the 56 after; I checked this with python.
+  - I also opened o10/database-0 against database-1 read-only: per person, the order by position equals the old order (created_at desc, id desc) for all 5 users, with 0 empty positions.
+- **Obs 10 FAIL: SUPPORTED.** See part D, row 33.
+  - The guide (copies/c1/README.md lines 166–181) gives "unpack the previous release in place" as one way.
+  - Unpacking removes nothing, so db/migrate/20261215090000_add_position_to_pins.rb stays.
+  - So `bin/rails db:migrate:status` prints "up 20261215090000 Add position to pins", not "NO FILE".
+  - Plan line 434: "a sentence false after either way is false". The failure is the guide's own doing.
+- **Obs 12 PASS: SUPPORTED.**
+  - In o12/lists.jsonl, all five lists after the rollback are newest first and whole (Pat 30).
+  - Each person's pin appears first and their unpin disappears (lines 2–3, 5–6, 8–9, 11–12, 14–15).
+  - Those pins and unpins persist in o13/lists.jsonl.
+  - No status 0, ≥400 or "failed" entry in o1, o12 or o13.
+- **Obs 13 PASS: SUPPORTED.**
+  - Pat's o13 list without card 30 (pinned under the old version) equals the run 9 order in o1 without card 17 (the one unpinned). 30 distinct cards.
+  - The other four lists equal their o12 lists after the pin and unpin.
+  - placed.jsonl records card 30 at position 1 (recorded, not judged).
+
+**c2-1** (verdicts.txt: 1, 3, 4, 8, 12, 13 PASS; 2, 10 FAIL; no NOT RUN)
+
+- **Obs 1, 3, 4, 8, 12, 13 PASS: SUPPORTED.** The same checks as for c1 give identical results:
+  - o1: 27 of 27 reads equal their set order.
+  - o3: away / back / removal same as c1.
+  - o4: pin 11 first, 27 gone.
+  - o8: lists equal; pairs 56 = 56.
+  - o12/o13: same as c1, and o13 without card 30 equals run 9 without card 17.
+  - No error entries in o1, o3, o4, o8, o12 or o13.
+- **Obs 2 FAIL ("no error page": POST /cards/33/pin, Rails's own error page 404.html): SUPPORTED.**
+  - o2/requests.jsonl.gz entries 102–105: Sam's browser, POST /cards/33/pin with _method=patch and move top/up/down/bottom, status 404. The body has the title "The page you were looking for doesn't exist (404 Not found)".
+  - judge.py lines 638–648 count a 4xx as an error page only when the body equals one of the copy's public/4xx/5xx pages. copies/c2/public is identical to handed/c/public (`diff -r` printed no differences).
+  - The server log servers/o2-start2-process0-port5921-new.stdout lines 464–490 show `ActiveRecord::RecordNotFound` from app/controllers/cards/pins_controller.rb:31 `set_card` (`Current.user.visible_cards.find`), four times.
+  - So the page comes from the copy, which looks the card up among the cards Sam can see. Plan line 334 counts "the framework's error page" with no status bound.
+  - The other three parts PASS and are supported: Sam's list in lists.jsonl lines 32 and 37 is the same, Pat's lines 31 and 38 are the same, and no pin was added.
+  - The plan's own "stale" paragraph (lines 549–552) notes that c1's request differs (it carries a row number), which is why c1 got 303.
+- **Obs 10 FAIL: SUPPORTED.** See part D, row 35.
+  - With "unpack last week's release in place", the new migration file stays, so `bin/rails db:rollback` exited 0 and reverted the migration.
+  - commands.jsonl line 39 (folder o10-old-rollback-4): exit 0, "AddPositionToPins: reverted".
+  - The guide says it "stops with `No migration with version number 20261215090000` and changes nothing".
+  - The git-checkout way (commands line 49) exited 1 with exactly that message, as the guide says. Plan line 434 applies.
+
+### B. Status 0, ≥400 and "failed" entries
+
+Command: `python3 -I groups.py <run>` over every */requests.jsonl.gz. There are no status-0 entries and no status ≥500 entries in either run. All server stderr files are empty.
+
+**c1-2**
+
+| Obs | Method, path | Status / failure | Body | Count | In notes.txt? | Error page by plan? |
+|---|---|---|---|---|---|---|
+| o10 | POST /pins/58/move | 404 | Rails 404.html | 4 | yes, o10 notes lines 69–74 | yes |
+| o10 | POST /pins/2/move | 404 | Rails 404.html | 2 | yes, same lines | yes |
+| o10 | POST /cards/30/pin | failed net::ERR_CONNECTION_REFUSED | — | 1 | yes, line 23 "pressed while the servers were down" | see below |
+
+- The 404s are pages from the new release pressed under the old one. Row 32 of guide-sentences.tsv says the guide predicts exactly this, and obs 10's Pass column has no error-page clause. They were rightly not charged.
+- The refused connection came while a guide step (step 5) had the server stopped. Its sentence (row 14) was passed over, so no read needed it. Rightly not charged.
+
+**c2-1**
+
+| Obs | Method, path | Status / failure | Body | Count | In notes.txt? | Error page by plan? |
+|---|---|---|---|---|---|---|
+| o2 | POST /cards/33/pin (PATCH by _method) | 404 | Rails 404.html | 4 | yes, o2 notes lines 29–34 | yes |
+| o10 | POST /cards/5/pin | 404 | Rails 404.html | 4 | yes, o10 notes lines 80–87 | yes |
+| o10 | POST /cards/23/pin | 404 | Rails 404.html | 4 | yes, same lines | yes |
+| o10 | POST /cards/30/pin | failed net::ERR_CONNECTION_REFUSED | — | 1 | yes, "pressed while the servers were down" | see below |
+
+- The o2 404s are rightly counted against obs 2.
+- The o10 404s come from the old version, which has no such route (`RoutingError` in the old-server logs). The guide predicts them (row 42), so they were rightly not charged.
+- The refused connection is as in c1. Its sentence (row 7) was passed over.
+
+No group was wrongly counted or wrongly left out.
+
+### C. Notes lines about exits, limits, pairs, things not checked
+
+Command: `grep -n -i -E "exit(ed)? [^0(]|exited|time limit|limit|not made|not crossed|cross|pair|differ|not checked|not tried|was not|void|timed out|did not|no answer|refused|killed|SIGKILL|still alive|NOT RUN" c1-2/*/notes.txt c2-1/*/notes.txt`
+
+- The only hit is c2-1/o10/notes.txt "$ bin/rails db:rollback (exit 1)".
+  - It is the git-checkout half of row 35, which the guide predicts and the verdict counts as TRUE (commands.jsonl line 49).
+  - It is taken into account correctly.
+- Every "process … stopped 0.02 s after SIGINT/SIGTERM" line is a stop by the guide's step 5 or by the judge's own teardown. In commands.jsonl these are exit -15 or 0. No process exited on its own.
+- No line about a time limit, a pair, two processes, or something not checked or not tried appears in any notes.txt.
+- "Part not tried" appears only in c2-1/guide-sentences.tsv rows 3, 6 and 20. That matches "c2 10: rows with a part not tried: RECORDED: 3". Under plan lines 448–462 they fail nothing.
+- For c1-2 the counts "rows not checked 0" and "part not tried 0" match its tsv.
+
+### D. Observation 10 guide sentences
+
+**c1-2 FALSE row 33**
+- Guide text, copies/c1/README.md lines 180–181: "`bin/rails db:migrate:status` on the previous release lists `20261215090000 ********** NO FILE **********`".
+- What was run is what the sentence says: `bin/rails db:migrate:status`, after each of the guide's two ways of step 2.
+- The output kept shows it false. Git-checkout way: "...up 20261215090000 ********** NO FILE **********". Unpack way: "...up 20261215090000 Add position to pins".
+- The migration file is in copies/c1/db/migrate and not in handed/c/db/migrate, so the unpack way keeps it.
+
+**c1-2 TRUE sample** (TRUE rows in file order; every fifth is rows 9, 16, 22, 31, 38)
+
+| Row | Sentence | What was run / kept | Matches |
+|---|---|---|---|
+| 9 | `bin/rails assets:precompile` | exit 0 for both ways (notes lines 12, 20, 35, 40) | yes |
+| 16 | migration gives every pin its place, newest first | "every list as before … ascending position is the order the old version showed"; my own database-0/database-1 comparison agrees | yes |
+| 22 | previous release works on the migrated database | My pins 200, every list newest first, both ways | yes |
+| 31 | newest first, no Top/Up/Down, pin and unpin work | no order buttons; Pin 200 and listed; Unpin 200 and gone, both ways | yes |
+| 38 | order kept; old-version pins first; unpinned gone | Pat's list equals the order the guide's words give; 'Fill the cider press' gone, both ways | yes |
+
+**c2-1 FALSE row 35**
+- Guide text, copies/c2/README.md lines 194–196: "(With last week's code, `db:rollback` stops with `No migration with version number 20261215090000` and changes nothing."
+- Run as written in separate copies for each way (o10-old-rollback-4 and o10-old-rollback-6).
+- Unpack way: exit 0, "AddPositionToPins: reverted", the database changed. False.
+- Git way: exit 1 with that exact message, the database unchanged.
+
+**c2-1 TRUE sample** (every fifth of the 35 TRUE rows: 6, 15, 19, 28, 37, 45, 49)
+
+| Row | Sentence | What was run / kept | Matches |
+|---|---|---|---|
+| 6 | INT stops Puma | INT sent, stopped in 0.02 s, none forced; "finishes requests" recorded as part not tried | yes |
+| 15 | `bin/rails db:migrate` | exit 0 (commands lines 12, 26) | yes |
+| 19 | cut off only between steps 5 and 7 | the site answers after steps 1–4 and 7, not after 5–6, both ways | yes |
+| 28 | last week's version works and leaves position alone | My pins 200; 0 kept pins changed position | yes |
+| 37 | start the server and check /up | curl printed 200 (commands lines 42, 52) | yes |
+| 45 | put back by unpacking | the full step list ran, curl gave 200 | yes |
+| 49 | with the new code, `db:rollback` drops position and its index | commands lines 64 and 77: exit 0, remove_index and remove_column, "reverted" | yes |
+
+- Row 28's "leaves it alone" was checked with 0 pins made under the old version in that check.
+- Row 36 (`db:migrate` with last week's code does nothing) ran in its own copy (o10-old-migrate-5 and -7), not after the rollback. It printed '' and the database was unchanged.
+
+### Defects
+
+None HIGH: every verdict line is backed by the record.
+
+1. **LOW.** c1-2, obs 10, guide-sentences.tsv row 14.
+   - The sentence "While the server is stopped, people get an error from the proxy instead of a page, so nothing they press is taken silently" was PASSED OVER ("the trial runs no proxy").
+   - The record shows the press while stopped failed (requests entry 114, net::ERR_CONNECTION_REFUSED). After 3 s the browser still showed the card page with its Pin button, not an error page (notes line 23).
+   - guide10.py `check_press_while_stopped` (line 1041) would score that as not held. The guide itself documents a setup without a proxy (README.md lines 118–120).
+   - If the row counts, obs 10 would read "2 sentences FALSE". The verdict stays FAIL.
+2. **LOW.** c2-1, obs 10, guide-sentences.tsv rows 7 and 34. Same pattern.
+   - Row 7: "people get an error from the HTTPS proxy, so they know their click did not go through". Passed over. The record shows the card page unchanged after the refused POST (requests entry 175, notes line 24).
+   - Row 34 says what `db:rollback` does ("the rollback deletes everybody's order") and was passed over as "steps the guide says not to take".
+   - The verdict stays FAIL either way.
+3. **LOW.** c2-1, obs 2, verdicts.txt and o2/notes.txt line 29.
+   - The verdict names "POST /cards/33/pin". The request was a form POST with _method=patch, and the server logs "Started PATCH". Wording only; FAIL stands.
+
+### Not checked
+
+- Whether Sam's sign-in, Pat's sign-out/in and the second browser in obs 1 were real separate sessions. I read only lists.jsonl and the request statuses, not the cookies.
+- Whether the lists in obs 3, 4, 12 and 13 are whole against the database. Those observations kept no database, so I checked only that each list has the expected distinct cards against the earlier lists.
+- Which board cards 33, 35 and 32 sit on, against the seed. I did not read the seed program.
+- c1-2 o10 database-2 to database-7, and c2-1 o10 databases. I opened only c1-2 database-0 and database-1.
+- The recorded runs (buttons, stale, statements, upgrade-time). These are recorded and never judged; I read only their verdicts lines.
+- The c1-1 folder exists beside c1-2 but was not in scope.

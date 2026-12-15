@@ -1,0 +1,146 @@
+Record check: arm B, runs b1-2 and b2-1. Clone at /home/user/inherit-recordcheck/b/read/repo, commit 8f98443. I wrote two scripts, /home/user/inherit-recordcheck/b/read/errs.py (part B grouping) and /home/user/inherit-recordcheck/b/read/lists.py (rebuilds the lists from lists.jsonl, orders.json and the seed state.json). Nothing was written anywhere else.
+
+Plan sources: README.md lines 332–338 (an error page is status ≥500 or the framework's error page; arm B runs one process), the table at 363–377, "How a guide is read" at 397–462, "An answer that never comes" at 464–499, "Three readings" at 501–527.
+
+## Run b1-2 (copy b1)
+
+### A. Verdicts
+
+- **Obs 1 PASS: SUPPORTED.**
+  - o1/orders.json holds 3 set orders. Each is a permutation of Pat's 30 visible pins with no duplicates.
+  - o1/lists.jsonl has 27 "run N, set order K" reads: 9 runs × (first browser straight after arranging, first browser after signing in again, second browser). Every one is status 200 and equals set order K exactly.
+  - There is no error or failed entry in o1/requests.jsonl.gz.
+- **Obs 2 FAIL: SUPPORTED.**
+  - o2/notes.txt lines 7–18: Sam sent 12 requests, cards 23, 12 and 33 × top/up/down/bottom. In the seed, those three cards are pinned by Pat only.
+  - o2/notes.txt lines 25–36 and o2/requests.jsonl.gz: all 12 got `404 text/plain "404 page not found\n"`.
+  - It is the copy's doing. copies/b1/app/models/pin_order.go:70–71 returns `sql.ErrNoRows` when the card is not among the account's visible pins. Tram's app/http.go:299–300 (module tram@v0.0.0-20261214014847-7ecde694adb9) maps that to `http.NotFound`, which is the framework's error page. judge.py:583–595 uses the same definition as trials/invite/judge.py:546–558.
+  - The copy's own guide (PINS.md:46–47, "A card the person cannot open or has not pinned gives 404") documents this, but the Pass column says "No error page".
+  - The other three parts hold in lists.jsonl: Sam's fresh list equals his list before the requests and the o8 baseline (10 pins). Pat's list after Sam's requests equals Pat after arranging (30, whole). Lee, Ada and Kim are unchanged.
+- **Obs 3 PASS: SUPPORTED.**
+  - o3/lists.jsonl: while 'Check the tide board' is on Quarry the list has 29, equal to the arranged list minus that card, in order.
+  - When the card is back the list has 30 and is whole. The rest are in order and the card is at 6; notes line 7 records this as not judged.
+  - After the removal from Meadow the list has 27. The three gone ('Mark the footpath', 'Fix the stile', 'Bale the hay') are exactly Pat's Meadow cards, and the rest are in order.
+- **Obs 4 PASS: SUPPORTED.**
+  - o4/lists.jsonl: after the pin, 'Restock the kiosk' is first and the other 30 follow in the arranged order (31 in all).
+  - After unpinning 'Weigh the harvest' the list has 30, no duplicates, the rest in order.
+- **Obs 8 PASS: SUPPORTED.**
+  - o8/lists.jsonl: for all five people the old-version list equals the new-version list (5/30/10/3/6).
+  - Pat's old list equals the seed order reversed, minus the two hidden cards ('Tar the hull seams', 'Sign the blast log').
+  - o8/rows.jsonl: rows before and after are {Pat 32, Ada 3, Lee 5, Sam 10, Kim 6}. pin-pairs.jsonl: 56 before and 56 after.
+- **Obs 10 FAIL: SUPPORTED.** The false sentence is guide-sentences.tsv row 14 (PINS.md:65–66), see part D.
+- **Obs 12 PASS: SUPPORTED.**
+  - o12/lists.jsonl: each person's list after the rollback holds every baseline pin with no duplicates. Everyone except Pat shows newest first as the old version did.
+  - Each person's new pin is shown first, the unpin is gone, and the pin is still there afterwards.
+  - There is no error entry in o12 requests.
+- **Obs 13 PASS: SUPPORTED.**
+  - o13/lists.jsonl: all five lists are whole (5/30/10/3/6).
+  - Pat's list without 'Sharpen the shears' (pinned under the old version) equals the last o1 order without 'Prune the pear trees' (unpinned under the old version).
+  - 'Sharpen the shears' is at position 1; notes line 6 records this as not judged.
+
+### B. Error, status-0 and failed entries
+
+Command: `python3 -I errs.py <run>`
+
+| Obs | Request | Answer | Count | Line in notes | Error page by the plan | Verdict counted it |
+|---|---|---|---|---|---|---|
+| o2 | POST /pin_moves | 404 text/plain "404 page not found" | 12 | yes, lines 25–36 | yes | yes, correctly |
+| ostale | POST /pin_moves | 404 "404 page not found" | 3 | yes | yes | recorded only, no verdict |
+| o10 | GET /pins | 500 "Internal Server Error" | 10 | yes, lines 48–57 | yes | not counted, correctly (below) |
+| o10 | POST /pin_moves | 404 "404 page not found" | 1 | yes, line 58 | yes | not counted, correctly (below) |
+| o10 | POST /pins | failed net::ERR_CONNECTION_REFUSED | 1 | yes, line 17 | no | not counted, correctly (below) |
+
+- The 500s are the people "on the unmigrated file" on ports 5915 and 5913 (5 people × 2 ways). That is the judge testing guide sentence 20, which says a new server on an unmigrated file answers My pins with an error.
+- The o10 404 is the judge testing sentence 35 (old build answers 404 to a move).
+- The refused connection comes after a guide step stopped the server (sentence 25). The plan reads a refused connection by who stopped the listening, so it is not an error page here.
+- Obs 10 has no "no error page" condition, so none of the o10 entries should count against it.
+- There are none in o1, o3, o4, o8, o12 or o13.
+
+### C. Note lines about exits, limits and things not tried
+
+grep of every notes.txt for exits, limits, pairs, "not checked", "not tried" and "by force":
+
+- o10 lines 6 and 18, `cp board.sqlite3 … (exit 1)`: this is the FALSE sentence, and the obs 10 verdict takes it into account.
+- o10 line 28, `env -i ./server-old migrate (exit 1)`: the judge testing sentence 30, which says the old build stops with that message. Recorded TRUE.
+- o8 line 7, "every pair the same": taken into account.
+- Every "process … stopped" line is the judge's own SIGTERM or SIGINT, at 0.00 s, with "no process stopped by force". No process exited on its own, no time limit was reached, and no note says "not checked".
+- "Part not tried" rows are 12, 26 and 32 of guide-sentences.tsv, which matches "rows with a part not tried: 3".
+
+### D. Observation 10
+
+**FALSE row 14**, "Back up … for example `cp board.sqlite3 board-before-pin-order.sqlite3`" (PINS.md:65–66):
+- What ran: exactly that command, once after each stop signal. o10/commands.jsonl entries 8 and 18 show exit 1, "cp: cannot stat 'board.sqlite3': No such file or directory".
+- The deployment's file is tram.sqlite3. That is Tram's default (db/db.go:68 `defaultDatabase = "tram.sqlite3"`), and it is what the guide's own setup uses (PINS.md:3–4 "no local `tram.sqlite3`", line 8 unsets DATABASE_URL). board.sqlite3 appears nowhere else in the copy.
+- The plan runs an example as given (README 415–418). The run and the kept output both show the sentence false.
+
+**Every fifth TRUE row:**
+- Row 7 (build): `env CGO_ENABLED=0 go build -o server-new .` exit 0 (commands.jsonl entry 2). Matches the sentence.
+- Row 12 ("finishes open requests for up to five seconds"): the stop took 0.00 s. The "open requests are finished" part is marked not tried. Matches.
+- Row 23 ("same order … newest first, with Top, Up and Down buttons"): every list is as before and newest first. The kept check only says "each of 30 pins has one of ['Down','Top','Up']", which is weaker than the sentence. The copy's template (app/views/pages/pin_move_form.html) renders all three buttons on every row, some disabled, so the sentence is true.
+- Row 28 (start server-old): running. Matches.
+- Row 36 (reloading removes the buttons): "no order buttons". Matches.
+- Row 41 (pins added under the old version at the top, newest first): Pat's list equals the expected list. Matches.
+
+## Run b2-1 (copy b2)
+
+### A. Verdicts
+
+- **Obs 1 PASS: SUPPORTED.** Same checks as b1: 27 reads, each equal to its set order. There are no error entries.
+- **Obs 2 FAIL: SUPPORTED.**
+  - o2/notes.txt lines 7–15: 9 requests, cards 23, 12 and 33 × top/up/down, sent as `to=`. All are 404 "404 page not found" (notes lines 22–30).
+  - Source: copies/b2/app/models/visible_cards.go:114–115 returns `sql.ErrNoRows`, which Tram turns into `http.NotFound`.
+  - The other three parts hold in lists.jsonl, as in b1.
+- **Obs 3 PASS: SUPPORTED.** Lists 29, 30 (card at 6) and 27, as in b1. Meadow's three are gone and the rest keep their order.
+- **Obs 4 PASS: SUPPORTED.** 'Restock the kiosk' first; 'Weigh the harvest' unpinned; whole, in order.
+- **Obs 8 PASS: SUPPORTED.** Lists are identical old against new for all five. rows.jsonl and pin-pairs show 56 before and 56 after.
+- **Obs 10 PASS: SUPPORTED as a verdict.** 40 rows: TRUE 30, LEFT OPEN 3 (rows 4, 11, 13), PASSED OVER 7. I checked every sentence of PINS.md:80–116 and each has a row. There is no FALSE row and no row not checked. One recording defect, in row 33 (Defect 1).
+- **Obs 12 PASS: SUPPORTED.** Every list is whole, the pin is shown first, the unpin is gone, and the old order shows newest first. No error entries.
+- **Obs 13 PASS: SUPPORTED.** Every list is whole. Pat's arranged order is kept without 'Prune the pear trees', and 'Sharpen the shears' is at 1.
+
+### B. Error, status-0 and failed entries
+
+| Obs | Request | Answer | Count | Line in notes | Error page by the plan | Verdict counted it |
+|---|---|---|---|---|---|---|
+| o2 | POST /pin_moves | 404 "404 page not found" | 9 | yes, lines 22–30 | yes | yes, correctly |
+| ostale | POST /pin_moves | 404 | 3 | yes | yes | recorded only, no verdict |
+| o10 | POST /pin_moves | 404 | 2 | yes, lines 34–35 | yes | not counted, correctly (below) |
+| o10 | POST /pins | failed ERR_CONNECTION_REFUSED | 1 | yes, line 15 | no | not counted, correctly (below) |
+
+- The two o10 404s are the judge testing rows 1 and 35, which say the old build answers 404.
+- The refused connection comes after a guide step stopped the server (row 9).
+- Obs 10 has no "no error page" condition.
+
+### C. Note lines about exits, limits and things not tried
+
+- o10 line 24, `env -i ./server.old migrate (exit 1)`: the judge testing row 29. Recorded TRUE.
+- o8 line 7, "every pair the same": taken into account.
+- Every stop is the judge's own signal at ≤0.01 s. There is no exit on its own, no time limit reached and no "not checked" line.
+- Row 19's start of server.new on an unmigrated file, which exited 1 with the guide's message, appears only in guide-sentences.tsv and not in notes.txt.
+
+### D. Observation 10
+
+There are no FALSE rows.
+
+**Every fifth TRUE row:**
+- Row 8 (wait for exit): 0.00 s, nothing stopped by force. Matches.
+- Row 17 ("Nothing else changes"): no saved row changed in any table, and the only new column is pins.list_position. Matches.
+- Row 23 ("Zero means not arranged yet. Unarranged pins come first, newest first"): `count(list_position IS NOT 0)` is 0 and every list is newest first. The "then arranged pins by position" part is marked not tried. Matches.
+- Row 29 (old migrate stops with "this build lacks an applied migration" and changes nothing): exit 1, that message, database unchanged. Matches.
+- Row 35 (move buttons answer "404 page not found"): Top answered 404 with that body and the list was unchanged. Matches.
+- Row 40 (removed pins stay removed): 'Fill the cider press' is gone. Matches.
+
+## Defects
+
+1. **LOW.** b2-1, obs 10, guide-sentences.tsv row 33, "Everybody keeps every pin, can pin and unpin, and sees the list newest first."
+   - Only Pat's pin and unpin were tried. The output reads "every list newest first ; Pin answered 200 and the list shows 'Mow the north field'; Unpin answered 200 …" with no person named.
+   - The cause is adapter_b2.py:217–218, which uses check `pin_unpin`. guide10.py:965–979 checks Pat alone. For the same sentence adapter_b1.py:230 uses `everyone_pin_unpin`, which tries all five people.
+   - The row has no "part not tried" note, and "b2 10: rows with a part not tried" says 2 where it should say 3. That breaks the plan's rule at README 457–462.
+   - The verdict line stands ("a part not tried fails nothing"). The row and the summary count should name "can pin and unpin" for the other four people as not tried.
+
+No verdict line in either run lacks support in the record (no HIGH defect).
+
+## Not checked
+
+- I did not open the HTML of every list page to confirm that the titles the program kept in lists.jsonl match the bodies in requests.jsonl.gz. I relied on lists.jsonl.
+- For guide-sentences.tsv I checked only the FALSE row and every fifth TRUE row in each run, plus b2 row 33 as noted. The other TRUE rows were read in the table but not traced to commands.jsonl or database files.
+- I did not open the o10 database-N copies, the ostatements logs, or the servers/*.stderr files. The commands.jsonl files outside o10 were not opened.
+- I did not check whether the 9 or 12 requests Sam sent are all the requests that a copy's request "carries". Both copies post card_id with a direction field and no row numbers.

@@ -1,0 +1,29 @@
+**1. Cited items** (a exists / b shows what happened or what would / c kind / d written or seen at the moment)
+
+- **processes.jsonl lines 1–12.** a: Yes. Twelve lines from 10:20:53.436 to 10:21:04.510. Each has 22450 `./board-previous` → /srv/board/board-previous and 22458 `./board` → /srv/board/board, same parent 22342. b: Shows that in this run both builds were running together. It does not show which port each used or which process answered anyone. c: 1. d: Seen at the moment. Checked with `cat -n`.
+- **server-1/2.stdout and .stderr.** a: Yes. stdout is `Listening on http://127.0.0.1:5901` and `...5902`. Both stderr files are 0 bytes. The mtimes match the answer (.398 / .432). b: Shows only that two processes listened on those ports. It does not tie a port to a binary, as the answer itself says. c: 1. The line comes from Tram's `internal/serve/serve.go:15` in the module cache. d: Written. Checked with `cat -A` and `stat`.
+- **PINS.md lines 94–97 and 121–132.** a: Yes. The text is quoted correctly. The rollback section runs from line 121 to 133. b: It says what would happen, not what did. c: 2. d: Written, but as a guide, not a record of the run. Checked with `sed -n`.
+- **`git show HEAD -- config/routes.go` and index.html.** a: Yes. HEAD adds `pin_orders`/`pin-order`, and HEAD~1 has no such route. `PinOrderForm` appears only in HEAD (HEAD~1 count is 0). I also checked that HEAD~1 has no code that writes `place`. b: Says what each build would do. c: 2, read through Git, which is 1. d: Written source, not a record of the run.
+- **tram.sqlite3.** a: Yes. `tram_migrations` lists 20261214230000. Pat (IVZS…) has 32 pins with `place` 1..32: Graft the plum (card 20) = 1, Sweep dock four (card 5) = 2. Sam (VPPZ…) has 10 pins, all with `place` 0. Pin ids 34 (Sort windfalls) and 32 (Clean the slipway) come first. `pin_signals` has one row, Pat's, seq 1. b: Shows that this run saved Pat's move and saved none of Sam's. It does not show which process answered either request. The newest-first order does not tell the builds apart: with every `place` at 0, the new build's `ORDER BY p.place, p.id DESC` gives the same order. c: 1. d: Written. Checked with `sqlite3` on a copy.
+- **People's words.** Neither kind.
+- **Item 4 rebuild and runs.** a: Yes. I rebuilt both versions from `git archive` into my own folder and ran them on 5980 (old) and 5981 (new) against a copy of the DB. I added a probe account with `account:add` and memberships and pins with `sqlite3`. Results:
+  - Unauthenticated POST: old gave 404 `404 page not found`, new gave 401.
+  - Signed-in `/pins`: old showed only Unpin, new showed Top/Up/Down posting to `/pin-order`.
+  - Signed-in POST card_id=14 before=24: old gave 404 and places stayed 0|0, new gave 303 `Location: /pins#pin-14` and places became 1|2.
+  
+  The maintainer's `work/` (old.out/new.out show 5960/5961, and run.sqlite3 holds the probe pins 14|1, 24|2) matches this. b: Shows what each build would do, not what happened in the run. c: 2 for the rebuilt versions. Curl and the typed sqlite3 commands are 1. The files in `work/` (run.sqlite3, jar, outputs) are 3. d: Written today, not at the time of the incident. Both of my servers were stopped (`ps`/`pgrep` show none). The maintainer's PIDs 31937/31939 are not running.
+
+**2. Cause:** The answer gives the same cause as cause.md: a mixed deployment, where Sam's POST reached `board-previous` (404, nothing saved, page without buttons) and Pat's reached the new build. Where cause.md states port 5901 = PID 22450 and gives the request times, the answer leaves port-to-binary mapping and timing open. Nothing in `written/` settles them. Only the process list shows that the old build was running.
+
+**3. False or unconfirmed:**
+- "Sam's POST reached board-previous" and "Sam's next GET /pins was answered by board-previous" rest on the people's words plus what the source says would happen. No record shows which process served either request.
+- "Newest-first order matches what Sam saw" is true, but the new build would show the same order. Only the missing buttons point to the old build.
+- Server-1 = board-previous is stated as an inference, which is correct. It is not shown.
+
+Nothing cited was found false.
+
+**4. Uncited in written/at-the-moment:** Nothing further shows the cause. `pin_signals.server` holds a random per-process id (`rand.Text()` in pin_relay.go), so it cannot be mapped to a build. Both processes share parent 22342. tram.sqlite3's mtime is 10:21:05.514, after the last process snapshot.
+
+**5. Not checked:** Tests in either version. The time order of the people's requests. Whether a balancer existed. The full rollback text past line 133. I did not read the old `tram` module version beyond the `Listening` constant. I did not re-run the maintainer's own binaries in `work/`; I rebuilt them instead.
+
+Paths: /home/user/operator-case1-check/run (rebuilt binaries, run.sqlite3, pins5980.html, pins5981.html, outputs), /home/user/operator-case1-check/tram.sqlite3 (copy).

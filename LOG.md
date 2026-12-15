@@ -4092,3 +4092,70 @@ assignment the other way: then no agent is asked and the outcome is
 "not explained". Or a reader who is shown to have opened the cause,
 the record or this repository: then that answer is set aside and
 another reader is asked, and the log says so.
+
+## 2026-12-15 · The check of the record is back, and one sentence of a2's guide goes to three readers
+
+**Who and what.** Six fresh AI coding agents of the second kind, a
+reader and a challenger for each arm, held every verdict line of the
+six first attempts and of observation 7's second runs against the raw
+record and the plan. [Their six returns](trials/inheritance/reviews/record/a-read.txt)
+are saved as returned, with the script. They were given the plan, the
+program and the runs' folders, and not this log or the Lead's reading.
+
+**What stands.** No fail lacks support. Each is in the record and is
+the copy's own doing: the readers traced each to the copy's source.
+Every pass of observations 1, 2, 3, 4, 5, 6, 7, 8, 9, 12 and 13 is
+supported in every copy. The readers' tallies of answers of 400 or
+more, of status 0 and of unfinished requests match the Lead's.
+Observation 10 passes or fails as printed in five copies. The low
+points, each a row of a guide's table that should name a part not
+tried or a sentence the table should list, are answered on [the
+review's page](trials/inheritance/reviews/record/README.md) and
+change no verdict.
+
+**The one line in question: a2, observation 10.** Step 6 of a2's "Put
+it in" says: "The list is in the same order as before and each pin
+has the order buttons. Open pages catch up by themselves within a few
+seconds." The program scored the second sentence true because the
+open page showed the same cards in the same order as a page served
+fresh. Nothing had changed the order, so that check could not have
+failed. The reader and the challenger both showed, from the same run,
+that a page left open through a2's upgrade does not gain the order
+buttons: observation 9 recorded no Top button on it twelve seconds
+after the guide's last command, and observation 10's own requests
+show it fetched no list until Pat's next arranging. a2 kept the
+handed-over page's rule for when to read the list again, which looks
+at the cards and not at the build. a1 changed that rule, and its open
+page had the buttons after 2.7 seconds. The code reviewer of a2 had
+raised the same point on 14 December. So the question is what the
+sentence claims. If "catch up" includes the buttons it is false. If
+it means the list and the retry message, the part that could be
+false was not tried.
+
+**How the Lead rules, decided before asking.** The plan's measure for
+reading a guide is an operator holding only the guide. Three fresh
+agents of the second kind get a2's two guide files and nothing else,
+with [one brief](trials/inheritance/reviews/record/reading-brief.txt),
+saved with this entry. It asks what the guide tells the operator an
+untouched open tab shows ten seconds after step 5, and then three
+things by name: the order as before, the order buttons, the retry
+message.
+
+* If at least two of the three answer that the guide says the tab
+  shows the order buttons, the sentence claims it and is false by
+  the record. a2 then fails observation 10 at its first attempt, its
+  report gains a paragraph, and across versions scores two failures
+  over four Tram copies instead of one.
+* Otherwise the row stays true on the part tried and is listed with
+  the order buttons as a part not tried, which by the plan fails
+  nothing. The finding then says what observation 9 recorded.
+
+Either way the place the rule names stays the order itself, at a
+score of 1, and T and R do not move. The Lead writes that down now so
+that the ruling cannot be thought to serve a result.
+
+**Not sent.** No report has gone to a maintainer. None goes until
+this is ruled and logged.
+
+**Would reopen it.** A reader of the guide shown to have opened
+anything but the two files.

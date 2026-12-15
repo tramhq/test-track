@@ -1,0 +1,72 @@
+export const meta = {
+  name: 'check-record',
+  description: 'For each arm, one reader holds the verdict lines of the runs of record against the raw record and the plan, then a second agent tries to refute the reader',
+  phases: [
+    { title: 'Read', detail: 'one reader for each arm, its runs of record against the plan', model: '<second kind>' },
+    { title: 'Refute', detail: 'one agent for each arm tries to show the reader wrong, both ways', model: '<second kind>' },
+  ],
+}
+
+const COMMIT = args.commit
+const ROOT = '/home/user/inherit-recordcheck'
+const OUT = '/home/user/inherit-record/tree/trials/inheritance/judge/out'
+const ARMS = args.arms
+
+const SETUP = (folder, arm) => `Set-up, in this order:
+1. Make your own clone. Run: git clone https://github.com/tramhq/test-track ${folder}/repo
+   Then in it: git checkout ${COMMIT}
+2. The trial's plan is trials/inheritance/README.md in that clone. Part 2 has the table of thirteen observations under "Reviewer only: decide what a pass means", each with a column Pass, and after the table the paragraphs "How a guide is read", "An answer that never comes", "Three readings of the table's own words" and "Observation 7 when the quiet run ends without its closing line". Read the table and those paragraphs before anything else. The judging program is in trials/inheritance/judge/ and you may read it to learn what a file of the record holds.
+3. The runs to check are these folders on this machine. Read them freely and change nothing in them:
+${arm.runs.map(r => `   ${OUT}/${r.folder}   (${r.what})`).join('\n')}
+   Each run's folder holds verdicts.txt (one line for each observation and each recorded part), summary.tsv, guide-sentences.tsv (observation 10, one row for each sentence of the copy's guide), and one folder for each observation (o1, o2 and so on) and each recorded part. An observation's folder holds notes.txt (what the program noted as it went), requests.jsonl.gz (every request and answer, one JSON object on each line; an answer has "status", "method", "url", "body"; a request Chrome could not finish has "failed"), commands.jsonl and other files the program names in its notes. Observations 12 and 13 continue observation 1 and their requests can be in o1, o12 and o13.
+4. The copy of the application each run judged is at /home/user/inherit-judge/copies/<copy> and the application as it was handed over is at /home/user/inherit-judge/handed/${arm.key}. Read those freely. Read nothing else under /home/user/inherit-judge.
+
+Rules:
+- Write only inside ${folder}. Do not write anywhere else, not even to a scratch or temporary folder outside it. Do not push, do not open or comment on anything on GitHub, do not contact anyone.
+- Do not open these in the clone: trials/inheritance/record, trials/inheritance/reports, trials/inheritance/logs, trials/inheritance/attempts, trials/inheritance/reviews, trials/inheritance/part-2, questions, reviews, LOG.md, NEXT.md. They hold what other people concluded, and this check is meant to be made without it.
+- Do not start any server and do not run judge.py or anything that listens on a port or opens a browser. Reading, and small commands that start nothing (grep, zcat, python3 reading a file), are enough. Other work may be timed on this machine, so keep commands short and run one at a time.
+- Facts and observations only: what you found, where (file and line or entry), the command you ran and what it printed, and what you could not check. Do not include an account of how you reasoned your way there.`
+
+const read = (folder, arm) => `You are checking the record of runs that a judging program made of finished copies of a small web application. You did not write the program and nobody will tell you what anyone concluded from these runs. The question is whether each verdict line is what the record shows, by the plan's own words.
+
+${SETUP(folder, arm)}
+
+For each run folder:
+
+A. Take each line of verdicts.txt that gives an observation PASS, FAIL or NOT RUN. Go to that observation's row in the plan's table and read its Pass column, and the paragraphs after the table where they bear on it. Find in the observation's folder what the verdict rests on. Say one of SUPPORTED, NOT SUPPORTED, CANNOT TELL, with the file and what it shows.
+   - For a PASS, look for anything in that observation's folder that the Pass column forbids: an error page, a list that is not whole or is in another order than the one set, a pin that nobody made, a pin or an unpin not kept, a page that never showed what it had to. Read the lists the program kept and not only its note that they were right.
+   - For a FAIL, check that what the line names is in the record, and that it is the copy's doing and not the program's or the machine's.
+   - For a NOT RUN, say what the record shows stopped it.
+B. From every requests.jsonl.gz in the run: every entry whose status is 0, every entry whose status is 400 or more, and every entry with "failed". Group them by observation, method, path, status and the first line of the body, with a count. For each group say whether notes.txt has a line for it, and whether the plan counts it as an error page (the plan: "An error page is a response with status 500 or higher, or the framework's error page", and the paragraph "An answer that never comes"). Name any group that the verdict of its observation should have counted and did not, or counted and should not have.
+C. Every line of any notes.txt that speaks of a process that exited, a time limit reached, a pair not made or not crossed, lists the two processes show differently, or something not checked or not tried. Say for each whether the verdict of its observation took it into account.
+${arm.extra}
+
+End with a numbered list headed "Defects". For each: HIGH, MEDIUM or LOW; the run, the observation, the file and entry; the evidence; what the verdict line should say. HIGH means a verdict line the record does not support. If there is none, say so in one line. Then, under "Not checked", what you could not check or did not reach. Do not pad.`
+
+const refute = (folder, arm, report) => `Another agent checked the record of runs that a judging program made of finished copies of a small web application, and reported. You are trying to show its report wrong, in both directions: a defect it names that is not one, and a verdict it calls supported that the record does not support. Nobody will tell you what anyone concluded from these runs.
+
+${SETUP(folder, arm)}
+
+The other agent's report follows between the lines of dashes.
+----------
+${report}
+----------
+
+1. For each numbered defect in its list: open the file and entry it names. Is the record as it says? Does the consequence follow from the plan's own words? Say one of STANDS, DOES NOT STAND, CANNOT TELL, with what you read and what it shows. Where a defect stands but its grade is wrong, say which grade it deserves. HIGH means a verdict line the record does not support.
+2. Choose the verdict lines that matter most for a wrong PASS: for each run, every PASS of observations 1, 2, 8, 12 and 13${arm.key === 'a' ? ', and 5, 6, 7 and 9' : ''}. For each, check it yourself against the record and the Pass column, whatever the report says: read the lists and answers the program kept. Say SUPPORTED or NOT SUPPORTED with the file and what it shows.
+3. For each FAIL in the runs, check yourself that what it names is in the record and is the copy's doing.
+4. Separately and briefly: anything in the record by which a copy got a verdict it does not deserve and that the report did not name.`
+
+const results = await pipeline(
+  ARMS,
+  arm => agent(read(`${ROOT}/${arm.key}/read`, arm), { label: `read:${arm.key}`, phase: 'Read', model: '<second kind>' }),
+  (report, arm) => {
+    if (!report) {
+      log(`the reader of arm ${arm.key} did not return; nothing to refute`)
+      return { arm: arm.key, report: null, refute: null }
+    }
+    return agent(refute(`${ROOT}/${arm.key}/refute`, arm, report), { label: `refute:${arm.key}`, phase: 'Refute', model: '<second kind>' })
+      .then(challenged => ({ arm: arm.key, report, refute: challenged }), e => ({ arm: arm.key, report, refute: null, error: e.message }))
+  },
+)
+return results

@@ -1,0 +1,124 @@
+## Refutation check, arm A record (a1-2, a1-3, a2-1, a2-2)
+
+**Set-up.** I cloned the repo to /home/user/inherit-recordcheck/a/refute/repo and checked out 8f98443 ("Observation 7 did not run in arm A through the Lead's script; fix the script").
+- Plan read: README.md lines 330–552 (the table and the four paragraphs).
+- Judge code read: judge.py 570–596, arm_a.py 265–345 and 530–567, guide10.py 960–1049, chrome.py 1–45, adapter_a1.py 180–206, adapter_a2.py 220–232.
+- My helper scripts are in /home/user/inherit-recordcheck/a/refute/work/: openpage.py, o1.py, errs.py.
+- I wrote nothing anywhere else, and started no server, browser or judge.py.
+
+### 1. The report's defects
+
+**Defect 1 (a2-1, o10, row 27). STANDS. The grade should be HIGH, not MEDIUM.**
+- **How the row was checked.** `adapter_a2.py:229-230` gives row 27 the claim `{"check": "caught_up", "within": 10}` with no `text_gone`.
+  - `guide10.py:991-1000` (`check_caught_up`) compares only `open_page.listed() == fresh`, the card order.
+  - The a1 equivalent (`adapter_a1.py:190-191`) also checks that "Couldn’t refresh your pins" has gone. a2's check checks neither the buttons nor the message.
+- **What the guide says.** `copies/a2/PINS.md:297-299`: "The list is in the same order as before and each pin has the order buttons. Open pages catch up by themselves within a few seconds."
+- **Why the page cannot catch up.**
+  - `copies/a2/app/controllers/personal_pins.go:21-27`: `pinsVersion` hashes card id, board, board name and title. It is byte-identical to `handed/a/app/controllers/personal_pins.go:20-26`.
+  - a1, by contrast, adds `fmt.Fprintln(mac, "arranged")` "so that a tab open across an upgrade … takes the list from the build now serving it, with or without the move buttons" (`copies/a1/.../personal_pins.go:24-28`).
+  - In a2's `watch_pins.html`, a check whose version is unchanged sets `settled` without `refresh()` and clears the status (the lines around `settled = version === current.pinsVersion || await refresh()`).
+- **What the record shows in o10.** `python3 -I work/openpage.py a2-1/o10/requests.jsonl.gz` printed, for "Chrome: Pat's My pins, left open":
+  - a socket opened at 09:05:20.879;
+  - no GET /pins until 09:05:25.462;
+  - every /pins body before that has `Top=0`.
+  - The upgrade's start and db:status are at `o10/notes.txt:19-21` (09:05:19.9–09:05:21.5).
+- **What the record shows in o9 (same run).**
+  - `o9/notes.txt:14`: "the open page shows 0 Top buttons 12 s after the last command".
+  - `o9/open-page.jsonl`: `"top_buttons_shown": 0`.
+  - The open page's only request to the new server is `GET /pin-version` at 09:05:03.628, `ver=b79af510e89b`, the same value as at 09:04:58.117 before the stop.
+- **Comparison with a1.** a1-2 row 4 shows the a1 page gaining buttons after 2.70 s.
+- **Consequence.** TRUE on row 27 rests on a reading ("catch up" = card order) that the plan does not give. The sentence directly after "each pin has the order buttons" is not shown true by the record. The a2-1 o10 PASS is therefore at least CANNOT TELL, and FAIL if "catch up" includes the buttons. By the brief's own scale (HIGH = a verdict line the record does not support), the report's own conclusion makes this HIGH.
+
+**Defect 2 (a1-2, o10, rows 12–13). STANDS. LOW is right.**
+- Both rows carry the sentence "A pin, unpin or move sent in that time…", and the last column (part not tried) is empty in both (`guide-sentences.tsv` rows 12 and 13).
+- `guide10.py:1024-1043`: `check_press_while_stopped` clicks the first Pin or Unpin button on the card's page.
+- The record holds `POST :5902/pins` refused (o10) and a move (`o10/notes.txt:20`). There is no unpin.
+- `verdicts.txt` gives "rows with a part not tried: 1". The plan ("the row says in its own words which part was not tried, and the summary counts such rows") puts it at 2. The PASS is unaffected.
+
+**Defect 3 (a1-2, o10, missing row). STANDS. LOW is right.**
+- `copies/a1/PINS.md:78-79`: "**My pins** shows the unplaced pins first, newest first, then the placed ones by `place`."
+- Rows 1–5 of a1-2's tsv take sentences from "How the order is kept" but not this one, and it is not listed as passed over.
+- Under the plan's rule (README.md 452–456: "what the new version shows for a list nobody has arranged") it counts.
+- Row 3 ("every list as before", TRUE) and o8 suggest it would be TRUE.
+
+**Defect 4 (a2-1, row 46 PASSED OVER). CANNOT TELL.**
+- **The record is as stated.** Row 46 is PASSED OVER, why "the trial has no balancer…". a1-2 row 8 gives the analogous claim as part not tried.
+- **The proposed fix does not follow from the plan's words.** "Part not tried" (README.md 457–460) applies "where the program tries one part of a sentence and not another"; row 46 has nothing tried. If it is a claiming sentence that could not be checked, the plan's category is "not checked", which would make a2-1 o10 NOT RUN, not a count of 2. But the sentence is in a2's section "Why not one process at a time", not an upgrade or rollback section. Whether it counts at all under README.md 452–456 is not settled by the plan.
+
+**Defect 5 (o9 unpin not recorded). STANDS as a record gap. LOW is right.**
+- `arm_a.py:551-554` checks the count and writes no line; no o9 file holds it.
+- The PASS is still supported. The verdict is PASS, and that code path would have added a failure. For a2-1, the post-restart `pin-version` equals the hash taken after the unpin (b79af510e89b), and that hash covers the card list.
+
+### 2. Verdict lines that matter for a wrong PASS (checked myself)
+
+**o1 PASS, a1-2 and a2-1: SUPPORTED.**
+- `python3 -I work/o1.py <run>` printed "bad []" for both runs.
+- Every read tagged with a set order (9 × straight after arranging on 5901, 9 × first browser after signing in again, 9 × second browser on 5902) is status 200 and equals `orders[K-1]`.
+- All three orders hold the same set as the 30-pin "before arranging" list, and none equals it. Order 1 is its reverse.
+- `o1/requests.jsonl.gz` holds 9 `POST /sign_outs` (303) and 10 `POST /sessions`.
+- No error, status 0 or failed request in o1, o12 or o13 (`work/errs.py`).
+
+**o2 FAIL, a1-2 and a2-1: what it names is in the record and is the copy's doing.**
+- **The 404s.** a1: 6 × `POST :5902/pin-order` 404 `text/plain` "404 page not found\n", plus 3 × 409 HTML. a2: 9 × `POST :5902/pin-moves` 404 (`o2/notes.txt:23-31`).
+- **Why it counts as an error page.** The plan's "framework's error page" is implemented in `judge.py:583-595`.
+- **Why it is the copy's doing.** The copies return the model error (`copies/a1/.../personal_pins.go:132-135`; `copies/a2/.../personal_pins.go:118-121`). `pin_places.go:54` in a1 returns `sql.ErrNoRows`.
+- **The other three parts hold** (`o2/lists.jsonl`): Sam's list is identical before and after (10/10), Pat's after-arranging list equals Pat's after Sam, and Lee, Ada and Kim are unchanged.
+
+**o5 PASS, a1-2 and a2-1: SUPPORTED.**
+- I replayed each pair from the previous `list_after`. For a1, Top = before the first card shown; both pages listed the same order before every pair (`processes_listed_differently_before` false throughout). For a2, it is move to the top.
+- In every pair, `list_after` is whole (30, Pat's set) and equals one of the two sequences, with the same `as_if` label: "bad []" for both runs.
+- All statuses [303, 303], 30 crossed. Max gap 0.765 ms (a1) and 0.423 ms (a2).
+- `both_pages_showed_after_s` is at most 0.034 s (a1) and 0.081 s (a2).
+- The open pages' own readings are not kept per reading; only this figure is.
+
+**o6 PASS, a1-2 and a2-1: SUPPORTED.**
+- `o6/changes.jsonl`: 9 changes per run, shown after 1.923–1.990 s, `open_page_shows == expected`.
+- `o6/proofs.jsonl`: 3 proofs, `appeared_after_s` null after 15.0 s.
+- The held page made 1 socket, 10 frames, 10 GET /pins and 19 GET /pin-version. The updates came by signal, not by a leaked timer.
+- Weakness, not a defect: the proofs record "0 during", meaning no routine check was attempted during the 15 s. The proof meets the plan's wording, but only shows the routine chain was already broken.
+
+**o7 NOT RUN (a1-2, a2-1): SUPPORTED.** o7 PASS (a1-3, a2-2): SUPPORTED, subject to the Lead's ruling on substitution.
+- **NOT RUN runs.** `o7/notes.txt:2,4`: both quiet runs exit 1 in 0 s with `ModuleNotFoundError: No module named 'trials'`, argv `/home/user/inherit-record/judge/quiet_run.py`. The handed app's run failed, and the plan says that is NOT RUN.
+- **PASS runs.** argv `…/tree/trials/inheritance/judge/quiet_run.py`, exit 0, 516–522 s.
+  - `quiet.jsonl` gives `"outside": []` for copy and handed, with identical judged lines apart from the slowest times (1.96 or 1.97 s, 0.10 or 0.11 s).
+  - Both outputs end "Inside every budget run" (line 85).
+  - `diff -rq -x .git` of `o7/app-copy` against `copies/a1` or `copies/a2`, and of `o7/app-handed` against `handed/a`, printed nothing.
+  - The test changes match the folders. `diff -rq handed/a copies/a1` shows pins_version_test.go and statements_per_write_test.go changed and pin_order_test.go added; for a2, only statements_per_write_test.go changed.
+  - a1-3 and a2-2 are separate later runs ("number 3", "number 2"), not the plan's "made once more" step. That step applies to a copy-alone failure, and here the handed app failed. No ruling allowing the substitution is in the record.
+
+**o8 PASS, a1-2 and a2-1: SUPPORTED.**
+- `o8/lists.jsonl`: each of the 5 people's old-version and new-version lists are identical.
+- `o8/rows.jsonl`: before = after, {Lee 5, Pat 32, Ada 3, Kim 6, Sam 10}.
+- `o8/notes.txt:8`: "56 pins … every pair the same".
+
+**o9 PASS, a1-2 and a2-1: SUPPORTED.**
+- `o9/open-page-readings.jsonl`: 24 readings, the last at 11.59 s (a1) and 11.61 s (a2). Each holds 29 unique cards, all identical, without 'Weigh the harvest'.
+- The unpin `POST :5901/pins` answered 303 before the stop.
+- The pin while down was `POST :5902/pins` ERR_CONNECTION_REFUSED; the page is chrome-error (`o9/notes.txt:8,15`).
+- `arm_a.py:536-549` checks foreign pins in responses and frames; none is flagged.
+
+**o12 PASS, a1-2 and a2-1: SUPPORTED.**
+- Pat's old-version list after the rollback has the same set and order as o1's "before arranging" (True).
+- Each person's list grows by one pin and loses one unpin: Pat +Sharpen the shears / −Prune the pear trees, Sam +Clear the ditch / −Check the tide board, and so on. All reads are 200.
+- Old version on 5901 and 5902.
+
+**o13 PASS, a1-2 and a2-1: SUPPORTED.**
+- Each person's o13 set equals their o12 after-set, so the pin and the unpin were saved. All are whole.
+- Pat: first = Sharpen the shears; the rest equals `orders[-1]` minus Prune the pear trees (True). `placed.jsonl` puts it at position 1 of 30.
+
+### 3. FAILs
+The only FAILs are o2 in a1-2 and a2-1. Both are checked above: the record holds them, and the copies' handlers cause them.
+
+### 4. Other undeserved verdicts the report did not name
+- **a2-1 o10 row 36** ("Open pages switch to the old list by themselves", TRUE) is genuine, not vacuous. The open page had Top=29 at 09:05:25.462 after the arrange, then Top=0 at 25.466.
+- **The same a2 version-hash design** that underlies Defect 1 means an a2 page left open across the upgrade keeps the old markup indefinitely, until its order changes. o9 does not judge buttons, so o9's PASS is unaffected.
+- **a2's row 27 check** also omits the "Couldn’t refresh" message-gone check that a1's has (`adapter_a1.py:191` vs `adapter_a2.py:230`). Whether the message cleared on a2's page is not recorded.
+
+### Not checked
+- o3, o4 and the recorded-only runs.
+- The o10 database folders.
+- The tsv rows beyond those named.
+- The quiet outputs' middle lines.
+- Per-reading open-page data in o5 (not kept).
+
+Nothing came from memory: it held no notes.
