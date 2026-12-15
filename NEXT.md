@@ -266,7 +266,14 @@ maintainer inherits, and the readers agree on 0.87 of it. Two more
 readers said which points of the six code reviews an observation
 should bear out: five of 26, all at observation 10. Still owed to
 that page: the time each added test takes, from a run on a quiet
-machine. On 14 December 2026 Drew
+machine. **Seen while the program was written, for [Drew's second
+question](questions/operator.md), and not yet written up.** To count
+the statements of one request, [the program](trials/inheritance/judge/recorded.py)
+builds each Tram copy a second time against a changed copy of Tram
+that logs every statement, as the earlier trials did. In the Rails
+arm it restarts the server with one setting and reads the
+framework's own log by the request's id. Write that beside the
+counts when the runs of record have them. On 14 December 2026 Drew
 asked where Tram keeps saving work as a feature grows past its first
 version, and where the app's team starts maintaining machinery it
 expected from the framework. [Drew's brief](trials/inheritance/brief.md)
