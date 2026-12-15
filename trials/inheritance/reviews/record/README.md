@@ -50,7 +50,37 @@ upgrade without the order buttons twelve seconds after the guide's
 last command. Whether that makes the sentence false turns on what it
 claims. [The log](../../../../LOG.md) has how the Lead rules, written
 before three fresh readers were given a2's guide and [one brief](reading-brief.txt).
-Their answers and the ruling are added below when they are back.
+
+**The three readers.** Fresh AI coding agents of the second kind,
+each in a folder that held a2's `README.md` and `PINS.md` and the
+brief, started from an empty folder with [this script](reading-workflow.txt).
+They made nine tool calls between them in 39 seconds. The brief
+asked what the guide tells the person who runs Board that an
+untouched open tab shows ten seconds after step 5.
+
+| Reader | The order as before | The order buttons | Still the retry message | The reading it would act on |
+| --- | --- | --- | --- | --- |
+| [1](reading-1.txt) | The guide says yes | The guide does not say | The guide says no | Not promise buttons in open tabs, and tell people to reload |
+| [2](reading-2.txt) | The guide says yes | The guide does not say | The guide says no | Not count on buttons in open tabs, and tell people to reload |
+| [3](reading-3.txt) | The guide says yes | The guide does not say | The guide says no | Tell people to reload My pins to get the buttons |
+
+All three tie "each pin has the order buttons" to the page the
+operator opens at the check and not to pages already open. All three
+name the two readings of "catch up" and take the narrower.
+
+**The ruling, 15 December 2026.** By the rule written beforehand,
+the sentence does not claim the order buttons for a page left open.
+a2's pass at observation 10 stands at its first attempt and its
+report keeps its one paragraph. The row is true on the part tried,
+the order, and has one part not tried: that the retry message goes,
+which the program checks for a1's like sentence and not for a2's.
+What the readers were not asked and the record shows is kept for the
+finding: a page left open through a2's upgrade
+has no order buttons until it is loaded again or its list changes,
+a1's has them after 2.7 seconds, and a2's guide does not tell the
+operator so. The code reviewer of 14 December and both readers of
+the record read the sentence the wider way. An operator who does the
+same finds out from the people who use Board.
 
 ## Each other point, and its answer
 
@@ -94,6 +124,7 @@ is this list.
 | Copy | The sentence, shortened | Tried | Not tried, and not named |
 | --- | --- | --- | --- |
 | a1 | A pin, unpin or move sent while stopped gets an error page | A pin and a move | An unpin |
+| a2 | Open pages catch up by themselves within a few seconds | The cards and their order on Pat's open page | That the retry message goes |
 | a2 | Open pages switch to the old list by themselves | Pat's page, and Pat had arranged | The page of a person who never arranged |
 | b1 | The list has Top, Up and Down buttons | Pat's page, any one button | The other four people's pages |
 | b2 | Everybody keeps every pin, can pin and unpin | Pat's pin and unpin | The other four people's |

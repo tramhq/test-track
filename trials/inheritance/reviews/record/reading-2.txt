@@ -1,0 +1,16 @@
+1. The guide says the open tab keeps its list through the stop and shows "Couldn’t refresh your pins. Retrying…" (step 2). After the restart, step 6 says "Open pages catch up by themselves within a few seconds." Ten seconds after step 5, the tab should have caught up: the same pins, in the same order, with the retry message gone.
+
+2.
+a. The guide says yes. "The list is in the same order as before". "Nobody's list changes until they press **Top**, **Up** or **Down**." And step 2 says "Open pages keep their list".
+
+b. The guide does not say. It promises buttons only on a page opened after the restart: "sign in, open **My pins**. The list is in the same order as before and each pin has the order buttons." For pages already open it says only "Open pages catch up by themselves within a few seconds." This tab was loaded from the old build, which had no buttons.
+
+c. The guide says no. "Open pages catch up by themselves within a few seconds". The offline section adds "the message should clear", and without a socket "the page checks every three seconds".
+
+3. The words "Open pages catch up" can be read two ways.
+- Reading 1: the open page becomes what a fresh load shows, buttons included.
+- Reading 2: the page only reconnects, clears its message and refreshes its data. The guide also says a refresh happens only when "A change triggers an ordinary read of `/pins`", and that "Nobody's list changes" until someone presses a button. So nothing may trigger a re-render with buttons.
+
+Running Board, I would act on reading 2: I would not count on open tabs showing the buttons, and I would tell people to reload My pins.
+
+"Within a few seconds" against ten seconds is also loose, because reconnect waits can reach 8 to 16 seconds. The three-second check makes ten seconds likely enough.

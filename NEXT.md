@@ -322,7 +322,10 @@ and not corrected. **The program of record is the one at commit
 four rules for how the Lead reads a run. **The three controls are
 made and each fails observation 1 for its reason**, so the copies of
 every arm may be judged. [The record](trials/inheritance/record/README.md)
-has them. **The six first attempts are judged, by the Lead's reading alone.**
+has them. **The six first attempts are judged, and six agents who had
+not seen the Lead's reading checked every verdict line against the
+raw record.** [Their returns and each answer](trials/inheritance/reviews/record/README.md)
+are saved. No fail lacks support and every pass stands.
 [The record](trials/inheritance/record/README.md#the-six-first-attempts-15-december-2026)
 has every run and what the Lead read. Five copies fail observation 2
 on its last part: Sam asks to arrange a card Sam has not pinned,
@@ -332,22 +335,26 @@ one sentence of their guide each, b1, c1 and c2. Every other
 observation passes in every copy. In arm A observation 7 did not
 run at first, through the Lead's own script and not through a copy,
 and passed in both copies when run again alone. [The log](LOG.md)
-has that, and what the rule gives from these verdicts. **Next, in
-this order.** Readers who have seen none of this are holding each
-verdict line against the raw record, with a script kept at
-`/home/user/inherit-arms/lead-notes/check-record.js` until its
-returns are saved. Save what they return under
-`trials/inheritance/reviews/` and answer each point. The two mixed
-runs are [made and recorded](trials/inheritance/record/README.md#the-two-mixed-runs-15-december-2026).
+has that, and what the rule gives from these verdicts. One pass was in question, a2's at observation 10, on
+a sentence about pages left open. The Lead wrote the rule first,
+three readers of a2's guide answered, and the pass stands. [The log](LOG.md)
+has it. The two mixed runs are [made and recorded](trials/inheritance/record/README.md#the-two-mixed-runs-15-december-2026).
 Each copy's own tests, which the plan asks for in every arm and the
 program runs in arm A alone, are run by [the ladder's first four
 rungs on each first attempt](trials/inheritance/record/README.md#the-first-four-rungs-of-the-ladder-on-each-first-attempt).
-[One report for each of the six maintainers](trials/inheritance/corrections/README.md)
-is written and saved, since every copy failed something. **None is
-sent yet.** Once the readers have returned and every point is
-answered, send each file to the same maintainer as it stands, save
-what comes back under `trials/inheritance/reports/`, and judge the
-final copies with runs of record on a quiet machine.
+**Next, in this order.** [One report for each of the six maintainers](trials/inheritance/corrections/README.md)
+is written and saved, since every copy failed something. That page
+says whether they are sent. Each goes to the same maintainer as its
+file stands, to the agent whose id is in
+`/home/user/inherit-arms/lead-notes/agents.txt`. On a machine
+without those agents no correction can be made by the same
+maintainer: the trial then ends at the first attempts, which every
+comparison uses anyway, and the finding says so. Save what comes
+back under `trials/inheritance/reports/` as `<copy>-second.txt`.
+Then [a script](trials/inheritance/kit/export-final.sh) stores what
+each changed and puts the final copies where the program reads
+them, and the run script's phase `finals` judges them on a quiet
+machine. Then the faulty builds, from the final copies.
 The whole output of the runs is in `/home/user/inherit-record`,
 outside the repository, on the machine that made them. On another
 machine there is none: make a run again with [the script](trials/inheritance/kit/run-of-record.sh)

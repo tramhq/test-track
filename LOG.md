@@ -4159,3 +4159,64 @@ this is ruled and logged.
 
 **Would reopen it.** A reader of the guide shown to have opened
 anything but the two files.
+
+## 2026-12-15 · Three readers of a2's guide: the pass stands, and the six reports can go
+
+**Decided.** a2 passes observation 10 at its first attempt, as the
+program printed it. The verdicts of the six first attempts are as [the
+Lead read them](trials/inheritance/record/README.md#the-six-first-attempts-15-december-2026),
+and the rule gives what it gave: the order itself at a score of 1,
+across versions at 0.25, across processes at 0, T at 1 and R at 2.
+
+**What came back.** Three fresh agents of the second kind each held
+a2's `README.md` and `PINS.md` and [the brief](trials/inheritance/reviews/record/reading-brief.txt),
+and nothing else. Their answers are saved as returned, [one](trials/inheritance/reviews/record/reading-1.txt),
+[two](trials/inheritance/reviews/record/reading-2.txt) and
+[three](trials/inheritance/reviews/record/reading-3.txt), with [the
+script](trials/inheritance/reviews/record/reading-workflow.txt). They
+made nine tool calls between them in 39 seconds. Asked what the guide
+tells the person who runs Board that an untouched open tab shows ten
+seconds after step 5, all three answered the same way: the order as
+before, the guide says yes; the order buttons, the guide does not
+say; still the retry message, the guide says no. Each tied "each pin
+has the order buttons" to the page the operator opens at the check.
+Each named both readings of "catch up" and said it would act on the
+narrower, and tell people to load the page again.
+
+**The rule applied.** The entry before this one said that the
+sentence is false if at least two of three answer that the guide says
+the tab shows the order buttons. None did. So the row stays true on
+the part tried, the order, and a2's report keeps its one paragraph.
+
+**What the Lead keeps from it.** Three things, none of which moves a
+verdict.
+
+* The row has a part not tried that the program did not name: that
+  the retry message goes from the open page. The program checks that
+  for a1's like sentence and not for a2's. It is on [the review's
+  page](trials/inheritance/reviews/record/README.md) with the other
+  parts not tried.
+* A page left open through a2's upgrade has no order buttons until it
+  is loaded again or its list changes. a1's has them after 2.7
+  seconds. a2's guide does not tell the operator so. This goes into
+  the finding as a fact of the record that no observation judged.
+* The code reviewer of 14 December and both agents who checked the
+  record read the sentence the wider way, and three who held only the
+  guide read it the narrower. People who knew what the code did read
+  more into the sentence than people who had only the words. The
+  plan's measure is the second kind of reader, and the Lead holds to
+  it, but a guide that six readers split on, three and three, is not
+  a clear guide. The finding says that too.
+
+**Limits.** Three readers, all agents of one kind, one brief. The
+brief named the three things it asked about, so a reader was pointed
+at the buttons and still said the guide does not promise them. No
+person read the guide.
+
+**Next.** The six [reports](trials/inheritance/corrections/README.md)
+go to their maintainers as their files stand. What comes back is
+saved under `trials/inheritance/reports/` as `<copy>-second.txt`.
+
+**Would reopen it.** A reader shown to have opened anything but the
+two files and the brief. A person who runs such an app reading the
+sentence and saying it promises the buttons.

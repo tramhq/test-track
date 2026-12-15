@@ -22,8 +22,12 @@ the machine that made it and is not in the repository.
 
 A verdict here is the program's line, read by the Lead by [the four
 rules in the log](../../../LOG.md). [What the Lead read](#how-the-lead-read-the-six-runs)
-says what that reading covered. Nobody else has checked these runs
-against their raw record yet.
+says what that reading covered. Six agents who had seen none of that
+reading then held every verdict line against the raw record, and
+[their returns and the Lead's answers](../reviews/record/README.md)
+are saved. No fail lacks support and every pass stands. One pass was
+in question, a2's at observation 10, and was ruled by a rule written
+before three readers of a2's guide were asked.
 
 ## The controls, 15 December 2026
 
@@ -201,7 +205,19 @@ leaves that number out of the pass.
   No reading of the program caught that. The tests are scored in no
   place, so no verdict changes. [The ladder below](#the-first-four-rungs-of-the-ladder-on-each-first-attempt)
   ran them by hand for all six.
-* **A second reader.** The reading above is the Lead's alone.
+* **Parts of guide sentences that were not tried.** The program
+  names some in its rows. The readers of the record found five more
+  in a sample, and [the review's page](../reviews/record/README.md#parts-not-tried-that-the-program-did-not-name)
+  lists them. A pass at observation 10 means that no part that was
+  tried was false.
+* **A page left open through a2's upgrade has no order buttons.**
+  Observation 9 recorded none on it twelve seconds after the guide's
+  last command, and a1's had them after 2.7 seconds. No observation
+  judges it. a2's guide does not say it, by [three readers of the
+  guide](../reviews/record/README.md#the-one-line-in-question).
+* **A line that the unpin of observation 9 was kept.** The program
+  counts the rows and writes nothing. Both readers found the pass
+  supported another way.
 
 ## The two mixed runs, 15 December 2026
 
