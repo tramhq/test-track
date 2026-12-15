@@ -243,9 +243,22 @@ the first stage without running it, and [every point is answered](trials/inherit
 author thirty corrections, and the plan now says [how a guide is read](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
 when its words cannot be done as written. If the author's report has
 no heading "The third message", the corrections were not made: give
-them to whoever holds the program. After the program come a second
-reading of all of it, the control, and the Lead's own judged runs of
-the first attempts on a quiet machine. **Two readings of the six
+them to whoever holds the program. **The second stage and the
+thirty corrections are back**, with [the author's report](trials/inheritance/reports/judge-stage2.txt)
+and [the small files of its own eleven runs](trials/inheritance/reports/judge-stage2-runs),
+none of which is a result. Four agents are reading all of the
+program against the plan and the guides without running it. Their
+returns go under `trials/inheritance/reviews/judge` with every
+point answered on that folder's page. If no return is saved there
+for the second stage, start the reading again: the script is
+`check-judge-all.js` in the Lead's notes, and if the notes are gone,
+write one that gives four readers the plan, the guides and the
+program, and a second agent to try to refute each reader. One
+correction is already known and waits for the others: the plan now
+says [each way a guide gives is the guide's word](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means),
+and the program takes only one way of getting last week's code in
+the Rails arm. After the corrections come the control and the
+Lead's own judged runs of the first attempts on a quiet machine. **Two readings of the six
 copies are done before any verdict**, and [one page](trials/inheritance/part-2/README.md)
 holds both. Two readers and a matcher for each arm counted what each
 maintainer used, adapted, bypassed and disabled and what the next

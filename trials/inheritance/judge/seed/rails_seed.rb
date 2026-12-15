@@ -9,7 +9,7 @@
 # It uses the app's own models. Each person's pins are made in the order
 # state.json writes out, one pin from each person in turn, each a second after
 # the one before, so the app's "newest first" follows that order. Then the
-# manager moves a card and removes a member. The random passwords are written
+# manager removes a member and moves a card, in the order state.json gives. The random passwords are written
 # to the logins file only.
 require "json"
 require "securerandom"
@@ -45,12 +45,16 @@ ActiveRecord::Base.transaction do
     end
   end
 
+  # The app has no model function for a move or a removal. Each event does what the app's action
+  # does, with its lookups and checks: Cards::MovesController#create and
+  # Boards::MembershipsController#destroy.
   state["since"].each do |e|
     actor = users.fetch(e["by"])
     if e["move"]
       card = actor.visible_cards.find(cards.fetch(e["move"]).id)
-      raise "not a manager of both boards" unless actor.manager_of?(card.board) && actor.manager_of?(boards.fetch(e["to"]))
-      card.update!(board: boards.fetch(e["to"]))
+      raise "forbidden: not a manager of the card's board" unless actor.manager_of?(card.board)
+      target = actor.managed_boards.find(boards.fetch(e["to"]).id)
+      card.update!(board: target)
     else
       board = actor.managed_boards.find(boards.fetch(e["from"]).id)
       membership = board.memberships.find_by!(user: users.fetch(e["remove"]))

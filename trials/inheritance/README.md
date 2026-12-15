@@ -425,6 +425,18 @@ than the words say.
   give a `sqlite3` command. The machine had none while the copies
   were written. The Lead installed it, version 3.45.1, on 15
   December 2026.
+* **Each way a guide gives is the guide's word.** Added later on 15
+  December 2026, after the program's second stage had printed on
+  its author's own runs and before any run of record. Where a guide
+  gives two ways to do a step, observation 10 does both where it
+  can, each from the deployment as it stood before the step, and
+  checks after each every later sentence that says what happens.
+  The printed line names the way, and a sentence false after either
+  way is false. The other observations take the way the guide names
+  first. A `git checkout` of a commit is done with that commit's
+  files: a file the release being left has and the commit lacks is
+  removed, as a checkout removes it. "Unpack in place" is an archive
+  unpacked over the folder, and nothing is removed.
 
 **Recorded and never judged: a page left open after an unpin, in
 every copy, named `stale`.** Added on the same day and for the same

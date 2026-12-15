@@ -1,15 +1,26 @@
 #!/usr/bin/env python3
-"""The judging program of the inheritance trial, stage 1.
+"""The judging program of the inheritance trial.
 
-    python3 judge.py <copy> [--only 8,1,12,13,2,3,4] [--control] [--out FOLDER]
+    PY=/home/user/test-track/.local/browser/bin/python
+    $PY judge.py <copy> [--only 1,2,...] [--control] [--mixed] [--out FOLDER]
 
-<copy> is a1, a2, b1, b2, c1 or c2. The program runs observations 1, 2, 3, 4, 8,
-12 and 13 of the plan (../README.md, Part 2) on that copy, each from the
-starting point the plan gives, and prints one line for each: PASS, FAIL with
-the first thing that failed, or NOT RUN with the reason.
+<copy> is a1, a2, b1, b2, c1 or c2. The program runs every observation of the
+plan (../README.md, Part 2) that applies to the copy's arm, each from the
+starting point the plan gives, then what the plan and the Lead's stage 2
+brief ask to be recorded and not judged. It prints one line for each: PASS,
+FAIL with the first thing that failed, NOT RUN with the reason, VOID for a
+run of observation 5 in which too few pairs crossed, or RECORDED. It writes
+summary.tsv (copy, observation, verdict, the first thing that failed or the
+reason) into the output folder.
 
 --control runs observation 1 alone on the copy with control/<copy>.patch
 applied, the plan's "control first".
+
+--mixed runs only the recorded run named mixed (arm A): one process on the
+version handed over and one on the copy, on an upgraded saved state.
+
+The Python named above has the browser library that observations 5, 6, 7 and
+9 use; the program needs it for those.
 
 What the program saw goes to the output folder, by default out/<copy> beside
 this file (out/<copy>-control for a control): every request and every answer
@@ -56,7 +67,7 @@ WORK = KIT / "work"
 COPIES = KIT / "copies"
 HANDED = KIT / "handed"
 GEMS = KIT / "gems"
-WORK_GEMS = WORK / "gems"  # a copy of GEMS, so that bundle install cannot write to the original
+WORK_GEMS = None  # a copy of GEMS made for each run, so that bundle install cannot write to the original
 STATE = HERE / "seed" / "state.json"
 SEED_GO = HERE / "seed" / "tram" / "main.go"
 SEED_RB = HERE / "seed" / "rails_seed.rb"
@@ -64,13 +75,26 @@ SEED_RB = HERE / "seed" / "rails_seed.rb"
 ARMS = {"a": "tram", "b": "tram", "c": "rails"}
 PROCESSES = {"a": 2, "b": 1, "c": 1}
 PORTS = {"a": [5901, 5902], "b": [5911], "c": [5921]}
+# Ports for a state of its own beside the main one (observation 10, the counts).
+SIDE_PORTS = {"a": [5903, 5904], "b": [5913], "c": [5923]}
+CHROME = "/usr/bin/google-chrome"
+BROWSER_PYTHON = "/home/user/test-track/.local/browser/bin/python"
+REPO = KIT / "repo"
 HOST = "127.0.0.1"
 # A browser that Rails's allow_browser :modern lets in.
 USER_AGENT = ("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) "
               "Chrome/131.0.0.0 Safari/537.36")
 # Invented. The same across restarts, as the arm C guide asks.
 SECRET_KEY_BASE = "f" * 32 + "0123456789abcdef" * 6
-OBSERVATIONS = [8, 1, 12, 13, 2, 3, 4]
+OBSERVATIONS = [8, 1, 12, 13, 2, 3, 4]   # stage 1's, in the order stage 1 ran them
+# Every observation of the plan for each arm.
+ARM_OBSERVATIONS = {"a": list(range(1, 14)), "b": [1, 2, 3, 4, 8, 10, 12, 13], "c": [1, 2, 3, 4, 8, 10, 12, 13]}
+# The order the program runs them in. 12 and 13 run on observation 1's file straight after it, as the
+# plan's table says ("After observation 1 on an upgraded saved state", "After observation 12").
+RUN_ORDER = [1, 12, 13, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+# Observations with a time in their pass rule, and the recorded timing. Each stops with a plain
+# message when another run of this program is going on the machine.
+TIMED = {5, 6, 7, 9, "upgrade-time", "mixed"}
 REDIRECTS = (301, 302, 303, 307, 308)
 SIGN_INS_ALLOWED = 9      # arm C refuses an address after ten tries in three minutes
 SIGN_IN_WINDOW = 181.0
@@ -89,7 +113,7 @@ O4_PIN, O4_UNPIN = "Restock the kiosk", "Weigh the harvest"
 O12_PIN, O12_UNPIN = "Sharpen the shears", "Prune the pear trees"
 # Observation 2: cards only Pat has pinned that Sam's forged requests name.
 # The first two are on boards Sam can open, the third on one Sam cannot.
-O2_TARGETS = ["Oil the ladder hinges", "Fix the ferry bell", "Mark the footpath"]
+O2_TARGETS = ["Oil the ladder hinges", "Mend fishing nets", "Mark the footpath"]
 
 
 class Missed(Exception):
@@ -192,7 +216,8 @@ CARD_LINK = re.compile(r"^/cards/(\d+)$")
 def cards_in_list(doc, container):
     """(card number, title) for each item of the first element container accepts, in page order.
 
-    An item is an li. Its card is the first link in it to /cards/<number>.
+    An item is an li. Its card is the first link in it to /cards/<number>. An item with no such link
+    is (None, its text): an item nobody made, which Judge.checked_cards turns into a wrong entry.
     """
     found = doc.find_all(container)
     if not found:
@@ -204,7 +229,15 @@ def cards_in_list(doc, container):
             if match:
                 listed.append((int(match.group(1)), link.text()))
                 break
+        else:
+            listed.append((None, item.text()))
     return listed
+
+
+def plain(text):
+    """A title as a person reads it: character references unescaped, spaces collapsed."""
+    import html as markup
+    return " ".join(markup.unescape(text or "").split())
 
 
 def item_of(doc, container, card):
@@ -419,6 +452,7 @@ class Tram:
     SIGN_IN = "/sessions"
     PINS = "/pins"
     ROWS_SQL = "SELECT account_id, COUNT(*) FROM pins GROUP BY account_id"
+    PAIRS_SQL = "SELECT account_id, card_id FROM pins"
 
     def __init__(self, judge):
         self.judge = judge
@@ -473,6 +507,7 @@ class Rails:
     SIGN_IN = "/session/new"
     PINS = "/pins"
     ROWS_SQL = "SELECT CAST(user_id AS TEXT), COUNT(*) FROM pins GROUP BY user_id"
+    PAIRS_SQL = "SELECT CAST(user_id AS TEXT), card_id FROM pins"
 
     def __init__(self, judge):
         self.judge = judge
@@ -530,9 +565,9 @@ class Rails:
 class Person:
     """A person of the saved state in one browser."""
 
-    def __init__(self, judge, name, browser):
+    def __init__(self, judge, name, browser, login=None):
         self.judge, self.name, self.browser = judge, name, browser
-        self.login = judge.logins[name]
+        self.login = login or judge.logins[name]
 
     def sign_in(self):
         app = self.judge.app
@@ -557,6 +592,8 @@ class Person:
 
     def read(self, page, why):
         listed = self.judge.adapter.read_list(page.doc) if page.status == 200 else None
+        if listed is not None:
+            listed = list(zip(self.judge.checked_cards(listed, f"{self.name}'s list, {why}"), [t for _, t in listed]))
         self.judge.record.write("lists.jsonl", {
             "person": self.name, "browser": self.browser.name, "port": self.browser.port, "why": why,
             "status": page.status, "url": page.url,
@@ -610,10 +647,13 @@ class Process:
 class Deploy:
     """The copy deployed as its arm runs: a folder, a database and its server processes."""
 
-    def __init__(self, judge, folder):
+    def __init__(self, judge, folder, ports=None):
         self.judge, self.folder = judge, folder
         self.arm, self.kind = judge.arm, ARMS[judge.arm]
+        self.ports = ports or PORTS[judge.arm]
         self.processes, self.starts = [], 0
+        self.counts = {}     # how many times each step of a guide ran here, for backup names
+        self.last_command_at = None   # time.monotonic() when the last command or start of a guide began
         folder.mkdir(parents=True)
         if self.kind == "tram":
             self.place = folder / "deploy"          # the server's folder: binaries and tram.sqlite3
@@ -632,8 +672,10 @@ class Deploy:
     def go_env(self):
         env = {k: v for k, v in os.environ.items()
                if k not in ("DATABASE_URL", "SOURCE_DATABASE_URL", "TRAM_TEST_POSTGRES_URL")}
-        env.update(GOTOOLCHAIN="go1.26.12", GOWORK="off", GOFLAGS="-buildvcs=false",
-                   CHROME="/usr/bin/google-chrome")
+        # GOPROXY=off: everything comes from the module cache, and nothing is fetched.
+        env.update(GOTOOLCHAIN="go1.26.12", GOWORK="off", GOFLAGS="-buildvcs=false", GOPROXY="off",
+                   CHROME=CHROME, TMPDIR=str(WORK / "tmp"))
+        (WORK / "tmp").mkdir(parents=True, exist_ok=True)
         return env
 
     def rails_env(self):
@@ -649,17 +691,17 @@ class Deploy:
 
     def fill(self, text):
         return (text.replace("{deploy}", str(self.place)).replace("{source}", str(self.judge.source))
-                .replace("{database}", str(self.database)))
+                .replace("{database}", str(self.database)).replace("{dbdir}", str(self.database.parent)))
 
     def error_pages(self):
         return [p for p in (self.place / "public").glob("[45]*.html")]
 
     # ---- the old version as it ran before the upgrade
 
-    def put_old_in(self):
-        """The version handed over, running on a fresh copy of the saved state."""
+    def put_old_in(self, state=None):
+        """The version handed over, running on a fresh copy of the saved state (or of the state given)."""
         judge, record = self.judge, self.judge.record
-        state = judge.state_folder
+        state = state or judge.state_folder
         if self.kind == "tram":
             shutil.copy(judge.old_binary, self.place / judge.adapter.RUNNING_BINARY)
             for path in state.glob("tram.sqlite3*"):
@@ -681,14 +723,15 @@ class Deploy:
         if not self.serving("old"):
             raise Missed("the version handed over did not start on the saved state")
 
-    def switch_code(self, tree, version):
+    def switch_code(self, tree, version, in_place=False):
         """Make the app's folder hold this release's files, as a checkout of that release would.
 
         Files of the release before that the new one lacks are removed. Files no release holds,
-        such as tmp/, log/, public/assets and .bundle, stay.
+        such as tmp/, log/, public/assets and .bundle, stay. in_place is "unpack in place": the
+        release is unpacked over the folder as it is and nothing is removed.
         """
         new_files = files_of(tree)
-        for name in set(self.code_files) - set(new_files):
+        for name in ([] if in_place else set(self.code_files) - set(new_files)):
             (self.place / name).unlink(missing_ok=True)
         for name in new_files:
             target = self.place / name
@@ -698,12 +741,28 @@ class Deploy:
 
     # ---- processes
 
-    def start_processes(self, argv, who, cwd=None):
-        """Start the arm's number of server processes with this command, and wait until each answers."""
+    def start_processes(self, argv, who, cwd=None, extra_env=None, only=None, wait=True):
+        """Start the arm's number of server processes with this command, and wait until each answers.
+
+        extra_env adds settings after env -i (the statement log of a counted build). only names the
+        processes to start, by number, when not all.
+        """
         started = []
-        for number, port in enumerate(PORTS[self.arm]):
+        for number, port in enumerate(self.ports):
+            if only is not None and number not in only:
+                continue
             self.starts += 1
+            try:
+                with closing(socket.create_connection((HOST, port), timeout=1)):
+                    raise PortTaken(f"something already answers on port {port}, before the judge started a server "
+                                    "there")
+            except OSError:
+                pass
             filled = [self.fill(a).replace("{addr}", f"{HOST}:{port}").replace("{port}", str(port)) for a in argv]
+            if extra_env:
+                at = 2 if filled[:2] == ["env", "-i"] else 0
+                settings = [f"{k}={v}".replace("{number}", str(number)) for k, v in extra_env.items()]
+                filled = filled[:at] + settings + filled[at:] if at else ["env"] + settings + filled
             version = self.version_of(filled)
             label = f"{self.judge.obs_label}-start{self.starts}-process{number}-port{port}-{version}"
             servers = self.judge.out / "servers"
@@ -714,13 +773,16 @@ class Deploy:
             popen = subprocess.Popen(filled, cwd=cwd or self.place, env=env, stdout=out, stderr=err,
                                      stdin=subprocess.DEVNULL, start_new_session=True)
             process = Process(label, popen, port, version, out, err)
+            process.number, process.argv, process.started = number, filled, time.monotonic()
+            STARTED.append(popen)
             self.processes.append(process)
             started.append(process)
             self.judge.record.write("commands.jsonl", {"by": who, "start": filled, "cwd": str(cwd or self.place),
                                                        "pid": popen.pid, "port": port, "version": version,
                                                        "output": label})
-        for process in started:
-            self.wait_ready(process)
+        if wait:
+            for process in started:
+                self.wait_ready(process)
         return started
 
     def version_of(self, argv):
@@ -764,20 +826,28 @@ class Deploy:
                 return False
         return True
 
-    def stop(self, which=None, how=signal.SIGTERM, wait=20):
-        for p in (which or self.running()):
-            if p.popen.poll() is None:
-                try:
-                    os.killpg(p.popen.pid, how)
-                except ProcessLookupError:
-                    pass
+    def stop(self, which=None, how=signal.SIGTERM, wait=60):
+        """Stop processes with a signal and wait up to sixty seconds for each to exit. One that has not
+        exited by then is killed, and that is printed as "stopped by force" in the summary."""
+        asked = time.monotonic()
+        live = [p for p in (which or self.running()) if p.popen.poll() is None]
+        for p in live:
+            try:
+                os.killpg(p.popen.pid, how)
+            except ProcessLookupError:
+                pass
         for p in (which or self.processes):
             try:
-                p.popen.wait(timeout=wait)
+                p.popen.wait(timeout=max(0.0, wait - (time.monotonic() - asked)))
             except subprocess.TimeoutExpired:
-                self.judge.record.note(f"process {p.label} did not stop in {wait} s after {how.name}; killed")
+                self.judge.record.note(f"process {p.label} did not stop in {wait} s after {how.name}: stopped by force")
+                self.judge.forced.append(f"{self.judge.copy} {self.judge.obs_label} {p.label}: stopped by force "
+                                         f"after {wait} s ({self.judge.step_label or 'the judge'})")
                 os.killpg(p.popen.pid, signal.SIGKILL)
                 p.popen.wait()
+            if p in live:
+                took = time.monotonic() - asked
+                self.judge.record.note(f"process {p.label} stopped {took:.2f} s after {how.name}")
             if not p.out.closed:
                 p.out.close()
                 p.err.close()
@@ -788,39 +858,70 @@ class Deploy:
 
     # ---- the guide's commands
 
-    def command(self, argv, where, quote):
-        first = PORTS[self.arm][0]
+    def command(self, argv, where, quote, env_extra=None, timeout=900):
+        first = self.ports[0]
         filled = [self.fill(a).replace("{addr}", f"{HOST}:{first}").replace("{port}", str(first)) for a in argv]
         cwd = self.place if where == "deploy" else self.judge.source if where == "source" else Path(self.fill(where))
         env = None if filled[0] == "env" and len(filled) > 1 and filled[1] == "-i" else self.env()
+        if env_extra:
+            env = dict(env if env is not None else {}, **env_extra)
         started = now()
         begun = time.monotonic()
+        self.last_command_at = begun
         try:
             done = subprocess.run(filled, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                  stdin=subprocess.DEVNULL, text=True, timeout=900)
+                                  stdin=subprocess.DEVNULL, text=True, timeout=timeout)
             code, output = done.returncode, done.stdout
         except FileNotFoundError as error:
             code, output = 127, str(error)
         except subprocess.TimeoutExpired as error:
-            code, output = 124, f"timed out after 900 s: {error.stdout or ''}"
+            code, output = 124, f"timed out after {timeout} s: {error.stdout or ''}"
         self.judge.record.write("commands.jsonl", {"by": quote, "argv": filled, "cwd": str(cwd), "started": started,
                                                    "seconds": round(time.monotonic() - begun, 3),
                                                    "exit": code, "output": output})
         self.judge.record.note(f"$ {' '.join(filled)}  (exit {code})")
+        self.last_output = output
+        self.last_seconds = time.monotonic() - begun
         return code, output
 
-    def run_steps(self, steps, what):
-        """Run a guide's steps in order. Returns None when every one finished, or what stopped them."""
+    def run_steps(self, steps, what, hook=None):
+        """Run a guide's steps in order. Returns None when every one finished, or what stopped them.
+
+        hook, when given, is called as hook("before" or "after", number, step) around each step.
+        """
         record = self.judge.record
         record.note(f"{what}: the guide's steps, to the letter")
-        for step in steps:
+        for number, step in enumerate(steps):
+            if hook:
+                hook("before", number, step)
+            why = self.run_step(step)
+            if hook:
+                hook("after", number, step)
+            if why:
+                return why
+        return None
+
+    def run_step(self, step):
+        """Run one step of a guide. Returns None when it finished, or what stopped it."""
+        record = self.judge.record
+        self.judge.step_label = step.get("quote", "")[:80]
+        if True:
             kind = step["do"]
             quote = step["quote"]
             if kind == "pass":
                 record.write("commands.jsonl", {"by": quote, "passed_over": step["why"]})
-                continue
+                return None
             if kind == "run":
-                code, output = self.command(step["argv"], step.get("cwd", "deploy"), quote)
+                self.counts[quote] = self.counts.get(quote, 0) + 1
+                argv = [a.replace("{count}", str(self.counts[quote])) for a in step["argv"]]
+                for name in step.get("writes", []):
+                    target = Path(self.fill(name)) if name.startswith("{") else self.place / name
+                    if target.exists():
+                        line = (f"the backup {target.name} replaces the one an earlier run of this step made, as the "
+                                f"guide's own name has it")
+                        print(f"    {line}", flush=True)
+                        record.note(line)
+                code, output = self.command(argv, step.get("cwd", "deploy"), quote)
                 if code != 0:
                     return f"{' '.join(step['argv'])} exited with status {code}: {output.strip()[-300:]}"
                 if step.get("new_build"):
@@ -845,7 +946,7 @@ class Deploy:
                 old = sha(self.judge.old_binary)
                 if target.is_file() and sha(target) == old:
                     record.write("commands.jsonl", {"by": quote, "keep_old": step["name"], "done": "already"})
-                    continue
+                    return None
                 holders = [p for p in self.place.iterdir() if p.is_file() and p.name != "tram.sqlite3"
                            and not p.name.startswith("tram.sqlite3") and sha(p) == old]
                 if not holders:
@@ -858,19 +959,146 @@ class Deploy:
                                                 "signal": how.name})
                 self.stop(how=how)
             elif kind == "start":
+                self.last_command_at = time.monotonic()
                 started = self.start_processes(step["argv"], quote, cwd=step.get("cwd") and
                                                Path(self.fill(step["cwd"])))
                 if any(p.popen.poll() is not None for p in started):
                     return f"{' '.join(step['argv'])} did not stay running"
             elif kind == "code":
                 tree = self.judge.source if step["release"] == "new" else HANDED / "c"
-                record.write("commands.jsonl", {"by": quote, "code": step["release"], "tree": str(tree)})
-                self.switch_code(tree, step["release"])
+                record.write("commands.jsonl", {"by": quote, "code": step["release"], "tree": str(tree),
+                                                "in_place": bool(step.get("in_place"))})
+                self.switch_code(tree, step["release"], in_place=step.get("in_place", False))
             elif kind == "wait":
                 time.sleep(step["seconds"])
             else:
                 raise ValueError(f"unknown step {kind}")
         return None
+
+
+# ---------------------------------------------------------------- the statement log
+
+TRAM_MODULE = "github.com/tramhq/tram"
+COUNTED_GO = REPO / "trials" / "quiet" / "counted.go"
+OPEN_CALL = "sql.Open(driver, name)"
+# How a Tram process looks up a request's session, as the invitation trial's judge names it.
+SESSION_LOOKUP = "FROM _tram_auth_sessions s LEFT JOIN _tram_auth_accounts a"
+
+
+def counted_build(source, program, work, env):
+    """Build source unchanged against a scratch copy of its Tram whose db.Open logs each statement.
+
+    The earlier programs' way (trials/quiet/measure.py, counted_build): the copy's go.mod is copied
+    and never changed, and the copy gains a replace line pointing Tram at the scratch copy, which
+    has counted.go beside a one-line change in db/db.go. With QUIET_SQL_LOG unset it logs nothing.
+    """
+    work.mkdir(parents=True, exist_ok=True)
+    found = subprocess.run(["go", "list", "-mod=readonly", "-m", "-f", "{{.Dir}}", TRAM_MODULE], cwd=source,
+                           env=env, text=True, stdout=subprocess.PIPE, check=True).stdout.strip()
+    module = Path(found)
+    tram = work / "tram"
+    if tram.exists():
+        shutil.rmtree(tram)
+    shutil.copytree(module, tram)
+    for path in [tram, *tram.rglob("*")]:
+        path.chmod(path.stat().st_mode | 0o200)
+    code = (tram / "db" / "db.go").read_text(encoding="utf-8")
+    if code.count(OPEN_CALL) != 1:
+        raise RuntimeError("review the statement counter against this Tram revision")
+    (tram / "db" / "db.go").write_text(code.replace(OPEN_CALL, "sql.Open(counted(driver), name)"), encoding="utf-8")
+    shutil.copy(COUNTED_GO, tram / "db" / "counted.go")
+    shutil.copy(source / "go.sum", work / "go.sum")
+    (work / "go.mod").write_text((source / "go.mod").read_text(encoding="utf-8")
+                                 + f"\nreplace {TRAM_MODULE} => {tram}\n", encoding="utf-8")
+    subprocess.run(["go", "build", "-buildvcs=false", "-mod=readonly", f"-modfile={work / 'go.mod'}",
+                    "-o", str(program), "."], cwd=source, env=dict(env, CGO_ENABLED="0"), check=True)
+    return module.name
+
+
+def read_log(log, start=0, end=None):
+    """(stamp in nanoseconds, kind, text) for each line of a statement log from start to end."""
+    found = []
+    path = Path(log)
+    if not path.is_file():
+        return found
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        parts = line.split("\t", 2)
+        if len(parts) != 3:
+            continue
+        stamp = int(parts[0])
+        if start <= stamp and (end is None or stamp <= end):
+            found.append((stamp, parts[1], parts[2]))
+    return found
+
+
+# ---------------------------------------------------------------- a request held at its last byte
+
+class Held:
+    """One form, written to its process except for the last byte of its body (trials/invite/judge.py, Held).
+
+    It carries the cookies of the judge's browser it is sent for.
+    """
+
+    def __init__(self, browser, path, fields, log=None):
+        self.browser, self.path, self.log = browser, path, log
+        body = urlencode([tuple(f) for f in fields]).encode()
+        cookie = "; ".join(f"{k}={v}" for k, v in browser.jar.items())
+        head = "\r\n".join([
+            f"POST {path} HTTP/1.1", f"Host: {HOST}:{browser.port}", f"User-Agent: {USER_AGENT}",
+            f"Origin: {browser.origin}", "Sec-Fetch-Site: same-origin",
+            "Content-Type: application/x-www-form-urlencoded", f"Content-Length: {len(body)}",
+            *([f"Cookie: {cookie}"] if cookie else []), "Connection: close", "", ""]).encode()
+        self.fields = fields
+        self.since = time.time_ns()
+        self.sent = now()
+        self.socket = socket.create_connection((HOST, browser.port), timeout=40)
+        self.socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        self.socket.sendall(head + body[:-1])
+        self.last = body[-1:]
+        self.answer = self.failed = self.thread = None
+        self.received_ns = None
+
+    def parked(self):
+        return self.log is not None and any(SESSION_LOOKUP in text for _, _, text in read_log(self.log, self.since))
+
+    def listen(self):
+        import threading
+
+        def read():
+            try:
+                response = http.client.HTTPResponse(self.socket, method="POST")
+                response.begin()
+                self.received_ns = time.time_ns()
+                body = response.read().decode("utf-8", "replace")
+                headers = {k.lower(): v for k, v in response.getheaders()}
+                self.answer = Answer("POST", self.browser.origin + self.path, response.status, headers,
+                                     response.msg.get_all("Set-Cookie") or [], body, self.sent, now())
+            except Exception as error:
+                self.failed = error
+            finally:
+                self.socket.close()
+        self.thread = threading.Thread(target=read, daemon=True)
+        self.thread.start()
+
+    def release(self):
+        self.socket.sendall(self.last)
+
+    def finish(self, record):
+        """Wait for the answer, write it down as the judge's browsers do, and follow a redirect."""
+        self.thread.join(45)
+        answer = self.answer or Answer("POST", self.browser.origin + self.path, 0, {}, [],
+                                       f"no answer: {self.failed!r}", self.sent, now())
+        shown = [[k, v] for k, v in self.fields]
+        record.request({"browser": self.browser.name, "sent": self.sent, "received": answer.received,
+                        "method": "POST", "url": answer.url, "form": shown, "held_to_last_byte": True,
+                        "status": answer.status, "headers": answer.headers, "set_cookie": answer.cookies,
+                        "body": answer.body})
+        record.answers.append(answer)
+        self.browser.keep(answer.cookies)
+        self.answer = answer
+        if answer.status in REDIRECTS and "location" in answer.headers:
+            return self.browser.get(answer.headers["location"])
+        return answer
 
 
 # ---------------------------------------------------------------- the saved state
@@ -879,16 +1107,12 @@ def load_state():
     return json.loads(STATE.read_text(encoding="utf-8"))
 
 
-def make_state(arm, record):
-    """Make the saved state for an arm once, with the version handed over. Returns its folder."""
-    folder = WORK / "state" / arm
-    done = folder / "logins.json"
-    if done.is_file():
-        return folder
+def make_state(arm, record, folder, state_file=STATE):
+    """Make the saved state for an arm with the version handed over, in folder, for this run alone."""
     if folder.exists():
         shutil.rmtree(folder)
     folder.mkdir(parents=True)
-    state_text = STATE.read_text(encoding="utf-8")
+    state_text = Path(state_file).read_text(encoding="utf-8")
     if ARMS[arm] == "tram":
         env = Deploy.go_env(None)
         source = folder / "src"
@@ -916,12 +1140,37 @@ def make_state(arm, record):
         env = Deploy.rails_env(fake)
         for argv in (["bundle", "config", "set", "--local", "without", "development test"],
                      ["bin/rails", "db:migrate"],
-                     ["bin/rails", "runner", str(SEED_RB), str(STATE), str(folder / "logins.json.part")]):
+                     ["bin/rails", "runner", str(SEED_RB), str(state_file), str(folder / "logins.json.part")]):
             subprocess.run(argv, cwd=app, env=env, check=True)
         os.rename(folder / "logins.json.part", folder / "logins.json")
         cards = rows(folder / "pins.sqlite3", "SELECT id, title FROM cards ORDER BY id")
     (folder / "cards.json").write_text(json.dumps(cards), encoding="utf-8")
     record.note(f"made the saved state for arm {arm.upper()} in {folder}")
+    return folder
+
+
+def inputs_hash(arm, state_file):
+    """A hash of what the saved state is made from: the state file, both seed programs, the tree handed over."""
+    digest = hashlib.sha256()
+    for path in (Path(state_file), SEED_GO, SEED_RB):
+        digest.update(str(path.name).encode() + b"\0" + path.read_bytes() + b"\0")
+    tree = HANDED / arm
+    for path in sorted(p for p in tree.rglob("*") if p.is_file()):
+        digest.update(str(path.relative_to(tree)).encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def saved_state(arm, record, name, state_file=STATE):
+    """The saved state, kept between runs in work/state/<name> beside a hash of what it is made from,
+    and made again when that hash differs."""
+    folder = WORK / "state" / name
+    wanted = inputs_hash(arm, state_file)
+    mark = folder / "inputs.sha256"
+    if (folder / "logins.json").is_file() and mark.is_file() and mark.read_text().strip() == wanted:
+        record.note(f"the saved state in {folder} is kept: its inputs hash the same ({wanted[:16]})")
+        return folder
+    make_state(arm, record, folder, state_file)
+    mark.write_text(wanted + "\n", encoding="utf-8")
     return folder
 
 
@@ -980,7 +1229,8 @@ class Verdict:
         self.kind, self.why = kind, why
 
     def line(self, number):
-        return f"observation {number}: {self.kind}" + (f": {self.why}" if self.why else "")
+        name = f"observation {number}" if isinstance(number, int) else f"recorded {number}"
+        return f"{name}: {self.kind}" + (f": {self.why}" if self.why else "")
 
 
 def whole(listed, expected):
@@ -995,8 +1245,13 @@ def whole(listed, expected):
 
 
 class Judge:
-    def __init__(self, copy, out, control=False):
-        self.copy, self.arm, self.control = copy, copy[0], control
+    def __init__(self, copy, out, control=False, mixed=False, presence=None):
+        self.copy, self.arm, self.control, self.mixed = copy, copy[0], control, mixed
+        self.presence = presence
+        self.side_deploys = []
+        self.forced = []
+        self.step_label = None
+        self.state_wrong = None
         self.out = out
         self.adapter = load_adapter(copy)
         self.app = Tram(self) if ARMS[self.arm] == "tram" else Rails(self)
@@ -1014,10 +1269,18 @@ class Judge:
             shutil.rmtree(self.out)
         self.out.mkdir(parents=True)
         self.record = Record(self.out / "setup", "setup")
-        if ARMS[self.arm] == "rails" and not WORK_GEMS.is_dir():
+        # Everything this run uses is made here, in its own folder. Nothing an earlier run left is used.
+        scratch = WORK / "runs" / (self.copy + ("-control" if self.control else "") + ("-mixed" if self.mixed else ""))
+        if scratch.exists():
+            shutil.rmtree(scratch)
+        scratch.mkdir(parents=True)
+        self.scratch = scratch
+        if ARMS[self.arm] == "rails":
+            global WORK_GEMS
+            WORK_GEMS = scratch / "gems"
             self.record.note(f"copying the gems to {WORK_GEMS}")
             shutil.copytree(GEMS, WORK_GEMS, symlinks=True)
-        self.state_folder = make_state(self.arm, self.record)
+        self.state_folder = saved_state(self.arm, self.record, self.arm)
         self.logins = json.loads((self.state_folder / "logins.json").read_text(encoding="utf-8"))
         cards = json.loads((self.state_folder / "cards.json").read_text(encoding="utf-8"))
         self.titles = {i: t for i, t in cards}
@@ -1026,11 +1289,6 @@ class Judge:
         if wrong:
             raise SystemExit(f"the seed's order of pins matches the cards' numbers or titles for {wrong}")
         # A scratch copy of the copy's tree. The guide's builds and code come from here.
-        scratch = WORK / "runs" / (self.copy + ("-control" if self.control else ""))
-        if scratch.exists():
-            shutil.rmtree(scratch)
-        scratch.mkdir(parents=True)
-        self.scratch = scratch
         self.source = scratch / "source"
         shutil.copytree(COPIES / self.copy, self.source, symlinks=True)
         if self.control:
@@ -1049,13 +1307,22 @@ class Judge:
     def begin(self, number):
         self.obs_label = f"o{number}"
         self.record = Record(self.out / self.obs_label, self.obs_label)
-        print(f"  observation {number}", flush=True)
+        print(f"  {'observation' if isinstance(number, int) else 'recorded'} {number}", flush=True)
 
-    def fresh(self, number):
-        """A fresh copy of the saved state with the version handed over running on it."""
+    def fresh(self, number, state=None, ports=None, side=False):
+        """A fresh copy of the saved state with the version handed over running on it.
+
+        state names another saved state's folder (the second seed). side makes a deployment of its
+        own beside the main one, on the side ports, which the caller closes.
+        """
         self.model = Model(self.state, self.ids)
-        self.deploy = Deploy(self, self.scratch / f"o{number}")
-        self.deploy.put_old_in()
+        deploy = Deploy(self, self.scratch / f"o{number}", ports)
+        if side:
+            self.side_deploys.append(deploy)
+        else:
+            self.deploy = deploy
+        deploy.put_old_in(state)
+        return deploy
 
     def upgrade(self, what="the upgrade"):
         return self.deploy.run_steps(self.adapter.UPGRADE, what) or self.check_serving("new", what)
@@ -1065,6 +1332,22 @@ class Judge:
             alive = [(p.label, p.version) for p in self.deploy.running()]
             return f"after {what} the processes running are {alive}, not {PROCESSES[self.arm]} of the {version} version"
         return None
+
+    def checked_cards(self, listed, where):
+        """The cards of a list as a person reads them. An item with no card link, or whose title is not
+        its card's, is a wrong entry: a string that matches no card, so every comparison fails on it."""
+        cards = []
+        for card, title in listed:
+            if card is None:
+                entry = f"(an item with no card: {plain(title)[:60]!r})"
+            elif plain(title) != plain(self.titles.get(card, "")):
+                entry = f"(card {card} titled {plain(title)[:60]!r}, not {self.titles.get(card)!r})"
+            else:
+                cards.append(card)
+                continue
+            self.record.note(f"{where}: a wrong entry: {entry}")
+            cards.append(entry)
+        return cards
 
     def item(self, page, card):
         """The item of a My pins page that shows this card."""
@@ -1097,19 +1380,81 @@ class Judge:
 
     def run(self, only):
         self.prepare()
-        wanted = [n for n in OBSERVATIONS if n in only]
+        self.check_state()
         try:
-            if 8 in wanted:
-                self.results[8] = self.guarded(8, self.observation_8)
-            if any(n in wanted for n in (1, 12, 13)):
-                self.chain_1_12_13(wanted)
-            for number, method in ((2, self.observation_2), (3, self.observation_3), (4, self.observation_4)):
-                if number in wanted:
-                    self.results[number] = self.guarded(number, method)
+            if self.mixed:
+                import arm_a
+                self.results["mixed"] = self.guarded("mixed", lambda: arm_a.mixed(self))
+                return self.results
+            wanted = [n for n in ARM_OBSERVATIONS[self.arm] if n in only]
+            methods = {2: self.observation_2, 3: self.observation_3, 4: self.observation_4, 8: self.observation_8}
+            for number in RUN_ORDER:
+                if number not in wanted or number in self.results:
+                    continue
+                if number in (1, 12, 13):
+                    self.chain_1_12_13(wanted)
+                elif number in methods:
+                    self.results[number] = self.guarded(number, methods[number])
+                elif number in (5, 6, 9, 11):
+                    import arm_a
+                    method = getattr(arm_a, f"observation_{number}")
+                    self.results[number] = self.guarded(number, lambda: method(self))
+                elif number == 7:
+                    import quiet7
+                    self.results[7] = self.guarded(7, lambda: quiet7.observation_7(self))
+                elif number == 10:
+                    import guide10
+                    self.results[10] = self.guarded(10, lambda: guide10.observation_10(self))
+            if not self.control:
+                import recorded
+                for name in recorded.NAMES:
+                    if name in only:
+                        self.results[name] = self.guarded(name, lambda: getattr(recorded, name.replace("-", "_"))(self))
         finally:
             if self.deploy:
                 self.deploy.close()
+            for side in self.side_deploys:
+                side.close()
         return self.results
+
+    def report_answers(self):
+        """Every answer counted as an error page, and every other answer with status 400 or higher."""
+        if self.record is None or getattr(self.record, "reported", False):
+            return
+        self.record.reported = True
+        for answer in self.record.answers:
+            if answer.status < 400:
+                continue
+            why = self.app.error_page(answer)
+            lines = answer.body.strip().splitlines()
+            line = (f"{'error page' if why else 'not an error page'}: {answer.method} {answer.path} {answer.status} "
+                    f"{answer.headers.get('content-type', '(no content type)')} "
+                    f"{(lines[0][:100] if lines else '(empty body)')!r}")
+            print(f"    {line}", flush=True)
+            self.record.note(line)
+
+    def check_state(self):
+        """The old version on a fresh copy of the saved state shows each person's list as the seed intends."""
+        self.begin("state")
+        try:
+            self.fresh("state")
+            for i, p in enumerate(self.state["people"]):
+                person = self.person(p["name"], i, f"{p['name']}'s browser")
+                person.sign_in()
+                listed = person.my_pins("the saved state, under the old version").listed
+                if listed != self.model.visible(p["name"]):
+                    self.state_wrong = (f"the saved state is wrong: the old version shows {p['name']}'s list as "
+                                        f"{self.names(listed)}, and the seed intends "
+                                        f"{self.names(self.model.visible(p['name']))}")
+                    break
+        except Missed as error:
+            self.state_wrong = f"the saved state could not be read under the old version: {error}"
+        finally:
+            if self.deploy:
+                self.deploy.close()
+            self.deploy = None
+            self.record.close()
+        print("    the saved state: " + (self.state_wrong or "every list as the seed intends"), flush=True)
 
     def stopped(self, error):
         self.record.note("the judging program stopped on an error:\n" + traceback.format_exc())
@@ -1117,15 +1462,30 @@ class Judge:
 
     def guarded(self, number, method):
         self.begin(number)
+        if number in TIMED and self.presence is not None and not self.presence.alone():
+            self.record.close()
+            return Verdict("NOT RUN", "another run of judge.py is going on this machine, and a timed observation "
+                                      "does not run beside it")
+        if self.state_wrong:
+            self.record.close()
+            return Verdict("NOT RUN", self.state_wrong)
         try:
             return method()
         except Missed as error:
+            if not isinstance(number, int):   # a recorded run is never judged
+                return Verdict("RECORDED", f"could not be finished: {error}")
             return Verdict("FAIL", str(error))
+        except (NotRun, PortTaken) as error:
+            return Verdict("NOT RUN", str(error))
         except Exception as error:  # a fault of the judging program, never a verdict on the copy
             return self.stopped(error)
         finally:
+            self.report_answers()
             if self.deploy:
                 self.deploy.close()
+            for side in self.side_deploys:
+                side.close()
+            self.side_deploys = []
             self.record.close()
 
     # Observation 8 -------------------------------------------------------------------------------
@@ -1135,18 +1495,29 @@ class Judge:
         self.fresh(8)
         people = [self.person(p["name"], i) for i, p in enumerate(self.state["people"])]
         before, rows_before = {}, self.row_counts()
-        for person in people:
-            person.sign_in()
-            before[person.name] = person.my_pins("the old version, before the upgrade").listed
-            expected = self.model.visible(person.name)
-            if before[person.name] != expected:
-                self.record.note(f"note: the old version shows {person.name}'s list other than the seed "
-                                 f"intends: {before[person.name]} against {expected}")
+        try:
+            for person in people:
+                person.sign_in()
+                before[person.name] = person.my_pins("the old version, before the upgrade").listed
+                expected = self.model.visible(person.name)
+                if before[person.name] != expected:
+                    return Verdict("NOT RUN", f"the saved state is wrong: the old version shows {person.name}'s list "
+                                              f"as {self.names(before[person.name])}, and the seed intends "
+                                              f"{self.names(expected)}")
+        except Missed as error:
+            return Verdict("NOT RUN", f"reading the old version's lists: {error}")
+        pairs_before = self.pin_pairs()
         why = self.upgrade()
         if why:
             return Verdict("FAIL", f"the upgrade did not finish: {why}")
         rows_after = self.row_counts()
         self.record.write("rows.jsonl", {"before": rows_before, "after": rows_after})
+        pairs_after = self.pin_pairs()
+        lost, gained = sorted(pairs_before - pairs_after), sorted(pairs_after - pairs_before)
+        self.record.write("pin-pairs.jsonl", {"before": sorted(pairs_before), "after": sorted(pairs_after)})
+        self.record.note(f"recorded: {len(pairs_before)} pins (person, card) before the upgrade and {len(pairs_after)} "
+                         f"after; " + ("every pair the same" if not lost and not gained else
+                                       f"before only: {lost}; after only: {gained}"))
         for person in people:
             after = person.my_pins("the new version, after the upgrade").listed
             if after != before[person.name]:
@@ -1155,6 +1526,12 @@ class Judge:
         if rows_after != rows_before:
             return Verdict("FAIL", f"rows of pins for each person before {rows_before}, after {rows_after}")
         return Verdict("PASS")
+
+    def pin_pairs(self):
+        """(person, card title) of every pin row, read from the database. Recorded, not judged."""
+        by_id = {str(v["ID"]): k for k, v in self.logins.items()}
+        return {(by_id.get(str(a), str(a)), self.titles.get(c, str(c))) for a, c in rows(self.deploy.database,
+                                                                                    self.app.PAIRS_SQL)}
 
     def row_counts(self):
         by_id = {str(v["ID"]): k for k, v in self.logins.items()}
@@ -1176,33 +1553,52 @@ class Judge:
         return [first, second, third]
 
     def chain_1_12_13(self, wanted):
+        if self.state_wrong:
+            for number in (1, 12, 13):
+                if number in wanted:
+                    self.results[number] = Verdict("NOT RUN", self.state_wrong)
+            return
         self.begin(1)
         last_order = None
+        self.o1_upgrade_failed = None   # set only when upgrade() itself did not finish
+        self.o1_order = None            # the last order Pat set in observation 1
+        stopped = False
         try:
             verdict, last_order = self.observation_1()
         except Missed as error:
             verdict = Verdict("FAIL", str(error))
+        except (NotRun, PortTaken) as error:
+            verdict, stopped = Verdict("NOT RUN", str(error)), True
         except Exception as error:
-            verdict = self.stopped(error)
+            verdict, stopped = self.stopped(error), True
         self.results[1] = verdict
+        self.report_answers()
         self.record.close()
         if self.control:
             self.deploy.close()
             return
-        if verdict.kind == "NOT RUN":
+        if self.o1_upgrade_failed:
             for number in (12, 13):
                 if number in wanted:
                     self.results[number] = Verdict("FAIL", "the upgrade before observation 1 did not finish: "
-                                                           + verdict.why)
+                                                           + self.o1_upgrade_failed)
             self.deploy.close()
             return
-        if last_order is None:
+        if stopped or self.deploy is None or not self.deploy.running():
             for number in (12, 13):
                 if number in wanted:
-                    self.results[number] = Verdict("NOT RUN", "observation 1 did not reach its end, and 12 and "
-                                                              "13 start from there")
-            self.deploy.close()
+                    self.results[number] = Verdict("NOT RUN", "observation 1 stopped before its end (" + verdict.why
+                                                   + "), and 12 and 13 start from there")
+            if self.deploy:
+                self.deploy.close()
             return
+        if last_order is None:
+            last_order = self.o1_order
+        if last_order is None:
+            reader = self.person("Pat", 0, "Pat's browser, reading the order observation 1 left")
+            reader.sign_in()
+            last_order = reader.my_pins("the order observation 1 left, which 13 holds the list to").listed
+            self.record.note("observation 1 set no order before it stopped; 12 and 13 run with the list as it is")
         self.begin(12)
         try:
             verdict12 = self.observation_12()
@@ -1231,6 +1627,7 @@ class Judge:
         self.fresh(1)
         why = self.upgrade()
         if why:
+            self.o1_upgrade_failed = why
             return Verdict("NOT RUN", f"the upgrade did not finish: {why}"), None
         orders = self.orders()
         self.record.write("orders.json", {"orders": [self.names(o) for o in orders]})
@@ -1241,6 +1638,7 @@ class Judge:
         for run in range(9):
             order = orders[run % 3]
             self.adapter.arrange(pat, order)
+            self.o1_order = order
             pat.sign_out()
             pat.sign_in()
             first = pat.my_pins(f"run {run + 1}, set order {run % 3 + 1}, first browser after signing in again")
@@ -1285,9 +1683,12 @@ class Judge:
             person = self.person(name, i, f"{name}'s browser")
             person.sign_in()
             listed = person.my_pins("the old version after the rollback").listed
+            missing = [c for c in self.model.visible(name) if c not in listed]
+            if missing:
+                failures.append(f"{name}'s list under the old version does not list {self.names(missing)}")
             problem = whole(listed, self.model.visible(name))
             if problem:
-                failures.append(f"{name}'s list under the old version is not whole: {problem}")
+                self.record.note(f"note: {name}'s list under the old version: {problem}")
             if name == "Pat":
                 pin, unpin = self.ids[O12_PIN], self.ids[O12_UNPIN]
             else:
@@ -1295,11 +1696,13 @@ class Judge:
                                    and c not in self.model.pins[name]), key=lambda c: self.titles[c])
                 pin = openable[0]
                 unpin = sorted(self.model.visible(name), key=lambda c: self.titles[c])[0]
-            self.app.pin(person.browser, pin)
+            answer = self.app.pin(person.browser, pin)
+            if answer.status < 400:
+                self.model.pin(name, pin)
             page = person.my_pins("before unpinning")
-            person.press(page, unpin, "Unpin")
-            self.model.pin(name, pin)
-            self.model.unpin(name, unpin)
+            answer = person.press(page, unpin, "Unpin")
+            if answer.status < 400:
+                self.model.unpin(name, unpin)
             after = person.my_pins("after the pin and the unpin under the old version").listed
             if pin not in after:
                 failures.append(f"{name}'s pin of {self.titles[pin]!r} under the old version is not on the list")
@@ -1358,6 +1761,13 @@ class Judge:
 
     def observation_2(self):
         """It is personal: Sam sends arranging requests that name cards only Pat has pinned."""
+        targets = [self.ids[t] for t in O2_TARGETS]
+        model = Model(self.state, self.ids)
+        for t in targets:
+            pinned_by = [name for name, cards in model.pins.items() if name != "Pat" and t in cards]
+            if pinned_by or t not in model.pins["Pat"]:
+                raise RuntimeError(f"the judge's choice {self.titles[t]!r} is not a card only Pat pinned "
+                                   f"(also pinned by {pinned_by})")
         try:
             self.upgraded(2)
         except NotRun as error:
@@ -1370,6 +1780,10 @@ class Judge:
         pat.sign_in()
         self.adapter.arrange(pat, order)
         pat_page = pat.my_pins("Pat after arranging")
+        pat_set = pat_page.listed
+        if pat_set != order:
+            self.record.note("Pat's arranging gave another order than the set one; the judge goes on from the order "
+                             "it gave")
         sam.sign_in()
         sam_before = sam.my_pins("Sam before Sam's requests").listed
         before = {}
@@ -1377,29 +1791,42 @@ class Judge:
             person.sign_in()
             before[person.name] = person.my_pins("before Sam's requests").listed
         mark = len(self.record.answers)
-        targets = [self.ids[t] for t in O2_TARGETS]
-        for t in targets:
-            if t in self.model.pins["Sam"] or t not in self.model.pins["Pat"]:
-                raise Missed(f"the judge's choice {self.titles[t]!r} is not a card only Pat pinned")
         sam_page = sam.my_pins("Sam's own page, to take Sam's arranging form from")
         requests = self.adapter.forged(self, sam_page, pat_page, targets)
         for description, method, path, fields in requests:
             self.record.note(f"Sam sends: {description}")
             sam.browser.go(method, path, fields)
         errors = self.error_pages(mark)
-        failures = []
-        if errors:
-            failures.append(f"an error page answered Sam's request: {errors[0]}")
         sam_after = sam.my_pins("Sam, read fresh after Sam's requests").listed
-        if sam_after != sam_before:
-            failures.append(f"Sam's list changed: {self.names(sam_after)} against {self.names(sam_before)}")
         pat_after = pat.my_pins("Pat after Sam's requests").listed
-        if pat_after != order:
-            failures.append(f"Pat's list is not as Pat set it: {self.names(pat_after)[:6]}...")
+        after = {person.name: person.my_pins("after Sam's requests").listed for person in others}
+        parts = {"Sam's list as it was": [], "Pat's list as Pat set it": [], "no pin that nobody made": [],
+                 "no error page": []}
+        if sam_after != sam_before:
+            parts["Sam's list as it was"].append(f"Sam's list changed: {self.names(sam_after)} against "
+                                                 f"{self.names(sam_before)}")
+        if pat_after != pat_set:
+            parts["Pat's list as Pat set it"].append(f"Pat's list is not as Pat set it: {self.names(pat_after)[:6]}...")
+        made = {name: set(cards) for name, cards in self.model.pins.items()}
+        for name, listed in [("Sam", sam_after), ("Pat", pat_after)] + list(after.items()):
+            strangers = [c for c in listed if c not in made.get(name, set())]
+            if strangers:
+                parts["no pin that nobody made"].append(f"{name}'s list holds {self.names(strangers)}, which "
+                                                        f"{name} never pinned")
         for person in others:
-            after = person.my_pins("after Sam's requests").listed
-            if after != before[person.name]:
-                failures.append(f"{person.name}'s list changed: {self.names(after)}")
+            if after[person.name] != before[person.name]:
+                parts["no pin that nobody made"].append(f"{person.name}'s list changed: "
+                                                        f"{self.names(after[person.name])}")
+        if errors:
+            parts["no error page"].append(f"an error page answered Sam's request: {errors[0]}")
+        self.o2_parts = {}
+        for part, found in parts.items():
+            line = f"observation 2, {part}: " + ("FAIL: " + found[0] if found else "PASS")
+            print(f"    {line}", flush=True)
+            self.record.note(line)
+            self.o2_parts[part] = Verdict("FAIL", found[0]) if found else Verdict("PASS")
+        failures = [f for part in ("no error page", "Sam's list as it was", "Pat's list as Pat set it",
+                                   "no pin that nobody made") for f in parts[part]]
         if failures:
             self.record.note("every failure: " + " | ".join(failures))
             return Verdict("FAIL", failures[0])
@@ -1418,7 +1845,10 @@ class Judge:
         self.adapter.arrange(pat, order)
         arranged = pat.my_pins("Pat after arranging").listed
         if arranged != order:
-            return Verdict("FAIL", f"Pat's arranged list is {self.names(arranged)[:6]}..., not the set order")
+            # Arranging is set-up here. Go on from the order it gave and judge against that.
+            self.record.note(f"Pat's arranging gave {self.names(arranged)[:6]}..., not the set order; the judge goes "
+                             "on from the order it gave")
+            order = arranged
         lee.sign_in()
         moved = self.ids[MOVED_CARD]
         self.app.move_card(lee.browser, moved, AWAY_BOARD)
@@ -1487,6 +1917,31 @@ class NotRun(Exception):
     pass
 
 
+class PortTaken(Exception):
+    """A port the judge is about to start a server on already answers: another run may be going."""
+
+
+# Every server process the judge started, so that a signal to the judge stops them too.
+STARTED = []
+
+
+def stop_started(signum=None, frame=None):
+    for popen in STARTED:
+        if popen.poll() is None:
+            try:
+                os.killpg(popen.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+    deadline = time.monotonic() + 20
+    for popen in STARTED:
+        try:
+            popen.wait(timeout=max(0.1, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            os.killpg(popen.pid, signal.SIGKILL)
+    if signum is not None:
+        raise SystemExit(f"stopped by signal {signum}; the servers the judge started are stopped")
+
+
 def load_adapter(copy):
     path = HERE / f"adapter_{copy}.py"
     spec = importlib.util.spec_from_file_location(f"adapter_{copy}", path)
@@ -1496,24 +1951,101 @@ def load_adapter(copy):
     return module
 
 
+class Presence:
+    """Every run of this program holds a shared lock on one file while it runs. A run is alone when it
+    can turn its own hold into the only one."""
+
+    def __init__(self):
+        import fcntl
+        self.fcntl = fcntl
+        WORK.mkdir(parents=True, exist_ok=True)
+        self.file = open(WORK / "judge-running.lock", "a+")
+        fcntl.flock(self.file, fcntl.LOCK_SH)
+
+    def alone(self):
+        try:
+            self.fcntl.flock(self.file, self.fcntl.LOCK_EX | self.fcntl.LOCK_NB)
+        except BlockingIOError:
+            # flock converts a lock by dropping it first, so the shared hold is taken again.
+            self.fcntl.flock(self.file, self.fcntl.LOCK_SH)
+            return False
+        self.fcntl.flock(self.file, self.fcntl.LOCK_SH)
+        return True
+
+
+def order_key(key):
+    """Observations in the plan's order, then what is recorded, in the order recorded.NAMES gives."""
+    if isinstance(key, int):
+        return (0, key, "")
+    return (1, 0, str(key))
+
+
 def main():
+    sys.modules.setdefault("judge", sys.modules[__name__])
+    import recorded
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("copy", choices=["a1", "a2", "b1", "b2", "c1", "c2"])
-    parser.add_argument("--only", default=",".join(str(n) for n in OBSERVATIONS))
+    parser.add_argument("--only", help="observations by number and recorded runs by name, comma-separated")
     parser.add_argument("--control", action="store_true")
+    parser.add_argument("--mixed", action="store_true", help="the recorded run named mixed, arm A only")
     parser.add_argument("--out")
     options = parser.parse_args()
-    only = {int(n) for n in options.only.split(",")}
+    if options.mixed and options.copy[0] != "a":
+        parser.error("--mixed is for arm A")
+    if options.only:
+        only = {int(n) if n.strip().isdigit() else n.strip() for n in options.only.split(",")}
+    else:
+        only = set(ARM_OBSERVATIONS[options.copy[0]]) | set(recorded.NAMES)
     if options.control:
         only = {1}
-    out = Path(options.out) if options.out else HERE / "out" / (options.copy + ("-control" if options.control else ""))
-    judge = Judge(options.copy, out, options.control)
-    print(f"{options.copy}{' (control)' if options.control else ''}: started {now()}", flush=True)
+    suffix = "-control" if options.control else "-mixed" if options.mixed else ""
+    out = Path(options.out) if options.out else HERE / "out" / (options.copy + suffix)
+    presence = Presence()
+    import atexit
+    atexit.register(stop_started)
+    signal.signal(signal.SIGTERM, stop_started)
+    signal.signal(signal.SIGINT, stop_started)
+    judge = Judge(options.copy, out, options.control, options.mixed, presence)
+    label = options.copy + (" control" if options.control else " mixed" if options.mixed else "")
+    began = time.monotonic()
+    print(f"{label}: started {now()}", flush=True)
     results = judge.run(only)
-    lines = [f"{options.copy}{' control' if options.control else ''} {results[n].line(n)}"
-             for n in sorted(results)]
+    keys = sorted(results, key=order_key)
+    lines = [f"{label} {results[n].line(n)}" for n in keys]
+    extra = []   # (observation, verdict) rows printed and written after the observations
+    for part, verdict in getattr(judge, "o2_parts", {}).items():
+        extra.append((f"2: {part}", verdict))
+    seen, kinds = set(), {"as written": 0, "adapted": 0, "left open": 0, "passed over": 0}
+    for name in ("UPGRADE", "ROLLBACK", "REUPGRADE"):
+        for entry in getattr(judge.adapter, name, []):
+            if id(entry) not in seen:
+                seen.add(id(entry))
+                kinds[entry.get("kind", "passed over")] += 1
+    sentences = {"as written": 0, "adapted": 0, "left open": 0, "passed over": 0}
+    for entry in getattr(judge.adapter, "GUIDE10", []):
+        if "sentence" in entry:
+            sentences[entry.get("kind", "as written")] += 1
+    extra.append(("guide readings", Verdict("RECORDED", ", ".join(f"{k} {n}" for k, n in kinds.items())
+                                            + " (entries of the adapter's upgrade, rollback and return); "
+                                            + ", ".join(f"{k} {n}" for k, n in sentences.items())
+                                            + " (sentences of observation 10)")))
+    for forced in judge.forced:
+        extra.append(("stopped by force", Verdict("RECORDED", forced)))
+    for key, verdict in extra:
+        lines.append(f"{label} {key}: {verdict.kind}" + (f": {verdict.why}" if verdict.why else ""))
     (out / "verdicts.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"{options.copy}: finished {now()}")
+
+    def cell(text):
+        return " ".join(str(text).split())
+    with open(out / "summary.tsv", "w", encoding="utf-8") as f:
+        f.write("copy\tobservation\tverdict\tfirst failure or reason\n")
+        for n in keys:
+            f.write(f"{options.copy}{suffix}\t{n}\t{results[n].kind}\t{cell(results[n].why)}\n")
+        for key, verdict in extra:
+            f.write(f"{options.copy}{suffix}\t{key}\t{verdict.kind}\t{cell(verdict.why)}\n")
+    seconds = time.monotonic() - began
+    print(f"{label}: finished {now()}, {seconds / 60:.1f} minutes")
+    (out / "running-time.txt").write_text(f"{seconds:.0f} seconds\n", encoding="utf-8")
     for line in lines:
         print(line)
 

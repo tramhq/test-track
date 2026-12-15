@@ -7,7 +7,7 @@
 // accepts (not development accounts), the boards, the memberships and the
 // cards, then each person's pins in the order state.json writes out, one pin
 // from each person in turn, through the app's own SetPinned. Then the manager
-// moves a card and removes a member through the app's own MoveCard and
+// does the events under since, in their order, through the app's own MoveCard and
 // RemoveMember. The random passwords go to stdout only.
 package main
 

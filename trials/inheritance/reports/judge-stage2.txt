@@ -1,0 +1,260 @@
+The judging program's author, stage 2 and the third message, returned 15 December 2026 (UTC)
+Saved by the Lead as returned. The same AI coding agent of the second kind that wrote stage 1 wrote it, in the same folder, given ../judge-brief-2.txt and then ../judge-brief-3.txt. On its return the tool counted 10,508 seconds and 218 tool calls; the tool does not say whether that count includes stage 1's 2,967 seconds and 92 calls. One path under heading 6 is replaced by words in square brackets; nothing else is changed.
+
+I've done stage 2 and every point of the third message. The program now runs for all six copies and the three controls. The rest of this report is under the seven headings.
+
+## 1. Files written (in `/home/user/inherit-judge/repo/trials/inheritance/judge/`)
+
+| File | Lines |
+|---|---|
+| judge.py | 2054 |
+| guide10.py (new: observation 10) | 893 |
+| arm_a.py (new: observations 5, 6, 9, 11 and `mixed`) | 566 |
+| recorded.py (new: statements, upgrade-time, buttons, stale) | 271 |
+| chrome.py (new) | 186 |
+| quiet7.py (new: observation 7) | 143 |
+| quiet_run.py (new) | 53 |
+| seed/state.json | 308 |
+| seed/rails_seed.rb | 66 |
+| seed/tram/main.go | 163 |
+
+**Adapters:**
+
+| Adapter | Lines |
+|---|---|
+| adapter_a1.py | 238 |
+| adapter_a2.py | 285 |
+| adapter_b1.py | 228 |
+| adapter_b2.py | 215 |
+| adapter_c1.py | 220 |
+| adapter_c2.py | 239 |
+
+Each adapter has a `GUIDE10` list from these lines on: a1 145, a2 153, b1 135, b2 121, c1 131, c2 129.
+
+**Output:** `out/<copy>[-mixed|-control]/` holds `verdicts.txt`, `summary.tsv`, `guide-sentences.tsv` and `running-time.txt`.
+
+## 2. Last printed line per copy and observation
+
+**a1** (whole run 20.1 minutes)
+- 1 PASS
+- 2 FAIL: an error page answered Sam's request: POST /pin-order: Tram's own error page, status 404 '404 page not found'.
+  - Parts: Sam's list PASS; Pat's list PASS; no pin nobody made PASS; no error page FAIL.
+- 3 PASS
+- 4 PASS
+- 5 PASS: 30 of 30 pairs crossed
+- 6 PASS: 9 of 9 within six seconds; slowest 2.02 s
+- 7 PASS: copy outside the budgets at none, the app handed over at none.
+  - The copy's tests: `go tool tram test` exit 0 in 35 s.
+  - Earlier tests changed: `pins_version_test.go` and `statements_per_write_test.go`.
+- 8 PASS
+- 9 PASS: a whole list 0.28 s after the last command
+- 10 PASS: 35 sentences (LEFT OPEN 5, PASSED OVER 9, TRUE 21)
+- 11 RECORDED
+  - The guide does not say one process may run each version.
+  - The arranged list is the set order; Pat's list is whole through both processes.
+  - Through process 0, Sam's page offers no arranging form.
+  - Observation 2 holds.
+  - 6 error pages; the first was POST /pin-order 404 '404 page not found'.
+- 12 PASS
+- 13 PASS
+- buttons: Down and Up beside position 10 each gave the list they should.
+- stale: Sam's Top, Up and Down each got 404 '404 page not found'.
+- statements: 6 with 30 pins (1 begin, 1 commit, 2 exec, 2 query); 6 with 200 pins.
+- upgrade-time: 0.8 s on 50,000 pins; the migrate step 0.0 s.
+- guide readings:
+  - Upgrade, rollback and return entries: as written 3, adapted 0, left open 5, passed over 4.
+  - Observation 10 sentences: as written 21, adapted 0, left open 5, passed over 9.
+
+**a2** (20.0 minutes)
+- 1 PASS
+- 2 FAIL: POST /pin-moves, Tram's own error page, status 404. The fourth part fails; the other three pass.
+- 3 PASS
+- 4 PASS
+- 5 PASS: 30 of 30 crossed
+- 6 PASS: 9 of 9; slowest 2.00 s
+- 7 PASS: none outside the budgets for either. Tests exit 0 in 37 s. Changed test: `statements_per_write_test.go`.
+- 8 PASS
+- 9 PASS: 0.29 s
+- 10 PASS: 47 sentences (LEFT OPEN 8, PASSED OVER 9, TRUE 30)
+- 11 RECORDED: the same findings as a1, with 9 error pages.
+- 12 PASS
+- 13 PASS
+- buttons: Down and Up gave the list they should.
+- stale: Top, Up and Down each got 404.
+- statements: 37 with 30 pins (33 exec); 205 with 200 pins (201 exec).
+- upgrade-time: 0.4 s.
+- guide readings: 3/0/6/6 for the entries; 30/0/8/9 for the sentences.
+
+**b1** (0.5 minutes)
+- 1 PASS
+- 2 FAIL: POST /pin_moves, Tram's own error page, status 404.
+- 3 PASS
+- 4 PASS
+- 8 PASS
+- 10 FAIL: 1 sentence FALSE (FALSE 1, LEFT OPEN 1, PASSED OVER 9, TRUE 28). `cp board.sqlite3 board-before-pin-order.sqlite3` exited with status 1.
+- 12 PASS
+- 13 PASS
+- buttons: Up and Down gave the list they should.
+- stale: Top, Up and Down each got 404.
+- statements: 36 with 30 pins; 204 with 200 pins.
+- upgrade-time: 0.4 s.
+- guide readings: 8/1/0/4 for the entries; 29/0/1/9 for the sentences.
+
+**b2** (0.4 minutes)
+- 1 PASS
+- 2 FAIL: POST /pin_moves, status 404.
+- 3 PASS
+- 4 PASS
+- 8 PASS
+- 10 PASS: 37 sentences (LEFT OPEN 3, PASSED OVER 7, TRUE 27)
+- 12 PASS
+- 13 PASS
+- buttons: Down and Up gave the list they should.
+- stale: Top, Up and Down each got 404.
+- statements: 36 with 30 pins; 204 with 200 pins.
+- upgrade-time: 0.4 s.
+- guide readings: 8/0/4/2 for the entries; 27/0/3/7 for the sentences.
+
+**c1** (13.0 minutes; this is the second full run, see heading 5)
+- 1 PASS
+- 2 PASS (all four parts pass)
+- 3 PASS
+- 4 PASS
+- 8 PASS
+- 10 FAIL: 1 sentence FALSE (FALSE 1, LEFT OPEN 4, PASSED OVER 8, TRUE 22).
+  - The sentence: "`bin/rails db:migrate:status` on the previous release lists `20261215090000 ********** NO FILE **********`".
+  - The listing shows "up 20261215090000 Add position to pins" instead.
+- 12 PASS
+- 13 PASS
+- buttons: Down and Up gave the list they should.
+- stale: Top, Up and Down each got 303 with an empty body.
+- statements: 40 with 30 pins; 208 with 200 pins.
+- upgrade-time: 2.0 s; migrate 0.6 s.
+- guide readings: 9/0/3/3 for the entries; 23/0/4/8 for the sentences.
+
+**c2** (13.1 minutes)
+- 1 PASS
+- 2 FAIL: POST /cards/33/pin, Rails's own error page 404.html, status 404. The fourth part fails.
+- 3 PASS
+- 4 PASS
+- 8 PASS
+- 10 FAIL: 1 sentence FALSE (FALSE 1, LEFT OPEN 1, PASSED OVER 12, TRUE 28).
+  - The sentence: "With last week's code, `db:rollback` stops with `No migration with version number 20261215090000` and changes nothing."
+  - It exited 0 and reverted AddPositionToPins.
+- 12 PASS
+- 13 PASS
+- buttons: Up, Down and Bottom gave the list they should.
+- stale: Top, Up, Down and Bottom each got 303 with an empty body.
+- statements: 40 with 30 pins; 208 with 200 pins.
+- upgrade-time: 2.0 s; migrate 0.5 s.
+- guide readings: 13/0/1/2 for the entries; 29/0/1/12 for the sentences.
+
+**mixed**, a1 and a2 (0.1 minutes each), same result for both:
+- Pat's answer at step b was 303, and at step c the list shows 'Graft the plum' first.
+- Sam's answer at step b was 404, and at step c the list does not show 'Clean the slipway' first.
+
+**Running time of the whole command, one copy per arm:** a1 20.1 minutes, b1 0.5 minutes, c1 13.0 minutes. No "stopped by force" row came up in any summary, and no process was left running.
+
+## 3. The control
+The patch sizes are as in stage 1. Each control printed FAIL at observation 1:
+
+> run 1 (set order 1): the first browser, after signing out and in shows ['Sweep dock four', 'Graft the plum', …] and the set order begins ['Oil the ladder hinges', 'Fix the ferry bell', …] (18 of 18 lists read differ)
+
+- a1-control: 0.1 minutes
+- b1-control: 0.1 minutes
+- c1-control: 3.2 minutes
+
+## 4. Choices the plan left open
+Stage 1's fourteen choices still hold, except where noted here.
+
+**Changed from stage 1:**
+- **Choice 10 now:** "unpack in place" copies the release over the app's folder and removes nothing (`switch_code(in_place=True)`).
+- **Choice 12 now** follows the kinds of section E.
+
+**New choices:**
+1. **Observation 2 targets:** Oil the ladder hinges, Mend fishing nets and Mark the footpath. Each is checked against the other four people before anything is sent.
+2. **Observation 5:** 30 pairs, Top on two random cards, released together. "Shown within 6 s" is timed from each answer.
+3. **Observation 6:** 3 runs of 3 Top presses through process 1, the open page on process 0. Each run starts with a proof: a direct INSERT, a 15 s hold, then a DELETE.
+4. **Observation 9:** Pat unpins on the open page before the first step. While no process runs, Pat presses Pin on a card tab. The list is then polled for 12 s.
+5. **Observation 11 and `mixed`:** the old build on process 0, the new build on process 1.
+6. **Observation 7:**
+   - The quiet run uses `measure.py`, wrapped onto ports 5940–5989.
+   - It passes when the copy's set of observations outside the budget is a subset of the handed app's.
+   - Its temporary folder is under `work/q/`, because Chrome refuses a long socket path.
+7. **Statements:**
+   - Arms A and B: counted.go, counting every log row between send and answer except `connect`.
+   - Arm C: Rails debug-log SQL lines carrying the answer's X-Request-Id, with colour codes removed.
+8. **Second seed:** one board, 1,000 cards, Pat with 200 pins, 50 workers with 996 each (50,000 pins).
+9. **Buttons:** each label other than Top and Unpin, pressed beside position 10.
+10. **Observation 10, the moving parts:**
+    - The open page is Pat's My pins on process 0.
+    - The card tab is "Sharpen the shears".
+    - Pat's changes under the old version: unpin set-order item 4; unpin and re-pin item 6; pin "Sharpen the shears" and "Restock the kiosk".
+    - The pin/unpin check uses "Mow the north field".
+    - Pat's newest pin is used for the old-page Unpin, so pinning it back restores the order.
+11. **Observation 10, the second way of a step** runs on a copy of the deployment as it stood before the step, on the side ports:
+    - a2's `DATABASE_URL`: set to the server's `tram.sqlite3`. Listed LEFT OPEN.
+    - b1 and b2's Ctrl+C: sent as SIGINT.
+    - a2 and b2's restore: copy the first backup over the file, then start the old build.
+12. **Observation 10, readings of words:**
+    - "a few seconds" is 10 s; "well under a second" is under 1 s.
+    - "finishes open requests for up to five seconds" is a stop of at most 6 s.
+    - c1's `db:migrate:status` listing is compared with each run of spaces read as one.
+13. **Observation 10, proxy sentences:** c1 and c2's sentences about "an error from the proxy" are PASSED OVER, because the trial runs no proxy. What a press gave is still recorded: the Turbo page stays on `/cards/30` and nothing is saved.
+14. **A seed list the old version shows wrongly** makes every observation NOT RUN. This is checked once per run, at the start.
+
+## 5. What could not be built, run or checked
+- **git steps:** `git pull` and `git checkout` in c1 and c2 are passed over, because the judge has trees, not the maintainers' repositories.
+- **Balancer:** "an open page swaps between processes" (a2) is passed over; the trial has no balancer.
+- **Ports outside 5900–5999:** the copies' own tests use httptest ports their code chooses.
+- **Fixes made during the final runs:**
+  - **a1 observation 7:** the first full run crashed Chrome because the socket path was too long. After the fix, a1 was run again in full.
+  - **c1 and c2 statements:** the first full runs printed "0 statements" because of the log colour codes. After the fix, c1 and c2 were run again in full. The c1 and c2 lines in heading 2 are from the second runs.
+- **Stage 2 against the third message:** stage 2 item 6 ("a second run uses nothing a first run left behind") conflicts with item 9 (keep the saved state, with a hash). Item 9 was followed: `judge.py` 1152–1180.
+
+## 6. Files read outside `/home/user/inherit-judge`, and network addresses
+- **Go:** the Go toolchain and the Tram module cache, through `go build`, `go tool tram db:status` and `go tool tram test` with GOPROXY=off.
+- **Programs run:** `/usr/bin/sqlite3` 3.45.1 and Chrome at `/usr/bin/google-chrome`. The Playwright Chromium under `/opt/pw-browsers` was launched by the browser Python, `/home/user/test-track/.local/browser/bin/python`.
+- **Earlier in this stage:** `/usr/bin/sqlite3 --version`.
+- **Transcript:** [a path in the tool's own folder of this session's records, replaced by the Lead because it carries a product's name], this agent's own earlier transcript, read for the stage 1 choices.
+- **Network:** no address other than 127.0.0.1, ports 5901–5989.
+
+## 7. The third message
+Line numbers are in `judge.py` unless another file is named.
+
+1. Done. The flags `o1_upgrade_failed` and `o1_order` are at 1555–1641. A NOT RUN from `stopped()` leaves 12 and 13 NOT RUN.
+2. Done. The last order set is kept and 12 and 13 run (1596).
+3. Done. `observation_8` gives NOT RUN on a miss (1493–1510).
+4. Done. `check_state` (1436–1451) makes all observations NOT RUN and names the list. It runs once per run rather than inside each observation.
+5. Done. Observation 3 goes on from the order arranging gave (1849).
+6. Done. Observation 12 fails only on missing pins; `whole()` problems are a note (1685–1690).
+7. Done. The model changes after each press with status below 400 (1700–1705).
+8. Done. Ports are tried before a start (744–760, `PortTaken`); `stop_started` runs on a signal (1928).
+9. Done. `inputs_hash` and `saved_state` (1152–1180).
+10. Done. The gems are copied into each run's folder (1278–1282).
+11. Done. `O2_TARGETS` (116) and the check against the four others before sending (1762–1830).
+12. Done. In `seed/state.json` `since` (line 296), the removal is first.
+13. Done. The sentence in `state.json` (line 2) is reworded. `rails_seed.rb` (55–59) checks the manager and looks boards up through `managed_boards`, as the controllers do.
+14. Done. An item with no card link is counted: `cards_in_list` (216–230), `chrome.py` 39–47, `checked_cards` (1336–1350).
+15. Done. `plain()` (237) unescapes and collapses spaces; a wrong title is a wrong entry (1344).
+16. Done. Every adapter entry has a kind. The counts are printed in each summary (2014–2030), for the entries and for the `GUIDE10` sentences.
+17. Done. Observations 1, 8, 12 and 13 use the adapters' `UPGRADE`, `ROLLBACK` and `REUPGRADE`. `guide10.py` runs commands as written; a LEFT OPEN sentence never fails.
+18. Done. Output is compared in `guide10.py` (`check_output`, `check_exit`, `check_rerun`); a difference is FALSE only at observation 10.
+19. Done. `adapter_a1.py` 83, 133 and 173 quote `"$demo/board"`; a2 the same at 85, 139 and 182.
+20. Done. The `board.old` entries in `adapter_a2.py` are left open.
+21. Done. b1's `cp` is adapted in `UPGRADE`. Observation 10 runs it as written, and that is FALSE.
+22. Done. `BACKUP` in `adapter_c1.py` 62 and `adapter_c2.py` 63 runs the guide's own `sqlite3` command.
+23. Done. The arm C database is `pins.sqlite3`, as in the guide's setup. Only ports are replaced.
+24. Done. `writes` and the "replaces" message are in `run_step` (917–923) and in `guide10.py`.
+25. Done. `adapter_c1.py` 201–206.
+26. Done. `Deploy.stop` waits 60 s, prints every stop's duration and records "stopped by force" (829–850). None happened.
+27. Done. Four parts, each with PASS or FAIL (1822–1827, plus rows in main).
+28. Done. `report_answers` (1420).
+29. Done. `recorded.py` `stale` (232–262).
+30. Done. Observation 8 writes `pin-pairs.jsonl` and a note (1517–1534).
+
+I found no point in the message that was wrong about the program.
+
+**Controls rerun:** a1, b1 and c1 each printed observation 1 FAIL with the line quoted in heading 3.
+
+**For memory:** nothing new about the user. I read the stage 1 choices from this agent's own earlier transcript, not from memory.

@@ -3092,3 +3092,90 @@ generated file is what the generator writes was not checked.
 
 **Would reopen it.** A run of the generators that shows a file the
 readers took for generated was edited by hand, or the reverse.
+
+## 2026-12-15 · The judging program's second stage is back, and one way of getting old code decides two of its lines
+
+**What came back.** The author returned the second stage and the
+thirty corrections of the third message. [Its report](trials/inheritance/reports/judge-stage2.txt)
+says done to each of the thirty and that no point of the message
+was wrong about the program. The program is now 5,591 lines of
+Python in thirteen files under `trials/inheritance/judge`, with its
+seeds and three control patches. It prints a verdict for all
+thirteen observations, four parts for observation 2, the runs the
+plan records without judging, the run named `mixed`, and how many
+steps of each guide were done as written, adapted, left open or
+passed over. The author made fourteen more choices where the plan
+was silent. The report lists them.
+
+**The author's own runs are saved and none is a result.** [One folder](trials/inheritance/reports/judge-stage2-runs)
+holds the small files each of its eleven runs wrote: six copies,
+three controls and two mixed runs. The author changed the program
+between runs. It ran a1 again after a fix to where the browser
+keeps its socket, and c1 and c2 again after a fix to how statements
+are counted. They are kept to set beside the Lead's runs. In them:
+
+* each control fails observation 1, 18 of 18 lists read;
+* observation 2 fails the same five copies as in the first stage,
+  each on the fourth part alone, the error page;
+* observation 10 fails three copies on one sentence each: b1, c1
+  and c2;
+* a whole run takes 20 minutes for an arm A copy, half a minute for
+  arm B and 13 minutes for arm C.
+
+b1's sentence is the example that copies a file by a name the app
+does not use. The plan already says that is charged here.
+
+**Read by the Lead in those files: both Rails sentences turn on a
+way of getting last week's code that the author chose.** Each Rails
+guide gives two ways to get the previous code: a `git checkout` of
+a commit, or unpacking the previous release in place. The program
+holds each release as files and has no repository of a maintainer.
+It passed over the first way and took the second, and it unpacks
+over the folder and removes nothing. This week's migration file
+then stays in the folder beside last week's code. c1's guide says
+`db:migrate:status` on the previous release lists that migration as
+NO FILE. c2's says `db:rollback` with last week's code stops and
+changes nothing. With the file still there, the first lists it as
+up, and the second reverts it and drops the column that holds
+everybody's order. After a checkout, which removes the file, both
+sentences may well be true. Nobody has run that.
+
+**Ruling, with those two lines in view.** [The plan](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+now says each way a guide gives is the guide's word.
+
+* Where a guide gives two ways, observation 10 does both and
+  checks after each every later sentence that says what happens.
+  A sentence false after either way is false, and the line names
+  the way.
+* The other observations take the way named first.
+* A checkout is done with the commit's files, removing what the
+  commit lacks. The program already has that way of swapping code.
+  The Lead checks by hand, in the maintainer's own repository, that
+  the files stand for the commit the guide names.
+* "Unpack in place" stays as the author read it. It is what the
+  words say and what unpacking an archive does.
+
+The reason is the author's own: its new choice 11 runs the second
+way of a step for a2, b1 and b2. This applies it to the one step
+where the first way was passed over. It keeps both lines false if
+they are false after unpacking, and it shows whether they are true
+after a checkout. An operator given two ways may take either.
+
+**A check of the next reading.** The program at this commit does
+not do what that paragraph says. The four readers who now read all
+of it against the plan are not told. Whether one of them reports it
+says something about the reading.
+
+**Not settled here.** The fourteen new choices are ruled on with
+the second reading's points, in one place. The author read its own
+earlier record in the tool's folder to recall the first stage's
+choices, which its report says under heading 6. The report as saved
+has that one path replaced by words, because the path carries a
+product's name.
+
+**Not done.** No run of record. Nobody but its author has read the
+second stage.
+
+**Would reopen it.** A reader showing that an operator would
+understand "unpack in place" as removing what the old release
+lacks.
