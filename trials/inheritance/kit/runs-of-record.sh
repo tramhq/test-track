@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes several runs of record one after another, for the Lead.
 #
-#   runs-of-record.sh REPO COMMIT FOLDER controls|copies|mixed
+#   runs-of-record.sh REPO COMMIT FOLDER controls|copies|seventh|mixed
 #
 # REPO, COMMIT and FOLDER are run-of-record.sh's, which makes each run.
 #
@@ -11,6 +11,9 @@
 #           copy of its arm is judged. The Lead reads the three lines
 #           before it starts the copies.
 # copies    the six first attempts, a1 a2 b1 b2 c1 c2.
+# seventh   observation 7 alone for a1 and a2. It ended as not run in
+#           both when run-of-record.sh unpacked the program outside
+#           the repository's layout, and is run again.
 # mixed     a1 and a2 with one process on each version, recorded and
 #           not judged.
 #
@@ -29,6 +32,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 case "$phase" in
   controls) set -- "a1 --control" "b1 --control" "c1 --control" ;;
   copies) set -- a1 a2 b1 b2 c1 c2 ;;
+  seventh) set -- "a1 --only=7" "a2 --only=7" ;;
   mixed) set -- "a1 --mixed" "a2 --mixed" ;;
   *) echo "no such phase: $phase" >&2; exit 2 ;;
 esac

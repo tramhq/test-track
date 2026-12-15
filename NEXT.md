@@ -302,7 +302,12 @@ and not corrected. **The program of record is the one at commit
 four rules for how the Lead reads a run. **The three controls are
 made and each fails observation 1 for its reason**, so the copies of
 every arm may be judged. [The record](trials/inheritance/record/README.md)
-has them. **The six first attempts are started**, one at a time.
+has them. **The six first attempts are made and not yet read.** In a1 and a2
+observation 7 did not run, through the Lead's own script and not
+through a copy, and [the log](LOG.md) says why. It is run again
+alone for both, with the script's phase `seventh`, before any
+verdict is written. No verdict of the six runs is in the
+repository yet.
 Their output is in `/home/user/inherit-record`, outside the
 repository, until the Lead saves each run's small files under
 `trials/inheritance/record`. A copy that has no folder there has no

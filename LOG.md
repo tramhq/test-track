@@ -3922,3 +3922,48 @@ the machine until they end.
 
 **Would reopen it.** Nothing in the controls. A copy's run printing
 another hash, or starting on a machine that is not quiet.
+
+## 2026-12-15 · Observation 7 did not run in either copy of arm A, through the Lead's own script
+
+The six first attempts were made from commit `554ed6c`, each printed
+the commit's hash and each ended. Before reading anything else the
+Lead looked at why a1 and a2 took three minutes where the author's
+runs of them took twenty. In both, observation 7 is NOT RUN. The
+quiet run stopped in under a second, on the copy and on the app
+handed over alike, with Python's `No module named 'trials'`.
+
+**The cause is the Lead's script and not a copy, the program or the
+machine.** The program's `quiet_run.py` looks for the quiet trial
+three folders above itself, which is the repository's root when the
+program sits where the commit puts it. The author always ran it
+there. `run-of-record.sh` unpacked the program alone into a folder
+of its own, and three folders above that is no repository. Nothing
+had shown this before the six runs. The three controls make
+observation 1 only, and nobody had made a whole run of arm A from
+the record's folder. The four readings read the program and not the
+Lead's script around it.
+
+**What changes.** The script now unpacks the whole commit and runs
+the program from the place the commit gives it. It checks that
+nothing in that tree differs from the commit, and that the judging
+folder's own copy of the quiet trial, where the program starts the
+quiet run, is the commit's too. The program is not changed and its
+hash is the same. In the record's folder on this machine the nine
+runs already made were moved, unread and unchanged, under the new
+tree so that the program goes on numbering after them. The first
+folder of the program is kept beside it as it was.
+
+**What is run again, and what is not.** The plan says an
+observation that is not run is run again. The Lead runs observation
+7 alone, for a1 and for a2, with `--only=7`. It does not make the
+two whole runs again. A second whole run would give every other
+observation a second throw, and the Lead would then be choosing
+between two results for a copy. Every other observation of the six
+runs is read as it was made. Observation 7 builds its own trees
+from the copy and from the app handed over and uses no state of the
+other observations.
+
+**Would reopen it.** Observation 7 not run a second time. That is
+ruled from both records before a verdict, as the plan says. A
+reading of the other observations that turns up another thing the
+first layout changed.
