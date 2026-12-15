@@ -1,0 +1,15 @@
+By hand, 15 December 2026 about 03:40 UTC, in the Rails maintainers' own repositories
+(/home/user/inherit-desk/c1/pins and /home/user/inherit-desk/c2/pins). Read-only git commands.
+
+- Each repository has three commits: the app as handed over, the change, the guide. Working tree clean in both.
+- The first commit of both begins e434000 (twelve characters: e4340001861b). c2's guide names it in
+  `git checkout e434000`. `git cat-file -t e434000` in c2's repository prints "commit".
+- c1's guide says `git checkout <previous commit>` and names none. The commit before its release is that same first commit.
+- `git archive <first commit>` unpacked and compared with `diff -rq` against /home/user/inherit-judge/handed/c:
+  no line printed, for both. So the files the judging program calls "old" are the files of the commit the guides name.
+- `git archive HEAD` unpacked and compared against /home/user/inherit-judge/copies/c1 and copies/c2: no line printed.
+- `git remote -v` in c2's repository prints nothing. `git pull` as written has no remote to pull from there.
+  The guide speaks to an operator's deployment, which the trial does not have. Passed over stands.
+
+Not run: a checkout in a deployed folder followed by db:migrate:status or db:rollback. That is for the program
+once it does a checkout with the commit's files (fourth message).
