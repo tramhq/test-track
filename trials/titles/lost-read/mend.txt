@@ -1,0 +1,127 @@
+## Change (saved as /home/user/titles-fix/mend/change.patch, made with `git diff` in /home/user/titles-fix/mend/test-track, detached at f6e0837b23c0…)
+
+```diff
+diff --git a/trials/titles/replay.py b/trials/titles/replay.py
+index af832c2..796b907 100644
+--- a/trials/titles/replay.py
++++ b/trials/titles/replay.py
+@@ -69,6 +69,9 @@ def delayed(readers, editor, path, mode):
+     traces = {name: [] for name in readers}
+     for name, page in readers.items():
+         page.on("response", lambda response, trace=traces[name]: trace.append(response))
++        # When the last route of a page expires, the driver turns interception off as the
++        # page fetches its list, and can drop the events of that request. Keep one route.
++        page.route("**/never-requested", lambda route: route.continue_())
+     checks = {name: Delivery(page, NOTICE) for name, page in readers.items()}
+     rename(editor, path, FIRST)
+     for name, check in checks.items():
+```
+
+No requirement was changed. Every reader must still have a /pins response with status 200 in the driver's record of its open page (line 118 now, 115 before). The added route takes away the cause that both reports observed. Releasing the times=1 `/pin-version` route no longer leaves the page with no routes, so the driver never sends `Fetch.disable` while the page is fetching /pins.
+
+Driver source checked:
+- `_impl/_page.py` 294–325: when no routes are left after an expiring handler, the patterns are updated.
+- coreBundle.js 53327–53338 and 35884–35908: empty patterns lead to `Fetch.disable` and `Network.setCacheDisabled false`.
+- coreBundle.js 35933–35946: `requestWillBeSent` is parked while the interception flag is on.
+- coreBundle.js 36137–36148: `_onResponseReceived` returns when there is no request object.
+- coreBundle.js 53229–53237: a request that matches no pattern is continued inside the driver (`route2.continue({isFallback:true})`) and never reaches the Python handler. The added route therefore changes no request.
+
+What the added route costs:
+- While the page is open in this function, every reader-page request is paused and continued inside the driver.
+- The reader page's browser cache stays disabled. The page's own fetches are `no-store` anyway.
+
+## Environment
+- /home/user/titles-fix/mend/env.sh sets:
+  - HOME, TMPDIR and GOCACHE inside my folder
+  - GOMODCACHE=/root/go/pkg/mod, GOPROXY=off, GOWORK=off, PYTHONDONTWRITEBYTECODE=1
+  - CHROME=/usr/bin/google-chrome
+  - PY=/home/user/test-track/.local/browser/bin/python
+- The Go toolchain is go1.26.0, taken from the module cache. Chromium is 158.0.8127.88. The machine has 4 cores.
+- Pristine copy for the unchanged runs: /home/user/titles-fix/mend/orig (`git status` clean).
+
+## 1. Whole replay, unchanged and changed
+Command: `$PY -m trials.titles.replay` from each clone root.
+- Output files: /home/user/titles-fix/mend/out/full-orig.txt and /home/user/titles-fix/mend/out/full-test-track.txt.
+- Both exited 0.
+- `diff` of the two outputs differs only in the timing line I appended:
+  - unchanged 42.3 s, the first run, which included the cold Go build
+  - changed 26.7 s
+- All 12 printed lines are identical:
+
+```
+Chromium 158.0.8127.88
+both open lists agree with fresh pages, unrelated pins intact
+revoked open lists agree with fresh pages, unrelated pins intact
+Expected rejection: a title in Jules's delayed notice despite two correct lists
+frozen open lists agree with fresh pages, unrelated pins intact
+recovered from one failed list read, kept keyboard focus and unpinned
+still watching after a canceled form submission
+discarded an old list read before the second edit
+final check delayed until after removal, earlier title briefly displayed: True then matched a fresh read
+reviewed the saved title and recovered the draft before replacing it
+switched accounts, used the new form and followed sign-out in another tab
+kept a focused button in view until the reader scrolled away
+```
+
+The only "Expected rejection" line this replay prints (frozen, line 122/125) appears in both runs. The other "Expected rejection" lines in the hosted logs come from trials/pins/replay.py, which I did not change and did not run.
+
+## 2. At the investigator's stopping setting (P2), side by side
+- Script: /home/user/titles-fix/mend/p2.sh. Runner: /home/user/titles-fix/mend/runner.py.
+- The runner:
+  - imports trials.titles.replay unchanged from the working directory and builds once
+  - launches a new browser for each round
+  - runs `exercise()` for both, revoked and frozen in the hosted order, each in a new work folder
+  - attaches its own separate CDP session (Network.requestWillBeSent/responseReceived for /pins) and a driver response listener on each reader page, as counters only
+- The unchanged copy ran under `taskset -c 0,1` and the changed copy under `taskset -c 2,3`, at the same time, from 18:05:15 to 18:41:36 UTC. Both exited 0.
+- 1-minute load sampled every 30 s: 73 samples, min 0.94, median 7.12, max 9.63. Other agents' processes were running.
+
+| | both | revoked | frozen | stops |
+|---|---|---|---|---|
+| unchanged (runs/p2-orig) | 300 | 300 | 300 | **12** |
+| changed (runs/p2-changed) | 300 | 300 | 300 | **0** |
+
+- Two-sided Fisher exact test, 12/900 against 0/900: p = 0.00047.
+- Unchanged stops, all "RuntimeError: <reader>: no new list":
+  - rounds 10 both Lee, 72 both Jules, 90 frozen Jules, 123 frozen Lee, 151 both Jules, 202 both Jules, 215 frozen Jules, 223 both Jules, 247 both Jules, 247 frozen Jules, 253 both Lee, 261 revoked Jules
+  - by reader: Jules 9, Lee 3
+  - by case: both 7, frozen 4, revoked 1
+- In every one of the 12 stops, the failing reader's separate CDP session counted 1 /pins requestWillBeSent and 1 /pins responseReceived 200, while the driver listener counted 0. The other reader counted 1/1/1.
+- Across all 1800 exercises, the CDP and driver /pins counts disagree in exactly the 12 unchanged stops and in no changed exercise. CDP counted at least one /pins 200 for every reader in every exercise.
+- Median exercise time on passing exercises:
+  - unchanged: both 2.143 s, revoked 2.400 s, frozen 2.387 s, overall 2.350 s
+  - changed: both 2.157 s, revoked 2.399 s, frozen 2.401 s, overall 2.352 s
+
+## 3. Broken copies of the app (BOARD_APP pointed at copies in /home/user/titles-fix/mend/faults)
+Each copy was regenerated with `go tool tram generate`. Each was run with `--case both`, `revoked` and `frozen`, against both the changed and the unchanged check: 12 runs, all exit 1. Outputs are in /home/user/titles-fix/mend/out/fault-*.txt.
+
+- **faults/never**: watch_pins.html line 92 `settled = version === current.pinsVersion || await refresh()` was replaced by `settled = true`, so the page never fetches a new list after a notice.
+  - The changed check stopped in all three cases at replay.py line 98 `check_list(page, ...)` (line 95 in the unchanged check) with `AssertionError: Locator expected to have text '['Print at dusk', 'Map']'` / `Actual value: ['Signal', 'Map']`.
+  - Each run took about 16 s.
+- **faults/popup**: a different fault. In `refresh()`, `read(location.pathname)` was replaced by opening `/pins` in a new window (a fresh page), copying its HTML and closing it. The open page shows the right list but never fetches /pins itself.
+  - The changed check stopped in all three cases at replay.py line 118 with `RuntimeError: Lee: no new list`, about 4 s per run.
+  - The unchanged check gave the same, at line 115.
+  - This is the trace requirement catching it after the open-list and fresh-page comparisons had passed.
+
+## Other uses of the same holding
+- trials/pins/replay.py has no `page.route`.
+- In trials/quiet, the only times=1 route is trials/quiet/reviews/pr3/lead-runs/teardown.py, the 700-round program itself. It is not a check, and the loss is its subject.
+- In trials/titles/replay.py, the other cases also use times=1 routes:
+  - after_read: `Delivery` on /pins
+  - final_check: two `Delivery` objects. While `confirm` is still registered, `notice.release()` does not turn interception off.
+  - recovery and canceled: `page.route(..., times=1)`
+- In those other cases, by reading only: no requirement depends on the driver recording a request that starts after the last route expires. They check the DOM, or the routed request itself. The same loss would not stop them through a missing response.
+- I left all of these unchanged.
+- go test for trials/titles/queue_test.go: not run. It references no .py file, and I changed nothing it reads.
+
+## Not shown
+- I did not run the hosted job. That the three hosted stops have this cause is an inference from the same message and line, and from local reproduction, not an observation.
+- I did not show why Jules and the revoke cases were the hosted stops. Locally, 9 of 12 were Jules and 7 of 12 were "both".
+- The 0/900 changed result was taken at one setting on this machine, under outside load I did not control. Other settings (one busy core, the investigator's protocol-log setting) were not run with the change.
+- The cost of the added route was measured only as exercise time on this machine. The unchanged runs had one route on the page until release, so for the first half of `delayed` the interception and cache state was already the same as with the change.
+- For the popup fault, only Lee's failure was printed because Lee is checked first. Jules's record for that fault was not printed.
+- The stray build outputs that my first, faulty smoke run wrote into the two clones (`runs/`) were deleted. Both clones' `git status` shows only the intended change in test-track and nothing in orig.
+- No processes I started are left running. `ps` shows none.
+
+Files: /home/user/titles-fix/mend/change.patch, runner.py, p2.sh, env.sh, out/, runs/p2-orig/results.jsonl and stop-*.txt, runs/p2-changed/results.jsonl, runs/p2-load.txt, faults/never, faults/popup.
+
+Nothing in this run came from memory. There was no stored note.

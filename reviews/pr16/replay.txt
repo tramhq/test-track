@@ -1,0 +1,73 @@
+Clone: /home/user/pr16-review/replay/test-track at 8049e17. Unless a line says otherwise, line numbers are in trials/titles/lost-read/README.md.
+
+## Defects
+
+1. **README 225-228**, listed among the points in favour of the inference: "a rate of about 3 in 330 against 8 and 12 in 900 here". The same page says the opposite at 113-115: "The hosted machine has two cores and is slower than this one, so nothing here says how often it should lose a request there." At 117-122 it counts "a slower machine lost fewer here" against the inference (find-stress.txt 26: 1/900 against 18/1800). The new "Against it" list leaves this point out. The rate figure also drops 10/900 (find-stress.txt 18) and 2/360 (refute.txt 91). SHOULD BE FIXED.
+
+2. **questions/operator.md 561**: "Run by one agent, repeated by nobody." The row also says the mend "ended the lost read". That result was run by the agent that made the mend (mend.txt 78-81) and run again by the refuter (refute.txt 66-75), and the source reader's `--keep` gave the same 0/2000 (find-source.txt 103, 137). Only the 6/18 and 0/18 come from one agent. SHOULD BE FIXED.
+
+3. **questions/operator.md 561**, kind column: "Framework and platform: the browser driver, which is not Tram's". The evidence rests on faulty Boards built by make.py and fault.go.in, on runner.py, and on the mend itself. Under operator.md 40 all of these are "Written to find out", and row 560 does name that kind. SHOULD BE FIXED.
+
+4. **README 185-188**: "set that aside because Board's own answers ask not to be stored. It tried no Board that does store." What mend.txt 31 says is "The page's own fetches are `no-store` anyway", which is the request option (board/app/views/pages/watch_pins.html 26), not the answer header. The section also leaves out mend.txt 120: "The unchanged runs had one route on the page until release, so for the first half of `delayed` the interception and cache state was already the same as with the change." README 192-199 gives that point as the Lead's own. So on the cache the page is fair about what the mend agent wrote, but not complete. SHOULD BE FIXED.
+
+5. **README 126-128**: "**What this means for the replay.** ... Either change above would keep the driver's holding on." With "not yet done" and "Neither is in the replay yet" deleted, this now reads as the remedy. README 250-251 rules out both changes ("The next try has to hold the notice without the driver's routes"), and find-source.txt 142 says the second change has the same cache effect. SHOULD BE FIXED.
+
+6. **README 151-153**: "246 tool calls between them in 9,807 seconds, by the script's own notice." workflow.txt (1-131) has no such notice, and none of the four reports gives these numbers. The only other place they appear is LOG.md 5682. MINOR.
+
+7. **README 184, 217; operator.md 561**: "stops 6 of 18" and "stopped on a Board that shows a stale list out of the cache 6 times in 18". One of the six, files/refute/cache-repeat-summary.txt 3, is "RuntimeError: Jules: no new list", not a stale-list comparison, and nothing shows its cause. It could be the lost read itself. MINOR.
+
+8. **README 161**: "**It stops the loss.**" This is given without limits. mend.txt 119 says it was one setting under outside load. refute.txt 179-182 says every run had an observer, and refute.txt 78 says the refuter's 2/360 against 0/360 "alone is not significant (p = 0.5)". The section does not say this. MINOR.
+
+9. **README 178-180**: "While any route is registered on a page, the driver keeps that page's browser cache switched off. The unchanged replay switches it back on..." Operator.md 561 says the same: "The check as it is has the cache off until it lets the request go". Both are given as observed. They come from reading source only (refute.txt 82; find-source.txt 57-60, 139), and nobody observed the cache state. MINOR.
+
+10. **README 67-76**: "Every stop that was watched is the same. That is 13 stops" and "The 8 stops of the unchanged replay have the error line and nothing else". After this change, 14 more stops of the unchanged replay were watched by a second session (README 168; mend.txt 88; refute.txt 75). The section is limited to two agents, but it now reads as the full count. MINOR.
+
+11. **README 34-35**: "four agents were asked for the cause and told to change the replay only if they can show it." Per workflow.txt 59-66 and 85, only the mend agent was told to change the replay. The refuter was told to refute. MINOR.
+
+12. **questions/operator.md 560**: "a copy of Board with one log line added". find-stress.txt 86-87 shows a new file, requestlog.go, plus one changed line in main.go. The same row says "Run by three agents", but the source reader ran no check and no Board (find-source.txt 149). MINOR.
+
+13. **questions/operator.md 560-561**: neither row marks its evidence as "written" or "seen at the moment", which operator.md 56-60 requires. MINOR.
+
+14. **Left out of the section**: the measured cost of the mend, median exercise time 2.350 against 2.352 s (mend.txt 90-92) and 2.361 against 2.388 s (refute.txt 72-73, 184). README 138-140 says whoever makes the mend "has to say how much". Also left out is the refuter's chance figure for three Jules stops, about 1/8 (refute.txt 98). MINOR.
+
+## (2) The sum
+
+- Runner of the replay: 21 stops, 11 naming Jules, 8 in "both" (find-stress.txt 17-22, 73-74).
+- Mend agent: 12 stops, 9 Jules, 7 "both" (mend.txt 86-87).
+- Refuter: 2 stops, 1 Jules, 1 "both" (refute.txt 72).
+
+Totals: 35 stops, 21 naming Jules, 16 in "both". This matches the page. Of the runner's 21, 13 come from its observed copy with a logging Board, and 3 of those 13 were at other settings: one core, protocol log, and a one-round test.
+
+## (3) The decision
+
+The strongest case the other way: Board answers with no-store (board/app/controllers/personal_pins_test.go 69). The unchanged check catches the cache fault only 5-6 times in 18, apparently through timing. Meanwhile it stops falsely on about 1% of exercises (12/900 against 0/900, p = 0.00047), and the mend still stopped every fault the brief named (workflow.txt 68) and every other fault both checks stop.
+
+The page answers the "Board does not store" part only with a principle (README 248-250). It does not weigh what the status quo costs, which is false stops and the rule to rerun. It also does not say that the unchanged check catches the fault only by chance timing. It partly meets the case.
+
+## (4) The nine files
+
+- No token, key, cookie value or inbox address. Only paths under /home/user. fault.go.in 50 uses the Cookie header as a map key and holds no value.
+- Each table row on the page is accurate. faults-summary.txt has 36 lines and cache-repeat-summary.txt has 30.
+- Every row of the fault table is borne out. Cache, unchanged check: 2 of 3 (faults-summary 31, 35) plus 4 of 15 (cache-repeat 3, 17, 27, 29), which is 6 of 18. Changed check: 0 of 18.
+
+## Checked and found right
+
+- The two-row table at 163-166 and "14 stops".
+- "In no other run ... differ".
+- Twelve identical lines, run once and five times.
+- 10/2000 and 0/2000.
+- Python 3.14 against 3.13.
+- The `2c4ef8b` differences.
+- "No other hosted check", given as read and not run.
+- The quote "changes no request".
+- The briefs as paraphrased at 144-149.
+- The patch is three lines.
+- Late-150 and one-behind pass both checks.
+
+## Not checked
+
+- Whether the nine files are unchanged copies.
+- The driver source lines.
+- The hosted logs.
+- The rest of LOG.md, NEXT.md and the other changed files.
+- The agents' folders, which are not in the clone.

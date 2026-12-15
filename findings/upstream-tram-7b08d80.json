@@ -1,0 +1,697 @@
+[
+ {
+  "slice": 1,
+  "commits": [
+   "46e825baf2f9",
+   "3d3e222a76e8",
+   "a019f341231a",
+   "718feca41d3e",
+   "c51c3a18c647",
+   "48b4213af6f5",
+   "48835e3896b4",
+   "1974a7d4e008",
+   "bdc7974b6a30",
+   "4ab4ff273f8a",
+   "5aa490d79315",
+   "d5f1c221bafe",
+   "c27c375640f3",
+   "07020e371198",
+   "6183fe278fd3",
+   "8c39d70be65f",
+   "9256450cf74b",
+   "8204d973f465"
+  ],
+  "read": {
+   "items": [
+    {
+     "commit": "46e825b",
+     "kind": "cites-test-track",
+     "rows": "I5; NEXT.md open question 10 (what a maintainer builds to test two processes)",
+     "what": "Adds decision D184 and a blog model test, TestCorrectTitleDuringAnotherSave, that wraps the executor so a competing title correction commits through the original session just before the second correction's ExecContext. D184 decides against a shared helper for two test servers: \"A private helper cut the test to 49 lines. It added 90 lines of framework and app wiring ... Keep two browsers for requests made in turn. Revisit a shared helper when the failure needs separate routers, pools or processes.\" No framework code changes.",
+     "evidence": "DECISIONS.md D184: \"[Test Track](https://github.com/tramhq/test-track/blob/f4509ebc.../findings/upstream.md#read-in-trams-source-and-waiting-for-a-run) asked what an app team would need to test a save through two copies.\" The linked Test Track revision's section holds rows I3, I4 and I5. New file blog/app/models/correction_test.go (type beforeTitleWrite).",
+     "for_board": "Nothing changes for Board. The decision is a reply to the section holding I5 and chooses an ordered single-session test over a two-server helper. It is an ancestor of 2f377935961d, where D208 (recorded in I5) later added apptest.SharedDatabaseURL, so I5's record is not changed by it."
+    },
+    {
+     "commit": "3d3e222",
+     "kind": "research-or-docs-only",
+     "rows": "NEXT.md open question 3 (PostgreSQL); U9 (D185 says counting SQL calls can spot the extra query but cannot show inconsistent values)",
+     "what": "Adds decision D185 and a PostgreSQL-only model test, TestJournalActivityDuringPublication, showing that a job reading totals and the latest title in two statements at Read Committed can see a commit between them; keeps one statement. Compares a ranking with Discourse, window sums on PostgreSQL 18.7 and SQLite, and sqlc v1.31.1. Rewrites Tram's own NEXT.md roadmap table.",
+     "evidence": "DECISIONS.md D185; blog/app/models/activity_test.go (skips on SQLite: \"SQLite reserves the writer for the job transaction\"); REFERENCE.md \"Publish while the editor digest runs\".",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "a019f34",
+     "kind": "research-or-docs-only",
+     "rows": "NEXT.md open question 7 (moving between Fizzy and Board); open question 3 (PostgreSQL)",
+     "what": "Adds decision D186 and a PostgreSQL pressure test, TestReplyOrder, in which an SQL import standing in for Rails and a guest reply race on one post; the guest's reply lands on the earlier page unless the importer locks the post first. D186 reports a Rails touch:true trial where PostgreSQL broke a deadlock and the guest got 500, and advises locking the parent first in Rails.",
+     "evidence": "DECISIONS.md D186; new blog/testdata/pressure/reply_order_test.go; REFERENCE.md \"Reply during a Rails import\".",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "718feca",
+     "kind": "answers-ledger-row",
+     "rows": "F9 (differently: an example command in Tram's reference blog, not a change to how a Tram server starts or what it logs); F8 (the check reports 'lacks an applied migration' for an older build); also cites Test Track",
+     "what": "Adds `./blog migrate --check` to the reference blog's main.go: it calls the existing db.MigrationStatus and exits nonzero naming the first pending app migration, or prints \"App migration records match this build. Schema and framework installers were not checked.\" Adds decision D187, a REFERENCE.md section and an internal check that runs old and new blog builds against it and checks the output does not expose DATABASE_URL. Startup is left unchanged by decision.",
+     "evidence": "blog/main.go func checkMigrations; internal/check/refusal.go checkDeploymentMigrations; DECISIONS.md D187: \"[Test Track](https://github.com/tramhq/test-track/blob/c53c960a.../findings/upstream.md#friction-with-no-request-yet) saw builds start with a migration missing.\" and \"Keep [startup](#d107-stop-an-older-build-before-it-migrates) independent.\"",
+     "for_board": "Nothing changes on its own. A Tram server started on a database missing its newest migration still serves and answers 500, as F9 records. db.MigrationStatus already exists at Board's pin (db/status.go), so Board could add the same check beside its `./board migrate`; nothing in the framework or starter generates it."
+    },
+    {
+     "commit": "c51c3a1",
+     "kind": "other",
+     "rows": "",
+     "what": "Tram's own contributor rules: pin a no-reply address in the repository's local user.email, author.email and committer.email, compare `git var` identities before committing, and keep a runnable example and decision beside unfinished work in its checkout. Adds one DEV_LOOP.md timing row.",
+     "evidence": "AGENTS.md lines on \"repository’s local `user.email`, `author.email` and `committer.email`\" and \"Keep a runnable example and the decision beside unfinished work\".",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "48b4213",
+     "kind": "changes-what-board-uses",
+     "rows": "",
+     "what": "Every app command that checks the app root (dev, generate, generate --check, generate dockerfile, test, db:status, db:migrate, scaffold, migration add, auth) now also checks the active Go workspace. Unless GOWORK=off, it runs `go env GOWORK`; inside a workspace it runs `go list -m` and refuses unless a main module has both this folder and the go.mod module path, with \"the active Go workspace has no match for this folder and module path ... retry with GOWORK=off go tool tram ...\". Adds decision D188 and a REFERENCE.md section on checking which copy Go selected.",
+     "evidence": "cmd/tram/main.go requireAppRoot and new workspaceIncludesApp; cmd/tram/status.go appModulePath; DEV_LOOP.md \"Checking the active Go workspace\" (about 62 ms added outside a workspace with GOWORK unset, by its prototype figures).",
+     "for_board": "Board's guide starts with `export GOWORK=off`, which skips the new check, and Test Track holds no go.work, so `go tool tram generate --check`, `test`, `db:migrate`, `db:status` and `dev` should behave as before. In a shell without GOWORK=off each such command makes one extra `go env` call; inside a parent workspace that does not select Board itself, the commands now stop with the message above instead of loading another copy."
+    },
+    {
+     "commit": "48835e3",
+     "kind": "research-or-docs-only",
+     "rows": "NEXT.md open question 4 (several copies); open question 3 (PostgreSQL); I4 (connections per process)",
+     "what": "Adds decision D189 and a PostgreSQL `overlap` check with four copies of the blog: eight replies wait behind a held title correction on three copies, a fourth starts, and the check counts eight app connections in pg_stat_activity. D189 advises budgeting connections for every process alive during a rollout and reserving a reader connection; no new server setting.",
+     "evidence": "DECISIONS.md D189 (\"No new server setting.\"); blog/testdata/pressure/queued_test.go; internal/check/main.go case \"overlap\"; REFERENCE.md \"Start a fourth copy while replies wait\".",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "1974a7d",
+     "kind": "new-capability",
+     "rows": "I3 (jobs); NEXT.md open question 4 (several copies) and Next step 2 (try D165 for I3)",
+     "what": "Changes the job worker: on PostgreSQL, when the claimed job's schedule row is locked by another transaction, the worker rolls back and checks the other schedules together with FOR SHARE SKIP LOCKED, then retries with the unavailable names excluded for that poll, instead of ending the poll. Adds decision D190 and TestSkipLockedSchedule. No migration.",
+     "evidence": "jobs/worker.go perform, new alternatives and performOne; jobs/worker_test.go TestSkipLockedSchedule; DECISIONS.md D190.",
+     "for_board": "Nothing at present. Board calls jobs.Serve with no schedules, and jobs/serve.go starts these workers only when schedules are passed; Board's mail queue runs on a separate path. It matters if Board takes up a job for I3 on PostgreSQL with several copies."
+    },
+    {
+     "commit": "bdc7974",
+     "kind": "new-capability",
+     "rows": "I3 (jobs); NEXT.md open question 4 (several copies)",
+     "what": "Changes the schedule installer: on PostgreSQL, when some registrations already match, the upsert takes a shared lock on each matching row instead of skipping it unlocked, so a new copy can add a schedule (a weekly report) while a running job holds another registration. Adds decision D191 and extends TestInstallDuringJob. SQLite still needs its writer for additions.",
+     "evidence": "jobs/cron.go install (new `SELECT ... WHERE NOT EXISTS (... FOR SHARE)` form); jobs/install_test.go; DECISIONS.md D191.",
+     "for_board": "Nothing at present: install runs only when jobs.Serve is given schedules, and Board passes none."
+    },
+    {
+     "commit": "4ab4ff2",
+     "kind": "answers-ledger-row",
+     "rows": "I3 (partly: adds a documented limit and an upgrade test to DefineWithID, which the row records from D165; no change to the API)",
+     "what": "Rewrites the doc comment on jobs.DefineWithID: use the same definition to enqueue and register; the queue cannot tell apart two ID types based on int64 (or on uint64); a Go type rename can keep the job name; if the meaning of the ID changes, use a new name and drain the old one. Clarifies Job.Name's :i64/:u64 suffix. Adds TestPendingPrintLabel and decision D192, which notes apptest's PerformEnqueued runs whichever handler the test passes in.",
+     "evidence": "jobs/id.go DefineWithID comment; jobs/job.go Name comment; new jobs/id_upgrade_test.go; DECISIONS.md D192.",
+     "for_board": "Nothing at present. Whoever tries D165 for I3 on the new pin would meet these documented limits: two record types of one underlying kind under one job name are indistinguishable once queued."
+    },
+    {
+     "commit": "5aa490d",
+     "kind": "research-or-docs-only",
+     "rows": "F14 (FormInt64, unchanged); F13 (Form: true routes, unchanged)",
+     "what": "Documentation and tests only: doc comments on db.Migrator.AddInteger (generated model routes bind a missing or empty value to zero; use Context.FormInt64 with zeroDefault false when zero must be explicit) and on route.Resource.Permit (Context.Form still returns the full form), the same paragraph in the blog README and the starter README template, a generated-app test TestOpenForm, and decision D193 on open forms across a deployment and rollback.",
+     "evidence": "db/table.go AddInteger comment; route/map.go Permit comment; internal/project/starter/README.md.tmpl; internal/project/open_form_test.go; DECISIONS.md D193 (\"Keep the default and the public API.\").",
+     "for_board": "Nothing: no behaviour or signature changes. Board's actions already call ctx.FormInt64 with false and its Form: true routes set Permit; the starter README change reaches only apps made by a newer `tram new`."
+    },
+    {
+     "commit": "d5f1c22",
+     "kind": "research-or-docs-only",
+     "rows": "",
+     "what": "Tram's own working rules (one builder and one reviewer at a time, review when the change is ready) and a DEV_LOOP.md section with timings for sharing one title rule between two editions and an importer in a 128-resource app. NEXT.md moves its next step to the four-copy check.",
+     "evidence": "AGENTS.md \"Work on one user outcome at a time\"; DEV_LOOP.md \"Changing one rule for two editions\".",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "c27c375",
+     "kind": "research-or-docs-only",
+     "rows": "NEXT.md open question 4 (several copies)",
+     "what": "Extends the `overlap` check: while eight replies to one story wait on three old copies, a reply to another story is posted to the fourth copy and must redirect within two seconds with its reply, receipt and pending notification saved before the editor commits; nine submissions are then retried. Adds a paragraph to D189.",
+     "evidence": "blog/testdata/pressure/queued_test.go verifyQueued; internal/check/pressure.go TestReplyOverlap markers; DECISIONS.md D189 \"Where the write lands matters.\"",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "07020e3",
+     "kind": "research-or-docs-only",
+     "rows": "NEXT.md open question 13 (operator); F16 (what a server writes); U9 (D194 says counting calls misses a long pause)",
+     "what": "Adds decision D194 and a `jobwait` check in the blog's test server: a job pauses between two updates while a guest replies, and the check samples PostgreSQL blocking sessions and SQLite pool counters. D194 reports trials with pprof labels and the sqlmw driver wrapper and leaves a transaction observer open before any API (\"No new dependency, hook or setup step for a new app\"). Some test failure messages stop printing reply bodies.",
+     "evidence": "DECISIONS.md D194; new blog/testdata/pressure/job_wait_test.go; internal/check/main.go case \"jobwait\"; burst_test.go and queued_test.go message changes.",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "6183fe2",
+     "kind": "research-or-docs-only",
+     "rows": "NEXT.md open question 4 (several copies)",
+     "what": "Extends the `overlap` check so the reader posts from copy one to copy four and follows the redirect back to copy one, whose writer is still waiting, and must see the reply once with a fresh form within two seconds. REFERENCE.md reports a separate trial where the same form sent to two copies left one reply; a changed body got 409 on the earlier caller.",
+     "evidence": "blog/testdata/pressure/queued_test.go readQueuedPage and copy-one check; takeover_test.go checkRedirectPage; REFERENCE.md \"If the first submission is still waiting.\"",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "8c39d70",
+     "kind": "research-or-docs-only",
+     "rows": "",
+     "what": "Adds an `editions` check and decision D195 on sharing one title rule between two model types and a separate importer in a 128-resource app, with a press package that the importer builds without web or database packages. Decides not to generate the extra packages.",
+     "evidence": "internal/check/editions.go; internal/check/testdata/editions/...; DECISIONS.md D195 (\"Do not generate the extra packages.\").",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "9256450",
+     "kind": "new-capability",
+     "rows": "NEXT.md open question 5 (what an adopter can pin); bears on F3 (generated names changed between versions)",
+     "what": "An installed `tram` called by the bare name `tram` in a folder with go.mod now, for every command except new and help, checks the app root and workspace, requires `tool github.com/tramhq/tram/cmd/tram` in that go.mod, and replaces itself with `go tool github.com/tramhq/tram/cmd/tram ...`, so the app's pinned tool runs. A path to the binary, or `go tool tram`, runs as before. Help text and README quick start now use `go install` and `tram ...`. Adds decision D196 and tool_test.go.",
+     "evidence": "cmd/tram/main.go `if os.Args[0] == \"tram\" && len(args) > 0` and new appTool (syscall.Exec); cmd/tram/help.go \"From the app root, tram uses Go's selected tool except for new and help.\"; README.md quick start.",
+     "for_board": "Nothing for the commands Board's guide gives, which are all `go tool tram ...`. A maintainer who types an installed `tram` in Board after installing a CLI from this revision on would get Board's pinned tool, and an error if Board's go.mod lacked the tool line."
+    },
+    {
+     "commit": "8204d97",
+     "kind": "other",
+     "rows": "",
+     "what": "Scaffold generator change: when adding a nested collection, the parent's Show signature may now hold an exported model type (such as models.InvoicePage) in place of an existing child's generated slice, and those arguments are kept byte for byte; other custom signatures are still refused, with a hint in the message. Adds decision D197, generator tests and a REFERENCE.md walkthrough; the starter controller still reads all rows.",
+     "evidence": "internal/generate/connect.go new matchesShow and connectParent; internal/generate/scaffold_test.go TestSeveralChildren; DECISIONS.md D197.",
+     "for_board": "Nothing unless a maintainer scaffolds a nested resource under a parent whose view Board has changed; Board's guide does not tell a maintainer to scaffold."
+    }
+   ],
+   "not_read": "I read the --stat and the code, decision and reference parts of every diff. I skimmed and did not read line by line: the long blog pressure-test changes (queued_test.go in 48835e3, c27c375 and 6183fe2, and the new job_wait_test.go in 07020e3), the testdata and modelgrowth.go changes in 8c39d70, internal/project/testdata/cues in 5aa490d, cmd/tram/main_test.go in 48b4213 and cmd/tram/tool_test.go in 9256450. I also skimmed the DEV_LOOP.md timing tables and the NEXT.md roadmap rewrites. Nothing was built or run. Several statements about Board come from reading Tram at these commits, not from running Board. That 1974a7d and bdc7974 do not affect Board rests on jobs/serve.go starting the worker and installer only when schedules are passed, and on Board's main.go passing none. For 48b4213, the extra `go env` cost is Tram's own prototype figure. One decision on kinds may be read differently: 4ab4ff2 changes only a doc comment and tests around DefineWithID. I gave it answers-ledger-row because I3 records that function, but it could also be read as research-or-docs-only. Git ancestry shows that all 18 commits are ancestors of 2f377935961d, the revision the earlier inheritance-trial reading covered."
+  },
+  "refuted": {
+   "verdicts": [
+    {
+     "commit": "46e825b",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "The diff touches only DECISIONS.md, DEV_LOOP.md, NEXT.md, REFERENCE.md and blog/app/models/correction_test.go (TestCorrectTitleDuringAnotherSave at line 13, type beforeTitleWrite at line 50). D184 links Test Track revision f4509ebc..., and that revision's findings/upstream.md has the section 'Read in Tram's source and waiting for a run' at line 88 with rows I3, I4 and I5. 46e825b is an ancestor of 2f37793. At 7b08d80, apptest.SharedDatabaseURL is at apptest/deployment.go:22 and arrived in 19303e6. Board's harness newLiveApp is untouched, so I5 as written is unchanged."
+    },
+    {
+     "commit": "718feca",
+     "verdict": "confirmed",
+     "correction": "Nothing to correct. The only runtime code is in the reference blog (blog/main.go checkMigrations, run only on the args 'migrate --check'). Startup, the starter template and the framework are unchanged. At 7b08d80, grep finds no 'migrate --check' in internal/project or cmd, so F9 as recorded still holds for Board.",
+     "evidence": "blog/main.go adds checkMigrations, which calls db.MigrationStatus. At Board's pin 7ecde69, db.MigrationStatus is at db/status.go:38 and the missingMigration text 'this build lacks an applied migration' is at db/target.go:61. internal/check/refusal.go checkDeploymentMigrations checks that output omits the URL and expects 'lacks an applied migration' from the old build. Board's own migrate command is at test-track/board/main.go:29-30 and has no --check. blog/main.go has not changed after 718feca except for fb79f42 (an icon commit)."
+    },
+    {
+     "commit": "48b4213",
+     "verdict": "confirmed",
+     "correction": "One detail to add: Board meets this only after its pin moves, because `go tool tram` runs the pinned 7ecde69 tool. Also, if `go env` or `go list -m` fails, the command stops with 'cannot verify go.mod against the Go workspace' rather than running.",
+     "evidence": "cmd/tram/main.go at 48b4213: requireAppRoot(ctx, ...) is called for generate auth, generate --check, generate dockerfile, migration add, scaffold, dev, generate, db:status, db:migrate and test (lines 65-197), not for routes. workspaceIncludesApp returns true when GOWORK=off, otherwise runs `go env GOWORK` and `go list -m`. It is unchanged at 7b08d80 (main.go:245-291); da32fa4 later changed only db:migrate's dump step. Board's guide test-track/board/PINS.md:7 has `export GOWORK=off`. Test Track has no go.work file."
+    },
+    {
+     "commit": "1974a7d",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "jobs/worker.go: perform loops over performOne. On PostgreSQL, when the schedule recheck returns sql.ErrNoRows, performOne rolls back and returns the name. alternatives then queries _tram_schedules with FOR SHARE SKIP LOCKED and sets unavailable names to NULL in the poll's args. worker.go is unchanged at 7b08d80. jobs/serve.go at 7b08d80 starts p.run workers and p.install only `if len(schedules) > 0`; mail runs on p.mailWorker. Board calls jobs.Serve with no schedules at test-track/board/main.go:47."
+    },
+    {
+     "commit": "bdc7974",
+     "verdict": "overstated",
+     "correction": "The earlier code did not 'skip matching rows unlocked'. On a partial match it ran the plain INSERT ... ON CONFLICT DO UPDATE ... WHERE expression <> excluded.expression for every entry. On PostgreSQL that locked each conflicting row and waited behind a running handler. D191 says 'PostgreSQL locked the matching rows too', which kept a new copy from serving. Skipping matches without a lock is the alternative D191 tried and rejected ('Skipping matches without locking them let both jobs end up hourly'). The change replaces that wait-for-row-lock with a FOR SHARE lock on matching rows. The Board effect is as stated: none, because Board passes no schedules.",
+     "evidence": "jobs/cron.go in the bdc7974 diff: the new upsert branch `if p.database.IsPostgres() && matches > 0` uses SELECT ... WHERE NOT EXISTS (... FOR SHARE). The existing comment 'Even an unchanged upsert waits for a running handler' stays. DECISIONS.md D191, 'Keep one ordered transaction' and 'Why lock a match?'. install is unchanged at 7b08d80 apart from the pool's embedded type (4086a22). Board: test-track/board/main.go:47."
+    },
+    {
+     "commit": "4ab4ff2",
+     "verdict": "overstated",
+     "correction": "It does not answer I3, not even in part. I3 is a row waiting for a run: a maintainer is to be asked for 'update the pins for this card later' on the pin and on a Tram with D165. 4ab4ff2 changes only two doc comments (jobs/id.go, jobs/job.go), adds a test, and adds D192 and REFERENCE text. It adds a documented limit that the run could meet. It neither runs nor answers anything the row asks. The rest of the item is accurate.",
+     "evidence": "git show 4ab4ff2: jobs/id.go +5/-1 and jobs/job.go +2/-1, both comment lines only. New file jobs/id_upgrade_test.go. DECISIONS.md D192. No file under apptest changes, and PerformEnqueued at apptest/jobs.go:108 is untouched. Ledger I3 is at test-track/findings/upstream.md:121."
+    },
+    {
+     "commit": "9256450",
+     "verdict": "confirmed",
+     "correction": "Detail: `routes` is forwarded too. Every command except new and help is forwarded, provided os.Stat(\"go.mod\") does not return not-exist. Before exec, appTool first runs requireAppRoot, so the 48b4213 workspace refusal also applies to a bare `tram`.",
+     "evidence": "cmd/tram/main.go at 9256450: `if os.Args[0] == \"tram\" && len(args) > 0` comes after the help and new handling and calls appTool. appTool parses go.mod with modfile, requires tool github.com/tramhq/tram/cmd/tram, then calls syscall.Exec of `go tool github.com/tramhq/tram/cmd/tram`. It is still present at 7b08d80 main.go:64. Board's go.mod line 30 has `tool github.com/tramhq/tram/cmd/tram`. Board's guide (PINS.md:8-13, README.md) uses `go tool tram` throughout."
+    }
+   ],
+   "missed": [
+    {
+     "commit": "8204d97",
+     "what": "Not one of the five largest, but its for_board claim is false. Board's guide does tell a maintainer to scaffold, and to scaffold exactly the nested case this commit changes: a child under a parent with references. The generator change (internal/generate/connect.go matchesShow and connectParent, now accepting exported model types in the parent Show signature) would reach a maintainer who follows that section once Board's pin moves past 8204d97. It is a behaviour change in a generator, not 'other'.",
+     "evidence": "test-track/board/README.md:92 'For a new resource, try `go tool tram generate scaffold Article ...`' and lines 97-98 `go tool tram generate scaffold Account name:string` / `go tool tram generate scaffold Invoice account:references ...` (the guide sets this example in 'a fresh app with test data', line 95). 8204d97 changes internal/generate/connect.go by 42 lines, outside tests."
+    },
+    {
+     "commit": "5aa490d",
+     "what": "No behaviour change: the db/table.go and route/map.go edits are comment-only. One sentence of its for_board is inaccurate, though: most of Board's Form: true routes set no Permit.",
+     "evidence": "git show 5aa490d -- db/table.go route/map.go changes only comments and field alignment. test-track/board/config/routes.go:8-15 have Form: true with no Permit (renames, moves, removals, invite_links, joins, personal_pins). Only lines 17-19 set Permit. FormInt64 with false is at board/app/controllers/cards.go:70, boards.go:64,68 and invitations.go:38, as the item says."
+    }
+   ],
+   "not_checked": "Coverage: the 18 commits and the 18 items match one to one. Each commit has exactly one item, and no commit is missing or doubled.\n\nStep 2 opened the five largest research-or-docs-only or other commits by lines changed: 8c39d70 (345+/55-), 07020e3 (317+/10-), 48835e3 (237+/64-), 5aa490d (274+/16-) and c27c375 (131+/73-). Apart from 5aa490d's comment-only edits to db/table.go and route/map.go, they touch only docs, blog/testdata/pressure tests, internal/check and internal/project tests or testdata. None changes framework behaviour that Board calls. 8204d97 was read beyond the five because its item named Board's guide.\n\nNot checked:\n- The remaining research items 3d3e222, a019f34, c51c3a1, d5f1c22, 6183fe2 and 8c39d70's internal/check/modelgrowth.go and related.go edits in detail, beyond confirming they sit in internal check tooling.\n- The NEXT.md open-question numbers the items cite (10, 3, 4, 5, 7, 13), which were not counted.\n- The DEV_LOOP timing figures.\n- That D190 says 'No migration' was taken from the diff's lack of schema files; D190's text was not read.\n- Nothing was built or run."
+  }
+ },
+ {
+  "slice": 2,
+  "commits": [
+   "5e3bd3a66c1f",
+   "b59a6ca8d4d9",
+   "bed6791b4873",
+   "fb79f422b165",
+   "399af058b585",
+   "c4d9285953a7",
+   "cb06b5022f75",
+   "cbd77347cd92",
+   "0e81527b0ba7",
+   "295b8cf02667",
+   "9700f6194cd2",
+   "277adff80e54",
+   "f082ca10956c",
+   "b6e34df90a1d",
+   "19303e6dd79b",
+   "f56726cfc361",
+   "de2eb247c33e",
+   "2756ec015e6a"
+  ],
+  "read": {
+   "items": [
+    {
+     "commit": "5e3bd3a",
+     "kind": "research-or-docs-only",
+     "rows": "NEXT.md open question 6 (MySQL)",
+     "what": "Extends the optional MySQL test module: two Go transactions take a snapshot before an original receipt commits, both then get duplicate key error 1062, and each reads the winning receipt with SELECT ... FOR SHARE (was FOR UPDATE) to decide reuse or conflict. Adds decision D198 and a timing row; Tram's NEXT.md 'Try next' text changes. No framework package changes.",
+     "evidence": "internal/check/testdata/mysql/reply_test.go (retry, compareReceipt with FOR SHARE, insertReceipt), DECISIONS.md \"D198. Read one receipt during two MySQL retries\", internal/check/testdata/mysql/README.md, DEV_LOOP.md row \"Two retries on MySQL\"",
+     "for_board": "nothing. D198 says FOR UPDATE \"deadlocked one reader in 20 of 20 trials\"; the README added in the same commit says that with FOR UPDATE \"the read times out waiting for the other transaction (1205)\". The two texts describe the failure differently. MySQL stays unsupported (NEXT.md table: \"MySQL and Aurora MySQL remain unsupported\")."
+    },
+    {
+     "commit": "b59a6ca",
+     "kind": "research-or-docs-only",
+     "rows": "",
+     "what": "Changes only the reference blog's controller test and documents. TestRetryComment now reads the comments route's Permit list from the blog's config.Routes, fails if a permitted field has no pair of test values, and checks that changing any one permitted field on a retried form gives 409. Adds decision D199 and REFERENCE.md sections \"Check a new reply field\" and a paragraph on identical invoices.",
+     "evidence": "blog/app/controllers/reply_receipt_test.go (values map, config.Routes loop, AssertStatus(http.StatusConflict)), DECISIONS.md \"D199. Retry each field the form accepts\", REFERENCE.md \"### Check a new reply field\"",
+     "for_board": "nothing. No framework code changes; D199 ends \"No new generated code, dependency or runtime work.\""
+    },
+    {
+     "commit": "bed6791",
+     "kind": "research-or-docs-only",
+     "rows": "I4 (db.OpenReader); NEXT.md open questions 3 (PostgreSQL) and 4 (several processes)",
+     "what": "Adds decision D200 and REFERENCE.md text telling a PostgreSQL app to give the db.OpenReader URL target_session_attrs=primary and a SELECT-only role. Changes the blog's four-copy pressure test to also read on a copy that never served the story and to set target_session_attrs=primary, adds one case to db/reader_test.go that OpenReader with target_session_attrs=standby is refused on a primary, and adds a log line the overlap checker requires. No framework code outside tests changes.",
+     "evidence": "db/reader_test.go (target_session_attrs standby case), blog/testdata/pressure/queued_test.go (q.Set(\"target_session_attrs\", \"primary\"), readQueuedStory, cold copy), internal/check/pressure.go, DECISIONS.md \"D200. See the reply on the first page\", REFERENCE.md \"On PostgreSQL, keep the reader on the same primary\"",
+     "for_board": "nothing. Board opens no reader pool and runs on SQLite; db.OpenReader is unchanged. D200 records a PostgreSQL 18.7 primary and standby trial and ends \"No automatic fallback, failover or replica guarantee.\""
+    },
+    {
+     "commit": "fb79f42",
+     "kind": "other",
+     "rows": "",
+     "what": "Gives the reference blog an embedded streetcar icon: blog/icons.go serves three icon files through a wrapping mux, the layout links them, and the blog check copies the icon files. Adds a PNG avatar under .github/assets.",
+     "evidence": "blog/icons.go (withIcons), blog/main.go (jobs.Serve(..., withIcons(handler), ...)), blog/app/views/layouts/page.html, internal/check/main.go (files list)",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "399af05",
+     "kind": "research-or-docs-only",
+     "rows": "",
+     "what": "Adds a DEV_LOOP.md section of edit-loop timings measured on fb79f42 and a note that the blog's icons are embedded at build time, so tram dev must be restarted after changing only an SVG or PNG.",
+     "evidence": "DEV_LOOP.md \"## Embedding the Journal icons\"",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "c4d9285",
+     "kind": "other",
+     "rows": "",
+     "what": "New optional route field ControllerPackage on route.Resource. When set, the generator emits a separate router package internal/router/<pkg> with exported Draw functions and its own alias file, the full router calls those, routes/paths_gen.go gains a ControllerPackages struct, tram routes prints app/controllers/<pkg>.Controller.Action, and generate removes or reports a stale group router. The blog's archive controller moves to app/controllers/history. Adds decision D201 and REFERENCE.md \"Test the archive page while another controller is broken\".",
+     "evidence": "route/map.go (ControllerPackage field), internal/generate/router.go (emitRouter, group handling), internal/generate/controller_packages.go (obsoleteRouters, groupFile), internal/generate/routes.go (validControllerPackage), internal/generate/list_routes.go, internal/generate/paths.go",
+     "for_board": "Board imports tram/route but sets no ControllerPackage. Read, not run: for a route map with no ControllerPackage the generator still writes direct drawX(handle) calls and the same imports, so Board's generated router should not change on regeneration. New messages exist only for an invalid ControllerPackage value."
+    },
+    {
+     "commit": "cb06b50",
+     "kind": "other",
+     "rows": "",
+     "what": "Replaces the blog's streetcar SVG icons and the GitHub avatar PNG with a transparent version.",
+     "evidence": "blog/icons/favicon.svg, blog/icons/tram.svg, .github/assets/tram-avatar.png",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "cbd7734",
+     "kind": "changes-what-board-uses",
+     "rows": "U9 (counting SQL in a test); NEXT.md Next step 2, the three statement counters; open question 3 (PostgreSQL)",
+     "what": "db.Open now builds its pool with sql.OpenDB over a configured connector (sqlite.NewConnector for SQLite, pq.NewConnector for PostgreSQL) instead of sql.Open(driver, name), so PostgreSQL startup options such as PGOPTIONS are read once when the pool opens. Any other driver kind now returns \"unsupported database driver\". The internal test hook changes from replacing the opener to wrapping the connector, and apptest.NewWithSQLCounts now wraps db.Open's configured connector; its error \"SQL counting requires a driver without OpenConnector\" is removed. Adds decision D202 and REFERENCE.md \"Keep the same startup options on reconnect\".",
+     "evidence": "db/db.go Open (connector switch, test.Wrap(connector), sql.OpenDB), internal/dbopen/open.go (Context.Wrap), apptest/sql_driver.go (countConnector embeds driver.Connector), apptest/sql.go, DECISIONS.md \"D202. Keep one connection configuration per pool\"",
+     "for_board": "Board calls db.Open in main.go, cmd/demo and tests, and board/internal/sqlcount/sqlcount.go calls db.Open then plain.Driver() and opens its own pool with the SQLite settings copied by hand. After this commit plain.Driver() comes from the connector's Driver method rather than the registered driver; what modernc's connector returns there was not read. The SQLite settings string in db.Open is unchanged, so Board's copy still matches it. The commit message names PostgreSQL only; the diff also moves SQLite to a connector. Not run."
+    },
+    {
+     "commit": "0e81527",
+     "kind": "other",
+     "rows": "",
+     "what": "cache.Memory now keys each entry by a weak pointer to the *sql.DB behind the request's database plus the name, so two pools sharing one memory store keep separate entries. Adds decision D203, REFERENCE.md \"Switch editions with a warm discussion\" and a blog router test.",
+     "evidence": "cache/store.go (memoryKey with weak.Pointer[sql.DB]), cache/fetch.go (pool helper), blog/internal/router/edition_test.go, DECISIONS.md \"D203. Keep stories and replies in the same edition\"",
+     "for_board": "Board imports no tram/cache. Tram's apptest session wraps every test handler in cache.WithStore(handler, cache.Memory()) (apptest/session.go line 51), but Board calls no cache read, so by reading nothing changes for it."
+    },
+    {
+     "commit": "295b8cf",
+     "kind": "other",
+     "rows": "",
+     "what": "Rewrites the blog's new edition test to seed each edition through the generated models and to check that both editions got the same story ID, instead of inserting rows with hand SQL.",
+     "evidence": "blog/internal/router/edition_test.go (seed, edition struct, north.post.ID != south.post.ID check)",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "9700f61",
+     "kind": "answers-ledger-row",
+     "rows": "F15 (fully, as the row asks); NEXT.md Next step 2 first bullet",
+     "what": "Adds apptest.NewDatabaseBefore(t, version) and db.ApplyBefore(ctx, database, version), which apply the current build's app migrations up to, and not including, a named registered version on a fresh database and refuse a database that already has tables, a tracker or temporary objects. apptest's database setup is split into openDatabase and newDatabase. Adds decision D204, which links row F15 and Board's upgrade test, and REFERENCE.md \"Test a migration with existing rows\".",
+     "evidence": "db/migrate.go ApplyBefore, apptest/database.go NewDatabaseBefore, db/target.go inspectTarget, db/before_test.go, DECISIONS.md D204: \"[Test Track noticed](https://github.com/tramhq/test-track/blob/f6e0837b23c0da83fb50965a3b1f2973e28a9e7381917ceafc464720ab07a53c/findings/upstream.md#friction-with-no-request-yet) that [an upgrade test](.../board/app/controllers/invitations_live_test.go#L212-L244) had to mark an absent migration as applied and remove the mark later.\"",
+     "for_board": "This is the commit that introduced what row F15 already records as seen at 2f377935961d. Board's TestLinkJoinedBeforeTheLinkRememberedPeopleKeepsWorking opens its own file pool through sqlcount.Open and writes version 20261214190000 into tram_migrations by hand. By reading, db.ApplyBefore(ctx, database, \"20261214190000\") on that fresh pool would replace the hand-written row. NewDatabaseBefore gives an in-process database and installs no framework tables, and Board's test needs a file shared by two servers and installs setup.Systems itself, so the db.ApplyBefore form is the one that fits. Not run."
+    },
+    {
+     "commit": "277adff",
+     "kind": "other",
+     "rows": "",
+     "what": "The scaffold now copies a parent's ControllerPackage into a new child route, writes the child controller into that package with the parent's package clause, and keeps the child's creation test in app/controllers with a comment on how to test the group alone. Adds decision D205 and REFERENCE.md \"Add citations while another controller is broken\".",
+     "evidence": "internal/generate/scaffold.go (describeScaffold sets s.ControllerPackage, controller vs test stem), internal/generate/connect.go (routeEntry, connectParent), internal/generate/seed/controller.tmpl (package [[.GoPackage]]), internal/generate/seed/controller_test.tmpl",
+     "for_board": "nothing. Board uses no ControllerPackage and scaffolds nothing in its normal work."
+    },
+    {
+     "commit": "f082ca1",
+     "kind": "changes-what-board-uses",
+     "rows": "NEXT.md Next step 2 third bullet; F15 (follow-on)",
+     "what": "apptest.NewDatabase, and so every apptest.New, now sets up the test database through a new method Database.Migrate, which runs the deployment checks on the target, pending model fields, names and version records before applying pending migrations, then runs the system installers. Database.Migrate refuses a pool with temporary objects or, on SQLite, attached databases, and ignores DATABASE_URL. NewDatabaseBefore's comment now says to finish with database.Migrate(ctx). Adds decision D206.",
+     "evidence": "apptest/database.go newDatabase (database.Migrate(t.Context(), systems...)), db/migrate.go (func (database *Database) Migrate, hasTemporaryObjects), db/pool_migrate_test.go, DECISIONS.md \"D206. Test the migration that will run on deployment\"",
+     "for_board": "Every Board test built on apptest.New now runs the deployment checks on Board's five migrations. Board deploys with the same checks through its migrate command, and its columns are Null(false) or added with AddBoolean and AddString, so by reading none should be refused. Not run. Board's own two-server tests call db.Apply directly on a sqlcount pool and are not affected. D206 gives the cost as 1.41 to 1.69 ms per warm SQLite setup in a four-migration app."
+    },
+    {
+     "commit": "b6e34df",
+     "kind": "cites-test-track",
+     "rows": "I5 (cited in Tram's NEXT.md); F7 not changed",
+     "what": "Lets a table carry two or more distinct non-self references. For such a table the generator writes only the record, the projection and the scanner, with no Query, Params, collection or fixture store, and a route Create on it is refused unless Form: true is used. The scaffold still takes one parent and now explains how to write a migration for more. db.Migrator gives a parent a collection method only when a table has a single reference. Adds decision D207 and a journal example. Tram's NEXT.md 'Try next' now cites Test Track.",
+     "evidence": "internal/schema/fields.go (CheckFields, ReferenceCount), internal/generate/models.go (ProjectionOnly), internal/generate/model.go.tmpl, internal/generate/router.go permittedFields, db/table.go CreateTable; NEXT.md line: \"[Test Track’s I5](https://github.com/tramhq/test-track/blob/f6e0837b23c0da83fb50965a3b1f2973e28a9e7381917ceafc464720ab07a53c/findings/upstream.md#read-in-trams-source-and-waiting-for-a-run) describes the work of testing two servers.\"",
+     "for_board": "nothing by reading. Each of Board's tables (cards, memberships, pins, invitations) has at most one t.References, so its generated models and parent collection methods stay the same. A migration still creates only tables, columns and indexes (row F7 unchanged)."
+    },
+    {
+     "commit": "19303e6",
+     "kind": "answers-ledger-row",
+     "rows": "I5 (partly); NEXT.md open questions 4 and 10; NEXT.md Next step 2 (D208 beside Board's harness)",
+     "what": "Adds apptest.SharedDatabaseURL(t), which returns a temporary SQLite filename or an empty PostgreSQL schema for separate test processes and runs no migration, and apptest.PendingEmails, which reads the committed _tram_mail queue and fails on any attempted or non-SMTP entry. apptest.NewReader now uses SharedDatabaseURL. Adds a blog test that builds the blog and starts two copies on one database, decision D208 and REFERENCE.md \"Finish a reply on another server\". D208 says a launcher was tried and kept out of Tram.",
+     "evidence": "apptest/deployment.go (SharedDatabaseURL, PendingEmails), apptest/reader.go, blog/testdata/retry/retry_test.go, blog/testdata/retry/process_test.go, DECISIONS.md D208: \"[Test Track’s I5](https://github.com/tramhq/test-track/blob/f6e0837b23c0da83fb50965a3b1f2973e28a9e7381917ceafc464720ab07a53c/findings/upstream.md#read-in-trams-source-and-waiting-for-a-run) describes testing two servers in one process.\" and \"**Keep startup in the [exercise](blog/testdata/retry/).** A launcher saved 61 app lines and added 74 to Tram.\"",
+     "for_board": "This is the commit that introduced what row I5 already records as seen at 2f377935961d. Board's newLiveApp harness starts two servers in one test process on one SQLite file. SharedDatabaseURL would supply that file name and PendingEmails a check of the mail queue. Starting the copies, waiting for them, cookie jars and form tokens stay with the app, so most of Board's harness stays. Not run."
+    },
+    {
+     "commit": "f56726c",
+     "kind": "changes-what-board-uses",
+     "rows": "NEXT.md Next step 2 second bullet; U9 and the three statement counters",
+     "what": "Generated Create methods now call db.InsertReturning, which on a *sql.DB or *db.Database opens a transaction, runs the INSERT ... RETURNING, scans the row and commits only after the scan succeeds; with a *sql.Tx it leaves the caller's transaction open. Any other executor is refused before the insert with \"db: Create needs *sql.DB, *db.Database or *sql.Tx. Use db.WrapExecutor for a wrapper\". Adds db.WrapExecutor for decorators, decision D209 and REFERENCE.md \"Check a generated create\". The blog's models are regenerated and its query recorder rewritten with WrapExecutor.",
+     "evidence": "db/insert.go (InsertReturning, beginInsert, WrapExecutor), internal/generate/model.go.tmpl Create, blog/app/models/*_gen.go, blog/internal/testdb/read.go, DECISIONS.md \"D209. Read the new record before committing\"",
+     "for_board": "Board's generated models change on regeneration, and a standalone Create now adds a begin and commit. Board's test contexts return a *sql.DB or *sql.Tx from DB() (pin_signals_test.go, statements_per_write_test.go, invitations_guard_test.go) and sqlcount returns a *db.Database, so by reading none is refused. Board's counter wraps the driver connection, and its comment says transactions begin and end uncounted, so its statement counts should stay the same. D209 says SQLCalls still counts one query. The commit message names only reading before commit; the diff also adds db.WrapExecutor and the refusal of unfamiliar executors. Not run."
+    },
+    {
+     "commit": "de2eb24",
+     "kind": "research-or-docs-only",
+     "rows": "NEXT.md open question 6 (MySQL)",
+     "what": "Adds an optional MySQL test that scaffolds a blog on SQLite, patches temporary copies of db/insert.go and the model template to use INSERT then a read by LastInsertId, and gives each test app an empty MySQL database. Adds decision D210 and README instructions. No framework package changes.",
+     "evidence": "internal/check/testdata/mysql/generated_test.go, internal/check/testdata/mysql/testdata/generated/mysql.patch, internal/check/testdata/mysql/testdata/generated/database.go, DECISIONS.md \"D210. Read the reply that this writer saved\"",
+     "for_board": "nothing. D210: \"[Migrations, deployment and Aurora MySQL](#d147-keep-mysql-in-production) remain open.\""
+    },
+    {
+     "commit": "2756ec0",
+     "kind": "other",
+     "rows": "",
+     "what": "In an app whose routes use ControllerPackage, the generated root router now registers its routes by looping over a local array of registration functions instead of one call per line. With no controller packages the direct calls stay. Adds a deskform timing check, decision D211, DEV_LOOP.md timings and an order check in the blog's route test.",
+     "evidence": "internal/generate/router.go (registrations slice, len(imports) == 0 branch), blog/internal/router/router_gen.go, internal/check/deskform.go, DECISIONS.md \"D211. Edit a form on one desk\"",
+     "for_board": "nothing by reading. Board uses no ControllerPackage, so its generated router keeps the direct calls."
+    }
+   ],
+   "not_read": "All 18 commits come after 9c17d6c287c3 and are ancestors of 2f377935961d, the Tram revision that findings/upstream.md last read. So rows F15 and I5 already record decisions D204 and D208, which 9700f61 and 19303e6 introduced. Read in part and not line by line: binary files (PNG avatar and icons); long test files (internal/generate/export_test.go, router_test.go, scaffold_test.go, stale_test.go, apptest/pool_test.go, apptest/sql_test.go, db/before_test.go, db/pool_migrate_test.go, db/insert_test.go, blog/app/models/create_test.go, blog/testdata/retry/*.go, apptest/deployment_test.go, the journal and publishing testdata, internal/check/deskform.go, the MySQL generated testdata apart from mysql.patch); the large DEV_LOOP.md timing tables; and the rest of internal/generate/controller_packages.go after obsoleteRouters begins. Inferred by reading and not built or run: that Board's generated router and models stay the same, or change as described, on regeneration; that Board's migrations pass the new test-time deployment checks; that Board's sqlcount still works now that db.Open uses connectors (what modernc's SQLite connector returns from Driver() was not read); that Board's statement counts stay the same under InsertReturning. Nothing was run."
+  },
+  "refuted": {
+   "verdicts": [
+    {
+     "commit": "cbd7734",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "db/db.go Open at cbd7734 and unchanged at 7b08d80: switch kind { case \"sqlite\": ... connector, err = sqlite.NewConnector(name); case \"postgres\": connector, err = pq.NewConnector(name); default: return nil, errors.New(\"unsupported database driver\") }, then test.Wrap(connector) and sql.OpenDB(connector). The SQLite settings string \"?_pragma=foreign_keys(1)&_pragma=busy_timeout(5000)&_txlock=immediate\" is unchanged and matches board/internal/sqlcount/sqlcount.go:17. apptest/sql_driver.go drops the \"SQL counting requires a driver without OpenConnector\" error; countConnector now embeds driver.Connector. Board calls db.Open at board/main.go:37, board/cmd/demo/main.go:27, board/app/models/invitations_guard_test.go:32 and board/internal/sqlcount/sqlcount.go:23, then plain.Driver() at sqlcount.go:27 and inner.Open(c.name) at sqlcount.go:67. Commit message names PostgreSQL only; the diff moves SQLite to a connector too. Later commits touching db/db.go (c39f3fb, 2a6a982) leave the connector switch as described."
+    },
+    {
+     "commit": "9700f61",
+     "verdict": "overstated",
+     "correction": "The code claims hold (db.ApplyBefore and apptest.NewDatabaseBefore exist and are unchanged in substance at 7b08d80, where the temporary-object query moved into hasTemporaryObjects). But the reason given for preferring db.ApplyBefore is wrong: TestLinkJoinedBeforeTheLinkRememberedPeopleKeepsWorking starts one server, not two, and passes sqlcount a no-op counter, so it does not need a file shared by two servers. apptest.NewDatabaseBefore would fit it as well, and test-track NEXT.md Next step 2 (line 582) asks for exactly that helper. Either form still leaves the test to install setup.Systems itself, since neither installs framework tables.",
+     "evidence": "board/app/controllers/invitations_live_test.go:215 sqlcount.Open(ctx, file, func(string) {}); :224-231 hand-written tram_migrations row for 20261214190000 then db.Apply; :234 setup.Systems loop; :273-276 DELETE then db.Apply; :279 a single httptest.NewServer. Tram db/migrate.go ApplyBefore at 7b08d80 lines 204-228; apptest/database.go NewDatabaseBefore at 7b08d80 (no framework tables). DECISIONS.md D204 links row F15 and invitations_live_test.go#L212-L244."
+    },
+    {
+     "commit": "f082ca1",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "apptest/database.go newDatabase now calls database.Migrate(t.Context(), systems...) (kept at 7b08d80); db/migrate.go func (database *Database) Migrate refuses temporary objects and, on SQLite, attached databases, and calls database.migrate(ctx, \"\", systems...), which runs checkTarget, applySteps with checks, verifyHistory and then the installers. Board's generated board/apptest/app_gen.go:37 calls apptest.New(t, router.New, setup.Systems...), so every Board apptest test goes through it. Board already deploys with db.Migrate at board/main.go:30 and board/cmd/migrate/main.go:13, and its two-server and guard tests call db.Apply directly (pin_signals_test.go:199, invitations_live_test.go:231, statements_per_write_test.go:169, invitations_guard_test.go:37). Small wording point: D206 says the median warm SQLite setup went from 1.41 to 1.69 ms. That is the setup time before and after, not the cost of the change (about 0.28 ms). Later fb109f3 (D212) changes how fresh SQLite checks read the catalog, so that figure describes f082ca1 only."
+    },
+    {
+     "commit": "b6e34df",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "internal/schema/fields.go now rejects only a self reference combined with another reference, and adds ReferenceCount; internal/generate/models.go sets ProjectionOnly when ReferenceCount > 1; internal/generate/router.go refuses Create on such a table unless Form: true; db/table.go adds a parent collection only when len(foreignKeys) == 1. NEXT.md Try next cites Test Track's I5. Board migrations: cards, memberships, pins and invitations each have one t.References (board/db/migrate/20261213171600_create_boards.go:15,27,36; 20261214090000_invitations.go:11); boards, pin_signals and invite_uses have none, so Board's generated models and parent methods are unchanged."
+    },
+    {
+     "commit": "19303e6",
+     "verdict": "overstated",
+     "correction": "SharedDatabaseURL and PendingEmails are described correctly. For Board, though, PendingEmails would find nothing to check. Board's in-process harness sends mail through app.WithMailQueue to its own in-memory outbox (liveApp.EnqueueMail appends to a.outbox), so nothing is written to _tram_mail. PendingEmails helps only if Board stops diverting mail. On SQLite, SharedDatabaseURL just replaces filepath.Join(t.TempDir(), \"board.sqlite3\"). D208 says Board's case is two servers in one process and that its own helper is for checking a rollout with both programs, so the commit answers I5 less than 'partly' suggests. Board's generated apptest.NewReader wrapper (app_gen.go:58-60) now picks up SharedDatabaseURL, but no Board test calls it.",
+     "evidence": "board/app/controllers/pin_signals_test.go:148-153 EnqueueMail appends to a.outbox; :183 file := filepath.Join(t.TempDir(), \"board.sqlite3\"); :209 httptest.NewServer(app.WithMailQueue(router.New(database), a)). Tram app/transaction.go WithMailQueue at 7ecde694adb9 puts the given queue in the request context. Tram apptest/deployment.go pendingEmails reads FROM _tram_mail. DECISIONS.md D208: \"Test Track’s I5 describes testing two servers in one process. Checking a rollout needs both programs.\" apptest/deployment.go and apptest/reader.go are unchanged after 19303e6 up to 7b08d80."
+    },
+    {
+     "commit": "f56726c",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "db/insert.go InsertReturning/beginInsert accept *wrappedExecutor, *sql.Tx, *sql.DB and *Database and refuse anything else with \"db: Create needs *sql.DB, *db.Database or *sql.Tx. Use db.WrapExecutor for a wrapper\"; internal/generate/model.go.tmpl Create calls db.InsertReturning, still so at 7b08d80 (line 51; the template was changed again only by ac3aa00, for model packages). Board's contexts return *sql.DB or *sql.Tx: statements_per_write_test.go:46, pin_signals_test.go:146, invitations_guard_test.go:26 and :116. Tram's app.Context.DB returns the active *sql.Tx or the *sql.DB, and apptest Session.DB returns s.database.DB. Board's counter forwards BeginTx to the inner connection without counting it (board/internal/sqlcount/sqlcount.go:20, :107-111). D209: \"SQLCalls still counts one query.\" The commit message names only reading before commit; the diff also adds WrapExecutor and the refusal."
+    }
+   ],
+   "missed": [],
+   "not_checked": "Item coverage: each of the 18 commits has exactly one item. None is missing and none appears twice. The five largest research-or-docs-only or other diffs were opened: c4d9285 (748+/103-), de2eb24 (509+/6-), 2756ec0 (277+/31-), 277adff (234+/31-) and 0e81527 (161+/16-). None changes behaviour Board uses or a ledger row records. c4d9285 emits ControllerPackages and group routers only when a route sets ControllerPackage, and with no groups it keeps direct drawX(handle) calls and the same imports. obsoleteRouters only looks for group_gen.go files, which Board's internal/router/internal lacks. 2756ec0 uses the registration array only when len(imports) != 0. 277adff changes the scaffold only. de2eb24 touches only internal/check/testdata/mysql and documents. 0e81527 changes tram/cache, which Board does not import. Not checked: what modernc.org/sqlite v1.64.0's connector returns from Driver(), which bears on board/internal/sqlcount/sqlcount.go:27 (the module source is outside the allowed folder). Whether later changes to db.Apply and its target checks (fb109f3, 6a5f161, f934ae4, 644abc4) would change Board's upgrade test written with ApplyBefore was not traced line by line. Nothing was built or run."
+  }
+ },
+ {
+  "slice": 3,
+  "commits": [
+   "fb109f34601c",
+   "4086a22ff25c",
+   "e28e3c5b25d8",
+   "6a5f1616990d",
+   "d00fe4df2c65",
+   "2a6a9828c846",
+   "da32fa45a6f9",
+   "f3da3419d9bf",
+   "f934ae4fdebb",
+   "644abc40ecec",
+   "c39f3fb37f51",
+   "f43e081afade",
+   "ac3aa00ebe8a",
+   "de061edd0558",
+   "27ea96ce6e92",
+   "13e51cb12087",
+   "231bcedc4049",
+   "50d4d967a6c2"
+  ],
+  "read": {
+   "items": [
+    {
+     "commit": "fb109f34601c",
+     "kind": "changes-what-board-uses",
+     "rows": "Next step: Tram's test database runs the deployment checks on every pending migration (Board's five migrations); I4 not affected",
+     "what": "Checked SQLite migrations no longer reread every table's columns after each version. One description of the schema is kept for the run; when a migration changes fields of exactly one table only that table is reread, otherwise the whole catalog is read again, and the cache is dropped if PRAGMA schema_version changed since the last read (another connection's DDL). PostgreSQL, unchecked runs, db.Apply and db.ApplyBefore still read the full catalog. Decision D212 records setup of a 192-migration journal at about half a second per test before the change.",
+     "evidence": "db/migrate.go applySteps passes &catalog to step.run, which reads PRAGMA main.schema_version inside the migration transaction; db/schema.go new sqliteCatalog.read and Migrator.singleChangedTable; DECISIONS.md D212; REFERENCE.md 'Time a fresh SQLite test database'",
+     "for_board": "Same checks and same refusals on each fresh test database and on `go tool tram db:migrate` on SQLite; with five migrations Board would at most see slightly faster test setup. D212 adds an assumption: one migrator on a dedicated pool and nobody setting the schema version by hand."
+    },
+    {
+     "commit": "4086a22ff25c",
+     "kind": "new-capability",
+     "rows": "Open question 4 (several copies share one queue); backup trial (restoring a backup and delivery keys); not I3",
+     "what": "Adds jobs.ServeWithDelivery, which sends queued mail through an app-supplied function send(ctx, key, message) instead of SMTP, and jobs.DeliveryKeys, a system installer that adds a nullable delivery_key column to _tram_mail (version tram:jobs:mail:keys:v1). A key is generated on enqueue in the saving transaction, or on first claim for rows written by an older writer, and is passed on every retry. The server refuses to start with ServeWithDelivery if TRAM_SMTP_* is set or the column and its record are missing. jobs.Serve is unchanged apart from internal refactoring.",
+     "evidence": "jobs/serve.go ServeWithDelivery and serveApp; jobs/queue.go mailWorker.EnqueueMail and claimOn (COALESCE(delivery_key, $2)); jobs/schema.go DeliveryKeys and checkDeliveryKeys; DECISIONS.md D213; REFERENCE.md 'Change the mail service'",
+     "for_board": "Nothing. Board calls jobs.Serve with no schedules and its setup installs jobs.Schema only; neither changes behaviour. The docs state all deployed copies share one mail queue, and that a backup taken before a claim can lose the link to an earlier attempt."
+    },
+    {
+     "commit": "e28e3c5b25d8",
+     "kind": "cites-test-track",
+     "rows": "F7 (cited, not changed)",
+     "what": "Tram's Rails editor fixture gains a pending-notice table filled by a database trigger during a handoff between a Rails writer and a Go writer, with a Go test on SQLite and PostgreSQL and a Ruby script showing that an Active Record default change on SQLite rebuilds the table and drops the trigger. Decision D214. No framework code changes; Tram's migration operations still offer no trigger, and the trigger SQL is raw SQL in the test and the Rails script.",
+     "evidence": "DECISIONS.md D214: \"[Two Test Track maintainers](https://github.com/tramhq/test-track/blob/f6e0837b23c0da83fb50965a3b1f2973e28a9e7381917ceafc464720ab07a53c/trials/quiet/observations.md#L282-L295) considered a trigger to commit a cross-process signal with a change. Here the reason to carry two dialects of trigger SQL is the writer we cannot change. Keep it in the migration owned by that app.\"; blog/testdata/rails_editor/main_test.go TestPendingTitleNotices; internal/check/testdata/rails/editor/notices.rb",
+     "for_board": "Nothing. F7's limit (a Tram migration creates tables, columns and indexes only) is untouched; D214 cites the quiet trial's observations by commit and puts the trigger in the Rails app's migration."
+    },
+    {
+     "commit": "6a5f1616990d",
+     "kind": "changes-what-board-uses",
+     "rows": "F8, F9 not changed; open question 7 (inherited databases) touched",
+     "what": "db.Migrate, db:migrate and db:status now refuse a database whose tram_migrations holds only `tram:` framework versions while an ordinary table (name not starting with `_`) exists, with a new error 'existing tables require app migration history, but only framework migrations are recorded'. With framework history alone, tables starting with `_` are allowed. Several Tram tests that used db.Migrate to install systems were rewritten to call the installers directly. Decision D215 narrows D61.",
+     "evidence": "db/target.go frameworkOnly, hasAppVersion and the new `ordinary` column in the target queries; db/status.go adds frameworkOnly to statusError; db/migrate.go Migrate comment; REFERENCE.md 'Only framework migrations remain'",
+     "for_board": "Nothing expected. Board's systems (jobs.Schema, auth.Schema) create only `_tram_` tables and Board's databases record its app versions, so the new refusal does not apply. A Board database restored with its app tables but only `tram:` versions would now be refused before any change."
+    },
+    {
+     "commit": "d00fe4df2c65",
+     "kind": "research-or-docs-only",
+     "rows": "Open question 7 (moving between Rails and Tram)",
+     "what": "Extends the Rails editor fixture: a test adds a reason column to title history after the Rails writer retires, and the docs replace an untargeted ON CONFLICT DO NOTHING with a targeted conflict during the overlap and a plain insert afterwards. Decision D216 supersedes the last step of D214 and records trials with Goose and Atlas. No framework code changes.",
+     "evidence": "blog/testdata/rails_editor/reason_test.go (new); blog/testdata/rails_editor/main_test.go split into installTitleNotices/removeTitleTrigger; DECISIONS.md D216; REFERENCE.md 'Record why a title changed'; internal/check/testdata/rails/README.md",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "2a6a9828c846",
+     "kind": "new-capability",
+     "rows": "Open question 3 (PostgreSQL); I4 names db.OpenReader but concerns SQLite and is not changed",
+     "what": "db.OpenReader on PostgreSQL now wraps the pq connector so every database/sql transaction on a reader is started read-only, including Begin() with zero options; the lib/pq driver otherwise sends READ WRITE. Reader connections now offer Unwrap() for code that calls pq functions inside sql.Conn.Raw. The connection interface used by apptest's SQL counter moved to internal/dbopen with no change in what it counts. Decision D217.",
+     "evidence": "db/reader.go readerConnector, readerConn.BeginTx sets opts.ReadOnly = true, readerConn.Unwrap; internal/dbopen/open.go Connection; apptest/sql_driver.go uses dbopen.Connection; DECISIONS.md D217; REFERENCE.md 'Read in a transaction'",
+     "for_board": "Nothing. Board does not call db.OpenReader and its trials run on SQLite. Tram's apptest counter behaves as before; Board's own statement counter is its own code."
+    },
+    {
+     "commit": "da32fa45a6f9",
+     "kind": "changes-what-board-uses",
+     "rows": "F3, F4 (generated code and the dump) touched, not changed",
+     "what": "`tram db:migrate` now requires that cmd/migrate replace db/schema.json with a new regular file (checked by file identity while holding the old file open) even when no migration is pending, and refuses a `db` that is a link, before migrating. If the dump was not replaced it stops with 'cmd/migrate did not replace db/schema.json. Migrations may have committed...'. Help text says to pass \"db/schema.json\" to db.Migrate. Decision D218.",
+     "evidence": "cmd/tram/main.go migrateAndDump and statSchemaDump; cmd/tram/help.go; DECISIONS.md D218; REFERENCE.md 'Check what the migration program saved'",
+     "for_board": "Nothing expected. Board's cmd/migrate/main.go passes \"db/schema.json\" to db.Migrate, which writes by rename, and board/db is an ordinary directory. The command in Board's guide would now fail if db/schema.json were unreadable or db were a symlink."
+    },
+    {
+     "commit": "f3da3419d9bf",
+     "kind": "research-or-docs-only",
+     "rows": "Open question 5 (pinning and release candidates)",
+     "what": "Adds an example app under internal/project/testdata/rsvp and a test that scaffolds it, with docs on keeping one submitted unit (total seats) when a form's question changes across upgrade and rollback, tested with goquery in the example's own tests. Decision D219 and an upgrade checklist line. No framework code changes.",
+     "evidence": "internal/project/reservations_test.go; internal/project/testdata/rsvp/*; DECISIONS.md D219; REFERENCE.md 'Keep a reservation across rollback'; NEXT.md release row",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "f934ae4fdebb",
+     "kind": "new-capability",
+     "rows": "Open question 7 (Fizzy to Board and back); F15 neighbouring",
+     "what": "Adds db.Database.Adopt(ctx, first, check), which runs only the first registered app migration, with the same field and history checks as Migrate, on an existing database with no recorded Tram versions and at least one ordinary table, after an app-written read-only check passes. Later versions go through normal Migrate. Migrate's pool checks are factored into checkPool, and target history reading into targetTables.history. Decision D220.",
+     "evidence": "db/adopt.go Adopt; db/migrate.go checkPool and poolMigrationError; db/target.go history; DECISIONS.md D220; REFERENCE.md 'Start Tram history on an inherited database'",
+     "for_board": "Nothing; Board's own migrations and commands are unaffected. It is the documented way to hand a database with another framework's tables to Tram."
+    },
+    {
+     "commit": "644abc40ecec",
+     "kind": "new-capability",
+     "rows": "Open question 7; F15 and F17 neighbouring, not changed",
+     "what": "Adds apptest.InheritedDatabase (Load, FirstMigration, Check). If an app has apptest/inherited_database.go defining inheritedDatabase(), the generator makes the app's New and NewWithSQLCounts load the old tables, run Adopt (failing if Check did not run), the remaining checked migrations and the systems on each fresh test database. The generated adapter gains a type alias only when the file exists. Decision D221.",
+     "evidence": "apptest/inherited_database.go; apptest/database.go newDatabase gains an inherited parameter; apptest/sql.go countedSession; internal/generate/adapter.go constructor/alias; internal/generate/generate.go regularInput for apptest/inherited_database.go; REFERENCE.md 'Test an inherited database'",
+     "for_board": "Nothing, since Board has no apptest/inherited_database.go; with an empty alias the generated adapter text is the same. REFERENCE.md warns an app already using that filename for something else to rename it before generation. It is not what F17 asks (last week's build's statements)."
+    },
+    {
+     "commit": "c39f3fb37f51",
+     "kind": "changes-what-board-uses",
+     "rows": "Open question 3 (PostgreSQL)",
+     "what": "db.Open, db.OpenReader, migration and status now refuse a PostgreSQL URL before connecting when a query option is given twice with different values, ignoring case after decoding (for example search_path and SEARCH_PATH), or when option names are empty or hold whitespace or '=', or the URL holds a fragment or NUL. Identical repeats are allowed. Decision D222 records one pool alternating between two schemas.",
+     "evidence": "db/db.go checkPostgresURL called from the URL scheme check; db/reader.go uses the same rules; db/db_test.go; DECISIONS.md D222; REFERENCE.md 'Choose one edition'",
+     "for_board": "Nothing on SQLite. On PostgreSQL, a DATABASE_URL with conflicting options would now fail at startup instead of connecting."
+    },
+    {
+     "commit": "f43e081afade",
+     "kind": "research-or-docs-only",
+     "rows": "Open question 2 (a slow read on SQLite), open question 3 (PostgreSQL), open question 6 (MySQL); backup trial",
+     "what": "Adds a PostgreSQL-only test in which an open read transaction blocks a migration's ALTER and a second read queues behind the migration until the migrator alone is cancelled, and an operator procedure for it. Decision D223 also records that on SQLite with the rollback journal the first migration commit failed busy behind a reader, a separate process waited five seconds to read a page, and a direct-SQL MySQL 8.4.13 trial. No framework code changes.",
+     "evidence": "db/migration_wait_test.go TestPostgresMigrationBehindReport; DECISIONS.md D223; REFERENCE.md 'Restore a story while a migration waits'",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "ac3aa00ebe8a",
+     "kind": "changes-what-board-uses",
+     "rows": "F3 (generated names) touched, not changed; open question 8 (a maintainer inheriting)",
+     "what": "The generator lets a scaffold name a model package (`calendar.Event`), recorded per table in an optional `var ModelPackages` in config/routes.go; children follow their parent's package, and named model files carry a guard import that fails to compile when stale. Generation now stops before writing at a nested go.mod on the way to an output, even for --check, and the routes file may hold only Routes and optional ModelPackages. Scaffold templates take a model qualifier. The starter's .gitattributes covers the new paths. Decision D224 and timing rows.",
+     "evidence": "internal/generate/model_packages.go, routes.go readConfig, router.go modelImports, model.go.tmpl, seed/*.tmpl, scaffold_paths.go; internal/project/starter/.gitattributes; DECISIONS.md D224; REFERENCE.md 'Start a calendar beside the news'",
+     "for_board": "Nothing expected. Board has no nested go.mod and a single Routes var. No generated blog file changed in this commit, which suggests the generated output for an app without model packages is the same."
+    },
+    {
+     "commit": "de061edd0558",
+     "kind": "research-or-docs-only",
+     "rows": "Open question 6 (MySQL)",
+     "what": "Adds a disposable-MySQL test that disconnects a migration before or after CREATE TABLE and checks recovery while an editor keeps writing, and tightens the earlier interruption check to confirm in performance_schema that the session ended. Decision D225 says Tram cannot yet run this migration on MySQL.",
+     "evidence": "internal/check/testdata/mysql/notes_test.go; internal/check/testdata/mysql/native_test.go interruptCreate; DECISIONS.md D225; internal/check/testdata/mysql/README.md 'Recover the editor's notes'",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "27ea96ce6e92",
+     "kind": "research-or-docs-only",
+     "rows": "",
+     "what": "The blog's controller tests now assert the exact hidden input and button markup of the close/reopen replies and save/remove forms, and the reservation example's choices test is extended. Decision D226 explains why a test that posts its own value missed a disabled hidden input. No framework code changes.",
+     "evidence": "blog/app/controllers/reply_settings_test.go, blog/app/controllers/saves_test.go, internal/project/testdata/rsvp/app/controllers/choices_test.go; DECISIONS.md D226",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "13e51cb12087",
+     "kind": "answers-ledger-row",
+     "rows": "F18 (partly); F13 (not answered); open question 14",
+     "what": "A resource in config/routes.go can now name `NotFound: \"View\"`, a zero-argument view in app/views/errors. The generated router wraps that resource's registrations with app.WithNotFound, and Tram then answers sql.ErrNoRows or an invalid path ID from any action of that resource with that page, still HTTP 404, instead of Go's plain `404 page not found`. Without the field behaviour is unchanged. Generation refuses a NotFound that names no such view. route.Resource gains a NotFound field. The 500 path is factored into serverError with the same log line.",
+     "evidence": "route/map.go Resource.NotFound; app/http.go WithNotFound and the sql.ErrNoRows/badID case in Router.Handle; internal/generate/routes.go, router.go, views.go checkNotFoundViews; DECISIONS.md D227; REFERENCE.md 'Give a reader a way back'",
+     "for_board": "It partly answers F18. A per-resource, declared page now covers the case finding 005 judged: a refused request for a missing record answered with the bare 404. It also covers a non-numeric id. It is per resource and only for 404: unmatched routes, wrong methods (405), cross-origin 403, form-token 403 and the router's plain 'Invalid form'/'Form too large' (F13) are unchanged. D227 rejects a wrapper that watches status codes. Board uses named fields in route.Resource, so it builds unchanged and keeps the bare 404 until it adds the field and a view."
+    },
+    {
+     "commit": "231bcedc4049",
+     "kind": "other",
+     "rows": "",
+     "what": "Tram's own benchmark check now installs the CLI from the checkout into a temporary directory on PATH and checks that this copy is the `tram` that runs, before timing. Docs tell framework developers to reinstall after updating. Decision D228 and a timing row. No framework behaviour changes.",
+     "evidence": "internal/check/benchmark.go (go install with GOBIN, exec.LookPath check, emptyDirectory); internal/check/benchmark_test.go; DECISIONS.md D228; REFERENCE.md install note",
+     "for_board": "nothing"
+    },
+    {
+     "commit": "50d4d967a6c2",
+     "kind": "answers-ledger-row",
+     "rows": "U9 (partly); Next step: the three statement counters",
+     "what": "Adds apptest.NewDatabaseWithSQLCounts(t, systems...), which returns a test database and a function that counts driver calls on that pool while a block runs, including calls from other goroutines, with no router or request. The counter code is shared with NewWithSQLCounts. Decision D229 adds a blog model exercise (reading order) that counts the calls in a model transaction.",
+     "evidence": "apptest/sql.go NewDatabaseWithSQLCounts, countedDatabase, sqlCounter.verify and count; apptest/sql_test.go; blog/testdata/readingorder/order_test.go; DECISIONS.md D229; REFERENCE.md 'Count calls in a model transaction'",
+     "for_board": "It is another counter Board could use in place of its own for work outside a request. It still counts one test pool in one process, so it does not cover what U9 records Board's counter doing: a background reader over a quiet minute on two server processes. Nothing changes for Board until it chooses to use it."
+    }
+   ],
+   "not_read": "For each of the 18 commits I read the stat and the diffs of the code, DECISIONS.md, REFERENCE.md and NEXT.md. Partly read: DEV_LOOP.md timing rows (read for ac3aa00, 27ea96c and 231bced only); the bodies of long new tests (delivery_test.go, catalog_test.go, target_test.go, adopt_test.go, reason_test.go, notes_test.go, readingorder/order.go and order_test.go, model_packages_test.go, scaffold_test.go, calendar_test.go, session_test.go); and in ac3aa00 the full scaffold.go, scaffold_paths.go, model_packages.go, models.go and seed.go (I read their template and router parts). Whether ac3aa00's generated output is byte-identical for an app without model packages was inferred: no generated blog file changed in that commit. Nothing was built or run. In fb109f3 I did not trace whether Tram's test database reaches the cached catalog path; D212 says each fresh test runs it."
+  },
+  "refuted": {
+   "verdicts": [
+    {
+     "commit": "fb109f34601c",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "db/migrate.go applySteps declares one sqliteCatalog per run (line 270 at 7b08d80dee48) and step.run rereads PRAGMA main.schema_version after BeginTx, dropping the cache on a mismatch (lines 313-321). db/schema.go sqliteCatalog.read falls back to readColumns when m.postgres || !checkApp, and rereads one table only when the cache is filled and singleChangedTable names exactly one table. Apply/ApplyBefore call applySteps with checkApp false (db/migrate.go:245). Board reaches the checked path through apptest.New at board/apptest/app_gen.go:37 (newDatabase -> database.Migrate) and db.Migrate at board/cmd/migrate/main.go:13. Later changes to these files (6a5f1616990d, f934ae4fdebb) do not touch the catalog cache; f934ae4fdebb adds a third caller, Adopt (db/adopt.go:59), with checkApp true."
+    },
+    {
+     "commit": "4086a22ff25c",
+     "verdict": "confirmed",
+     "correction": "One qualification: in development (the preview queue) serveApp sets sendKeyed to nil, so ServeWithDelivery neither calls send nor checks the delivery_key column there. The refusals over TRAM_SMTP_* and the missing column and record apply only outside development.",
+     "evidence": "jobs/serve.go serveApp: `if name == previewQueue { sendKeyed = nil } else if sender != nil && sendKeyed != nil { return errors.New(\"jobs: unset TRAM_SMTP_* ...\") }`, and checkDeliveryKeys runs only when sendKeyed != nil. jobs/queue.go EnqueueMail and claimOn add the key only when sendKeyed != nil, so the SQL sent by jobs.Serve is unchanged. Schema installs no new version; DeliveryKeys is separate. Board calls jobs.Serve at board/main.go:47 and installs jobs.Schema and auth.Schema at board/db/setup/setup.go:9. No later commit in the range touches jobs/ apart from a test in 6a5f1616990d."
+    },
+    {
+     "commit": "e28e3c5b25d8",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "The diff touches only DECISIONS.md, DEV_LOOP.md, NEXT.md, REFERENCE.md, blog/testdata/rails_editor/main_test.go, internal/check/testdata/rails/README.md and internal/check/testdata/rails/editor/notices.rb. D214 links test-track f6e0837b...a53c trials/quiet/observations.md#L282-L295, whose point 4 is the trigger want that F7 records. At 7b08d80dee48 the exported Migrator methods are still NoIDReuse, CreateTable, AddString, AddInteger, AddBoolean, AddIndex, AddIndexAs and AddUniqueIndex. None of them adds a trigger or raw SQL."
+    },
+    {
+     "commit": "6a5f1616990d",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "db/target.go adds an `ordinary` column to both target queries (SQLite `name NOT GLOB '_*'`, PostgreSQL `left(relname,1) <> '_'`). It also adds hasAppVersion and the frameworkOnly error, returned when history is recorded, an ordinary table exists and no non-`tram:` version is applied. db/status.go statusError passes frameworkOnly through. Every system table Board installs starts with `_tram_` (auth/schema.go:34,40,50; jobs/schema.go:71,81,90). Board's databases record its app versions from board/db/migrate/*.go, so the refusal does not apply. At 7b08d80dee48 the check sits in targetTables.history, after the refactor in f934ae4fdebb."
+    },
+    {
+     "commit": "2a6a9828c846",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "db/reader.go postgresReader returns sql.OpenDB(readerConnector{connector}). readerConn.BeginTx sets opts.ReadOnly = true, and readerConn.Unwrap returns the pq connection. internal/dbopen/open.go gains the Connection interface that apptest/sql_driver.go previously declared, with the same method set. Board calls db.Open (board/main.go:37, board/cmd/demo/main.go:27, board/internal/sqlcount/sqlcount.go:23) and never db.OpenReader. At 7b08d80dee48 the reader code is unchanged except that c39f3fb37f51 moved URL validation into checkPostgresURL."
+    },
+    {
+     "commit": "da32fa45a6f9",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "cmd/tram/main.go migrateAndDump: statSchemaDump runs before `go run ./cmd/migrate` and refuses a `db` that is not a directory. The old db/schema.json is held open. After the run it fails with the quoted error if the dump is missing, not regular, or os.SameFile(before, after). db.Migrate writes the dump through os.CreateTemp then os.Rename (db/schema.go dump, lines 228-240), so each run makes a new file. Board passes \"db/schema.json\" at board/cmd/migrate/main.go:13, and board/db is an ordinary directory holding migrate/ and setup/. No later commit changes cmd/tram/main.go."
+    },
+    {
+     "commit": "f934ae4fdebb",
+     "verdict": "confirmed",
+     "correction": "Detail left out: if valid history already records the first version, Adopt returns nil without calling check or rerunning the step, which makes a retry idempotent. If only `tram:` versions are recorded beside ordinary tables, Adopt fails with 6a5f1616990d's frameworkOnly error.",
+     "evidence": "db/adopt.go: Adopt requires a non-nil check and that steps[0].version == first. It runs checkPool, requires found.ordinary, and calls found.history. If history exists and holds first it returns nil. Otherwise it runs check, then applySteps(ctx, database, steps[:1], nil, true), then verifyHistory. db/migrate.go only factors checkPool and poolMigrationError out of Migrate, with the same checks and the operation name in the message. Board calls no Adopt."
+    },
+    {
+     "commit": "644abc40ecec",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "internal/generate/adapter.go sets constructor \"inheritedDatabase()\" and the alias line only when in.Inherited. With alias \"\" the template `type File = apptest.File\\n%s\\ntype Session` gives the same blank line as before. generate.go regularInput sets in.Inherited from apptest/inherited_database.go. apptest/inherited_database.go prepare runs Load and then Adopt, and fails if Check was not called. newDatabase then runs database.Migrate(systems...). Board has no board/apptest/inherited_database.go. Its adapter calls apptest.New at board/apptest/app_gen.go:37. ac3aa00ebe8a later changed adapter.go's model import only, through modelImports, which gives the same output for an app without ModelPackages."
+    },
+    {
+     "commit": "c39f3fb37f51",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "db/db.go databaseDriver returns checkPostgresURL(name) for the postgres and postgresql schemes. It refuses NUL, %00 or '#', a ParseQuery error, empty keys and keys holding '=' or whitespace. Keys are lowercased after decoding, and a key whose values differ is refused while identical repeats pass. db/reader.go drops its own '#'/%00/ParseQuery checks and refers to Open's rules. Board runs on SQLite through db.Open at board/main.go:37."
+    },
+    {
+     "commit": "ac3aa00ebe8a",
+     "verdict": "confirmed",
+     "correction": "Wording: this loosens the routes rule rather than tightening it. Before, readRoutes accepted only `var Routes`. Now a `var ModelPackages` literal is also accepted, and anything else is still refused (new message 'expected only var Routes and optional ModelPackages'). A second effect the item does not name: checkModelOutputs now descends one level into subdirectories of app/models and refuses stale named-model files there. Board's app/models has no subdirectories, so Board would not notice.",
+     "evidence": "internal/generate/routes.go readConfig; internal/generate/models.go checkModelDir recursion when dir == \"app/models\" && entry.IsDir(); generate.go moduleDirs.check in preflight. internal/generate/model_packages.go modelImports.add(\"\") returns \"models\", and source writes the unaliased app/models import, the same as before. No blog *_gen.go is in the diff. board/config/routes.go holds only `var Routes`. find shows board/go.mod as the only go.mod, and app/models has no subdirectory."
+    },
+    {
+     "commit": "13e51cb12087",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "app/http.go Router.Handle: for sql.ErrNoRows or badID it sends http.NotFound when ctx.notFound is nil, and otherwise ctx.HTMLStatus(404, ctx.notFound()). WithNotFound sets c.notFound before the action. internal/generate/router.go emits `handle = app.WithNotFound(handle, errorPages.X)` only for r.NotFound != \"\". views.go checkNotFoundViews refuses a NotFound without a zero-parameter view in app/views/errors. route/map.go adds the NotFound field. The plain answers for Unauthorized, Forbidden, Invalid and the rest stay in the same switch. serverError logs and writes 500 only when nothing was written, as before. Board returns sql.ErrNoRows to Tram at board/app/controllers/cards.go:92 (a non-manager after a zero-row rename) and board/app/controllers/invitations.go:73. Those still give the bare 404 until Board declares NotFound. board/config/routes.go uses keyed fields, so the new field does not break the build. No later commit touches app/http.go."
+    },
+    {
+     "commit": "50d4d967a6c2",
+     "verdict": "confirmed",
+     "correction": "",
+     "evidence": "apptest/sql.go adds NewDatabaseWithSQLCounts. It returns (d, func(func()) int64) through countedDatabase, sqlCounter.verify and sqlCounter.count, the code that countedSession and Session.CountSQLCalls now share. It counts on the one test pool that newDatabase opens. U9 (test-track/findings/upstream.md:25) records that Board's counter also covers a background reader over a quiet minute on two server processes, which this does not. Board's own counter is board/internal/sqlcount/sqlcount.go."
+    }
+   ],
+   "missed": [],
+   "not_checked": "Step 3: each of the 18 commits has exactly one item. None is missing and none appears twice.\n\nStep 2: I opened the five largest research-or-docs-only or other commits: f3da3419d9bf (277 lines), de061edd0558 (270), d00fe4df2c65 (267), f43e081afade (206) and 231bcedc4049 (123). Their diffs touch only DECISIONS.md, DEV_LOOP.md, NEXT.md and REFERENCE.md, plus tests, testdata apps (internal/project/testdata/rsvp, blog/testdata/rails_editor, internal/check/testdata/mysql, db/migration_wait_test.go) and Tram's own benchmark check (internal/check/benchmark.go). None changes a package Board imports or behaviour that a ledger row records. That is why \"missed\" is empty.\n\nNot checked:\n- I ran nothing and built nothing. No PostgreSQL or MySQL behaviour was observed.\n- The timing figures in D212 and other decisions, and the trial results the decisions report, were not verified.\n- I did not check that every query path for db:status goes through databaseDriver, beyond the statusError change.\n- I did not check whether `--check` reaches the nested go.mod check in ac3aa00ebe8a; it was taken from the item and not traced.\n- 27ea96ce6e92 (the sixth docs-only commit, 105 lines) was not opened beyond its file list, which shows only tests and docs.\n- I did not check whether any later commit outside the 18 changed the behaviour again. All 18 fall between 9c17d6c287c3 and 7b08d80dee48, and the later history of each changed file was checked within that range."
+  }
+ }
+]

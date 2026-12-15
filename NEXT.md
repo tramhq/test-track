@@ -13,8 +13,9 @@ of it is a row of friction, F18, on a call the Lead says is close
 and has put to Drew. All of it merged as pull request 14 on
 15 December 2026, at `8427ab5`, and [In flight](#in-flight) says how
 it was reviewed. Two pieces of work follow, in the order Drew
-asked to keep. Board's pin moves to public Tram, which was 213
-commits ahead when it was read on 15 December 2026. Then
+asked to keep. Board's pin moves to public Tram, which was 227
+commits ahead when it was last looked at, at 19:31 UTC on 15
+December 2026. Then
 [the backup trial](trials/backup/README.md) runs on the new pin.
 [Next step](#next-step) has both. Drew's second question, what the
 next operator can find out when two people meet one change
@@ -93,6 +94,25 @@ counters.
   share. Eleven of Tram's decisions now link this repository. So a
   row written here may be acted on before Drew decides whether to
   send it.
+* **Tram moved a sixth time, the afternoon finding 005 was written,
+  and now gives part of what row F18 wants.** Its public `main` was
+  `7b08d80dee48` at 19:08 UTC on 15 December 2026, 225 commits after
+  the pin. [Three agents read the 54 commits](findings/upstream-tram-7b08d80.json)
+  since the commit by commit read of 14 December, three more checked
+  what they flagged, and nothing was run. Its
+  decision D227, dated 17:37 UTC that day, lets a resource name a
+  page of the app's for a missing record or an id it cannot read.
+  It names neither this repository nor the row. [Finding 005 has a
+  section on it](findings/005-arranged-pins.md#after-the-finding),
+  row F18 records it, and the pin move runs it.
+* **Tram moved a seventh time, by one commit.** Its public `main`
+  was `03ac15df10cc` at 19:31 UTC on 15 December 2026, 227 commits
+  after the pin. The one commit that is not a merge is decision
+  D230: a test can ask which worker an app has registered for a job
+  and whether it still takes new work. The Lead read it. Board
+  starts Tram's job server and queues no job of its own, so by
+  reading it changes nothing for Board today. It bears on [row I3](findings/upstream.md#read-in-trams-source-and-waiting-for-a-run)
+  when that row is tried.
 * **The invitation trial ran on 14 December 2026 and Board took copy
   B's link from it.** Four copies of Board exist as patches under
   `trials/invite`. Copy A and copy B are two maintainers' first
@@ -286,17 +306,32 @@ trial](questions/operator.md#when-the-lead-would-recommend-a-separate-trial)
 is applied. The pin move still owes the question its three
 counters.
 
-**`handoff/after-inherit` records that merge.** It adds the output
-of the merge to the review's page, brings this page up to date, and
-saves the first two returns on the replay's lost read, which would
-otherwise be on the Lead's machine alone. It changes no program and
-no finding. Two agents read it blind on 15 December 2026. They
-found the record of the merge right and eight things wrong in the
-Lead's summary of the replay's returns, which said more than the
-returns do. [Each has its answer](reviews/pr15/README.md), and the
-commit with the answers was read by the Lead alone. If the branch
-is still open when you arrive, read that page, see that the hosted
-checks passed on its last commit, and merge it.
+**`titles/keep-a-route` is named for a change it does not carry.**
+It records the merge of pull request 15 and saves the last two
+returns on the replay's lost read: [a mend of three lines](trials/titles/lost-read/mend.txt)
+that keeps one route registered on each reader's page, and [the
+attempt to refute it](trials/titles/lost-read/refute.txt). The mend
+stopped the loss, 12 stops in 900 against none. It would also have
+stopped the replay seeing a faulty Board that it stops on now, one
+whose page shows a stale list out of the browser's cache, because
+a kept route keeps the page's cache switched off. So the Lead did
+not put it in, and the replay on this branch is the replay on
+`main`. [The page that keeps the sightings](trials/titles/lost-read/README.md#the-mend-an-agent-made-and-why-the-replay-does-not-have-it)
+has the counts and what the next try must do. The branch changes
+no program. It is [pull request 16](https://github.com/tramhq/test-track/pull/16),
+and [its review with the Lead's answers](reviews/pr16/README.md) is
+on the branch. If it is open when you arrive, see that the hosted
+checks pass on its last commit and merge it with [the block](AGENTS.md#how-a-change-reaches-main).
+
+**`handoff/after-inherit` merged as [pull request 15](https://github.com/tramhq/test-track/pull/15)
+on 15 December 2026, at `c90be4c`.** It recorded the merge of pull
+request 14, brought this page up to date, and saved the first two
+returns on the replay's lost read. It changed no program and no
+finding. Two agents read it blind. They found the record of the
+merge right and eight things wrong in the Lead's summary of the
+replay's returns, which said more than the returns do. [Each has
+its answer](reviews/pr15/README.md), and the commit with the
+answers was read by the Lead alone.
 
 **`trial/inheritance` merged as [pull request 14](https://github.com/tramhq/test-track/pull/14)
 on 15 December 2026, at `8427ab5`. It holds the whole inheritance
@@ -423,25 +458,29 @@ day, which the Lead did not record at the time, and at `048b3bd`,
 the first commit of pull request 14. Each time the reader is Jules
 and the case is one that takes Jules's access away. The replay asks
 the app nothing new there, so the suspect is the instrument and not
-Board. Four agents were asked for the cause and told to change the
-replay only if they can show it. Two are back. One ran the
-unchanged replay on this machine and it stopped 8 times in 900. In
-every stop that was watched, the page asked for its list, the server
-answered, and the browser driver recorded nothing. The other did not
-run the replay. It lost a request the same way in a small program of
-its own, and two changes each stopped the loss there. That the
+Board. Four agents were started on it: two to find the cause, one
+to change the replay only if the cause is shown, and one to refute
+the other three. All four are back. One ran the unchanged replay on
+this machine and it stopped 8 times in 900. In every stop that was
+watched, the page asked for its list, the server answered, and the
+browser driver recorded nothing. A second did not run the replay.
+It lost a request the same way in a small program of its own, and
+two changes each stopped the loss there. That the
 hosted stops are this loss is inferred and not seen: all three name
-Jules, where this machine lost Lee's read as often, and a slower
-machine lost fewer here. [The page that keeps the sightings](trials/titles/lost-read/README.md#what-two-agents-found-on-this-machine)
-has their returns. The agent that mends the replay and the one that
-tries to refute it were not back when this was written. They may
-not push or make a branch, so their work is only in two folders on
-the machine of the Lead who started them, `/home/user/titles-fix/mend`
-and `/home/user/titles-fix/refute`, and in what they return to that
-Lead. No branch for the mend exists until a Lead makes one. If you
-find a branch named for the lost read, that happened: read its
-handoff. If you find none and do not have those folders, start the
-mend again from the two returns that are saved. Until a mend is
+Jules, where this machine lost Lee's read two times in five, and a
+slower machine lost fewer here. [The page that keeps the sightings](trials/titles/lost-read/README.md#what-two-agents-found-on-this-machine)
+has their returns. A third agent made a mend and a fourth showed
+that it would hide a fault, so the replay is unchanged, as
+[In flight](#in-flight) says under `titles/keep-a-route`. The
+agents may not push or make a branch, so their own files, the
+faulty copies of Board among them, are only in folders on the
+machine of the Lead who started them, under `/home/user/titles-fix`.
+What they returned is saved in the repository, and each return says
+how its copies were made. **What is left to do, on a branch of its
+own:** hold the notice without the driver's routes, and run the
+unchanged replay a few hundred times on the hosted machine with a
+second protocol session listening, which would show whether the
+hosted stops are this loss. Until a mend is
 merged the rule is the old one: run the job again, and write every
 sighting down on that page.
 It bears on Drew's second question, which asks to be told when a
@@ -480,8 +519,8 @@ cannot make: above all the gem folder the Rails arm ran on.
 **For step 2, `main` holds [what three agents read](findings/upstream-tram-9c17d6c.json)
 in the 61 commits, merges left out, that public Tram gained from the
 pin to `9c17d6c287c3`.** Counted the same way, Tram's `main` held 12
-more at `8c87a98e4cc1` late on 14 December 2026, and nobody has read
-those. An earlier
+more at `8c87a98e4cc1` late on 14 December 2026. Those 12 are among
+the 54 of the next paragraph. An earlier
 version of this page set a count that included merges against the 61
 and called about 72 unread, which was wrong. [The script](findings/upstream-tram-9c17d6c-workflow.txt)
 says how. A fresh agent then tried to refute each claim of each
@@ -491,8 +530,71 @@ commit was named as missed. Nothing in it has been run on Board, so
 it is a checked list of places to look when the pin moves. On 15
 December 2026 six more agents [read `main` at `2f377935961d`](trials/inheritance/reviews/tram-read-2/README.md)
 for the inheritance trial. They answered that trial's questions and
-did not go commit by commit, so the commits after `9c17d6c287c3`
-are read only where those questions touch them.
+did not go commit by commit. The read of the next paragraph did.
+
+**Later on 15 December 2026 three agents read the 54 commits after
+`9c17d6c287c3`, up to public `main` at `7b08d80dee48`, one item a
+commit.** A fresh agent on each third was then told to refute every
+item its reader had flagged and to open five it had not. [The
+return](findings/upstream-tram-7b08d80.json) and [the script](findings/upstream-tram-7b08d80-workflow.txt)
+are saved. The readers flagged 25 commits. The refuters confirmed
+21 of those, called 4 overstated with a correction each, and found
+two more items that said something false about Board. So 25 items
+were held against Tram's diff by a second agent, and of the other
+29 only some were opened. One the return names was read by its
+list of files alone: the commit that put a stale button on Tram's
+roadmap, which the Lead read afterwards. Nothing in it has been
+run. What it says to look at first when the pin moves, each by
+reading:
+
+* **`db.Open` now builds its pool on a connector.** Board's own
+  statement counter calls `db.Open`, takes the driver of the pool it
+  gets and opens a pool of its own with that driver. What the driver
+  of a connector gives there was not read. The Lead called this the
+  likeliest place for Board's tests to break. Neither the reader nor
+  its refuter had ranked it, and the scout below shows the tests do
+  not break there. Whether the counter still opens SQLite as Tram
+  does is another matter, and [the four changes](questions/operator.md#the-pin-move-three-counters)
+  are what shows that.
+* **A generated `Create` now reads the row back in a transaction of
+  its own** and refuses an executor it does not know. Board's test
+  contexts hand it a pool or a transaction, so by reading none is
+  refused. A `Create` outside a transaction gains a begin and a
+  commit, which Board's counter does not count.
+* **Every test database now runs the checks of a deployment** on
+  each pending migration. By reading none of Board's five is
+  refused.
+* **Both `apptest.NewDatabaseBefore` and `db.ApplyBefore` fit
+  Board's upgrade test.** A reader said only the second does. Its
+  refuter showed that the test starts one server and not two.
+* **`apptest.PendingEmails` would find nothing in Board's harness**,
+  which sends mail to a list in memory and not to Tram's queue. So
+  D208 gives that harness a file name and little else.
+* **Tram has a second counter, `apptest.NewDatabaseWithSQLCounts`**,
+  for work outside a request. It still counts one pool in one
+  process.
+* **The app's commands now check the Go workspace**, unless `GOWORK`
+  is `off`, which Board's guide sets. `db:migrate` now stops if the
+  app's migrate command did not replace `db/schema.json`.
+* **A resource can name a page for a missing record**, in D227.
+  [Row F18](findings/upstream.md#friction-with-no-request-yet) and
+  [finding 005](findings/005-arranged-pins.md#after-the-finding)
+  have what it covers and what it does not.
+* **The scaffold generator changed** what it accepts in a parent's
+  page when a resource is added under it, in D197. [Board's guide](board/README.md)
+  tells a maintainer to scaffold exactly that. The reader marked
+  the commit as nothing for Board, and its refuter corrected it.
+
+**The Lead's scout, 15 December 2026.** In a throwaway clone of
+`main` at `c90be4c`, Board was pointed at public Tram
+`03ac15df10cc`. Eight generated files had to be made again: the
+seven models, by two lines each, and the test harness, by a dozen.
+No hand-written file changed. Board then built, passed `go vet`,
+passed its three test packages and the waiting-job test, and the
+generation check came out clean. [The script and all it printed](findings/upstream-tram-03ac15d-scout.txt).
+One run on one machine, and no run of record. It shows that a build
+does not hold the move up. It shows none of the eight things under
+[Next step](#next-step).
 
 **Agents of the first kind cannot be started until 20 December
 2026.** The allowance for the week ran out on 14 December, in the
@@ -566,16 +668,25 @@ when its pull request merged.
 **1. Done on 15 December 2026: the inheritance trial is merged.**
 [In flight](#in-flight) has how. One thing runs beside the next
 step: [the replay's lost read](trials/titles/lost-read/README.md),
-which so far looks like a fault in a check and not in Board. It has
-no branch yet. [In flight](#in-flight) says where its work is.
+which on this machine is a fault in a check and not in Board. The
+first mend was turned down and the second is not started.
+[In flight](#in-flight) says where it stands.
 
 **2. Move Board's pin to public Tram.** A branch of its own. Tram's
-`main` was `2f377935961d` on 15 December 2026 and will have moved.
-The saved commit by commit read ends at `9c17d6c287c3`. Seven things
-have to be seen on the new pin. Four are old: the quiet run, the
+`main` was `03ac15df10cc` at 19:31 UTC on 15 December 2026 and will
+have moved. The saved commit by commit reads end one commit before
+it, at `7b08d80dee48`, and [State](#state) says what the one commit
+is. Eight things
+have to be seen on the new pin, the eighth at the end of this step. Four are old: the quiet run, the
 closes of request U10 with Board's own `ended` taken out, any log
 alert that matches the old text, and the crossed pairs of the invite
-link's join. Three are new, from [what was read on 15 December](trials/inheritance/reviews/tram-read-2/README.md):
+link's join. Three are new, from [the first of the two reads made
+on 15 December](trials/inheritance/reviews/tram-read-2/README.md).
+[The Lead's scout](#in-flight) passed Board's own tests on the new
+Tram, so the second and third of them are expected to come out
+well. By the reading, a migration that a test database refused
+would have failed those tests. Both are still run on the branch,
+and what the checks print is read there:
 
 * Board's test of an upgrade writes a migration's row by hand
   ([row F15](findings/upstream.md#friction-with-no-request-yet)).
@@ -599,8 +710,13 @@ comes first of all, at the old pin: the comparison of the Lead's
 statement log against a plain build. That log changes a line of Tram
 which public `main` no longer has, so on the new pin it must be
 rewritten or retired, and the page asks for the hours that takes.
-The pin move changes nothing for row F18. Public Tram has no place
-for an app's page at a refusal, so Board keeps what it has.
+An earlier version of this page said the pin move changes nothing
+for row F18. That stopped being so on 15 December 2026, when public
+Tram gained [a page a resource can name for a missing record](findings/005-arranged-pins.md#after-the-finding).
+So there is an eighth thing to see on the new pin: name that page
+on Board's resources, press a button on a page left open after its
+row has gone, and write down which refusals still get Tram's bare
+answer.
 
 **3. Run the backup trial.** [Its plan](trials/backup/README.md) names
 the old pin. Change that one line, with a log entry, before any run.
@@ -613,6 +729,15 @@ then goes to a fresh agent to explain.
 
 Decide these before reading a change to Board.
 
+* A change that stops a check from failing gets an agent told to
+  show the changed check blind, with faulty copies of the app it
+  has to build itself. The first mend of the delayed-titles replay
+  stopped a false stop, passed every fault its maker tried, and
+  [would have hidden one its maker did not try](trials/titles/lost-read/README.md#the-mend-an-agent-made-and-why-the-replay-does-not-have-it).
+* Holding a request with the browser driver's route switches the
+  page's browser cache off while any route is registered. A check
+  that holds a request that way cannot see a fault that needs the
+  cache, and says nothing when it cannot.
 * A trial judges a copy from outside. Name what a code review could
   still find that no observation looked at: a query that reads more
   than its caller may see, a path that skips the signal to an open My
@@ -831,7 +956,14 @@ Everything below is the Lead's reading and not Drew's wording.
   is not in the rule: the want for one place came from a sentence
   the Lead wrote after the result. It is a close call. Drew may call
   it the other way, and the row is written so that it can be sent as
-  it stands.
+  it stands. **Since then public Tram has given part of it unasked**:
+  a page a resource can name for a missing record, which by reading
+  covers the refusal the trial judged and not the other kinds. The
+  page it allows takes no arguments, and every page the trial's
+  maintainers wrote for a refusal took some. So reading does not
+  say whether it moves the call, and [the finding](findings/005-arranged-pins.md#after-the-finding)
+  argues it both ways. The Lead would not send the row before the
+  pin move has run it.
 * **Was the Rails arm more than the question needed?** It cost two
   maintainers, an app built for the purpose and about fourteen
   minutes a run. It showed a request sent by hand meeting a

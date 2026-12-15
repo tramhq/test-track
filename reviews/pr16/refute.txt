@@ -1,0 +1,70 @@
+Refutation report. Clones: /home/user/pr16-review/refute/test-track at 8049e17, /home/user/pr16-review/refute/tram at 7b08d80. All checks were read-only. Below, "[reader]" replaces the second test reader's first name, because that name is also an agent product's name.
+
+## Reviewer "replay"
+
+- **replay 1. CONFIRMED, SHOULD BE FIXED.** README 225-228 counts "a rate of about 3 in 330 against 8 and 12 in 900 here" in favour. README 113-115 says "nothing here says how often it should lose a request there". The "Against it" list (230-240) leaves out the slower-machine point that README 122 makes. refute.txt 91 also gives 2/360.
+- **replay 2. CONFIRMED, SHOULD BE FIXED.** operator.md 561 says "Run by one agent, repeated by nobody." Against that, the lost read was ended in 0/900 (mend.txt 81) and 0/360 (refute.txt 73), and `--keep` gave 0/2000 (find-source.txt 103; refute.txt 56).
+- **replay 3. CONFIRMED, SHOULD BE FIXED.** The kind column of operator.md 561 says "Framework and platform". The faulty Boards (make.py, fault.go.in) and runner.py fall under operator.md 40: "Any file written, line added or program built during the diagnosis".
+- **replay 4. OVERSTATED, MINOR.** mend.txt 31 names the request option, `no-store` in watch_pins.html 26. The README's claim about Board's answers is still true: personal_pins_test.go 69 has `list.AssertHeader("Cache-Control", "no-store")`. The left-out point at mend.txt 120 is real. README 194 states it without calling it the Lead's own. The "Lead's guess" at 195 is about the 12 misses.
+- **replay 5. OVERSTATED, MINOR.** The deletion is real: the diff removes "not yet done" and "Neither is in the replay yet". But README 130-140 says at once that either change "changes what the replay watches", and 247-251 rejects both.
+- **replay 6. CONFIRMED, MINOR.** workflow.txt, all 131 lines, has no such notice. The figures appear only in README 151-153 and LOG.md 5682.
+- **replay 7. CONFIRMED, MINOR.** cache-repeat-summary.txt 3 reads "1 revoked test-track rc=1 :: RuntimeError: [reader]: no new list". It is counted in the 6 (refute.txt 133, 138).
+- **replay 8. OVERSTATED, MINOR.** README 171 does say "Every one of these runs, changed or not, had that second session listening." The one-setting limit (mend.txt 119) and p = 0.5 (refute.txt 78) are missing.
+- **replay 9. CONFIRMED, MINOR.** The cache state rests on source reading (refute.txt 82; find-source.txt 58-60, 139). No file shows it observed.
+- **replay 10. CONFIRMED, MINOR.** README 67 and 72-73. The section heading at 42 limits it to two agents.
+- **replay 11. CONFIRMED, MINOR.** The meta description says "mend the instrument only if the cause is shown" (workflow.txt 3). Only the mend brief (59-66) asks for a change. The refuter is told to refute (85).
+- **replay 12. First half CONFIRMED, second half OVERSTATED, MINOR.** find-stress.txt 86-87 shows requestlog.go plus one changed line in main.go. The three agents can be the runner, the reader and the mender. The reader's own program had a server count and a second session that saw every loss (find-source.txt 84-91, 101). The refuter is "the fourth" (refute.txt 25-26, 72).
+- **replay 13. CONFIRMED, MINOR.** operator.md 56-60 asks for the mark. Row 559 has "seen at the moment". Rows 560-561 have none. Older rows (555-558) also lack it.
+- **replay 14. CONFIRMED, MINOR.** README 138-140 asks for the cost. The README gives neither 2.350/2.352 s (mend.txt 91-92), 2.361/2.388 s (refute.txt 72-73) nor 1/8 (refute.txt 98).
+- **replay sum (2).** Right: find-stress.txt 17-22 gives 21 stops, 11 for [reader] and 8 in "both". With mend.txt 86-87 and refute.txt 72 that totals 35/21/16, as at README 231-233.
+
+## Reviewer "tram"
+
+- **tram 1. OVERSTATED, MINOR.** These facts are right:
+  - REFERENCE.md (13e51cb) says "The value names a view with no parameters in `app/views/errors`".
+  - views.go `checkNotFoundViews` enforces this.
+  - Every Board view takes parameters, and Board has no `app/views/errors`.
+  - The final pages take parameters: a1-final.patch 248, a2 488, b1 485.
+  - D227 has "A shared page for every mapped 404 … broke the archive test" and "Drop the selection and regenerate before switching back".
+
+  findings/005 1055-1099 states none of these. But the shared-page sentence is about one 404 page across resources, not one place for every refusal. And a new view with no parameters could still be written. The omission does not show that "less close" is false.
+- **tram 2. OVERSTATED, MINOR.** It is right that a form id goes through FormInt64 → badForm → "Invalid form" 400 (tram app/http.go 220, 333-334; a1-first.patch 211). But 005:1062-1063 already limits the claim to "an id in the path that it cannot read". 1074-1076 ties it to the run's "page of one record", which is a path id.
+- **tram 3. CONFIRMED, MINOR.** ea05896 is 16:13:04 and 13e51cb is 17:37:11, 84 minutes apart.
+- **tram 4. OVERSTATED, MINOR.** D208 does link I5: the JSON at line 374 quotes D208's link to "Test Track's I5". The refuter's "less than 'partly'" is at JSON 433. "Answered the same way" refers to the unasked, linked answer.
+- **tram 5. CONFIRMED, MINOR.** The JSON at lines 319, 402 and 444 says only "was not read". It gives no ranking.
+- **tram 6. OVERSTATED, MINOR.** The readers did read all 54 commits. The refuters' scope, every flagged item plus five samples, is in the linked script (workflow 28, 103-104). 27ea96c not opened is confirmed (JSON 694).
+- **tram 7. CONFIRMED, MINOR.** JSON 220-222 records the missed 8204d97. NEXT 532-562 omits it.
+- **tram 8. OVERSTATED, MINOR.** "Less close" is still close, and NEXT 914 keeps "It is a close call" too.
+- **tram 9. CONFIRMED, MINOR.** tram http.go 314 puts badID in the same branch.
+
+## Reviewer "handoff"
+
+- **Merge facts. Right.** c90be4c has parents 8427ab5 and 3934745, and the same tree as 3934745.
+- **handoff 1. CONFIRMED, SHOULD BE FIXED.** NEXT 510-511 and 520-522 are unchanged lines left stale by 524. In Tram, 8c87a98 lies between 9c17d6c and 7b08d80: 12 of the 54 commits.
+- **handoff 2. CONFIRMED, MINOR.** The diff changed "Two are back" to "All four are back" and kept "The other".
+- **handoff 3. OVERSTATED, MINOR.** NEXT 300 names the branch `titles/keep-a-route`. A review cannot exist before one is asked for.
+- **handoff 4. REFUTED.** NEXT 462 points to In flight, whose first sentence at 300 is "`titles/keep-a-route` is named for a change it does not carry."
+- **handoff 5. OVERSTATED, MINOR.** 539-542 is about which executor is refused. 652-654 is about a wrapper declaring itself. Neither line shows a contradiction. The other two points are right: "what was read on 15 December" links only tram-read-2, and `db.Open` is not among the eight things.
+- **handoff 6. CONFIRMED, MINOR.** LOG 5687-5690 lists three things. refute.txt 103 has a fourth.
+- **handoff 7. CONFIRMED, MINOR.** LOG 5703-5705 names nothing that bears on the cache.
+- **handoff 8. CONFIRMED, MINOR.** The rule at LOG.md 3-5 asks for "what was rejected". The entry at 5716-5767 has no rejected section. Only 38 of 110 entries have a "Rejected" heading.
+- **handoff 9. REFUTED.** See replay 12. The row does not say "ran the replay". The three agents are the runner, the reader and the mender. The fourth is the refuter (refute.txt 25-26, 67).
+- **handoff 10. CONFIRMED, MINOR.** README.md 29 says "We have read it and not yet run it". NEXT 466 has `/home/user/titles-fix`.
+
+## Missed by all three
+
+- LOG.md 5712-5713: "Six agents read the 54 commits since the last commit by commit read on 15 December." That earlier read was on 14 December (BASELINES.md 82). Read the other way, the sentence is ambiguous. MINOR.
+
+## Checked and found right
+- README 62-66, 93-94, 102 and 108-112 match find-stress.txt 17-26, 73-81 and find-source.txt 100-109.
+- The cache counts of 6/18 and 0/18 match faults-summary 31-36 and cache-repeat 3, 17, 27, 29.
+- With merges, Tram counts 225 commits from 7ecde69 to 7b08d80 and 12 from 2f37793. Without merges, it counts 54 from 9c17d6c.
+- Times: 27ea96c 17:05:22, e43bac9 18:19:10, 8427ab5 18:32:04.
+
+## Not checked
+- check-handoff. Nothing was run.
+- Push times and "public since 16:13".
+- Hosted logs.
+- The driver source.
+- The JSON beyond the lines cited.
+- Parts of LOG.md and NEXT.md outside the diff.

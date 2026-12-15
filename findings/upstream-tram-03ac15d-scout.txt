@@ -1,0 +1,136 @@
+The Lead's scout of 15 December 2026. One run on the Lead's machine, in a
+throwaway clone, started at about 19:42 UTC. It is no run of record. It
+shows that Board's move to the newest public Tram is not held up by a
+build or by Board's own tests, and nothing more. The script first, then
+everything it printed.
+
+----- scout.sh -----
+#!/usr/bin/env bash
+# The Lead's scout of 15 December 2026: does Board build and pass its own tests
+# on the newest public Tram? A throwaway clone. Nothing here is a run of record.
+set -u
+export GOWORK=off GOFLAGS=-buildvcs=false
+unset DATABASE_URL SOURCE_DATABASE_URL TRAM_TEST_POSTGRES_URL
+tram=03ac15df10ccfa59c6ede24c05e8669880661adf
+git clone -q https://github.com/tramhq/test-track tt
+cd tt
+printf 'test-track %s\n' "$(git rev-parse HEAD)"
+cd board
+go version
+printf '\n$ go get github.com/tramhq/tram@%s\n' "$tram"
+go get "github.com/tramhq/tram@$tram"; printf 'exit %s\n' "$?"
+printf '\n$ go mod tidy\n'
+go mod tidy; printf 'exit %s\n' "$?"
+printf '\n$ git diff --stat\n'
+git diff --stat
+printf '\n$ go tool tram generate --check\n'
+go tool tram generate --check; printf 'exit %s\n' "$?"
+printf '\n$ go tool tram generate\n'
+go tool tram generate; printf 'exit %s\n' "$?"
+printf '\n$ git status --short\n'
+git status --short
+printf '\n$ go build ./...\n'
+go build ./...; printf 'exit %s\n' "$?"
+printf '\n$ go vet ./...\n'
+go vet ./...; printf 'exit %s\n' "$?"
+printf '\n$ go tool tram test\n'
+go tool tram test; printf 'exit %s\n' "$?"
+printf '\n$ go tool tram generate --check\n'
+go tool tram generate --check; printf 'exit %s\n' "$?"
+printf '\n$ go test -count=1 ../trials/titles/queue_test.go\n'
+go test -count=1 ../trials/titles/queue_test.go; printf 'exit %s\n' "$?"
+printf '\n$ git diff --stat\n'
+git diff --stat
+
+----- what it printed -----
+test-track c90be4c9982e52d2f2ba0a50efc5b8ed70bf7e5c9dcfb2b720f5407bb80a6d19
+go version go1.26.0 linux/amd64
+
+$ go get github.com/tramhq/tram@03ac15df10ccfa59c6ede24c05e8669880661adf
+go: upgraded github.com/tramhq/tram v0.0.0-20261214014847-7ecde694adb9 => v0.0.0-20261215191129-03ac15df10cc
+exit 0
+
+$ go mod tidy
+exit 0
+
+$ git diff --stat
+ board/go.mod | 4 +++-
+ board/go.sum | 6 ++++--
+ 2 files changed, 7 insertions(+), 3 deletions(-)
+
+$ go tool tram generate --check
+tram: generated files are out of date
+update app/models/board_gen.go
+update app/models/card_gen.go
+update app/models/invitation_gen.go
+update app/models/invite_use_gen.go
+update app/models/membership_gen.go
+update app/models/pin_gen.go
+update app/models/pin_signal_gen.go
+update apptest/app_gen.go
+run go tool tram generate
+exit 1
+
+$ go tool tram generate
+exit 0
+
+$ git status --short
+ M app/models/board_gen.go
+ M app/models/card_gen.go
+ M app/models/invitation_gen.go
+ M app/models/invite_use_gen.go
+ M app/models/membership_gen.go
+ M app/models/pin_gen.go
+ M app/models/pin_signal_gen.go
+ M apptest/app_gen.go
+ M go.mod
+ M go.sum
+
+$ go build ./...
+exit 0
+
+$ go vet ./...
+exit 0
+
+$ go tool tram test
+?   	example.com/board	[no test files]
+ok  	example.com/board/app/controllers	33.952s
+?   	example.com/board/app/mailers	[no test files]
+ok  	example.com/board/app/models	0.033s
+?   	example.com/board/app/views/layouts	[no test files]
+?   	example.com/board/app/views/pages	[no test files]
+?   	example.com/board/app/views/password_resets	[no test files]
+?   	example.com/board/app/views/passwords	[no test files]
+?   	example.com/board/app/views/sessions	[no test files]
+ok  	example.com/board/apptest	0.136s
+?   	example.com/board/cmd/demo	[no test files]
+?   	example.com/board/cmd/migrate	[no test files]
+?   	example.com/board/config	[no test files]
+?   	example.com/board/db/migrate	[no test files]
+?   	example.com/board/db/setup	[no test files]
+?   	example.com/board/internal/demo	[no test files]
+?   	example.com/board/internal/router	[no test files]
+?   	example.com/board/internal/router/internal/controllers	[no test files]
+?   	example.com/board/internal/sqlcount	[no test files]
+?   	example.com/board/routes	[no test files]
+exit 0
+
+$ go tool tram generate --check
+exit 0
+
+$ go test -count=1 ../trials/titles/queue_test.go
+ok  	command-line-arguments	0.073s
+exit 0
+
+$ git diff --stat
+ board/app/models/board_gen.go      |  4 ++--
+ board/app/models/card_gen.go       |  4 ++--
+ board/app/models/invitation_gen.go |  4 ++--
+ board/app/models/invite_use_gen.go |  4 ++--
+ board/app/models/membership_gen.go |  4 ++--
+ board/app/models/pin_gen.go        |  4 ++--
+ board/app/models/pin_signal_gen.go |  4 ++--
+ board/apptest/app_gen.go           | 12 +++++++++++-
+ board/go.mod                       |  4 +++-
+ board/go.sum                       |  6 ++++--
+ 10 files changed, 32 insertions(+), 18 deletions(-)

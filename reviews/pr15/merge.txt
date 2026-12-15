@@ -1,0 +1,92 @@
++ number=15
++ branch=handoff/after-inherit
++ message='Merge pull request #15 from tramhq/handoff/after-inherit
+
+[the attribution line the tool adds to a commit message]
+[the session line the tool adds to a commit message]'
+++ git rev-parse --show-toplevel
++ top=/home/user/test-track
++ cd /home/user/test-track
+++ git status --porcelain
++ test -z ''
+++ grep '^[[:lower:]]'
+++ git ls-files -v
++ test -z ''
+++ gh api repos/tramhq/test-track/pulls/15 --jq '"\(.state) \(.base.ref) \(.head.ref)"'
++ pull='open main handoff/after-inherit'
++ test 'open main handoff/after-inherit' = 'open main handoff/after-inherit'
++ git fetch origin '+refs/heads/*:refs/remotes/origin/*'
++ main=refs/remotes/origin/main
+++ git rev-parse --verify 'refs/remotes/origin/handoff/after-inherit^{commit}'
++ head=3934745b2c8f3f9c7a38c2f7c6954ae5ed86d4e65305a336295b45bc753e70be
+++ git rev-list --count refs/remotes/origin/main..3934745b2c8f3f9c7a38c2f7c6954ae5ed86d4e65305a336295b45bc753e70be
++ test 2 -gt 0
++ git merge-base --is-ancestor refs/remotes/origin/main 3934745b2c8f3f9c7a38c2f7c6954ae5ed86d4e65305a336295b45bc753e70be
+++ gh api 'repos/tramhq/test-track/commits/3934745b2c8f3f9c7a38c2f7c6954ae5ed86d4e65305a336295b45bc753e70be/check-runs?per_page=100' --jq '(.check_runs[] | "\(.conclusion) \(.name)"), if .total_count == (.check_runs | length) then empty else "missing: read \(.check_runs | length) of \(.total_count) check runs" end'
++ checks='success Pins checker controls
+success A fresh Lead can recover the project
+success Fresh app from pinned public Tram
+success A quiet list on two server processes
+success Board, personal pins and delayed titles'
+++ printf '%s\n' 'success Pins checker controls
+success A fresh Lead can recover the project
+success Fresh app from pinned public Tram
+success A quiet list on two server processes
+success Board, personal pins and delayed titles'
+++ cut '-d ' -f1
+++ sort -u
++ test success = success
++ git switch --detach refs/remotes/origin/main
+HEAD is now at 8427ab5 Merge pull request #14 from tramhq/trial/inheritance
++ git merge --no-ff 3934745b2c8f3f9c7a38c2f7c6954ae5ed86d4e65305a336295b45bc753e70be -m 'Merge pull request #15 from tramhq/handoff/after-inherit
+
+[the attribution line the tool adds to a commit message]
+[the session line the tool adds to a commit message]'
+Merge made by the 'ort' strategy.
+ LOG.md                                    |   91 ++
+ NEXT.md                                   |   98 +-
+ reviews/pr15/README.md                    |   62 +
+ reviews/pr15/refute.txt                   |   52 +
+ reviews/pr15/review.txt                   |   59 +
+ reviews/pr15/workflow.txt                 |   33 +
+ trials/inheritance/launches.txt           |    1 +
+ trials/inheritance/reviews/pr14/README.md |   18 +
+ trials/inheritance/reviews/pr14/merge.txt | 2392 +++++++++++++++++++++++++++++
+ trials/titles/lost-read/README.md         |  115 +-
+ trials/titles/lost-read/find-source.txt   |  167 ++
+ trials/titles/lost-read/find-stress.txt   |  226 +++
+ trials/titles/lost-read/workflow.txt      |  131 ++
+ 13 files changed, 3407 insertions(+), 38 deletions(-)
+ create mode 100644 reviews/pr15/README.md
+ create mode 100644 reviews/pr15/refute.txt
+ create mode 100644 reviews/pr15/review.txt
+ create mode 100644 reviews/pr15/workflow.txt
+ create mode 100644 trials/inheritance/reviews/pr14/merge.txt
+ create mode 100644 trials/titles/lost-read/find-source.txt
+ create mode 100644 trials/titles/lost-read/find-stress.txt
+ create mode 100644 trials/titles/lost-read/workflow.txt
+++ git rev-parse 'HEAD^{tree}'
+++ git rev-parse '3934745b2c8f3f9c7a38c2f7c6954ae5ed86d4e65305a336295b45bc753e70be^{tree}'
++ test 39e7702ee91908dcc986e225b2b878ff2dd8e54c90a71ccbc9ce63586145141c = 39e7702ee91908dcc986e225b2b878ff2dd8e54c90a71ccbc9ce63586145141c
++ python3 bin/check-handoff
+PASS 71 pages, 90 cited commits in history, 40 registered outside revisions, Tram pin 7ecde694adb9, 323 commits read and none with an address outside the kinds that pass, this checkout pins its own address
+++ git rev-parse HEAD
++ merge=c90be4c9982e52d2f2ba0a50efc5b8ed70bf7e5c9dcfb2b720f5407bb80a6d19
++ git checkout -
+Warning: you are leaving 1 commit behind, not connected to
+any of your branches:
+
+  c90be4c Merge pull request #15 from tramhq/handoff/after-inherit
+
+If you want to keep it by creating a new branch, this may be a good time
+to do so with:
+
+ git branch <new-branch-name> c90be4c
+
+Switched to branch 'main'
+Your branch is up to date with 'origin/main'.
++ git push --no-follow-tags origin c90be4c9982e52d2f2ba0a50efc5b8ed70bf7e5c9dcfb2b720f5407bb80a6d19:refs/heads/main
+To https://github.com/tramhq/test-track
+   8427ab5..c90be4c  c90be4c9982e52d2f2ba0a50efc5b8ed70bf7e5c9dcfb2b720f5407bb80a6d19 -> main
++ echo 'Pull request 15 is merged. Do not run this block for it again.'
+Pull request 15 is merged. Do not run this block for it again.
