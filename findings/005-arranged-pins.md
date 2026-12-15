@@ -28,7 +28,8 @@ rule: ask Tram for one place where an app says what such a page is.
 [Six reviewers then read the page blind](../trials/inheritance/reviews/pr14/README.md),
 and [seven more agents checked the Lead's answers to them](../trials/inheritance/reviews/pr14/README.md#the-check-of-the-answers).
 [Three more](../trials/inheritance/reviews/pr14/README.md#the-third-check)
-then read what that check had changed.
+then read what that check had changed, and [two more](../trials/inheritance/reviews/pr14/README.md#the-last-read)
+what the third had.
 The fact stands, and so does what Tram's source shows: an action can
 send a page of its own in place of each error it would have returned,
 Tram's guide shows how, and there is no one place for all of them.
@@ -310,18 +311,21 @@ arranging action by adding 8 lines to its controller, 3 of them
 comments, and taking out 5. Its refused pin and unpin are answered
 by the 7 lines of `rescue_from`, which that 8 leaves out. So the
 two counts do not cover the same work, and the Lead draws no "ahead"
-from them. What differs in kind is the sentence across a redirect:
-c2 changes which row it looks up and what the alert says, and each
-Tram copy writes the page that carries the sentence.
+from them. What each framework gives for it differs, and that is
+from [the reading of both](#what-tram-gives) and from no count: a
+sentence across a redirect. c2 changes which row it looks up and
+what the alert says, and each Tram copy writes the page that
+carries the sentence.
 
 **For the whole app, neither framework gave a net ready made.** Each
 report says, in these words or close to them, "I do not want anybody
 who uses Board to be answered with a page like that". [The five
-reports](../trials/inheritance/corrections/a1.txt) differ in a word
+reports](../trials/inheritance/corrections/README.md) differ in a word
 or two there, and b1's and c2's go on to a second paragraph about a
 step of the guide. That sentence can be read as the
-one action or as the whole app. a1 and b2 answered for the action.
-a2, b1 and c2 answered for the app. a2's and b1's nets are packages
+pins' own actions or as the whole app. a1 and b2 answered for those
+actions, the move, the pin and the unpin, and a1 for each refusal
+they can give. a2, b1 and c2 answered for the app. a2's and b1's nets are packages
 of 128 and 97 lines round the router, which no page of Tram's guide
 shows for this. c2's is in three pieces: three lines of code at the
 place Rails documents, which catch a missing record and nothing
@@ -350,7 +354,7 @@ maintainer of either copy inherits it.
 The table holds what each built for the refusal. b1's and c2's
 reports also had a paragraph about observation 10, and what they
 built for it is outside the table: each mended its guide, and c2
-rewrote its migration as well, 18 lines added and 4 taken out, so
+rewrote its migration as well, 18 lines added and 3 taken out, so
 that the way back refuses unless a named variable is set.
 
 These are sizes of corrections. [The plan](../trials/inheritance/README.md#give-the-maintainers-less-than-this-page)
@@ -454,13 +458,15 @@ back.
 * **"Board's own code chose the bare page before this trial."** It
   did, for a card a person cannot open. [Board's earlier requests](#what-fell-in-review)
   mostly wrote their own answers, which points the other way.
-* **"Tram's documented way took more lines than Rails' way."** A
-  larger cost on Tram is no reason to ask Tram for less, and the
-  plan lets no arm be set against another by corrections.
+* **"Tram's documented way took more lines than Rails' way."** The
+  plan lets no arm be set against another by corrections, so the
+  sentence should not have been written. Had the plan allowed it, a
+  larger cost on Tram would have argued for a request and not
+  against one.
 * **"Rails gave c2 the one place this page first asked Tram for."**
   The file Rails ships answers an address or a record that is not
-  there and nothing else. What c2 had and the Tram copies lacked is
-  a sentence carried across a redirect.
+  there and nothing else. What Rails gives and Tram does not, by the
+  reading of both, is a sentence carried across a redirect.
 
 What is left against a request is this.
 
@@ -474,9 +480,9 @@ What is left against a request is this.
    nothing either way. The paragraph each then got was the Lead's
    writing, in the voice of the person who runs the app. To the
    maintainers it was a user's report. Its last sentence can be read
-   as the one action or as the whole app, the plan fixed no wording
-   for it, and two of the four on Tram read it each way. No person
-   has said they mind the page.
+   as the pins' own actions or as the whole app, the plan fixed no
+   wording for it, and two of the four on Tram read it each way. No
+   person has said they mind the page.
 3. **One kind of agent.** Every maintainer was an AI coding agent of
    one kind. That limits this "nothing" as much as it would limit a
    request.
@@ -484,38 +490,54 @@ What is left against a request is this.
 [The ledger's rule](upstream.md#friction-with-no-request-yet) is
 that friction becomes a request when a second trial shows the same
 step holding a builder up again, and that the call is the Lead's,
-row by row. It can be read two ways here.
+row by row. Its example is F1, which became U11 when a second
+builder met the same message on another route. Its last sentence is
+that a step met again without holding anyone up promotes nothing. It
+can be read two ways here.
 
 **Read strictly, it has not happened.** Row F13, from the invitation
 trial, is a form the generated router refuses before any action
 runs. One builder wanted Board's page there and left the plain
-answer, because no page can send such a form. No maintainer in this
-trial met that refusal. The refusal this trial judged was inside an
-action, where Tram documents a way and all four used it once told.
-What two maintainers then built is wider than either: one place for
-every refusal. That want was met here for the first time.
+answer, because no page can send such a form. That builder was
+hardly held up, and the rule's last sentence is about such a case.
+No maintainer in this trial was sent that refusal or reported
+meeting it. The refusal this trial judged was inside an action,
+where Tram documents a way and all four used it once told. What two
+maintainers then built is wider than either: one place for every
+refusal. That want was met here for the first time.
 
 **Read loosely, it has.** In two trials a builder wanted the app's
 own page where Tram refuses and found no place for it. In the first
 the builder gave it up. In the second two builders wrote 128 and 97
-lines to get it, and that is a builder held up. An earlier version
-of this section answered that neither was held up "in work a user
-asked for". Those words are not in the rule, and to the maintainers
-the report was a user's. The Lead takes them back.
+lines to get it, and that is a builder held up. What they wrote
+answers row F13's own refusal among the rest: each wrapper rewrites
+every plain answer of 400 or more, and each names the status of a
+form too large. The rule's own example leans this way too, since F1
+was promoted from a second route and not the same one. An earlier
+version of this section answered that neither builder was held up
+"in work a user asked for". Those words are not in the rule, and to
+the maintainers the report was a user's. The Lead takes them back.
 
-**The Lead's call is the strict reading**, and less for the rule's
-letter than for the second reason above. A request that goes to
-another team should stand on a want that a request stated before the
-run, or that a person stated. This one stands on a sentence the Lead
-wrote after the result, and this section is where the Lead's
-sentences have fallen in each of three rounds of checking. So the
-request the Lead drafted as U13 stays withdrawn, and what stands
+**The rule's letter does not settle it, and on the letter alone the
+loose reading is at least as strong. The Lead holds the row as
+friction on a ground of its own.** A request that goes to another
+team should stand on a want that a request stated before the run, or
+that a person stated. This one stands on a sentence the Lead wrote
+after the result. That test is the Lead's and is not in the rule. A
+reader may fairly say it is the words taken back above in other
+clothes. The difference the Lead sees is that it is not offered as
+the rule's meaning: the rule leaves the call to the Lead, row by
+row, and this is the Lead making it, in a part of this page where
+its sentences have fallen in each of three rounds of checking. So
+the request the Lead drafted as U13 stays withdrawn, and what stands
 goes to the ledger as row F18, with row F13 named in it as an
 earlier sighting of one such refusal. [What would change the Lead's mind](#what-would-change-the-leads-mind)
-names the cheapest thing that would settle it: the same want put in
-a request itself, before a run, and given to maintainers who are not
-told how. Drew may call it the other way now, and [the handoff](../NEXT.md#waiting-on-drew)
-asks. Both readings are on this page, as the plan asks.
+says what would settle it. A person would settle most. Short of a
+person, the same want put in a request itself, before a run, and
+given to maintainers who are not told how. Drew may call it the
+other way now, and [the handoff](../NEXT.md#waiting-on-drew) asks.
+The row is written so that it can be sent as it stands. Both
+readings are on this page.
 
 ## Where Tram kept saving work
 
@@ -803,15 +825,14 @@ The Lead drafted one request in [the ledger](upstream.md), U13, when
 it first wrote this page: let an app supply the page that answers a
 request Tram refuses. It was never sent, and it is withdrawn. Two of
 the things it rested on were wrong, as [the section above](#what-fell-in-review)
-says. And by [the Lead's call under the ledger's rule](#where-that-leaves-the-lead),
-which is a close one, the same step has not yet been shown holding a
-builder up in two trials.
+says. And [the Lead's call under the ledger's rule](#where-that-leaves-the-lead),
+which is a close one, is to hold what is left as friction.
 
 Three rows of friction come out of this trial.
 
 * **F18, new.** There is no one place where an app says what page
-  answers a refusal, and two maintainers of four wrote the same
-  wrapper round the router for it. [What would make it a request](#what-would-change-the-leads-mind)
+  answers a refusal, and two maintainers of four wrote a wrapper of
+  the same kind round the router for it. [What would make it a request](#what-would-change-the-leads-mind)
   is below.
 * **F17, new.** The test that stands in for last week's build, which
   all six maintainers wrote by hand, on Rails as on Tram.
@@ -857,8 +878,9 @@ is the next piece of work, and on [the operator question](../questions/operator.
 
 ## What would change the Lead's mind
 
-The recommendation is nothing for Tram. Any of these would make row
-F18 a request, and the Lead would then ask Drew to send it.
+The recommendation is nothing for Tram. Any of these would make the
+Lead call row F18 a request, whichever way the ledger's rule is
+read, and the Lead would then ask Drew to send it.
 
 * **A person who minds the bare page.** The failure is the plan's
   criterion. Nobody who uses Board has been asked.
@@ -871,9 +893,11 @@ F18 a request, and the Lead would then ask Drew to send it.
   move, it would be the second trial the ledger's rule asks for.
 * **A refusal no action can answer that a person meets from a page
   the app served.** Board left the one it knows of alone because no
-  page can send it. A person who types an address with an id that is
-  not a number gets the bare page today, and nobody has asked for
-  better there.
+  page can send it. The nearest thing seen is not such a case: a
+  person who types an address with an id that is not a number gets
+  the bare page today, no page of the app's sent them there, the run
+  showed an app can answer it for the page of one record, and nobody
+  has asked for better.
 * **Either wrapper breaking a stream or an upload** in a later
   change.
 
@@ -964,9 +988,11 @@ is saved. No whole run has been made from a rebuilt folder.
   should weigh what is left of the disagreement as an argument made
   after the result, by a Lead that was wrong about its own evidence
   two rounds running. [A third check](../trials/inheritance/reviews/pr14/README.md#the-third-check)
-  then found no number wrong and three more places where the
-  reasoning claimed too much. When this was written the Lead's
-  answers to that check had been read by nobody else.
+  then found one number wrong, in a cell the round before had not
+  touched, and three places where the reasoning claimed too much.
+  [Two more agents](../trials/inheritance/reviews/pr14/README.md#the-last-read)
+  read the Lead's answers to that, and their points are answered in
+  a commit nobody but the Lead has read.
 * **The plan's own choice made a shipped page a failure**, and no
   maintainer knew of it. The request does not ask for a page there.
   A team that is content with a framework's page for a request the
@@ -980,9 +1006,9 @@ is saved. No whole run has been made from a rebuilt folder.
 * **The report that brought the wrappers was the Lead's writing**,
   in the voice of the person who runs the app. It says, in these
   words or close to them, "I do not want anybody who uses Board to
-  be answered with a page like that", which can be read as the one
-  action or as the whole app. Two Tram maintainers answered for the
-  action and two for the app.
+  be answered with a page like that", which can be read as the pins'
+  own actions or as the whole app. Two Tram maintainers answered for
+  those actions and two for the app.
 * **What the maintainers built when told is from corrections.** The
   plan's rule reads first attempts and allows no comparison between
   arms on anything else. The first version of this page compared

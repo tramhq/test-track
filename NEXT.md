@@ -338,7 +338,8 @@ moved:
 changed.** Three agents with clean clones, one of them new to the
 finding. [Its section of the same page](trials/inheritance/reviews/pr14/README.md#the-third-check)
 has the three returns and what was done about each point. It found
-no number wrong. It moved three things in the finding's reasoning.
+one number wrong, in a cell the round before had not touched. It
+moved three things in the finding's reasoning.
 
 * **The finding made again a comparison it had withdrawn**, under
   the heading "For the one action, Rails cost less". It now gives
@@ -349,36 +350,50 @@ no number wrong. It moved three things in the finding's reasoning.
   The rule has no such words, and to the maintainers the report was
   a user's. Three of the four things the Lead had listed against a
   request did not weigh either. [The section](findings/005-arranged-pins.md#where-that-leaves-the-lead)
-  now reads the rule strictly and loosely, keeps friction on the
-  strict reading, and says the call is close.
+  now reads the rule strictly and loosely and says the call is
+  close.
 * **"Everywhere else Tram held"** claimed more than the finding
   shows. The opening now says across versions, and names what Tram
   did not give: an order read and written by hand, a zero given a
   meaning, and the test that stands in for last week's build.
 
-What is left is the last stretch of [how a change reaches main](AGENTS.md#how-a-change-reaches-main):
+**Two more agents then read the Lead's answers to the third
+check**, one of them a sceptical reader new to the finding. [Their
+section](trials/inheritance/reviews/pr14/README.md#the-last-read)
+has both returns. What they moved:
 
-1. One more read of the commit that answers the third check, by
-   agents who have not seen it, of the rewritten section above all.
-   When this was written nobody but the Lead had read that commit.
-   What the read finds is fixed in one more commit, which only the
-   Lead will have read, and the Lead stops there.
-2. Each return of the two checks posted on the pull request and
-   labelled with who wrote it, with the Lead's answers. The nine
-   reports of the review and the seven returns of the first check
-   are posted. The pull request's own description is rewritten to
-   say what the checks moved.
-3. The merge, by the block in the Lead's instructions, once the
+* **The rule's letter does not settle the call on row F18.** The
+  Lead had left out two parts of the rule, one for each reading, and
+  a fact: both wrappers answer row F13's own refusal among the rest.
+  On the letter alone the loose reading is at least as strong. The
+  Lead holds the row as friction on a ground of its own, which the
+  finding now says is not in the rule: the want for one place came
+  from a sentence the Lead wrote after the result.
+* **The third check had found one wrong number**, a2's guide at 30
+  lines for 31, where four pages said it found none.
+* **The forbidden comparison was still stated as a fact** in the
+  very sentence that took it back.
+
+The commit that answers those two has been read by nobody but the
+Lead, and the Lead stops there. What is left is the last stretch of
+[how a change reaches main](AGENTS.md#how-a-change-reaches-main):
+
+1. Each return of the checks posted on the pull request and
+   labelled with who wrote it, with the Lead's answers. The pull
+   request's own description is rewritten to say what the checks
+   moved.
+2. The merge, by the block in the Lead's instructions, once the
    hosted checks pass on the final commit.
-4. On the Lead's machine, after the merge: the reviewer's folder at
+3. On the Lead's machine, after the merge: the reviewer's folder at
    `/home/user/inherit-judge` goes to `/home/user/inherit-pr14/rerun-judge`,
    and the Lead's own, which waits at `/home/user/inherit-judge-lead`,
    goes back to `/home/user/inherit-judge`. Until then the folder at
    that path is the reviewer's and not the trial's.
 
 Each round has found less than the one before. The first took the
-request away, the second five sentences, and the third no number and
-three overreaching arguments. The page says for each point what was
+request away, the second five sentences, the third one number and
+three overreaching arguments, and the last read two more sentences
+and what the Lead's call rests on. The page says for each point what was
 done.
 
 **If you arrive and the pull request is open**, read its comments
@@ -778,10 +793,13 @@ Everything below is the Lead's reading and not Drew's wording.
   action, where Tram documents a way. Read loosely it has: twice a
   builder wanted the app's own page where Tram refuses, and the
   second time two of them wrote about a hundred lines each to get
-  it. The Lead's call is the strict reading, because the want for
-  one place came from a sentence the Lead wrote after the result.
-  It is a close call. Drew may call it the other way, and the row
-  is written so that it can be sent as it stands.
+  it, in wrappers that answer the first trial's refusal among the
+  rest. On the letter alone the loose reading is at least as strong.
+  The Lead holds the row as friction on a ground of its own, which
+  is not in the rule: the want for one place came from a sentence
+  the Lead wrote after the result. It is a close call. Drew may call
+  it the other way, and the row is written so that it can be sent as
+  it stands.
 * **Was the Rails arm more than the question needed?** It cost two
   maintainers, an app built for the purpose and about fourteen
   minutes a run. It showed a request sent by hand meeting a

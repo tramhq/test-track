@@ -1,6 +1,6 @@
 # The blind review of pull request 14
 
-[The trial](../../README.md) · [The finding](../../../../findings/005-arranged-pins.md) · [The pull request](https://github.com/tramhq/test-track/pull/14) · [The review of the plan](../README.md) · [The check of the rebuild](../rebuild/README.md) · [The script that started all nine agents](workflow.txt) · [The check of the Lead's answers](#the-check-of-the-answers) · [The run it led to](../own-page/README.md) · [The third check](#the-third-check)
+[The trial](../../README.md) · [The finding](../../../../findings/005-arranged-pins.md) · [The pull request](https://github.com/tramhq/test-track/pull/14) · [The review of the plan](../README.md) · [The check of the rebuild](../rebuild/README.md) · [The script that started all nine agents](workflow.txt) · [The check of the Lead's answers](#the-check-of-the-answers) · [The run it led to](../own-page/README.md) · [The third check](#the-third-check) · [The last read](#the-last-read)
 
 Pull request 14 brings the whole inheritance trial and finding 005
 to `main`. Six reviewers each read one part of it. Each was an AI
@@ -397,9 +397,11 @@ The returns are as they came, with a last line break added. Nobody
 was asked to refute them. The Lead held each point against the file
 it names, and counted a2's and c2's patches again.
 
-**What it found.** No number was wrong. Two agents counted the
-patches apart, and every figure in the table of what five
-maintainers built matches. Five points were graded Should be fixed.
+**What it found.** One number was wrong: a2's guide gained 31 lines
+and the cost table said 30, in a cell the commit under check had not
+touched. Two agents counted the patches apart, and every figure in
+the table of what five maintainers built matches. Five points were
+graded Should be fixed.
 Two are places where pages disagreed with each other. Three are in
 the finding's reasoning, and the new reader made all three. It also
 listed the steps of the Lead's call that a sceptical reader would
@@ -414,10 +416,10 @@ not grant, and the Lead grants each of them.
 | The checker of pages, 1 | Should be fixed | The log's last entry says a last check will be made. The handoff and this page say the Lead stopped at two rounds | The handoff, this page and the log's new entry now say the same: three checks, and one more read to come before the merge |
 | The checker of pages, 2 | Should be fixed | The run's page says a form body is among the "three a wrapper is still for", and its own table shows a form body answered without one | [That paragraph](../own-page/README.md#what-the-lead-takes-from-it) is rewritten, and says so |
 | The checker of the finding, 4 | Minor | Row F13 still ends "Met once" where U13 and F18 say two trials, and the two sightings are not of the same step | Row F13 says met once at this step and points to F18. U13, F18 and the finding say the steps differ. The strict reading of the rule rests on this point |
-| The checker of the finding, 1 | Minor | The sentence quoted from the maintainers' reports is exact for two of five and does not end two of them | "In these words or close to them", with a link to the reports, in both places |
+| The checker of the finding, 1 | Minor | The sentence quoted from the maintainers' reports is exact for two of five and does not end two of them | "In these words or close to them" in both places, and a link to the page of the reports at the first |
 | The checker of the finding, 3 | Minor | "Counted alike it is 8 added against 30 to 64" is not alike: c2's 8 is one controller, and the Tram figures hold the pages and the answer to a refused pin | The paragraph and the list of fallen sentences say what each count covers |
 | The checker of the finding, 2, and the new reader, D2 | Minor | "A catch-all route answers an address that is not there and nothing else", beside a table that says it takes over a wrong method | Mended in both places |
-| The checker of the finding, 5 | Minor | The table of refusals leaves out what else each way changes | Four cells say it: the script's address, an id written `%2E%2E`, a guest's 401, and the 413 |
+| The checker of the finding, 5 | Minor | The table of refusals leaves out what else each way changes | Four cells say it: the script's address, an id written `%2E%2E`, a guest's 401, and the 413. One thing the return names is left out: a pattern bound to one host answers an id for that host only |
 | The checker of the finding, 6, and the new reader | Minor | The opening says all four Tram copies sent the bare page. a1 sent its own for one request of three | The opening says so |
 | The checker of the finding, 7 | Minor | "Neither framework gave a net ready made" beside Rails' shipped page | One sentence: the plan counts a framework's error page as an error page |
 | The new reader, D3 and D4 | Minor | "The wrapper written a second time" as something yet to happen, where two wrote it apart. "The same wrapper" beside a list of how the two differ | "Written again where no sentence of the Lead's asked for it", in the finding and in row F18. "A wrapper of the same kind" |
@@ -437,6 +439,44 @@ verdict tables, the ruling on observation 10, the recommendation and
 the withdrawal of U13. It changed the reasons the Lead gives for the
 last, and how sure the Lead says it is.
 
+## The last read
+
+The Lead answered the third check in one commit, `d9ff42f`. Two
+more agents of the second kind then read that commit, each from its
+own clone. Neither had seen the work. One read the finding as a
+sceptical new reader, was told not to open this folder, held each
+fact of the rewritten section against the files and against Tram's
+source, and was asked whether the two readings of the ledger's rule
+are fairly stated and whether the conclusion follows. One held
+every sentence the commit changed against the files, and the table
+above against the three returns it answers. The two made 61 tool
+calls in 212 seconds, by the tool's own notice.
+
+| File | Who wrote it and what it was given |
+| --- | --- |
+| [section.txt](answers-3/section.txt) | A sceptical reader of the finding who had seen nothing else and was told not to open this folder |
+| [diff.txt](answers-3/diff.txt) | A checker of every sentence the commit changed, of the table above against its three returns, and of whether the pages now agree on what is left |
+| [workflow.txt](answers-3/workflow.txt) | The Lead's script, with every brief in it. The word that names the kind of agent is replaced by `<second kind>` |
+
+The returns are as they came, with a last line break added. Nobody
+was asked to refute them. The Lead held each point against the file
+it names and read both wrappers' patches again.
+
+| From | Grade | The point | Done |
+| --- | --- | --- | --- |
+| The checker of the commit, 1 | Should be fixed | Four pages say the third check found no wrong number, and the same commit mends one that check reported: a2's guide, 30 lines for 31 | The four now say one number was wrong, in a cell the round before had not touched. The log's new entry corrects the title of the entry before it |
+| The sceptical reader, part 4 | Should be fixed | "A larger cost on Tram is no reason to ask Tram for less" still states as fact, from corrections, that Tram cost more | Reworded. The sentence should not have been written, and had the plan allowed it, it would have argued the other way |
+| The sceptical reader, part 2 | Not graded | The rule as the section gives it leaves out its own example, F1, which was promoted from a second route, and its last sentence, about a step met without holding anyone up. "No maintainer in this trial met that refusal" leaves out that both wrappers answer it, one by the name of its status. And the call rests on a test that is not in the rule and is close to the words the section takes back | Granted, all of it. Both parts of the rule are in the section now, each under the reading it favours. That the wrappers answer row F13's refusal is under the loose reading, and the Lead found that both name the status, not one. The section says the letter does not settle it, that on the letter alone the loose reading is at least as strong, and that the Lead holds the row as friction [on a ground of its own](../../../../findings/005-arranged-pins.md#where-that-leaves-the-lead), which is not in the rule |
+| The sceptical reader, D1 to D4 | Minor | "As the plan asks", of two readings the plan does not ask for. "The one action or the whole app" leaves out that a1 and b2 answered for three actions. "The cheapest thing that would settle it" is not called that where it is listed, and the handoff ranks a person first. "This section" is where sentences fell in three rounds, where the third round's points are in three places | Each reworded |
+| The sceptical reader, C1 to C5 | Minor | "Any of these would make row F18 a request", over a list the ledger's rule does not hold. "The same wrapper" in one more place. Row F18 says the origin check comes "before the router runs" and, further on, inside the handler an app wraps. A typed address given as a refusal met from a page the app served. The front page does not say the stale button was recorded and not judged | Each reworded. The front page speaks of a request the app refuses, with the button as an example |
+| The sceptical reader, part 4, the rest | Minor | Three more places set the sizes of corrections side by side | One is reworded: what each framework gives for a refusal is from the reading of both and from no count. Two are left. They say what each maintainer built and how large it is, which Drew's brief asks to be counted, and the page draws nothing from them |
+| The checker of the commit, 2 to 5 | Minor | c2's rewritten migration lost three lines and not four. A "Done" cell above claims a link in two places and one has it. The log says Rails' file answers "one kind of refusal" where the finding says an address or a record that is not there. A saved report still says "as returned" at its head | Three. The Lead's count had taken the last line of a patch file for a line removed. The cell is mended and the link now goes to the page of all the reports. The log's new entry corrects its sentence. The report's head says what was changed |
+| The checker of the commit, on rows that are missing | | One point of the third check had no row and no fix: a pattern bound to one host, which answers an id for that host only | It is named in that check's row now, and left out of the finding's table |
+
+**What it did not change.** The rule's result, the recommendation,
+the withdrawal of U13 and row F18 as friction. It changed what the
+Lead says its call rests on.
+
 ## What this review does not show
 
 * **Every reviewer and every check was an AI coding agent of one
@@ -444,11 +484,10 @@ last, and how sure the Lead says it is.
   it.
 * **The reviewers read the branch at `048b3bd`, the seven who
   checked the answers read `8d8dc3d`, and the three of the third
-  check read `71a418e`.** When this was written the commit that
-  answers the third check had been read by nobody but the Lead. One
-  more read of it is the first step of what is left, in [the handoff](../../../../NEXT.md#in-flight),
-  and whatever commit answers that read will have been read by the
-  Lead alone.
+  check read `71a418e`, and the two of the last read `d9ff42f`.**
+  The commit that answers the last read has been read by nobody but
+  the Lead, and the Lead stopped there. That commit changes what the
+  Lead says its call on row F18 rests on.
 * **Nobody ran a whole observation again.** The two short runs are
   the only runs any reviewer made.
 * **Left unchecked by their own lists:** the raw output of the runs,

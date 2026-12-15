@@ -5482,3 +5482,69 @@ it, of the rewritten section above all. What it finds is fixed in
 one more commit, which only the Lead will have read. Then the
 returns posted on the pull request, its description rewritten, the
 hosted checks read on the final commit, and the merge.
+
+## 2026-12-15 · A last read of the third answers: the ledger's letter does not settle row F18, and the Lead says what its call rests on
+
+**Decided.** As before: nothing for Tram, U13 withdrawn, row F18
+friction. The Lead no longer says the strict reading of the ledger's
+rule decides it. On the letter alone the loose reading is at least
+as strong. The Lead holds the row as friction on a ground of its
+own, and the finding says in so many words that the ground is not in
+the rule.
+
+**The read.** Two agents of the second kind, each with a clean
+clone of the commit `d9ff42f`: a sceptical reader new to the
+finding, and a checker of every sentence that commit changed. 61
+tool calls in 212 seconds. [The page](trials/inheritance/reviews/pr14/README.md#the-last-read)
+has both returns and a row for every point.
+
+**What it moved.**
+
+* **Two parts of the rule had been left out, one for each
+  reading.** Its example, F1, was promoted when a second builder met
+  the same message on another route, which leans loose. Its last
+  sentence says a step met again without holding anyone up promotes
+  nothing, and row F13's builder was hardly held up, which leans
+  strict.
+* **"No maintainer in this trial met that refusal" left out a
+  fact.** Both wrappers answer row F13's own refusal among the rest.
+  Each rewrites every plain answer of 400 or more, and each names
+  the status of a form too large. The Lead read both patches.
+* **The Lead's ground is its own.** A request to another team should
+  stand on a want a request stated before the run, or a person
+  stated. This one stands on a sentence the Lead wrote after the
+  result. The reader called that close to the words taken back the
+  round before, and the finding now says so itself and says why the
+  Lead still holds it: the rule leaves the call to the Lead, and
+  this is offered as that call and not as the rule's meaning.
+* **The forbidden comparison was still on the page**, as a fact
+  inside the sentence that took it back.
+
+**Corrections to the entry above.** Its title and its second
+paragraph say the third check found no wrong number. It found one:
+a2's guide gained 31 lines where the cost table said 30, in a cell
+the commit under check had not touched, and that entry's own "Also
+mended" says so. It says Rails' file in the app's tree "answers one
+kind of refusal". It answers an address or a record that is not
+there. It says the Lead "takes the strict reading". The Lead now
+holds the row on a ground of its own and says the letter does not
+settle it. And c2's rewritten migration lost three lines, where the
+finding at that commit said four: the Lead's count had taken the
+last line of a patch file for a line removed.
+
+**Rejected.** Making row F18 a request in this commit, since two
+cold readers running have leaned that way: it would be a reversal
+that nobody but the Lead had read, in the part of the finding where
+the Lead has been wrong in every round. The row is written so that
+it can be sent as it stands, both readings are on the page, and the
+call is on Drew's list. A fifth read: each round has found less, and
+this one changed no fact about what any copy did.
+
+**Would reopen it.** As the entry above, and one more: Drew or a
+later Lead reading the two readings and taking the loose one.
+
+**Next.** The remaining returns posted on the pull request and its
+description rewritten. The hosted checks read on the final commit,
+and the merge. Then the judging folders go back, and the work on the
+replay's lost read, which two agents have now reproduced on this
+machine, gets its own branch.
