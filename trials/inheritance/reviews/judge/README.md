@@ -270,14 +270,194 @@ Each applies cleanly and changes only the sign-out, and the two Go
 controls pass `go vet` and build. By the code it found nothing by
 which a recorded run can change a verdict of observations 1 to 13.
 
+## The third reading: the lines changed for the fourth message
+
+[The author's report on the fourth message](../../reports/judge-stage3.txt) · [The fifth message](../../judge-brief-5.txt) · Ways and rows: [reading](stage3-ways-and-rows.txt), [challenge](stage3-ways-and-rows-refute.txt) · Faults and answers: [reading](stage3-faults-and-answers.txt), [challenge](stage3-faults-and-answers-refute.txt) · Arm A and the recorded runs: [reading](stage3-arm-a-and-recorded.txt), [challenge](stage3-arm-a-and-recorded-refute.txt) · [The script](stage3-workflow.txt)
+
+Six AI coding agents of the second kind, on 15 December 2026, at
+commit `179df4a`. Three readers each took one group of the fourth
+message's 43 items and held the changed lines against the items and
+the plan, with `git diff` from commit `a39e261` to show what
+changed. Each made its own clone from the remote. None could open
+the reports, the logs, the attempts, the earlier reviews, the log
+or the handoff, and none started a server or ran the program. A
+second agent was then given each reader's report and asked to show
+every point wrong, to check three items the reader called done, and
+to name what the reader missed. The tool counted 229 tool calls and
+1,178 seconds for the six. The returns are saved as returned, but
+for one path in one of them that carried a product's name and is
+replaced by words in square brackets.
+
+The script is the one written before the corrections came back,
+with five questions added from the choices the author's report
+said it had made. The questions did not say what the author chose.
+Two readers said they wrote a file to the session's scratch folder,
+which their rules did not allow, and one left a cache folder in its
+own clone. Neither touches the program.
+
+The readers found every one of the 43 items done or done in part.
+They numbered 37 defects. By the challengers' words 29 stand, two
+stand in part, five do not stand and one could not be told. The
+challengers added twelve points of their own. The Lead answers all
+49 below, and after them the notes in the readers' item lists that
+were not numbered as defects. An answer is an item of [the fifth
+message](../../judge-brief-5.txt) or a reason. The labels K, N and
+S are this page's, so that they do not collide with the labels
+above.
+
+### What changes because of it
+
+1. **A copy that saves and then drops the request no longer passes
+   observation 5.** The second reading closed this for an ordinary
+   request. The two requests that observation 5 holds back and
+   lets go together took another path, and both a reader and a
+   challenger of this reading found it still open there.
+2. **Observation 10 always ends with its rows.** An error the
+   program did not expect threw away the rows already found. A copy
+   with a sentence already false would have come out "not run".
+   And an act of the judge on a state the judge had already broken
+   failed the copy.
+3. **The program no longer decides whose fault a stopped quiet run
+   is.** It decided by four patterns in the output. A reader ran
+   them on nine made-up outputs: five of a wrong copy came out "not
+   run" and three of the machine came out as the copy's failure.
+   [The plan now says](../../README.md#reviewer-only-decide-what-a-pass-means)
+   the run is made once more and the Lead rules from both outputs.
+4. **Observation 9 is read from the moment of the last command, and
+   its pass is reworded.** The page was read only after the servers
+   were up, so a slow start gave no reading and a failure. And a
+   page that ended on the sign-in page would have passed by the
+   list it showed before the restart. The Lead's own wording in the
+   plan allowed that, and it is replaced.
+5. **A pair of observation 5 no longer fails because the two
+   processes' pages differ.** The plan has no such condition.
+6. **A part of a sentence that was not tried is named.** A reader
+   listed fifteen rows that print TRUE on part of what the sentence
+   says. Eight get the missing part tried, one gets a row of its
+   own, six say in the row what was not tried, and the summary
+   counts them. Four sentences
+   that had no row get one, so that the six guides are read alike.
+7. **Three more kinds of silence have a rule.** A refused
+   connection is read by who stopped the listening. A guide's
+   command that runs into the program's fifteen minutes is not run.
+   An error of the machine is never an error page.
+8. **A wrong list no longer comes out "not run" through an error in
+   sorting.** A challenger found it while checking an item the
+   reader had called done.
+
+**One ruling of the Lead's own is corrected by this reading.** In
+the morning's [log entry](../../../../LOG.md) the Lead wrote that
+a1's sentence about a tab that reloads once would be "not checked"
+if the reloads could not be counted, and a1's observation 10 then
+not run. "Not checked" is the plan's word for the judge's own
+fault. A part the program does not try is something else, the
+plan's "passed over, with why", and it fails nothing. The plan's
+new bullet says so, and the fifth message asks for the count.
+
+### Ways and rows: observation 10 and the adapters
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| K1 | An unexpected error leaves observation 10: the rows are lost, the file of sentences is not written, and a copy with a false row gets "not run" | Stands, high | Item 1 |
+| K2 | Acts run on a state already marked broken, and a miss in one fails the copy | Stands, high | Item 2 |
+| K3 | Faults of the judge that still end as a false sentence: a click that fails, a file the judge named itself, a page that is gone, a start silent after thirty seconds | Stands in part. A click cannot tell a missing button from a fault. Thirty seconds is what the fourth message asked. | Item 3, in four parts. The button is counted before the click. |
+| K4 | On the way back b1 and a2 do one way of a step that has two | Does not stand for b1, which the Lead ruled on before. Stands weakly for a2. | No change. b1's return stops the same binary as its upgrade did. a2's second way is left open and can fail nothing. |
+| K5 | A check of the open page is skipped after the second way and the row still prints TRUE for it | Stands, low | Item 6 |
+| K6 | A later row cannot see that an earlier stop was forced | Stands, low. The earlier row is false either way. | Item 7 |
+| K7 | Keeping last week's binary is "as written" in b1 and "left open" in b2 | Does not stand: the Lead ruled on it, and b2 has a stated cause | No change |
+| K8 | c1's sentence about the place each pin gets never reads the column | Stands, and could be graded higher | Item 29a |
+| K9 | b1's sentence "Zero means not yet placed…" has no row, and a1's like sentence has | Stands, low | Item 31, with three close calls the reader named in b2, c2 and a2, so that the guides are read alike |
+| K+1 | | b1's `cp board.sqlite3` fails in every run, though the guide says "for example" | No change. The plan runs an example as the guide gives it. It is the one sentence that decides b1's observation 10, and the finding will say so. |
+| K+2 | | The stop and start inside the restore check are not guarded | Item 1b |
+| K+3 | | A step that swaps the code cannot fail by returning, so the fourth message's item 10 never fires for it | Item 1b |
+| K+4 | | Rows placed after an act are never checked after a second way | Stands as a limit. Only a2 has such rows after a two-way step, and its second way is left open. The finding will say it. |
+
+### Faults and answers: the program's own failures, observations 1 to 4, 7, 12 and 13
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| N1 | Observation 7 decides whose fault a stopped quiet run is by four patterns, and they misjudge both ways | Stands, high, and understated: a server that exits in the middle never prints the line the pattern looks for | Item 15 and the plan's new paragraph. The program no longer decides. |
+| N2 | A held request with no answer is no error page in observation 5 | Stands, high | Item 8 |
+| N3 | The version handed over exiting before the guide's first step fails observation 8 | Stands, high by the grade's meaning, and unlikely | Item 10 |
+| N4 | Errors of the machine count as a dropped request, and a refused connection is a fifth case the plan lacks | Stands, medium. A refusal after a guide's own stop failing the copy is defensible. | Item 9 and the plan's new bullet |
+| N5 | A guide's command that runs into the program's fifteen minutes fails 8, 12 and 13 | Cannot tell. The plan is silent, and a command that hangs may be the guide's. | Item 11. The plan now says it is not run, run again, and ruled by the Lead the second time. |
+| N6 | When the order observation 1 left cannot be read, 12 fails with no rollback run and 13 runs on a state never rolled back | Stands, medium | Item 18 |
+| N7 | A copy whose server exits in observation 1 escapes 12 and 13 as "not run" | Does not stand: the rule counts an unreached observation as failed in three cases, and this is none | No change. If a run of record does this, the Lead's own paragraph in the finding says what it thinks of the rule there. |
+| N8 | A failure while a run is prepared ends it with no summary | Stands, low | Item 32 |
+| N9 | Two runs can take one number or one scratch folder | Stands, low | Item 33. [The Lead's script](../../kit/run-of-record.sh) also refuses to start a second run. |
+| N10 | A control whose arranging misses a button fails for a reason it was not made for | Stands, medium | Item 19 |
+| N11 | A port held by a copy's own child gives "not run" | Does not stand as shown: every list stops before it starts | No change |
+| N12 | The quiet run's process group is not always killed | Stands, low | Item 16 |
+| N13 | The last lines of standard output are lost when standard error has twenty | Stands, low | Item 14 |
+| N14 | An answer with status 0 is printed as "body not empty" | Stands, low | Item 14 |
+| N15 | The run's head comes last in one file, the inputs hash leaves out the copy's tree, the docstring is old | Stands, low | Item 34 |
+| N16 | An error while answers are printed is swallowed | Stands, low | Item 14 |
+| N17 | A branch for set-up that nothing can reach | Stands, low | Item 10 gives it a use |
+| N+1 | | The fourth message's item 20 is not fully done: sorting a set of numbers and words raises an error, and a wrong list comes out "not run" | Item 17 |
+| N+2 | | Answers are printed before the verdict is set, so an error there replaces a verdict already worked out | Item 14 |
+| N+3 | | Opening a held request's connection is not guarded | Item 8 |
+| N+4 | | A timeout from a process that has exited does not ask who stopped it | Item 9c |
+| N+5 | | The quiet run's scratch folder is shared by two runs of one copy | Item 33 |
+
+### Arm A and the recorded runs
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| S1 | The same as N2, found from observation 5's side | Stands, high | Item 8 |
+| S2 | A pair's second card is chosen from one process's list and pressed on the other's page | Stands, and high, not medium: a copy could fail for a condition the plan does not have | Item 21 |
+| S3 | Observation 9 reads the page only after the last start has waited for its ports | Stands, medium. Unlikely for these two copies. | Item 22 |
+| S4 | A browser that is gone fails observation 9 | Does not stand: a later call raises and the run ends "not run". Rests on the browser library's known behaviour, which was not on that machine to read. | Item 3c makes it explicit anyway |
+| S5 | The last reading that holds a list may be from before the restart, so a page that ends on the sign-in page passes | Does not stand as a defect of the program, which does what the plan says | The plan was wrong. Reworded, and item 23. |
+| S6 | The mixed run does not ask once more whether a process has exited | Stands, low | Item 26 |
+| S7 | A mixed run that cannot finish keeps no database | Stands, low | Item 26 |
+| S8 | A count the browser could not give stops observation 6 | Stands, low | Item 25 |
+| S9 | a1's paragraph is printed cut short | Stands, low | Item 27 |
+| S10 | The mixed run's own probes are not in the record | Stands, low or lower | Item 26 |
+| S11 | "saved" also matches "not saved". From before this change. | Stands in the code. No page of a1 or a2 says either. | Item 24, and the plan now says what such a page is without a word of its text |
+| S+1 | | A held request's limit is forty seconds and the plan's is sixty | Item 8 |
+| S+2 | | The times given to a page's responses are when the library handed them over | No change. Recorded only. |
+| S+3 | | A page's own check can make a held request look parked | No change. Recorded only. |
+
+### Notes in the readers' item lists that were not numbered
+
+| Where | The note | The Lead's answer |
+| --- | --- | --- |
+| Ways and rows, item 7 | The warm-up requests on a side copy are not guarded | Item 4 |
+| Ways and rows, question 3 | A moment that never came because the state was broken is "passed over" | Item 5 |
+| Ways and rows, item 8 | The backup made by copying while stopped has no row | Item 30 |
+| Ways and rows, question 7 | Fifteen rows check part of their sentence | Item 29, each one tried or named |
+| Ways and rows, question 9 | Which backup and which code each restore is tried with | No change. All six are left open and fail nothing. The table is kept for the finding. |
+| Faults and answers, item 17 | A two-second connect that times out reads as "not serving" | Item 12 |
+| Faults and answers, item 18 | Killing a process group is not guarded in one place | Item 13 |
+| Faults and answers, item 24 | A read with no answer after signing out is reported as not signed out | Item 20 |
+| Arm A, item 29 | Probes inside the loop slow the readings | Item 22 |
+| Arm A, item 30 | The paragraph is read from the original copy, and a missing marker stops the line | Item 27 |
+| Arm A, item 32 | Only a disabled button is seen, not a disabled group | Item 28 |
+| Arm A, question 4 | The Rails statement count waits a fixed half second; mixed and upgrade-time print no load | Items 28 and 26 |
+| Ways and rows, question 5 | A constant no longer used | Item 35 |
+
+The reader of arm A found by the code no path by which a recorded
+run changes a verdict of observations 1 to 13, as the second
+reading's reader had.
+
+**When the reading stops.** Each reading has found defects in the
+lines the one before caused to be written, and a reading of the
+fifth message's lines will too. The Lead has one more made, of
+those lines only. After it, only a point by which a copy could get
+a verdict it does not deserve holds the runs of record back.
+Everything else is listed in the finding as known and not fixed.
+
 ## What nobody has checked
 
 * No reader ran anything. Each point is a reading, and so is each
   challenge.
-* The corrections of the fourth message are the author's to make,
+* The corrections of the fifth message are the author's to make,
   and nobody has read them yet.
-* Whether a checkout makes the two Rails sentences true. The
-  program is asked to do it and has not.
+* Nobody but the author has run the program as corrected for the
+  fourth message.
+* Whether a checkout makes the two Rails sentences true. In the
+  author's own runs of the corrected program it does, and unpacking
+  in place makes each false. No run of record has shown it.
 * What Rails answers for a status it has no page for. The reader
   said an empty body and the Lead has not looked.
 * That pinned Tram closes the connection on a panic was read in its

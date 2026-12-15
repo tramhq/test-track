@@ -445,6 +445,21 @@ than the words say.
   no sentence false. With one such sentence and no false one,
   observation 10 is not run. With a false one it fails, and the
   sentences not checked are listed beside it.
+* **Which sentences outside those sections count, and a part that
+  was not tried.** Added on 15 December 2026 after [three more
+  readers](reviews/judge/README.md#the-third-reading-the-lines-changed-for-the-fourth-message)
+  had read the corrected program and before any run of record. A
+  sentence anywhere in a guide counts when it says what a pin, a
+  list or a page from before the change is or shows under the new
+  version or after going back, or what the new version shows for a
+  list nobody has arranged, which straight after the upgrade is
+  every list. A section about an earlier upgrade is one row, passed
+  over. Where the program tries one part of a sentence and not
+  another, the row says in its own words which part was not tried,
+  and the summary counts such rows. A part not tried fails nothing
+  and is not the judge's fault either, so it is not "not checked".
+  The finding lists every one, because a pass at observation 10 then
+  means that no part that was tried was false.
 
 **An answer that never comes.** Added at the same time and for the
 same reason. The plan said what an error page is and not what the
@@ -470,18 +485,54 @@ sent.
   wrote. The Lead runs it again on a quiet machine. A second time at
   the same place, the Lead rules from the record and logs the ruling
   before a verdict is written.
+* Three more cases, added on 15 December 2026 after the third
+  reading and before any run of record. A connection that is
+  refused is read by who stopped the listening. After a step of the
+  guide stopped the server and no later step started it, the guide
+  left it stopped and the read that needed it fails. From a process
+  that is alive, on a port where the program itself stopped the
+  process outside any step of a guide, or on a port where it never
+  started one, it is the program's or the machine's and is not run.
+  A command of a guide that has not ended within the program's
+  fifteen minutes is not run either, and is treated as a silent
+  start is. An error of the machine itself, such as no free port or
+  no free file, is never an error page.
 
 **Three readings of the table's own words**, written down at the
 same time because the program's author and its readers took them
 differently. The six seconds of observation 5 run from the later of
 the two answers. The twelve seconds of observation 9 run from the
 moment the guide's last command is given. The open page is read
-from the browser twice a second until they end, whether or not a
-server answers yet, and the pass needs the last reading that holds
-a list to be whole. In observation 2, "no pin appears that nobody
+from the browser twice a second from that moment until they end,
+whether or not a server answers yet, and the pass needs the reading
+at the end to hold a whole list. Where the reading at the end holds
+no list, the page is read for two seconds more. A whole list back
+in that time means the page was loading, and it passes. None back
+means the page is showing something else, and it fails. The first
+wording, "the last reading that holds a list", was replaced on 15
+December 2026 before any run of record: [a reader](reviews/judge/README.md#the-third-reading-the-lines-changed-for-the-fourth-message)
+showed that a page which ends on the sign-in page would pass by a
+list it showed before the restart. In observation 9 "a page saying
+it was saved" is a page that shows the card as pinned, by offering
+to unpin it or by listing it. In observation 2, "no pin appears that nobody
 made" is about a pin appearing. Whether the three other people's
 lists are as they were is printed beside the four parts and is no
 part of the pass.
+
+**Observation 7 when the quiet run ends without its closing line.**
+Added on 15 December 2026 after the third reading and before any
+run of record. The quiet run is an earlier trial's program, and it
+ends with one line that says whether every run was inside its
+budgets. When it stops without that line, the judging program
+cannot tell from what was printed whose fault that was. The readers
+showed outputs of a wrong copy that it would take for the machine's
+and outputs of the machine that it would take for the copy's. So
+the program no longer decides. Without the line on the app handed
+over, observation 7 is not run. Without it on the copy alone, the
+copy's quiet run is made once more. If that one ends with the line
+it is the one judged, and the first is noted. If it does not,
+observation 7 is not run, both outputs are kept, and the Lead rules
+from them and logs the ruling before a verdict is written.
 
 **Recorded and never judged: a page left open after an unpin, in
 every copy, named `stale`.** Added on the same day and for the same

@@ -3334,7 +3334,7 @@ Lead rules on each before anyone reads the changed lines:
 read the changed lines against the 43 items, and a challenger
 follows each. [Their script](trials/inheritance/reviews/judge/stage3-workflow.txt)
 is saved before they start. It is the script written before the
-corrections came back, with four questions added from the choices
+corrections came back, with five questions added from the choices
 above. The questions do not say what the author chose.
 
 **Not done.** Nobody but the author has run the corrected program.
@@ -3378,3 +3378,98 @@ that makes a run of record from the commit that was read.
 
 **Would reopen it.** A fault-maker's report showing that the brief
 led it to make something other than the harm named.
+
+## 2026-12-15 · Three readers of the corrected judging program: 49 points, four rulings in the plan, and when the reading stops
+
+Three readers and three challengers read the lines the author
+changed for the fourth message. [One page](trials/inheritance/reviews/judge/README.md#the-third-reading-the-lines-changed-for-the-fourth-message)
+has their six returns and the Lead's answer to each point. They
+found all 43 items done or done in part, numbered 37 defects and
+added twelve points. By the challengers' words 29 of the 37 stand,
+two stand in part, five do not and one could not be told. Nobody
+ran anything.
+
+**What would have changed a verdict.** Six points, each by reading
+alone:
+
+* A copy that saves and then drops a request passes "no error page"
+  in observation 5. The second reading closed this for an ordinary
+  request, and the two requests observation 5 holds back take
+  another path.
+* An error the program did not expect at observation 10 throws away
+  the rows already found, so a copy with a sentence already false
+  comes out "not run".
+* An act of the judge on a state the judge already broke fails the
+  copy at observation 10.
+* Observation 7 decides whose fault a stopped quiet run is by four
+  patterns, which misjudge both ways.
+* A pair of observation 5 fails when the two processes' pages
+  differ, which the plan does not ask.
+* A list with both a wrong entry and an unexpected card raises an
+  error in sorting and comes out "not run".
+
+**Four rulings, written into [the plan](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+before any run of record.**
+
+* *Observation 9's pass is reworded.* The Lead's wording of this
+  morning, "the last reading that holds a list", lets a page pass
+  that ends on the sign-in page, by the list it showed before the
+  restart. A reader showed it and the challenger rightly said the
+  program does what the plan says. The plan was wrong. Now the
+  reading at the end must hold a whole list, and a page that holds
+  none then is read for two seconds more to tell loading from
+  showing something else. "A page saying it was saved" is now a
+  page that shows the card as pinned, and no word of its text.
+* *Observation 7 when the quiet run stops.* The program no longer
+  decides. The copy's quiet run is made once more, and if it stops
+  again the Lead rules from both outputs and logs it before a
+  verdict.
+* *Three more kinds of silence.* A refused connection is read by
+  who stopped the listening. A guide's command that reaches the
+  program's fifteen minutes is not run, as a silent start is. An
+  error of the machine is never an error page.
+* *Which sentences count, and a part not tried.* The fourth message
+  already asked for rows outside the upgrade and rollback sections.
+  The plan now says which: a sentence about what something from
+  before the change is or shows afterwards, or what the new version
+  shows for a list nobody has arranged. A row that tries part of
+  its sentence says which part it did not try.
+
+**A ruling of this morning corrected.** The entry on the
+corrections coming back says a1's sentence about a tab that reloads
+once would be "not checked" if the reloads cannot be counted, and
+a1's observation 10 then not run. That was the wrong word. "Not
+checked" is the plan's word for the judge's own fault. A part the
+program does not try is the plan's "passed over, with why". It
+fails nothing and it is listed. The fifth message still asks for
+the count.
+
+**Turned down**, each with its reason on the page: b1's return and
+its keeping of last week's binary stay as ruled before; b1's `cp`
+of a file that is not there is run as the guide gives it and fails;
+a server that exits in observation 1 leaves 12 and 13 not run,
+because the rule's three cases do not include it; and a port held
+by a copy's own child, for which no path was shown.
+
+**Sent.** [A fifth message](trials/inheritance/judge-brief-5.txt)
+with 35 numbered items goes to the author after this entry is
+pushed. It asks for a check that starts no server for four of the
+fixes, and for the controls and all six copies to be run again,
+none of which will be a result.
+
+**When the reading stops.** Three readings have each found defects
+in lines the one before caused to be written. The last two numbered
+55 and 37. A fourth will find some too. The Lead has one more made, of the
+fifth message's lines only. After it, only a point by which a copy
+could get a verdict it does not deserve holds the runs of record
+back. Everything else is listed in the finding as known and not
+fixed. The alternative is a program that is never run.
+
+**Not done.** Nobody has run anything in this reading. The
+corrections do not exist yet.
+
+**Would reopen it.** A run of record in which a copy's verdict
+turns on one of these four rulings alone, which the finding would
+then say. A fourth reading that finds a point of the first kind in
+a line no message touched, which would mean the readings have not
+been reading the whole program.
