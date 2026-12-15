@@ -286,17 +286,30 @@ trial](questions/operator.md#when-the-lead-would-recommend-a-separate-trial)
 is applied. The pin move still owes the question its three
 counters.
 
-**`handoff/after-inherit` records that merge.** It adds the output
-of the merge to the review's page, brings this page up to date, and
-saves the first two returns on the replay's lost read, which would
-otherwise be on the Lead's machine alone. It changes no program and
-no finding. Two agents read it blind on 15 December 2026. They
-found the record of the merge right and eight things wrong in the
-Lead's summary of the replay's returns, which said more than the
-returns do. [Each has its answer](reviews/pr15/README.md), and the
-commit with the answers was read by the Lead alone. If the branch
-is still open when you arrive, read that page, see that the hosted
-checks passed on its last commit, and merge it.
+**`titles/keep-a-route` is the branch for the replay's lost read.**
+It records the merge of pull request 15 and saves [the return of the
+agent that mended the replay](trials/titles/lost-read/mend.txt): a
+change of three lines that keeps one route registered on each
+reader's page, which stopped the unchanged replay 12 times in 900
+beside it and the changed one not once. The change is not in the
+replay on this branch yet. The agent told to refute the cause and
+the change was not back when this was written, and the Lead puts
+the change in only if it stands after that. [The page that keeps
+the sightings](trials/titles/lost-read/README.md) says where it has
+got to. If this branch is open when you arrive and the replay is
+unchanged, the refuter's return was lost with the Lead's machine:
+ask a fresh agent to refute the mend from the three saved returns,
+then decide.
+
+**`handoff/after-inherit` merged as [pull request 15](https://github.com/tramhq/test-track/pull/15)
+on 15 December 2026, at `c90be4c`.** It recorded the merge of pull
+request 14, brought this page up to date, and saved the first two
+returns on the replay's lost read. It changed no program and no
+finding. Two agents read it blind. They found the record of the
+merge right and eight things wrong in the Lead's summary of the
+replay's returns, which said more than the returns do. [Each has
+its answer](reviews/pr15/README.md), and the commit with the
+answers was read by the Lead alone.
 
 **`trial/inheritance` merged as [pull request 14](https://github.com/tramhq/test-track/pull/14)
 on 15 December 2026, at `8427ab5`. It holds the whole inheritance
@@ -424,7 +437,7 @@ the first commit of pull request 14. Each time the reader is Jules
 and the case is one that takes Jules's access away. The replay asks
 the app nothing new there, so the suspect is the instrument and not
 Board. Four agents were asked for the cause and told to change the
-replay only if they can show it. Two are back. One ran the
+replay only if they can show it. Three are back. One ran the
 unchanged replay on this machine and it stopped 8 times in 900. In
 every stop that was watched, the page asked for its list, the server
 answered, and the browser driver recorded nothing. The other did not
@@ -433,15 +446,12 @@ its own, and two changes each stopped the loss there. That the
 hosted stops are this loss is inferred and not seen: all three name
 Jules, where this machine lost Lee's read as often, and a slower
 machine lost fewer here. [The page that keeps the sightings](trials/titles/lost-read/README.md#what-two-agents-found-on-this-machine)
-has their returns. The agent that mends the replay and the one that
-tries to refute it were not back when this was written. They may
-not push or make a branch, so their work is only in two folders on
-the machine of the Lead who started them, `/home/user/titles-fix/mend`
-and `/home/user/titles-fix/refute`, and in what they return to that
-Lead. No branch for the mend exists until a Lead makes one. If you
-find a branch named for the lost read, that happened: read its
-handoff. If you find none and do not have those folders, start the
-mend again from the two returns that are saved. Until a mend is
+has their returns. The agent that mends the replay is back too, and
+[In flight](#in-flight) has its branch, `titles/keep-a-route`. The
+agents may not push or make a branch, so their own files are only
+in folders on the machine of the Lead who started them, under
+`/home/user/titles-fix`. What they returned is saved in the
+repository. Until a mend is
 merged the rule is the old one: run the job again, and write every
 sighting down on that page.
 It bears on Drew's second question, which asks to be told when a
@@ -566,8 +576,9 @@ when its pull request merged.
 **1. Done on 15 December 2026: the inheritance trial is merged.**
 [In flight](#in-flight) has how. One thing runs beside the next
 step: [the replay's lost read](trials/titles/lost-read/README.md),
-which so far looks like a fault in a check and not in Board. It has
-no branch yet. [In flight](#in-flight) says where its work is.
+which so far looks like a fault in a check and not in Board. Its
+branch is `titles/keep-a-route`, and [In flight](#in-flight) says
+where it stands.
 
 **2. Move Board's pin to public Tram.** A branch of its own. Tram's
 `main` was `2f377935961d` on 15 December 2026 and will have moved.

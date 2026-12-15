@@ -60,3 +60,15 @@ second agent checked the defects and not the merge, the handoff
 check or the search for names.
 
 The commit that answers these points was read by the Lead alone.
+
+## The merge
+
+Both returns are posted on [the pull request](https://github.com/tramhq/test-track/pull/15),
+each labelled with who wrote it, and so are the Lead's answers. The
+hosted checks on the final commit `3934745` were read first, and
+five of five had succeeded. The block in [the working rules](../../AGENTS.md#how-a-change-reaches-main)
+was run once on 15 December 2026 and made `c90be4c`. [Its output](merge.txt)
+is saved as written, but for the two lines the tool adds to the
+commit message, each of which a note in square brackets replaces.
+This section and that file were added on the branch
+`titles/keep-a-route`, since the merge could not record itself.

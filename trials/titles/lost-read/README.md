@@ -138,6 +138,12 @@ answered does not change. So the mend that stops the tool missing a
 read is a tool that slows what it measures, and whoever makes it
 has to say how much.
 
+**The mend, as far as it has got.** A third agent made the first of
+the two changes in the replay, in three lines, and ran both side by
+side. [Its return](mend.txt) is saved as it came, with a last line
+break added. The change is not in the replay yet: the agent told to
+refute the cause and the change was not back when this was written.
+
 **The Lead's miss.** The record of the first sighting says a second
 would reopen it. The second came the same day and was not written
 down.
