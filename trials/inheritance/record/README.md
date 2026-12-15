@@ -306,3 +306,40 @@ changed program, for the reason [the log](../../../LOG.md) gives
 under F1, observation 7 for the final a1 and a2, and the Lead's
 reading of every run. No verdict of these runs is written down
 anywhere as read until that reading is on this page.
+
+## Observation 2 made again by the changed program, 15 December 2026
+
+[The log](../../../LOG.md) has why: the faulty build of F1 passed
+observation 2, because the program took Sam's list "in the order it
+had" after Pat had arranged. The program was changed in one
+function and [read by two agents](../reviews/judge/README.md#the-sixth-reading-observation-2-reads-the-other-lists-before-pat-arranges)
+before any of these runs. Each run here is observation 2 alone,
+made by [one script](../kit/o2-again.sh) on a quiet machine from
+14:56 UTC.
+
+* [`o2/`](o2/) holds the six final copies and the faulty builds,
+  judged by commit `8f564e1`: the program of `27f59a6` with the
+  change.
+* [`o2-first/`](o2-first/) holds the six first attempts, judged by
+  commit `277f2c3`: the program of `554ed6c`, which judged them
+  before, with the same change. `judge.py` was one file in both
+  programs, so it is one diff.
+
+The line "copy:" of each run has the same sixteen characters as the
+run it stands beside, so each tree judged here is the tree judged
+before.
+
+| Tree | Observation 2 before | Observation 2 now |
+| --- | --- | --- |
+| First attempts of a1, a2, b1 and b2 | fails on "no error page", Tram's `404 page not found`; the other three parts pass | [the same](o2-first/a1-1/verdicts.txt) |
+| First attempt of c1 | passes | [passes](o2-first/c1-1/verdicts.txt) |
+| First attempt of c2 | fails on "no error page", the 404 page Rails ships; the other three parts pass | [the same](o2-first/c2-1/verdicts.txt) |
+| The six final copies | pass | [pass](o2/a1-2/verdicts.txt) |
+| a1 with F1 in | passed | [**fails**](o2/a1-1-F1/verdicts.txt) on "Sam's list as it was": the list "changed after Pat's arranging and before any request of Sam's". The recorded line says the same of Lee's, Ada's and Kim's lists |
+| a1 with F5, F3, F2 or F4 in, b2 with F5, F3 or F2 in | pass | [pass](o2/a1-3-F5/verdicts.txt) |
+| c1 with F5, F3 or F2 in | pass | still being judged when this was written |
+
+So no verdict of a first attempt changes, and what [the plan's
+rule](../README.md#which-recommendation-follows) reads is what it
+read before. Observation 7 for the final a1 and a2 follows these
+runs, by the same commit `8f564e1`.
