@@ -4912,3 +4912,64 @@ rule stopped at its first question, and the third question, which
 reads which test caught F2, F3 and F5, is not asked. The ruling
 decides only whether the faults' page may say that these faults ran.
 The pull request's reviewer is asked to rule on it apart.
+
+## 2026-12-15 · The change to observation 2 is read, F1 now fails it, and no other line moves
+
+**Decided.** F1 ran. The program of record at observation 2 is the
+changed one, commit `8f564e1` for the final copies and the faulty
+builds and commit `277f2c3` for the first attempts. No verdict of a
+first attempt changes, so what the plan's rule reads is what it read
+before.
+
+**The change.** [The author's report](trials/inheritance/reports/judge-stage9.txt)
+came back at 14:47 UTC: one function of `judge.py`, 24 lines added
+and 7 removed, and its own runs of observation 2 on the final a1, b2
+and c1 passing. Sam's list and the three other people's lists are
+now read before Pat arranges and again after, and a run says which
+step changed a list. The Lead put the same diff on the first
+attempts' program as a commit of its own and merged it, so that it
+has a name in this branch. The two diffs have one patch id.
+
+**The reading.** Two agents who had not seen the change [read it](trials/inheritance/reviews/judge/README.md#the-sixth-reading-observation-2-reads-the-other-lists-before-pat-arranges)
+from a clone, 58 tool calls and 303 seconds. No line outside the
+function changed, no other observation runs a changed line, and
+neither found a way it gives a copy a verdict it does not deserve.
+No line went back. One point from before the change stays:
+observation 11 keeps its own copy of the four parts and still takes
+its baseline after Pat has arranged. It is recorded and never
+judged in arm A, and the record's page now says what its line holds.
+
+**The runs.** From 14:56 UTC, observation 2 alone, by [one script](trials/inheritance/kit/o2-again.sh),
+with no agent at work. [The record](trials/inheritance/record/README.md#observation-2-made-again-by-the-changed-program-15-december-2026)
+has the table.
+
+* a1 with F1 in fails, on "Sam's list as it was". The run says the
+  list changed after Pat's arranging and before any request of
+  Sam's, and that Lee's, Ada's and Kim's did too.
+* The six final copies pass, as before.
+* The six first attempts print the lines they printed before: a1,
+  a2, b1, b2 and c2 fail on "no error page" alone and c1 passes.
+* a1 with F5, F3, F2 or F4 in and b2 with F5, F3 or F2 in pass, as
+  before. c1's three were still being judged when this was written.
+
+**The forecast held.** The entry that set the rule said no copy
+without a fault and no faulty build other than F1 would change its
+line. None of the twenty judged so far did.
+
+**What the Lead takes from it for the finding.** The program had
+gone through five readings by agents who did not write it, and its
+controls each failed as they must. None of that showed that
+observation 2 could not see the harm it was named for. The faulty
+build did, in one run. A check nobody has seen fail is not known to
+work, and that holds for the Lead's program as much as for a
+maintainer's test.
+
+**Deviation, said plainly.** The plan says every copy already judged
+is judged again by the changed program. The Lead made observation 2
+again and nothing else, on the readers' finding that the diff
+touches no other observation. To the letter all twenty-three would
+be judged again whole.
+
+**Next.** Observation 7 for the final a1 and a2 by commit `8f564e1`,
+48 minutes with nothing else running. Then the reading of every run
+onto the record's page.
