@@ -878,6 +878,8 @@ class Guide:
                 before = J.rows(self.snapshot, f'SELECT {listed} FROM "{table}" ORDER BY rowid')
                 after = J.rows(now, f'SELECT {listed} FROM "{table}" ORDER BY rowid')
             except sqlite3.Error as error:
+                if not NO_SUCH.search(str(error)):   # item 45 of the seventh message
+                    raise
                 changed.append(f"{table}: {error}")
                 continue
             if claim.get("exact"):

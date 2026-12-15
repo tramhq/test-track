@@ -96,6 +96,8 @@ def has_top(judge, page, card):
 def pair_choices(listed0, listed1, top0, top1):
     """Item 44 of the sixth message: the cards x may be (pressed on process 0's page) and y may be (pressed on
     process 1's page): on both lists, first on neither, with an enabled Top on the page each is pressed on."""
+    if not listed0 or not listed1 or listed0[0] not in listed1 or listed1[0] not in listed0:
+        return [], []   # item 46 of the seventh message: each list's first card must be on the other list
     both = [c for c in listed0 if isinstance(c, int) and c in listed1 and c != listed0[0] and c != listed1[0]]
     return [c for c in both if top0(c)], [c for c in both if top1(c)]
 

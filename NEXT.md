@@ -291,15 +291,16 @@ page](trials/inheritance/reviews/judge/README.md#the-check-of-the-three-correcti
 answers their three points. Item 42 is done. Items 43 and 44 each
 left one case that the Lead's own reading had missed, and [a
 seventh message](trials/inheritance/judge-brief-7.txt) gives the
-author both as items 45 and 46, a line or two each. **The author
-has it and has not returned.** If no report is saved as
-`trials/inheritance/reports/judge-stage6.txt`, the two are not on
-this branch: make the folder again with [the script](trials/inheritance/kit/make-judge-folder.sh),
-copy `trials/inheritance/judge` and the seventh message into it and
-give them to a fresh author. When they are back the Lead reads the
-two changes and one reader holds them against the seventh message.
-[The log](LOG.md) says when this stops. Nothing else of the program
-is read again. Check the disk before the runs: each
+author both as items 45 and 46, a line or two each. **Both are
+back**, with [the author's report](trials/inheritance/reports/judge-stage6.txt)
+and [the small files of its three runs](trials/inheritance/reports/judge-stage6-runs).
+The change is four lines and the Lead has read them. **One reader
+is holding them against the seventh message**, with [this script](trials/inheritance/reviews/judge/stage6-workflow.txt).
+If no return is saved beside it as `stage6-read.txt`, it did not
+come back: run the script again with `commit` set to the commit
+that holds the program and `before` set to `cd364e4`. [The log](LOG.md)
+says when this stops. Nothing else of the program is read again.
+Check the disk before the runs: each
 run keeps its scratch files under `/home/user/inherit-judge/work/runs`
 and the author's runs once filled it. Then come the
 control and the Lead's own judged runs of the first attempts on a

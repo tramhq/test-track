@@ -667,8 +667,9 @@ message. The runs of record wait for that and for nothing else.
   Nobody but the author has run the program with them.
 * The three corrections of the sixth message [are back](../../reports/judge-stage5.txt)
   and [have been checked](#the-check-of-the-three-corrections).
-* The two corrections of the seventh message are the author's to
-  make, and nobody has read them yet.
+* The two corrections of the seventh message [are back](../../reports/judge-stage6.txt),
+  four lines in all. The Lead has read them. One reader is started
+  on them with [this script](stage6-workflow.txt) and is not back.
 * What the fourth reading's readers said needs a run to tell: when
   the browser's tool reports each answer, whether a stopped Puma
   leaves a write-ahead file behind, what Tram and Rails do on

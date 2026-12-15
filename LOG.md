@@ -3817,3 +3817,30 @@ for nothing else.
 
 **Would reopen it.** The author reporting that one of the two
 cannot be made as written.
+
+## 2026-12-15 · The two corrections are back: four lines, read by the Lead
+
+The author returned [its report](trials/inheritance/reports/judge-stage6.txt)
+on [the seventh message](trials/inheritance/judge-brief-7.txt).
+Items 45 and 46 are done. The whole change is four lines in two
+files, and the Lead read them. The check that saved rows are kept
+now raises a database error again unless its text says there is no
+such table or column, and the error then reaches the handler item
+43 narrowed. The choice of observation 5's two cards returns none
+unless each list's first card is on the other list. [The small
+files of the author's three runs](trials/inheritance/reports/judge-stage6-runs)
+are saved, and none is a result. All three print the same sixteen
+characters of the program's hash, and the Lead computed the same
+from the copy on this branch. The last change to a program file is
+fifteen seconds older than the first of the three. a1 and a2 pass
+observation 5 run alone, 30 pairs of 30, and b1 run whole gives the
+verdicts of its run before. The tool counted 79 seconds and 6 tool
+calls.
+
+**Not done.** One reader who has seen none of this is started on
+the four lines with [this script](trials/inheritance/reviews/judge/stage6-workflow.txt).
+It is also asked the question the Lead did not ask last time: where
+else in the program the same two faults could sit.
+
+**Would reopen it.** That reader showing a copy could still get a
+verdict it does not deserve by one of the four lines.

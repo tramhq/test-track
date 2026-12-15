@@ -1,0 +1,70 @@
+The judging program's author, the seventh message, returned 15 December 2026 (UTC)
+Saved by the Lead as returned; nothing is changed. The same AI coding agent of the second kind that wrote stages 1 to 5 wrote it, in the same folder, given ../judge-brief-7.txt. On its return the tool counted 79 seconds and 6 tool calls for this message. The runs it lists are the author's own runs of its program, which are not the trial's results: the trial's runs of record are the Lead's.
+
+Report on the seventh message (items 45 and 46)
+
+Both items are done. All three runs used program hash 9bea0f00919b5572, and b1's verdicts match its run for the addition (out/b1-4).
+
+## 1. Files changed, with lines
+
+Both files are in /home/user/inherit-judge/repo/trials/inheritance/judge/.
+
+- **guide10.py 880-884** (`check_rows_kept`):
+  - The `except sqlite3.Error` handler now re-raises unless the error's text matches NO_SUCH (line 881).
+  - A table or column that no longer exists is still added to `changed`.
+  - A re-raised error goes to the `entry()` handler from item 43.
+- **arm_a.py 96-102** (`pair_choices`):
+  - It returns `([], [])` unless both lists are non-empty and each list's first card is on the other list (lines 99-100).
+  - The rest of the function is unchanged.
+
+New check script: /home/user/inherit-judge/work/checks5/check_seventh.py, with output in /home/user/inherit-judge/work/checks5/output-seventh.txt.
+
+Run script and logs: /home/user/inherit-judge/work/final-runs-7.sh, with logs in /home/user/inherit-judge/work/final-logs-7/.
+
+## 2. What each run printed
+
+**b. Observation 5 alone**
+- a1 `--only 5` (out/a1-9): observation 5: PASS: 30 of 30 pairs crossed; load average 0.06 0.06 0.09 before, load average 0.05 0.05 0.09 after.
+- a2 `--only 5` (out/a2-6): observation 5: PASS: 30 of 30 pairs crossed; load average 0.05 0.05 0.09 before, load average 0.04 0.05 0.09 after.
+
+**c. b1 whole (out/b1-5)**
+- observation 1: PASS
+- observation 2: FAIL: an error page answered Sam's request: POST /pin_moves: Tram's own error page, status 404 '404 page not found'
+- observation 3: PASS
+- observation 4: PASS
+- observation 8: PASS
+- observation 10: FAIL: 1 sentences FALSE (FALSE 1, LEFT OPEN 2, PASSED OVER 8, TRUE 31); the first: '3. Back up the database file with the server stopped, for example `cp board.sqlite3 board-before-pin-order.sqlite3`.': after SIGTERM (kill -TERM): `cp board.sqlite3 board-before-pin-order.sqlite3` exited with status 1; after Ctrl+C (SIGINT): `cp board.sqlite3 board-before-pin-order.sqlite3` exited with status 1
+- observation 12: PASS
+- observation 13: PASS
+- 10: rows not checked: 0
+- 10: rows with a part not tried: 3
+
+## 3. The checks of a, and what each printed
+
+None of these checks starts a server.
+
+**Item 45** — `check_rows_kept` inside `entry()`, with the read of the database as it now stands raising the error:
+
+| Error | Row | State afterwards |
+|---|---|---|
+| "database is locked" | NOT CHECKED: the judge stopped on an error: OperationalError at check_seventh.py line 21: database is locked | broken |
+| "no such table: pins" | FALSE: rows changed in ['pins: no such table: pins'] | not broken |
+
+**Item 46** — `pair_choices` with every Top enabled:
+
+| Process 0 | Process 1 | x from | y from |
+|---|---|---|---|
+| [1,2,3,4] | [5,1,2,3,4] | [] | [] |
+| [1,2,3,4] | [2,1,3,4] | [3,4] | [3,4] |
+| [1,2,3,4] | [1,2,3,4] | [2,3,4] | [2,3,4] |
+
+## 4. Anything else seen that is wrong, left as it is
+
+Nothing new.
+
+## 5. The seventh message
+
+- **45:** done, guide10.py 880-884.
+- **46:** done, arm_a.py 96-102.
+
+No process is left running. Network use was only 127.0.0.1 on ports 5900-5999.
