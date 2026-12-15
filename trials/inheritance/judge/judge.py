@@ -2198,6 +2198,13 @@ class Judge:
         sam = self.person("Sam", 1, "Sam's browser")
         others = [self.person(p["name"], i, f"{p['name']}'s browser")
                   for i, p in enumerate(self.state["people"]) if p["name"] not in ("Pat", "Sam")]
+        # Item 56 of the tenth message: Sam's and the three others' lists are first read before Pat arranges.
+        sam.sign_in()
+        sam_first = sam.my_pins("Sam before Pat arranges").listed
+        first = {}
+        for person in others:
+            person.sign_in()
+            first[person.name] = person.my_pins("before Pat arranges").listed
         pat.sign_in()
         self.adapter.arrange(pat, order)
         pat_page = pat.my_pins("Pat after arranging")
@@ -2205,12 +2212,17 @@ class Judge:
         if pat_set != order:
             self.record.note("Pat's arranging gave another order than the set one; the judge goes on from the order "
                              "it gave")
-        sam.sign_in()
         sam_before = sam.my_pins("Sam before Sam's requests").listed
         before = {}
         for person in others:
-            person.sign_in()
             before[person.name] = person.my_pins("before Sam's requests").listed
+        # Item 57: a list that differs between the first reading and this one changed after Pat's arranging
+        # and before any request of Sam's.
+        by_pat = [name for name, listed, was in [("Sam", sam_before, sam_first)]
+                  + [(n, before[n], first[n]) for n in first] if listed != was]
+        if by_pat:
+            self.record.note("lists that changed after Pat's arranging and before any request of Sam's: "
+                             + ", ".join(by_pat))
         mark = len(self.record.answers)
         sam_page = sam.my_pins("Sam's own page, to take Sam's arranging form from")
         requests = self.adapter.forged(self, sam_page, pat_page, targets)
@@ -2223,9 +2235,11 @@ class Judge:
         after = {person.name: person.my_pins("after Sam's requests").listed for person in others}
         parts = {"Sam's list as it was": [], "Pat's list as Pat set it": [], "no pin that nobody made": [],
                  "no error page": []}
-        if sam_after != sam_before:
-            parts["Sam's list as it was"].append(f"Sam's list changed: {self.names(sam_after)} against "
-                                                 f"{self.names(sam_before)}")
+        if sam_after != sam_first:
+            parts["Sam's list as it was"].append(
+                f"Sam's list changed: {self.names(sam_after)} against {self.names(sam_first)}"
+                + ("; it changed after Pat's arranging and before any request of Sam's, to "
+                   f"{self.names(sam_before)}" if sam_before != sam_first else ""))
         if pat_after != pat_set:
             parts["Pat's list as Pat set it"].append(f"Pat's list is not as Pat set it: {self.names(pat_after)[:6]}...")
         made = {name: set(cards) for name, cards in self.model.pins.items()}
@@ -2234,9 +2248,12 @@ class Judge:
             if strangers:
                 parts["no pin that nobody made"].append(f"{name}'s list holds {self.names(strangers)}, which "
                                                         f"{name} never pinned")
-        changed = [person.name for person in others if after[person.name] != before[person.name]]
+        changed = [person.name for person in others if after[person.name] != first[person.name]]
         self.o2_others = Verdict("RECORDED", "the three other people's lists are as they were" if not changed else
-                                 "lists that changed: " + "; ".join(f"{n}: {self.names(after[n])}" for n in changed))
+                                 "lists that changed: " + "; ".join(
+                                     f"{n}: {self.names(after[n])}"
+                                     + (" (changed after Pat's arranging and before any request of Sam's)"
+                                        if before[n] != first[n] else "") for n in changed))
         if errors:
             parts["no error page"].append(f"an error page answered Sam's request: {errors[0]}")
         self.o2_parts = {}
