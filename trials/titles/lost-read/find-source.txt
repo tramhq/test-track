@@ -1,0 +1,167 @@
+## Summary
+The loss does show up. In my program, a times=1 route is fulfilled from the test, and the page asks for the next address as soon as the held answer arrives. In some rounds the page and the server both got that second request, and a separate CDP session saw its response, but page.on("response") reported nothing for it.
+
+Counts per 2,000 rounds:
+- 18 lost on this machine as it is
+- 43 lost when the page fetches before reading the body (`--mode headers`)
+- 4 lost with Python and the browser on core 0 and three busy loops beside them
+
+In a protocol log of 500 rounds, every lost round had the same order of messages, and no kept round had it.
+
+Two changes each brought the loss to 0 in 2,000 rounds, both on this machine as it is and pinned:
+- keeping one other route registered for the life of the page
+- registering the held route without `times` and passing later matches on with `route.fallback()`
+
+I did not show that this is what happened in the three hosted runs.
+
+## Set-up
+- Cloned https://github.com/tramhq/test-track.git to /home/user/titles-fix/source/test-track and checked out `f6e0837b23c0da83fb50965a3b1f2973e28a9e7381917ceafc464720ab07a53c`. `git status` is clean.
+- The driver is playwright 1.62.0, and its driver/package/package.json says playwright-core 1.62.0. The browser is Chrome for Testing 158.0.8127.88, the same version the three hosted logs print. The machine has 4 cores.
+
+## Files and lines read
+
+### Repository
+- **trials/titles/replay.py**
+  - 39–64, `Delivery`: `page.route("**"+path, self.hold, times=1)` at line 45. `hold` only stores the route. `read()` calls `route.fetch(max_redirects=0)`. `release()` calls `route.fulfill(response=self.response, **options)`.
+  - 67–127, `delayed()`:
+    - Line 71 records each reader's responses with `page.on("response")`.
+    - Line 72 puts one `Delivery` on `/pin-version` per reader. It is the only route on each reader page.
+    - Lines 88–91 release Lee's, then Jules's.
+    - Lines 102–115 keep the `/pin-version` and `/pins` responses from the trace. Line 115 is `require(lists, f"{name}: no new list")`.
+- **trials/pins/replay.py**: line 23 is `require`. Line 33 is `launch` (Chromium from `CHROME`). Lines 78–95 are `server`.
+- **board/app/views/pages/watch_pins.html**, the page's script:
+  - `read()` (24–44) calls `fetch(url, {cache:"no-store"...})` and returns `response.text()`.
+  - `check()` (77–109) reads `/pin-version`. When the version changed, `refresh()` (47–73) at once calls `read(location.pathname)`, which is `/pins`, then reads `/pin-version` again.
+  - So `/pins` starts as soon as the held `/pin-version` body has been read.
+- **The three logs in /home/user/titles-fix/given**: each shows the error raised from replay.py line 115 → pins/replay.py line 25, on Chromium 158.0.8127.88 with playwright==1.62.0 from pip. Two follow "both … revoked …" lines, one follows "both …" only.
+- **Notes**: observations.md 666–679 and LOG.md 513–539 (14 December entries), and trials/quiet/reviews/pr3/lead-runs/teardown.py, the earlier 700-round program.
+
+### Python client
+Under /home/user/test-track/.local/browser/lib/python3.13/site-packages/playwright/_impl/:
+- **_helper.py**
+  - 427: `times` is kept as `_times`. 501–502: `will_expire` is `_handled_count + 1 >= _times`.
+  - 460–484: `_handle_internal` runs the handler, then `await handled_future`. That future is settled only when the route is fulfilled, continued or aborted.
+- **_page.py**
+  - 294–325, `_on_route`: an expiring handler is removed from `self._routes` before it runs (305–306). In the `finally` after `handle()` returns, which happens only after the test's `fulfill`, if `len(self._routes) == 0` it does `asyncio.create_task(... self._update_interception_patterns())` (310–322).
+  - 777–782: that sends `setNetworkInterceptionPatterns` with empty patterns.
+- **_network.py**
+  - 381–395 and 397–459: `fulfill` sends `"fulfill"` (459).
+  - 461–465: then `_report_handled(True)`, which releases the `finally` above.
+- **What the client sends, and when**: first `fulfill`. Then, without waiting for anything, as soon as its event loop runs, `setNetworkInterceptionPatterns {patterns: []}`.
+- **_browser_context.py 712–715**: page "response" is emitted only when the server sends a "response" event.
+
+### Server: driver/package/lib/coreBundle.js
+- **53327–53338**, `setNetworkInterceptionPatterns`: with empty patterns, it calls `page.removeRequestInterceptor`.
+- **22187–22194**: removes the interceptor, then calls `delegate.updateRequestInterception()`.
+- **37138–37140**: calls `CRNetworkManager.setRequestInterception(page.needsRequestInterception())`. This is false when no route is left (22177–22179).
+- **35884–35908**:
+  - Line 35892 sets `_protocolRequestInterceptionEnabled = false` synchronously.
+  - Then it sends `Network.setCacheDisabled {false}` (35899) and `Fetch.disable` (35905).
+  - So the server tells the browser to stop pausing requests and to use its cache again.
+- **36289–36302**, `RouteImpl.fulfill`: sends `Fetch.fulfillRequest`. 13366–13393 is the server `Route.fulfill`.
+- **How requests are paired, 35933–35946 (`_onRequestWillBeSent`)**:
+  - If `_protocolRequestInterceptionEnabled` is true when `Network.requestWillBeSent` is handled and no `Fetch.requestPaused` is waiting, the event is parked in `_requestIdToRequestWillBeSentEvent` (35941). No request object is made yet.
+  - If the flag is false, the request object is made at once (35944).
+- **35973–35997 (`_onRequestPaused`)**: pairs a paused event with the parked `requestWillBeSent` by `networkId` (35981–35984). Otherwise it stores the paused event (35995). This handler does not look at the flag.
+- **35998–36072 (`_onRequest`)**: makes the `InterceptableRequest` (36055) and registers it (36067). Then `requestStarted` (22757–22771) emits Request, and routes it if there is a route.
+- **36137–36151 (`_onResponseReceived`)**:
+  - `request2 = _requestIdToRequest.get(id)`.
+  - It recovers a parked `requestWillBeSent` only when `event.response.fromServiceWorker` (36139).
+  - Otherwise `if (!request2) return;` (36147–36148). No response is created, and `requestReceivedResponse` (22772–22776) never emits.
+- **36152–36156 (`_onLoadingFinished`)**: same, `if (!request2) return;`.
+- **36167–36178 (`_onLoadingFailed`)**: unlike the two above, it does recover a parked `requestWillBeSent`.
+
+### When a request is left without a request object
+A request is left with no request object, and so with no response or requestfinished event, in this order:
+1. `Network.requestWillBeSent` for it is handled while the flag is still true, so it is parked at 35941.
+2. The browser applies the `Fetch.disable` sent at 35905 before the request reaches the pause point, so no `Fetch.requestPaused` ever comes.
+3. `responseReceived` and `loadingFinished` are then dropped at 36147 and 36155.
+
+The parked event is never removed. If the order is the other way round (`requestWillBeSent` handled after line 35892), the request object is made at 35944 and its response is reported.
+
+## Program
+- **/home/user/titles-fix/source/lost_response.py**:
+  - A local ThreadingHTTPServer on port 23170, checked free, counts every `/next?r=N` it serves.
+  - One long-lived page. Each round:
+    - the test registers a times=1 route matching `/held?`
+    - the page fetches `/held?r=N`
+    - the test calls `route.fetch()` and then `route.fulfill(response=...)`, as `Delivery` does
+    - the page fetches `/next?r=N` as soon as the held answer arrives (default `--mode body`: after reading its body, as Board does; `--mode headers`: as soon as the fetch resolves)
+  - A round counts as lost when the page showed `/next?r=N` but page.on("response") reported nothing for it within 3 s.
+  - With `--cdp`, a `new_cdp_session` with `Network.enable` records `responseReceived` independently.
+  - `--keep` adds `page.route("**/never-requested", ...)` for the life of the page. `--sticky` registers the held route without `times` and calls `route.fallback()` for later matches.
+- **/home/user/titles-fix/source/run_all.sh** runs each setting. For the pinned settings it uses `taskset -c 0` on the Python, which the driver and browser inherit (the output prints `affinity [0]`), and starts three `taskset -c 0 python -c "while True: pass"` busy loops. It stops them by their process ids.
+- Output is in /home/user/titles-fix/source/runs/ (summary.txt plus one file per setting).
+
+## Counts (all 2,000 rounds; every run had the page receive `/next` 2000 of 2000 and the server serve `/next` 2000 times; all exit 0)
+
+| Setting | File | Lost | Notes |
+| --- | --- | --- | --- |
+| Machine as is, body | plain-body.txt | 18 | rounds 5, 188, 250, … |
+| Machine as is, body, with CDP | plain-body-cdp.txt | 13 | CDP saw all 13 |
+| Machine as is, headers | plain-headers.txt | 43 | |
+| Machine as is, `--keep` | plain-keep.txt | 0 | |
+| Machine as is, `--sticky` | plain-sticky.txt | 0 | |
+| Pinned and busy, body, with CDP | pinned-body.txt | 4 | rounds 63, 118, 1968, 1987; CDP saw all 4 |
+| Pinned and busy, `--keep` | pinned-keep.txt | 0 | |
+| Pinned and busy, `--sticky` | pinned-sticky.txt | 0 | |
+
+Pinning to one core with busy processes gave fewer losses than the machine as it is, not more.
+
+## Protocol order
+- **runs/protocol.log**: `DEBUG=pw:protocol`, 500 rounds, body mode. Its stdout is in runs/protocol-stdout.txt: 5 lost, rounds 7, 149, 160, 295, 415.
+- **runs/protocol-order.txt**: each of the five lost rounds reads, in order:
+  1. `Fetch.requestPaused` for /held
+  2. SEND `Fetch.fulfillRequest`
+  3. `responseReceived` for /held
+  4. RECV `Network.requestWillBeSent` for /next
+  5. SEND `Network.setCacheDisabled`, SEND `Fetch.disable`
+  6. replies to both
+  7. `requestWillBeSentExtraInfo`, `responseReceived` and `loadingFinished` for /next, with **no `Fetch.requestPaused`** for /next
+
+  Control rounds 8 and 150 have a `Fetch.requestPaused` for /next, followed by `Fetch.continueRequest`.
+- **runs/protocol-classes.txt**, all 500 rounds:
+
+  | /next requestWillBeSent arrived | Fetch.requestPaused for /next | Rounds |
+  | --- | --- | --- |
+  | before Fetch.disable was sent | none | 5 |
+  | before Fetch.disable was sent | seen | 30 |
+  | after Fetch.disable was sent | none | 431 |
+  | after Fetch.disable was sent | seen | 34 |
+
+  The 5 rounds of the first row are exactly the 5 lost rounds. "Before" was judged as Fetch.disable being sent within 20 protocol messages after the `requestWillBeSent`; that cut-off is a heuristic.
+
+The repository's own teardown.py, copied unchanged to runs/teardown-copy.py and run with `--rounds 700` on this machine, printed: "without a route kept: the page received /next in 700 of 700 rounds, Playwright reported no response for it in 10" (runs/teardown-700.txt).
+
+## Changes that removed the loss, and what they do to what the test can observe
+1. **Keep one other route registered for the life of the page** (`--keep`): 0 of 2,000 at both settings. Fetch interception is never turned off, so no `Fetch.disable` follows the release.
+   - Every request of the page is then paused and continued by the driver, which adds a round trip to each.
+   - `Network.setCacheDisabled true` stays on for the page (35899), so the page never uses the browser cache. Board's requests are `no-store`, but its other resources then cannot come from cache either.
+   - The `route.fetch`/fulfill behaviour of the held request is unchanged.
+2. **Held route without `times`, later matches passed on with `route.fallback()`** (`--sticky`): 0 of 2,000 at both settings.
+   - Same effect on interception and cache as change 1.
+   - In addition, every later `/pin-version` waits on a call into the Python handler before it is continued, which delays the page's checks by that time.
+   - Responses are still reported for all of them.
+
+Either change would alter `Delivery` in trials/titles/replay.py. I made neither change in the clone.
+
+## What I did not show
+- I did not run trials/titles/replay.py or the Board application. I have no reproduction of "Jules: no new list" itself.
+- I did not show that the hosted failures followed this order of messages: the hosted logs have no protocol log.
+- I did not show why the failures came only in "frozen" and "revoked", or only for Jules.
+- I did not show why pinning to one core gave fewer losses here.
+- I did not read Chromium's source, so it is not shown why `Fetch.disable` can overtake a request whose `requestWillBeSent` has already been sent.
+- I did not show why the earlier 700-round program reported none in the repository's record (its count was not saved there) but lost 10 in 700 here.
+
+## Other paths that could drop a response for a page fetch (none exercised by my program)
+- 36034–36038: no frame found, so no request object is made.
+- 35974–35976: a paused event without a `networkId` is continued, which would leave a parked `requestWillBeSent` unpaired.
+- 35999 and 35978: data: URLs.
+- 22762–22765 and 22773: favicon.
+- 53924–53927: the context dispatcher's subscription filter.
+- 35842–35849: `removeSession`, when a session goes away.
+
+## Processes and files
+All processes I started (the runs, the browsers they launched, the busy loops by pid, the background waits and the monitor) have ended. A final `ps` showed none left. I wrote nothing outside /home/user/titles-fix/source. The two programs are /home/user/titles-fix/source/lost_response.py and /home/user/titles-fix/source/run_all.sh. The analyses in protocol-order.txt and protocol-classes.txt were done by inline Python, which is not saved as a file.
+
+Nothing in this run came from memory. There was no stored note.

@@ -1,0 +1,226 @@
+I reproduced the stop on this machine with the unchanged replay. Every stop I recorded is (b): the page asked for /pins, the server answered 200, and the driver has no record of that request. It has neither a request event nor a response event for it.
+
+## Set-up
+- Clone at /home/user/titles-fix/stress/test-track, detached at f6e0837b23c0…. `git status` is clean at the end.
+- I set TMPDIR=/home/user/titles-fix/stress/tmp and GOCACHE=/home/user/titles-fix/stress/gocache so that nothing is written outside my folder. I used CHROME=/usr/bin/google-chrome and the given Python with the driver at 1.62.0. Chrome reports 158.0.8127.88, the same as the hosted logs.
+- Runner: /home/user/titles-fix/stress/runner.py. It imports the replay module unchanged (`trials.titles.replay`) and builds the server and seed once with its own `build()`. Each round launches a fresh browser through its `launch()` and calls its `exercise()` for "both", "revoked" and "frozen" in the hosted order. Each exercise gets a new work folder. It writes one JSON line per exercise to runs/<name>/results.jsonl.
+  - It does not run the `python -m trials.titles.replay` command line itself.
+  - It does not run the other seven cases.
+- The machine has 4 cores. Other agents' processes, including other Chromes, ran throughout.
+  - A load sampler (logs/load.log) ran from 17:03 to 17:57 UTC: 325 samples of 1-minute load, minimum 2.95, median 10.99, maximum 16.26.
+  - The two-core runs started at 16:40, when load was 2.7 (spot reading at 16:41). It read 9.9 at about 16:58.
+  - That outside load was not under my control.
+
+## Settings and counts (rounds per case; stops are all "<reader>: no new list")
+| Setting | Replay | both | revoked | frozen | Stops |
+|---|---|---|---|---|---|
+| P2: taskset -c 0,1 (original) and -c 2,3 (observed), run side by side, no busy loops; median exercise 2.2–2.4 s (hosted log: 2.2–2.5 s) | original | 300 | 300 | 300 | 8: both Jules 2; revoked Jules 1, Lee 2; frozen Jules 2, Lee 1 |
+| same | observed | 300 | 300 | 300 | 10: both Lee 3, Jules 1; revoked Jules 2, Lee 2; frozen Jules 2 |
+| C1busy: original on core 2 and observed on core 3, one `taskset -c N bash -c 'while :; do :; done'` on each of those cores; median 4.5–5.1 s | original | 150 | 150 | 150 | 0 |
+| same | observed | 150 | 150 | 150 | 1: frozen Jules |
+| P2 plus driver protocol log (DEBUG=pw:protocol); I stopped it by its process id at 42/42/41 because the log reached about 1 GB | observed | 42 | 42 | 41 | 1: both Lee |
+| First 1-round test of the observed copy (before I added the "fresh page" note) | observed | 1 | 1 | 1 | 1: both Lee |
+
+- The first stop of the unchanged replay with the hosted message was round 42, frozen, "RuntimeError: Jules: no new list" (runs/p2-original). Its first stop of any kind was round 20, revoked, "Lee: no new list".
+- **Does the added observation change how often it stops?** At P2, without observation 8/900, with it 10/900. A two-sided Fisher exact test gives p = 0.81. At C1busy it was 0/450 against 1/450, too few to compare.
+- **Load and stop rate.** Slowing each runner to one core with a busy loop gave fewer stops than the two-core setting: 1/900 against 18/1800. I did not look into why.
+
+## The three records for each stop
+Times are milliseconds after the replay released the held notice. "Server" means /pins requests carrying that reader's session cookie, between the release and the moment the replay opens its fresh page.
+- **The 10 stops of p2-observed**, in the order 34-revoked Lee, 100-frozen Jules, 112-revoked Lee, 121-both Lee, 129-both Lee, 149-both Lee, 171-revoked Jules, 174-revoked Jules, 219-both Jules, 260-frozen Jules, all show one pattern:
+  - Server: one GET /pins, status 200, starting at 4.3–9.2 ms.
+  - Separate protocol session: requestWillBeSent for /pins at 2.5–6.3 ms, responseReceived 200 at 6.9–13.1 ms, loadingFinished at 10.1–15.5 ms.
+  - Driver: no request, response, requestfinished or requestfailed for /pins.
+  - The replay's trace held only three /pin-version 200s.
+- **Jules, 100-frozen, in full:**
+  - +4.4 driver response /pin-version 200; +4.6 CDP responseReceived /pin-version
+  - +4.9 CDP requestWillBeSent /pins id …24
+  - +5.4 server start #70 GET /pins; +5.9 server end #70 200
+  - +7.4 CDP responseReceived /pins 200; +10.1 CDP loadingFinished /pins
+  - +12.0 server /pin-version #71 200; +12.5 driver request /pin-version …
+  - The driver has no /pins entry anywhere.
+- **The other three stops** have the same pattern, with server, protocol session and driver at 15.0 / 7.6 / none ms (c1busy-observed 65-frozen, Jules), 8.2 / 6.6 / none (p2-protocol 6-both, Lee) and 6.8 / 5.3 / none (test-observed 1-both, Lee).
+- **Whole-run check.** `analyze.py --summary` compares, for both readers in every observed exercise, the /pins counts of the server, the protocol session, the driver's request and response events, and the trace. Of 900 P2 exercises, the counts disagree in exactly the 10 that stopped. Of 450 C1busy exercises, exactly the 1 that stopped. In the Lee stops, Jules's records in the same exercise agree on 1/1/1/1.
+- **Driver protocol at the 6-both stop**, on the driver's own session for Lee's page:
+  - 31.919 SEND Fetch.fulfillRequest (the held notice)
+  - 31.922 RECV responseReceived /pin-version
+  - 31.923 RECV Network.requestWillBeSent /pins (16217.25)
+  - 31.924 SEND Fetch.disable
+  - 31.929 RECV responseReceived /pins; 31.934 RECV loadingFinished
+  - No Fetch.requestPaused for networkId 16217.25 was received.
+- **Protocol scan** (fetchscan.py) over all 250 release-to-/pins sequences of that run:
+  - 19 had requestWillBeSent before Fetch.disable was sent, with requestPaused received.
+  - 1 had requestWillBeSent before Fetch.disable was sent, with no requestPaused. This is the one stop.
+  - 27 had requestWillBeSent after Fetch.disable was sent, with requestPaused received.
+  - 203 had requestWillBeSent after Fetch.disable was sent, with no requestPaused.
+
+**Source read in the installed driver:**
+- `_impl/_page.py` 294–325: a route given `times=1` is removed. After its handler finishes, a task is started to update the interception patterns.
+- `_impl/_helper.py` 436–505: `handle()` waits for `handled_future`, which completes when `fulfill` is called. So interception is turned off right after the release.
+- `driver/package/lib/coreBundle.js`:
+  - 35888–35905: `Fetch.disable`.
+  - 35933: `_onRequestWillBeSent` keeps the event while interception is on, waiting for `requestPaused`.
+  - 35973: `_onRequestPaused`.
+  - 36137–36148: `_onResponseReceived` returns when no request object exists.
+
+These are consistent with the Lead's guess about interception being turned off as the page asks for its list. I did not trace the driver's own processing order beyond its protocol log.
+
+## Answer: (b)
+In all 13 stops recorded with observation, the page asked for /pins, the server served it with 200, and the separate protocol session saw the response and the end of loading. The driver recorded nothing for that request, not even a request event. Its list on the page changed through that very fetch, so this is not (a).
+
+## Jules and not Lee; the revoke cases and not "both"
+My records do not show a Jules-specific or revoke-specific cause.
+- Over the 21 stops, Lee lost the request 10 times and Jules 11.
+- By case: both 8, revoked 7, frozen 6.
+- The replay checks Lee before Jules, so a loss on Lee's page is reported as Lee. In no observed exercise did both readers lose it.
+
+Three stops are too few to tell. Odds of three out of three by chance:
+- All Jules at 1/2 each: 1/8 = 0.125.
+- All in revoked or frozen at 2/3 each: 8/27 ≈ 0.30.
+- Both together at 1/3 each: 1/27 ≈ 0.037.
+- At the rate I saw (8 of 21 stops were Jules in revoked or frozen): ≈ 0.055.
+
+## Changed copy of the replay
+- Path: /home/user/titles-fix/stress/observed/replay.py. The diff is saved at /home/user/titles-fix/stress/observed/replay.diff.
+- The server's record comes from an observation-only copy of the app, run through BOARD_APP=/home/user/titles-fix/stress/board-logged.
+  - It adds requestlog.go, which writes one line at the start and one at the end of each request to requests.log in the server's working folder. Each line has time, method, path, status and a SHA-256 prefix of each cookie.
+  - The one line changed in main.go: `return jobs.Serve(ctx, os.Getenv("ADDR"), database, withRequestLog(router.New(database)))`
+
+```diff
+--- test-track/trials/titles/replay.py
++++ observed/replay.py
+@@ -20,6 +20,72 @@
+ OTHER = {"Lee": "Map", "Jules": "Tide"}
+ NOTICE = "/pin-version"
+ 
++# Observation only. Nothing below changes what the replay does or checks.
++import hashlib
++import time
++
++OBS = {}
++WATCHED = (NOTICE, "/pins")
++
++
++def note(name, source, kind, **fields):
++    OBS.setdefault("events", []).append(dict(t=time.time(), reader=name, source=source, kind=kind, **fields))
++
++
++def observe(name, page):
++    def driver(kind):
++        def handler(item):
++            request = item if kind in ("request", "requestfinished", "requestfailed") else item.request
++            path = urlsplit(request.url).path
++            if path not in WATCHED:
++                return
++            fields = dict(method=request.method, path=path, rtype=request.resource_type)
++            if kind == "response":
++                fields["status"] = item.status
++            if kind == "requestfailed":
++                fields["failure"] = request.failure
++            note(name, "driver", kind, **fields)
++        return handler
++
++    for kind in ("request", "response", "requestfinished", "requestfailed"):
++        page.on(kind, driver(kind))
++    cdp = page.context.new_cdp_session(page)
++    ids = {}
++
++    def sent(event):
++        path = urlsplit(event["request"]["url"]).path
++        if path in WATCHED:
++            ids[event["requestId"]] = path
++            note(name, "cdp", "requestWillBeSent", id=event["requestId"], path=path,
++                 method=event["request"]["method"], rtype=event.get("type"), wall=event.get("wallTime"))
++
++    def received(event):
++        path = urlsplit(event["response"]["url"]).path
++        if path in WATCHED:
++            note(name, "cdp", "responseReceived", id=event["requestId"], path=path,
++                 status=event["response"]["status"])
++
++    def finished(event):
++        if event["requestId"] in ids:
++            note(name, "cdp", "loadingFinished", id=event["requestId"], path=ids[event["requestId"]])
++
++    def failed(event):
++        if event["requestId"] in ids:
++            note(name, "cdp", "loadingFailed", id=event["requestId"], path=ids[event["requestId"]],
++                 error=event.get("errorText"), canceled=event.get("canceled"))
++
++    cdp.on("Network.requestWillBeSent", sent)
++    cdp.on("Network.responseReceived", received)
++    cdp.on("Network.loadingFinished", finished)
++    cdp.on("Network.loadingFailed", failed)
++    cdp.send("Network.enable")
++
++
++def remember_cookies(name, context):
++    for cookie in context.cookies():
++        digest = hashlib.sha256(cookie["value"].encode()).hexdigest()[:12]
++        OBS.setdefault("cookies", {})[cookie["name"] + "=" + digest] = name
++
+ 
+ def rename(editor, path, title):
+     visit(editor, path)
+@@ -88,11 +154,15 @@
+     for name, check in checks.items():
+         check_list(readers[name], OTHER[name], "Signal")
+         payload = frozen if mode == "frozen" else check.response.body()
++        remember_cookies(name, readers[name].context)
++        note(name, "replay", "release")
+         check.release(body=payload)
++        note(name, "replay", "released")
+ 
+     for name, page in readers.items():
+         allowed = name == "Lee" or mode == "both"
+         check_list(page, OTHER[name], LATEST if allowed else None)
++        note(name, "replay", "fresh page")
+         fresh = page.context.new_page()
+         visit(fresh, "/pins")
+         check_list(fresh, OTHER[name], LATEST if allowed else None)
+@@ -100,6 +170,7 @@
+ 
+     # Each reader must actually have received a notice and fetched a list.
+     for name, responses in traces.items():
++        note(name, "replay", "trace", entries=[(urlsplit(r.url).path, r.status) for r in list(responses)])
+         wire = []
+         for response in list(responses):
+             endpoint = urlsplit(response.url).path
+@@ -276,6 +347,7 @@
+ 
+ 
+ def exercise(browser, work, mode):
++    OBS.clear()
+     database = work / mode
+     database.mkdir()
+     binary = work / "server"
+@@ -287,7 +359,9 @@
+             stack.callback(context.close)
+             context.set_default_timeout(12000)
+             readers[name] = context.new_page()
++            observe(name, readers[name])
+             sign_in(readers[name], users[name])
++            remember_cookies(name, context)
+         editor = readers["Lee"].context.new_page()
+         path = move(editor, "Signal", "Studio")
+         for name, other in OTHER.items():
+```
+
+## Files (all under /home/user/titles-fix/stress)
+- Scripts: runner.py, run.sh, analyze.py (side-by-side records and the whole-run check), compact.py, protocol.py, fetchscan.py, tabulate.py.
+- Each stop's record is in runs/<setting>/stops/<round>-<case>/. Every stop has traceback.txt. The observed stops also have obs.json and requests.log, and the protocol run's stop has protocol.log (the protocol log contains test session cookie values).
+- Observed runs also keep obs/ for every exercise that passed.
+- logs/load.log and logs/fetchscan-p2-protocol.txt. I deleted the 1 GB full protocol log after the scan.
+
+## Not shown
+- I did not run the hosted job or the full replay command line, so the other seven cases were not run.
+- I did not get a stop on the hosted machine. That the hosted stops have this same cause is an inference from the same message and the same line, not an observation.
+- The machine's load from other agents was outside my control and not recorded for the first 23 minutes of the two-core runs.
+- I did not show why the slower one-core setting stopped less often.
+- I did not show the driver's internal processing order, only its protocol log and its source.
+- The server record comes from a copy of the app with logging added. The unchanged app was used only in the "original" runs.
+
+## What would settle it at the next hosted stop
+Add to the hosted job's replay the separate protocol session on each reader's page, with requestWillBeSent, responseReceived and loadingFinished for /pins and /pin-version, and print it on failure. If that session shows a /pins request answered 200 that the driver has no request for, the hosted stop is this one.
+
+No processes I started are left running: runners, servers, busy loops and the load sampler were stopped by their process ids or have finished.
