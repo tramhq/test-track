@@ -1,0 +1,77 @@
+Clone: /home/user/inherit-judgecheck5/refute/repo at cd364e4c. I ran the diff 745358b..cd364e4 -- trials/inheritance/judge. It matches what the report says (adapter_c2.py, arm_a.py, guide10.py). I started no server and did not run judge.py. All tests below used `python3 -I -c` on functions copied out of the program. I made one scratch folder for the zero-byte test, /home/user/inherit-judgecheck5/refute/t, and removed it afterwards.
+
+## 1. The report's defects
+
+**Defect 1 (arm_a.py 96-100 with adapter_a1.py 35-36): the code is as stated; the consequence reaches much less far than stated. STANDS, but HIGH only on a contrived condition.**
+
+What the code does:
+- `pair_choices` (arm_a.py 99) does not require `listed1[0]` to be on page 0's list.
+- In a1, Top sends `before=cards[0].ID`, the first card of the page the button is on (copies/a1/app/views/pages/pin_order_form.html line 6).
+- `apply` returns the order unchanged when `beside not in order` (adapter_a1.py 35-36).
+
+The report's example is right. I ran `pair_choices([1,2,3,4],[5,1,2,3,4])` and it printed ([2,3,4],[2,3,4]). With x=2 and y=3 (y's form carries before=5), it printed:
+- the order after x alone: [2,1,3,4]
+- one_way: [2,1,3,4]
+- other_way: [2,1,3,4]
+
+So for that one pair, a copy that loses y's request matches a sequence.
+
+The stated consequence (a1 gets PASS on observation 5) needs more than that. In observation 5 (arm_a.py 214-243):
+- `after` is read through process 0.
+- It must be whole against `judge.model.visible("Pat")` (judge.py 1453-1461).
+- `one_way` and `other_way` are built from `before` (process 0's list).
+
+That gives two cases:
+- **Card 5 is a real pin Pat can see (the report's example).** Then `before`, one_way and other_way all lack it. Either `after` lacks it too, and the whole-list check gives FAIL. Or `after` has it, so it equals neither sequence, and the pair gives "NEITHER sequence", also FAIL. The pair FAILs whether the copy loses y or not, so no undeserved PASS comes from it.
+- **The PASS needs a narrower condition.** Process 1 must list first a card that is not on process 0's list and is not one of Pat's visible pins. For example, a pin on "Tar the hull seams", which moves to Quarry after Pat is removed from Quarry (seed/state.json `since`). That listing must also clear within the six seconds `wait_both` (arm_a.py 222-223, 248-250) allows the open pages. And this has to happen in every pair where a request was lost.
+
+Grade: HIGH by the letter. The affected copy is a1 only, on observation 5: PASS where FAIL is deserved. But only under that condition, not under the general "lists differ" case the report gives.
+
+The report's extra point is not a defect: `apply([1,2,3,4], 3, before=2)` giving [1,3,2,4] is what a1's server does too.
+
+**Defect 2 (guide10.py 880-882, check_rows_kept): STANDS, HIGH.**
+- 879-882 read `before` (the snapshot) and `after` (`after_step`, or the live `self.deploy.database`). Any `sqlite3.Error` there is caught and appended to `changed`, so the claim returns FALSE and never reaches the narrowed handler at 562-567.
+- Rows with `rows_kept` have no `kind`, so they count as "as written". For example adapter_c2.py 246 and 308; all six adapters use `rows_kept` (adapter_a1 217/269, a2 167/261, b1 257, b2 177/230, c1 193/258, c2 246/308).
+- A FALSE row gives observation 10 FAIL (guide10.py 1611-1620).
+- So any copy can FAIL observation 10 on "database is locked" or a disk error while reading a judge-made file. It deserves NOT CHECKED, which gives NOT RUN.
+
+One detail of the report is wrong. The snapshot reads at 873 (table list) and 877 (PRAGMA table_info) are outside that try, so their errors do reach the narrowed handler. Only the reads at 879-880 are caught locally.
+
+The smallest fix the report gives stands: re-raise unless `NO_SUCH` matches.
+
+**Defect 3 (zero-byte judge-made copy read as FALSE): DOES NOT STAND.**
+- I ran mode=ro on a zero-byte file. It printed "OperationalError no such table: pins", so that part is true.
+- But the judge makes its copies with `sqlite3 backup()`: `copy_database` at guide10.py 715-723, and the copy in `check_migrate_refuses` at 1103-1110. A `backup()` of a zero-byte source printed "size 4096", so these copies are never zero bytes. Their content is whatever the copy's own database holds.
+- The backup-read copy in `check_restore` (1272) is a `shutil.copyfile` of the guide's own backup. It is empty only if the guide's backup is empty.
+- In every case "no such table" then speaks of the copy's own database or the copy's own backup, so it is not a fault of the judge. And the restore row is LEFT OPEN anyway (adapter_a1 250, a2 273).
+
+## 2. Items 42, 43 and 44 against the lines
+
+**Item 42: done as asked.**
+- adapter_c2.py 153-154 names "Seed wildflowers".
+- guide10.py 1438-1442 passes `wanted` to `free_card`, as `check_everyone_pin_unpin` does at 1424. It raises NotChecked, with a message, when the card returned is not `ids[wanted]`; no other card is taken. That happens when the card is not free, because `free_card` at 1393-1403 then falls back to another card.
+- From seed/state.json: "Seed wildflowers" is a Meadow card, Pat is on Meadow, and Pat has not pinned it. Ada has. Pat's free cards on the seed are exactly the four USED_CARDS titles: Restock the kiosk, Sharpen the shears, Mow the north field, Seed wildflowers.
+- `grep` finds the card only in adapter_c2.py 154, guide10.py 87, and arm_a.py 34 (O9_PIN, arm A only). No other row or act in adapter_c2.py names it (the rows with `"card"` are lines 154 and 285, Mow the north field).
+- The row's check unpins it again (`pin_then_unpin`, 1405-1415).
+- I did not trace the run order myself.
+
+**Item 43: done in part.**
+- guide10.py 92 adds `NO_SUCH`.
+- 562-567 re-raise any other `sqlite3.Error` into the item 1b handler at 575-581. That handler gives NOT CHECKED with `where()` (type, message and line) and marks `self.broken[id(self.deploy)]`.
+- Not narrowed: the local catch in `check_rows_kept` at 880-882 (defect 2 above). It is the only other `except sqlite3.Error` in guide10.py, found by grep.
+
+**Item 44: done as the sixth message words it.**
+- arm_a.py 96-100: `pair_choices` takes cards that are ints, on both lists, first on neither, with Top filtered separately for each page.
+- 169-180: x is drawn from x_from; y is drawn from y_from with x removed; with no pair the entry has `made: False, crossed: False`.
+- The empty-list cases short-circuit.
+- The message's own aim (that `apply` never leaves the order unchanged for y) is not fully met for a1, because a1's form also carries `before=listed1[0]`. That is the residual gap under defect 1. a2 (`to=top`) is fully covered.
+
+## 3. New ways a copy could get an undeserved verdict that the report did not name
+
+None found in the changed lines beyond defects 1 and 2.
+
+I checked one candidate, which turns out unchanged by item 44. Pairs not made count as not crossed and can lead to VOID. When the lists differ only in order, the choice sets stay large. When process 1 lists nothing, no pair is made both before and after item 44 (`tops[1]` was empty before as well).
+
+What I could not check: anything that needs a run, including how often the two a1 processes list Pat's pins differently and whether locks on judge-made files happen in practice.
+
+Nothing here came from memory.
