@@ -3179,3 +3179,87 @@ second stage.
 **Would reopen it.** A reader showing that an operator would
 understand "unpack in place" as removing what the old release
 lacks.
+
+## 2026-12-15 · Four readers of the whole judging program: 71 points, and what the plan now says about silence
+
+**What came back.** Eight agents of the second kind read the
+program at `a5cd1e3` without running it. Four readers each held one
+part against the plan, the messages and the guides. A challenger
+for each then tried to show every point wrong. The readers numbered
+55 defects. By the Lead's count of the challengers' words 34 stand,
+twelve stand in part, eight do not and one could not be told, and
+the challengers added 16 of their own. [One page](trials/inheritance/reviews/judge/README.md#the-second-reading-all-of-the-program)
+answers all 71 and links the eight returns. The tool counted 319
+tool calls and 1,429 seconds.
+
+**The check of the reading held.** The entry before this one left a
+known gap in the program and told no reader. Two readers and one
+challenger reported it: the checkout of last week's code is passed
+over though the plan says how it is done.
+
+**Rulings where the plan was silent.** Each is in [the plan](trials/inheritance/README.md#reviewer-only-decide-what-a-pass-means)
+now, dated, and was written before any run of record. No copy is
+known to turn on any of them. The author's own runs show no request
+without an answer and no sentence that could not be checked.
+
+* **An answer that never comes is one of three things.** The
+  program read it as no page, so a copy whose server drops a
+  request passed "no error page". One reader would have made every
+  such case "not run". Its challenger pointed out that a copy that
+  crashes would then escape. So: a connection closed without an
+  answer is the browser's own error page. A server that has exited
+  is the copy's failure. Silence from a live process is not run,
+  and is run again.
+* **A second "not run" at the same place is the Lead's to rule
+  on**, from the record, in this log, before a verdict. Otherwise a
+  copy that hangs is never failed, because [the rule](trials/inheritance/README.md#which-recommendation-follows)
+  counts an observation as failed in three named cases and "not
+  run" is none of them.
+* **A sentence the judge could not check is not false.** With one
+  such and no false sentence, observation 10 is not run.
+* **Three readings of the table's words.** Six seconds from the
+  later of two answers. Twelve seconds from the moment the guide's
+  last command is given, with the last reading that holds a list
+  deciding. "No pin appears that nobody made" is about a pin
+  appearing: the program also failed that part when another
+  person's order changed, which is a harm and is not in the pass.
+  It becomes a printed line.
+* **A control must fail for its reason.** The plan says a control
+  must fail observation 1. The program now also has to show the set
+  order was on the page before the sign-out and that the sign-out
+  took. Without that, a control whose arranging did nothing fails
+  with the same words.
+
+**The author's fourteen new choices** stand, with three changes the
+rulings make: its six seconds ran from each answer, its second way
+of getting Rails code was the only one, and c2's sentence about
+people being cut off was passed over for a proxy the sentence does
+not name.
+
+**Points the Lead turned down**, each with its reason on the page:
+the proof of observation 6 is sound as worded, a1's and a2's guides
+differ where the program treats them differently, a2's guide does
+forbid two builds side by side, and a rollback that does not finish
+is charged at 12 and 13 because the rule says so.
+
+**A reading about Tram, and not a result.** One reader looked for
+where pinned Tram catches a panic in a handler. The Lead looked
+too. `recover()` appears twice in the pinned source outside tests,
+in the job worker and in the test helper, and nowhere on the path
+of a request. Go's own server then closes the connection, and the
+person gets their browser's error page and no page of the app.
+Nothing was run. It is kept here to be tried when the finding is
+written. Nothing goes to the Tram team without Drew.
+
+**Sent.** [A fourth message](trials/inheritance/judge-brief-4.txt)
+with 43 numbered items goes to the program's author after this
+entry is pushed. It asks for the controls and all six copies to be
+run again, none of which will be a result.
+
+**Not done.** Nobody ran anything in this reading. Nobody has read
+the corrections, which do not exist yet.
+
+**Would reopen it.** A run that shows a copy failed or passed by
+one of these rulings alone, which the finding would then have to
+say. A reader showing that a request without an answer has a fourth
+case.

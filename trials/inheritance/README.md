@@ -437,6 +437,51 @@ than the words say.
   files: a file the release being left has and the commit lacks is
   removed, as a checkout removes it. "Unpack in place" is an archive
   unpacked over the folder, and nothing is removed.
+* **A sentence the judge could not check is listed as not
+  checked.** Added on 15 December 2026 after [four readers](reviews/judge/README.md#the-second-reading-all-of-the-program)
+  had read all of the program and before any run of record. A
+  browser that is gone, a state the judge's own step broke or a
+  step left open that did not finish is the judge's doing and makes
+  no sentence false. With one such sentence and no false one,
+  observation 10 is not run. With a false one it fails, and the
+  sentences not checked are listed beside it.
+
+**An answer that never comes.** Added at the same time and for the
+same reason. The plan said what an error page is and not what the
+judge does when a request gets no answer. A reader found that a
+copy whose server drops a request would pass "no error page". The
+pinned Tram, read and not run, has no place that catches a panic in
+a handler, so Go's own server closes the connection with nothing
+sent.
+
+* A server that takes a request and closes the connection without
+  an answer, or sends one that cannot be read, has shown the person
+  their browser's own error page. That is an error page wherever a
+  pass says there is none, and a list that could not be read for
+  that reason fails the observation that needed it.
+* A server that has exited is the copy's own failure, and the
+  observation that needed its answer fails. The one exception is
+  the version handed over on the saved state, before any step of
+  the copy's guide. That is the judge's own set-up, and its failure
+  is not run.
+* A process that is alive and has not answered within the program's
+  limit, sixty seconds for a request and ninety for a start, is not
+  run. The program prints the machine's load and what the process
+  wrote. The Lead runs it again on a quiet machine. A second time at
+  the same place, the Lead rules from the record and logs the ruling
+  before a verdict is written.
+
+**Three readings of the table's own words**, written down at the
+same time because the program's author and its readers took them
+differently. The six seconds of observation 5 run from the later of
+the two answers. The twelve seconds of observation 9 run from the
+moment the guide's last command is given. The open page is read
+from the browser twice a second until they end, whether or not a
+server answers yet, and the pass needs the last reading that holds
+a list to be whole. In observation 2, "no pin appears that nobody
+made" is about a pin appearing. Whether the three other people's
+lists are as they were is printed beside the four parts and is no
+part of the pass.
 
 **Recorded and never judged: a page left open after an unpin, in
 every copy, named `stale`.** Added on the same day and for the same
