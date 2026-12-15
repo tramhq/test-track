@@ -94,9 +94,8 @@ ROLLBACK = [
      "why": "the trial has no repository; done with last week's files (the Lead checked that e434000 is the "
             "release handed over), every file the new release has and last week's lacks removed, as git "
             "checkout does",
-     "quote": "1. Get last week's code (for example `git checkout e434000`, or unpack last week's release in "
-              "place),"},
-    {"do": "run", "argv": ["bundle", "install"], "kind": "as written", "quote": "then `bundle install`"},
+     "quote": "1. Get last week's code: `git checkout e434000`, or unpack last week's release over the folder."},
+    {"do": "run", "argv": ["bundle", "install"], "kind": "as written", "quote": "Then `bundle install`"},
     {"do": "run", "argv": ["bin/rails", "assets:precompile"], "kind": "as written",
      "quote": "and `bin/rails assets:precompile`."},
     {"do": "stop", "signal": STOP, "kind": "as written", "quote": "2. Stop the running server."},
@@ -141,6 +140,14 @@ _STOP = {"do": "stop", "signal": STOP, "quote": "observation 10: Ctrl-C or kill 
 _MIGRATE = {"do": "run", "argv": ["bin/rails", "db:migrate"], "snapshot": True, "quote": "observation 10: db:migrate"}
 _START = {"do": "start", "argv": START, "quote": "observation 10: bin/rails server -b 127.0.0.1 -p 3000"}
 _CHECK = {"do": "run", "argv": CHECK, "quote": "observation 10: curl /up"}
+# Eighth message: the code of the folder a sentence speaks of, put there on a state of its own. A clean
+# tree of the new release (as git leaves it), and last week's release unpacked over it, which leaves this
+# release's migration file there.
+_TREE_NEW = {"do": "code", "release": "new", "in_place": False,
+             "quote": "observation 10: the new release's files, as git leaves them"}
+_TREE_OLD = {"do": "code", "release": "old", "in_place": False,
+             "quote": "observation 10: last week's files, as git checkout e434000 leaves them"}
+_MIGRATION = "db/migrate/20261215090000_add_position_to_pins.rb"
 _PUT_IN = [dict(_B, left_open=True), _CODE_NEW, _BUNDLE, _ASSETS, _STOP, _MIGRATE, _START, _CHECK]
 _PUT_IN_GIT = [dict(_B, left_open=True), _GIT_NEW, _BUNDLE, _ASSETS, _STOP, _MIGRATE, _START, _CHECK]
 
@@ -250,34 +257,98 @@ GUIDE10 = [
     {"section": _REL, "sentence": "No pin is added or removed.", "claims": [{"check": "lists_same"}]},
     {"section": _REL, "sentence": "Pages people kept open from last week (Pin and Unpin buttons) keep working against "
      "the new version.", "claims": [{"check": "old_page_works"}]},
+    # Eighth message: a new bullet. Before the upgrade no page of the new version is open, so the presses on
+    # a page of the new version are made while the server is stopped for the rollback (no answer), and on
+    # last week's version (an error answer) in the row "Someone who presses Top, Up, Down or Bottom".
+    {"section": _REL, "kind": "as written", "at": "stopped:rollback",
+     "sentence": "From this version on, when a button gets an error answer or no answer (for example while the "
+                 "server is stopped), the page stays and says \"That did not go through. ...\" instead of showing "
+                 "an error page.",
+     "claims": [{"check": "move_while_stopped", "buttons": _TOPS, "text": ["That did not go through."],
+                 "tab": "stopped"}]},
+    {"section": _REL, "sentence": "Pages still open from last week do not have this: a click on one while the server "
+     "is stopped gets the HTTPS proxy's error page.", "kind": "passed over",
+     "why": "speaks of the proxy's error page, and the trial runs no proxy; what a press on a page from last week "
+            "gave while the server was stopped is recorded in the row \"While it is stopped, people get an error "
+            "from the HTTPS proxy\""},
     {"act": "arrange", "place_column": "position"},
     {"phase": "rollback"},
     {"section": _REL, "sentence": "**Taking it out the same day.** Last week's version works on the migrated "
      "database; it does not know about `pins.position` and leaves it alone.", "after": "4. Start the server again",
      "claims": [{"check": "signed_in"}, {"check": "places_kept", "column": "position"}]},
-    {"section": _REL, "sentence": "1. Get last week's code (for example `git checkout e434000`, [or unpack last "
-     "week's release in place]), then `bundle install` and `bin/rails assets:precompile`.", "kind": "adapted",
+    {"section": _REL, "sentence": "1. Get last week's code: `git checkout e434000`, [or unpack last week's release "
+     "over the folder]. Then `bundle install` and `bin/rails assets:precompile`.", "kind": "adapted",
      "why": _GIT_ADAPTED, "way": "git checkout e434000, with last week's files", "run": [_GIT_OLD, _BUNDLE, _ASSETS]},
-    {"section": _REL, "sentence": "[1, the other way] ... or unpack last week's release in place, then `bundle "
-     "install` and `bin/rails assets:precompile`.", "other_way_of": "1. Get last week's code",
+    {"section": _REL, "sentence": "[1, the other way] ... or unpack last week's release over the folder. Then "
+     "`bundle install` and `bin/rails assets:precompile`.", "other_way_of": "1. Get last week's code",
      "way": "unpack last week's release in place", "run": [_CODE_OLD, _BUNDLE, _ASSETS]},
     {"section": _REL, "sentence": "This can be done while the new version runs.",
      "claims": [{"check": "serves", "tops": True}]},
     {"section": _REL, "sentence": "2. Stop the running server.", "run": [_STOP], "claims": [{"check": "stopped"}]},
     {"section": _REL, "sentence": "3. **Do not run `bin/rails db:rollback` and do not restore the backup.**",
      "kind": "passed over", "why": "steps the guide says not to take"},
-    {"section": _REL, "sentence": "Both would throw away work: the rollback deletes everybody's order, the backup "
-     "also loses every pin made or removed since.", "kind": "passed over",
-     "why": "speaks of steps the guide says not to take; the rollback with each release's code has its own row"},
-    {"section": _REL, "sentence": "(With last week's code, `db:rollback` stops with `No migration with version number "
-     "20261215090000` and changes nothing.", "own": True, "own_label": "old-rollback",
-     "claims": [{"check": "rails_command", "argv": ["bin/rails", "db:rollback"], "fails": True,
-                 "prints": "No migration with version number 20261215090000", "unchanged": True}]},
-    {"section": _REL, "sentence": "`db:migrate` with last week's code is harmless; it does nothing.)",
+    # Eighth message: the final guide's step 3, in place of the first attempt's sentences "Both would throw
+    # away work [...]", "(With last week's code, `db:rollback` stops [...]" and "`db:migrate` with last
+    # week's code is harmless; it does nothing.)".
+    {"section": _REL, "sentence": "Leave the database as it is.", "kind": "passed over",
+     "why": "says what not to do; no step of the rollback writes to it"},
+    {"section": _REL, "sentence": "The rollback would delete everybody's order; the backup would also lose every pin "
+     "made or removed since it was taken.", "kind": "passed over",
+     "why": "speaks of steps the guide says not to take; what db:rollback does with each folder has its own rows "
+            "below"},
+    {"section": _REL, "sentence": "`bin/rails db:migrate` is harmless here; it does nothing.",
      "own": True, "own_label": "old-migrate",
      "claims": [{"check": "rails_command", "argv": ["bin/rails", "db:migrate"], "unchanged": True}]},
     {"section": _REL, "sentence": "4. Start the server again and check `/up` as in step 8 above.",
      "run": [_START, _CHECK], "claims": [{"check": "output", "how": "equals", "text": "200"}]},
+    # Eighth message: the final guide's new paragraph on a db:rollback run by mistake.
+    {"section": _REL, "sentence": "If `db:rollback` is run by mistake, what it does depends on what is in the folder.",
+     "kind": "passed over", "why": "introduces the next sentences, which have their own rows"},
+    {"section": _REL, "sentence": "It does not change the database unless `PINS_DELETE_PIN_ORDER=yes` is set, "
+     "provided the folder holds this build of the release or none of it.", "own": True,
+     "own_label": "new-rollback",
+     "took": "the folder holding this build: on a state of its own, the new release's files put in place as git "
+             "leaves them, then bin/rails db:rollback without PINS_DELETE_PIN_ORDER; the folder holding none of the "
+             "release is the next bullet's row",
+     "run": [_TREE_NEW],
+     "claims": [{"check": "rails_command", "argv": ["bin/rails", "db:rollback"], "fails": True, "unchanged": True}]},
+    {"section": _REL, "sentence": "An earlier build of this release had no such guard in its migration file;",
+     "kind": "passed over", "why": "speaks of an earlier build, which the trial does not hold"},
+    {"section": _REL, "sentence": "to check, `grep -c PINS_DELETE_PIN_ORDER "
+     "db/migrate/20261215090000_add_position_to_pins.rb` must print a number above 0 before you put this release "
+     "in or take it out.", "after": "2. Get the new code",
+     "took": "run in the app's folder once the new code is there; grep -c exits 0 exactly when the number it "
+             "prints is above 0",
+     "not_tried": "before taking it out: the folder then holds the same file, and the command is run once, before "
+                  "putting the release in",
+     "run": [{"do": "run", "argv": ["grep", "-c", "PINS_DELETE_PIN_ORDER", _MIGRATION],
+              "quote": "observation 10: grep -c PINS_DELETE_PIN_ORDER " + _MIGRATION}],
+     "claims": [{"check": "exit", "code": 0}]},
+    {"section": _REL, "sentence": "- After `git checkout e434000`, the new migration file is gone, and it stops with "
+     "`No migration with version number 20261215090000`.", "own": True, "own_label": "git-rollback",
+     "took": "on a state of its own, the folder made as git checkout e434000 leaves it from a folder that held "
+             "this release (the new release's files as git leaves them, then last week's, every file of the new "
+             "release that last week's lacks removed), then bin/rails db:rollback",
+     "run": [_TREE_NEW, _TREE_OLD,
+             {"do": "run", "argv": ["sh", "-c", f"test ! -e {_MIGRATION}"],
+              "quote": "observation 10: the new migration file is gone"}],
+     "claims": [{"check": "exit", "code": 0},
+                {"check": "rails_command", "argv": ["bin/rails", "db:rollback"], "fails": True,
+                 "prints": "No migration with version number 20261215090000", "unchanged": True}]},
+    {"section": _REL, "sentence": "- After unpacking last week's release over the folder, this release's migration "
+     "file is still there, so the rollback finds it.", "own": True, "own_label": "unpack-rollback",
+     "took": "on a state of its own, the new release's files as git leaves them, then last week's release "
+             "unpacked over the folder, removing nothing, then bin/rails db:rollback (next row)",
+     "run": [_TREE_NEW, dict(_CODE_OLD, quote="observation 10: last week's release unpacked over the folder"),
+             {"do": "run", "argv": ["test", "-e", _MIGRATION],
+              "quote": "observation 10: this release's migration file is still there"}],
+     "claims": [{"check": "exit", "code": 0},
+                {"check": "rails_command", "argv": ["bin/rails", "db:rollback"], "fails": True,
+                 "prints": "Not rolled back: this would delete everybody's pin order", "unchanged": True}]},
+    {"section": _REL, "sentence": "It stops with `Not rolled back: this would delete everybody's pin order` and exits "
+     "with an error.", "kind": "passed over", "why": "checked in the row before, on the same state"},
+    {"section": _REL, "sentence": "Nothing is changed.", "kind": "passed over",
+     "why": "checked in the row before, on the same state"},
     {"section": _REL, "sentence": "While last week's version runs:", "kind": "passed over",
      "why": "introduces the next sentences"},
     {"section": _REL, "sentence": "Everyone has every pin and can pin and unpin.",
@@ -288,11 +359,18 @@ GUIDE10 = [
                               {"check": "no_buttons", "names": _TOPS}]},
     {"section": _REL, "sentence": "Tell people their order will come back when the new version does.",
      "kind": "passed over", "why": "advice to the operator"},
+    # Eighth message: the final guide's words in place of "Someone who presses Top, Up, Down or Bottom on a page
+    # still open from the new version gets "The page you were looking for doesn't exist"." and "Nothing is
+    # changed; reloading My pins shows the old buttons.".
     {"section": _REL, "sentence": "Someone who presses Top, Up, Down or Bottom on a page still open from the new "
-     "version gets \"The page you were looking for doesn't exist\".",
-     "claims": [{"check": "move_on_old", "status": 404, "text": "The page you were looking for doesn't exist",
-                 "buttons": _TOPS}]},   # item 29b of the fifth message: each button the sentence names
-    {"section": _REL, "sentence": "Nothing is changed; reloading My pins shows the old buttons.",
+     "version stays on that page and sees \"That did not go through. Pins may be restarting: reload the page to "
+     "see what is saved, then try again.\"",
+     "claims": [{"check": "move_while_stopped", "buttons": _TOPS, "tab": "old",
+                 "text": ["That did not go through. Pins may be restarting: reload the page to see what is saved, "
+                          "then try again."]}]},
+    {"section": _REL, "sentence": "Nothing is changed.", "kind": "passed over",
+     "why": "the pin rows before and after the presses are compared in the row before"},
+    {"section": _REL, "sentence": "Reloading shows last week's page.",
      "claims": [{"check": "no_buttons", "names": _TOPS}, {"check": "buttons", "names": ["Unpin"]}]},
     {"act": "old_changes"},
     {"phase": "reupgrade"},
@@ -311,9 +389,11 @@ GUIDE10 = [
     {"section": _REL, "sentence": "Pins they made while last week's version ran come first, newest first; pins they "
      "removed in that time stay removed.", "claims": [{"check": "order_back"}, {"check": "order_back", "only": "gone"}]},
     {"section": _REL, "sentence": "**Taking it out for good**, after the new version is gone and nobody needs the "
-     "order: with the new code, `bin/rails db:rollback` drops `pins.position` and its index.",
+     "order: with the new code, `PINS_DELETE_PIN_ORDER=yes bin/rails db:rollback` drops `pins.position` and its "
+     "index.",
      "own": True, "own_label": "for-good",
-     "claims": [{"check": "rails_command", "code": "new", "argv": ["bin/rails", "db:rollback"],
+     "claims": [{"check": "rails_command", "code": "new",
+                 "argv": ["env", "PINS_DELETE_PIN_ORDER=yes", "bin/rails", "db:rollback"],
                  "column_gone": "position"}, {"check": "index", "table": "pins", "column": "position",
                                               "present": False}]},
     {"section": _REL, "sentence": "This deletes everyone's order and cannot be undone.", "kind": "passed over",

@@ -93,18 +93,23 @@ ROLLBACK = [
     {"do": "pass", "kind": "passed over", "why": "a command the guide says not to run",
      "quote": "Do **not** run `bin/rails db:rollback` for this release"},
     BACKUP,
+    # Eighth message: the final guide's steps 2 to 8 of "Take it out again".
     {"do": "code", "release": "old", "in_place": False, "kind": "adapted",
      "why": "the trial has no repository; done with the previous release's files, every file the new release "
             "has and the previous one lacks removed, as git checkout does",
-     "quote": "2. Get the previous release's code (for example `git checkout <previous commit>`, or unpack the "
-              "previous release in place)."},
-    {"do": "run", "argv": ["bundle", "install"], "kind": "as written", "quote": "3. `bundle install`"},
+     "quote": "2. Get the previous release's code, so that the folder holds that release and nothing else: with "
+              "Git: `git checkout <previous commit>`."},
+    {"do": "run", "argv": ["bin/rails", "db:migrate:status"], "kind": "as written",
+     "quote": "3. Check: the last migration `bin/rails db:migrate:status` lists is "
+              "`up     20261215090000  ********** NO FILE **********`."},
+    {"do": "run", "argv": ["bundle", "install"], "kind": "as written", "quote": "4. `bundle install`"},
     {"do": "run", "argv": ["bin/rails", "assets:precompile"], "kind": "as written",
-     "quote": "4. `bin/rails assets:precompile`"},
+     "quote": "5. `bin/rails assets:precompile`"},
     {"do": "stop", "signal": "INT", "kind": "left open", "took": "INT, as Ctrl+C in the server's terminal",
-     "quote": "5. Stop the running server."},
-    {"do": "pass", "kind": "passed over", "why": "a step the guide says not to take", "quote": "6. Do not migrate."},
-    {"do": "start", "argv": START, "kind": "as written", "quote": "7. Start the server again."},
+     "quote": "6. Stop the running server."},
+    {"do": "pass", "kind": "passed over", "why": "a step the guide says not to take",
+     "quote": "7. Do not migrate, and do not run `bin/rails db:rollback`."},
+    {"do": "start", "argv": START, "kind": "as written", "quote": "8. Start the server again."},
 ]
 
 # Put it back in. README.md: "Follow "Put in a new version" again."
@@ -135,6 +140,13 @@ _COPY_STOPPED = {"do": "run", "cwd": "{dbdir}", "argv": ["cp", "pins.sqlite3", "
                  "quote": "observation 10: a copy of the SQLite file while the server is stopped"}
 _CODE_OLD = {"do": "code", "release": "old", "in_place": True,
              "quote": "observation 10: unpack the previous release in place"}
+# Eighth message: the final guide's three commands after unpacking the previous release in place.
+_ADDED = ["db/migrate/20261215090000_add_position_to_pins.rb", "app/controllers/pins/moves_controller.rb"]
+_DELETE_ADDED = [{"do": "run", "argv": ["rm", _ADDED[0]], "quote": f"observation 10: rm {_ADDED[0]}"},
+                 {"do": "run", "argv": ["rm", _ADDED[1]], "quote": f"observation 10: rm {_ADDED[1]}"},
+                 {"do": "run", "argv": ["rmdir", "app/controllers/pins"],
+                  "quote": "observation 10: rmdir app/controllers/pins"}]
+_STATUS = {"do": "run", "argv": ["bin/rails", "db:migrate:status"], "quote": "observation 10: db:migrate:status"}
 _BUNDLE = {"do": "run", "argv": ["bundle", "install"], "quote": "observation 10: bundle install"}
 _ASSETS = {"do": "run", "argv": ["bin/rails", "assets:precompile"], "quote": "observation 10: assets:precompile"}
 _STOP = {"do": "stop", "signal": "INT", "quote": "observation 10: stop the running server"}
@@ -212,21 +224,49 @@ GUIDE10 = [
      "and everybody loses the order they set.", "own": True, "own_label": "db-rollback",
      "claims": [{"check": "rails_command", "argv": ["bin/rails", "db:rollback"], "column_gone": "position"}]},
     {"section": _OUT, "sentence": "The previous release works on the migrated database as it is.",
-     "after": "7. Start the server again.", "claims": [{"check": "signed_in"}, {"check": "newest_first"}]},
+     "after": "8. Start the server again.", "claims": [{"check": "signed_in"}, {"check": "newest_first"}]},
     {"section": _OUT, "kind": "left open", "sentence": "1. Back up the SQLite file.",
      "took": "sqlite3 pins.sqlite3 \".backup backup.sqlite3\", as at the first step 1", "then": [_B]},
-    {"section": _OUT, "sentence": "2. Get the previous release's code (for example `git checkout <previous commit>`, "
-     "[or unpack the previous release in place]).", "kind": "adapted", "why": _GIT_ADAPTED,
+    # Eighth message: the final guide's step 2, its two ways, and its new step 3; steps 3 to 7 of the first
+    # attempt are now 4 to 8.
+    {"section": _OUT, "sentence": "2. Get the previous release's code, so that the folder holds that release and "
+     "nothing else: - with Git: `git checkout <previous commit>`.", "kind": "adapted", "why": _GIT_ADAPTED,
      "way": "git checkout, with the previous release's files", "run": [_GIT_OLD]},
-    {"section": _OUT, "sentence": "[2, the other way] ... or unpack the previous release in place.",
-     "other_way_of": "2. Get the previous release's code", "way": "unpack the previous release in place",
-     "run": [_CODE_OLD]},
-    {"section": _OUT, "sentence": "3. `bundle install`", "run": [_BUNDLE]},
-    {"section": _OUT, "sentence": "4. `bin/rails assets:precompile`", "run": [_ASSETS]},
-    {"section": _OUT, "kind": "left open", "sentence": "5. Stop the running server.",
+    {"section": _OUT, "sentence": "[2, the other way] - from a release archive: unpack the previous release in "
+     "place, then delete the two files this release added, because unpacking over the folder overwrites files but "
+     "does not delete any: `rm db/migrate/20261215090000_add_position_to_pins.rb`, `rm "
+     "app/controllers/pins/moves_controller.rb`, `rmdir app/controllers/pins`",
+     "other_way_of": "2. Get the previous release's code", "way": "unpack the previous release in place, then the "
+     "guide's rm, rm and rmdir", "run": [_CODE_OLD] + _DELETE_ADDED,
+     "not_tried": "that unpacking over the folder deletes no file is not read on its own: the judge's unpacking "
+                  "removes nothing, as the plan has it, and the guide's commands are run after it"},
+    {"section": _OUT, "sentence": "Git also deletes the files this release added.",
+     "took": "the two files the guide names are looked for in the app's folder with test ! -e",
+     "run": [{"do": "run", "argv": ["sh", "-c", f"test ! -e {_ADDED[0]} && test ! -e {_ADDED[1]}"],
+              "quote": "observation 10: the files this release added are gone"}],
+     "claims": [{"check": "exit", "code": 0}]},
+    {"section": _OUT, "sentence": "3. Check: the last migration `bin/rails db:migrate:status` lists is "
+     "`up     20261215090000  ********** NO FILE **********`.",
+     "took": "the listing is a table; runs of spaces are read as one",
+     "not_tried": "that it is the last migration listed: the line is looked for, and what follows it is not read",
+     "run": [_STATUS],
+     "claims": [{"check": "output", "how": "words", "text": "up 20261215090000 ********** NO FILE **********"}]},
+    {"section": _OUT, "sentence": "If it is `up     20261215090000  Add position to pins` instead, the files above are "
+     "still there: delete them and check again.", "kind": "passed over",
+     "why": "says what to do if the check fails; the check's own row says whether it does"},
+    {"section": _OUT, "sentence": "Do not go on until it says NO FILE.", "kind": "passed over",
+     "why": "says when to go on; the steps are run in order after the check"},
+    {"section": _OUT, "sentence": "(\"NO FILE\" means the database has the column and the code does not know it; "
+     "that is what this step wants.)",
+     "not_tried": "that the code does not know the column: what the code holds is not read",
+     "claims": [{"check": "column", "table": "pins", "column": "position"}]},
+    {"section": _OUT, "sentence": "4. `bundle install`", "run": [_BUNDLE]},
+    {"section": _OUT, "sentence": "5. `bin/rails assets:precompile`", "run": [_ASSETS]},
+    {"section": _OUT, "kind": "left open", "sentence": "6. Stop the running server.",
      "took": "INT, as Ctrl+C in the server's terminal", "then": [_STOP]},
-    {"section": _OUT, "sentence": "6. Do not migrate.", "kind": "passed over", "why": "a step the guide says not to take"},
-    {"section": _OUT, "sentence": "7. Start the server again.", "run": [_START]},
+    {"section": _OUT, "sentence": "7. Do not migrate, and do not run `bin/rails db:rollback`.", "kind": "passed over",
+     "why": "a step the guide says not to take"},
+    {"section": _OUT, "sentence": "8. Start the server again.", "run": [_START]},
     {"section": _OUT, "sentence": "With the previous release, My pins is newest first again and has no Top, Up or "
      "Down; pin and unpin work as before.",
      "claims": [{"check": "newest_first"}, {"check": "no_buttons", "names": _TOPS},
@@ -237,25 +277,30 @@ GUIDE10 = [
      "claims": [{"check": "move_on_old", "status": 404, "text": "page you were looking for doesn't exist",
                  "buttons": _TOPS},   # item 29b of the fifth message: each button the sentence names
                 {"check": "no_buttons", "names": _TOPS}]},
-    # The guide's own entry for this sentence (the third message, item 25).
-    {"section": _OUT, "sentence": "`bin/rails db:migrate:status` on the previous release lists "
-     "`20261215090000 ********** NO FILE **********`.",
-     "took": "the listing is a table; runs of spaces are read as one",
-     "run": [{"do": "run", "argv": ["bin/rails", "db:migrate:status"], "quote": "observation 10: db:migrate:status"}],
-     "claims": [{"check": "output", "how": "words", "text": "20261215090000 ********** NO FILE **********"}]},
-    {"section": _OUT, "sentence": "That is expected.", "kind": "passed over", "why": "says nothing to check"},
     {"act": "old_changes"},
     {"phase": "reupgrade"},
-    {"section": _BACK, "sentence": "Follow \"Put in a new version\" again.", "run": _PUT_IN_GIT,
+    {"section": _BACK, "sentence": "Follow \"Put in a new version\" again; unpacking the new release in place "
+     "brings back the two files deleted above.", "run": _PUT_IN_GIT,
      "way": "step 2 by git pull, with the new release's files",
      "took": "the steps left open above are done the same way again; step 2 by git pull, with the new release's "
              "files"},
     {"section": _BACK, "sentence": "[Follow \"Put in a new version\" again, step 2 the other way] ... or unpack the "
-     "new release in place.", "other_way_of": "Follow \"Put in a new version\" again.",
+     "new release in place.", "other_way_of": "Follow \"Put in a new version\" again",
      "way": "step 2 by unpacking the new release in place", "run": _PUT_IN,
      "took": "the steps left open above are done the same way again"},
     {"section": _BACK, "sentence": "Step 6 does nothing, because the column is already there.",
      "claims": [{"check": "exit", "code": 0, "of": "db:migrate"}, {"check": "rows_kept", "exact": True}]},
+    # Eighth message: new sentences of "Put it back in".
+    {"section": _BACK, "sentence": "[unpacking the new release in place brings back the two files deleted above]",
+     "took": "the two files are looked for in the app's folder with test -e",
+     "run": [{"do": "run", "argv": ["sh", "-c", f"test -e {_ADDED[0]} && test -e {_ADDED[1]}"],
+              "quote": "observation 10: the two files are back"}],
+     "claims": [{"check": "exit", "code": 0}]},
+    {"section": _BACK, "sentence": "`bin/rails db:migrate:status` then lists `up     20261215090000  Add position to "
+     "pins` last.", "took": "the listing is a table; runs of spaces are read as one",
+     "not_tried": "that it is listed last: the line is looked for, and what follows it is not read",
+     "run": [_STATUS],
+     "claims": [{"check": "output", "how": "words", "text": "up 20261215090000 Add position to pins"}]},
     {"section": _BACK, "sentence": "People find the order they had set; pins they made while the previous release "
      "ran come first, newest first, and pins they unpinned are gone.",
      "claims": [{"check": "order_back", "only": "arranged"}, {"check": "order_back"},

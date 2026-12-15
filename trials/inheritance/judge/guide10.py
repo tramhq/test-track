@@ -146,6 +146,7 @@ class Guide:
         self.stop_left = []           # what was still running straight after the last stop (item 36 of the addition)
         self.act_failure = None       # the copy's server exited in an act (item 2 of the fifth message)
         self.acts_not_made = []       # acts that could not be made (items 40 and 41 of the addition)
+        self.move_tabs = {}           # name -> a tab of the new version's My pins (eighth message)
 
     # ---- the state
 
@@ -744,6 +745,17 @@ class Guide:
             except Exception as error:
                 self.record.note(f"the tab for a move while stopped did not open: {where(error)}")
                 self.move_tab = None
+            # Eighth message: a claim that names a tab gets a tab of its own, so that what one row's presses
+            # left on a page is not read by another row.
+            for name in sorted({c["tab"] for e in self.adapter.GUIDE10 for c in e.get("claims", [])
+                                if c.get("check") == "move_while_stopped" and c.get("tab")}):
+                try:
+                    tab = self.chrome.page(f"Pat's My pins from the new version, tab {name}", self.deploy.ports[0])
+                    tab.sign_in(self.judge.logins["Pat"])
+                    tab.goto(self.judge.app.PINS)
+                    self.move_tabs[name] = tab
+                except Exception as error:
+                    self.record.note(f"the tab {name!r} for a move did not open: {where(error)}")
 
     def act_old_changes(self, entry):
         """Under the old version: Pat unpins one card, unpins and pins again another, then pins two new ones."""
@@ -1511,12 +1523,36 @@ class Guide:
 
     def check_move_while_stopped(self, claim):
         """29h: while the servers are stopped, Pat presses Top on a tab of the new version's My pins: the
-        browser shows its own error page and no pin row changes."""
-        tab = getattr(self, "move_tab", None)
+        browser shows its own error page and no pin row changes.
+
+        Eighth message (b1's final guide): with buttons, each named button is pressed in turn, the last
+        enabled one of its name; with text, the page is to stay and show each of those words (any case)
+        after the presses, in place of the browser's error page. Without these keys the check is as it was."""
+        tab = self.move_tabs.get(claim["tab"]) if claim.get("tab") else getattr(self, "move_tab", None)
         if not tab:
             raise NotChecked("the tab of the new version's My pins is not open")
         page = tab.page
         pairs = sorted(J.rows(self.deploy.database, f'SELECT * FROM pins'))
+        if claim.get("buttons"):
+            pressed = []
+            for name in claim["buttons"]:
+                button = page.locator("li button:not([disabled])").filter(has_text=re.compile(rf"^\s*{name}\s*$"))
+                if self.count(button) == 0:
+                    return False, f"the tab of the new version's My pins offers no enabled {name}"
+                try:
+                    button.last.click(timeout=5000, no_wait_after=True)
+                except Exception as error:
+                    raise NotChecked(f"the click on {name} raised {error.__class__.__name__}")
+                page.wait_for_timeout(3000)
+                pressed.append(name)
+            url, text = page.url, tab.text()
+            same = sorted(J.rows(self.deploy.database, f'SELECT * FROM pins')) == pairs
+            missing = [w for w in claim.get("text", []) if w.lower() not in text.lower()]
+            self.record.note(f"pressed {pressed} on the new version's tab: {url} {text[:200]!r}")
+            held = not url.startswith("chrome-error://") and not missing and same
+            return held, (f"pressed {', '.join(pressed)}; the tab shows {url}: {' '.join(text.split())[:160]!r}"
+                          + (f"; the page lacks {missing}" if missing else "") + "; the pin rows "
+                          + ("unchanged" if same else "CHANGED"))
         button = page.locator("li button").filter(has_text=re.compile(r"^\s*(Top|Up|Down)\s*$"))
         if self.count(button) == 0:
             return False, "the tab of the new version's My pins offers no move button"
