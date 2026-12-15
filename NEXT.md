@@ -313,13 +313,21 @@ observation passes in every copy. In arm A observation 7 did not
 run at first, through the Lead's own script and not through a copy,
 and passed in both copies when run again alone. [The log](LOG.md)
 has that, and what the rule gives from these verdicts. **Next, in
-this order.** Readers who have seen none of this hold each verdict
-line against the raw record, with a script kept at
+this order.** Readers who have seen none of this are holding each
+verdict line against the raw record, with a script kept at
 `/home/user/inherit-arms/lead-notes/check-record.js` until its
-returns are saved. Then the two mixed runs, with the run script's
-phase `mixed`. Then each copy's own tests in arms B and C, which
-the plan asks for and the program does not run. Then one report to
-each of the six maintainers, since every copy failed something.
+returns are saved. Save what they return under
+`trials/inheritance/reviews/` and answer each point. The two mixed
+runs are [made and recorded](trials/inheritance/record/README.md#the-two-mixed-runs-15-december-2026).
+Each copy's own tests, which the plan asks for in every arm and the
+program runs in arm A alone, are run by [the ladder's first four
+rungs on each first attempt](trials/inheritance/record/README.md#the-first-four-rungs-of-the-ladder-on-each-first-attempt).
+[One report for each of the six maintainers](trials/inheritance/corrections/README.md)
+is written and saved, since every copy failed something. **None is
+sent yet.** Once the readers have returned and every point is
+answered, send each file to the same maintainer as it stands, save
+what comes back under `trials/inheritance/reports/`, and judge the
+final copies with runs of record on a quiet machine.
 The whole output of the runs is in `/home/user/inherit-record`,
 outside the repository, on the machine that made them. On another
 machine there is none: make a run again with [the script](trials/inheritance/kit/run-of-record.sh)
