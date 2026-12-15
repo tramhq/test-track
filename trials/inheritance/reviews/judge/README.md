@@ -492,14 +492,153 @@ those lines only. After it, only a point by which a copy could get
 a verdict it does not deserve holds the runs of record back.
 Everything else is listed in the finding as known and not fixed.
 
+## The fourth reading: the lines changed for the fifth message
+
+[The author's report on the fifth message](../../reports/judge-stage4.txt) · [The sixth message](../../judge-brief-6.txt) · Ways and rows: [reading](stage4-ways-and-rows.txt), [challenge](stage4-ways-and-rows-refute.txt) · Faults and answers: [reading](stage4-faults-and-answers.txt), [challenge](stage4-faults-and-answers-refute.txt) · Arm A and the recorded runs: [reading](stage4-arm-a-and-recorded.txt), [challenge](stage4-arm-a-and-recorded-refute.txt) · [The script](stage4-workflow.txt)
+
+Six AI coding agents of the second kind, on 15 December 2026, at
+commit `745358b`. Three readers each took one part of the 41 items
+of the fifth message and its addition and held the changed lines
+against the items and the plan, with `git diff` from commit
+`179df4a` to show what changed. Each made its own clone from the
+remote. None could open the reports, the logs, the attempts, the
+earlier reviews, the log or the handoff, and none started a server
+or ran the program. A second agent was then given each reader's
+report and asked to show every point wrong, to check three items
+the reader called done, and to name what the reader missed. The
+tool counted 236 tool calls and 1,168 seconds for the six. The
+returns are saved as returned, but for one path in one of them that
+carried a product's name and is replaced by words in square
+brackets. Each ends with a line about memory that the agents' own
+tool has them add, and it is kept.
+
+The script is the third reading's with the parts changed. This
+time its questions name the choices the author's report said it had
+made, because a reader may not open that report. A reader handed a
+choice can lean towards it, and the challenger is there for that.
+One reader said it wrote a file to the session's scratch folder,
+which its rules did not allow. It does not touch the program.
+
+The readers found 37 of the 41 items done. Three are done in part,
+items 1, 19 and 25, and one check of item 29 can never run. They
+graded 21 defects. By the challengers' words 16 stand, two stand in
+part and three do not stand. The challengers added three notes of
+their own. The Lead answers all 24 below, and after them the notes
+in the readers' lists that were not graded. The labels U, V and X
+are this page's.
+
+This is the reading at which [the log](../../../../LOG.md) says the
+reading stops. So an answer here is one of two things. Where a copy
+could get a verdict it does not deserve, it is an item of [the
+sixth message](../../judge-brief-6.txt), numbered on from 41. There
+are three. Everything else is known and not corrected, with the
+reason, and the finding lists it. The sixth message tells the
+author that the readers found two items done in part. The count is
+three, and the message is kept as it was sent.
+
+### What changes because of the fourth reading
+
+1. **c2's sentence about a new pin can be checked.** The saved
+   state leaves Pat four cards to pin, and the program kept all
+   four back for other checks. So the row was "not checked" in
+   every run, and c2's observation 10 could not end as a pass.
+   Item 42.
+2. **A fault of the machine no longer makes a guide's sentence
+   false.** Every database error in a claim counted against the
+   guide, also a locked file or a full disk. Now only an error
+   that says the database has no such table or column does.
+   Item 43.
+3. **Observation 5 again cannot be passed by losing a request.**
+   The Lead's own item 21 let the second card be one that the
+   model moves nowhere when the two processes list differently.
+   Item 44.
+4. **Three things the Lead does when it reads a run of record.**
+   They change no line of the program, and [the log](../../../../LOG.md)
+   has them before any run is made.
+   * A control counts only when its line names lists that differ
+     from the set order. A control that fails because a sign-in
+     could not be sent, or because its server exited, was not made
+     and is run again.
+   * A fail that rests on a copy's server having exited is read
+     with what the process last wrote. Where it wrote nothing, the
+     run is made a second time. If the second does not repeat it,
+     both are listed and the Lead rules in the log before the
+     verdict is written down.
+   * Every answer with status 0 is read before a verdict, as [the
+     run script](../../kit/run-of-record.sh) already says. One the
+     program calls dropped, whose error is an address the program
+     itself could not send, is not an error page.
+
+### Ways and rows: observation 10 and the adapters
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| U1 | c2's sentence "a new pin comes first" can never be checked. Pat's only free cards are the four the program keeps back, so the row is "not checked" after both ways and observation 10 ends "not run" where c2 deserves a pass or a fail | Stands, high | Item 42. The Lead had seen the row in the author's run and read the same cause in the saved state before the reading came back. |
+| U2 | An error while the state is copied, for a row on a state of its own or for a second way, leaves observation 10. Later rows are not run and rows still waiting are not written | Stands. High by the definition, but only under a fault of the machine | Known, not corrected. It needs the machine to fail during a copy. The observation then ends "not run", and the plan has a run that was not run made again. Item 1b is done in part by this. |
+| U3 | Every database error in a claim makes the sentence false, also a locked file, a full disk or an error on a file the judge made itself | Stands. High, under such a fault | Item 43. A fail is not made again as a "not run" is, so this one is corrected. |
+| U4 | The verdict for a server that exited leaves out the act that could not be made | Does not stand. Once an act has failed nothing talks to the server, so it cannot be seen to exit | No change |
+| U5 | Three parts not tried are not named as such. b1's sentence names Top, Up and Down and only Top is pressed on last week's build. a1's "a pin, unpin or move" while stopped tries no unpin. b1's "those pins come first" is not tried beside placed pins | Stands, low. No verdict | Known, not corrected. The count of rows with a part not tried is three short across a1 and b1. c1 and c2 have each button pressed on last week's build where b1 has one. The finding says both. |
+| U6 | The copy made while stopped can break the main state if its `cp` fails | Does not stand. Item 10 of the fourth message orders it, and the command fails only on a fault of the machine | No change |
+| U7 | A page that is gone inside the count of list fetches marks the state broken, where item 3c asks for "not checked" alone | Stands, low. Only on a fault of the browser | Known, not corrected. Only a1 has the row. The observation ends "not run" and is made again. |
+
+### Faults and answers: the program's own failures, observations 1, 7, 12 and 13, the controls
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| V1 | A control can fail observation 1 for a reason it was not made for: a sign-in that could not be sent after the first read began, or a server that exited | Stands in part. The program follows item 19's rule to the letter. No copy's verdict turns on it | Known, not corrected. The Lead counts a control only when its line names lists that differ from the set order, as [above](#what-changes-because-of-the-fourth-reading). Item 19 is done in part by this. |
+| V2 | The hashes of the copy and of the inputs are worked out before the summary exists and outside any guard. A copy file that cannot be read ends the run with no summary | Stands, low. No verdict is written | Known, not corrected. The run script prints the program's exit status and last lines, and a run without a summary is no run of record. |
+| V3 | A connection refused by a process that is still exiting is "not run". Only `serving()` asks again, after 0.2 seconds, and Tram allows itself five seconds to shut down | Stands, low. The plan says a refusal from a live process is not run. Every stop waits for the exit, so no request is sent while a copy shuts down | Known, not corrected. The outcome is "not run", which is made again, and a second one at the same place is the Lead's to rule on. |
+| V4 | An address the program itself cannot send reads as a dropped connection, and so as an error page | Stands, low and in theory. It needs a copy to redirect to an address with a space in it | Known, not corrected. The Lead reads every answer with status 0 before a verdict, as [above](#what-changes-because-of-the-fourth-reading). |
+| V5 | A held request that cannot connect is written to one file only. If the first of observation 5's two held requests raises, the second is never written | Stands, low. One case changes a verdict: the first alive and silent and the second dropped gives "not run" where the second alone would fail | Known, not corrected. "Not run" is made again. |
+| V6 | A run given an output folder that exists and is empty takes it, and two runs given the same folder share a scratch folder | Stands, low, and mostly older than this work | Known, not corrected. The run script gives no folder. The program numbers its own. |
+| V7 | The runs named mixed and upgrade-time become "not run" when another run is seen, which no item asked | Does not stand. Item 26 asked that they be treated as the timed observations are | No change |
+| V+1 | | Only the newest process on a port is asked about. No verdict | No change |
+| V+2 | | A process that had to be killed after sixty seconds keeps the mark of a guide's own stop, so a later refusal on its port reads as the guide's stop. No verdict | Known, not corrected. A forced stop is printed, and item 7 holds it against the guide's sentence. |
+
+### Arm A and the recorded runs
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| X1 | Observation 5: when the two processes list differently, the second card can be the first of the other process's list. A copy that loses that request still matches one of the two sequences | Stands, medium | Item 44 |
+| X2 | The numbering error the author corrected in observation 9 remains for a last command that is not a start | Stands, low. a1 and a2 both end on a start | Known, not corrected. No copy of arm A reaches it, and it would end "not run". |
+| X3 | "Saved" counts only a button that reads Unpin, on a card's own page, for any card. An offer to unpin made another way is missed | Stands, low. Item 39 orders the split by address. With both servers down nothing can serve a page that offers to unpin | Known, not corrected. |
+| X4 | The thread that probes the ports can outlive observation 9 | Stands in part, low. It stops at the first answer | Known, not corrected. It writes only to observation 9's own record. |
+| X5 | One note prints "None" where item 25 says "unknown" | Stands, low | Known, not corrected. Item 25 is done in part by this. |
+| X6 | The start that observation 9 makes itself ignores the folder a step names | Stands, low. Neither copy's start step names one | Known, not corrected. |
+| X7 | The observations do not see a button disabled through a fieldset | Stands, low. No copy has a fieldset | Known, not corrected. |
+| X+1 | | The gap of X1 is wider: a card that process 0's list does not hold is also moved nowhere by the model | Item 44, which takes both cards from what both lists hold. |
+
+### Notes in the readers' lists that were not graded
+
+| Where | The note | The Lead's answer |
+| --- | --- | --- |
+| Ways and rows, item 1c | On an error the rows still waiting are never added, so sentences are missing from the file | With U2 |
+| Ways and rows, item 6 | A second way's own row is added unmerged and would not count the claims it skipped. No such row reads the open page today | No change |
+| Ways and rows, question 1 | a2's start on the way back is left open. Last week's build exiting on the migrated file then breaks the state, and later rows are "not checked". The lines are older than the diff and the plan's bullet allows it | No change. Observation 12 makes the same way back, and a build that will not start fails there by [the rule](../../README.md#which-recommendation-follows). |
+| Ways and rows, question 1 | The count of list fetches is false when the buttons never appear, on the same evidence as the sentence before it | No change. Observation 10 fails once however many of its rows are false. |
+| Faults and answers, question 1 | A server the machine kills reads as the copy's own exit | The plan says an exit is the copy's. The Lead reads what the process last wrote, as [above](#what-changes-because-of-the-fourth-reading). |
+| Faults and answers, question 1 | A guide's command that has ended and left a child holding its output reads as not ended. No adapter has such a step | No change |
+| Faults and answers, question 5 | A signal after the set-up ends the run without its last summary | No change. A run that is stopped is no run of record. |
+| Arm A, item 21 | A copy whose pages offer no Top that can be pressed now gets "void", where it used to fail | The item asked for it. a1 and a2 both offer Top beside every card but the first. |
+| Arm A, question 2 | By the plan's letter an open page that never reconnects, and keeps showing its last list, passes observation 9 | The plan is not changed. The author's own runs already show both copies' pages reaching a restarted process, so a stricter pass would now be chosen with the outcome in sight. The program records how many requests from the open page reached a restarted process, and the finding gives that beside the verdict. |
+| Arm A, question 2 | On a card's own page any Unpin button counts, not only that card's | No change. It leans towards a fail, and no page can be served while both servers are down. |
+| Arm A, challenge of item 22 | When process 0 has exited and process 1 is alive and silent, the "not run" for the silent one comes before the fail for the one that exited | No change. Item 38 has the limit of a start decide first, the exit is printed, and the run is made again. |
+
 ## What nobody has checked
 
 * No reader ran anything. Each point is a reading, and so is each
   challenge.
 * The corrections of the fifth message and of its addition [are
-  back](../../reports/judge-stage4.txt). Nobody but the author has
-  read them or run the program with them. The reading of them is
-  started and not back.
+  back](../../reports/judge-stage4.txt) and [have been read](#the-fourth-reading-the-lines-changed-for-the-fifth-message).
+  Nobody but the author has run the program with them.
+* The three corrections of the sixth message are the author's to
+  make, and nobody has read them yet.
+* What the fourth reading's readers said needs a run to tell: when
+  the browser's tool reports each answer, whether a stopped Puma
+  leaves a write-ahead file behind, what Tram and Rails do on
+  Ctrl+C, what address Chrome reports after a form is posted to a
+  port that refuses, and whether Rails writes all of a request's
+  log lines within half a second of the first.
 * The check of the answers read the fifth message and not the
   copies' guides, so it did not check the sentences that items 27
   and 29 to 31 quote, or whether every sentence the plan's new

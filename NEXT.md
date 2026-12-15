@@ -271,18 +271,26 @@ back**, with [the author's report](trials/inheritance/reports/judge-stage4.txt)
 and [the small files of its own twelve runs](trials/inheritance/reports/judge-stage4-runs),
 none of which is a result. [The log](LOG.md) says what the Lead
 checked and which of the author's choices it does not yet accept.
-One check cannot run: c2's sentence "a new pin comes first" is NOT
-CHECKED because Pat has no card left. It does not decide c2's first
-attempt and would decide a corrected one, so it is corrected before
-the corrections round. **The last reading of the changed lines is
-started**: one reader and one challenger for each of three parts,
-with [the third reading's script](trials/inheritance/reviews/judge/stage3-workflow.txt)
-as the model and the author's choices named in it. If no return of
-it is saved under `trials/inheritance/reviews/judge` as
-`stage4-*.txt`, it did not come back: run it again on the program
-of this branch. [The log](LOG.md) says when the reading stops: after
-this one, only a point by which a copy could get a verdict it does
-not deserve holds the runs back. Then come the
+**The last reading of the changed lines is back.** Three readers
+and three challengers graded 21 points, and [one page](trials/inheritance/reviews/judge/README.md#the-fourth-reading-the-lines-changed-for-the-fifth-message)
+answers each. [The log](LOG.md) said the reading stops here, so
+only a point by which a copy could get a verdict it does not
+deserve is corrected. There are three, and [a sixth message](trials/inheritance/judge-brief-6.txt)
+gives them to the author as items 42 to 44: c2's sentence "a new
+pin comes first" could never be checked, a fault of the machine
+could make a guide's sentence false, and observation 5 could be
+passed by losing a request when the two processes list differently.
+The rest are known and not corrected, and the finding lists them
+from that page. The log also has three rules for how the Lead reads
+a run of record, set before any is made. **The author has the sixth
+message and has not returned.** If no report is saved as
+`trials/inheritance/reports/judge-stage5.txt`, the three
+corrections are not on this branch: make the folder again with [the
+script](trials/inheritance/kit/make-judge-folder.sh), copy
+`trials/inheritance/judge` and the sixth message into it and give
+them to a fresh author. When they are back the Lead reads the
+changed lines, and one reader and one challenger read them too.
+Nothing else of the program is read again. Then come the
 control and the Lead's own judged runs of the first attempts on a
 quiet machine, each made by a program whose printed hash is the one
 that was read. [A script](trials/inheritance/kit/run-of-record.sh)

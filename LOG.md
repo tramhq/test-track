@@ -3625,3 +3625,92 @@ verdict it does not deserve holds the runs of record back.
 **Would reopen it.** A reader showing that an item is not done as
 written. A second run of a copy by the saved program that prints a
 different verdict from the first on a quiet machine.
+
+## 2026-12-15 · The last reading: 21 points, three corrected, and how the Lead reads a run
+
+Three readers and three challengers read the lines changed for the
+fifth message, at the commit the entry before this one made. [One
+page](trials/inheritance/reviews/judge/README.md#the-fourth-reading-the-lines-changed-for-the-fifth-message)
+answers every point. The tool counted 236 tool calls and 1,168
+seconds for the six.
+
+**What came back.** 37 of the 41 items are done as written. Items
+1, 19 and 25 are done in part, and one check of item 29 can never
+run. The readers graded 21 defects. By the challengers' words 16
+stand, two stand in part and three do not. The challengers added
+three notes.
+
+**The rule, applied.** The entry on the third reading said that
+after this reading only a point by which a copy could get a verdict
+it does not deserve holds the runs of record back. The Lead read
+each point against that and found three. [A sixth message](trials/inheritance/judge-brief-6.txt)
+gives them to the author as items 42 to 44, and tells it to change
+nothing else.
+
+* c2's sentence "a new pin comes first" could never be checked. The
+  entry before this one said it would be corrected before the
+  corrections round. The reader showed why it cannot wait: with the
+  row never checked, c2's observation 10 cannot end as a pass at
+  all.
+* Every database error in a claim made the guide's sentence false.
+  The Lead had not accepted that choice, and the reader and the
+  challenger both found a locked file or a full disk charged to the
+  copy. A fail is not made again as a "not run" is.
+* In observation 5 the Lead's own item 21 let the second card be
+  one the model moves nowhere when the two processes list
+  differently, so a copy that loses that request could match. It
+  needs a copy that is already wrong in another way, and other
+  pairs would probably catch it. It is corrected because the
+  program before item 21 did not have it.
+
+**Not corrected, and why.** Fifteen graded points and one
+challenger's note stand and are left. Those that touch a verdict at
+all end in "not run", which the plan has made again, or need
+something no copy of this trial has. The rest change what is
+printed. The page gives each with its reason, and the finding
+lists them. The other choice of the author's that the Lead had not
+accepted, a page that is gone without the state being marked
+broken, the reader found allowed by the plan and without a path to
+a false sentence. The Lead takes it.
+
+**How the Lead reads a run of record.** Three points are no fault
+of a line and still bear on a verdict. They are settled here,
+before any run is made.
+
+1. A control counts only when its line names lists that differ from
+   the set order. A control that fails because a sign-in could not
+   be sent, or because its server exited, was not made and is run
+   again.
+2. The plan says a server that has exited is the copy's failure. A
+   fail that rests on one is read with what the process last wrote.
+   Where it wrote nothing, the run is made a second time. If the
+   second does not repeat it, both are listed and the Lead rules
+   here before the verdict is written down.
+3. Every answer with status 0 is read before a verdict. One the
+   program calls dropped, whose error is an address the program
+   itself could not send, is not an error page.
+
+**One thing the plan does not ask.** A reader showed that an open
+page which never reconnects, and keeps showing its last list,
+passes observation 9 by the table's words. The table is not
+changed. The author's own runs already show both copies' pages
+reaching a restarted process, so a stricter pass would now be
+chosen with the outcome in sight. The program records how many
+requests from the open page reached a restarted process, and the
+finding gives that beside the verdict.
+
+**A count that was wrong.** The sixth message says the readers
+found two items done in part. They found three. The message is
+kept as it was sent, since the count changes nothing the author is
+asked to do.
+
+**Not done.** The author has the sixth message and has not
+returned. When it does, one reader and one challenger read the
+lines of the three items and nothing else. That is a check of
+three corrections and not another reading of the program. The Lead
+reads the same lines itself.
+
+**Would reopen it.** The author reporting that one of the three
+cannot be made as written. A run of record whose verdict rests on
+a line that one of the points left uncorrected names, which the
+Lead would then rule on from the record.
