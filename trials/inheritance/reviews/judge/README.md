@@ -624,6 +624,40 @@ three, and the message is kept as it was sent.
 | Arm A, question 2 | On a card's own page any Unpin button counts, not only that card's | No change. It leans towards a fail, and no page can be served while both servers are down. |
 | Arm A, challenge of item 22 | When process 0 has exited and process 1 is alive and silent, the "not run" for the silent one comes before the fail for the one that exited | No change. Item 38 has the limit of a start decide first, the exit is printed, and the run is made again. |
 
+### The check of the three corrections
+
+[The author's report on the sixth message](../../reports/judge-stage5.txt) · [The reading](stage5-read.txt) · [The challenge](stage5-refute.txt) · [The script](stage5-workflow.txt) · [The seventh message](../../judge-brief-7.txt)
+
+Two AI coding agents of the second kind, on 15 December 2026, at
+commit `cd364e4`, with `git diff` from commit `745358b` to show the
+lines changed for the sixth message. The first held those lines
+against items 42, 43 and 44. The second was given its report and
+asked to show it wrong both ways: a defect that is none, and an
+item called done that is not. Each made its own clone from the
+remote. Neither started a server. Both copied functions out of the
+program and called them with made-up values. The tool counted 51
+tool calls and 395 seconds for the two. The returns are saved as
+returned.
+
+The reader found item 42 done. It traced the order in which c2's
+rows run and found the named card free at that row after both
+ways, and nothing later that needs it. It found item 43 done in
+part and item 44 done as worded with one case left. It graded
+three defects. By the challenger's words two stand and one does
+not. The Lead had read the same lines before them and found
+neither of the two.
+
+| Point | The reader | The challenger | The Lead's answer |
+| --- | --- | --- | --- |
+| Z1 | Item 44 leaves a case in a1. Top there sends the first card of the page it is on. When process 1's first card is not on process 0's list the model moves nothing, so a copy that loses the request still matches | Stands. High by the letter, on a narrow condition: the card must be none of Pat's visible pins, the listing must clear within six seconds, and it must happen in every pair that lost a request | Item 46 of [the seventh message](../../judge-brief-7.txt). The condition is narrow and the correction is one line. |
+| Z2 | Item 43 does not reach the check that the saved rows are kept, which has a handler of its own. A locked file or a disk error while it reads still makes the claim false, and all six adapters use the check | Stands, high. One detail is wrong: two of its reads are outside that handler and do reach the narrowed one | Item 45 |
+| Z3 | An empty database file answers "no such table", so a copy the judge made empty would be read as a false sentence | Does not stand. The judge makes its copies with SQLite's own backup, which leaves no empty file, and the one plain copy is of the guide's own backup | No change |
+
+The two corrections are a line or two each, and the reader gave
+both. The Lead reads them when they come back, and one reader who
+has seen none of this holds the two changes against the seventh
+message. The runs of record wait for that and for nothing else.
+
 ## What nobody has checked
 
 * No reader ran anything. Each point is a reading, and so is each
@@ -631,10 +665,10 @@ three, and the message is kept as it was sent.
 * The corrections of the fifth message and of its addition [are
   back](../../reports/judge-stage4.txt) and [have been read](#the-fourth-reading-the-lines-changed-for-the-fifth-message).
   Nobody but the author has run the program with them.
-* The three corrections of the sixth message [are back](../../reports/judge-stage5.txt).
-  The Lead, who wrote the items, has read every changed line. One
-  reader and one challenger are started on the same lines with
-  [this script](stage5-workflow.txt) and are not back.
+* The three corrections of the sixth message [are back](../../reports/judge-stage5.txt)
+  and [have been checked](#the-check-of-the-three-corrections).
+* The two corrections of the seventh message are the author's to
+  make, and nobody has read them yet.
 * What the fourth reading's readers said needs a run to tell: when
   the browser's tool reports each answer, whether a stopped Puma
   leaves a write-ahead file behind, what Tram and Rails do on

@@ -3768,3 +3768,52 @@ The Lead wrote the items, so its own reading is not a blind one.
 **Would reopen it.** The reader or the challenger showing that one
 of the three changes can give a copy a verdict it does not
 deserve.
+
+## 2026-12-15 · The check of the three corrections found two cases left, which the Lead's own reading had missed
+
+One reader and one challenger read the lines changed for the sixth
+message. [The page](trials/inheritance/reviews/judge/README.md#the-check-of-the-three-corrections)
+answers their three points. The tool counted 51 tool calls and 395
+seconds.
+
+**What came back.** Item 42 is done, and the reader traced that the
+card it names is free when c2's row runs. Items 43 and 44 are done
+as the sixth message worded them, and each leaves one case of what
+it was meant to close.
+
+* The check that the saved rows are kept has a handler of its own
+  for database errors. A locked file or a disk error there still
+  made the claim false, and every copy has a row with that check.
+  The Lead wrote item 43 from the reader's description of one
+  handler and did not look for a second.
+* In a1 the Top button sends the first card of the page it is on.
+  When that card is not on the other process's list the model moves
+  nothing, so a lost request could still match. The challenger
+  showed how narrow that is: the card must be none of Pat's visible
+  pins, the listing must clear within six seconds, and it must
+  happen in every pair that lost a request.
+
+**The Lead had read the same lines and found neither.** The entry
+before this one says nothing else was changed and that each change
+did what its item asked. Both statements hold. What the Lead did
+not do is ask whether the item itself covered every place its
+fault lives. Two people who had not written the item did.
+
+**What follows.** [A seventh message](trials/inheritance/judge-brief-7.txt)
+gives the author both, as items 45 and 46. Each is a line or two
+and the reader gave the correction. The second is corrected
+although its condition is narrow, because it is one line and the
+other choice is to argue that the condition cannot arise.
+
+**When this stops.** The reading of the program stopped at the
+fourth reading. What has happened since is the checking of
+corrections, and each check has been smaller than the one before:
+41 items, then three, now two. The two lines are read by the Lead
+and by one reader who has seen none of this. If that reader shows
+a copy could still get a verdict it does not deserve by one of the
+two lines, that line is corrected and read once more. Anything else
+it says is listed as known. The runs of record wait for that and
+for nothing else.
+
+**Would reopen it.** The author reporting that one of the two
+cannot be made as written.
