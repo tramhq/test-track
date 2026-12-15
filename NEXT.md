@@ -349,24 +349,35 @@ and `<copy>-final-commits`, put the final trees in
 table of what came back. None of it is judged yet.
 **Next, in this order.**
 
-1. **The judging program is being fitted to the final copies.** Its
-   six adapters quote each guide and page as the first attempt had
-   them, and all six guides changed. [The eighth message](trials/inheritance/judge-brief-8.txt)
-   went to the program's author, the agent whose id is in
-   `/home/user/inherit-arms/lead-notes/agents.txt`, at 11:02 UTC.
-   When it returns: save its report as
-   `trials/inheritance/reports/judge-stage7.txt`, copy
-   `/home/user/inherit-judge/repo/trials/inheritance/judge` over the
-   branch's folder, and commit and push.
-2. **One reader and one challenger check the changed lines** against
-   the message and against both trees of each copy, as fresh agents
-   of the second kind started from an empty folder. The scripts of
-   the earlier checks are under `trials/inheritance/reviews/`. A
-   line that alters how an observation is decided goes back to the
-   author.
-3. **The final copies are judged** with the run script's phase
-   `finals` and the new commit, on a machine with no agent at work,
-   and each run is read by the four rules like the first attempts.
+1. **The judging program is fitted to the final copies and not yet
+   checked.** [The eighth message](trials/inheritance/judge-brief-8.txt)
+   came back at 12:35 UTC on 15 December 2026: the adapters of b1, c1
+   and c2 changed, those of a1, a2 and b2 did not, and one check of
+   `guide10.py` gained a mode. [Its report](trials/inheritance/reports/judge-stage7.txt)
+   lists the author's own runs, in which every final copy passes
+   every judged observation. Those are not runs of record. It also
+   named a row the program could not try: b1's guide keeps its backup
+   in a subfolder and the program's copy of a state left that out.
+   [The ninth message](trials/inheritance/judge-brief-9.txt) asked
+   for that alone and [came back](trials/inheritance/reports/judge-stage8.txt)
+   at 12:40 UTC with nine lines added to one function.
+2. **Readers check the changed lines.** Three readers, one for each
+   arm, and three agents who try to show them wrong, hold the eighth
+   message's changes against the message and both trees of each
+   copy. They were started at 12:38 UTC from an empty folder as
+   fresh agents of the second kind. One reader and one more agent
+   do the same for the ninth message's nine lines. What they return
+   is saved under `trials/inheritance/reviews/judge/` as
+   `stage7-*.txt` and `stage8-*.txt`, and every point is answered on
+   [that folder's page](trials/inheritance/reviews/judge/README.md).
+   A line that alters how an observation is decided goes back to the
+   author, and the commit of record is the one every reader has
+   passed.
+3. **The final copies are judged** with that commit, on a machine
+   with no agent at work, into a folder of their own,
+   `/home/user/inherit-record-final`. The order of every run still
+   owed is in step 4 and in [the log](LOG.md). Each run is read by
+   the four rules like the first attempts.
 4. **The faulty builds.** All eleven are made, from the final copies
    of a1, b2 and c1: F5, F3, F2, F4 and F1 in a1, and F5, F3 and F2
    in b2 and in c1. Each maker's report is under

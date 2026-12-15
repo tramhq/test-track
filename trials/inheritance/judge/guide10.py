@@ -209,6 +209,15 @@ class Guide:
             for path in deploy.place.glob("*.sqlite3*"):
                 if not (side.place / path.name).exists():
                     shutil.copy2(path, side.place / path.name)
+        # Ninth message, item 52: a database file the guide's steps left in any other subfolder (copytree's
+        # ignore drops it there too) is copied as a file, at the same path below the folder.
+        for folder, _, names in deploy.place.walk():
+            if folder in (deploy.place, deploy.database.parent):
+                continue
+            for name in shutil.ignore_patterns("*.sqlite3", "*.sqlite3-wal", "*.sqlite3-shm")(str(folder), names):
+                target = side.place / (folder / name).relative_to(deploy.place)
+                if (folder / name).is_file() and not target.exists():
+                    shutil.copy2(folder / name, target)
         if J.ARMS[judge.arm] == "rails":
             side.code, side.code_files = deploy.code, list(deploy.code_files)
             # Puma's pid file names the main state's server, which is alive: the copy starts without it.
