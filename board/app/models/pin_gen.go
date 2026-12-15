@@ -38,8 +38,8 @@ func (q PinQuery) Create(ctx db.Context, params PinParams) (Pin, error) {
 	if err := db.ValidateText(params.AccountID); err != nil {
 		return Pin{}, err
 	}
-	return readPinProjection(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "pins" ("account_id", "card_id") VALUES ($1, $2) RETURNING `+pinProjection, params.AccountID, q.cardID))
+	return db.InsertReturning(ctx, readPinProjection,
+		`INSERT INTO "pins" ("account_id", "card_id") VALUES ($1, $2) RETURNING `+pinProjection, params.AccountID, q.cardID)
 }
 
 func (q PinQuery) Last(ctx db.Context) (Pin, error) {

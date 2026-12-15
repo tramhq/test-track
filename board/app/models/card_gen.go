@@ -40,8 +40,8 @@ func (q CardQuery) Create(ctx db.Context, params CardParams) (Card, error) {
 	if err := db.ValidateText(params.Body, params.Title); err != nil {
 		return Card{}, err
 	}
-	return readCardProjection(ctx.DB().QueryRowContext(ctx,
-		`INSERT INTO "cards" ("board_id", "body", "title") VALUES ($1, $2, $3) RETURNING `+cardProjection, q.boardID, params.Body, params.Title))
+	return db.InsertReturning(ctx, readCardProjection,
+		`INSERT INTO "cards" ("board_id", "body", "title") VALUES ($1, $2, $3) RETURNING `+cardProjection, q.boardID, params.Body, params.Title)
 }
 
 func (q CardQuery) Last(ctx db.Context) (Card, error) {
